@@ -317,8 +317,8 @@ pub fn register(world: &mut World, name: &str, item: Item) -> AbyssResult<Compon
         return Err(invalid);
     }
 
-    // SAFETY: the three obligations of `ComponentDescriptor::new_with_layout` (bevy_ecs 0.19.1,
-    // `src/component/info.rs:288`): `drop_list` drops a value of exactly this layout, a header; a
+    // SAFETY: the three obligations of `ComponentDescriptor::new_with_layout` (bevy_ecs 0.20.1,
+    // `src/component/info.rs:296`): `drop_list` drops a value of exactly this layout, a header; a
     // header owns its items alone and nothing else reaches them, so it is safe to send and share
     // as Bevy's tables do; and no relationship is always valid.
     let descriptor = unsafe {

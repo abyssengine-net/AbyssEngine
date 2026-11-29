@@ -1,7 +1,7 @@
 //! Images that could not be read, and what is drawn with them drawn without them meanwhile.
 //!
 //! **A material is drawn only once every image it names is on the GPU**: one not there yet asks to
-//! be tried again the next frame (bevy_render_macros 0.19.1, `src/as_bind_group.rs:580`), so an
+//! be tried again the next frame (bevy_render_macros 0.20.1, `src/as_bind_group.rs:587`), so an
 //! image that never arrives, a file that is not where it is named or one that cannot be decoded,
 //! leaves everything drawn with it undrawn however much else the material gives: a model's face
 //! gone for want of its picture. So an image whose load fails is taken out of each material that
@@ -23,7 +23,7 @@ use bevy_platform::collections::HashSet;
 use crate::shading::ShaderMaterial;
 
 /// Draws a material without an image that could not be read: after `PostUpdate`, where Bevy says
-/// what loaded, failed and changed (bevy_asset 0.19.1, `src/lib.rs:661-666`).
+/// what loaded, failed and changed (bevy_asset 0.20.1, `src/lib.rs:678-683`).
 pub(crate) fn install(app: &mut App) {
     app.init_resource::<UnreadImages>();
     app.add_systems(bevy_app::Last, draw_without_unread);

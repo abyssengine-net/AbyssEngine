@@ -226,7 +226,7 @@ pub struct Material {
 /// the engine's surface has them ([`crate::asset::MaterialSpec`]).
 ///
 /// A file can say one for each texture, and turn one too; a material has one for all and no turn.
-/// So the base color's is taken, as Bevy's glTF loader takes it (bevy_gltf 0.19.1, `src/lib.rs:126`),
+/// So the base color's is taken, as Bevy's glTF loader takes it (bevy_gltf 0.20.1, `src/lib.rs:131`),
 /// or where it has none the first other's that does, and a turn is said and left out.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Placement {

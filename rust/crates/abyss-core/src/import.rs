@@ -14,9 +14,9 @@
 //! # What is here and what is upstream
 //!
 //! **An image's half is upstream's.** Bevy's image loader already takes settings -
-//! `ImageLoaderSettings` (bevy_image 0.19.1, `src/image_loader.rs:134`) - and a load can override
+//! `ImageLoaderSettings` (bevy_image 0.20.1, `src/image_loader.rs:134`) - and a load can override
 //! them without any of the asset-processor machinery this engine does not enable:
-//! `asset_server.load_builder().with_settings(..)` (bevy_asset 0.19.1, `src/server/mod.rs:1905`).
+//! `asset_server.load_builder().with_settings(..)` (bevy_asset 0.20.1, `src/server/mod.rs:1737`).
 //! A model's half is the engine's own importer's ([`crate::model`]), since a model is read from its
 //! import and never from its source.
 //!
@@ -39,8 +39,8 @@
 //! # A file decides once
 //!
 //! Bevy deduplicates a load by path: a second load of a file that is already loading returns the
-//! first handle, and the second set of settings is never applied (bevy_asset 0.19.1,
-//! `src/server/mod.rs:1955`). That would be a trap for settings passed per call - two callers, two
+//! first handle, and the second set of settings is never applied (bevy_asset 0.20.1,
+//! `src/server/mod.rs:1787`). That would be a trap for settings passed per call - two callers, two
 //! answers, and whichever ran first wins silently.
 //!
 //! It is not a trap for settings that belong to the file, because there is only ever one answer to
@@ -486,7 +486,7 @@ pub struct ImageImport {
 
 impl ImageImport {
     /// Whether its colors are sRGB-encoded, which [`ImportColor::AsFormat`] takes them to be: what
-    /// Bevy's loader takes a PNG to be (bevy_image 0.19.1, `src/image_loader.rs:166`).
+    /// Bevy's loader takes a PNG to be (bevy_image 0.20.1, `src/image_loader.rs:176`).
     ///
     /// A normal map and a single channel are numbers whatever their color setting says.
     pub fn srgb(&self) -> bool {

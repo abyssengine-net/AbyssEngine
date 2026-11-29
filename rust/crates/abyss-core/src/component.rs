@@ -49,7 +49,7 @@ impl ComponentSpec {
     /// Validates the spec and converts it into a [`Layout`].
     ///
     /// Rejects anything Bevy would panic on. `ComponentDescriptor::new_with_layout` asserts
-    /// `layout.pad_to_align() == layout` (bevy_ecs 0.19.1, `src/component/info.rs:297`), so a
+    /// `layout.pad_to_align() == layout` (bevy_ecs 0.20.1, `src/component/info.rs:306`), so a
     /// size that is not a multiple of the alignment must be rejected here, where it can be
     /// reported to the caller as an error instead of unwinding out of the boundary.
     pub fn layout(&self) -> AbyssResult<Layout> {
@@ -70,7 +70,7 @@ impl ComponentSpec {
         let layout = self.layout()?;
 
         // SAFETY: the three obligations of `ComponentDescriptor::new_with_layout`
-        // (bevy_ecs 0.19.1, `src/component/info.rs:288`) are discharged as follows:
+        // (bevy_ecs 0.20.1, `src/component/info.rs:296`) are discharged as follows:
         // - `drop` is `None`, so there is no drop fn that could be applied to a wrong layout.
         //   This is sound because of the plain-data invariant documented at the module level.
         // - The component is plain data with no interior pointers, so it is trivially `Send`

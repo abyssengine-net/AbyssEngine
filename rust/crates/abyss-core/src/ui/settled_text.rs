@@ -55,7 +55,7 @@ impl Measure for SettledText {
 }
 
 /// The least and the most a shaped text takes, as Bevy works them out as it shapes it: broken at
-/// every word, and never (bevy_text 0.19.1, `src/pipeline.rs:271-301`).
+/// every word, and never (bevy_text 0.20.1, `src/pipeline.rs:310-340`).
 fn measure_info(
     entity: Entity,
     block: &mut ComputedTextBlock,

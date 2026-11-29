@@ -25,7 +25,7 @@
 //! would give it (`color`). An enum inside an enum is part of the outer one's value.
 //!
 //! **And a list of enums, kept whole as one is**: a UI element's gradients are one,
-//! `BackgroundGradient(Vec<Gradient>)` (bevy_ui 0.19.1, `src/gradients.rs:534`), and a list is
+//! `BackgroundGradient(Vec<Gradient>)` (bevy_ui 0.20.1, `src/gradients.rs:544`), and a list is
 //! neither numbers at offsets nor one variant of anything. A choice with no variants, as text is,
 //! read and written as the list Bevy's reflection writes, given whole: a list written over a longer
 //! one is the shorter one. **So is a list of points** - a Line's (`crate::line`), each written
@@ -53,9 +53,9 @@
 //!
 //! **A type with no default is made by its `FromWorld`**, where `#[reflect(FromWorld)]` says it
 //! has one, as Bevy makes a value from reflection: from `Default` if it can, and from `FromWorld`
-//! if not (bevy_ecs 0.19.1, `src/reflect/mod.rs:92-153`). An orthographic projection is one: Bevy
+//! if not (bevy_ecs 0.20.1, `src/reflect/mod.rs:92-153`). An orthographic projection is one: Bevy
 //! gives it no default, since a 2D camera's and a 3D one's start apart, and its `FromWorld` gives
-//! the 3D one's (bevy_camera 0.19.1, `src/projection.rs:579`, `:760-764` and `:766-791`).
+//! the 3D one's (bevy_camera 0.20.1, `src/projection.rs:579`, `:760-764` and `:766-791`).
 //!
 //! It is made in a world of its own, empty, and not in the one being described: describing a
 //! component must not change a world, and a starting value is kept for every world. So a
@@ -78,15 +78,15 @@
 //! whose aspect ratio alone changed writes nothing of its projection. A write takes a part as it
 //! takes any value, since Bevy's reflection reads a struct that leaves fields out (bevy_reflect
 //! 0.19.1, `src/serde/de/struct_utils.rs:104-130`): a variant the enum already holds keeps what the
-//! value leaves out, as Bevy's reflection applies one (bevy_reflect_derive 0.19.1,
+//! value leaves out, as Bevy's reflection applies one (bevy_reflect_derive 0.20.1,
 //! `src/impls/enums.rs:198-217`, and `src/impls/structs.rs:152-158`), and another variant starts
 //! from its starting value, as choosing it does, before the value is applied onto it ([`write`](fn@write)).
 //! So what a scene leaves out of a variant it chose holds its default.
 //!
 //! **But a struct with a default inside the variant takes it.** Bevy's deserializer turns what it
-//! reads into the type it is wherever the type can be made from reflection (bevy_reflect 0.19.1,
+//! reads into the type it is wherever the type can be made from reflection (bevy_reflect 0.20.1,
 //! `src/serde/de/deserializer.rs:521-526`), and a struct with a default is made as that default
-//! with the fields read put on it (bevy_reflect_derive 0.19.1, `src/from_reflect.rs:171-181`). So
+//! with the fields read put on it (bevy_reflect_derive 0.20.1, `src/from_reflect.rs:166-176`). So
 //! `{"Perspective":{"fov":0.5}}` gives a projection what `PerspectiveProjection::default()` holds
 //! of the rest, not what it held. A load starts a camera's projection as that default, so a scene
 //! comes back as it was saved; one given such a part anywhere else loses the rest.
@@ -95,7 +95,7 @@
 //! time is written a field at a time, and so is a variant's; a number, a list, a map, a tuple and a
 //! type with serialization of its own (`Vec3`, `Rect`) are written whole where they differ, since
 //! each is read whole. So is a light's color: each of Bevy's color spaces has serialization of
-//! its own (bevy_color 0.19.1, `src/srgba.rs:23-27`), which refuses a color naming one channel.
+//! its own (bevy_color 0.20.1, `src/srgba.rs:25-29`), which refuses a color naming one channel.
 //! So is an `Option`, which Bevy writes without its variant's name.
 
 use core::any::TypeId;
@@ -452,8 +452,8 @@ pub fn write(
     let at = at_path_mut(held.as_partial_reflect_mut(), path).map_err(|error| invalid(&error))?;
 
     // A list is the one given, made whole and put in its place: Bevy's reflection applies a shorter
-    // list onto the start of a longer one and leaves the rest (bevy_reflect 0.19.1,
-    // `src/list.rs:454-468`) - the list, and every list inside it, a gradient's stops among them.
+    // list onto the start of a longer one and leaves the rest (bevy_reflect 0.20.1,
+    // `src/list.rs:461-475`) - the list, and every list inside it, a gradient's stops among them.
     if matches!(value.reflect_ref(), ReflectRef::List(_)) {
         let made = registration
             .data::<ReflectFromReflect>()
@@ -491,7 +491,7 @@ pub fn write(
 
 /// Shortens each list in `held` to the one `given` puts there, down through every struct, tuple,
 /// array, list and variant `given` holds: Bevy's reflection applies a shorter list onto the start
-/// of a longer one and leaves the rest (bevy_reflect 0.19.1, `src/list.rs:454-468`), so a curve's
+/// of a longer one and leaves the rest (bevy_reflect 0.20.1, `src/list.rs:461-475`), so a curve's
 /// keys written fewer, inside the variant that holds them, would keep the ones past them. Called
 /// once `given` is applied onto `held`, when each list is at least as long as the one given; what
 /// `given` leaves out is left as it is.
@@ -742,7 +742,7 @@ fn fields_of(
 
     match (held.reflect_ref(), start.reflect_ref()) {
         (ReflectRef::Struct(now), ReflectRef::Struct(was)) => {
-            // Left out as Bevy's serializer leaves them out (bevy_reflect 0.19.1,
+            // Left out as Bevy's serializer leaves them out (bevy_reflect 0.20.1,
             // `src/serde/ser/structs.rs:51-54`), and given their default by its deserializer.
             let skipped =
                 registry.get(info.type_id()).and_then(|found| found.data::<SerializationData>());
@@ -804,7 +804,7 @@ fn written(value: &dyn PartialReflect, registry: &TypeRegistry) -> Option<String
 }
 
 /// Whether a type is `Option`, which Bevy writes as its value or `null` rather than by variant
-/// (bevy_reflect 0.19.1, `src/serde/ser/enums.rs:56-60` and `:96-104`).
+/// (bevy_reflect 0.20.1, `src/serde/ser/enums.rs:56-60` and `:96-104`).
 fn optional(info: &TypeInfo) -> bool {
     info.type_path_table().module_path() == Some("core::option")
         && info.type_path_table().ident() == Some("Option")
@@ -1047,7 +1047,7 @@ fn find_all(
     match info {
         TypeInfo::Enum(_) => out.push((path.to_string(), info)),
         // Text: no number at an offset either, and kept whole the same way - a button's label is a
-        // `Text(String)` (bevy_ui 0.19.1, `src/widget/text.rs:97-111`). A choice with no variants.
+        // `Text(String)` (bevy_ui 0.20.1, `src/widget/text.rs:114-128`). A choice with no variants.
         TypeInfo::Opaque(opaque) if opaque.type_id() == TypeId::of::<String>() => {
             out.push((path.to_string(), info));
         }

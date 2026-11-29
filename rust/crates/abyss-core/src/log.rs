@@ -17,12 +17,12 @@
 //! # Not Bevy's `LogPlugin`, but what it is built from
 //!
 //! `LogPlugin` installs a process-wide subscriber and "should not be added multiple times in the
-//! same process" (bevy_log 0.19.1, `src/lib.rs:201-203`); the engine makes a Bevy `App` for every
+//! same process" (bevy_log 0.20.1, `src/lib.rs:201-203`); the engine makes a Bevy `App` for every
 //! world, and a test run makes hundreds. So the subscriber is installed here, once per process,
 //! the first time a world is made or something is written - out of the same parts the plugin
 //! uses, at the versions `bevy_log` re-exports:
 //!
-//! - **Bevy's default filter** (`bevy_log::DEFAULT_FILTER`, `src/lib.rs:270`) at `info`, with
+//! - **Bevy's default filter** (`bevy_log::DEFAULT_FILTER`, `src/lib.rs:278`) at `info`, with
 //!   `RUST_LOG` read the way the plugin reads it (`src/lib.rs:406-431`): wgpu only when it is an
 //!   error, naga from warnings up - and `bevy_winit`'s warnings about windows already closed left
 //!   out, which is the engine's one addition ([`QUIET_WINDOWS`]).
@@ -335,7 +335,7 @@ pub fn install() -> Capture {
 /// Bevy's default filter at `info`, and [`QUIET_WINDOWS`], [`QUIET_ANDROID`] and [`QUIET_IOS`],
 /// with `RUST_LOG` on top.
 ///
-/// The same as `LogPlugin` builds (bevy_log 0.19.1, `src/lib.rs:406-431`), down to falling back
+/// The same as `LogPlugin` builds (bevy_log 0.20.1, `src/lib.rs:422-447`), down to falling back
 /// to the defaults alone when `RUST_LOG` does not parse rather than to some of it.
 fn filter() -> EnvFilter {
     let defaults = EnvFilter::builder().parse_lossy(format!(
@@ -357,8 +357,8 @@ fn filter() -> EnvFilter {
 /// `bevy_winit`'s event handler from errors up, and not its warnings; and its window systems from
 /// warnings up, and not their notes.
 ///
-/// - **The event handler** warns about an event for a window it no longer knows (bevy_winit 0.19.1,
-///   `src/state.rs:221-230`), and the platform sends one - `Destroyed` - for every window the
+/// - **The event handler** warns about an event for a window it no longer knows (bevy_winit 0.20.1,
+///   `src/state.rs:228-237`), and the platform sends one - `Destroyed` - for every window the
 ///   engine closes, after Bevy has let go of it. Those two are the only warnings the module has.
 /// - **The window systems** note each window they make and close and each screen taken away
 ///   (bevy_winit 0.20.1, `src/system.rs:67`, `:239`, `:270`), `Creating new window (675v0)`.
@@ -390,8 +390,8 @@ const QUIET_ANDROID: &str = "";
 ///   maximized every frame, as it asks a desktop's; and it notes each event it handles outside the
 ///   frame's loop (`app_state.rs`). Built for the Simulator, CubeGrid wrote 1,800 such lines in
 ///   five seconds and nothing else.
-/// - **`bevy_winit`** makes the window as iOS starts the app (bevy_winit 0.19.1,
-///   `src/state.rs:173-181`), and where no frame runs before it, its cursor system's first frame
+/// - **`bevy_winit`** makes the window as iOS starts the app (bevy_winit 0.20.1,
+///   `src/state.rs:180-188`), and where no frame runs before it, its cursor system's first frame
 ///   takes the window's cursor options as changed and has winit let go of the cursor
 ///   (`src/system.rs:591-617`), which winit refuses on iOS: an error from `winit_windows`, whose
 ///   other words are warnings of the screen a window opens on, and a warning from `system`, whose

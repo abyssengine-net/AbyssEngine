@@ -9,7 +9,7 @@
 //! listed nowhere and never saved, copies its place, its size, its color, its sorting and whether
 //! it is shown, every frame, and draws the frame; the sprite is only left out of what is drawn -
 //! its `ViewVisibility`, which Bevy works out again each frame, is put back to hidden once Bevy has
-//! (bevy_camera 0.19.1, `src/visibility/mod.rs:226-258`) - and is still picked, outlined and
+//! (bevy_camera 0.20.1, `src/visibility/mod.rs:226-258`) - and is still picked, outlined and
 //! inspected as it is. Ending the preview takes the stand-in away; nothing is put back, as nothing
 //! was changed.
 //!

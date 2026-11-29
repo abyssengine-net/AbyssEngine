@@ -29,7 +29,7 @@
 //!
 //! **A stream is an attribute's values as Bevy keeps them**, one array each - positions three
 //! `f32`s a vertex, then normals, and so on - rather than a vertex at a time: Bevy holds a mesh
-//! that way and interleaves it itself as it uploads it (bevy_mesh 0.19.1, `src/mesh.rs:948-975`),
+//! that way and interleaves it itself as it uploads it (bevy_mesh 0.20.1, `src/mesh.rs:1358-1385`),
 //! so reading one is one read, from the file into the array Bevy keeps. A mesh is read without
 //! the rest of the file: its row says where each of its streams is. **A stream says its format** although
 //! every attribute has only Bevy's own today, so that a smaller one - a normal in two bytes a
@@ -60,8 +60,8 @@ const _: () = assert!(
     "an .abymesh file is read as the bytes it is, which are little-endian"
 );
 
-/// Which of Bevy's attributes a stream holds, numbered as Bevy numbers them (bevy_mesh 0.19.1,
-/// `src/mesh.rs:268-331`).
+/// Which of Bevy's attributes a stream holds, numbered as Bevy numbers them (bevy_mesh 0.20.1,
+/// `src/mesh.rs:339-402`).
 #[repr(u32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Stream {
@@ -656,7 +656,7 @@ impl Contents {
 }
 
 impl Format {
-    /// The format Bevy keeps a stream in (bevy_mesh 0.19.1, `src/mesh.rs:268-331`), the only one
+    /// The format Bevy keeps a stream in (bevy_mesh 0.20.1, `src/mesh.rs:339-402`), the only one
     /// this layout's version holds.
     fn of_stream(stream: Stream) -> Self {
         match stream {

@@ -845,7 +845,7 @@ fn mouse_bits<'a>(buttons: impl Iterator<Item = &'a bevy_input::mouse::MouseButt
 /// only record of whether Ctrl was down when the letter was typed is the order of the messages.
 /// Anything that could leave that record wrong across frames - focus going elsewhere with Ctrl
 /// held, whose release is then never seen - is corrected at the end of every read from what Bevy
-/// says is held, which it clears when focus is lost (bevy_input 0.19.1, `src/keyboard.rs:199`).
+/// says is held, which it clears when focus is lost (bevy_input 0.20.1, `src/keyboard.rs:199`).
 #[derive(Default)]
 pub struct TextStream {
     cursor: bevy_ecs::message::MessageCursor<bevy_input::keyboard::KeyboardInput>,
@@ -1067,8 +1067,8 @@ pub struct FileDrop {
 ///
 /// winit reports a drag as one `HoveredFile` for each file when it comes over a window, then one
 /// `DroppedFile` for each when it is let go of, or one `HoveredFileCanceled` when it leaves; Bevy
-/// hands them on as [`bevy_window::FileDragAndDrop`] messages (bevy_winit 0.19.1,
-/// `src/state.rs:369-379`). **None of them says where over the window**: on Windows, winit's drop
+/// hands them on as [`bevy_window::FileDragAndDrop`] messages (bevy_winit 0.20.1,
+/// `src/state.rs:388-398`). **None of them says where over the window**: on Windows, winit's drop
 /// target is given the pointer and leaves it unread (winit 0.30.13,
 /// `src/platform_impl/windows/drop_handler.rs:83`, `:109` and `:137`). So a reader knows that a
 /// file is coming and which, and not what it was let go of over.

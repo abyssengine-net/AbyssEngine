@@ -170,7 +170,7 @@ fn replacing(
     }
     {
         use bevy_asset::AssetApp;
-        // What Bevy's renderer registers for shaders (bevy_render 0.19.1, `src/lib.rs:353-354`).
+        // What Bevy's renderer registers for shaders (bevy_render 0.20.1, `src/lib.rs:385-386`).
         app.init_asset::<Shader>().init_asset_loader::<bevy_shader::ShaderLoader>();
     }
     let embedded = app.world().resource::<bevy_asset::io::embedded::EmbeddedAssetRegistry>();

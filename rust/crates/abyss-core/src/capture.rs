@@ -9,7 +9,7 @@
 //! out and its text set for that size first; the panel shows its last frame meanwhile, as nothing
 //! draws into it. Supersampled `n` times, that image is `n` times as wide and as high at `n` times
 //! the scale, so the game is laid out and framed as it is at the size asked for - a camera's
-//! projection is worked out from its logical size (bevy_render 0.19.1, `src/camera.rs:425-429`) -
+//! projection is worked out from its logical size (bevy_render 0.20.1, `src/camera.rs:428-432`) -
 //! and drawn with `n` by `n` pixels for each of the picture's, which are averaged in linear light
 //! as it is scaled down. The camera's own anti-aliasing is kept: the picture is the game's.
 //!

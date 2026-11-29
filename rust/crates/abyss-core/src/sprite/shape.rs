@@ -5,10 +5,10 @@
 //! # What shows
 //!
 //! A texel shows where its alpha is above a tenth, as Bevy's own sprite picking has it by default
-//! (bevy_sprite 0.19.1, `src/picking_backend.rs:71` and `:265`). A sprite's image is drawn once
+//! (bevy_sprite 0.20.1, `src/picking_backend.rs:71` and `:265`). A sprite's image is drawn once
 //! across its rectangle - its rectangle of the image, or its cell of an atlas, stretched to the
 //! size it is given - mirrored as it is flipped, as Bevy maps a point of a sprite to a texel of its
-//! image (`src/sprite.rs:83-148`, `compute_pixel_space_point`).
+//! image (`src/sprite.rs:85-150`, `compute_pixel_space_point`).
 //!
 //! The image's alpha is read once, from its first level - decoded from its blocks where it is
 //! compressed, as an imported image is ([`crate::texture::alpha_of`]) - and kept, with the shapes

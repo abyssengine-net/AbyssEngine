@@ -3,11 +3,11 @@
 //! # Off with everything under it, on Bevy's marker
 //!
 //! Bevy switches an entity off with [`Disabled`]: every query that does not ask for it leaves the
-//! entity out, so no system updates it and the renderer never draws it (bevy_ecs 0.19.1,
+//! entity out, so no system updates it and the renderer never draws it (bevy_ecs 0.20.1,
 //! `src/entity_disabling.rs:1-3`). But "like all disabling components, this only disables the
 //! entity itself, not its children" (`:118-121`). A parent switched off that way leaves its
 //! children drawn, and frozen where they were: transform propagation walks down from parents it
-//! finds, and it no longer finds this one (bevy_transform 0.19.1, `src/systems.rs:336-345`).
+//! finds, and it no longer finds this one (bevy_transform 0.20.1, `src/systems.rs:335-344`).
 //!
 //! The engine keeps the other rule. An entity switched off takes everything under it with it, and
 //! switching it on brings back only what was not switched off itself - off itself, against off
@@ -18,8 +18,8 @@
 //!   editor too, and the file keeps it.
 //! - [`DisabledByParent`] is **what follows from it**: on everything under a switched-off entity,
 //!   kept there by the engine and registered as a disabling component, so every query leaves those
-//!   entities out as well (`World::register_disabling_component`, bevy_ecs 0.19.1,
-//!   `src/world/mod.rs:334-337`). Nobody sets it and no file keeps it; see [`crate::computed`].
+//!   entities out as well (`World::register_disabling_component`, bevy_ecs 0.20.1,
+//!   `src/world/mod.rs:339-342`). Nobody sets it and no file keeps it; see [`crate::computed`].
 //!
 //! Bevy's own suggestion for switching a tree off is `insert_recursive` (`:121`). That marks every
 //! descendant as switched off *itself*, which is the thing this rule keeps apart: switching the
@@ -59,7 +59,7 @@ pub struct DisabledByParent;
 /// Registers [`DisabledByParent`] as a disabling component and adds the observers that keep it.
 ///
 /// Before the app runs anything, because a query leaves out only the disabling components that
-/// were registered when its cache was built (bevy_ecs 0.19.1, `src/entity_disabling.rs:75-77`).
+/// were registered when its cache was built (bevy_ecs 0.20.1, `src/entity_disabling.rs:75-77`).
 pub fn install(app: &mut bevy_app::App) {
     app.world_mut().register_disabling_component::<DisabledByParent>();
     app.register_type::<DisabledByParent>();
@@ -151,13 +151,13 @@ fn settle_one(world: &mut World, entity: Entity) -> Option<bool> {
 /// Marks a transform and a visibility that have just come back into queries as changed, if the
 /// entity is back.
 ///
-/// Propagation only looks at a transform that changed since it last ran (bevy_transform 0.19.1,
+/// Propagation only looks at a transform that changed since it last ran (bevy_transform 0.20.1,
 /// `src/systems.rs:112`), and it ran without this entity for as long as it was off. A parent moved
 /// while it was switched off would come back with its children where they were - so it is marked
 /// changed on the way back, and the next frame puts everything under it where it now belongs.
 ///
 /// Whether an entity is visible is worked out the same way, only for one whose `Visibility` or
-/// parent changed (bevy_camera 0.19.1, `src/visibility/mod.rs:638-644`): one switched off as it was
+/// parent changed (bevy_camera 0.20.1, `src/visibility/mod.rs:638-644`): one switched off as it was
 /// made, a scene's saved so, came back on hidden for good, as `InheritedVisibility` starts.
 fn woke(world: &mut World, entity: Entity) {
     if is_off(world, entity) {

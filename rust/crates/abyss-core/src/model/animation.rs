@@ -3,10 +3,10 @@
 //! # Read as Bevy's glTF loader reads them
 //!
 //! Each animation of the file a clip, named as the file names it - `Animation0` where it names
-//! none, as the loader labels one (bevy_gltf 0.19.1, `src/label.rs:43-44`) - each channel a curve
+//! none, as the loader labels one (bevy_gltf 0.20.1, `src/label.rs:43-44`) - each channel a curve
 //! of its node's translation, rotation or scale, interpolated as the channel says: the curves the
-//! loader makes of them (`src/loader/mod.rs:311-552`). And each skin its joints and their inverse
-//! bind matrices, an identity for each where the file gives none (`src/loader/mod.rs:900-922`).
+//! loader makes of them (`src/loader/mod.rs:316-557`). And each skin its joints and their inverse
+//! bind matrices, an identity for each where the file gives none (`src/loader/mod.rs:917-939`).
 //!
 //! # Turned and scaled with the model
 //!
@@ -1231,7 +1231,7 @@ impl Clip {
 
     /// The clip as an additive layer lays it on: each channel's movement away from its own first
     /// key - a translation's and a scale's less the first's, a rotation turned back by the first's
-    /// from the side Bevy adds one on (bevy_animation 0.19.1, `src/animatable.rs:182-195`) - so that
+    /// from the side Bevy adds one on (bevy_animation 0.20.1, `src/animatable.rs:182-195`) - so that
     /// laid over its own first frame it is itself. Its events, curves and markers are as they were.
     pub fn relative(&self) -> Clip {
         let mut relative = self.clone();
@@ -1303,8 +1303,8 @@ impl Channel {
         }
     }
 
-    /// The channel as one of Bevy's curves, as the loader makes it (bevy_gltf 0.19.1,
-    /// `src/loader/mod.rs:335-480`): a constant for one key, and otherwise by its interpolation;
+    /// The channel as one of Bevy's curves, as the loader makes it (bevy_gltf 0.20.1,
+    /// `src/loader/mod.rs:340-485`): a constant for one key, and otherwise by its interpolation;
     /// none for keys Bevy's curves refuse, out of order or repeated.
     fn curve(&self) -> Option<VariableCurve> {
         let vec3s = || self.values.as_chunks::<3>().0.iter().map(|&value| Vec3::from_array(value));

@@ -2,8 +2,8 @@
 //! ambient light a camera sees by.
 //!
 //! A light is Bevy's `DirectionalLight`, `PointLight` or `SpotLight`, its strength in lux for a
-//! directional light and lumens for the others, as Bevy keeps them (bevy_light 0.19.1,
-//! `src/directional_light.rs:73-93`, `src/point_light.rs:48-70`, `src/spot_light.rs:26-56`). The
+//! directional light and lumens for the others, as Bevy keeps them (bevy_light 0.20.1,
+//! `src/directional_light.rs:73-93`, `src/point_light.rs:49-71`, `src/spot_light.rs:34-64`). The
 //! ambient light a camera sees by is its own `AmbientLight`, in candela per square meter, or, with
 //! none, the world's `GlobalAmbientLight` (`src/ambient_light.rs:12-80`). Colors are sRGB, as a
 //! person picks them. What a game asks for is written only where it differs from what is there, so

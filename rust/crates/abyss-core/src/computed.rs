@@ -10,11 +10,11 @@
 //!
 //! **And one of them is worse than noise.** Bevy adds `Aabb` to a mesh that lacks one and never
 //! touches it again - "It won't be updated automatically if the space occupied by the entity
-//! changes" (bevy_camera 0.19.1, `src/primitives.rs:55`). A scene that saved the bounds and loaded
+//! changes" (bevy_camera 0.20.1, `src/primitives.rs:53`). A scene that saved the bounds and loaded
 //! them back after the model was re-imported would cull the new model by the old one's box.
 //!
 //! Bevy does not mark these. Its own scene saving takes every reflected component and leaves
-//! filtering to the caller (bevy_world_serialization 0.19.1, `src/dynamic_world_builder.rs:22`),
+//! filtering to the caller (bevy_world_serialization 0.20.1, `src/dynamic_world_builder.rs:22`),
 //! and nothing in the reflection data says "computed". So this module is a list, and it says so:
 //! each entry is Bevy's own statement that the component is maintained for you, cited below.
 //!
@@ -119,8 +119,8 @@ impl<T> CreateTypeData<T> for ReflectComputed {
 /// # And one the engine decides
 ///
 /// `RenderTarget` is on the list too, as the engine's statement rather than Bevy's. It is where a
-/// camera draws, a component of its own that every `Camera` requires (bevy_camera 0.19.1,
-/// `src/camera.rs:376-383` and `:892`), and in this engine whoever shows the world decides it: a
+/// camera draws, a component of its own that every `Camera` requires (bevy_camera 0.20.1,
+/// `src/camera.rs:377-384` and `:892`), and in this engine whoever shows the world decides it: a
 /// game on its own draws into the window it opened, which is the default, and an editor points
 /// every one of the game's cameras at its Game view at every frame (see
 /// [`crate::render::GameView`]). An edit in the inspector would last until that frame, and a scene
@@ -128,8 +128,8 @@ impl<T> CreateTypeData<T> for ReflectComputed {
 /// the game's own, which a scene could not hold anyway, having no way to name one.
 ///
 /// `CameraRenderGraph` is too: which of Bevy's render graphs a camera runs, which its being a 3D or a
-/// 2D camera gives it (bevy_core_pipeline 0.19.1, `src/core_3d/mod.rs:105-107`,
-/// `src/core_2d/mod.rs:54-56`); a person picks it by picking the camera, and it is not reflected.
+/// 2D camera gives it (bevy_core_pipeline 0.20.1, `src/core_3d/mod.rs:105-107`,
+/// `src/core_2d/mod.rs:53-55`); a person picks it by picking the camera, and it is not reflected.
 ///
 /// `RenderLayers` is the engine's statement too: what an entity is drawn on and a camera draws,
 /// which the engine works out from the entity's layer and the camera's culling mask whenever either
@@ -140,7 +140,7 @@ impl<T> CreateTypeData<T> for ReflectComputed {
 /// ([`crate::skybox`]): a scene keeps the engine's, which names its file.
 ///
 /// `CameraMainTextureUsages` is the engine's statement too: what the GPU may do with a camera's
-/// main texture, flags every `Camera` requires (bevy_camera 0.19.1, `src/camera.rs:376-383` and
+/// main texture, flags every `Camera` requires (bevy_camera 0.20.1, `src/camera.rs:377-384` and
 /// `:1044-1047`) that the renderer's defaults fill in. Its type is opaque to reflection, so no
 /// scene could hold it, and nothing a person picks in an inspector is in it.
 ///
@@ -150,8 +150,8 @@ impl<T> CreateTypeData<T> for ReflectComputed {
 /// and the animator that moves it, a mesh's skin and the bounds that follow its joints: each is
 /// what the engine gives an [`Animator`](crate::animation::Animator), and what is under it, from
 /// the animator and the names below it ([`crate::animation`]), so a scene keeps the animator and
-/// leaves them out. Bevy's own glTF loader adds the same for a scene it spawns (bevy_gltf 0.19.1,
-/// `src/loader/mod.rs:1088-1110` and `:1554-1560`).
+/// leaves them out. Bevy's own glTF loader adds the same for a scene it spawns (bevy_gltf 0.20.1,
+/// `src/loader/mod.rs:1105-1127` and `:1554-1560`).
 ///
 /// With them, what the engine keeps of an animator itself: the graph its clips are nodes of, a clip
 /// played on it before it was one, and the marks that have it find what it moves and bind a skin
@@ -280,8 +280,8 @@ pub fn is_computed_type(world: &World, type_id: TypeId) -> bool {
 ///
 /// | Component | Field | Upstream's own statement |
 /// | :--- | :--- | :--- |
-/// | `Camera` | `computed` | "Computed values for this camera, such as the projection matrix and the render target size" (bevy_camera 0.19.1, `src/camera.rs:392`) |
-/// | `Projection` | `Perspective.aspect_ratio` | "Bevy's `camera_system` automatically updates this value when the aspect ratio of the associated window changes" (bevy_camera 0.19.1, `src/projection.rs:291-292`) |
+/// | `Camera` | `computed` | "Computed values for this camera, such as the projection matrix and the render target size" (bevy_camera 0.20.1, `src/camera.rs:393`) |
+/// | `Projection` | `Perspective.aspect_ratio` | "Bevy's `camera_system` automatically updates this value when the aspect ratio of the associated window changes" (bevy_camera 0.20.1, `src/projection.rs:292-293`) |
 /// | `Projection` | `Orthographic.area` | "Bevy's `camera_system` automatically updates this value when the viewport is resized ... `area` should not be manually modified" (`:628-630`) |
 /// | `Sprite` | `custom_size` | The engine's own: the size a sprite is given, or its image's over its Pixels Per Unit (`crate::sprite::SpriteSize`) |
 /// | `PixelPerfectCamera` | `scale` | The engine's own: how many of the screen's pixels each art pixel is drawn as, from where it is shown (`crate::pixel_camera`) |
@@ -295,8 +295,8 @@ pub fn is_computed_type(world: &World, type_id: TypeId) -> bool {
 /// then the field inside the variant - `Perspective.aspect_ratio` in `Projection`, which is the
 /// enum itself, for `{"Perspective":{"aspect_ratio":1.6}}`. It is Bevy's only while the enum holds
 /// that variant; see [`inside`]. And Bevy does work both out again: `camera_system` updates a
-/// projection when its camera is added and whenever the projection changes (bevy_render 0.19.1,
-/// `src/camera.rs:389-390` and `:429`), so a value set by hand does not outlast the next frame.
+/// projection when its camera is added and whenever the projection changes (bevy_render 0.20.1,
+/// `src/camera.rs:392-393` and `:429`), so a value set by hand does not outlast the next frame.
 pub fn computed_fields(world: &World, component: ComponentId) -> &'static [&'static str] {
     let Some(type_id) = world.components().get_info(component).and_then(|info| info.type_id())
     else {

@@ -5,7 +5,7 @@
 //! bevy_flair reads through the asset server (bevy_flair_css_parser 0.8.1, `src/loader.rs`), and the
 //! font its `@font-face` names, which flair asks the server for by its path (bevy_flair_style 0.8.1,
 //! `src/builder.rs:652-661`) and bevy_text reads - is read
-//! through the server's default source, which Bevy makes a reader of a folder (bevy_asset 0.19.1,
+//! through the server's default source, which Bevy makes a reader of a folder (bevy_asset 0.20.1,
 //! `src/io/source.rs:303-323`). So the engine gives that source a reader of its own: an entry a pack
 //! mounted holds as the file's own bytes ([`RAW`]) is read from the pack, and anything else from the
 //! folder, as it was.

@@ -352,7 +352,7 @@ fn snap_to_a_press(added: On<Add<Slider>>, mut sliders: Query<&mut Slider>) {
 }
 
 /// How wide a text field's caret is, by its font's size: a sixteenth, a pixel at 16 px. Bevy's is a
-/// fifth (bevy_text 0.19.1, `src/editing.rs:131-132`, `:156`), a block four pixels wide at 22.
+/// fifth (bevy_text 0.20.1, `src/editing.rs:141-142`, `:156`), a block four pixels wide at 22.
 const CARET_WIDTH: f32 = 1.0 / 16.0;
 
 /// A text field's caret in `text`'s color, and what is picked of it under that, faint.

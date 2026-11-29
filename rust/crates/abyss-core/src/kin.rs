@@ -20,7 +20,7 @@ use bevy_ecs::hierarchy::Children;
 use bevy_ecs::name::Name;
 
 // An `Entity` is two `u32`s laid out as one `u64`, the bits its `to_bits` packs, which is the id
-// C# knows it by (bevy_ecs 0.19.1, `src/entity/mod.rs:423-431` and `:566-568`).
+// C# knows it by (bevy_ecs 0.20.1, `src/entity/mod.rs:423-431` and `:566-568`).
 const _: () = assert!(size_of::<Entity>() == 8 && align_of::<Entity>() == 8);
 
 /// The children a `Children` value holds, in order, as the ids C# knows entities by.

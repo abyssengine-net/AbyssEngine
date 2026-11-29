@@ -323,8 +323,8 @@ pub struct EngineComponent {
 ///
 /// Because a game's plugins are installed last, and they find what is there. A Bevy app adds
 /// Bevy's plugins first and the game's after them - `App::new().add_plugins(DefaultPlugins)`, then
-/// the game - and a plugin's `build` runs the moment it is added (bevy_app 0.19.1,
-/// `src/app.rs:558`), so what it asks of the app is answered by what came before it. Three things
+/// the game - and a plugin's `build` runs the moment it is added (bevy_app 0.20.1,
+/// `src/app.rs:545`), so what it asks of the app is answered by what came before it. Three things
 /// a plugin commonly does depend on that answer:
 ///
 /// - **It asks before adding one of Bevy's.** A plugin from Bevy's ecosystem that needs the clock
@@ -338,7 +338,7 @@ pub struct EngineComponent {
 /// - **What it adds to Bevy's schedules is the game's**, and runs only while the game plays (see
 ///   [`crate::game`]). Bevy's clock added from a game's plugin would stand still while the game is
 ///   edited, and Bevy would stop clearing its messages, which that plugin makes wait for its
-///   fixed update (bevy_time 0.19.1, `src/lib.rs:94-98`).
+///   fixed update (bevy_time 0.20.1, `src/lib.rs:100-104`).
 ///
 /// So the parts are named here and put in before the game's plugins, and the game's plugins come
 /// last, as after `DefaultPlugins`. Nothing adds any of them to a world afterwards.
@@ -5415,9 +5415,9 @@ impl AbyssWorld {
     /// The components Bevy puts on an entity along with this one, by id: the components it
     /// requires, and theirs, in the order Bevy inserts them.
     ///
-    /// Read from `ComponentInfo::required_components` (bevy_ecs 0.19.1,
-    /// `src/component/info.rs:143`), whose ids include what is required of what is required
-    /// (`src/component/required.rs:306-309`). An editor hides a marker that arrived this way, since
+    /// Read from `ComponentInfo::required_components` (bevy_ecs 0.20.1,
+    /// `src/component/info.rs:142`), whose ids include what is required of what is required
+    /// (`src/component/required.rs:306-314`). An editor hides a marker that arrived this way, since
     /// it came with something shown and nobody sets it, and takes off only what nothing left on
     /// the entity requires.
     ///
@@ -6754,8 +6754,8 @@ impl AbyssWorld {
         self.dynamic_components.insert(id);
 
         // And by name, which is the only handle a file has on a component. Bevy gives every
-        // registration a new id, the same name or not (bevy_ecs 0.19.1,
-        // `src/component/register.rs:291`), so a name registered again - a game's scripts built
+        // registration a new id, the same name or not (bevy_ecs 0.20.1,
+        // `src/component/register.rs:285`), so a name registered again - a game's scripts built
         // again - names the newest: the component as it is declared now.
         self.dynamic_names.insert(spec.name.clone(), id);
 
@@ -7018,8 +7018,8 @@ impl AbyssWorld {
         // Bevy marks a resource by putting an `IsResource` component on the entity that holds the
         // value; hooks on `IsResource` are what maintain the id-to-entity map that
         // `get_resource_by_id` reads. Upstream documents that a custom resource must add
-        // `IsResource` as a *required component* (bevy_ecs 0.19.1,
-        // `src/component/register.rs:280`), but the only API for that is typed and needs
+        // `IsResource` as a *required component* (bevy_ecs 0.20.1,
+        // `src/component/register.rs:274`), but the only API for that is typed and needs
         // `R: Default`, which `IsResource` is not - it carries the resource's own id.
         //
         // So the marker is inserted by hand. Skipping it is not a cosmetic omission: without it
@@ -7040,7 +7040,7 @@ impl AbyssWorld {
         // Only on an entity not marked already. One that held the value before keeps the marker
         // when the value is taken away - Stop takes away what a game gave a resource, and the next
         // Play gives it one again - and marking it again replaces the marker, whose hook takes the
-        // value off as the marker it replaces goes (bevy_ecs 0.19.1, `src/resource.rs:184-206`):
+        // value off as the marker it replaces goes (bevy_ecs 0.20.1, `src/resource.rs:184-206`):
         // the value just written would be gone at the next flush.
         if existing.is_none() {
             entity_mut.insert(IsResource::new(id));
@@ -7075,7 +7075,7 @@ impl AbyssWorld {
     /// whether it had a value.
     ///
     /// [`remove_resource`](Self::remove_resource) leaves that entity, still marked as the
-    /// resource's, for the next value to go on (bevy_ecs 0.19.1, `src/world/mod.rs:3740-3750`),
+    /// resource's, for the next value to go on (bevy_ecs 0.20.1, `src/world/mod.rs:3819-3829`),
     /// which is what puts a value back where it was at Stop. A registration let go of would keep
     /// it for good: one more entity at every build of a game's scripts, for each resource they
     /// register. The marker goes first, which takes the resource out of Bevy's map of them
@@ -7196,8 +7196,8 @@ impl AbyssWorld {
         for _ in 0..count {
             let mut entity = self.bevy_world_mut().spawn_empty();
 
-            // SAFETY: `EntityWorldMut::insert_by_ids` (bevy_ecs 0.19.1,
-            // `src/world/entity_access/world_mut.rs:1193`) requires each pointer to point to a
+            // SAFETY: `EntityWorldMut::insert_by_ids` (bevy_ecs 0.20.1,
+            // `src/world/entity_access/world_mut.rs:1204`) requires each pointer to point to a
             // valid, owned value of the component at the same index in `ids`. Each `OwnedValue`
             // was allocated with exactly that component's layout and holds its declared start, a
             // list's empty header, or zeros, each a valid value of the plain-data components this
@@ -7217,7 +7217,7 @@ impl AbyssWorld {
     /// Despawns an entity, reporting whether there was one to despawn.
     ///
     /// The answer is the return value and not a warning as well, which is what Bevy's own
-    /// `despawn` adds (bevy_ecs 0.19.1, `src/world/mod.rs:1598-1605`); see `crate::log`.
+    /// `despawn` adds (bevy_ecs 0.20.1, `src/world/mod.rs:1576-1583`); see `crate::log`.
     pub fn despawn(&mut self, entity: Entity) -> bool {
         let despawned = self.bevy_world_mut().try_despawn(entity).is_ok();
         if despawned {

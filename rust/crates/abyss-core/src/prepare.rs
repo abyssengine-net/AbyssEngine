@@ -139,7 +139,7 @@ pub fn install(app: &mut App) {
 }
 
 /// What tells the game's world that the renderer is compiling: once the renderer has compiled what
-/// was asked of it this frame and drawn (bevy_render 0.19.1, `src/lib.rs:427-434`), whether
+/// was asked of it this frame and drawn (bevy_render 0.20.1, `src/lib.rs:466-473`), whether
 /// anything is still waiting.
 pub fn install_rendering(app: &mut App) {
     let compiling = app.world_mut().get_resource_or_init::<Compiling>().clone();

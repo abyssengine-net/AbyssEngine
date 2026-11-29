@@ -14,7 +14,7 @@
 //! # Moved after layout
 //!
 //! The element is moved by its `UiTransform`, which Bevy applies after it lays the document out
-//! (bevy_ui 0.19.1, `src/layout/mod.rs:269-300`), so following costs no layout, and nothing beside
+//! (bevy_ui 0.20.1, `src/layout/mod.rs:357-408`), so following costs no layout, and nothing beside
 //! it moves; it is written after the sheets and the clips write theirs, which it stands over. The
 //! entity and the camera are placed as they are this frame, worked out from their transforms, not
 //! as Bevy last propagated them, so the element keeps up with what it follows.

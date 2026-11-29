@@ -12,7 +12,7 @@
 //! box selection and outline go by the Scene camera's layers, so the model is not picked either.
 //!
 //! The light is on the same layer, and a directional light lights only the views whose layers it
-//! shares (bevy_pbr 0.19.1, `src/render/light.rs:1676-1686`): the preview's light does not reach
+//! shares (bevy_pbr 0.20.1, `src/render/light.rs:1762-1772`): the preview's light does not reach
 //! the scene, nor the scene's directional lights the preview. A scene's point and spot lights are
 //! clustered on the GPU, which does not look at layers, so one near the origin can reach the
 //! model too. The ambient light is the camera's own, an [`AmbientLight`] on it, and not the

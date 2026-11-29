@@ -12,8 +12,8 @@
 //! which is left as the person set it and a scene keeps it: four would soften the edges of what is
 //! turned within the art's pixels. The renderer is told so where it is told how the camera draws
 //! ([`OneSample`]), after Bevy has handed it the camera's MSAA. What it shows is set as its projection's area each
-//! frame, after Bevy has worked the projection out from what the person set (bevy_render 0.19.1,
-//! `src/camera.rs:429-433`): a pixel of the picture an art pixel, its Pixels Per Unit to a unit,
+//! frame, after Bevy has worked the projection out from what the person set (bevy_render 0.20.1,
+//! `src/camera.rs:432-436`): a pixel of the picture an art pixel, its Pixels Per Unit to a unit,
 //! and the picture's pixels on the art's grid in the world wherever the camera is. The area is a
 //! value Bevy computes and a scene leaves out too, and is written without marking the projection
 //! changed, so Bevy works nothing out again for it; its frustum follows, as Bevy's own does, from

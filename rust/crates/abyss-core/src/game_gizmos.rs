@@ -3,7 +3,7 @@
 //! # Bevy's gizmos, drawn by the editor
 //!
 //! A game's Rust draws lines, circles, spheres and boxes the way any Bevy code does, with the
-//! `Gizmos` system parameter (bevy_gizmos 0.19.1, MIT OR Apache-2.0, `src/gizmos.rs:143-153`): the
+//! `Gizmos` system parameter (bevy_gizmos 0.20.1, MIT OR Apache-2.0, `src/gizmos.rs:143-153`): the
 //! engine installs Bevy's `GizmoPlugin` in every world that has assets, as Bevy's `DefaultPlugins`
 //! do, so a game's plugin uses it and does not add it. What a frame's systems draw is collected in
 //! Bevy's storage and handed on, in the frame's `Last`, as an asset holding the lines

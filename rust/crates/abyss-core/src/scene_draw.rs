@@ -8,8 +8,8 @@
 //! shading and 75% alone. Bevy's plugin for it is added by [`enable`] after a game's plugins, and
 //! only where a game has not added it already, as Bevy's own examples do: a plugin added twice is a
 //! panic. It needs a GPU that draws
-//! a polygon as lines and takes its shader's color as immediates (bevy_pbr 0.19.1,
-//! `src/wireframe.rs:128`), which the renderer asks the adapter for along with everything else it
+//! a polygon as lines and takes its shader's color as immediates (bevy_pbr 0.20.1,
+//! `src/wireframe.rs:130`), which the renderer asks the adapter for along with everything else it
 //! has; where the GPU cannot, the Scene panel stays shaded, and says so through
 //! [`WireframeSupport`].
 //!
@@ -116,8 +116,8 @@ pub const LINE_WIDTH: f32 = 1.0_f32.next_up();
 
 /// Where Bevy's wireframe plugin keeps its shader among the embedded assets, which the engine's
 /// takes the place of: the path `embedded_asset!` gives `render/wireframe.wesl` beside
-/// `bevy_pbr/src/wireframe.rs` (bevy_pbr 0.20.1, `src/wireframe.rs:89`; bevy_asset 0.19.1,
-/// `src/io/embedded/mod.rs:244-268`).
+/// `bevy_pbr/src/wireframe.rs` (bevy_pbr 0.20.1, `src/wireframe.rs:89`; bevy_asset 0.20.1,
+/// `src/io/embedded/mod.rs:252-276`).
 pub const WIREFRAME_SHADER: &str = "bevy_pbr/render/wireframe.wesl";
 
 /// Puts the engine's wireframe shader where Bevy's plugin put its own; see the module's notes.
@@ -311,7 +311,7 @@ fn keeps(drawn: &SceneDrawn, view: &RetainedViewEntity) -> bool {
 
 /// Clears what the Scene panel's camera drew of the scene, its picture and its depth, for a
 /// wireframe alone; see the module's notes. In the color its main pass was cleared to, worked out
-/// as the renderer works it out (bevy_render 0.19.1, `src/view/mod.rs:1238-1251`).
+/// as the renderer works it out (bevy_render 0.20.1, `src/view/mod.rs:1434-1448`).
 fn clear_shading(
     view: ViewQuery<(
         &ExtractedCamera,

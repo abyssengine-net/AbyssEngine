@@ -24,8 +24,8 @@
 //! # Placed after layout
 //!
 //! A list is placed where it opens once the documents are laid out, by a translation, its drawn place
-//! moved with it in the same frame, as Bevy's popover places one (bevy_ui_widgets 0.19.1,
-//! `src/popover.rs:96-303`): the same arithmetic, on the engine's own component, as Bevy's `Popover`
+//! moved with it in the same frame, as Bevy's popover places one (bevy_ui_widgets 0.20.1,
+//! `src/popover.rs:96-305`): the same arithmetic, on the engine's own component, as Bevy's `Popover`
 //! is reflected and would be kept by the document's file.
 //!
 //! # Keys, a gamepad and the pointer
@@ -764,7 +764,7 @@ pub(crate) fn place(world: &mut World) {
 
 /// Moves what is drawn at `entity` so its box is `rect`, in logical pixels of its screen, by its
 /// translation and, for this frame, its drawn place and what is under it: Bevy's popover's arithmetic
-/// (bevy_ui_widgets 0.19.1, `src/popover.rs:236-278`).
+/// (bevy_ui_widgets 0.20.1, `src/popover.rs:236-280`).
 fn move_to(world: &mut World, entity: Entity, rect: Rect) {
     let Some(parent) = world.get::<ChildOf>(entity).map(ChildOf::parent) else {
         return;

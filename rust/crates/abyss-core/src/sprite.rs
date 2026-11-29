@@ -3,11 +3,11 @@
 //!
 //! # Bevy's own
 //!
-//! A sprite is Bevy's: an entity carrying `Sprite` (bevy_sprite 0.19.1, `src/sprite.rs:19`) and its
+//! A sprite is Bevy's: an entity carrying `Sprite` (bevy_sprite 0.20.1, `src/sprite.rs:17`) and its
 //! pivot, `Anchor` (`:257`), which `Sprite` requires. Bevy draws sprites batched, and only through a
 //! 2D camera: its renderer queues them into the 2D pipeline's `Transparent2d` phase
-//! (bevy_sprite_render 0.19.1, `src/render/mod.rs:499-590`), which a view has only when its camera
-//! is a `Camera2d` (bevy_core_pipeline 0.19.1, `src/core_2d/mod.rs:397`). So a game shows its
+//! (bevy_sprite_render 0.20.1, `src/render/mod.rs:421-505`), which a view has only when its camera
+//! is a `Camera2d` (bevy_core_pipeline 0.20.1, `src/core_2d/mod.rs:396`). So a game shows its
 //! sprites through a 2D camera of its own, and what it draws in 2D lies over what it draws in 3D.
 //!
 //! [`install`] adds Bevy's `SpritePlugin` to every world with assets: it works out a sprite's bounds
@@ -138,7 +138,7 @@ pub(crate) fn install(app: &mut App) {
 
     // What of a sprite's image shows, read once an image at a time for picking it and outlining it,
     // and let go of in the frame the image changes: after `PostUpdate`, where Bevy says so
-    // (bevy_asset 0.19.1, `src/lib.rs:661-666`).
+    // (bevy_asset 0.20.1, `src/lib.rs:678-683`).
     app.init_resource::<shape::SpriteAlpha>();
     app.add_systems(bevy_app::Last, shape::forget_changed);
 

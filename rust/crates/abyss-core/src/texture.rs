@@ -7,7 +7,7 @@
 //! What the GPU is handed - no larger than the texture's Max Size, with every mipmap down to one
 //! texel, made in linear light - is made from it and kept in the project's `cache` folder, which
 //! the editor manages, the Project panel does not show, and anybody may delete: it is made again.
-//! Bevy's own asset processor writes the same thing to `imported_assets` (bevy_asset 0.19.1, `src/lib.rs:347`). The engine's
+//! Bevy's own asset processor writes the same thing to `imported_assets` (bevy_asset 0.20.1, `src/lib.rs:349`). The engine's
 //! is its own because the processor would make Bevy's `.meta` files the sidecars, which
 //! [`crate::import`] explains this engine does not use.
 //!
@@ -26,7 +26,7 @@
 //!
 //! # KTX2
 //!
-//! Khronos's container, which Bevy's loader reads with its `ktx2` feature (bevy_image 0.19.1,
+//! Khronos's container, which Bevy's loader reads with its `ktx2` feature (bevy_image 0.20.1,
 //! `src/ktx2.rs:30`): a header, the format, every mipmap. It holds the GPU's compressed formats
 //! as well, which is how a compressed texture is kept without a format of the engine's own. The
 //! header, level index and data format descriptor are the `ktx2` crate's, which writes them as its

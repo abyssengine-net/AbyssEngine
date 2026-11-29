@@ -4,15 +4,15 @@
 //!
 //! An element is an entity with a `Node`, laid out by Taffy (flexbox, grid and block), its text
 //! shaped by parley, drawn by a UI pass in the camera that draws it, and picked by Bevy's UI picking
-//! backend (bevy_ui 0.19.1, `src/lib.rs:140-200`; bevy_ui_render 0.19.1, `src/lib.rs:197-280`). The
+//! backend (bevy_ui 0.20.1, `src/lib.rs:146-204`; bevy_ui_render 0.19.1, `src/lib.rs:201-285`). The
 //! unstyled controls of `bevy_ui_widgets` - a button is a `Button` that sends `Activate` - are what
-//! is pressed (bevy_ui_widgets 0.19.1, `src/button.rs:22-56`). So an element is drawn, laid out and
+//! is pressed (bevy_ui_widgets 0.20.1, `src/button.rs:24-58`). So an element is drawn, laid out and
 //! hit as anything Bevy draws is, and what the engine adds sits on top: which camera a game's
 //! document is drawn by, the pointer that reaches it, the font it starts in and how big it is drawn.
 //!
 //! # The pointer is the engine's
 //!
-//! Bevy's own mouse pointer reads the window's input as it comes (bevy_picking 0.19.1,
+//! Bevy's own mouse pointer reads the window's input as it comes (bevy_picking 0.20.1,
 //! `src/input.rs:116-200`), so in the editor every click on a panel would be the game's. It is left
 //! out, and the engine feeds a pointer of its own instead ([`pointer`](mod@pointer)), from what the input gate
 //! says the game has: the cursor in the game's picture while the game has the mouse, on the target
@@ -97,7 +97,7 @@ pub(crate) fn install(app: &mut App) {
     }
 
     // What the interface's focus reads - buttons held, keys and wheels as they come (bevy_ui 0.19.1,
-    // `src/focus.rs:150-160`; bevy_input_focus 0.19.1, `src/lib.rs:287-309`) - which every world the
+    // `src/focus.rs:150-160`; bevy_input_focus 0.20.1, `src/lib.rs:340-362`) - which every world the
     // engine makes has already, and an app made by hand may not.
     if !app.is_plugin_added::<bevy_input::InputPlugin>() {
         app.add_plugins(bevy_input::InputPlugin);
@@ -121,8 +121,8 @@ pub(crate) fn install(app: &mut App) {
     if !app.is_plugin_added::<bevy_ui::UiPlugin>() {
         app.add_plugins(bevy_ui::UiPlugin);
     }
-    // A text field reads what an input method composes (bevy_ui_widgets 0.19.1,
-    // `src/text_input.rs:287-302`), which the window's plugin registers; a world with no window has
+    // A text field reads what an input method composes (bevy_ui_widgets 0.20.1,
+    // `src/text_input.rs:541-556`), which the window's plugin registers; a world with no window has
     // none to read and is given the message anyway, so the field is there and hears nothing.
     if !app.world().contains_resource::<bevy_ecs::message::Messages<bevy_window::Ime>>() {
         app.add_message::<bevy_window::Ime>();
@@ -186,7 +186,7 @@ pub(crate) fn install(app: &mut App) {
     app.init_resource::<UiTouch>();
     app.add_observer(style::finish_transition);
 
-    // A button has a default (bevy_ui_widgets 0.19.1, `src/button.rs:25`) that its reflection does
+    // A button has a default (bevy_ui_widgets 0.20.1, `src/button.rs:27`) that its reflection does
     // not say it has (`:27-28`), so it could be neither added from the inspector nor made again by a
     // load, which starts a component from its default.
     app.register_type_data::<bevy_ui_widgets::Button, ReflectDefault>();
@@ -265,7 +265,7 @@ pub(crate) fn install(app: &mut App) {
             .chain()
             .after(bevy_camera::CameraUpdateSystems)
             // After what animates it, Bevy's clips and the engine's curves and frames, as Bevy prepares its
-            // own interface after its animation (bevy_ui 0.19.1, `src/lib.rs:151`).
+            // own interface after its animation (bevy_ui 0.20.1, `src/lib.rs:161`).
             .after(crate::animation::AnimatorsSettled)
             .before(bevy_ui::UiSystems::Prepare),
     );
@@ -401,7 +401,7 @@ pub(crate) fn install_rendering(app: &mut App) {
 }
 
 /// Puts Roboto where an element that names no font finds one, as Bevy's own `default_font` puts
-/// Fira Mono there (bevy_text 0.19.1, `src/lib.rs:141-147`).
+/// Fira Mono there (bevy_text 0.20.1, `src/lib.rs:146-152`).
 fn default_font(app: &mut App) {
     let mut fonts = app.world_mut().resource_mut::<Assets<Font>>();
     if fonts.get(AssetId::<Font>::default()).is_none() {

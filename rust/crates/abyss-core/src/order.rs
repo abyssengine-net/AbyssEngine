@@ -9,9 +9,9 @@
 //!
 //! Bevy has both halves for a child. Its parent's [`Children`] is an ordered list, and
 //! `insert_child` puts an entity at a place in it, moving one already there
-//! (bevy_ecs 0.19.1, `src/hierarchy.rs:305-307`, and `src/relationship/related_methods.rs:87-122`);
+//! (bevy_ecs 0.20.1, `src/hierarchy.rs:298-300`, and `src/relationship/related_methods.rs:87-122`);
 //! and `set_parent_in_place` keeps what Bevy draws an entity at by working out its transform
-//! against its new parent's (bevy_transform 0.19.1, `src/commands.rs:46-66`), with
+//! against its new parent's (bevy_transform 0.20.1, `src/commands.rs:46-66`), with
 //! `GlobalTransform::reparented_to` (`src/components/global_transform.rs:185-193`). [`place`] does
 //! the same sum, from the transforms themselves rather than from what Bevy last propagated, so two
 //! moves in one frame are each worked out from where the other left the entity.

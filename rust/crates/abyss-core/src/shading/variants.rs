@@ -5,7 +5,7 @@
 //!
 //! Bevy does not compile a material's shader once. It composes it as each pipeline is made, from
 //! the shader's text and the switches - shader defs - that the mesh, the camera, the lights and the
-//! pass ask for (bevy_pbr 0.19.1, `src/render/mesh.rs:3284`, `MeshPipeline::specialize`), and each
+//! pass ask for (bevy_pbr 0.20.1, `src/render/mesh.rs:3390`, `MeshPipeline::specialize`), and each
 //! set of switches is a program of its own. A [`Variant`] is one such set, as a material's main
 //! pass asks for it.
 //!
@@ -301,8 +301,8 @@ const SOFT_SHADOW_BRANCH: &str = "if ((*light).soft_shadow_size > 0.0) {";
 /// over each pipeline of Bevy's lighting the first time a browser draws it, the game frozen until it
 /// has, and lights' shadows are most of that: soft shadows' sampling as much again as the rest of
 /// it, inlined into every loop over lights. None is ever soft here, as a light has a soft shadow
-/// only with Bevy's `experimental_pbr_pcss` (bevy_light 0.19.1, `src/directional_light.rs:115-116`,
-/// `src/point_light.rs:92-93`, `src/spot_light.rs:79-80`), which the engine leaves off; and the
+/// only with Bevy's `experimental_pbr_pcss` (bevy_light 0.20.1, `src/directional_light.rs:115-116`,
+/// `src/point_light.rs:93-94`, `src/spot_light.rs:87-88`), which the engine leaves off; and the
 /// compiler drops an `if (false)` whole, the soft shadows' functions with it. A pipeline of Bevy's
 /// surface compiled there in 4.4 s, and in 2.4 s so.
 pub(crate) fn without_soft_shadows(import_path: &str, source: &Source) -> Option<String> {

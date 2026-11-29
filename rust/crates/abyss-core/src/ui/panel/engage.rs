@@ -259,7 +259,7 @@ fn root_of(world: &mut World, panel: Entity) -> Option<Entity> {
 }
 
 /// The element of a document that has focus, where one has: not the window, which Bevy gives focus
-/// to as the game starts (bevy_input_focus 0.19.1, `src/lib.rs:272`, `:326-334`).
+/// to as the game starts (bevy_input_focus 0.20.1, `src/lib.rs:324`, `:326-334`).
 fn element_focused(world: &World) -> Option<Entity> {
     crate::ui::focused(world).filter(|&element| world.get::<DocumentPart>(element).is_some())
 }

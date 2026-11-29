@@ -3268,7 +3268,7 @@ mod canvas {
     }
 
     /// A frame, the canvas's camera sized to its picture first as Bevy's renderer sizes it
-    /// (bevy_render 0.19.1, `src/camera.rs:387-392`), which a world without one does not.
+    /// (bevy_render 0.20.1, `src/camera.rs:390-395`), which a world without one does not.
     fn frame(world: &mut AbyssWorld) {
         let bevy = world.bevy_world_mut();
         if let Some(camera) = bevy.get_resource::<Canvas>().map(Canvas::camera)

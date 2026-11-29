@@ -54,7 +54,7 @@
 //! The game's startup schedules run once, before the first of its frames - at the first frame for
 //! a game on its own, and at every Play in an editor, since [`restart`] makes the next frame the
 //! game runs its first again. Bevy runs its own startup schedules the same way, once, before the
-//! first frame's (bevy_app 0.19.1, `src/main_schedule.rs:290-305`).
+//! first frame's (bevy_app 0.20.1, `src/main_schedule.rs:290-305`).
 //!
 //! **What it cannot keep out**: a schedule a plugin adds and runs itself (inserting its own label
 //! into `MainScheduleOrder`) runs whether the game plays or not; a game system ordered against one
@@ -383,7 +383,7 @@ impl Part {
 /// Configured on a game's schedule after a panic in it, for what configuring a set does rather
 /// than for the set, which has nothing in it: the schedule is built again, and its executor set up
 /// afresh. See [`Part::run`]. Configured again after the next panic, it is the same set, not
-/// another (bevy_ecs 0.19.1, `src/schedule/node.rs:816-832`).
+/// another (bevy_ecs 0.20.1, `src/schedule/node.rs:821-837`).
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 struct AfterAPanic;
 
@@ -517,8 +517,8 @@ fn install_plugins<'a>(
 
     // Schedules kept anywhere but the world's own `Schedules` are not aged by Bevy, and a system
     // whose ticks are never aged sees changes that are not there after long enough. Bevy's answer
-    // for a schedule kept in a resource is this observer (bevy_ecs 0.19.1,
-    // `src/change_detection/tick.rs:92-112`).
+    // for a schedule kept in a resource is this observer (bevy_ecs 0.20.1,
+    // `src/change_detection/tick.rs:151-171`).
     app.add_observer(|check: On<CheckChangeTicks>, mut game: ResMut<GameSchedules>| {
         let game = &mut *game;
         for part in [&mut game.always, &mut game.playing] {
@@ -536,7 +536,7 @@ fn install_plugins<'a>(
 ///
 /// Bevy keeps an app whole through a plugin that panics while it is built - it takes back its
 /// count of plugins being built and leaves a placeholder where the plugin would have been, and
-/// only then hands the panic on (bevy_app 0.19.1, `src/app.rs:548-576`) - so the app is caught in
+/// only then hands the panic on (bevy_app 0.20.1, `src/app.rs:535-563`) - so the app is caught in
 /// the state the plugin left it: what it added before the panic is there, and nothing after.
 fn install_one(app: &mut App, plugin: &GamePlugin) {
     if let Err(payload) = catch_unwind(AssertUnwindSafe(|| (plugin.install)(app))) {

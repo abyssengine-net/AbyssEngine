@@ -8,7 +8,7 @@
 //! base64 if the file holds them as text, as the sample's pyramid does - every attribute converted,
 //! normals worked out where the file has none and MikkTSpace tangents for a mesh whose material
 //! wants them, the loader itself asking for them to be made ahead ("Consider using a tool such as
-//! Blender to pre-compute the tangents", bevy_gltf 0.19.1, `src/loader/mod.rs:843`). An import does
+//! Blender to pre-compute the tangents", bevy_gltf 0.20.1, `src/loader/mod.rs:848`). An import does
 //! all of that once, by the model's settings, and keeps what it made beside the textures in the
 //! project's `cache` folder, so a load is a copy. See [`crate::texture`] for the folder.
 //!
@@ -16,7 +16,7 @@
 //!
 //! A mesh has no container the way a texture has KTX2, and Bevy says not to keep its own `Mesh`:
 //! "storing a [`Mesh`] on disk is highly discouraged", its form "not valid across different
-//! versions of Bevy" (bevy_mesh 0.19.1, `src/mesh.rs:2562-2571`). So the file is the engine's,
+//! versions of Bevy" (bevy_mesh 0.20.1, `src/mesh.rs:3044-3053`). So the file is the engine's,
 //! [`file`](mod@file) says how it is laid out, and it says nothing a Bevy upgrade can renumber.
 //!
 //! # What is here
@@ -30,7 +30,7 @@
 //! - [`read_meshes`]: the meshes asked for out of an imported file, under the labels Bevy's glTF
 //!   loader gives the primitives they came from, which the registry reads on Bevy's IO threads;
 //!   see `AssetRegistry::use_imported_model`. A skinned one with the box round each of its joints'
-//!   vertices, which its bounds follow as it moves (bevy_mesh 0.19.1, `src/skinning.rs:73-89`).
+//!   vertices, which its bounds follow as it moves (bevy_mesh 0.20.1, `src/skinning.rs:71-87`).
 //! - [`animation`]: its skins and clips, imported beside its meshes as an `.abyanim` file.
 
 pub mod animation;
@@ -466,7 +466,7 @@ fn shape_names<'a>(described: &'a Description, label: &str) -> Vec<&'a str> {
 }
 
 /// A mesh's positions, normals and tangents turned as the axes say: the half turn about Y that
-/// Bevy's glTF loader gives them (bevy_gltf 0.19.1, `src/convert_coordinates.rs:14-31`), `x` and
+/// Bevy's glTF loader gives them (bevy_gltf 0.20.1, `src/convert_coordinates.rs:14-31`), `x` and
 /// `z` the other way, a tangent's handedness kept; and its blend shapes' changes with them.
 #[cfg(feature = "editor")]
 fn turn(mesh: &mut Mesh, shapes: &mut source::Shapes, wanted: &ModelImport) {

@@ -22,7 +22,7 @@
 //! - **Through Bevy's reflection**, for every component registered with `ReflectComponent` -
 //!   Bevy's own and a plugin's. The value is copied by its own type where reflection can clone it,
 //!   and kept in reflection's dynamic form where it cannot; either is applied back the way Bevy's
-//!   scene writer applies a value (bevy_world_serialization 0.19.1,
+//!   scene writer applies a value (bevy_world_serialization 0.20.1,
 //!   `src/dynamic_world.rs:100-156`), so an asset handle is a handle and an entity inside a value
 //!   is mapped.
 //! - **As bytes**, for a component with nothing to drop and no reflection - every component
@@ -667,10 +667,10 @@ fn keep(
 
     // Put back each after what it requires, which is there then with its own value rather than
     // made up to be written over. Bevy keeps what one requires with what that requires in turn
-    // (bevy_ecs 0.19.1, `src/component/required.rs:126-134`), so one requires more than anything
+    // (bevy_ecs 0.20.1, `src/component/required.rs:126-134`), so one requires more than anything
     // it requires. A camera's render graph requires nothing and comes before the camera, which
-    // Bevy says is missing one as a camera arrives without (bevy_render 0.19.1,
-    // `src/camera.rs:118-123`): what a game despawned came back on Stop saying so.
+    // Bevy says is missing one as a camera arrives without (bevy_render 0.20.1,
+    // `src/camera.rs:120-125`): what a game despawned came back on Stop saying so.
     let mut order = components.clone();
     order.sort_by_key(|&component| {
         world
@@ -766,7 +766,7 @@ fn value_of(
 /// the dynamic form reflection describes any value with - a type with a field reflection is told
 /// to ignore has no clone. Both are what putting a value back takes: applying one writes it field
 /// by field, and inserting one makes a value of the type from it first
-/// (`from_reflect_with_fallback`, bevy_ecs 0.19.1, `src/reflect/mod.rs:92-108`). None where neither
+/// (`from_reflect_with_fallback`, bevy_ecs 0.20.1, `src/reflect/mod.rs:92-108`). None where neither
 /// can be made: Bevy 0.20 refuses a dynamic copy of a value with a field it cannot copy.
 fn copy_of(value: &dyn Reflect) -> Option<Box<dyn PartialReflect>> {
     match value.reflect_clone() {
@@ -939,7 +939,7 @@ fn restore_resources(
     }
 
     // A resource taken away keeps the entity it was held on, marked as a resource's, for the next
-    // insertion to reuse (bevy_ecs 0.19.1, `src/world/mod.rs:3740-3750`), so a value goes back
+    // insertion to reuse (bevy_ecs 0.20.1, `src/world/mod.rs:3819-3829`), so a value goes back
     // where it was whether or not the game took it away. The entity itself does not go: Bevy
     // refuses that as it happens, its hook for the marker leaving asking for the value to be taken
     // off an entity already gone (`src/resource.rs:184-210`).
@@ -1490,7 +1490,7 @@ mod tests {
         let mut world = AbyssWorld::new();
         let bevy = world.bevy_world_mut();
         // As Bevy's 2D pipeline gives one, which a world drawing nothing has not
-        // (bevy_core_pipeline 0.19.1, `src/core_2d/mod.rs:53-55`).
+        // (bevy_core_pipeline 0.20.1, `src/core_2d/mod.rs:52-54`).
         bevy.register_required_components_with::<Camera2d, CameraRenderGraph>(|| {
             CameraRenderGraph::new(bevy_core_pipeline::Core2d)
         });

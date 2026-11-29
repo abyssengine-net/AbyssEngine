@@ -22,10 +22,10 @@
 //!
 //! What a requirement gives is not always the type's default: a requirement names a constructor
 //! of its own (`#[require(Projection = ...)]`), and Bevy keeps it where nothing outside `bevy_ecs`
-//! can call it (bevy_ecs 0.19.1, `src/component/required.rs:26-29`, and `:103`). Comparing with
+//! can call it (bevy_ecs 0.20.1, `src/component/required.rs:26-29`, and `:103`). Comparing with
 //! the default would then leave out a value the load would not give back. And it has to be this
 //! world: a requirement can be registered at run time rather than on the type, and the one that
-//! gives a mesh its `Visibility` is (bevy_camera 0.19.1, `src/visibility/mod.rs:500`). So the engine
+//! gives a mesh its `Visibility` is (bevy_camera 0.20.1, `src/visibility/mod.rs:500`). So the engine
 //! asks Bevy: an empty entity is given the components a load would add, as the load adds them,
 //! what it then holds is compared with what the entity holds as a scene would write both, and the
 //! entity is taken away again.
@@ -245,7 +245,7 @@ fn insert_bytes(
 ///
 /// Not the whole value, compared by reflection. A camera holds matrices Bevy fills in once it has
 /// drawn, and some of Bevy's types reflection cannot compare at all - `CameraMainTextureUsages` is
-/// opaque to it (bevy_camera 0.19.1, `src/camera.rs:1044-1047`). What the file would hold is the question, and the
+/// opaque to it (bevy_camera 0.20.1, `src/camera.rs:1046-1049`). What the file would hold is the question, and the
 /// parts it cannot hold come back as a load gives them either way. Which of these a scene leaves to
 /// Bevy - a camera's matrices - is for the caller, which knows what it writes; but not inside an
 /// enum, which the caller sees only whole, so its variant's aspect ratio and the like are left out
@@ -703,7 +703,7 @@ mod tests {
     /// the ratio out again (see `computed_fields`); one whose field of view changed too has its
     /// projection written as that alone; and one whose projection is orthographic has it written as
     /// what differs from Bevy's 3D orthographic projection, which choosing it starts it as, since
-    /// that is what its `FromWorld` gives (bevy_camera 0.19.1, `src/projection.rs:760-764`).
+    /// that is what its `FromWorld` gives (bevy_camera 0.20.1, `src/projection.rs:760-764`).
     #[test]
     fn a_camera_whose_aspect_ratio_alone_changed_is_as_the_load_gives_it() {
         fn shape(

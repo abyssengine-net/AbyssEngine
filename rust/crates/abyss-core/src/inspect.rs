@@ -34,7 +34,7 @@
 //!
 //! `ComponentInfo::name` returns a `DebugName`, which holds nothing unless `bevy_ecs`'s `debug`
 //! feature is on - every component is then literally called
-//! `<Enable the debug feature to see the name>` (bevy_utils 0.19.1, `src/debug_info.rs:11`). An
+//! `<Enable the debug feature to see the name>` (bevy_utils 0.20.1, `src/debug_info.rs:11`). An
 //! inspector whose whole job is naming things cannot run without it, so the engine enables it. It
 //! also improves every panic and every conflict report, which is what it was added for upstream.
 
@@ -49,7 +49,7 @@ use crate::layout::{FieldDescriptor, FieldKind};
 /// One entity, as a list of them crosses the boundary.
 ///
 /// `#[repr(C)]`, 48 bytes. The index is carried, not derived, as **Bevy does not promise a structure
-/// for `Entity::to_bits`** (bevy_ecs 0.19.1, `src/entity/mod.rs:564`); the index is what a person
+/// for `Entity::to_bits`** (bevy_ecs 0.20.1, `src/entity/mod.rs:564`); the index is what a person
 /// recognizes an entity by.
 ///
 /// The parent, flags and archetype are here, not in calls of their own, as a tree panel needs them
@@ -99,17 +99,17 @@ const _: () = assert!(core::mem::size_of::<EntityRow>() == 48);
 /// component count) would one day hide a game's own. Upstream marks them, which makes this exact:
 ///
 /// - `IsResource` is on every entity that exists to hold a resource, put there by Bevy's own hook
-///   (bevy_ecs 0.19.1, `src/resource.rs:120`). **Resources are components on entities in Bevy
+///   (bevy_ecs 0.20.1, `src/resource.rs:120`). **Resources are components on entities in Bevy
 ///   0.19**, which is where almost all of the surprise count comes from.
 /// - `SystemIdMarker` is on every entity that exists to hold a registered one-shot system
-///   (`src/system/system_registry.rs:66`).
+///   (`src/system/system_registry.rs:67`).
 /// - `Observer` is on every entity that exists to hold an observer
 ///   (`src/observer/distributed_storage.rs:207`).
 ///
 /// Three more stand for machinery, not things in the world:
 ///
 /// - `Window` and `Monitor`, upstream's marks for an operating-system window and a display
-///   (bevy_window 0.19.1, `src/window.rs:164` and `src/monitor.rs:32`). The editor's own window is
+///   (bevy_window 0.20.1, `src/window.rs:164` and `src/monitor.rs:32`). The editor's own window is
 ///   one, with editable fields; listed beside the scene, it would be a checkbox from hiding itself.
 /// - [`crate::engine::EngineOwned`] is this engine's own mark, on the cameras and surfaces it
 ///   spawns to draw an interface and the camera an editor's Scene view looks through. See it for
@@ -262,8 +262,8 @@ pub(crate) fn is_engine(found: &bevy_ecs::world::EntityRef) -> bool {
         || found.contains::<bevy_window::Window>()
         || found.contains::<bevy_window::Monitor>()
         || found.contains::<crate::engine::EngineOwned>()
-        // A gamepad, which keeps its settings when it is unplugged (bevy_input 0.19.1,
-        // `src/gamepad.rs:1537-1540`).
+        // A gamepad, which keeps its settings when it is unplugged (bevy_input 0.20.1,
+        // `src/gamepad.rs:1542-1545`).
         || found.contains::<bevy_input::gamepad::GamepadSettings>()
 }
 
@@ -299,12 +299,12 @@ pub fn components_of(world: &World, entity: Entity) -> AbyssResult<Vec<u32>> {
 ///
 /// # Why the answer can be kept
 ///
-/// Two upstream facts, both in bevy_ecs 0.19.1, make the answer permanent for the world's
+/// Two upstream facts, both in bevy_ecs 0.20.1, make the answer permanent for the world's
 /// lifetime, so a caller may ask once and never again:
 ///
 /// - **Archetypes are never removed.** They live in a `Vec` that is only ever pushed to
-///   (`src/archetype.rs:927`), and the number is the index into it (`src/archetype.rs:113`). Even
-///   `World::clear_entities` empties them rather than dropping them (`src/archetype.rs:943`).
+///   (`src/archetype.rs:932`), and the number is the index into it (`src/archetype.rs:118`). Even
+///   `World::clear_entities` empties them rather than dropping them (`src/archetype.rs:948`).
 /// - **An archetype's components never change.** They are an `ImmutableSparseSet`
 ///   (`src/archetype.rs:388`); an entity that gains a component moves to a different archetype
 ///   rather than changing the one it is in.
@@ -422,7 +422,7 @@ pub fn check_write(
 /// # A component that cannot be changed where it is
 ///
 /// Bevy lets a component say it is never changed in place, only replaced, so that what watches it
-/// hears every change through its hooks (bevy_ecs 0.19.1, `src/component/mod.rs:663-676`) - a
+/// hears every change through its hooks (bevy_ecs 0.20.1, `src/component/mod.rs:698-711`) - a
 /// slider's value is one (bevy_ui_widgets 0.19.1, `src/slider.rs:116-121`). A load and an
 /// inspector write a field at a time all the same, so such a component is copied, the copy
 /// written, and the copy put in its place, as Bevy's own `insert` would put a new value. Only one

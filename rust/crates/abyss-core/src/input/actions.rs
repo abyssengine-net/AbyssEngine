@@ -45,7 +45,7 @@
 //!
 //! A gamepad's face buttons are named for where they sit - [`PadButton::South`] is A on one maker's
 //! pad and Cross on another's - because that is what is the same on every pad, and it is how Bevy
-//! names them (`GamepadButton`, bevy_input 0.19.1, `src/gamepad.rs:580`).
+//! names them (`GamepadButton`, bevy_input 0.20.1, `src/gamepad.rs:581`).
 //!
 //! # Up is up
 //!
@@ -155,7 +155,7 @@ impl PadButton {
     }
 
     /// Bevy's name for it. The shoulders are Bevy's first triggers and the triggers its second
-    /// (bevy_input 0.19.1, `src/gamepad.rs:595-602`).
+    /// (bevy_input 0.20.1, `src/gamepad.rs:596-603`).
     pub fn to_bevy(self) -> GamepadButton {
         match self {
             Self::South => GamepadButton::South,
@@ -1754,10 +1754,10 @@ pub(crate) fn install(app: &mut App) {
 /// 0.19.1, `src/window.rs:753-770`), which `bevy_winit` holds and hides (see
 /// `crate::window::capture_cursor`).
 ///
-/// A window brings its `CursorOptions` with it (bevy_window 0.19.1, `src/window.rs:163`).
+/// A window brings its `CursorOptions` with it (bevy_window 0.20.1, `src/window.rs:163`).
 ///
 /// They are written only where they differ: `bevy_winit` hands every change of them to the
-/// platform, grab and all (bevy_winit 0.19.1, `src/system.rs:591-617`), and on a phone, where
+/// platform, grab and all (bevy_winit 0.20.1, `src/system.rs:597-623`), and on a phone, where
 /// winit holds no cursor, letting go of it is an error in the log on every start.
 fn put_cursor(
     mut actions: ResMut<InputActions>,

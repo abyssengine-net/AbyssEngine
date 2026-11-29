@@ -6,7 +6,7 @@
 //!
 //! **One for the whole process, not one for each world.** Bevy keeps its clipboard as a resource and
 //! warns against duplicating it between worlds, since two used at once can deadlock on Windows
-//! (bevy_clipboard 0.19.1, `src/lib.rs:181-189`); the engine makes an app for every world, so a
+//! (bevy_clipboard 0.20.1, `src/lib.rs:181-189`); the engine makes an app for every world, so a
 //! resource in each would be two as soon as there are two worlds. One is kept here, behind a lock,
 //! and made the first time something asks.
 //!
@@ -101,7 +101,7 @@ fn lock() -> MutexGuard<'static, Option<Clipboard>> {
 
 /// Passes on what a read or a write came to, letting go of a clipboard that could not be reached
 /// at all, so the next call tries again: `bevy_clipboard` makes `arboard`'s once, and one it could
-/// not make is none from then on (bevy_clipboard 0.19.1, `src/lib.rs:214-226` and `:236-238`).
+/// not make is none from then on (bevy_clipboard 0.20.1, `src/lib.rs:214-226` and `:236-238`).
 fn settle<T>(
     held: &mut Option<Clipboard>,
     result: Result<T, ClipboardError>,

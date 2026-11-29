@@ -17,7 +17,7 @@
 //! installed in the editor is read at once.
 //!
 //! **One source of Bevy's for all of them.** Bevy builds its asset sources once, as its asset
-//! plugin is added, and has no way to add one after (bevy_asset 0.19.1, `src/lib.rs:559-625` and
+//! plugin is added, and has no way to add one after (bevy_asset 0.20.1, `src/lib.rs:576-642` and
 //! `src/server/mod.rs:76`): a source of Bevy's for each package would be fixed when the world was
 //! made. So the engine registers one, [`SOURCE`], whose reader looks the package up in the table
 //! as each file is read; a path is handed to Bevy as [`to_bevy`] writes it.
@@ -49,7 +49,7 @@ const SHADERS: &str = "shaders/";
 /// letter.
 ///
 /// The dot keeps an id from ever being one of the names Bevy keeps for its own sources,
-/// `embedded` among them (bevy_asset 0.19.1, `src/lib.rs:362`), or [`SOURCE`].
+/// `embedded` among them (bevy_asset 0.20.1, `src/lib.rs:364`), or [`SOURCE`].
 pub fn is_id(id: &str) -> bool {
     let words: Vec<&str> = id.split('.').collect();
     words.len() >= 2

@@ -38,7 +38,7 @@
 //! `Camera3d` requires a `Tonemapping` component, whose default is `TonyMcMapface`, and that
 //! method reads a lookup table shipped behind `bevy_core_pipeline`'s `tonemapping_luts` feature.
 //! Without the feature the table falls back to a **one-pixel magenta texture**
-//! (bevy_core_pipeline 0.19.1, `src/tonemapping/mod.rs:446`), so every tone-mapped pixel is
+//! (bevy_core_pipeline 0.20.1, `src/tonemapping/mod.rs:417`), so every tone-mapped pixel is
 //! magenta while the clear color, not tone-mapped, stays right; frame times and visibility counts
 //! all look fine. The feature is enabled deliberately and costs `ktx2` and `zstd`; a Bevy upgrade
 //! re-verifies it like any other cited invariant.
@@ -108,16 +108,16 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
 
     // What makes a file on disk become an `Image`: the asset type, and the loader that decodes it.
     //
-    // `ImagePlugin` only **preregisters** `ImageLoader` (bevy_image 0.19.1, `src/image.rs:245`),
+    // `ImagePlugin` only **preregisters** `ImageLoader` (bevy_image 0.20.1, `src/image.rs:258`),
     // reserving the extensions so the server waits for the real loader; that registration is in
-    // `bevy_render`'s texture plugin (bevy_render 0.19.1, `src/texture/mod.rs:59`), which a headless
+    // `bevy_render`'s texture plugin (bevy_render 0.20.1, `src/texture/mod.rs:59`), which a headless
     // world lacks, so without the loader below a `.png` sits in `Loading` for ever, silently.
     //
     // Registered with no compressed formats, as no decoding feature is enabled here: an image is bytes
     // until something uploads it, so this half needs no GPU.
     //
     // **Only when the renderer will not register its own**, which it does when it finishes: two loaders
-    // for one extension make Bevy warn at every start (bevy_asset 0.19.1,
+    // for one extension make Bevy warn at every start (bevy_asset 0.20.1,
     // `src/server/loaders.rs:45-66`) and resolve to the last (`:248-252`), the renderer's. Whether it
     // will is known only once every plugin is in, so this waits for `finish` too.
     if !app.is_plugin_added::<bevy_image::ImagePlugin>() {
@@ -135,7 +135,7 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     crate::asset::unread::install(app);
 
     // And the component that puts one on an entity, described to reflection as `MaterialPlugin`
-    // describes it (bevy_pbr 0.19.1, `src/material.rs:377`). Bevy registers types for reflection by
+    // describes it (bevy_pbr 0.20.1, `src/material.rs:448`). Bevy registers types for reflection by
     // itself only when they are not generic, and this one is, so without it a headless world holds
     // the component and cannot copy it - which a snapshot has to (see `crate::snapshot`).
     app.register_type::<bevy_pbr::MeshMaterial3d<bevy_pbr::StandardMaterial>>();
@@ -187,7 +187,7 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
 /// The image loader a world with no renderer needs, registered when the app finishes and only if
 /// the renderer's texture plugin is not going to register one.
 ///
-/// `RenderPlugin` adds that plugin as it is built (bevy_render 0.19.1, `src/lib.rs:373`), so by the
+/// `RenderPlugin` adds that plugin as it is built (bevy_render 0.20.1, `src/lib.rs:411`), so by the
 /// time anything finishes whether it is there is settled. See [`enable_assets`].
 struct HeadlessImageLoader;
 
@@ -234,7 +234,7 @@ impl Default for RenderSpec {
 ///
 /// Bevy draws a camera's picture in several passes (opaque, transparent, then the interface), and
 /// with MSAA each pass after the first loads every sample from memory and stores it again
-/// (bevy_render 0.19.1, `src/texture/texture_attachment.rs:40-56`: `LoadOp::Load`, `StoreOp::Store`
+/// (bevy_render 0.20.1, `src/texture/texture_attachment.rs:40-56`: `LoadOp::Load`, `StoreOp::Store`
 /// on the multisampled texture). A desktop GPU does not notice; a phone's tiled GPU pays for every
 /// byte out of its tile memory, at 2340 by 1080 and four samples some 90 MB a pass, and that can
 /// halve a game's frame rate. Mobile GPUs draw MSAA cheaply only where samples resolve in the tile
@@ -243,7 +243,7 @@ impl Default for RenderSpec {
 /// # A camera's own is kept
 ///
 /// It is a requirement of `Camera2d` and `Camera3d`, which Bevy gives before the one `Camera`
-/// has (bevy_render 0.19.1, `src/camera.rs:65`), a requirement of a requirement coming after one
+/// has (bevy_render 0.20.1, `src/camera.rs:66`), a requirement of a requirement coming after one
 /// that is direct (bevy_ecs 0.19.1, `src/component/required.rs`): a camera given an `Msaa` of
 /// its own keeps it. A scene writes a camera's `Msaa` only where it is not what a load would give
 /// it in the editor (`crate::implied`), so one left at four samples there takes this.
@@ -328,7 +328,7 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     });
     // What wgpu said, when it refuses a frame, in the log. Bevy's own handler quits with the
     // error's kind and nothing else - "Quitting the application due to Validation RenderError"
-    // (bevy_render 0.19.1, `src/error_handler.rs:76-81`) - and the line it logs as the error is
+    // (bevy_render 0.20.1, `src/error_handler.rs:76-81`) - and the line it logs as the error is
     // caught is wgpu's `Display`, which is the words "Validation Error" (`:132`). The description
     // that says which texture and which pass is in the error it hands the handler, and nowhere
     // else; see [`say_and_quit`]. What it does is still Bevy's: it quits.
@@ -400,11 +400,11 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     #[cfg(feature = "editor")]
     crate::record::install_rendering(app);
     // The render world on a thread of its own: a frame is drawn while the next one's game world
-    // runs, the two meeting only to copy what is drawn across (bevy_render 0.19.1,
-    // `src/pipelined_rendering.rs:80-104`). After every plugin that adds to the render world,
+    // runs, the two meeting only to copy what is drawn across (bevy_render 0.20.1,
+    // `src/pipelined_rendering.rs:111-135`). After every plugin that adds to the render world,
     // which it takes out of the app when the app is cleaned up (`:117-137`); what adds to the
     // render world does so as it is built or finished, before that. Not in a browser, where a game
-    // has one thread and Bevy has no such plugin (`src/lib.rs:54-55`, declared only off `wasm32`): there
+    // has one thread and Bevy has no such plugin (`src/lib.rs:68-69`, declared only off `wasm32`): there
     // a frame is drawn after its game world has run.
     #[cfg(not(target_arch = "wasm32"))]
     app.add_plugins(bevy_render::pipelined_rendering::PipelinedRenderingPlugin);
@@ -592,7 +592,7 @@ pub fn set_viewport(
 ///
 /// **Bevy does not notice a camera's target changing.** `camera_system` recomputes what it knows
 /// about the target - its size, its scale - when a window is created or resized, when the viewport
-/// changes size, or when the projection changes (bevy_render 0.19.1, `src/camera.rs:351`), and a
+/// changes size, or when the projection changes (bevy_render 0.20.1, `src/camera.rs:354`), and a
 /// changed `RenderTarget` is none of those. A camera moved to a window of a different size would go
 /// on clamping its viewport to the old one, and a Scene panel dragged to a smaller monitor would
 /// draw into a corner of itself.
@@ -932,8 +932,8 @@ fn fog_as(fog: &bevy_pbr::DistanceFog) -> Option<CameraFog> {
 /// Switches the engine's camera on or off.
 ///
 /// Off is `Camera::is_active` false, which Bevy does not merely skip drawing for: an inactive
-/// camera is not extracted into the render world at all (bevy_render 0.19.1,
-/// `src/camera.rs:546-551`), so nothing about the scene reaches the GPU. Saying what it already is
+/// camera is not extracted into the render world at all (bevy_render 0.20.1,
+/// `src/camera.rs:546-552`), so nothing about the scene reaches the GPU. Saying what it already is
 /// changes nothing, because `Camera` is change-detected and the camera systems recompute on it.
 ///
 /// # Errors
@@ -971,8 +971,8 @@ pub fn target(
 
 /// How far a directional light's shadows reach in a browser, in meters from the camera, in one cascade.
 ///
-/// WebGL2 gives a light one shadow cascade where a desktop has four (bevy_light 0.19.1,
-/// `src/cascade.rs:141-156`), and Bevy's one reaches as far as its four, 150 m: spread over one map,
+/// WebGL2 gives a light one shadow cascade where a desktop has four (bevy_light 0.20.1,
+/// `src/cascade.rs:142-157`), and Bevy's one reaches as far as its four, 150 m: spread over one map,
 /// a texel covers enough ground to step every shadow's edge, and every mesh in reach is drawn into
 /// it, dear on a browser's one thread. Nearer, the map is sharper and fewer draw into it; past it
 /// nothing casts a shadow. WebGPU keeps this reach too, for the same cost.
@@ -1042,9 +1042,9 @@ pub struct EngineCamera {
 /// # Hidden, as anything else is
 ///
 /// Its [`bevy_camera::visibility::Visibility`], which Bevy asks of a directional light before
-/// it extracts one (bevy_pbr 0.19.1, `src/render/light.rs:710-718`). A light switched off, as
+/// it extracts one (bevy_pbr 0.20.1, `src/render/light.rs:757-765`). A light switched off, as
 /// the editor's inspector switches an entity off, does not count: "Disabled entities do not show up
-/// in queries unless the query explicitly mentions them" (bevy_ecs 0.19.1,
+/// in queries unless the query explicitly mentions them" (bevy_ecs 0.20.1,
 /// `src/entity_disabling.rs:1`). One somebody hid still does.
 #[derive(bevy_ecs::resource::Resource, Debug, Clone, Copy)]
 pub struct EngineLight {
@@ -1293,7 +1293,7 @@ pub const BEVY_VERSION: &str = "0.20.1";
 /// null for a world that draws nothing.
 ///
 /// The adapter is the one Bevy keeps in the main world as well as the render world once it has
-/// made its renderer (bevy_render 0.19.1, `src/settings.rs:197`).
+/// made its renderer (bevy_render 0.20.1, `src/settings.rs:197`).
 pub fn about(world: &bevy_ecs::world::World) -> String {
     let adapter = world.get_resource::<bevy_render::renderer::RenderAdapterInfo>();
     // wgpu's own names for its backends (wgpu-types 30.0.2, `src/backend.rs:67`), as people know them.

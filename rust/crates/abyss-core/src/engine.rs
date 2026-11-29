@@ -278,9 +278,9 @@ pub use bevy_transform::components::GlobalTransform;
 ///
 /// `bevy_transform`'s subtree pruning exists **only** in its `multi_threaded` build. The serial
 /// one still runs `mark_dirty_trees`, which walks up the hierarchy from every changed entity
-/// writing a `TransformTreeChanged` that nothing then reads (bevy_transform 0.19.1,
-/// `src/systems.rs:323` gates the whole serial module, and `TransformTreeChanged` appears only
-/// inside the parallel one at `src/systems.rs:486`). Measured here, the serial build cost 1.92 ms
+/// writing a `TransformTreeChanged` that nothing then reads (bevy_transform 0.20.1,
+/// `src/systems.rs:322` gates the whole serial module, and `TransformTreeChanged` appears only
+/// inside the parallel one at `src/systems.rs:485`). Measured here, the serial build cost 1.92 ms
 /// on a hierarchy of 100,000 entities that all moved against 1.09 ms for the hand-rolled system it
 /// replaced - a regression, paid for a dirty bit nobody read.
 ///
@@ -295,7 +295,7 @@ pub use bevy_transform::components::GlobalTransform;
 /// otherwise: Bevy keeps the two apart, and an entity with a transform and nothing drawn - an empty
 /// made to group others - had none, so what was drawn under it was seen as what was under nothing,
 /// hidden with it never, and Bevy warned of it (B0004). As Bevy's glTF loader gives every node one
-/// (bevy_gltf 0.19.1, `src/loader/mod.rs:1539`), so the engine gives every place one: an empty made
+/// (bevy_gltf 0.20.1, `src/loader/mod.rs:1550`), so the engine gives every place one: an empty made
 /// in the editor, one a scene or a prefab builds - a scene written before this included, which
 /// builds as it was - and one a game spawns. Registered before anything is spawned, which is the
 /// only time Bevy takes a requirement.

@@ -340,7 +340,7 @@ pub fn next_finished(world: &World) -> Option<Finished> {
 
 /// Takes each ask for a copy of the Game view away the frame after it was made: made in `Last`, it
 /// was taken into the render world as that frame ended, and Bevy copies what is asked of it as it
-/// is taken there (bevy_render 0.19.1, `src/gpu_readback.rs:253-324`), so each asks for one copy.
+/// is taken there (bevy_render 0.20.1, `src/gpu_readback.rs:294-365`), so each asks for one copy.
 fn ask_once(mut commands: Commands, asked: Query<Entity, (With<Asked>, With<Readback>)>) {
     for entity in &asked {
         commands.entity(entity).remove::<Readback>();

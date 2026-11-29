@@ -19,9 +19,9 @@
 //! # Bevy's order, put in the project's
 //!
 //! Bevy queues sprites into its 2D camera's `Transparent2d` phase with their Z as the key it sorts
-//! them by (bevy_sprite_render 0.19.1, `src/render/mod.rs:586-597`), sorts that phase in
-//! `RenderSystems::PhaseSort` (bevy_core_pipeline 0.19.1, `src/core_2d/mod.rs:77`) and batches its
-//! sprites by their order after it (bevy_sprite_render 0.19.1, `src/lib.rs:117`). Between the two,
+//! them by (bevy_sprite_render 0.20.1, `src/render/mod.rs:501-512`), sorts that phase in
+//! `RenderSystems::PhaseSort` (bevy_core_pipeline 0.20.1, `src/core_2d/mod.rs:76`) and batches its
+//! sprites by their order after it (bevy_sprite_render 0.20.1, `src/lib.rs:102`). Between the two,
 //! the engine sorts the phase again by each item's [`DrawKey`], kept for each sprite as the render
 //! world takes its copy of the frame; what is not a sprite - a 2D mesh, 2D text - keeps Default,
 //! zero and its own Z. Of one layer, one order and one place along the axis, a flat particle

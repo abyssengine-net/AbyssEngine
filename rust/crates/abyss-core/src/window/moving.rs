@@ -8,7 +8,7 @@
 //! let go of, moving or sizing the window as the pointer goes, on the thread the engine draws on.
 //! That loop sends the windows `WM_PAINT`, which winit makes `RedrawRequested` and Bevy a frame,
 //! and every frame asks for every window to be painted again (winit 0.30.13,
-//! `src/platform_impl/windows/event_loop.rs:1276-1297`; bevy_winit 0.19.1, `src/state.rs:414-426`) -
+//! `src/platform_impl/windows/event_loop.rs:1276-1297`; bevy_winit 0.20.1, `src/state.rs:433-445`) -
 //! so frames are drawn, one after another, by the loop that should be moving the window, and it
 //! moves it only between them: in steps, behind the pointer. winit's own issue #4708 says so, for
 //! the same winit, Bevy and a Vulkan device as the sample's. The sample's frame times bore it out,

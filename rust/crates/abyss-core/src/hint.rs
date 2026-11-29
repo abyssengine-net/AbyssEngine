@@ -6,7 +6,7 @@
 //! A component declared from C# says it with attributes - `[Range]`, `[Tooltip]`,
 //! `[HideInInspector]` and `[FormerlySerializedAs]` (`Abyss.Core.FieldHint`). A Rust component says
 //! it with attributes of the same names, written as Bevy's custom attributes, which reflection keeps
-//! with the field they are on (bevy_reflect 0.19.1, `src/attributes.rs:11-35`):
+//! with the field they are on (bevy_reflect 0.20.1, `src/attributes.rs:12-37`):
 //!
 //! ```
 //! use abyss_core::hint::{FormerlySerializedAs, HideInInspector, Range, Tooltip};

@@ -23,7 +23,7 @@
 //! # Leaving out what is switched off
 //!
 //! A Bevy query leaves out an entity carrying a disabling component - `Disabled`, or the engine's
-//! `DisabledByParent` - unless it mentions that component itself (bevy_ecs 0.19.1,
+//! `DisabledByParent` - unless it mentions that component itself (bevy_ecs 0.20.1,
 //! `src/entity_disabling.rs:36-44`). Resolution does the same, from the same list
 //! (`DefaultQueryFilters::disabling_ids`, `:221`), so a C# system and a Bevy one agree on what is
 //! switched off: a table carrying one is passed over unless a term or a filter names it. The
@@ -199,7 +199,7 @@ pub struct Chunk {
     /// The entity ids of this chunk's rows, `count` of them.
     ///
     /// Bevy's `Entity` is `#[repr(C, align(8))]` and documented upstream as being laid out to be
-    /// "equivalent to a u64" (bevy_ecs 0.19.1, `src/entity/mod.rs:421-432`), matching
+    /// "equivalent to a u64" (bevy_ecs 0.20.1, `src/entity/mod.rs:421-432`), matching
     /// `Entity::to_bits`. `entity_layout_matches_to_bits` in this module's tests pins that
     /// assumption so a Bevy upgrade that changes it fails loudly rather than silently.
     pub entities: *const u64,
@@ -230,8 +230,8 @@ pub struct Query {
     ///
     /// Kept because borrows are per `(table, component)`: this is the other half of the key, and
     /// it is also what the borrows have to be released against later. Bevy documents
-    /// `Tables::iter` as yielding tables in `TableId` order (bevy_ecs 0.19.1,
-    /// `src/storage/table/mod.rs:706`), so the enumeration index during resolution *is* the id.
+    /// `Tables::iter` as yielding tables in `TableId` order (bevy_ecs 0.20.1,
+    /// `src/storage/table/mod.rs:697`), so the enumeration index during resolution *is* the id.
     tables: Vec<u32>,
     /// World version the current contents of `chunks` were resolved against.
     stamp: u64,
@@ -420,7 +420,7 @@ impl Query {
         // into it can be stored until it has stopped growing.
         // Enumerated because the index is the `TableId` - `Tables::iter` is documented as
         // yielding "all of the tables stored within in `TableId` order" and is a plain slice
-        // iterator over the backing `Vec` (bevy_ecs 0.19.1, `src/storage/table/mod.rs:706`).
+        // iterator over the backing `Vec` (bevy_ecs 0.20.1, `src/storage/table/mod.rs:697`).
         // That index is the other half of the borrow ledger's key.
         for (table_id, table) in tables.iter().enumerate() {
             let count = table.entity_count();
@@ -441,7 +441,7 @@ impl Query {
 
                 // SAFETY: `Column::get_data_unchecked` requires the row to be within
                 // `[0, len)` and that no mutable reference to that row's data exists
-                // (bevy_ecs 0.19.1, `src/storage/table/column.rs:369`). `count > 0` was checked
+                // (bevy_ecs 0.20.1, `src/storage/table/column.rs:433`). `count > 0` was checked
                 // above, so row 0 is in bounds. We hold `&World` for the whole of resolution, so
                 // Bevy cannot be mutating the column concurrently.
                 //

@@ -48,7 +48,7 @@
 //! A type marked `#[reflect(opaque)]` offers no fields at all, though it may hold a plain number a
 //! person sets. The few of Bevy's that a scene and an inspector need are measured here instead,
 //! each public field by `offset_of!`, which is where a derived accessor would have pointed: a 3D
-//! camera's `Exposure`, its EV100 (bevy_camera 0.19.1, `src/camera.rs:229-235`).
+//! camera's `Exposure`, its EV100 (bevy_camera 0.20.1, `src/camera.rs:230-236`).
 //!
 //! # What it costs
 //!
@@ -66,7 +66,7 @@
 //! [`fields_of`] is generic, so somebody has to name the type - and a list of names in the engine
 //! is exactly what a plugin's components are never on. The registry is how that list goes away.
 //! The world's `AppTypeRegistry` holds every type that derives `Reflect`, filled at startup by
-//! Bevy's own automatic registration (bevy_app 0.19.1, `src/app.rs:115-119`), so a component id
+//! Bevy's own automatic registration (bevy_app 0.20.1, `src/app.rs:115-119`), so a component id
 //! is enough: its `TypeId` finds a registration, and the registration can produce a value to
 //! measure. That is [`registered_fields`], and it asks for a value in the order that runs the
 //! least of somebody else's code:
@@ -358,7 +358,7 @@ pub enum Registered {
 ///
 /// The short name first - `DirectionalLight` - and then the full type path, which is the only name
 /// that finds a type whose short one is shared: the registry refuses to guess between them
-/// (bevy_reflect 0.19.1, `src/type_registry.rs:460-471`). Only types marked
+/// (bevy_reflect 0.20.1, `src/type_registry.rs:485-496`). Only types marked
 /// `#[reflect(Component)]`, and not resources; see the module docs.
 pub fn component_named(world: &World, name: &str) -> Option<Registered> {
     let registry = world.get_resource::<AppTypeRegistry>()?.read();
@@ -397,7 +397,7 @@ fn registration_named<'a>(
 }
 
 /// Short names two types share, of which the engine uses one, and which it is: a document's
-/// `Button` is the unstyled control (bevy_ui_widgets 0.19.1, `src/button.rs:22-35`), not the older
+/// `Button` is the unstyled control (bevy_ui_widgets 0.20.1, `src/button.rs:24-37`), not the older
 /// marker of the same name (bevy_ui 0.19.1, `src/widget/button.rs:8-9`), which nothing uses; and a
 /// camera's `Skybox` is the engine's, not Bevy's (bevy_light 0.20.1, `src/probe.rs:235`), which the
 /// engine works out from it (`crate::skybox`).

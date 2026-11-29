@@ -6,7 +6,7 @@
 //!
 //! A document opened to be edited is built as a scene is, into a scene marked a [`DraftScene`], and
 //! everything in such a scene is a [`UiDraft`]: a marker registered as a disabling component, as
-//! [`crate::scene::Loading`] is, so every query leaves the element out (bevy_ecs 0.19.1,
+//! [`crate::scene::Loading`] is, so every query leaves the element out (bevy_ecs 0.20.1,
 //! `src/entity_disabling.rs:1-3`). Bevy's interface lays none of it out or draws it, a stylesheet
 //! styles none of it and a game's systems never meet it; the editor reaches it by its entity, as it
 //! reaches anything it shows in a hierarchy, and the scene's writer saves it as it saves a scene.
@@ -33,7 +33,7 @@
 //!
 //! The canvas is a screen of a size the editor chose, 1920 by 1080 say, drawn into a picture of
 //! whatever size the editor shows it at. Bevy lays a camera's interface out over its target's size
-//! divided by the target's scale and the world's `UiScale` (bevy_ui 0.19.1, `src/update.rs:115-172`),
+//! divided by the target's scale and the world's `UiScale` (bevy_ui 0.20.1, `src/update.rs:19-74`),
 //! so the camera's target is given the scale that lays the document out as that screen would, at
 //! the scale the reference resolution gives that screen (`super::pointer::UiReference`), whatever
 //! the world's `UiScale` is for the game's own documents.
@@ -537,7 +537,7 @@ fn copy(world: &mut World, scene: Entity, camera: Entity) -> Copied {
     // What styling gives an element is given the copy afresh, not copied: flair's own components, a
     // type name among them, which it refuses to be given twice (bevy_flair_style 0.8.1,
     // `src/components.rs:385-397`). Those an element's own components require are made as they
-    // require them, the rest as flair styles it (bevy_ecs 0.19.1, `src/entity/clone_entities.rs:895-908`).
+    // require them, the rest as flair styles it (bevy_ecs 0.20.1, `src/entity/clone_entities.rs:902-915`).
     let flair: Vec<bevy_ecs::component::ComponentId> = world
         .components()
         .iter_registered()

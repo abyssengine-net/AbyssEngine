@@ -255,7 +255,7 @@ const fn align_up(value: usize, align: usize) -> usize {
 ///
 /// This is how a caller learns what it created before the frame ends: the ids come back
 /// immediately, the entities appear when the buffer is applied. It is the same mechanism Bevy's
-/// own `Commands` uses (bevy_ecs 0.19.1, `src/entity/mod.rs:781`).
+/// own `Commands` uses (bevy_ecs 0.20.1, `src/entity/mod.rs:781`).
 ///
 /// # Leaks
 ///
@@ -595,8 +595,8 @@ pub unsafe fn apply(
                     };
 
                     // Cannot panic: `remove_by_ids` panics only on a `ComponentId` the world does
-                    // not know or an entity despawned underneath it (bevy_ecs 0.19.1,
-                    // `src/world/entity_access/world_mut.rs:1499`). The ids were validated when the
+                    // not know or an entity despawned underneath it (bevy_ecs 0.20.1,
+                    // `src/world/entity_access/world_mut.rs:1555`). The ids were validated when the
                     // archetype was registered against this world, and the fetch above proved the
                     // entity is live. Components the entity does not have are skipped rather than
                     // rejected - Bevy builds the remover with `require_all: false`.
@@ -828,8 +828,8 @@ unsafe fn apply_spawn(
             .map_err(|_| AbyssError::EntityAlreadyExists(packed))?;
 
         // SAFETY: `insert_by_ids` requires each pointer to reference a valid, owned value of the
-        // component at the same index (bevy_ecs 0.19.1,
-        // `src/world/entity_access/world_mut.rs:1193`). The caller's payload holds exactly such
+        // component at the same index (bevy_ecs 0.20.1,
+        // `src/world/entity_access/world_mut.rs:1204`). The caller's payload holds exactly such
         // values, laid out by the rule in `column_offsets`, so each pointer is aligned and
         // in-bounds; a list's is the archetype's empty one, which owns nothing. Bevy copies out of
         // them; the caller's buffer is not read again afterwards.
@@ -896,8 +896,8 @@ unsafe fn apply_add(
             columns.iter().map(|&column| archetype.components()[column]).collect();
 
         // SAFETY: `insert_by_ids` requires each pointer to reference a valid, owned value of the
-        // component at the same index (bevy_ecs 0.19.1,
-        // `src/world/entity_access/world_mut.rs:1193`). The caller's payload holds exactly such
+        // component at the same index (bevy_ecs 0.20.1,
+        // `src/world/entity_access/world_mut.rs:1204`). The caller's payload holds exactly such
         // values, laid out by the rule in `column_offsets`, so each pointer is aligned and
         // in-bounds; a list's is the archetype's empty one. A component the entity already has is
         // overwritten, which upstream documents; a plain one owns nothing, so nothing leaks, and a

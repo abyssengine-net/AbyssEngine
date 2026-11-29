@@ -1,6 +1,6 @@
 //! A UI element's image, kept as a sprite's is.
 //!
-//! Bevy's `ImageNode` draws an image in an element (bevy_ui 0.19.1, `src/widget/image.rs:14-45`),
+//! Bevy's `ImageNode` draws an image in an element (bevy_ui 0.20.1, `src/widget/image.rs:14-45`),
 //! and holds it as a handle, which reflection cannot write out. So, as for a sprite
 //! ([`crate::sprite`]), the engine keeps it among the element's choices, at [`IMAGE_CHOICE`], in the
 //! same form: `null` for none - Bevy's transparent image, which an `ImageNode` draws until it is

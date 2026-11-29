@@ -6,14 +6,14 @@
 //! compiled a type for. So the engine has one type, [`ShaderMaterial`], whose shader is a field:
 //! a block of [`PARAMS_BYTES`] for the shader's values, four textures, and the handle of the
 //! shader to run. The handle is in the material's pipeline key, and Bevy keys its pipelines by it
-//! (bevy_material 0.19.1, `src/key.rs:94-96` asks only `Clone + Hash + PartialEq`), so two
+//! (bevy_material 0.20.1, `src/key.rs:94-96` asks only `Clone + Hash + PartialEq`), so two
 //! materials running two shaders get two pipelines, and two running one share it.
 //!
 //! **The shader is swapped in where the type's own placeholder is**, and only there. A material's
-//! `specialize` runs for its prepass and its shadows as well as its main pass (bevy_pbr 0.19.1,
-//! `src/prepass/mod.rs:369-376`), and the prepass draws with Bevy's own shaders, whose inputs a
+//! `specialize` runs for its prepass and its shadows as well as its main pass (bevy_pbr 0.20.1,
+//! `src/prepass/mod.rs:380-387`), and the prepass draws with Bevy's own shaders, whose inputs a
 //! game's fragment shader does not take - but for a cut-out one's, below. The type's fragment
-//! shader is [`PLACEHOLDER`], which only the main pass draws with (`src/material.rs:480-482`), so
+//! shader is [`PLACEHOLDER`], which only the main pass draws with (`src/material.rs:534-536`), so
 //! that is the one replaced.
 //!
 //! # What a shader file is
@@ -55,7 +55,7 @@
 //!
 //! # And a UI element's
 //!
-//! The same type is Bevy's UI material too (bevy_ui_render 0.19.1, `src/ui_material.rs:102-125`),
+//! The same type is Bevy's UI material too (bevy_ui_render 0.20.1, `src/ui_material.rs:103-126`),
 //! so a material file draws a UI element as it draws a mesh: on an element, it is a
 //! `MaterialNode<ShaderMaterial>`, drawn above the element's background and image and below its
 //! text. A UI shader takes Bevy's `UiVertexOutput` - where on the element a pixel is, its size, its
@@ -237,7 +237,7 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
 ";
 
 /// The group a UI material's values and textures are in: Bevy's UI pipeline puts the view at 0 and
-/// the material at 1 (bevy_ui_render 0.19.1, `src/ui_material_pipeline.rs:166-170`), and says so to
+/// the material at 1 (bevy_ui_render 0.20.1, `src/ui_material_pipeline.rs:174-178`), and says so to
 /// no shader (`:145`).
 const UI_MATERIAL_GROUP: u32 = 1;
 
@@ -342,7 +342,7 @@ pub(crate) fn run_vertex(descriptor: &mut RenderPipelineDescriptor, key: &Shader
 }
 
 /// Draws a double-sided material's back faces too, in each of its pipelines - main pass, prepass
-/// and shadows - as Bevy's own surface does (bevy_pbr 0.19.1, `src/pbr_material.rs:1543`), and
+/// and shadows - as Bevy's own surface does (bevy_pbr 0.20.1, `src/pbr_material.rs:1604`), and
 /// leaves every other's culled as Bevy made it.
 pub(crate) fn cull(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
     if key.double_sided {

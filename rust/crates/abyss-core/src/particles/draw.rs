@@ -647,9 +647,9 @@ pub(crate) fn install(app: &mut App) {
 /// meshes changed this frame: so the renderer takes each mesh the frame it is made. Told a frame
 /// late, it would take the mesh made since in its place, and be told again of one it had already
 /// taken as the emitter stopped making them - at Stop, and as Flat was switched - saying "has
-/// already been extracted" (bevy_asset 0.19.1, `src/lib.rs:660-666`, where `AssetEventSystems`
-/// tells of a frame's changes in `PostUpdate` too, in no order with this; bevy_render 0.19.1,
-/// `src/render_asset.rs:333-349`, which takes each mesh it is told of).
+/// already been extracted" (bevy_asset 0.20.1, `src/lib.rs:677-683`, where `AssetEventSystems`
+/// tells of a frame's changes in `PostUpdate` too, in no order with this; bevy_render 0.20.1,
+/// `src/render_asset.rs:346-362`, which takes each mesh it is told of).
 fn drawing(app: &mut App) {
     app.init_resource::<ParticleSurfaces>();
     app.add_systems(
@@ -2034,7 +2034,7 @@ mod tests {
     /// one in the frame it is made, and never one it has taken: told of one a frame late, it would be
     /// handed the one it had already taken - its data gone to the render world - as the emitter
     /// stopped making them, at Stop and as Flat was switched, and say "has already been extracted"
-    /// (bevy_asset 0.19.1, `src/lib.rs:660-666`; bevy_render 0.19.1, `src/render_asset.rs:333-349`).
+    /// (bevy_asset 0.19.1, `src/lib.rs:660-666`; bevy_render 0.20.1, `src/render_asset.rs:346-362`).
     /// The renderer is played here as it takes meshes, from Bevy's own events.
     #[test]
     fn the_renderer_takes_each_particle_mesh_once_as_it_is_made() {

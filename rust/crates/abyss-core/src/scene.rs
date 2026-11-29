@@ -11,7 +11,7 @@
 //!
 //! Each entity in a scene carries [`InScene`], naming the scene's entity, and the scene's entity
 //! carries [`SceneEntities`], the list of them, kept by Bevy's own relationship hooks as
-//! `Children` is kept from `ChildOf` (bevy_ecs 0.19.1, `src/hierarchy.rs:105` and `:148`). A list
+//! `Children` is kept from `ChildOf` (bevy_ecs 0.20.1, `src/hierarchy.rs:105` and `:148`). A list
 //! the loader kept would go stale the moment a game spawned into the scene or despawned out of it;
 //! this one cannot, because the mark on each entity is the only thing anybody writes.
 //!
@@ -39,7 +39,7 @@
 //! no walls yet, would be worse than either. So a scene can be **loading** - [`SceneLoading`] on its
 //! entity - and everything in it then carries [`Loading`], a marker registered as a disabling
 //! component, as [`crate::active::DisabledByParent`] is: every query leaves an entity carrying it
-//! out, as it leaves out one carrying Bevy's `Disabled` (bevy_ecs 0.19.1,
+//! out, as it leaves out one carrying Bevy's `Disabled` (bevy_ecs 0.20.1,
 //! `src/entity_disabling.rs:1-3`), so no system updates it and the renderer never draws it.
 //!
 //! **Not `Disabled` itself**, which is the scene's own switch: a scene that switched something off
@@ -103,7 +103,7 @@ impl InScene {
 }
 
 /// What Bevy's reflection makes before it applies a kept value over it, as `ChildOf` does
-/// (bevy_ecs 0.19.1, `src/hierarchy.rs:118-124`): never a scene anybody would be put in.
+/// (bevy_ecs 0.20.1, `src/hierarchy.rs:118-124`): never a scene anybody would be put in.
 impl FromWorld for InScene {
     fn from_world(_world: &mut World) -> Self {
         Self(Entity::PLACEHOLDER)
@@ -141,7 +141,7 @@ pub struct Loading;
 /// that keep a child in its parent's scene.
 ///
 /// Before the app runs anything, because a query leaves out only the disabling components that
-/// were registered when its cache was built (bevy_ecs 0.19.1, `src/entity_disabling.rs:75-77`).
+/// were registered when its cache was built (bevy_ecs 0.20.1, `src/entity_disabling.rs:75-77`).
 pub fn install(app: &mut App) {
     app.world_mut().register_disabling_component::<Loading>();
     app.register_type::<Scene>();
@@ -240,7 +240,7 @@ pub fn is_loading(world: &World, scene: Entity) -> AbyssResult<bool> {
 /// Loading, everything in it is left out of every query, and so is whatever is put in it after.
 /// Shown, the loader's marker comes off everything in it - and only that, so what the scene
 /// switched off stays off - and each transform is marked changed, since transform propagation only
-/// looks at what changed since it last ran (bevy_transform 0.19.1, `src/systems.rs:112`) and it
+/// looks at what changed since it last ran (bevy_transform 0.20.1, `src/systems.rs:112`) and it
 /// ran without these: a scene shown would otherwise be drawn where nothing had placed it.
 ///
 /// # Errors
@@ -385,7 +385,7 @@ pub fn move_to(world: &mut World, entity: Entity, scene: Option<Entity>) -> Abys
 ///
 /// **Never a child before its parent**: a child shown under a parent still loading would be passed
 /// over by transform propagation, which marks the way down from a changed transform only through
-/// entities it can see and walks down only from those (bevy_transform 0.19.1,
+/// entities it can see and walks down only from those (bevy_transform 0.20.1,
 /// `src/systems.rs:137-151` and `:336-345`), and so be drawn where nothing had placed it. So an
 /// entity whose parent is still loading has its parent shown first, and that one's, from the top
 /// down: whatever order they are given in, nothing shows under something hidden. Each comes back as
@@ -535,12 +535,12 @@ fn put(world: &mut World, entity: Entity, wanted: Option<Entity>) {
 ///
 /// **All three, since Bevy looks only at what changed.** Propagation places an entity whose
 /// transform changed since it last ran, and works out whether one is visible only when its
-/// `Visibility` or its parent changed (bevy_camera 0.19.1, `src/visibility/mod.rs:638-644`). None of
+/// `Visibility` or its parent changed (bevy_camera 0.20.1, `src/visibility/mod.rs:638-644`). None of
 /// it saw an entity while it was loading, and a scene built over more frames than one comes back
 /// with what each was given older than their last look: unwoken, a hundred thousand pyramids came
 /// back in place and every one of them hidden, as `InheritedVisibility` starts. And a camera is set
 /// up for what it draws into - its target's size, its aspect ratio - only when it was added or its
-/// projection changed (bevy_render 0.19.1, `src/camera.rs:387-392`): unwoken, a game's camera in
+/// projection changed (bevy_render 0.20.1, `src/camera.rs:390-395`): unwoken, a game's camera in
 /// the scene it opens drew nothing, and the window showed its clear color alone.
 fn mark(world: &mut World, entity: Entity, loading: bool) {
     let Ok(mut found) = world.get_entity_mut(entity) else {

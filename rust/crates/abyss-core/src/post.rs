@@ -4,7 +4,7 @@
 //!
 //! # Bevy's, installed whole
 //!
-//! `bevy_post_process`'s plugin (bevy_post_process 0.19.1, `src/lib.rs:27-38`) and its auto
+//! `bevy_post_process`'s plugin (bevy_post_process 0.20.1, `src/lib.rs:27-38`) and its auto
 //! exposure, which that plugin leaves out (`src/auto_exposure/mod.rs:47-91`), so every effect the
 //! inspector's Add Component offers of the crate - which is every one it reflects with a default,
 //! whether or not its plugin is installed (`crate::reflect::makeable`) - draws. Its lens distortion
@@ -25,8 +25,8 @@
 //!
 //! The plugin brings Bevy's MSAA writeback (`src/msaa_writeback.rs:22-35`): a multisampled camera
 //! drawing over what another drew into the same picture first copies that picture into its samples,
-//! which held the first camera's samples from before its effects (bevy_camera 0.19.1,
-//! `src/clear_color.rs:26-42`). Without it, a camera drawing an overlay over one with bloom drew the
+//! which held the first camera's samples from before its effects (bevy_camera 0.20.1,
+//! `src/clear_color.rs:26-43`). Without it, a camera drawing an overlay over one with bloom drew the
 //! picture without its bloom. The Scene panel's 2D camera, which draws its sprites over the 3D
 //! camera's picture, has none (`crate::sprite::spawn_camera`): that camera draws no effects, and the
 //! copy would be a full picture's draw at every frame for nothing.

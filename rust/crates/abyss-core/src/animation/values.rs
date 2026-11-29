@@ -10,7 +10,7 @@
 //! - **a number**, written as its kind holds it: a whole number rounded, a flag on from a half;
 //! - **a `Color`**, of which the last name says the part - `r`, `g`, `b` or `a`, in sRGB from 0 to
 //!   1, as CSS writes a color - the others kept as they are;
-//! - **a `Val`**, a length of Bevy's UI, written in the curve's unit (bevy_ui 0.19.1,
+//! - **a `Val`**, a length of Bevy's UI, written in the curve's unit (bevy_ui 0.20.1,
 //!   `src/geometry.rs:32-40`);
 //! - **a `Rot2`**, an angle, in degrees, as an element's `UiTransform` turns it;
 //! - **a `Quat`**, a rotation, written whole as a clip's turns make it ([`super::rotation`]): a
@@ -20,7 +20,7 @@
 //! A component that is one value in a tuple struct is gone into without naming its `0`:
 //! `BackgroundColor.a`, `TextColor.r`. And an element's `BorderColor`, four colors a side each, is
 //! one color by a part alone - `BorderColor.a` - each side given it, as CSS's `border-color` gives
-//! one to all four (bevy_ui 0.19.1, `src/ui_node.rs:2256-2261`).
+//! one to all four (bevy_ui 0.20.1, `src/ui_node.rs:2603-2608`).
 //!
 //! # What it goes back to
 //!

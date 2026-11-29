@@ -4,7 +4,7 @@
 //! # Why the engine's own
 //!
 //! Bevy calculates a normal for each vertex as the file shares it: averaged over the faces that
-//! share it, or one face's own where nothing does (bevy_mesh 0.19.1, `src/mesh.rs:1286-1400`).
+//! share it, or one face's own where nothing does (bevy_mesh 0.20.1, `src/mesh.rs:1696-1810`).
 //! Whether two faces are smoothed together is then the exporter's choice, made by whether it
 //! shared a vertex between them - and a cube exported with its corners shared comes out round.
 //! Decided by the angle instead, an edge is smooth where

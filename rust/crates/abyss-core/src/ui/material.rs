@@ -1,7 +1,7 @@
 //! A UI element's material, kept as its image is.
 //!
-//! Bevy's `MaterialNode` draws an element with a material (bevy_ui_render 0.19.1,
-//! `src/ui_material.rs:165-180`), and holds it as a handle, which reflection cannot write out. So,
+//! Bevy's `MaterialNode` draws an element with a material (bevy_ui_render 0.20.1,
+//! `src/ui_material.rs:166-182`), and holds it as a handle, which reflection cannot write out. So,
 //! as an element's image ([`super::image`]), the engine keeps it among the element's choices, at
 //! [`MATERIAL_CHOICE`]: `null` for none, and `{"material":"ui/fill.mat","guid":"..."}` for a material
 //! file, found by its identity where the asset index knows it. A document, a scene and a pack write

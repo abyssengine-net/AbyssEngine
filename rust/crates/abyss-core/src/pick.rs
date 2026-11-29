@@ -54,7 +54,7 @@
 //! 0.19.1, `src/pbr_material.rs:664` and `:926`), unless it is double-sided. Which side is the front
 //! is the winding the screen sees, counter-clockwise, wgpu's default, which no pipeline of Bevy's
 //! 0.19.1 sets otherwise; a mirroring transform turns a mesh inside out on screen, since the sign of
-//! its determinant reaches only the shader (bevy_pbr 0.19.1, `src/render/mesh.rs:723-725` and
+//! its determinant reaches only the shader (bevy_pbr 0.20.1, `src/render/mesh.rs:757-759` and
 //! `:754-755`), so its other side is what is hit. A mesh drawn with another kind of material is hit
 //! from either side. A mesh whose vertices were let go of on the CPU side, or that is not made of
 //! triangles, is passed over.

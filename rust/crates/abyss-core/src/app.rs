@@ -46,7 +46,7 @@
 //!
 //! A page cannot be held: the browser calls it for each frame it draws and gets its thread back
 //! between them. So Bevy's runner there starts the window's loop on the browser's frames and
-//! returns at once (bevy_winit 0.19.1, `src/state.rs:897-899`), and [`run`] returns with it, zero,
+//! returns at once (bevy_winit 0.20.1, `src/state.rs:1043-1045`), and [`run`] returns with it, zero,
 //! the world alive and its loop running, the host called back from each frame as anywhere else.
 //! Nothing comes back when it ends but the page's closing.
 //!
@@ -61,7 +61,7 @@ use std::time::Duration;
 
 use bevy_app::{AppExit, FixedUpdate, ScheduleRunnerPlugin, Update};
 // Bevy's, which is the standard library's but in a browser, where the standard library has no
-// clock and the page's is read instead (bevy_platform 0.19.1, `src/time/mod.rs:5-12`).
+// clock and the page's is read instead (bevy_platform 0.20.1, `src/time/mod.rs:5-12`).
 use bevy_ecs::world::World;
 use bevy_platform::time::Instant;
 use bevy_time::TimePlugin;

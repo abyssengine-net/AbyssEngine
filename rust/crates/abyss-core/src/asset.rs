@@ -423,7 +423,7 @@ impl MaterialSpec {
             // `double_sided` and `cull_mode` are two fields upstream and one idea in a glTF file,
             // and setting only the first lights the back faces as though they faced the other way
             // while still culling them. Bevy's own conversion sets both from the file's one flag
-            // (bevy_pbr 0.19.1, `src/gltf.rs:33`), so this does too.
+            // (bevy_pbr 0.20.1, `src/gltf.rs:33`), so this does too.
             cull_mode: if double_sided { None } else { Some(Face::Back) },
             // Bevy's surface takes a UV as `uv_transform * (uv, 1)` before any texture is read
             // (bevy_pbr 0.19.1, `src/render/pbr_fragment.wgsl:128`), so a scale and a move are
@@ -2504,9 +2504,9 @@ impl AssetRegistry {
     /// Changes a material that already exists, in place, for everything drawn with it.
     ///
     /// **An edit reaches every entity at once**, as they share the handle. That is upstream's doing:
-    /// `Assets::get_mut` queues an `AssetEvent::Modified` when the borrow drops (bevy_asset 0.19.1,
-    /// `src/assets.rs:668` and `:683`), and the render world re-extracts what that event names
-    /// (bevy_render 0.19.1, `src/render_asset.rs:314`).
+    /// `Assets::get_mut` queues an `AssetEvent::Modified` when the borrow drops (bevy_asset 0.20.1,
+    /// `src/assets.rs:665` and `:683`), and the render world re-extracts what that event names
+    /// (bevy_render 0.20.1, `src/render_asset.rs:327`).
     ///
     /// # A material stops being the file's once changed
     ///
@@ -3063,7 +3063,7 @@ impl AssetRegistry {
     /// The meshes are read on Bevy's IO threads, all asked for of one file in a frame in one read,
     /// and each is put into the asset its id already names: every entity drawn with it draws the
     /// import without being told, and Bevy works out its bounds again as the asset changes
-    /// (bevy_camera 0.19.1, `src/visibility/mod.rs:568-591`). One asked for before draws nothing
+    /// (bevy_camera 0.20.1, `src/visibility/mod.rs:568-591`). One asked for before draws nothing
     /// until then: a model is never read from its source. Called again for the same path, as when
     /// the model is imported again with other settings, its meshes are read again, and its
     /// materials made what the new import says, but for one somebody has changed.
@@ -3593,7 +3593,7 @@ impl AssetRegistry {
     /// # The path names a primitive, not a file
     ///
     /// A glTF holds scenes, nodes, meshes, materials and textures, so the path has a label naming the
-    /// piece, `models/pyramid.gltf#Mesh0/Primitive0`: Bevy's sub-asset syntax (bevy_gltf 0.19.1,
+    /// piece, `models/pyramid.gltf#Mesh0/Primitive0`: Bevy's sub-asset syntax (bevy_gltf 0.20.1,
     /// `src/label.rs:75`). **A Bevy primitive is what this engine calls a mesh:** a glTF mesh may have a
     /// primitive per material, and a `Mesh3d` draws one.
     ///
@@ -3713,7 +3713,7 @@ impl AssetRegistry {
     ///
     /// # The path names a material inside a model
     ///
-    /// `models/pyramid.gltf#Material0`, the same upstream syntax as a mesh's (bevy_gltf 0.19.1,
+    /// `models/pyramid.gltf#Material0`, the same upstream syntax as a mesh's (bevy_gltf 0.20.1,
     /// `src/label.rs:80`): what the model's import in the project's cache says of it
     /// ([`crate::model::scene`]), as the model's prefab draws it. **A model is never read from its
     /// source.**
@@ -4719,7 +4719,7 @@ pub fn attach_mesh(
 /// # Together, where they share them
 ///
 /// Entities given one mesh and one material get them in one insert, which Bevy makes one move a
-/// table, not one an entity (`World::insert_batch`, bevy_ecs 0.19.1, `src/world/mod.rs:2647-2650`,
+/// table, not one an entity (`World::insert_batch`, bevy_ecs 0.20.1, `src/world/mod.rs:2672-2675`,
 /// "faster than doing equivalent operations one-by-one"), the mesh and material together. An
 /// entity named twice gets what it is named with last.
 ///

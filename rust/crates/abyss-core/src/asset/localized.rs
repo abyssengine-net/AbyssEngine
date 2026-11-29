@@ -19,7 +19,7 @@
 //! which a stylesheet's `@font-face` names it by.
 //!
 //! **bevy_text reads a font once.** It registers a font as its id is first seen and reads every
-//! font again only where one has gone (bevy_text 0.19.1, `src/font.rs:51-66`), so a font read
+//! font again only where one has gone (bevy_text 0.20.1, `src/font.rs:52-67`), so a font read
 //! again into its id would be drawn as it was. [`refresh_fonts`] has a font of its own go as any
 //! font changes, so bevy_text reads them all again, the changed one as it is now.
 

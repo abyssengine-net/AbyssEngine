@@ -281,8 +281,8 @@ fn declarations(bare: &str) -> Vec<Declaration> {
     found
 }
 
-/// The material's bind group, which `constants::MATERIAL_BIND_GROUP` stands for (bevy_pbr 0.19.1,
-/// `src/material.rs:74`).
+/// The material's bind group, which `constants::MATERIAL_BIND_GROUP` stands for (bevy_pbr 0.20.1,
+/// `src/material.rs:75`).
 const MATERIAL_GROUP: u32 = bevy_pbr::MATERIAL_BIND_GROUP_INDEX as u32;
 
 /// What is between the parentheses after `name`.

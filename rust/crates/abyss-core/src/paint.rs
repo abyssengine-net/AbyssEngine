@@ -845,7 +845,7 @@ fn alpha_of(image: &Image) -> AlphaMode {
 /// Asking again at the same size changes nothing, so a caller that says its size at every frame
 /// costs nothing until the size changes. A new size is the same image resized - Bevy makes the GPU
 /// texture again, and every camera drawing into it works out its size again, from the change
-/// (bevy_render 0.19.1, `src/camera.rs:373-390`) - and the material painting it is touched, so it
+/// (bevy_render 0.20.1, `src/camera.rs:376-393`) - and the material painting it is touched, so it
 /// samples the new texture rather than the one that was let go.
 ///
 /// Nothing is uploaded: a camera writes every pixel before the texture is sampled, so the image
@@ -903,8 +903,8 @@ pub fn set_view_texture(
 /// colors they wrote it in; see [`set_texture`].
 ///
 /// **Not copied when it is resized**, though Bevy's own constructor asks for it: it marks a target
-/// `copy_on_resize` (bevy_image 0.19.1, `src/image.rs:1277`) without `COPY_SRC` (`:1244-1246`), so
-/// the copy a resize makes (bevy_render 0.19.1, `src/texture/gpu_image.rs:110-140`) is refused by
+/// `copy_on_resize` (bevy_image 0.20.1, `src/image.rs:1298`) without `COPY_SRC` (`:1244-1246`), so
+/// the copy a resize makes (bevy_render 0.20.1, `src/texture/gpu_image.rs:110-140`) is refused by
 /// wgpu and Bevy quits. Nothing is lost, as the cameras redraw every pixel before it is shown.
 ///
 /// **Copied from**, as the editor's video recorder reads each picture back (`crate::record`):

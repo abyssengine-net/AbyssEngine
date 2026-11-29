@@ -2,7 +2,7 @@
 //! `visibility` does not move between its values; while it is transitioned it is `visible` the
 //! whole way where either end is (CSS Transitions Level 1, 3.1, "visibility"), and the end's after.
 //! So a panel closing plays its transition out before it is hidden, and takes no more clicks
-//! (bevy_ui 0.19.1, `src/picking_backend.rs:186-193`), the web's own recipe:
+//! (bevy_ui 0.20.1, `src/picking_backend.rs:185-192`), the web's own recipe:
 //!
 //! ```css
 //! .panel { visibility: hidden; opacity: 0; transition: opacity 0.2s, visibility 0.2s; }

@@ -7,12 +7,12 @@
 //! scene's: a root a game's code shows is taken out from under whatever it was built beneath, every
 //! entity of it marked a [`DocumentPart`] - which the hierarchy leaves out - and it goes when the
 //! entity that shows it does. A root with a parent is no root to Bevy's interface, which lays out
-//! only a `Node` with none (bevy_ui 0.19.1, `src/experimental/ghost_hierarchy.rs:39-40`).
+//! only a `Node` with none (bevy_ui 0.20.1, `src/experimental/ghost_hierarchy.rs:39-40`).
 //!
 //! # Drawn by a camera the engine names
 //!
 //! Bevy draws a root with no `UiTargetCamera` in the camera of the highest order that draws to the
-//! primary window (bevy_ui 0.19.1, `src/ui_node.rs:2946-3009`), active or not. In the editor that is
+//! primary window (bevy_ui 0.20.1, `src/ui_node.rs:3416-3479`), active or not. In the editor that is
 //! the camera Dear ImGui is painted with, so a game's menu would be drawn over the whole editor; in a
 //! game on its own it is the engine's 2D camera, which is off while the game has a camera of its own,
 //! so the menu would not be drawn at all. So the engine always names one: the camera the document's

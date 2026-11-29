@@ -3,10 +3,10 @@
 //! # The UI map moves focus
 //!
 //! Bevy moves focus by Tab and by directions worked out from where elements are drawn
-//! (bevy_input_focus 0.19.1, `src/tab_navigation.rs`; bevy_ui 0.19.1,
+//! (bevy_input_focus 0.19.1, `src/tab_navigation.rs`; bevy_ui 0.20.1,
 //! `src/auto_directional_navigation.rs:107-232`), and lets a focused control hear its own keys -
 //! Enter and Space press a button, the arrows move a slider - but reads no gamepad, and moves focus
-//! by no arrow (bevy_input_focus 0.19.1, `src/lib.rs:289-307`). The engine moves it by the Input
+//! by no arrow (bevy_input_focus 0.20.1, `src/lib.rs:342-360`). The engine moves it by the Input
 //! System's UI map instead (`crate::input::actions`): its Navigate goes to the element in that
 //! direction - or the one an element names for it ([`UiNavigation`]) - Submit presses what has
 //! focus, and Cancel is heard by a modal document. So a gamepad's stick and South button work a
@@ -203,8 +203,8 @@ pub(crate) fn prepare(world: &mut World, root: Entity, owner: Entity, parts: &[E
     let (modal, order) =
         world.get::<UiDocument>(owner).map_or((false, 0), |shown| (shown.modal, shown.sort_order));
     // A panel's a modal group too: Tab from nothing never goes into a panel in the world, and from
-    // an element on one goes round that panel alone (bevy_input_focus 0.19.1,
-    // `src/tab_navigation.rs:256-297`).
+    // an element on one goes round that panel alone (bevy_input_focus 0.20.1,
+    // `src/tab_navigation.rs:263-304`).
     let panel = world.entity(owner).contains::<super::panel::UiPanel>();
     world.entity_mut(root).insert(TabGroup { order, modal: modal || panel });
     directions(world, parts);
@@ -769,7 +769,7 @@ type Around<'a, 'w, 's> = (
 );
 
 /// Moves focus from `from` in `direction`: to where the element names, or else to the element in
-/// that direction where they are drawn, weighed as Bevy's navigator weighs them (bevy_ui 0.19.1,
+/// that direction where they are drawn, weighed as Bevy's navigator weighs them (bevy_ui 0.20.1,
 /// `src/auto_directional_navigation.rs:161-261`) - but not to one scrolled wholly out of sight in a
 /// scroll view `from` is not in. Bevy weighs such an element where it is scrolled to, so Up from just
 /// above a list scrolled down went to an item hidden above the list's top, and the person trying it
@@ -833,7 +833,7 @@ fn navigate_from(
 }
 
 /// Where an element is and how big, as the navigator weighs it: its middle and its size in logical
-/// pixels, turned as it is drawn (bevy_ui 0.19.1, `src/auto_directional_navigation.rs:217-224`,
+/// pixels, turned as it is drawn (bevy_ui 0.20.1, `src/auto_directional_navigation.rs:217-224`,
 /// `:270-280`).
 fn area_of(
     element: Entity,

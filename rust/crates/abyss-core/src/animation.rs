@@ -5,9 +5,9 @@
 //!
 //! A clip is Bevy's `AnimationClip`, played by Bevy's `AnimationPlayer` through one
 //! `AnimationGraph` an animator, a node for each clip it has played, and faded from one to the next
-//! by `AnimationTransitions` (bevy_animation 0.19.1, `src/lib.rs:732`, `src/graph.rs`,
+//! by `AnimationTransitions` (bevy_animation 0.20.1, `src/lib.rs:748`, `src/graph.rs`,
 //! `src/transition.rs:27`). They run in `PostUpdate`, before transforms are propagated
-//! (`src/lib.rs:1283-1308`), on Bevy's clock: the game's, held while it is paused and moved on by
+//! (`src/lib.rs:1317-1342`), on Bevy's clock: the game's, held while it is paused and moved on by
 //! a frame at a step (`crate::game`). What is here is what puts them on an entity, and what a
 //! script says to them.
 //!
@@ -16,7 +16,7 @@
 //! A model's prefab puts an [`Animator`] on its root wherever the model has clips or a skin. The
 //! engine gives it Bevy's player, a graph of its own and its transitions as it is added, and gives
 //! each entity under it the id its clips name it by: the names from the animator down to it,
-//! hashed as Bevy's glTF loader hashes them (bevy_gltf 0.19.1, `src/loader/mod.rs:1544-1560`), and
+//! hashed as Bevy's glTF loader hashes them (bevy_gltf 0.20.1, `src/loader/mod.rs:1555-1571`), and
 //! the animator it is moved by. So a clip from another file plays on any model whose nodes are
 //! named alike, and an entity renamed or moved under it is found again. **An animator under
 //! another is the root of its own**: what is under it is its own to move.
@@ -41,7 +41,7 @@
 //!
 //! **Until it is bound, it is drawn still**, as it was bound - and so for good on an entity with no
 //! animator above it, as a skinned mesh picked for a cube is. Bevy draws a mesh holding joints with
-//! its skinned pipeline whatever the entity holds (bevy_pbr 0.19.1, `src/render/mesh.rs:3217-3245`)
+//! its skinned pipeline whatever the entity holds (bevy_pbr 0.20.1, `src/render/mesh.rs:3323-3351`)
 //! and gives the draw a skin only where the entity has one (`:4328`), which the GPU refuses as a
 //! mismatch. So the waiting entity holds a skin of its own meanwhile, [`still`]: every joint the
 //! entity itself, bound where it stands, which bends nothing.
@@ -94,7 +94,7 @@
 //! An animator ticked **Unscaled Time** plays on real time rather than the game's: its clips and
 //! their fades go on while the game is held and at their own pace whatever the game's time scale,
 //! as a pause menu's should, and a controller runs it while the game is held. Bevy moves every
-//! clip on by the game's clock (bevy_animation 0.19.1, `src/lib.rs:1031-1065`, and its fades,
+//! clip on by the game's clock (bevy_animation 0.20.1, `src/lib.rs:1047-1081`, and its fades,
 //! `src/transition.rs:111-142`); such an animator's are then moved on by what real time gave the
 //! frame beyond that, as Bevy would have moved them, before anything is drawn from them.
 
@@ -1074,7 +1074,7 @@ fn advance_by(playing: &mut bevy_animation::ActiveAnimation, delta: f32, duratio
 }
 
 /// Moves an animator's fades on by `delta` seconds, as Bevy's transitions move on each frame
-/// (bevy_animation 0.19.1, `src/transition.rs:111-142`): each clip faded out declines by its rate,
+/// (bevy_animation 0.20.1, `src/transition.rs:111-142`): each clip faded out declines by its rate,
 /// the newest first taking what weight it has, the clip played last the rest.
 fn fade_by(transitions: &mut AnimationTransitions, player: &mut AnimationPlayer, delta: f32) {
     use bevy_reflect::{PartialReflect, ReflectMut};
@@ -1219,7 +1219,7 @@ pub fn install(app: &mut App) {
         return;
     }
 
-    // Bevy's animation moves on by its clock (bevy_animation 0.19.1, `src/lib.rs:1032-1038`), which
+    // Bevy's animation moves on by its clock (bevy_animation 0.20.1, `src/lib.rs:1048-1054`), which
     // a world with no renderer has not had; see `crate::render::enable_assets`.
     if !app.is_plugin_added::<bevy_time::TimePlugin>() {
         app.add_plugins(bevy_time::TimePlugin);
@@ -1951,7 +1951,7 @@ pub fn pose(
     }
 
     // A cut, with nothing else held: Bevy's transitions fade out only a clip that is not paused
-    // (bevy_animation 0.19.1, `src/transition.rs:84-93`), so the clip held before would be drawn
+    // (bevy_animation 0.20.1, `src/transition.rs:84-93`), so the clip held before would be drawn
     // half and half with this one for good.
     let main = world
         .get::<AnimationTransitions>(entity)

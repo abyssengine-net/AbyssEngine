@@ -8,9 +8,9 @@
 //! view is drawn at the far plane, depth-tested and writing no depth: it is seen where nothing
 //! opaque was drawn, which is where the camera's clear color would have shown, and water or a
 //! window drawn after it blends over it as it would over the clear color. That is how Bevy draws
-//! its own skybox, inside its opaque pass (bevy_core_pipeline 0.19.1, `src/skybox/mod.rs:183-205`,
+//! its own skybox, inside its opaque pass (bevy_core_pipeline 0.20.1, `src/skybox/mod.rs:183-205`,
 //! `src/core_3d/main_opaque_pass_3d_node.rs:99-110`), and its atmosphere, a pass of its own between
-//! the same two (bevy_pbr 0.19.1, `src/atmosphere/mod.rs:200-202`). A sky drawn over a skybox
+//! the same two (bevy_pbr 0.20.1, `src/atmosphere/mod.rs:197-199`). A sky drawn over a skybox
 //! covers it. A 2D camera draws no sky.
 //!
 //! # The fog's colors, and the fog's glow
@@ -467,8 +467,8 @@ struct SkyKey {
     dither: bool,
 }
 
-/// The shader's switch for each way Bevy maps a picture (bevy_core_pipeline 0.19.1,
-/// `src/tonemapping/mod.rs:237-275`).
+/// The shader's switch for each way Bevy maps a picture (bevy_core_pipeline 0.20.1,
+/// `src/tonemapping/mod.rs:216-256`).
 fn tonemapping_def(tonemapping: Tonemapping) -> &'static str {
     match tonemapping {
         Tonemapping::None | Tonemapping::Linear => "TONEMAP_METHOD_LINEAR",

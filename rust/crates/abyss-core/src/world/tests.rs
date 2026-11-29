@@ -1533,7 +1533,7 @@ fn positions_of(world: &mut AbyssWorld, path: &str) -> Vec<[f32; 3]> {
 /// Converting a model's axes turns the geometry that comes out of the file.
 ///
 /// glTF is +Z forward and this engine is -Z forward, and the conversion is a negation of x
-/// and z, as Bevy's loader makes it (bevy_gltf 0.19.1, `src/convert_coordinates.rs:15`). So
+/// and z, as Bevy's loader makes it (bevy_gltf 0.20.1, `src/convert_coordinates.rs:15`). So
 /// the test imports the same file twice, for two worlds, and the only difference between them
 /// is one setting.
 #[test]
