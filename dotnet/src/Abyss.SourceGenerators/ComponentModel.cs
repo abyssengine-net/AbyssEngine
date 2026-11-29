@@ -181,6 +181,28 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
 /// <see cref="ImmutableArray{T}"/> compares by reference, so a record's generated equality would
 /// report every rebuild as a change and defeat the caching entirely.
 /// </remarks>
+/// <summary>What a described struct is registered as, by the attribute it carries.</summary>
+internal enum DescribedKind
+{
+    /// <summary>A component: <c>[AbyssComponent]</c>.</summary>
+    Component,
+
+    /// <summary>A list's item, registered as the list: <c>[AbyssList]</c>.</summary>
+    List,
+
+    /// <summary>An animation event's struct: <c>[AnimationEvent]</c>.</summary>
+    Event,
+
+    /// <summary>A project's settings: <c>[ProjectSettings]</c>.</summary>
+    Settings,
+
+    /// <summary>A kind of data asset: <c>[DataAsset]</c>.</summary>
+    Data,
+
+    /// <summary>An editor window's state: <c>[WindowState]</c>.</summary>
+    WindowState,
+}
+
 internal sealed class ComponentModel : IEquatable<ComponentModel>
 {
     internal ComponentModel(
@@ -190,18 +212,15 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
         string componentName,
         ImmutableArray<DescribedField> fields,
         ImmutableArray<DescribedHint> hints,
-        bool isEvent = false,
+        DescribedKind kind = DescribedKind.Component,
         bool named = false,
         bool needsConstructor = false,
         string? settingsTitle = null,
         string? settingsFile = null,
         string? dataTitle = null,
-        string? dataMenu = null,
-        bool isWindowState = false,
-        bool isList = false)
+        string? dataMenu = null)
     {
-        IsWindowState = isWindowState;
-        IsList = isList;
+        Kind = kind;
         DataTitle = dataTitle;
         DataMenu = dataMenu;
         SettingsTitle = settingsTitle;
@@ -214,7 +233,6 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
         Named = named;
         Fields = fields;
         Hints = hints;
-        IsEvent = isEvent;
     }
 
     /// <summary>The namespace the struct lives in, or <see langword="null"/> for the global one.</summary>
@@ -248,7 +266,10 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
     internal ImmutableArray<DescribedHint> Hints { get; }
 
     /// <summary>Whether it is an animation event's struct rather than a component's.</summary>
-    internal bool IsEvent { get; }
+    internal bool IsEvent => Kind == DescribedKind.Event;
+
+    /// <summary>What it is registered as.</summary>
+    internal DescribedKind Kind { get; }
 
     /// <summary>For a project's settings, their page's title; null for a component or an event.</summary>
     internal string? SettingsTitle { get; }
@@ -257,7 +278,7 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
     internal string? SettingsFile { get; }
 
     /// <summary>Whether it is a project's settings rather than a component or an event.</summary>
-    internal bool IsSettings => SettingsTitle is not null;
+    internal bool IsSettings => Kind == DescribedKind.Settings;
 
     /// <summary>For a kind of data asset, its title, which Create offers; null for anything else.</summary>
     internal string? DataTitle { get; }
@@ -266,13 +287,13 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
     internal string? DataMenu { get; }
 
     /// <summary>Whether it is a kind of data asset.</summary>
-    internal bool IsData => DataTitle is not null;
+    internal bool IsData => Kind == DescribedKind.Data;
 
     /// <summary>Whether it is an editor window's state.</summary>
-    internal bool IsWindowState { get; }
+    internal bool IsWindowState => Kind == DescribedKind.WindowState;
 
     /// <summary>Whether it is a list's item, registered as the list.</summary>
-    internal bool IsList { get; }
+    internal bool IsList => Kind == DescribedKind.List;
 
     /// <summary>
     /// Whether the generated part declares the constructor C# needs before a struct's field
@@ -287,13 +308,11 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
         && TypeName == other.TypeName
         && ComponentName == other.ComponentName
         && Named == other.Named
-        && IsEvent == other.IsEvent
+        && Kind == other.Kind
         && SettingsTitle == other.SettingsTitle
         && SettingsFile == other.SettingsFile
         && DataTitle == other.DataTitle
         && DataMenu == other.DataMenu
-        && IsWindowState == other.IsWindowState
-        && IsList == other.IsList
         && NeedsConstructor == other.NeedsConstructor
         && TypeNesting.SequenceEqual(other.TypeNesting)
         && Fields.SequenceEqual(other.Fields)

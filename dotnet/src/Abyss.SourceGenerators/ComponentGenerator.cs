@@ -92,42 +92,42 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             .ForAttributeWithMetadataName(
                 AttributeName,
                 predicate: static (node, _) => node is StructDeclarationSyntax,
-                transform: static (ctx, _) => Interpret(ctx, isEvent: false));
+                transform: static (ctx, _) => Interpret(ctx, DescribedKind.Component));
 
         // A list's item is described the same way, and registered as a list of them.
         IncrementalValuesProvider<ComponentResult> lists = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 ListAttributeName,
                 predicate: static (node, _) => node is StructDeclarationSyntax,
-                transform: static (ctx, _) => Interpret(ctx, isEvent: false, isList: true));
+                transform: static (ctx, _) => Interpret(ctx, DescribedKind.List));
 
         // An animation event's struct is described the same way, and registered as an event.
         IncrementalValuesProvider<ComponentResult> events = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 EventAttributeName,
                 predicate: static (node, _) => node is StructDeclarationSyntax,
-                transform: static (ctx, _) => Interpret(ctx, isEvent: true));
+                transform: static (ctx, _) => Interpret(ctx, DescribedKind.Event));
 
         // A project's settings are described the same way, and registered as settings.
         IncrementalValuesProvider<ComponentResult> settings = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 SettingsAttributeName,
                 predicate: static (node, _) => node is StructDeclarationSyntax,
-                transform: static (ctx, _) => Interpret(ctx, isEvent: false, isSettings: true));
+                transform: static (ctx, _) => Interpret(ctx, DescribedKind.Settings));
 
         // A kind of data asset is described the same way, and registered as one.
         IncrementalValuesProvider<ComponentResult> kinds = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 DataAttributeName,
                 predicate: static (node, _) => node is StructDeclarationSyntax,
-                transform: static (ctx, _) => Interpret(ctx, isEvent: false, isData: true));
+                transform: static (ctx, _) => Interpret(ctx, DescribedKind.Data));
 
         // An editor window's state is described the same way, and registered as one.
         IncrementalValuesProvider<ComponentResult> states = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 WindowStateAttributeName,
                 predicate: static (node, _) => node is StructDeclarationSyntax,
-                transform: static (ctx, _) => Interpret(ctx, isEvent: false, isWindowState: true));
+                transform: static (ctx, _) => Interpret(ctx, DescribedKind.WindowState));
 
         // A game's components, and a package's, are named by their full names, which keep each from
         // another's of the same name; the engine's, and events, by their own.
@@ -189,7 +189,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         }
     }
 
-    private static ComponentResult Interpret(GeneratorAttributeSyntaxContext context, bool isEvent, bool isSettings = false, bool isData = false, bool isWindowState = false, bool isList = false)
+    private static ComponentResult Interpret(GeneratorAttributeSyntaxContext context, DescribedKind kind)
     {
         var diagnostics = new List<Diagnostic>();
 
@@ -220,7 +220,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         Collect(type, prefix: string.Empty, access: string.Empty, depth: 0, fields, hints, diagnostics, location, sameAssembly: true);
 
         // A text lives while a component or a list holds it, and what these are kept as holds none.
-        if (isEvent || isSettings || isData || isWindowState)
+        if (kind is not (DescribedKind.Component or DescribedKind.List))
         {
             foreach (DescribedField text in fields.Where(field => field.Kind == "Text").ToList())
             {
@@ -248,7 +248,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         // A project's settings: their page's title, and the file the title makes unless they say one.
         string? title = null;
         string? file = null;
-        if (isSettings)
+        if (kind == DescribedKind.Settings)
         {
             title = (context.Attributes.FirstOrDefault()?.ConstructorArguments.FirstOrDefault().Value as string ?? string.Empty).Trim();
             file = context.Attributes
@@ -265,7 +265,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         // A kind of data asset: its title, and where Create offers it.
         string? dataTitle = null;
         string? dataMenu = null;
-        if (isData)
+        if (kind == DescribedKind.Data)
         {
             dataTitle = (context.Attributes.FirstOrDefault()?.ConstructorArguments.FirstOrDefault().Value as string ?? string.Empty).Trim();
             dataMenu = context.Attributes
@@ -286,15 +286,13 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             name ?? type.Name,
             fields.ToImmutableArray(),
             hints.ToImmutableArray(),
-            isEvent,
+            kind,
             named: name is not null,
             needsConstructor: Initialized(type) && !type.InstanceConstructors.Any(constructor => constructor.Parameters.Length == 0 && !constructor.IsImplicitlyDeclared),
             settingsTitle: title,
             settingsFile: file,
             dataTitle: dataTitle,
-            dataMenu: dataMenu,
-            isWindowState: isWindowState,
-            isList: isList);
+            dataMenu: dataMenu);
 
         return new ComponentResult(model, diagnostics.ToImmutableArray());
     }
