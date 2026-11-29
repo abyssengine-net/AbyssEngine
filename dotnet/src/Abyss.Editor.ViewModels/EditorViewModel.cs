@@ -3295,9 +3295,9 @@ public sealed class EditorViewModel
     /// <summary>
     /// A change of the one element of a UI document picked that sets a field a rule of its sheets
     /// sets, given with its setting that over the rule - its <c>UiInline</c> naming the property - as
-    /// one change, so what is set is what is drawn, as UI Toolkit's inline styles and a browser's style
-    /// attribute are, and Ctrl+Z takes both back. A color made clear gives the rule back instead: no
-    /// color of its own, which is what a background's x does.
+    /// one change, so what is set is what is drawn, as a browser's style attribute is, and Ctrl+Z
+    /// takes both back. A color made clear gives the rule back instead: no color of its own, which is
+    /// what a background's x does.
     /// </summary>
     private Change Overriding(Change change)
     {

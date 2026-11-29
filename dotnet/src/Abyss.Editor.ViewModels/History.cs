@@ -14,11 +14,6 @@ namespace Abyss.Editor.ViewModels;
 /// nothing to invert and no logic to keep in step: a change is two writes, and going backwards
 /// means posting the other one.
 /// </para>
-/// <para>
-/// That is the whole reason this is affordable now rather than a project of its own. The shape of
-/// every write the editor makes was decided long before undo was, and it happened to be the shape
-/// that makes undo plain data.
-/// </para>
 /// </remarks>
 public abstract record Change
 {

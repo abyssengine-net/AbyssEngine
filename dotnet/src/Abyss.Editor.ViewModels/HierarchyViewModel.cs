@@ -468,11 +468,8 @@ public sealed class HierarchyViewModel
 
     /// <summary>Asks whoever is drawing the list to bring a row into view.</summary>
     /// <remarks>
-    /// <b>The one thing this layer cannot do for itself.</b> Which rows exist and which one is
-    /// selected are decided here and tested here; where the viewport happens to be is a fact about
-    /// a scrolling control, and this project has no toolkit in it to ask. So it says which row and
-    /// the panel does the scrolling, in four lines of code-behind - the same split the inspector
-    /// uses for focus.
+    /// Which rows exist and which is picked are decided here; where the list is scrolled to is the
+    /// panel's to know, so this says which row and the panel scrolls, as the inspector does for focus.
     /// </remarks>
     public event Action<EntityViewModel>? ScrollTo;
 
