@@ -10,10 +10,9 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>This is the only type in the repository that knows what Dear ImGui is.</b> What reaches the
-/// engine is <see cref="World.Paint"/>'s vocabulary - vertices, indices, and draw commands with a
-/// texture and a clip rectangle - which is what every immediate-mode library produces because it
-/// is what a graphics API takes. Replacing the library is replacing this assembly.
+/// <b>What reaches the engine</b> is <see cref="World.Paint"/>'s vocabulary - vertices, indices, and
+/// draw commands with a texture and a clip rectangle - which is what an immediate-mode library
+/// produces, because it is what a graphics API takes.
 /// </para>
 /// <para>
 /// <b>A frame is three calls.</b> <see cref="BeginFrame"/>, then whatever the editor draws, then

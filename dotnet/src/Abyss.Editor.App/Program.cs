@@ -1388,11 +1388,6 @@ internal static partial class Program
             });
         }
 
-        // `sceneFile`, above, is what the open scene is called once it has been saved or opened.
-        // Null means it came from nowhere -- which is what a Save has to notice, so that the first
-        // one asks.
-
-        // Until the editor is quit, or a panic in the engine leaves the world nothing can be trusted to.
         // The engine the game was last opened with: this one's written into it, and another's asked
         // about first, over the editor, since it is this one that writes its files from now on.
         editor.Stamp(ask: true, Quit);
@@ -1403,6 +1398,7 @@ internal static partial class Program
             CodeEditorSettings.Write(editor.Project.Home);
         }
 
+        // Until the editor is quit, or a panic in the engine leaves the world nothing can be trusted to.
         int exit = UntilStopped(() => world.RunFrameLoop(delta =>
         {
             // The window does not exist until the loop has run once, so the icon goes on at the

@@ -86,8 +86,8 @@ internal sealed class Host : IEngineGateway
 
     /// <summary>Runs everything that was posted, and clears the queue.</summary>
     /// <remarks>
-    /// A panel's mistake must not take the editor down with it - the same rule a throwing system
-    /// gets, and the same rule the two-thread version had: report it and keep the frame.
+    /// A panel's mistake must not take the editor down with it, the same rule a throwing system gets:
+    /// report it and keep the frame.
     /// </remarks>
     public void Drain(World world)
     {

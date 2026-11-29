@@ -13,12 +13,9 @@ namespace Abyss.Editor.App;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Everything here is drawing and nothing here is behavior.</b> Selection surviving a refresh,
-/// a value not being yanked out from under somebody who is typing it, an edit landing at the right
-/// byte offset, what a search matches - all of that is in <c>Abyss.Editor.ViewModels</c>, which has
-/// no toolkit reference and a hundred and sixty-seven tests. This file is the second view written
-/// against it and the first one's replacement, and the view models did not change to make that
-/// possible. That is the whole return on having written them that way.
+/// <b>The panels draw; the behavior is in <c>Abyss.Editor.ViewModels</c></b>, which references no
+/// UI library and is tested without one: a selection surviving a refresh, a value not moved under
+/// someone typing it, an edit landing at the right byte offset, what a search matches.
 /// </para>
 /// <para>
 /// <b>The arrangement</b> is the hierarchy down the left, the inspector down the right, the project
@@ -2479,8 +2476,7 @@ internal sealed partial class Panels
     /// <remarks>
     /// <para>
     /// So that the game playing is seen at a glance, since an edit made while it plays does not
-    /// last. Darker alone is easy to miss, so the tint is a color, decided on 2026-09-26: red
-    /// first, then a dark orange, the red being too bright.
+    /// last. Darker alone is easy to miss, so the tint is a color.
     /// </para>
     /// <para>
     /// Mixed towards the orange rather than multiplied by it, so a color's own difference from its

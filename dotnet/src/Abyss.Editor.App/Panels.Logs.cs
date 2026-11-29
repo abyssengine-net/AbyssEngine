@@ -20,16 +20,13 @@ internal sealed partial class Panels
     /// <para>
     /// <b>Clear and Collapse on the left, the search filling the middle, the three filters on the
     /// right</b>, each filter a toggle with its severity's icon and how many of its kind there are. A filter that is off is drawn flat and gray; its
-    /// count still counts, so a hidden error still says it is there.
-    /// A line carries the same icon, in front of what it says rather than in a column of its own at
-    /// the start of the row: a layout saved before there were icons keeps the first column as wide
-    /// as the time and no wider.
+    /// count still counts, so a hidden error still says it is there. A line carries the same icon,
+    /// in front of what it says.
     /// </para>
     /// <para>
-    /// <b>A layout saved before this panel existed has no place for it.</b> Dear ImGui would float
-    /// it - as a window of its own, here - so it is put beside the Project panel instead, where the
-    /// default arrangement puts it. <c>FirstUseEver</c> is what makes that apply only to a window
-    /// the file says nothing about: one somebody has since moved stays where they moved it.
+    /// <b>A layout with no place for this panel</b> would float it, so it is put beside the Project
+    /// panel, where the default arrangement puts it. <c>FirstUseEver</c> makes that apply only to a
+    /// window the layout says nothing about: one somebody has moved stays where they moved it.
     /// </para>
     /// <para>
     /// <b>Only the rows on screen are drawn</b>, through the library's list clipper, so ten
