@@ -75,20 +75,20 @@ public sealed class PrefabModeTests : IDisposable
     public void WhatIsInstancedInAPrefabGoesUnderItsTop_UnlessItWouldHoldItself()
     {
         (World world, AssetDatabase database, EditorViewModel editor, SceneId stage) = Opened("lamp.prefab");
-        Assert.Null(editor.WhyNotInstanced("prefabs/lamp.prefab"));
+        Assert.Null(editor.Prefabs.WhyNotInstanced("prefabs/lamp.prefab"));
 
         editor.EnterStage(new DocumentStage("prefabs/lamp.prefab", stage) { Kind = StageKind.Prefab });
         Show(editor);
-        Assert.Equal("lamp is the prefab open, which cannot hold itself", editor.WhyNotInstanced("prefabs/lamp.prefab"));
-        Assert.Equal("post holds lamp, which would then hold itself", editor.WhyNotInstanced("prefabs/post.prefab"));
-        Assert.Null(editor.WhyNotInstanced("prefabs/crate.prefab"));
+        Assert.Equal("lamp is the prefab open, which cannot hold itself", editor.Prefabs.WhyNotInstanced("prefabs/lamp.prefab"));
+        Assert.Equal("post holds lamp, which would then hold itself", editor.Prefabs.WhyNotInstanced("prefabs/post.prefab"));
+        Assert.Null(editor.Prefabs.WhyNotInstanced("prefabs/crate.prefab"));
 
         List<string> said = [];
         editor.Said += said.Add;
-        Assert.False(editor.Instance("prefabs/post.prefab", null));
+        Assert.False(editor.Prefabs.Instance("prefabs/post.prefab", null));
         Assert.Equal(["post holds lamp, which would then hold itself"], said);
 
-        Assert.True(editor.Instance("prefabs/crate.prefab", null));
+        Assert.True(editor.Prefabs.Instance("prefabs/crate.prefab", null));
         Show(editor);
         EntityViewModel top = editor.Hierarchy.Entities.Single(row => row.Label == "Lamp");
         EntityViewModel crate = editor.Hierarchy.ChildrenOf(top.Id).Single(row => row.Label == "crate");
@@ -102,10 +102,10 @@ public sealed class PrefabModeTests : IDisposable
 
         editor.LeaveStage();
         editor.EnterStage(new DocumentStage("ui/menu.ui", stage));
-        Assert.Equal("menu.ui is open: a prefab is put in a scene or in a prefab, so go back to Untitled first", editor.WhyNotInstanced("prefabs/crate.prefab"));
+        Assert.Equal("menu.ui is open: a prefab is put in a scene or in a prefab, so go back to Untitled first", editor.Prefabs.WhyNotInstanced("prefabs/crate.prefab"));
         editor.LeaveStage();
         editor.EnterStage(new DocumentStage("models/lamp.glb", stage) { Kind = StageKind.Model });
-        Assert.Equal("lamp.glb is a model's prefab, which is looked at and never changed", editor.WhyNotInstanced("prefabs/crate.prefab"));
+        Assert.Equal("lamp.glb is a model's prefab, which is looked at and never changed", editor.Prefabs.WhyNotInstanced("prefabs/crate.prefab"));
     }
 
     /// <summary>Each document opened on its own is told, for its panels to come forward; leaving it is not.</summary>
@@ -230,13 +230,13 @@ public sealed class PrefabModeTests : IDisposable
         FolderViewModel prefabs = editor.Project.Tops[0].Folders.Single(folder => folder.Name == "prefabs");
         EntityViewModel chest = editor.Hierarchy.Entities.Single(row => row.Label == "Chest");
         EntityViewModel barrel = editor.Hierarchy.Entities.Single(row => row.Label == "Barrel");
-        Assert.Null(editor.WhyNotMadePrefab([chest, barrel], prefabs));
-        Assert.Equal("Nothing is dragged to make a prefab of", editor.WhyNotMadePrefab([], prefabs));
-        Assert.Null(editor.WhyNotMadePrefab([chest], prefabs));
+        Assert.Null(editor.Prefabs.WhyNotMadePrefab([chest, barrel], prefabs));
+        Assert.Equal("Nothing is dragged to make a prefab of", editor.Prefabs.WhyNotMadePrefab([], prefabs));
+        Assert.Null(editor.Prefabs.WhyNotMadePrefab([chest], prefabs));
 
         List<string> said = [];
         editor.Said += said.Add;
-        Assert.True(editor.MakePrefab(chest, prefabs));
+        Assert.True(editor.Prefabs.MakePrefab(chest, prefabs));
         Show(editor);
         Show(editor);
 
@@ -268,7 +268,7 @@ public sealed class PrefabModeTests : IDisposable
 
         SceneId other = world.CreateScene();
         editor.EnterStage(new DocumentStage("prefabs/lamp.prefab", other) { Kind = StageKind.Prefab });
-        Assert.Equal("lamp.prefab is open: a prefab is made of the scene's entities, so go back to Untitled first", editor.WhyNotMadePrefab([back], prefabs));
+        Assert.Equal("lamp.prefab is open: a prefab is made of the scene's entities, so go back to Untitled first", editor.Prefabs.WhyNotMadePrefab([back], prefabs));
     }
 
     /// <summary>
@@ -309,7 +309,7 @@ public sealed class PrefabModeTests : IDisposable
         List<string> said = [];
         editor.Said += said.Add;
 
-        Assert.True(editor.MakePrefabs(dragged, prefabs));
+        Assert.True(editor.Prefabs.MakePrefabs(dragged, prefabs));
         Show(editor);
         Show(editor);
 
@@ -373,7 +373,7 @@ public sealed class PrefabModeTests : IDisposable
         List<string> said = [];
         editor.Said += said.Add;
 
-        Assert.True(editor.MakePrefabs(dragged, prefabs));
+        Assert.True(editor.Prefabs.MakePrefabs(dragged, prefabs));
         Show(editor);
         Show(editor);
 
@@ -413,7 +413,7 @@ public sealed class PrefabModeTests : IDisposable
         FolderViewModel prefabs = editor.Project.Tops[0].Folders.Single(folder => folder.Name == "prefabs");
         Assert.Equal(
             "Bulb is in an instance of a prefab, Post, which keeps its prefab's entities: unpack it first",
-            editor.WhyNotMadePrefab([Row("Rock"), Row("Bulb")], prefabs));
+            editor.Prefabs.WhyNotMadePrefab([Row("Rock"), Row("Bulb")], prefabs));
         int changes = editor.History.Count;
         Assert.False(editor.Hierarchy.Replace([(Row("Rock"), NewEntity.Cube), (Row("Bulb"), NewEntity.Cube)], "replace two"));
         Assert.Equal(changes, editor.History.Count);
@@ -458,31 +458,31 @@ public sealed class PrefabModeTests : IDisposable
         editor.Said += said.Add;
         var post = new AssetGuid(Guid.Parse("22222222222222222222222222222222"));
 
-        Assert.True(editor.DropForPrefabs([Row("Rock")], prefabs));
-        Assert.Null(editor.PrefabQuestion);
+        Assert.True(editor.Prefabs.DropForPrefabs([Row("Rock")], prefabs));
+        Assert.Null(editor.Prefabs.PrefabQuestion);
         Show(editor);
         Assert.Contains("Rock.prefab", Files());
 
         int changes = editor.History.Count;
         string[] before = Files();
-        Assert.True(editor.DropForPrefabs([Row("Post")], prefabs));
-        PrefabQuestion asked = Assert.IsType<PrefabQuestion>(editor.PrefabQuestion);
+        Assert.True(editor.Prefabs.DropForPrefabs([Row("Post")], prefabs));
+        PrefabQuestion asked = Assert.IsType<PrefabQuestion>(editor.Prefabs.PrefabQuestion);
         Assert.Equal(
             ("Make a Prefab", "Post is an instance of a prefab.", "A variant follows that prefab and keeps what Post changed. An original is a prefab on its own."),
             (asked.Title, asked.Question, asked.Detail));
-        Assert.False(editor.DropForPrefabs([Row("Post")], prefabs));
+        Assert.False(editor.Prefabs.DropForPrefabs([Row("Post")], prefabs));
         asked.Answer(null);
         asked.Answer(PrefabKind.Variant);
         Show(editor);
-        Assert.Null(editor.PrefabQuestion);
+        Assert.Null(editor.Prefabs.PrefabQuestion);
         Assert.Equal(changes, editor.History.Count);
         Assert.Equal(before, Files());
 
-        Assert.True(editor.DropForPrefabs([Row("Pebble"), Row("Post")], prefabs));
-        Assert.Equal("One of the 2 dragged is an instance of a prefab.", editor.PrefabQuestion!.Question);
-        editor.PrefabQuestion.Answer(null);
-        Assert.True(editor.DropForPrefabs([Row("Post")], prefabs));
-        editor.PrefabQuestion!.Answer(PrefabKind.Variant);
+        Assert.True(editor.Prefabs.DropForPrefabs([Row("Pebble"), Row("Post")], prefabs));
+        Assert.Equal("One of the 2 dragged is an instance of a prefab.", editor.Prefabs.PrefabQuestion!.Question);
+        editor.Prefabs.PrefabQuestion.Answer(null);
+        Assert.True(editor.Prefabs.DropForPrefabs([Row("Post")], prefabs));
+        editor.Prefabs.PrefabQuestion!.Answer(PrefabKind.Variant);
         Show(editor);
 
         string variant = Assert.Single(Files().Except(before));
@@ -491,16 +491,16 @@ public sealed class PrefabModeTests : IDisposable
         Assert.Equal("Undo make Post a prefab variant", editor.History.UndoName);
         EntityViewModel made = Row(Path.GetFileNameWithoutExtension(variant));
         Assert.Same(made, editor.Hierarchy.InstanceOf(made));
-        Assert.Null(editor.PrefabNamed(made));
-        Assert.Equal(new PrefabNames(Path.GetFileNameWithoutExtension(variant), "post"), editor.PrefabNamed(made));
+        Assert.Null(editor.Prefabs.PrefabNamed(made));
+        Assert.Equal(new PrefabNames(Path.GetFileNameWithoutExtension(variant), "post"), editor.Prefabs.PrefabNamed(made));
         Assert.True(editor.Project.Entries.Single(entry => entry.Name == variant).IsVariant);
         Assert.False(editor.Project.Entries.Single(entry => entry.Name == "post.prefab").IsVariant);
 
         // The pebble and the variant's instance together, answered Variant: the pebble an original,
         // the instance a variant of the variant.
         before = Files();
-        Assert.True(editor.DropForPrefabs([Row("Pebble"), made], prefabs));
-        editor.PrefabQuestion!.Answer(PrefabKind.Variant);
+        Assert.True(editor.Prefabs.DropForPrefabs([Row("Pebble"), made], prefabs));
+        editor.Prefabs.PrefabQuestion!.Answer(PrefabKind.Variant);
         Show(editor);
         string[] two = [.. Files().Except(before)];
         Assert.Equal(2, two.Length);
@@ -512,8 +512,8 @@ public sealed class PrefabModeTests : IDisposable
 
         before = Files();
         EntityViewModel chained = Row(Path.GetFileNameWithoutExtension(again));
-        Assert.True(editor.DropForPrefabs([chained], prefabs));
-        editor.PrefabQuestion!.Answer(PrefabKind.Original);
+        Assert.True(editor.Prefabs.DropForPrefabs([chained], prefabs));
+        editor.Prefabs.PrefabQuestion!.Answer(PrefabKind.Original);
         Show(editor);
         string original = Assert.Single(Files().Except(before));
         SceneDocument written = SceneJson.Parse(File.ReadAllText(Path.Combine(_root, "prefabs", original)));
@@ -524,13 +524,13 @@ public sealed class PrefabModeTests : IDisposable
         // The original's file written as a variant of the crate: its row's names read again after a scan.
         string named = Path.GetFileNameWithoutExtension(original);
         EntityViewModel last = Row(named);
-        Assert.Null(editor.PrefabNamed(last));
-        Assert.Equal(new PrefabNames(named, null), editor.PrefabNamed(last));
+        Assert.Null(editor.Prefabs.PrefabNamed(last));
+        Assert.Equal(new PrefabNames(named, null), editor.Prefabs.PrefabNamed(last));
         File.WriteAllText(Path.Combine(_root, "prefabs", original), SceneJson.ToJson(PrefabMaking.NewVariant(database.IdOf("prefabs/crate.prefab"), "prefabs/crate.prefab")));
-        Assert.Equal(new PrefabNames(named, null), editor.PrefabNamed(last));
+        Assert.Equal(new PrefabNames(named, null), editor.Prefabs.PrefabNamed(last));
         editor.Project.Scan(_root, database, ["scripts"]);
-        Assert.Null(editor.PrefabNamed(last));
-        Assert.Equal(new PrefabNames(named, "crate"), editor.PrefabNamed(last));
+        Assert.Null(editor.Prefabs.PrefabNamed(last));
+        Assert.Equal(new PrefabNames(named, "crate"), editor.Prefabs.PrefabNamed(last));
     }
 
     /// <summary>
@@ -573,7 +573,7 @@ public sealed class PrefabModeTests : IDisposable
         editor.Hierarchy.Click(Row("Post"));
         Show(editor);
         Show(editor);
-        Assert.True(editor.RevertOverride(Row("Post"), new PrefabOverride(OverrideKind.AddedComponent, Row("Post").Id, "Post", "Glow"), "Post's Glow"));
+        Assert.True(editor.Prefabs.RevertOverride(Row("Post"), new PrefabOverride(OverrideKind.AddedComponent, Row("Post").Id, "Post", "Glow"), "Post's Glow"));
         Show(editor);
         Show(editor);
         Assert.DoesNotContain(glow.Id, world.ComponentsOf(Row("Post").Id));
@@ -634,7 +634,7 @@ public sealed class PrefabModeTests : IDisposable
         editor.Hierarchy.Click(Row("Beacon"));
         Show(editor);
         Show(editor);
-        Assert.True(editor.RevertOverride(Row("Beacon"), new PrefabOverride(OverrideKind.RemovedComponent, Row("Beacon").Id, "Beacon", "Glow"), "Beacon's Glow"));
+        Assert.True(editor.Prefabs.RevertOverride(Row("Beacon"), new PrefabOverride(OverrideKind.RemovedComponent, Row("Beacon").Id, "Beacon", "Glow"), "Beacon's Glow"));
         Show(editor);
         Show(editor);
         Assert.Contains(glow.Id, world.ComponentsOf(Row("Beacon").Id));
@@ -718,11 +718,11 @@ public sealed class PrefabModeTests : IDisposable
         List<string> said = [];
         editor.Said += said.Add;
         editor.Play.Report(PlayState.Playing);
-        Assert.False(editor.RevertToPrefab("Transform", "translation", "Position"));
+        Assert.False(editor.Prefabs.RevertToPrefab("Transform", "translation", "Position"));
         Assert.Equal(["Stop the game first: a change of an instance is taken back while the game is not playing"], said);
         editor.Play.Report(PlayState.Editing);
         Assert.Equal(changes, editor.History.Count);
-        Assert.True(editor.RevertToPrefab("Transform", "translation", "Position"));
+        Assert.True(editor.Prefabs.RevertToPrefab("Transform", "translation", "Position"));
         Show(editor);
         Show(editor);
         Assert.Equal(1f, Height(), 3);
@@ -772,37 +772,37 @@ public sealed class PrefabModeTests : IDisposable
         string file = Path.Combine(_root, "prefabs", "post.prefab");
         string was = File.ReadAllText(file);
         int written = 0;
-        editor.PrefabsWritten += () => written++;
+        editor.Prefabs.PrefabsWritten += () => written++;
 
         Transform raised = world.ReadTransform(Row("Bulb").Id)!.Value;
         raised.TranslationY = 5f;
         world.WriteTransform(Row("Bulb").Id, raised);
 
-        editor.ReadOverrides(Row("Post"));
+        editor.Prefabs.ReadOverrides(Row("Post"));
         Show(editor);
-        PrefabOverride bulb = Assert.Single(editor.Overrides!.Items);
+        PrefabOverride bulb = Assert.Single(editor.Prefabs.Overrides!.Items);
         Assert.Equal((OverrideKind.Changed, "Bulb", "Transform"), (bulb.Kind, bulb.Name, bulb.Component));
-        PrefabTarget post = Assert.Single(editor.ApplyTargetsOf(Row("Post"))!);
+        PrefabTarget post = Assert.Single(editor.Prefabs.ApplyTargetsOf(Row("Post"))!);
         Assert.Equal("post", post.Name);
 
-        Assert.True(editor.ApplyOverride(Row("Post"), bulb, post, "Bulb's Transform"));
+        Assert.True(editor.Prefabs.ApplyOverride(Row("Post"), bulb, post, "Bulb's Transform"));
         Show(editor);
         Assert.Equal(1, written);
         Assert.Equal("Undo apply Bulb's Transform to post", editor.History.UndoName);
         SceneEntity lamp = SceneJson.Parse(File.ReadAllText(file)).Entities.Single(entity => entity.Name == "Lamp");
         Assert.Equal(5, Assert.Single(lamp.Overrides).Components[0].Fields.Single(field => field.Name == "translation.y").Values[0].Number, 3);
-        editor.ReadOverrides(Row("Post"));
+        editor.Prefabs.ReadOverrides(Row("Post"));
         Show(editor);
-        Assert.Empty(editor.Overrides!.Items);
+        Assert.Empty(editor.Prefabs.Overrides!.Items);
 
         editor.History.Undo.Execute();
         Show(editor);
         Show(editor);
         Assert.Equal((2, was), (written, File.ReadAllText(file)));
         Assert.Equal(5f, Height(), 3);
-        editor.ReadOverrides(Row("Post"));
+        editor.Prefabs.ReadOverrides(Row("Post"));
         Show(editor);
-        Assert.Single(editor.Overrides!.Items);
+        Assert.Single(editor.Prefabs.Overrides!.Items);
 
         editor.History.Redo.Execute();
         Show(editor);
@@ -812,11 +812,11 @@ public sealed class PrefabModeTests : IDisposable
         Show(editor);
 
         editor.Play.Report(PlayState.Playing);
-        Assert.False(editor.RevertOverride(Row("Post"), bulb with { Entity = Row("Bulb").Id }, "Bulb's Transform"));
-        Assert.False(editor.ApplyOverride(Row("Post"), null, post, "all of Post"));
+        Assert.False(editor.Prefabs.RevertOverride(Row("Post"), bulb with { Entity = Row("Bulb").Id }, "Bulb's Transform"));
+        Assert.False(editor.Prefabs.ApplyOverride(Row("Post"), null, post, "all of Post"));
         editor.Play.Report(PlayState.Editing);
 
-        Assert.True(editor.RevertOverride(Row("Post"), bulb with { Entity = Row("Bulb").Id }, "Bulb's Transform"));
+        Assert.True(editor.Prefabs.RevertOverride(Row("Post"), bulb with { Entity = Row("Bulb").Id }, "Bulb's Transform"));
         Show(editor);
         Show(editor);
         Assert.Equal(1f, Height(), 3);
@@ -825,7 +825,7 @@ public sealed class PrefabModeTests : IDisposable
         Show(editor);
         Show(editor);
         Assert.Equal(5f, Height(), 3);
-        Assert.True(editor.RevertOverride(Row("Post"), null, "all of Post"));
+        Assert.True(editor.Prefabs.RevertOverride(Row("Post"), null, "all of Post"));
         Show(editor);
         Show(editor);
         Assert.Equal(1f, Height(), 3);
@@ -904,21 +904,21 @@ public sealed class PrefabModeTests : IDisposable
         string? Instance(string label) => editor.Hierarchy.InstanceOf(Row(label))?.Label;
         Assert.Equal(("Post", "Post", "Post", (string?)null), (Instance("Post"), Instance("Lamp"), Instance("Bulb"), Instance("Rock")));
 
-        Assert.True(editor.OpenPrefab(Row("Post")));
+        Assert.True(editor.Prefabs.OpenPrefab(Row("Post")));
         Show(editor);
-        Assert.True(editor.OpenPrefab(Row("Bulb")));
+        Assert.True(editor.Prefabs.OpenPrefab(Row("Bulb")));
         Show(editor);
         Assert.Equal([("prefabs/post.prefab", false), ("prefabs/post.prefab", false)], requested);
 
-        Assert.Equal("Rock is not an instance of a prefab, nor in one", editor.WhyNotPrefabOpened(Row("Rock")));
-        Assert.False(editor.OpenPrefab(Row("Rock")));
+        Assert.Equal("Rock is not an instance of a prefab, nor in one", editor.Prefabs.WhyNotPrefabOpened(Row("Rock")));
+        Assert.False(editor.Prefabs.OpenPrefab(Row("Rock")));
         Assert.Equal(["Rock is not an instance of a prefab, nor in one"], said);
-        Assert.Equal("Nothing is picked", editor.WhyNotPrefabOpened(null));
+        Assert.Equal("Nothing is picked", editor.Prefabs.WhyNotPrefabOpened(null));
         Assert.Equal(2, requested.Count);
 
         // Not while the game plays.
         editor.Play.Report(PlayState.Playing);
-        Assert.Equal("Stop the game first: a prefab is opened on its own, the scene set aside, while the game is not playing", editor.WhyNotPrefabOpened(Row("Post")));
+        Assert.Equal("Stop the game first: a prefab is opened on its own, the scene set aside, while the game is not playing", editor.Prefabs.WhyNotPrefabOpened(Row("Post")));
         editor.Play.Report(PlayState.Editing);
 
         // A model's instance opens the model, to be looked at.
@@ -932,7 +932,7 @@ public sealed class PrefabModeTests : IDisposable
         Show(stranger);
         List<string> strangerSaid = [];
         stranger.Said += strangerSaid.Add;
-        Assert.True(stranger.OpenPrefab(stranger.Hierarchy.Entities.Single(row => row.Label == "Post")));
+        Assert.True(stranger.Prefabs.OpenPrefab(stranger.Hierarchy.Entities.Single(row => row.Label == "Post")));
         Show(stranger);
         Assert.Equal(["Post's prefab was not opened: its prefab's file is not in the project"], strangerSaid);
 
@@ -943,7 +943,7 @@ public sealed class PrefabModeTests : IDisposable
         inPost.Project.PrefabRequested += (path, _) => fromPost.Add(path);
         EntityViewModel lamp = inPost.Hierarchy.Entities.Single(row => row.Label == "Lamp");
         Assert.Same(lamp, inPost.Hierarchy.InstanceOf(lamp));
-        Assert.True(inPost.OpenPrefab(lamp));
+        Assert.True(inPost.Prefabs.OpenPrefab(lamp));
         Show(inPost);
         Assert.Equal(["prefabs/lamp.prefab"], fromPost);
     }

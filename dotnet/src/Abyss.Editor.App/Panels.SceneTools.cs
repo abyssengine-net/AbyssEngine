@@ -153,7 +153,7 @@ internal sealed partial class Panels
             {
                 if (Dropped(AssetPayload))
                 {
-                    _editor.InstanceInScene(at, size, prefab);
+                    _editor.Prefabs.InstanceInScene(at, size, prefab);
                 }
             }
 

@@ -496,7 +496,7 @@ internal sealed partial class Panels
     private string RevertedTo() =>
         _editor.Hierarchy.RowOf(_editor.Inspector.Entity) is { } row
         && _editor.Hierarchy.InstanceOf(row) is { } instance
-        && _editor.PrefabNamed(instance) is { } names
+        && _editor.Prefabs.PrefabNamed(instance) is { } names
             ? names.Name
             : "Prefab";
 

@@ -841,10 +841,10 @@ internal sealed partial class Panels
             return;
         }
 
-        string? closed = _editor.WhyNotPrefabOpened(row);
+        string? closed = _editor.Prefabs.WhyNotPrefabOpened(row);
         if (Menus.Item("Open Prefab", Icons.FolderOpen, enabled: closed is null) && row is not null)
         {
-            _hierarchyLater += () => _editor.OpenPrefab(row);
+            _hierarchyLater += () => _editor.Prefabs.OpenPrefab(row);
         }
 
         Placed(_hierarchyItems, "Open Prefab");
@@ -1394,7 +1394,7 @@ internal sealed partial class Panels
         }
         else if (Dropped(AssetPayload))
         {
-            _editor.Instance(prefab, under);
+            _editor.Prefabs.Instance(prefab, under);
         }
 
         ImGui.EndDragDropTarget();
@@ -1409,7 +1409,7 @@ internal sealed partial class Panels
         string? open = _editor.Stage?.Path;
         if (_instancing is not { } asked || asked.Prefab != prefab || asked.Open != open)
         {
-            asked = (prefab, open, _editor.WhyNotInstanced(prefab));
+            asked = (prefab, open, _editor.Prefabs.WhyNotInstanced(prefab));
             _instancing = asked;
         }
 

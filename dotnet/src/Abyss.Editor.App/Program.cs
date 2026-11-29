@@ -839,7 +839,7 @@ internal static partial class Program
 
         // Instance in Scene: one change, as what the Create menu makes is, at the top of the open scene
         // or under a prefab's top entity, which Ctrl+Z takes back; said where it cannot be.
-        editor.Project.InstanceRequested += path => editor.Instance(path, null);
+        editor.Project.InstanceRequested += path => editor.Prefabs.Instance(path, null);
 
         // A prefab double-clicked in the Project panel opens on its own, as a UI document does, the
         // open scene set aside with its changes and drawn again once it is left; a model too, its
@@ -865,7 +865,7 @@ internal static partial class Program
         editor.Models.PrefabMade += _ => host.Post(_ => Brought(editor, play, scene));
 
         // And a prefab an Apply wrote, or its undo, at once: what the undo does next waits for it.
-        editor.PrefabsWritten += () => Brought(editor, play, scene);
+        editor.Prefabs.PrefabsWritten += () => Brought(editor, play, scene);
 
         // What the hierarchy's Create menu makes goes into the open scene, as a file's entities do;
         // or into the UI document open on its own.

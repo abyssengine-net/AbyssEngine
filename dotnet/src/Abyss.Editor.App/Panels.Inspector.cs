@@ -160,7 +160,7 @@ internal sealed partial class Panels
         s_revertAsked = null;
         s_applyAsked = null;
         s_revertTo = RevertedTo();
-        s_applyTargets = InspectedInstance() is { } inspected ? _editor.ApplyTargetsOf(inspected) ?? [] : [];
+        s_applyTargets = InspectedInstance() is { } inspected ? _editor.Prefabs.ApplyTargetsOf(inspected) ?? [] : [];
         IReadOnlyList<UiRule> rules = _editor.Stage is { IsUi: true } && !inspector.Debug && _editor.Hierarchy.PickedIds is [ulong styled] && Overlay is { } styles
             ? styles.CanvasRules(styled)
             : [];
@@ -270,12 +270,12 @@ internal sealed partial class Panels
 
         if (s_revertAsked is { } asked)
         {
-            _editor.RevertToPrefab(asked.Component, asked.Path, asked.Title);
+            _editor.Prefabs.RevertToPrefab(asked.Component, asked.Path, asked.Title);
         }
 
         if (s_applyAsked is ({ } change, { } into) && InspectedInstance() is { } applied)
         {
-            _editor.ApplyOverride(applied, new PrefabOverride(OverrideKind.Changed, _editor.Inspector.Entity, _editor.Hierarchy.RowOf(_editor.Inspector.Entity)?.Label ?? string.Empty, change.Component, change.Path), into, change.Title);
+            _editor.Prefabs.ApplyOverride(applied, new PrefabOverride(OverrideKind.Changed, _editor.Inspector.Entity, _editor.Hierarchy.RowOf(_editor.Inspector.Entity)?.Label ?? string.Empty, change.Component, change.Path), into, change.Title);
         }
 
         if (s_ruleClicked is ({ } clicked, bool ctrl))
@@ -783,7 +783,7 @@ internal sealed partial class Panels
         float room = ImGui.GetContentRegionAvail().X - buttons - style.ItemSpacing.X;
         float end = ImGui.GetCursorPosX() + MathF.Max(room + style.ItemSpacing.X, 0f);
         PrefabRowSaid = null;
-        if (_editor.PrefabNamed(instance) is { } names && room > 0f)
+        if (_editor.Prefabs.PrefabNamed(instance) is { } names && room > 0f)
         {
             string name = $"{(names.Base is null ? Icons.Cube : Icons.CubeFocus)} {names.Name}";
             string variant = names.Base is { } basis ? $", a variant of {basis}" : string.Empty;
@@ -809,7 +809,7 @@ internal sealed partial class Panels
         if (Buttons.Text($"{overrides}##overrides"))
         {
             _overridesAsked = instance.Id;
-            _editor.ReadOverrides(instance);
+            _editor.Prefabs.ReadOverrides(instance);
             ImGui.OpenPopup(OverridesList);
         }
 
@@ -818,11 +818,11 @@ internal sealed partial class Panels
         DrawOverrides(instance);
         ImGui.SameLine();
 
-        string? why = _editor.WhyNotPrefabOpened(row);
+        string? why = _editor.Prefabs.WhyNotPrefabOpened(row);
         ImGui.BeginDisabled(why is not null);
         if (Buttons.Text("Open##open-prefab"))
         {
-            _editor.OpenPrefab(row);
+            _editor.Prefabs.OpenPrefab(row);
         }
 
         Placed(_inspectorPlaces, "open-prefab");
@@ -863,13 +863,13 @@ internal sealed partial class Panels
 
         ImGui.SetCursorPosX(end);
         var item = new PrefabOverride(OverrideKind.AddedEntity, top.Id, top.Label);
-        IReadOnlyList<PrefabTarget>? targets = _editor.ApplyTargetsOf(instance);
+        IReadOnlyList<PrefabTarget>? targets = _editor.Prefabs.ApplyTargetsOf(instance);
         ImGui.BeginDisabled(targets is not { Count: > 0 });
         if (Buttons.Text("Apply##added-apply") && targets is { Count: > 0 })
         {
             if (targets.Count == 1)
             {
-                _editor.ApplyOverride(instance, item, targets[0], top.Label);
+                _editor.Prefabs.ApplyOverride(instance, item, targets[0], top.Label);
             }
             else
             {
@@ -890,7 +890,7 @@ internal sealed partial class Panels
             {
                 if (Menus.Item($"Apply to {target.Name}", Icons.Plus))
                 {
-                    _editor.ApplyOverride(instance, item, target, top.Label);
+                    _editor.Prefabs.ApplyOverride(instance, item, target, top.Label);
                 }
 
                 Placed(_inspectorPlaces, $"added-apply-to:{target.Name}");
@@ -902,7 +902,7 @@ internal sealed partial class Panels
         ImGui.SameLine();
         if (Buttons.Text("Revert##added-revert"))
         {
-            _editor.RevertOverride(instance, item, top.Label);
+            _editor.Prefabs.RevertOverride(instance, item, top.Label);
         }
 
         Placed(_inspectorPlaces, "added-revert");
@@ -948,14 +948,14 @@ internal sealed partial class Panels
 
         _overridesPlaces.Clear();
         _overridesPlaces["list"] = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
-        IReadOnlyList<PrefabTarget> targets = _editor.ApplyTargetsOf(instance) ?? [];
-        if (_editor.Overrides is not { } read || read.Instance != instance.Id)
+        IReadOnlyList<PrefabTarget> targets = _editor.Prefabs.ApplyTargetsOf(instance) ?? [];
+        if (_editor.Prefabs.Overrides is not { } read || read.Instance != instance.Id)
         {
             // The instance as it is now: one built again by a revert is another entity, read again.
             if (_overridesAsked != instance.Id)
             {
                 _overridesAsked = instance.Id;
-                _editor.ReadOverrides(instance);
+                _editor.Prefabs.ReadOverrides(instance);
             }
 
             Dim("Reading what it changed…");
@@ -1026,7 +1026,7 @@ internal sealed partial class Panels
                 ImGui.SameLine(MathF.Max(0f, ImGui.GetCursorStartPos().X + width - revert - apply - ImGui.GetStyle().ItemSpacing.X));
                 if (Buttons.Text("Revert##line-revert"))
                 {
-                    acted = _editor.RevertOverride(instance, item, title);
+                    acted = _editor.Prefabs.RevertOverride(instance, item, title);
                 }
 
                 Placed(_overridesPlaces, $"revert:{key}");
@@ -1057,7 +1057,7 @@ internal sealed partial class Panels
         ImGui.BeginDisabled(read.Items.Count == 0);
         if (Buttons.Text("Revert All"))
         {
-            acted = _editor.RevertOverride(instance, null, $"all of {instance.Label}");
+            acted = _editor.Prefabs.RevertOverride(instance, null, $"all of {instance.Label}");
         }
 
         Placed(_overridesPlaces, "revert-all");
@@ -1079,7 +1079,7 @@ internal sealed partial class Panels
             {
                 if (Buttons.MenuItem($"Apply to {target.Name}"))
                 {
-                    acted = _editor.ApplyOverride(instance, applying.Item, target, applying.Title);
+                    acted = _editor.Prefabs.ApplyOverride(instance, applying.Item, target, applying.Title);
                     _applying = null;
                 }
 
@@ -1093,7 +1093,7 @@ internal sealed partial class Panels
         if (acted)
         {
             _overridesAsked = 0;
-            _editor.ReadOverrides(instance);
+            _editor.Prefabs.ReadOverrides(instance);
         }
 
         ImGui.EndPopup();
@@ -1114,7 +1114,7 @@ internal sealed partial class Panels
     {
         if (targets.Count == 1)
         {
-            return _editor.ApplyOverride(instance, item, targets[0], title);
+            return _editor.Prefabs.ApplyOverride(instance, item, targets[0], title);
         }
 
         _applying = (item, title);
@@ -2092,7 +2092,7 @@ internal sealed partial class Panels
                 string title = $"{name}'s {removed.Header}";
                 if (Menus.Item($"Revert: Put Back {removed.Header}", Icons.ArrowCounterClockwise))
                 {
-                    _editor.RevertOverride(instance, item, title);
+                    _editor.Prefabs.RevertOverride(instance, item, title);
                 }
 
                 Placed(_inspectorPlaces, "removed:revert");
@@ -2106,7 +2106,7 @@ internal sealed partial class Panels
                 {
                     if (Menus.Item($"Apply to {target.Name}", Icons.Plus))
                     {
-                        _editor.ApplyOverride(instance, item, target, title);
+                        _editor.Prefabs.ApplyOverride(instance, item, target, title);
                     }
 
                     Placed(_inspectorPlaces, $"removed:apply:{target.Name}");
@@ -2158,7 +2158,7 @@ internal sealed partial class Panels
             ImGui.Separator();
             if (Menus.Item($"Revert: Remove {section.Header}", Icons.ArrowCounterClockwise))
             {
-                _editor.RevertOverride(instance, item, title);
+                _editor.Prefabs.RevertOverride(instance, item, title);
             }
 
             Placed(_inspectorPlaces, "section:revert");
@@ -2172,7 +2172,7 @@ internal sealed partial class Panels
             {
                 if (Menus.Item($"Apply to {target.Name}", Icons.Plus))
                 {
-                    _editor.ApplyOverride(instance, item, target, title);
+                    _editor.Prefabs.ApplyOverride(instance, item, target, title);
                 }
 
                 Placed(_inspectorPlaces, $"section:apply:{target.Name}");

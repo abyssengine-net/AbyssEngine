@@ -477,13 +477,13 @@ internal sealed partial class Panels
             return;
         }
 
-        if (_editor.WhyNotMadePrefab(entities, folder) is { } why)
+        if (_editor.Prefabs.WhyNotMadePrefab(entities, folder) is { } why)
         {
             _refusing = why;
         }
         else if (Dropped(EntityPayload))
         {
-            _editor.DropForPrefabs(entities, folder);
+            _editor.Prefabs.DropForPrefabs(entities, folder);
         }
 
         ImGui.EndDragDropTarget();
@@ -522,7 +522,7 @@ internal sealed partial class Panels
         // prefab open on its own.
         if (item is AssetEntryViewModel { Instanceable: true, AssetPath: { } prefab } entry)
         {
-            string? why = project.WhyNotActed ?? _editor.WhyNotInstanced(prefab);
+            string? why = project.WhyNotActed ?? _editor.Prefabs.WhyNotInstanced(prefab);
             if (Menus.Item("Instance in Scene", null, enabled: why is null))
             {
                 Later(() => project.Instance(entry));

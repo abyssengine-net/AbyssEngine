@@ -649,7 +649,7 @@ internal sealed partial class Panels
     /// <remarks>In the main window, centered, as the other questions are.</remarks>
     private void DrawPrefabQuestion()
     {
-        if (_editor.PrefabQuestion is not { } question)
+        if (_editor.Prefabs.PrefabQuestion is not { } question)
         {
             return;
         }
