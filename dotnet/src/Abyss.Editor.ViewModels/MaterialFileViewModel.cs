@@ -95,10 +95,7 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
     public MaterialViewModel? Material
     {
         get => _material;
-        private set
-        {
-            _material = value;
-        }
+        private set => _material = value;
     }
 
     /// <summary>Why the file could not be read, in the engine's words; null for one that was.</summary>

@@ -40,7 +40,6 @@ public sealed class InspectorViewModel : IComponentHost
     private MaterialViewModel? _material;
     private InspectedFileViewModel? _file;
     private bool _locked;
-    private bool _debug;
 
     /// <summary>The last number removed components were kept under; see <see cref="RemoveComponentChange.Token"/>.</summary>
     private static long _kept;
@@ -49,7 +48,6 @@ public sealed class InspectorViewModel : IComponentHost
     private IReadOnlyList<InspectorSection> _grouped = [];
     private IReadOnlyList<string> _unshownHere = [];
     private IReadOnlyList<InspectorSection> _sections = [];
-    private IReadOnlyList<string> _unshown = [];
     private IReadOnlyList<ComponentViewModel> _common = [];
     private IReadOnlyList<string> _partial = [];
 
@@ -220,11 +218,7 @@ public sealed class InspectorViewModel : IComponentHost
     /// Whether the panel shows everything the entity carries, as it comes, rather than what a
     /// person edits: the Debug view.
     /// </summary>
-    public bool Debug
-    {
-        get => _debug;
-        set => _debug = value;
-    }
+    public bool Debug { get; set; }
 
     /// <summary>
     /// What the normal view shows, in order: a section for each registered editor that takes on
@@ -253,11 +247,7 @@ public sealed class InspectorViewModel : IComponentHost
     /// the line at the bottom that says so. <see cref="Debug"/> lists them with the rest. With
     /// several picked, those they all carry.
     /// </summary>
-    public IReadOnlyList<string> Unshown
-    {
-        get => _unshown;
-        private set => _unshown = value;
-    }
+    public IReadOnlyList<string> Unshown { get; private set; } = [];
 
     /// <summary>
     /// What the Debug view lists: every component the entity carries, or with several picked, every
@@ -315,10 +305,7 @@ public sealed class InspectorViewModel : IComponentHost
     public MaterialViewModel? Material
     {
         get => _sameMaterial ? _material : null;
-        private set
-        {
-            _material = value;
-        }
+        private set => _material = value;
     }
 
     /// <summary>Whether the selected entity is drawn with something.</summary>

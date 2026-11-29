@@ -30,7 +30,6 @@ public sealed class AddComponentViewModel
 {
     private readonly InspectorViewModel _inspector;
     private IReadOnlyList<AddableComponent>? _catalog;
-    private IReadOnlyList<AddableEntry> _results = [];
     private string _search = string.Empty;
 
     internal AddComponentViewModel(InspectorViewModel inspector) => _inspector = inspector;
@@ -55,11 +54,7 @@ public sealed class AddComponentViewModel
     }
 
     /// <summary>What the list shows: what starts with what was typed first, then the rest, by title.</summary>
-    public IReadOnlyList<AddableEntry> Results
-    {
-        get => _results;
-        private set => _results = value;
-    }
+    public IReadOnlyList<AddableEntry> Results { get; private set; } = [];
 
     /// <summary>Starts the list afresh, and asks the engine what can be added now.</summary>
     public void Open()

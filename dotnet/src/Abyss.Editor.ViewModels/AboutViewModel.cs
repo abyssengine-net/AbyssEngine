@@ -45,7 +45,6 @@ public sealed record AboutComponent(string Name, string License, Uri Page);
 public sealed class AboutViewModel
 {
     private bool _isOpen;
-    private AboutTab _tab;
 
     /// <summary>Whether the window is open.</summary>
     public bool IsOpen
@@ -55,11 +54,7 @@ public sealed class AboutViewModel
     }
 
     /// <summary>The tab shown.</summary>
-    public AboutTab Tab
-    {
-        get => _tab;
-        set => _tab = value;
-    }
+    public AboutTab Tab { get; set; }
 
     /// <summary>What the engine says of itself, as it was asked last: when the window opened.</summary>
     public EngineAbout? Engine { get; set; }

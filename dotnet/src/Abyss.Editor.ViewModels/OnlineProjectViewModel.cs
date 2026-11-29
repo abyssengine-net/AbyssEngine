@@ -26,16 +26,8 @@ public sealed class OnlineProjectViewModel
     private readonly ConcurrentQueue<Action> _landed = new();
     private long _asked;
     private string? _askedWith;
-    private IReadOnlyList<OnlineProject> _projects = [];
-    private IReadOnlyList<SiteTeam> _teams = [];
-    private string _newName = string.Empty;
-    private Guid? _linked;
     private OnlineProject? _project;
-    private bool _missing;
-    private bool _busy;
     private string? _problem;
-    private string? _newTeam;
-    private SiteLfsStorage? _lfsStorage;
 
     /// <summary>Services for the account <paramref name="account"/> gives, as it is now.</summary>
     public OnlineProjectViewModel(Func<AccountViewModel> account)
@@ -48,11 +40,7 @@ public sealed class OnlineProjectViewModel
     public string Home { get; private set; } = string.Empty;
 
     /// <summary>The id <c>settings/project.json</c> links the game to; null for none.</summary>
-    public Guid? Linked
-    {
-        get => _linked;
-        private set => _linked = value;
-    }
+    public Guid? Linked { get; private set; }
 
     /// <summary>The linked project, as the website tells the account of it; null until it has, or where it has none.</summary>
     public OnlineProject? Project
@@ -62,18 +50,10 @@ public sealed class OnlineProjectViewModel
     }
 
     /// <summary>Whether the website has no project of the linked id the account may see: another's, or removed.</summary>
-    public bool Missing
-    {
-        get => _missing;
-        private set => _missing = value;
-    }
+    public bool Missing { get; private set; }
 
     /// <summary>Whether the website is being asked.</summary>
-    public bool Busy
-    {
-        get => _busy;
-        private set => _busy = value;
-    }
+    public bool Busy { get; private set; }
 
     /// <summary>What went wrong the last time, said as the website or the file said it; null where nothing did.</summary>
     public string? Problem
@@ -83,39 +63,19 @@ public sealed class OnlineProjectViewModel
     }
 
     /// <summary>The website's Git LFS storage as the account may use it; null until the website said, or where it could not.</summary>
-    public SiteLfsStorage? LfsStorage
-    {
-        get => _lfsStorage;
-        private set => _lfsStorage = value;
-    }
+    public SiteLfsStorage? LfsStorage { get; private set; }
 
     /// <summary>The account's projects, its own and its teams', any of which the game may be linked to.</summary>
-    public IReadOnlyList<OnlineProject> Projects
-    {
-        get => _projects;
-        private set => _projects = value;
-    }
+    public IReadOnlyList<OnlineProject> Projects { get; private set; } = [];
 
     /// <summary>The teams the account owns or administers, which a project may be made for.</summary>
-    public IReadOnlyList<SiteTeam> Teams
-    {
-        get => _teams;
-        private set => _teams = value;
-    }
+    public IReadOnlyList<SiteTeam> Teams { get; private set; } = [];
 
     /// <summary>What a project made now is called: the game's folder's name until something else is typed.</summary>
-    public string NewName
-    {
-        get => _newName;
-        set => _newName = value;
-    }
+    public string NewName { get; set; } = string.Empty;
 
     /// <summary>The team a project made now is for, by its name; null for the account's own.</summary>
-    public string? NewTeam
-    {
-        get => _newTeam;
-        set => _newTeam = value;
-    }
+    public string? NewTeam { get; set; }
 
     /// <summary>The account the computer is signed in as.</summary>
     public AccountViewModel Account => _account();

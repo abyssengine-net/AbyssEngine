@@ -225,10 +225,7 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
     public AssetStatus? Status
     {
         get => _status;
-        internal set
-        {
-            _status = value;
-        }
+        internal set => _status = value;
     }
 
     /// <summary>How strongly the row is drawn: a file there is nothing to do with is dimmed, but not a package's native library, which the game does use.</summary>
@@ -990,10 +987,7 @@ public sealed class ProjectViewModel
     public InspectedFileViewModel? Inspected
     {
         get => _inspected;
-        private set
-        {
-            _inspected = value;
-        }
+        private set => _inspected = value;
     }
 
     /// <summary>How the selected file says it should be read, or null when that is not what is shown.</summary>
@@ -1023,10 +1017,7 @@ public sealed class ProjectViewModel
     public int IconSize
     {
         get => _iconSize;
-        set
-        {
-            _iconSize = Math.Clamp(value, 0, 100);
-        }
+        set => _iconSize = Math.Clamp(value, 0, 100);
     }
 
     /// <summary>Whether the contents are a list, one line to an item, rather than icons.</summary>

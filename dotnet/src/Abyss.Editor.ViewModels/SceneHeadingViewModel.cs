@@ -23,7 +23,6 @@ public sealed class SceneHeadingViewModel
     private string _name;
     private string _path = string.Empty;
     private bool _expanded = true;
-    private int _at;
     private int _count;
     private SceneState _state = SceneState.Active;
     private float _progress = 1f;
@@ -72,11 +71,7 @@ public sealed class SceneHeadingViewModel
     /// Where it comes among the rows: before the row at this place in
     /// <see cref="HierarchyViewModel.Entities"/>, or after them all at their count.
     /// </summary>
-    public int At
-    {
-        get => _at;
-        internal set => _at = value;
-    }
+    public int At { get; internal set; }
 
     /// <summary>How many of the scene's entities with no parent are listed under it.</summary>
     public int Count
@@ -89,20 +84,14 @@ public sealed class SceneHeadingViewModel
     public SceneState State
     {
         get => _state;
-        internal set
-        {
-            _state = value;
-        }
+        internal set => _state = value;
     }
 
     /// <summary>How far its load has got, from nothing to all of it.</summary>
     public float Progress
     {
         get => _progress;
-        internal set
-        {
-            _progress = value;
-        }
+        internal set => _progress = value;
     }
 
     /// <summary>

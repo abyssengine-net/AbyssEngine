@@ -329,7 +329,6 @@ public sealed class StyleSheetViewModel
     private readonly StyleSheetsViewModel _panel;
     private DateTime _written;
     private string _adding = string.Empty;
-    private string? _addProblem;
     private string? _problem;
 
     internal StyleSheetViewModel(StyleSheetsViewModel panel, string path)
@@ -418,11 +417,7 @@ public sealed class StyleSheetViewModel
     }
 
     /// <summary>Why what is typed into the box is no selector bevy_flair reads; null where it is one, or nothing is typed.</summary>
-    public string? AddProblem
-    {
-        get => _addProblem;
-        private set => _addProblem = value;
-    }
+    public string? AddProblem { get; private set; }
 
     /// <summary>Why the last edit could not be done; null where it was.</summary>
     public string? Problem

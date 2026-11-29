@@ -74,7 +74,6 @@ public sealed class SpriteEditorViewModel
     private readonly List<List<SpriteSlice>> _redone = [];
     private readonly Dictionary<(int X, int Y, int Width, int Height, float Smoothing), IReadOnlyList<IReadOnlyList<Vector2>>> _traced = [];
     private SpriteSheet _saved = SpriteSheet.None;
-    private SpriteEditorMode _mode;
     private ulong _picked;
     private bool _held;
     private string _note = string.Empty;
@@ -161,11 +160,7 @@ public sealed class SpriteEditorViewModel
     public Vector2 NewPivot { get; set; }
 
     /// <summary>What the canvas edits: the slices, or the picked slice's shape.</summary>
-    public SpriteEditorMode Mode
-    {
-        get => _mode;
-        set => _mode = value;
-    }
+    public SpriteEditorMode Mode { get; set; }
 
     /// <summary>The kinds Slice offers, in its list's order.</summary>
     public static IReadOnlyList<SliceKind> Kinds { get; } = Enum.GetValues<SliceKind>();

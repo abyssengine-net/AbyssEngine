@@ -92,7 +92,6 @@ public sealed class EditorViewModel
     /// </summary>
     private IReadOnlyList<PrefabRead>? _prefabsRead;
     private PrefabOpening? _prefabOpening;
-    private PrefabQuestion? _prefabQuestion;
 
     /// <summary>What each instance's prefab is called, by the instance's row, as the engine read it; see <see cref="PrefabNamed"/>.</summary>
     private readonly ConcurrentDictionary<ulong, PrefabNames> _prefabNames = new();
@@ -124,8 +123,6 @@ public sealed class EditorViewModel
     /// </summary>
     private List<Func<ulong>>? _gathering;
 
-    private SaveQuestion? _saveQuestion;
-    private NewSceneChoice? _newSceneChoice;
     private DocumentStage? _stage;
     private History? _setAside;
 
@@ -147,11 +144,6 @@ public sealed class EditorViewModel
 
     /// <summary>What the last pick asked the inspector to show; see <see cref="ToInspect"/>.</summary>
     private Action? _toInspect;
-    private VersionQuestion? _versionQuestion;
-    private RestartQuestion? _restartQuestion;
-    private PlayerDataQuestion? _playerDataQuestion;
-    private BackupQuestion? _backupQuestion;
-    private SceneChangedQuestion? _sceneChangedQuestion;
     private long _shown;
     private int _capturing;
     private string _status = "starting the engine...";
@@ -1255,24 +1247,14 @@ public sealed class EditorViewModel
     public string OpenSceneName => Hierarchy.HeadingOf(OpenScene)?.Name is { Length: > 0 } name ? name : "Untitled";
 
     /// <summary>The question being asked about the open scene's changes, or null when none is; see <see cref="Leave"/>.</summary>
-    public SaveQuestion? SaveQuestion
-    {
-        get => _saveQuestion;
-        private set => _saveQuestion = value;
-    }
+    public SaveQuestion? SaveQuestion { get; private set; }
 
     /// <summary>
     /// The question being asked about import settings left not applied, or null when none is: asked as
     /// the Inspector stops showing a file whose settings were changed and not applied, and before
     /// quitting; see <see cref="ApplyThen"/>.
     /// </summary>
-    public ApplyQuestion? ApplyQuestion
-    {
-        get => _applyQuestion;
-        private set => _applyQuestion = value;
-    }
-
-    private ApplyQuestion? _applyQuestion;
+    public ApplyQuestion? ApplyQuestion { get; private set; }
 
     /// <summary>
     /// Goes on with something that would lose the import settings the Inspector shows changed and not
@@ -1366,11 +1348,7 @@ public sealed class EditorViewModel
     };
 
     /// <summary>The New Scene window while it is up, or null; see <see cref="AskNewScene"/>.</summary>
-    public NewSceneChoice? NewSceneChoice
-    {
-        get => _newSceneChoice;
-        private set => _newSceneChoice = value;
-    }
+    public NewSceneChoice? NewSceneChoice { get; private set; }
 
     /// <summary>
     /// Makes a new scene from a template in place of the open one, which no file holds until it is
@@ -1485,11 +1463,7 @@ public sealed class EditorViewModel
     }
 
     /// <summary>The question being asked about the open project's engine version, or null when none is; see <see cref="Stamp"/>.</summary>
-    public VersionQuestion? VersionQuestion
-    {
-        get => _versionQuestion;
-        private set => _versionQuestion = value;
-    }
+    public VersionQuestion? VersionQuestion { get; private set; }
 
     /// <summary>
     /// Stamps the open project with this engine's version - <c>settings/project.json</c> - asking
@@ -1580,11 +1554,7 @@ public sealed class EditorViewModel
     }
 
     /// <summary>The question being asked about restarting the editor for the game's changed Rust, or null when none is; see <see cref="AskRestart"/>.</summary>
-    public RestartQuestion? RestartQuestion
-    {
-        get => _restartQuestion;
-        private set => _restartQuestion = value;
-    }
+    public RestartQuestion? RestartQuestion { get; private set; }
 
     /// <summary>
     /// Asks whether to restart the editor, a build of <paramref name="game"/> having changed its Rust:
@@ -1621,11 +1591,7 @@ public sealed class EditorViewModel
     }
 
     /// <summary>The question asked before Edit > Player Data clears, or null when none is; see <see cref="AskClearPlayerData"/>.</summary>
-    public PlayerDataQuestion? PlayerDataQuestion
-    {
-        get => _playerDataQuestion;
-        private set => _playerDataQuestion = value;
-    }
+    public PlayerDataQuestion? PlayerDataQuestion { get; private set; }
 
     /// <summary>The folder the editor keeps the player's data of the game it plays in, or null with no project open; see <see cref="PlayerData"/>.</summary>
     public string? PlayerDataFolder => Project.Home.Length > 0 ? Abyss.Core.Preferences.InProject(Project.Home) : null;
@@ -1696,11 +1662,7 @@ public sealed class EditorViewModel
     }
 
     /// <summary>The question being asked about a scene's backup as the scene opens, or null when none is; see <see cref="AskBackup"/>.</summary>
-    public BackupQuestion? BackupQuestion
-    {
-        get => _backupQuestion;
-        private set => _backupQuestion = value;
-    }
+    public BackupQuestion? BackupQuestion { get; private set; }
 
     /// <summary>
     /// Asks whether to restore the backup of <paramref name="scene"/> written at <paramref name="written"/>:
@@ -1738,11 +1700,7 @@ public sealed class EditorViewModel
     }
 
     /// <summary>The question being asked about the open scene's file written by something else, or null when none is; see <see cref="AskSceneChanged"/>.</summary>
-    public SceneChangedQuestion? SceneChangedQuestion
-    {
-        get => _sceneChangedQuestion;
-        private set => _sceneChangedQuestion = value;
-    }
+    public SceneChangedQuestion? SceneChangedQuestion { get; private set; }
 
     /// <summary>
     /// Asks whether to open <paramref name="scene"/> again, its file written by something else while it
@@ -2589,11 +2547,7 @@ public sealed class EditorViewModel
     }
 
     /// <summary>The question being asked about instances dropped on a folder to be made prefabs, or null when none is; see <see cref="DropForPrefabs"/>.</summary>
-    public PrefabQuestion? PrefabQuestion
-    {
-        get => _prefabQuestion;
-        private set => _prefabQuestion = value;
-    }
+    public PrefabQuestion? PrefabQuestion { get; private set; }
 
     /// <summary>
     /// What <paramref name="rows"/> dropped on <paramref name="into"/> make: where any is the top of an

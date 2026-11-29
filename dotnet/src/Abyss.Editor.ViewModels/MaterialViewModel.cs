@@ -34,10 +34,7 @@ public sealed class TextureViewModel
     public bool Filled
     {
         get => _filled;
-        private set
-        {
-            _filled = value;
-        }
+        private set => _filled = value;
     }
 
     /// <summary>How strongly to draw the slot, so an empty one reads as empty at a glance.</summary>

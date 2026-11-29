@@ -15,13 +15,10 @@ namespace Abyss.Editor.ViewModels;
 /// </remarks>
 public sealed class EntityViewModel
 {
-    private string _label = string.Empty;
     private int _depth;
     private bool _hasChildren;
-    private bool _canCollapse;
     private bool _isContext;
     private bool _expanded = true;
-    private bool _cut;
     private bool _picked;
     private bool _inactive;
     private bool _instance;
@@ -145,11 +142,7 @@ public sealed class EntityViewModel
     /// An entity's name when it has one and its number when it does not; naming is an ordinary edit,
     /// so it changes under a row that is already there.
     /// </remarks>
-    public string Label
-    {
-        get => _label;
-        private set => _label = value;
-    }
+    public string Label { get; private set; } = string.Empty;
 
     /// <summary>The entity's name, or null when nothing named it: what renaming it starts from.</summary>
     public string? Name { get; private set; }
@@ -158,10 +151,7 @@ public sealed class EntityViewModel
     public int Depth
     {
         get => _depth;
-        internal set
-        {
-            _depth = value;
-        }
+        internal set => _depth = value;
     }
 
     /// <summary>The indent in pixels, because a template cannot multiply.</summary>
@@ -182,11 +172,7 @@ public sealed class EntityViewModel
     /// close it would be offering something that does not happen. The arrow goes and its space
     /// stays, which keeps the labels lined up.
     /// </remarks>
-    public bool CanCollapse
-    {
-        get => _canCollapse;
-        internal set => _canCollapse = value;
-    }
+    public bool CanCollapse { get; internal set; }
 
     /// <summary>Whether this row is on screen only because something below it matched.</summary>
     /// <remarks>
@@ -197,10 +183,7 @@ public sealed class EntityViewModel
     public bool IsContext
     {
         get => _isContext;
-        internal set
-        {
-            _isContext = value;
-        }
+        internal set => _isContext = value;
     }
 
     /// <summary>How strongly to draw the row, because a template cannot choose.</summary>
@@ -210,11 +193,7 @@ public sealed class EntityViewModel
     /// Whether it was cut, itself or with something above it, and waits to be pasted: marked, as is
     /// everything under what was cut.
     /// </summary>
-    public bool IsCut
-    {
-        get => _cut;
-        internal set => _cut = value;
-    }
+    public bool IsCut { get; internal set; }
 
     /// <summary>Whether it is one of the entities picked, which its row is highlighted for.</summary>
     /// <remarks>

@@ -36,15 +36,9 @@ public sealed class EntityHeaderViewModel
     private readonly InspectorViewModel _inspector;
     private readonly Held<string> _name = new(string.Empty);
     private readonly Held<bool> _active = new(true);
-    private bool _activeInHierarchy = true;
-    private string _placeholder = string.Empty;
-    private bool _nameMixed;
-    private bool _activeMixed;
     private readonly Held<(bool Carried, EntityVisibility State)> _visibility = new((false, EntityVisibility.Inherited));
     private string? _hiddenBy;
-    private bool _visibilityMixed;
     private readonly Held<int> _layer = new(0);
-    private bool _layerMixed;
     private bool _hasChildren;
 
     internal EntityHeaderViewModel(InspectorViewModel inspector) => _inspector = inspector;
@@ -72,18 +66,10 @@ public sealed class EntityHeaderViewModel
     /// they are named differently, or some have no name, and those are listed by number. False
     /// while one is picked.
     /// </summary>
-    public bool NameMixed
-    {
-        get => _nameMixed;
-        private set => _nameMixed = value;
-    }
+    public bool NameMixed { get; private set; }
 
     /// <summary>With several picked, whether some are switched on and some off; false while one is picked.</summary>
-    public bool ActiveMixed
-    {
-        get => _activeMixed;
-        private set => _activeMixed = value;
-    }
+    public bool ActiveMixed { get; private set; }
 
     /// <summary>
     /// Whether the entity is drawn, as its eye shows it: Inherited for one with no <c>Visibility</c>.
@@ -97,11 +83,7 @@ public sealed class EntityHeaderViewModel
     }
 
     /// <summary>With several picked, whether some are drawn otherwise than this one; false while one is picked.</summary>
-    public bool VisibilityMixed
-    {
-        get => _visibilityMixed;
-        private set => _visibilityMixed = value;
-    }
+    public bool VisibilityMixed { get; private set; }
 
     /// <summary>
     /// What above it hides it, by name, while it is set Inherited and so is hidden with it - which
@@ -136,11 +118,7 @@ public sealed class EntityHeaderViewModel
     public int Layer => _layer.Value;
 
     /// <summary>With several picked, whether some are on another layer than this one; false while one is picked.</summary>
-    public bool LayerMixed
-    {
-        get => _layerMixed;
-        private set => _layerMixed = value;
-    }
+    public bool LayerMixed { get; private set; }
 
     /// <summary>Whether anything is under it, of which the panel asks whether it goes on the layer too.</summary>
     public bool HasChildren
@@ -196,11 +174,7 @@ public sealed class EntityHeaderViewModel
     }
 
     /// <summary>What the field shows while it is empty: the entity's number, as the hierarchy lists it.</summary>
-    public string Placeholder
-    {
-        get => _placeholder;
-        private set => _placeholder = value;
-    }
+    public string Placeholder { get; private set; } = string.Empty;
 
     /// <summary>Whether somebody is typing in the name right now; set by the panel from its focus.</summary>
     /// <remarks>While it is, a capture does not change the name. See <see cref="FieldValueViewModel.Editing"/>.</remarks>
@@ -244,14 +218,7 @@ public sealed class EntityHeaderViewModel
     /// <summary>
     /// Whether it is switched on and so is everything above it: whether it is updated and drawn.
     /// </summary>
-    public bool ActiveInHierarchy
-    {
-        get => _activeInHierarchy;
-        private set
-        {
-            _activeInHierarchy = value;
-        }
-    }
+    public bool ActiveInHierarchy { get; private set; } = true;
 
     /// <summary>
     /// Whether it is ticked and off anyway, because something above it is switched off - which the

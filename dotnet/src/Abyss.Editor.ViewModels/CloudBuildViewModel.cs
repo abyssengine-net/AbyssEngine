@@ -45,12 +45,9 @@ public sealed class CloudBuildViewModel
     private readonly HashSet<Guid> _removed = [];
     private CancellationTokenSource? _stop;
     private IReadOnlyList<CloudBuild> _listed = [];
-    private IReadOnlyList<CloudBuild> _builds = [];
     private string? _working;
-    private float? _fraction;
     private string? _problem;
     private CloudPlanLimit? _limit;
-    private CloudKeyNeeded? _keyNeeded;
     private string? _note;
     private bool _asking;
     private Guid? _lookedFor;
@@ -73,11 +70,7 @@ public sealed class CloudBuildViewModel
     public string Home { get; private set; } = string.Empty;
 
     /// <summary>The project's latest builds, the newest first, but those <see cref="Remove"/>d on this computer.</summary>
-    public IReadOnlyList<CloudBuild> Builds
-    {
-        get => _builds;
-        private set => _builds = value;
-    }
+    public IReadOnlyList<CloudBuild> Builds { get; private set; } = [];
 
     /// <summary>What is being done for a build now: packing the game's files, uploading them, downloading a game; null for nothing.</summary>
     public string? Working
@@ -87,11 +80,7 @@ public sealed class CloudBuildViewModel
     }
 
     /// <summary>How far <see cref="Working"/> is, 0 to 1; null where it cannot be said.</summary>
-    public float? Fraction
-    {
-        get => _fraction;
-        private set => _fraction = value;
-    }
+    public float? Fraction { get; private set; }
 
     /// <summary>What went wrong the last time, as the website or the disk said it; null where nothing did.</summary>
     public string? Problem
@@ -108,11 +97,7 @@ public sealed class CloudBuildViewModel
     }
 
     /// <summary>The key the last build needs on the website and was not there, for the panel to offer Player; null where none.</summary>
-    public CloudKeyNeeded? KeyNeeded
-    {
-        get => _keyNeeded;
-        private set => _keyNeeded = value;
-    }
+    public CloudKeyNeeded? KeyNeeded { get; private set; }
 
     /// <summary>What the last download did: where the game is.</summary>
     public string? Note
