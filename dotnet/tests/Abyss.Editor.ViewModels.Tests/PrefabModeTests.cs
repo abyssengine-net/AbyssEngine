@@ -95,7 +95,7 @@ public sealed class PrefabModeTests : IDisposable
         Assert.True(crate.IsInPrefab);
         Assert.Equal(crate.Id, editor.Hierarchy.SelectedId);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.DoesNotContain(editor.Hierarchy.Entities, row => row.Label == "crate");
         _ = (world, database);
@@ -244,7 +244,7 @@ public sealed class PrefabModeTests : IDisposable
         Assert.Equal(turned.Y, placed.RotationY, 4);
         Assert.Equal(turned.W, placed.RotationW, 4);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         EntityViewModel back = editor.Hierarchy.Entities.Single(row => row.Label == "Chest");
         Assert.False(back.IsInPrefab);
@@ -312,7 +312,7 @@ public sealed class PrefabModeTests : IDisposable
         Assert.Equal(made + 1, editor.History.Count);
         Assert.Equal("Undo make 3 prefabs", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         EntityViewModel[] back = [.. editor.Hierarchy.Entities.Where(row => row.Parent == 0)];
         Assert.Equal(["Chest", "Barrel", "Chest"], back.Select(row => row.Label));
@@ -716,13 +716,13 @@ public sealed class PrefabModeTests : IDisposable
         Assert.False(editor.Inspector.ChangesPrefab("Transform", "translation"));
         Assert.Equal(3f, world.ReadTransform(Row("Post").Id)!.Value.TranslationX, 3);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Show(editor);
         Assert.Equal(5f, Height(), 3);
         Assert.True(editor.Inspector.ChangesPrefab("Transform", "translation"));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Show(editor);
         Show(editor);
         Assert.Equal(1f, Height(), 3);
@@ -780,7 +780,7 @@ public sealed class PrefabModeTests : IDisposable
         Show(editor);
         Assert.Empty(editor.Overrides!.Items);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Show(editor);
         Assert.Equal((2, was), (written, File.ReadAllText(file)));
@@ -789,10 +789,10 @@ public sealed class PrefabModeTests : IDisposable
         Show(editor);
         Assert.Single(editor.Overrides!.Items);
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Show(editor);
         Assert.NotEqual(was, File.ReadAllText(file));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Show(editor);
 
@@ -806,7 +806,7 @@ public sealed class PrefabModeTests : IDisposable
         Show(editor);
         Assert.Equal(1f, Height(), 3);
         Assert.Equal("Undo revert Bulb's Transform", editor.History.UndoName);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Show(editor);
         Assert.Equal(5f, Height(), 3);

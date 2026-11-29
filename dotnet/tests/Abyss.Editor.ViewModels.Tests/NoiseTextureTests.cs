@@ -142,7 +142,7 @@ public sealed class NoiseTextureTests : IDisposable
         Assert.Equal((NoiseFile.MostFrequency, NoiseTextureKind.Cellular), (noise.Frequency, noise.Kind));
         Assert.Equal(written, File.ReadAllText(file));
         Assert.True(import.Changed);
-        import.Revert.Execute(null);
+        import.Revert.Execute();
         Assert.Equal((4u, NoiseTextureKind.Perlin), (noise.Frequency, noise.Kind));
         Assert.False(import.Changed);
 

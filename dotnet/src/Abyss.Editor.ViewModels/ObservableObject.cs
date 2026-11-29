@@ -57,10 +57,8 @@ public sealed class RelayCommand
     }
 
     /// <summary>Whether it may run now.</summary>
-    /// <param name="parameter">Not read.</param>
-    public bool CanExecute(object? parameter) => _allowed?.Invoke() ?? true;
+    public bool CanExecute() => _allowed?.Invoke() ?? true;
 
     /// <summary>Runs it.</summary>
-    /// <param name="parameter">Not read.</param>
-    public void Execute(object? parameter) => _run();
+    public void Execute() => _run();
 }

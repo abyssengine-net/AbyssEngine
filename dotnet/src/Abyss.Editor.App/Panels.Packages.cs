@@ -638,9 +638,9 @@ internal sealed partial class Panels
         if (store.Account.State is not AccountState.SignedIn)
         {
             Said($"Sign in to list what you own on {store.Account.Site.Address.Host} too.");
-            if (store.Account.SignIn.CanExecute(null) && Buttons.Text($"{Icons.SignIn} Sign In"))
+            if (store.Account.SignIn.CanExecute() && Buttons.Text($"{Icons.SignIn} Sign In"))
             {
-                store.Account.SignIn.Execute(null);
+                store.Account.SignIn.Execute();
             }
         }
         else if (store.AssetsLoading)
@@ -819,11 +819,11 @@ internal sealed partial class Panels
         }
 
         string? why = store.WhyNot;
-        if (why == StoreViewModel.SignInFirst && store.Account.SignIn.CanExecute(null))
+        if (why == StoreViewModel.SignInFirst && store.Account.SignIn.CanExecute())
         {
             if (Buttons.Text($"{Icons.SignIn} Sign In to Get"))
             {
-                store.Account.SignIn.Execute(null);
+                store.Account.SignIn.Execute();
             }
 
             Placed(_packagePlaces, "store-sign-in");

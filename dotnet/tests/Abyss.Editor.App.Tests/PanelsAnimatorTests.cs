@@ -199,7 +199,7 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.Equal(["Idle", "Run", "New State"], StatesOf(folder));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Settle(gui, panels);
         Assert.Equal(["Walk", "Idle", "Run", "New State"], StatesOf(folder));
         Assert.Equal("Undo move Run", editor.History.UndoName);
@@ -517,7 +517,7 @@ public sealed partial class PanelsTests
         Assert.InRange(moved, 1.8f, 2.2f);
         Assert.Equal(MathF.Round(moved, 2), moved);
         Assert.Equal("Undo Run move point", editor.History.UndoName);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Settle(gui, panels);
         Assert.Equal(1f, StateOnDisk(folder, 0).Blend!.Points[1].X);
     }

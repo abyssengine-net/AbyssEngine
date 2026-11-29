@@ -92,8 +92,8 @@ internal sealed partial class Panels
             Title = "Edit",
             Items =
             [
-                new() { Title = "Undo", Symbol = "arrow.uturn.backward", Titled = () => history.UndoName, Shortcut = "Ctrl+Z", Answered = true, Enabled = () => history.CanUndo, Act = () => history.Undo.Execute(null) },
-                new() { Title = "Redo", Symbol = "arrow.uturn.forward", Titled = () => history.RedoName, Shortcut = "Ctrl+Shift+Z", Answered = true, Enabled = () => history.CanRedo, Act = () => history.Redo.Execute(null) },
+                new() { Title = "Undo", Symbol = "arrow.uturn.backward", Titled = () => history.UndoName, Shortcut = "Ctrl+Z", Answered = true, Enabled = () => history.CanUndo, Act = () => history.Undo.Execute() },
+                new() { Title = "Redo", Symbol = "arrow.uturn.forward", Titled = () => history.RedoName, Shortcut = "Ctrl+Shift+Z", Answered = true, Enabled = () => history.CanRedo, Act = () => history.Redo.Execute() },
                 NativeItem.Separator,
                 new()
                 {
@@ -226,9 +226,9 @@ internal sealed partial class Panels
                     },
                 },
                 NativeItem.Separator,
-                new() { Title = "Play", Symbol = "play", Shortcut = "Ctrl+P", Answered = true, Ticked = () => play.IsPlaying, Act = () => play.Play.Execute(null) },
-                new() { Title = "Pause", Symbol = "pause", Shortcut = "Ctrl+Shift+P", Answered = true, Ticked = () => play.IsPaused, Enabled = () => play.IsPlaying, Act = () => play.Pause.Execute(null) },
-                new() { Title = "Step", Symbol = "forward.frame", Shortcut = "Ctrl+Alt+P", Answered = true, Act = () => play.Step.Execute(null) },
+                new() { Title = "Play", Symbol = "play", Shortcut = "Ctrl+P", Answered = true, Ticked = () => play.IsPlaying, Act = () => play.Play.Execute() },
+                new() { Title = "Pause", Symbol = "pause", Shortcut = "Ctrl+Shift+P", Answered = true, Ticked = () => play.IsPaused, Enabled = () => play.IsPlaying, Act = () => play.Pause.Execute() },
+                new() { Title = "Step", Symbol = "forward.frame", Shortcut = "Ctrl+Alt+P", Answered = true, Act = () => play.Step.Execute() },
                 new() { Title = "Use Compiled Shaders", Ticked = () => variants.UseCompiled, Act = () => variants.SetUseCompiled(!variants.UseCompiled) },
                 new()
                 {

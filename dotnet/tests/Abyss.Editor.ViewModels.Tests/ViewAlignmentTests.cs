@@ -39,7 +39,7 @@ public sealed class ViewAlignmentTests
 
         Assert.Equal(made + 1, editor.History.Count);
         Assert.Equal("Undo align Cube with view", editor.History.UndoName);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Transform back = world.ReadTransform(cube)!.Value;
         Assert.Equal((0f, 0f, 0f), (back.TranslationX, back.TranslationY, back.TranslationZ));
         Assert.Equal(1f, back.RotationW, 5);

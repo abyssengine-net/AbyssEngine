@@ -87,7 +87,7 @@ public sealed class EntitySlotTests
         Assert.True(editor.Hierarchy.Delete(editor.Hierarchy.Entities.Single(row => row.Id == target)));
         editor.Refresh();
         editor.Show();
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         editor.Refresh();
         editor.Show();
 
@@ -128,7 +128,7 @@ public sealed class EntitySlotTests
         Assert.True(editor.Hierarchy.Delete());
         editor.Refresh();
         editor.Show();
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         editor.Refresh();
         editor.Show();
 

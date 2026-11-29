@@ -457,7 +457,7 @@ public sealed partial class PanelsTests
         FieldChange drag = Assert.IsType<FieldChange>(TakenBack(editor));
         Assert.Equal((1.0, ((FieldChange)changes[^1]).After.Value), (drag.Before.Value, drag.After.Value));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Drag(gui, panels, along, found);
         Idle(gui, panels, along, found);
 
@@ -790,7 +790,7 @@ public sealed partial class PanelsTests
 
         Change? undone = null;
         editor.History.Replay += (change, _) => undone = change;
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
 
         Assert.False(editor.History.CanUndo);
         return Assert.IsAssignableFrom<Change>(undone);
@@ -1049,7 +1049,7 @@ public sealed partial class PanelsTests
         ChoiceChange entry = Assert.IsType<ChoiceChange>(TakenBack(editor));
         Assert.True(SameJson(Orange, entry.Before), entry.Before);
         Assert.Equal(changes[^1].After, entry.After);
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
 
         // Again, and Escape.
         string opened = changes[^1].After;

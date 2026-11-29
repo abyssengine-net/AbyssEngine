@@ -122,7 +122,7 @@ public sealed class UiPlacementTests : IDisposable
         Assert.Equal(("card", true), (second.Label, second.IsInPrefab));
         Assert.Equal(second.Id, editor.Hierarchy.SelectedId);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.Single(Instances(world, scene));
     }

@@ -303,7 +303,7 @@ public sealed class StoreTests : IDisposable
         Assert.Null(window.PickedOnline);
 
         // Signed out, what the account owns is not listed, before it is read again.
-        window.Store.Account.SignOut.Execute(null);
+        window.Store.Account.SignOut.Execute();
         Assert.Empty(window.Store.Assets);
         Assert.DoesNotContain(window.MyAssets, row => row.Online);
     }

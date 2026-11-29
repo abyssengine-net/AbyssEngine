@@ -866,11 +866,11 @@ public sealed class ModelImportTests : IDisposable
         Assert.False(Marked());
         Assert.Null(Assert.Single(SceneFile.Capture(world, [placed], database, new PrefabFolder(database)).Document.Entities).Prefab);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.True(Marked());
         Assert.Equal(77ul, Assert.Single(SceneFile.Capture(world, [placed], database, new PrefabFolder(database)).Document.Entities).Id);
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.False(Marked());
     }
 
@@ -908,7 +908,7 @@ public sealed class ModelImportTests : IDisposable
         Assert.False(Marked(outer));
         Assert.False(Marked(spare));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.True(Marked(outer));
         Assert.True(Marked(spare));
         Assert.Equal(outer, world.ParentOf(spare));

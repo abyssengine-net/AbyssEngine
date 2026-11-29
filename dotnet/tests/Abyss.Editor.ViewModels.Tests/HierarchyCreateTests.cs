@@ -158,10 +158,10 @@ public sealed class HierarchyCreateTests
         ulong sphere = Picked(editor);
         Assert.Equal((cube, Vector3.Zero), (world.ParentOf(sphere)!.Value, Moved(world, sphere)));
 
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         camera.LookAt(new Vector3(-8f, 1f, 2f), FlyCamera.FromFrontRight, 10f, instant: true);
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal(new Vector3(4.2f, 0.5f, -3f), Moved(world, Picked(editor)));
 
         // A view a thousand units across: to the whole unit.
@@ -311,7 +311,7 @@ public sealed class HierarchyCreateTests
         Assert.Equal(-0.766f, Vector3.Transform(-Vector3.UnitZ, Turned(world, made)).Y, 3);
         Assert.Equal("Undo create Directional Light", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         editor.Refresh();
         editor.Show();
         Assert.False(Exists(world, made));
@@ -353,32 +353,32 @@ public sealed class HierarchyCreateTests
 
         for (int step = 0; step < 4; step++)
         {
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
         }
 
         Assert.False(Exists(world, made));
         Assert.False(Exists(world, child));
         Assert.Null(world.ParentOf(other));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         ulong again = Picked(editor);
         Assert.NotEqual(made, again);
         Assert.Equal(parent, world.ParentOf(again));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         ulong childAgain = Picked(editor);
         Assert.Equal(again, world.ParentOf(childAgain));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal(again, world.ParentOf(other));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         editor.Refresh();
         editor.Show();
         Assert.Null(world.ParentOf(again));
         Assert.Equal(again, editor.Hierarchy.SelectedId);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(parent, world.ParentOf(again));
     }
 
@@ -400,12 +400,12 @@ public sealed class HierarchyCreateTests
 
         for (int step = 0; step < 3; step++)
         {
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
         }
 
         for (int step = 0; step < 3; step++)
         {
-            editor.History.Redo.Execute(null);
+            editor.History.Redo.Execute();
         }
 
         ulong again = Picked(editor);

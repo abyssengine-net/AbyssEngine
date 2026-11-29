@@ -223,7 +223,7 @@ public sealed class HierarchySearchTests
         HierarchyViewModel hierarchy = Scene();
         hierarchy.Search = "left";
 
-        hierarchy.ClearSearch.Execute(null);
+        hierarchy.ClearSearch.Execute();
 
         Assert.Equal(string.Empty, hierarchy.Search);
         Assert.False(hierarchy.Searching);

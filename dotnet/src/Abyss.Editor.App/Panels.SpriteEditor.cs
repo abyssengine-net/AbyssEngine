@@ -157,14 +157,14 @@ internal sealed partial class Panels
         ImGui.BeginDisabled(!sheet.Changed);
         if (Buttons.Text("Revert"))
         {
-            sheet.Revert.Execute(null);
+            sheet.Revert.Execute();
         }
 
         Placed(_sheetPlaces, "revert");
         ImGui.SameLine();
         if (Buttons.Text("Apply"))
         {
-            sheet.Apply.Execute(null);
+            sheet.Apply.Execute();
         }
 
         Placed(_sheetPlaces, "apply");
@@ -959,13 +959,13 @@ internal sealed partial class Panels
         ImGui.BeginDisabled(!import.Changed);
         if (Buttons.Text("Apply"))
         {
-            import.Apply.Execute(null);
+            import.Apply.Execute();
         }
 
         ImGui.SameLine();
         if (Buttons.Text("Revert"))
         {
-            import.Revert.Execute(null);
+            import.Revert.Execute();
         }
 
         ImGui.EndDisabled();

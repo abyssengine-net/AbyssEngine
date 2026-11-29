@@ -83,7 +83,7 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("layer-children:no"))));
         Assert.Equal((8, 0), (world.LayerOf(knight), world.LayerOf(arm)));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
 
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("entity-layer"))));
@@ -135,7 +135,7 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("mask:mask:0"))));
         Assert.Equal(LayerMask.Of(0, 8), world.CullingMaskOf(camera));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(LayerMask.Of(8), world.CullingMaskOf(camera));
     }
 

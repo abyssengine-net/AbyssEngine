@@ -77,18 +77,18 @@ public sealed class ImportsViewModelTests : IDisposable
         images.Filter = ImportFilter.Point;
         Assert.All(images.Files, file => Assert.Equal((ImportTextureType.Sprite, ImportFilter.Point, false, ImportWrap.Clamp), (file.TextureType, file.Filter, file.GenerateMipmaps, file.Wrap)));
         Assert.False(images.Differs(TextureSetting.Filter));
-        Assert.True(images.Changed && images.Apply.CanExecute(null));
+        Assert.True(images.Changed && images.Apply.CanExecute());
         Assert.Empty(images.Note);
         Assert.True(database.SettingsOf("sprites/knight.png").SaysNothing, "nothing written before Apply");
 
-        images.Apply.Execute(null);
+        images.Apply.Execute();
         foreach (string name in new[] { "knight", "bandit", "dust" })
         {
             ImportSettings written = database.SettingsOf($"sprites/{name}.png");
             Assert.Equal((ImportTextureType.Sprite, ImportFilter.Point), (written.TextureType, written.Filter));
         }
 
-        Assert.False(images.Changed || images.Apply.CanExecute(null));
+        Assert.False(images.Changed || images.Apply.CanExecute());
         Assert.Empty(images.Note);
     }
 
@@ -122,7 +122,7 @@ public sealed class ImportsViewModelTests : IDisposable
         images.Compression = ImportCompression.Uncompressed;
         Assert.True(images.Changed);
 
-        images.Revert.Execute(null);
+        images.Revert.Execute();
         Assert.False(images.Changed);
         Assert.All(images.Files, file => Assert.Equal((ImportSettings.DefaultMaxSize, ImportCompression.NormalQuality), (file.MaxSize, file.Compression)));
         Assert.Equal(string.Empty, images.Note);

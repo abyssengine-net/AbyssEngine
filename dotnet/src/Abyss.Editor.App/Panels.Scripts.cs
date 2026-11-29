@@ -64,7 +64,7 @@ internal sealed partial class Panels
 
         if (Buttons.Text("Open"))
         {
-            script.Open.Execute(null);
+            script.Open.Execute();
         }
 
         (Vector2, Vector2) open = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
@@ -198,10 +198,10 @@ internal sealed partial class Panels
                 Wrapped(shader.NoVariants);
             }
 
-            ImGui.BeginDisabled(!shader.Clear.CanExecute(null));
+            ImGui.BeginDisabled(!shader.Clear.CanExecute());
             if (Buttons.Text("Clear"))
             {
-                shader.Clear.Execute(null);
+                shader.Clear.Execute();
             }
 
             ImGui.EndDisabled();
@@ -213,7 +213,7 @@ internal sealed partial class Panels
         {
             if (Buttons.Text("Open"))
             {
-                shader.Text.Open.Execute(null);
+                shader.Text.Open.Execute();
             }
 
             (Vector2, Vector2) open = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());

@@ -74,10 +74,10 @@ public sealed class ImportViewModelTests : IDisposable
         import.Filter = ImportFilter.Point;
 
         Assert.True(import.Changed);
-        Assert.True(import.Apply.CanExecute(null));
+        Assert.True(import.Apply.CanExecute());
         Assert.True(database.SettingsOf("textures/checker.png").SaysNothing);
 
-        import.Apply.Execute(null);
+        import.Apply.Execute();
 
         Assert.False(import.Changed);
         Assert.Equal(ImportFilter.Point, database.SettingsOf("textures/checker.png").Filter);
@@ -89,7 +89,7 @@ public sealed class ImportViewModelTests : IDisposable
     {
         ImportViewModel import = Image(Database());
         import.Color = ImportColor.Linear;
-        import.Apply.Execute(null);
+        import.Apply.Execute();
 
         Assert.Equal(ImportColor.Linear, Database().SettingsOf("textures/checker.png").Color);
     }
@@ -102,12 +102,12 @@ public sealed class ImportViewModelTests : IDisposable
         ImportViewModel import = Image(database);
 
         import.Filter = ImportFilter.Point;
-        import.Apply.Execute(null);
+        import.Apply.Execute();
 
         import.Wrap = ImportWrap.Repeat;
         Assert.True(import.Changed);
 
-        import.Revert.Execute(null);
+        import.Revert.Execute();
 
         Assert.False(import.Changed);
         Assert.Equal(ImportWrap.Default, import.Wrap);
@@ -120,13 +120,13 @@ public sealed class ImportViewModelTests : IDisposable
     {
         ImportViewModel import = Image(Database());
 
-        Assert.False(import.Apply.CanExecute(null));
-        Assert.False(import.Revert.CanExecute(null));
+        Assert.False(import.Apply.CanExecute());
+        Assert.False(import.Revert.CanExecute());
 
         import.Filter = ImportFilter.Point;
 
-        Assert.True(import.Apply.CanExecute(null));
-        Assert.True(import.Revert.CanExecute(null));
+        Assert.True(import.Apply.CanExecute());
+        Assert.True(import.Revert.CanExecute());
     }
 
     /// <summary>The axis setting is a tick box, because it has two states.</summary>
@@ -154,7 +154,7 @@ public sealed class ImportViewModelTests : IDisposable
     {
         ImportViewModel import = Image(Database());
         import.Filter = ImportFilter.Point;
-        import.Apply.Execute(null);
+        import.Apply.Execute();
 
         Assert.Contains("next time", import.Note, StringComparison.Ordinal);
     }
@@ -292,7 +292,7 @@ public sealed class ImportViewModelTests : IDisposable
         import.SetFormatOn(TexturePlatform.Web, ImportFormat.Astc8x8);
         Assert.Equal(ImportFormat.Automatic, import.FormatOn(TexturePlatform.Web));
 
-        import.Revert.Execute(null);
+        import.Revert.Execute();
         Assert.False(import.Overridden(TexturePlatform.Android));
         Assert.True(database.PlatformsOf("textures/checker.png").SaysNothing);
 

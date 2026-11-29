@@ -826,7 +826,7 @@ public sealed class SceneRectTests : IDisposable
         Assert.Equal((1f, 1f), (world.ReadTransform(sprite)!.Value.ScaleX, world.ReadTransform(sprite)!.Value.ScaleY));
         AssertNear(new Vector2(1.75f, 1f), new Vector2(Held().Width, Held().Height));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal("null", overlay.Choice(sprite, "SpriteSize", "size")!.Value.Value);
         AssertNear(new Vector2(1f, 1f), new Vector2(Held().Width, Held().Height));
 
@@ -902,7 +902,7 @@ public sealed class SceneRectTests : IDisposable
         Assert.Equal(made + 1, editor.History.Count);
         Assert.Equal("Undo resize Square", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal("null", overlay.Choice(sprite, "SpriteSize", "size")!.Value.Value);
         Assert.Equal(0f, world.ReadTransform(sprite)!.Value.TranslationX);
         world.RunBevyFrame();
@@ -925,7 +925,7 @@ public sealed class SceneRectTests : IDisposable
         Assert.Equal("Undo move the pivot of Square", editor.History.UndoName);
         Assert.Equal(made + 1, editor.History.Count);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(0f, overlay.Field(sprite, "Anchor", "0.x")!.Value.Value.Number, 5);
         Assert.Equal(0f, world.ReadTransform(sprite)!.Value.TranslationX);
         world.RunBevyFrame();

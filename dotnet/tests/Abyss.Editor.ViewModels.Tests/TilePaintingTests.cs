@@ -628,9 +628,9 @@ public sealed class TilePaintingTests : IDisposable
         editor.Do(painting.End(surface)!);
         Assert.Equal(Grass, world.Tilemaps.TileAt(map, 2, 0));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.True(world.Tilemaps.TileAt(map, 2, 0).IsNone);
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal(Grass, world.Tilemaps.TileAt(map, 3, 0));
 
         // An entity with no Tilemap is none to paint.

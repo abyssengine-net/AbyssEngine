@@ -296,7 +296,7 @@ public sealed class SeveralPickedTests
 
         Change? undone = null;
         history.Replay += (change, forward) => undone = change;
-        history.Undo.Execute(null);
+        history.Undo.Execute();
 
         ManyChange many = Assert.IsType<ManyChange>(undone);
         Assert.Equal(

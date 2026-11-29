@@ -78,9 +78,9 @@ public sealed class VisibilityEyeTests : IDisposable
         Shown(editor);
         Assert.DoesNotContain(editor.Inspector.AddComponent.Results, entry => entry.Component == "Visibility");
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(EntityVisibility.Inherited, world.VisibilityOf(entity));
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal(EntityVisibility.Hidden, world.VisibilityOf(entity));
 
         Shown(editor);
@@ -93,7 +93,7 @@ public sealed class VisibilityEyeTests : IDisposable
         header.ToggleVisibility();
         Assert.Equal(EntityVisibility.Hidden, world.VisibilityOf(entity));
         Assert.Equal("Undo hide", editor.History.UndoName);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(EntityVisibility.Visible, world.VisibilityOf(entity));
 
         // Hidden, and another entity picked before a capture says so: the other shown as it is.
@@ -169,7 +169,7 @@ public sealed class VisibilityEyeTests : IDisposable
         header.ToggleVisibility();
         Assert.Equal(before + 1, editor.History.Count);
         Assert.Equal((EntityVisibility.Hidden, EntityVisibility.Hidden), (world.VisibilityOf(front), world.VisibilityOf(other)));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal((EntityVisibility.Hidden, EntityVisibility.Inherited), (world.VisibilityOf(front), world.VisibilityOf(other)));
     }
 

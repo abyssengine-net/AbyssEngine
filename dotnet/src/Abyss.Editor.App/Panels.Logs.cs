@@ -69,7 +69,7 @@ internal sealed partial class Panels
 
         if (Buttons.Text("Clear"))
         {
-            logs.Clear.Execute(null);
+            logs.Clear.Execute();
         }
 
         ImGui.SameLine();

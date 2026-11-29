@@ -179,21 +179,21 @@ public sealed class HierarchyDuplicateTests
         Assert.Equal((first, "First"), (world.ParentOf(under), world.EntityName(first)));
         Assert.Equal("Undo duplicate First", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.False(Exists(world, copy));
         Assert.False(Exists(world, underCopy));
         Assert.Equal(1u, Row(tree, second).Order);
         Assert.Equal(0UL, made.Copy.Entity);
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         ulong again = Shown(editor);
         Assert.NotEqual(copy, again);
         Assert.Equal(("First (1)", parent), (world.EntityName(again), world.ParentOf(again)));
         Assert.Equal((1u, 2u), (Row(tree, again).Order, Row(tree, second).Order));
         Assert.Single(tree.Entities, row => row.Parent == again);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.False(Exists(world, again));
     }
 
@@ -217,15 +217,15 @@ public sealed class HierarchyDuplicateTests
 
         Renamed(tree, copy, "Lantern");
         Renamed(tree, bulbCopy, "Flame");
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.False(Exists(world, copy));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         ulong again = Shown(editor);
-        editor.History.Redo.Execute(null);
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
+        editor.History.Redo.Execute();
         Show(editor);
 
         Assert.Equal("Lantern", world.EntityName(again));
@@ -247,7 +247,7 @@ public sealed class HierarchyDuplicateTests
 
         ulong back = Spawned(world, "Crate (1)");
         editor.Respawned([(copy, back)]);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
 
         Assert.False(Exists(world, back));
         Assert.True(Exists(world, copy), "what Stop took the place of is not the copy any more");

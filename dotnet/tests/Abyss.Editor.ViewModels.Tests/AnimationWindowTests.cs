@@ -183,11 +183,11 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.Equal(7, window.Frames.Count);
         Assert.Equal(10f / 12f, window.Timeline.Duration, 4);
 
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.Equal([slices[0].Id, slices[1].Id, slices[2].Id, slices[3].Id, slices[4].Id, slices[5].Id], window.Frames.Select(frame => frame.Slice!.Value));
         Assert.Equal(window.Document!.Text(), File.ReadAllText(Path.Combine(Assets, "sprites", "coins.anim")));
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal(slices[0].Id, window.Frames[2].Slice);
         Assert.False(window.DropFrames([], 0f));
     }
@@ -299,8 +299,8 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.True(window.Loop);
         Assert.True(window.SetLoop(false));
         Assert.False(AnimationClipDocument.Parse(File.ReadAllText(Path.Combine(Assets, "sprites", "coins.anim"))).Loop);
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.Equal((12f, true), (window.Samples, window.Loop));
 
         // A second shown at least, and the playhead as far as it shows, past the last frame, where a
@@ -404,10 +404,10 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.Equal(steps + 1, editor.History.Count);
         Assert.Equal("Undo coins keys moved", editor.History.UndoName);
         Assert.False(window.MovePicked(0));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(6, window.Frames.Count);
         Assert.Equal(2, window.Marks.Count);
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
 
         // The key copied and pasted at the playhead, and copied along with Alt; then taken out.
         window.PickMarks(window.At(plant, 4f / 12f));
@@ -563,7 +563,7 @@ public sealed class AnimationWindowTests : IDisposable
         window.PickNone();
         Assert.False(window.SetEase(KeyEase.Smooth), "no key picked");
         Assert.Null(window.PickedEase);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(KeyEase.Linear, window.EaseOf(moved));
 
         // Its slopes made flat, then a handle dragged: each a step of Ctrl+Z, previewed first, what
@@ -580,8 +580,8 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.Equal("Undo coins slope set", editor.History.UndoName);
         Assert.Equal(KeyTangent.Free, window.PickedTangent);
         Assert.Equal([moved], window.Marks);
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.Equal(KeyTangent.Auto, window.PickedTangent);
         window.PickNone();
         Assert.False(window.SetTangent(KeyTangent.Flat), "no key picked");
@@ -640,7 +640,7 @@ public sealed class AnimationWindowTests : IDisposable
         window.Lanes.RemoveCurve(0);
         Assert.Empty(window.Lanes.EventsOf(clip));
         Assert.Equal("Undo coins timeline", editor.History.UndoName);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Single(window.Lanes.CurvesOf(clip));
     }
 
@@ -894,10 +894,10 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.Equal(KeyEase.Constant, about.Keys[2].Ease);
         Assert.Equal("Undo Entity rotation as Euler angles", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(3, Assert.Single(window.Document!.Orientations).Keys.Count);
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.Empty(window.Document!.Orientations);
         Assert.Equal("Transform.rotation.z", Assert.Single(window.Document.Curves).Field);
     }
@@ -1012,7 +1012,7 @@ public sealed class AnimationWindowTests : IDisposable
         editor.History.Hold(0);
         Assert.Equal(140f, Turn().Keys[2].Value, 2);
         Assert.Equal(steps + 1, editor.History.Count);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(120f, Turn().Keys[2].Value, 3);
 
         // Moved: the clip has no curve of its place, so the object is moved.
@@ -1287,7 +1287,7 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.DoesNotContain(window.Document.Curves, curve => curve.Field.StartsWith("Acme.Game.Gait.Aim", StringComparison.Ordinal));
         Assert.Equal(RotationKeying.Quaternion, window.RotationOf(Assert.Single(window.Rows, row => row.Key == "orient:0")));
         Assert.Equal("Undo coins aim as quaternion", editor.History.UndoName);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Empty(window.Document!.Orientations);
 
         // Keyed about Y too: 0 at the start, 90 at half a second.
@@ -1422,7 +1422,7 @@ public sealed class AnimationWindowTests : IDisposable
         editor.AnimationWindow.SeekFrame(2f / 12f);
         editor.AnimationWindow.Lanes.AddEvent("Footstep");
         Assert.Equal(("Footstep", 2f / 12f), (Assert.Single(world.EventsOf(clip)).Type, world.EventsOf(clip)[0].Time));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Empty(world.EventsOf(clip));
     }
 
@@ -1486,8 +1486,8 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.False(inspected.SetLoop(false), "as it is");
         Assert.False(inspected.SetSamples(-1f));
 
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.Equal(("12", true), (inspected.Samples, inspected.Loops));
         Assert.Equal(12f, editor.AnimationWindow.Samples);
         Assert.False(new AnimationClipFileViewModel("x.anim", Path.Combine(Assets, "sprites", "coins.anim")).Editable, "with nothing to take an edit");

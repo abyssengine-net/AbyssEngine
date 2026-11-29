@@ -218,7 +218,7 @@ public sealed class SpriteSheetEditingTests : IDisposable
         sheet.Undo();
         Assert.Equal(2, sheet.Slices.Count);
 
-        sheet.Revert.Execute(null);
+        sheet.Revert.Execute();
         Assert.Empty(sheet.Slices);
         Assert.False(sheet.Changed);
         sheet.Undo();
@@ -395,7 +395,7 @@ public sealed class SpriteSheetEditingTests : IDisposable
 
         import.SpriteMode = SpriteMode.Multiple;
         Assert.True(import.Changed);
-        import.Revert.Execute(null);
+        import.Revert.Execute();
         Assert.Equal(SpriteMode.Single, import.SpriteMode);
         Assert.False(import.Changed);
 

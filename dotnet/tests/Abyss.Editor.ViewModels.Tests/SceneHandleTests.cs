@@ -1211,7 +1211,7 @@ public sealed class SceneHandleTests
         Assert.Equal(made + 1, editor.History.Count);
         Assert.Equal("Undo move Cube", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(0f, world.ReadTransform(cube)!.Value.TranslationX);
 
         // Taken back by Escape: the drag's own entry folds back to where it began, and is forgotten.

@@ -50,16 +50,16 @@ public sealed class HistorySavedTests
         history.Record(Moved(5, 6));
         Assert.True(history.Unsaved);
 
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         Assert.False(history.Unsaved, "back where it was saved");
 
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         Assert.True(history.Unsaved, "before the save is not the save either");
 
-        history.Redo.Execute(null);
+        history.Redo.Execute();
         Assert.False(history.Unsaved);
 
-        history.Redo.Execute(null);
+        history.Redo.Execute();
         Assert.True(history.Unsaved);
     }
 
@@ -74,9 +74,9 @@ public sealed class HistorySavedTests
         history.Record(Moved(1, 2));
         history.Saved();
 
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         history.Record(Moved(1, 3));
-        history.Undo.Execute(null);
+        history.Undo.Execute();
 
         Assert.True(history.Unsaved, "where the save was cannot be got back to");
 
@@ -95,7 +95,7 @@ public sealed class HistorySavedTests
 
         history.Record(FileSurface(0, 0.5f));
         Assert.False(history.Unsaved);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         Assert.False(history.Unsaved);
 
         history.Record(Moved(1, 2));
@@ -121,7 +121,7 @@ public sealed class HistorySavedTests
 
         Assert.Equal(2, history.Count);
         Assert.True(history.Unsaved);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         Assert.False(history.Unsaved);
     }
 
@@ -137,7 +137,7 @@ public sealed class HistorySavedTests
         Assert.True(history.Unsaved);
 
         history.Record(Moved(1, 2));
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         Assert.True(history.Unsaved);
 
         history.Saved();
@@ -174,17 +174,17 @@ public sealed class HistorySavedTests
         history.Record(Moved(5, 6));
         History.Bookmark changed = history.Mark();
         Assert.True(changed.Unsaved);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         history.ReturnTo(changed);
         Assert.True(history.Unsaved);
 
         // Still one away from the save, so one undo after Stop reaches it.
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         Assert.False(history.Unsaved);
 
         // The way back to the save lost while the game played is not lost after Stop.
         History.Bookmark saved = history.Mark();
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         history.Record(Moved(1, 4));
         Assert.True(history.Unsaved);
         history.ReturnTo(saved);
@@ -207,7 +207,7 @@ public sealed class HistorySavedTests
 
         while (history.CanUndo)
         {
-            history.Undo.Execute(null);
+            history.Undo.Execute();
         }
 
         Assert.True(history.Unsaved);
@@ -224,13 +224,13 @@ public sealed class HistorySavedTests
         history.Record(Moved(1, 2, 3));
         history.Record(Moved(1, 2));
         history.Saved();
-        history.Undo.Execute(null);
+        history.Undo.Execute();
 
         Assert.Equal(1, history.Move([], [new ComponentId(3)]));
-        history.Redo.Execute(null);
+        history.Redo.Execute();
         Assert.False(history.Unsaved, "what was forgotten was behind, not on the way");
 
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         Assert.Equal(1, history.Move([], [new ComponentId(Component)]));
         Assert.False(history.CanRedo);
         Assert.True(history.Unsaved);
@@ -244,11 +244,11 @@ public sealed class HistorySavedTests
         history.Record(Moved(1, 2));
         history.Saved();
         history.Record(Moved(1, 2, 3));
-        history.Undo.Execute(null);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
+        history.Undo.Execute();
 
         Assert.Equal(1, history.Move([], [new ComponentId(3)]));
-        history.Redo.Execute(null);
+        history.Redo.Execute();
 
         Assert.False(history.Unsaved);
         Assert.False(history.CanRedo);

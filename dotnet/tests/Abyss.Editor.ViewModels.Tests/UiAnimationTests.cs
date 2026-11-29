@@ -321,7 +321,7 @@ public sealed class UiAnimationTests : IDisposable
         editor.Do(new ChoiceChange(panel, background, "0", Color().Value, Green, "background"));
         Assert.Contains("\"red\":1", Compact(world.ChoicesIn(panel, background)["0"]), StringComparison.Ordinal);
         Assert.Equal((0f, 1f, 0f, 1f), (At("BackgroundColor.r"), At("BackgroundColor.g"), At("BackgroundColor.b"), At("BackgroundColor.a")));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal((0f, 0f, 1f, 0.5f), (At("BackgroundColor.r"), At("BackgroundColor.g"), At("BackgroundColor.b"), At("BackgroundColor.a")));
 
         // The width, which the clip does not write: the document's.
@@ -352,7 +352,7 @@ public sealed class UiAnimationTests : IDisposable
 
         Assert.Equal(1f, Held());
         Assert.Equal(3f, window.Document!.Curves[scaleX].Sample(window.Timeline.Time), 3);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(2f, window.Document!.Curves[scaleX].Sample(window.Timeline.Time), 3);
         Assert.Equal(1f, Held());
 

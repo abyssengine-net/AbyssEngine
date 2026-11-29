@@ -136,7 +136,7 @@ public sealed partial class ModelPartsTests
     {
         (World _, EditorViewModel editor) = Project();
         ModelImportsViewModel several = Several(editor, DoorModel, Walk);
-        Assert.True(several.Extract.CanExecute(null));
+        Assert.True(several.Extract.CanExecute());
 
         Assert.Equal(1, several.ExtractAll());
         Assert.Equal("the materials of 1 model written beside it", several.Note);

@@ -678,7 +678,7 @@ internal static partial class Program
             // What plays is the scene set aside, which a document open on its own gives back first.
             if (editor.Stage is not null)
             {
-                LeaveDocument("before playing", () => editor.Play.Play.Execute(null));
+                LeaveDocument("before playing", () => editor.Play.Play.Execute());
                 return;
             }
 
@@ -766,7 +766,7 @@ internal static partial class Program
             // gives back first.
             if (editor.Stage is not null)
             {
-                LeaveDocument("before stopping", () => editor.Play.Play.Execute(null));
+                LeaveDocument("before stopping", () => editor.Play.Play.Execute());
                 return;
             }
 
@@ -829,7 +829,7 @@ internal static partial class Program
             // scene first.
             if (editor.Stage is not null && !play.IsPlaying)
             {
-                LeaveDocument("before playing", () => editor.Play.Step.Execute(null));
+                LeaveDocument("before playing", () => editor.Play.Step.Execute());
                 return;
             }
 
@@ -958,7 +958,7 @@ internal static partial class Program
         {
             if (!editor.Play.IsPlaying)
             {
-                editor.Play.Play.Execute(null);
+                editor.Play.Play.Execute();
             }
         };
         editor.BuildSettings.RunRequested += built => RunBuilt(editor.AddOnSettings, built, editor.Project.Home);
@@ -1353,7 +1353,7 @@ internal static partial class Program
         {
             if (play.IsPlaying)
             {
-                editor.Play.Play.Execute(null);
+                editor.Play.Play.Execute();
             }
 
             string before = restart ? "before restarting" : "before quitting";
@@ -1838,7 +1838,7 @@ internal static partial class Program
             // A quit from the game's code stops Play, as the Stop button does.
             if (world.Application.TakeQuit() && play.IsPlaying)
             {
-                editor.Play.Play.Execute(null);
+                editor.Play.Play.Execute();
             }
 
             // Then what the game asked to load and unload, a slice of it within the loader's budget.

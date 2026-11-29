@@ -29,7 +29,7 @@ public sealed class ModelImportsViewModel : SeveralImports, IModelImportSettings
     public ModelImportsViewModel(IReadOnlyList<ImportViewModel> files)
         : base(files, file => file.IsModel, "Several models' settings are edited together: two or more, each a model.")
     {
-        Extract = new RelayCommand(() => ExtractAll(), () => Files.Any(file => file.Extract.CanExecute(null)));
+        Extract = new RelayCommand(() => ExtractAll(), () => Files.Any(file => file.Extract.CanExecute()));
     }
 
     /// <inheritdoc/>
@@ -225,7 +225,7 @@ public sealed class ModelImportsViewModel : SeveralImports, IModelImportSettings
     /// <returns>How many models had theirs written.</returns>
     public int ExtractAll()
     {
-        int written = Files.Where(file => file.Extract.CanExecute(null)).Count(file => file.ExtractMaterials());
+        int written = Files.Where(file => file.Extract.CanExecute()).Count(file => file.ExtractMaterials());
         Note = written switch
         {
             0 => "no material could be written",

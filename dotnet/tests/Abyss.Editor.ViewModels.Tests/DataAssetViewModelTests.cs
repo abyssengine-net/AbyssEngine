@@ -158,7 +158,7 @@ public sealed class DataAssetViewModelTests : IDisposable
         Assert.Contains("\"Price\": 150", File.ReadAllText(In("assets/gems/Ruby.asset")), StringComparison.Ordinal);
         Assert.Equal(150, Read(world, "gems/Ruby.asset").Price);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(before, File.ReadAllText(In("assets/gems/Ruby.asset")));
         Assert.Equal(120, Read(world, "gems/Ruby.asset").Price);
         Assert.Equal(120.0, fields.Fields.Single(field => field.Name == "Price").Values[0].Value);

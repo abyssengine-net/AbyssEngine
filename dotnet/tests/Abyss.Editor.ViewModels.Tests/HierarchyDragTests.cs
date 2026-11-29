@@ -192,11 +192,11 @@ public sealed class HierarchyDragTests
         Transform moved = world.ReadTransform(entity)!.Value;
         Assert.Equal((3f, 0.5f), (moved.TranslationX, moved.ScaleX));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Null(world.ParentOf(entity));
         Assert.Equal(started, world.ReadTransform(entity));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal(parent, world.ParentOf(entity));
         Assert.Equal(moved, world.ReadTransform(entity));
     }

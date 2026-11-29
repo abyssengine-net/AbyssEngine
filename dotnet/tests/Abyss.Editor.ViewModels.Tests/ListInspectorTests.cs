@@ -113,16 +113,16 @@ public sealed class ListInspectorTests
             Assert.Equal([(1f, 2)], Held(world, entities[0]));
             editor.Apply(capture.Capture(world));
 
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
             Assert.Equal([(1f, 2), (3f, 4), (5f, 6), (5f, 6), (5f, 6)], Held(world, entities[0]));
             editor.Apply(capture.Capture(world));
 
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
             Assert.Equal([(1f, 2), (3f, 4), (5f, 6)], Held(world, entities[0]));
             editor.Apply(capture.Capture(world));
 
-            editor.History.Redo.Execute(null);
-            editor.History.Redo.Execute(null);
+            editor.History.Redo.Execute();
+            editor.History.Redo.Execute();
             Assert.Equal([(1f, 2)], Held(world, entities[0]));
             editor.Apply(capture.Capture(world));
 
@@ -149,7 +149,7 @@ public sealed class ListInspectorTests
             Assert.Equal([(3f, 4), (5f, 6)], Held(world, entities[0]));
             editor.Apply(capture.Capture(world));
 
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
             Assert.Equal([(1f, 2), (3f, 4), (5f, 6)], Held(world, entities[0]));
         }
     }

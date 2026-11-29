@@ -149,7 +149,7 @@ public sealed class LargeFilesTests : IDisposable
         Until(git, large, services, () => !_credentials.IsEmpty);
         Assert.Equal(("approve", "protocol=https\nhost=abyss.test\nusername=ada\npassword=abyss_pat_ada\n\n"), Assert.Single(_credentials));
 
-        services.Account.SignOut.Execute(null);
+        services.Account.SignOut.Execute();
         Until(git, large, services, () => _credentials.Count == 2);
         Assert.Equal(("reject", "protocol=https\nhost=abyss.test\nusername=ada\n\n"), _credentials.Last());
 

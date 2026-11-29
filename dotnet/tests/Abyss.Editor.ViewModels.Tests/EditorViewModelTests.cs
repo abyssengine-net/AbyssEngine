@@ -41,9 +41,9 @@ public sealed class EditorViewModelTests
         var editor = new EditorViewModel(engine);
 
         editor.History.Record(add);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         engine.Posted.Clear();
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
 
         return engine.Posted[0];
     }

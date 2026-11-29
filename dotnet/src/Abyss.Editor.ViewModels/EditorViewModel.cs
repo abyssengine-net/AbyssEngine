@@ -1314,7 +1314,7 @@ public sealed class EditorViewModel : ObservableObject
             switch (answer)
             {
                 case ApplyAnswer.Apply:
-                    settings.Apply.Execute(null);
+                    settings.Apply.Execute();
                     if (!settings.Changed)
                     {
                         then();
@@ -1322,7 +1322,7 @@ public sealed class EditorViewModel : ObservableObject
 
                     break;
                 case ApplyAnswer.Revert:
-                    settings.Revert.Execute(null);
+                    settings.Revert.Execute();
                     then();
                     break;
             }
@@ -1349,7 +1349,7 @@ public sealed class EditorViewModel : ObservableObject
             switch (answer)
             {
                 case ApplyAnswer.Apply:
-                    settings.Apply.Execute(null);
+                    settings.Apply.Execute();
                     if (settings.Changed)
                     {
                         Project.Return(left);
@@ -1357,7 +1357,7 @@ public sealed class EditorViewModel : ObservableObject
 
                     break;
                 case ApplyAnswer.Revert:
-                    settings.Revert.Execute(null);
+                    settings.Revert.Execute();
                     break;
                 case ApplyAnswer.Cancel:
                     Project.Return(left);

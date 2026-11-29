@@ -124,11 +124,11 @@ public sealed class AccountTests
 
         account.Begin();
         Assert.Equal(AccountState.SignedOut, account.State);
-        Assert.True(account.SignIn.CanExecute(null));
+        Assert.True(account.SignIn.CanExecute());
 
-        account.SignIn.Execute(null);
+        account.SignIn.Execute();
         Assert.Equal(AccountState.SigningIn, account.State);
-        Assert.True(account.CancelSignIn.CanExecute(null));
+        Assert.True(account.CancelSignIn.CanExecute());
         Until(account, () => account.State is AccountState.SignedIn);
 
         Assert.Equal("ada", account.UserName);
@@ -155,7 +155,7 @@ public sealed class AccountTests
         account.Begin();
         Until(account, () => account.UserName is not null);
 
-        account.SignOut.Execute(null);
+        account.SignOut.Execute();
         Assert.Equal(AccountState.SignedOut, account.State);
         Assert.Null(account.Token);
         Assert.Null(store.Read("AbyssEngine:https://abyss.test"));
@@ -217,7 +217,7 @@ public sealed class AccountTests
 
         // The Hub signs the computer in.
         store.Write("AbyssEngine:https://abyss.test", "abyss_pat_ada");
-        account.SignIn.Execute(null);
+        account.SignIn.Execute();
         Until(account, () => account.UserName == "ada");
 
         // And out.
@@ -236,13 +236,13 @@ public sealed class AccountTests
         account.Said += said.Add;
         account.Begin();
 
-        account.SignIn.Execute(null);
-        account.CancelSignIn.Execute(null);
+        account.SignIn.Execute();
+        account.CancelSignIn.Execute();
         Until(account, () => account.State is AccountState.SignedOut);
         Assert.Contains("Signing in was cancelled.", said);
 
         account.BrowserRequested += page => Follow(page, code: null);
-        account.SignIn.Execute(null);
+        account.SignIn.Execute();
         Until(account, () => said.Count == 2);
         Assert.Equal(AccountState.SignedOut, account.State);
         Assert.Equal("Signing in was cancelled on the website.", said[1]);
@@ -260,7 +260,7 @@ public sealed class AccountTests
         account.BrowserRequested += page => Follow(page, "late");
         account.Begin();
 
-        account.SignIn.Execute(null);
+        account.SignIn.Execute();
         Until(account, () => account.Problem is not null);
         Assert.Equal(AccountState.SignedOut, account.State);
         Assert.Equal("Signing in did not work: This sign-in expired, was finished already, or is another's: sign in again.", account.Problem);

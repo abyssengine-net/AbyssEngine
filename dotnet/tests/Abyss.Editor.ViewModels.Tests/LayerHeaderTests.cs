@@ -84,7 +84,7 @@ public sealed class LayerHeaderTests : IDisposable
         Assert.Equal(before + 1, editor.History.Count);
         Assert.Equal("Undo change layer", editor.History.UndoName);
         Assert.Equal([8, 3, 0], new[] { knight, arm, hand }.Select(world.LayerOf));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal([0, 3, 0], new[] { knight, arm, hand }.Select(world.LayerOf));
         Assert.DoesNotContain(world.ComponentByName("EntityLayer")!.Value, world.ComponentsOf(knight));
 
@@ -94,18 +94,18 @@ public sealed class LayerHeaderTests : IDisposable
         Assert.Equal([8, 8, 8], new[] { knight, arm, hand }.Select(world.LayerOf));
         Shown(editor);
         Assert.Equal(8, header.Layer);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal([0, 3, 0], new[] { knight, arm, hand }.Select(world.LayerOf));
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal([8, 8, 8], new[] { knight, arm, hand }.Select(world.LayerOf));
 
         // Already on it, with its children asked to go too: each under it put on it, which is a change.
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         world.SetLayer(knight, 8);
         Shown(editor);
         header.SetLayer(8, children: true);
         Assert.Equal([8, 8, 8], new[] { knight, arm, hand }.Select(world.LayerOf));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal([8, 3, 0], new[] { knight, arm, hand }.Select(world.LayerOf));
 
         Pick(editor, hand);
@@ -140,7 +140,7 @@ public sealed class LayerHeaderTests : IDisposable
         header.SetLayer(9, children: false);
         Assert.Equal(before + 1, editor.History.Count);
         Assert.Equal((9, 9), (world.LayerOf(first), world.LayerOf(second)));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal((0, 4), (world.LayerOf(first), world.LayerOf(second)));
     }
 

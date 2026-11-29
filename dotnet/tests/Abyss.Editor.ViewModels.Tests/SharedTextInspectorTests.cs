@@ -116,13 +116,13 @@ public sealed class SharedTextInspectorTests
         Assert.Equal("Way out", Row(editor, "Sign", "Caption").TextValue);
 
         Sweep(world);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal("Exit", Caption(world, sign, entities[0]));
         editor.Apply(capture.Capture(world));
         Assert.Equal("Exit", Row(editor, "Sign", "Caption").TextValue);
 
         Sweep(world);
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal("Way out", Caption(world, sign, entities[0]));
 
         Assert.True(caption.UseText(string.Empty));
@@ -170,7 +170,7 @@ public sealed class SharedTextInspectorTests
         Assert.Equal("Closed", Row(editor, "Sign", "Caption").TextValue);
 
         Sweep(world);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(["North", "South"], entities.Select(entity => Caption(world, sign, entity)));
     }
 
@@ -208,7 +208,7 @@ public sealed class SharedTextInspectorTests
         editor.Apply(capture.Capture(world));
 
         Sweep(world);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(["Hi", "Bye"], Said());
     }
 }

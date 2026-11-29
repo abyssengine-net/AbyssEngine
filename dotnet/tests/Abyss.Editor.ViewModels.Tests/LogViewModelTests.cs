@@ -82,7 +82,7 @@ public sealed class LogViewModelTests
         logs.ShowInfo = false;
         logs.Add([Said(LogSeverity.Error, "a"), Said(LogSeverity.Error, "b"), Said(LogSeverity.Error, "c")]);
 
-        logs.Clear.Execute(null);
+        logs.Clear.Execute();
 
         Assert.Empty(logs.Shown);
         Assert.Equal((0, 0, 0, 0L), (logs.InfoCount, logs.WarningCount, logs.ErrorCount, logs.Dropped));
@@ -218,7 +218,7 @@ public sealed class LogViewModelTests
         Assert.Null(logs.Selected);
 
         logs.Click(logs.Shown[^1]);
-        logs.Clear.Execute(null);
+        logs.Clear.Execute();
         Assert.Null(logs.Selected);
     }
 

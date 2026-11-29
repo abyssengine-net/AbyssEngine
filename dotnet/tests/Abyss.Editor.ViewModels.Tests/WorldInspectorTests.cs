@@ -212,7 +212,7 @@ public sealed class WorldInspectorTests
         var bytes = new byte[8];
         world.ReadComponent(entity, tuned.Id, bytes);
         Assert.Equal(2.5f, BitConverter.ToSingle(bytes, 0));
-        Assert.False(editor.History.Undo.CanExecute(null), "nothing was changed to take back");
+        Assert.False(editor.History.Undo.CanExecute(), "nothing was changed to take back");
 
         // Taken off as any component is, which is how somebody lets go of what is kept, and put
         // back by an undo with what it held.
@@ -221,7 +221,7 @@ public sealed class WorldInspectorTests
         Assert.True(editor.Inspector.Remove(section));
         Assert.DoesNotContain(tuned.Id, world.ComponentsOf(entity));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         world.ReadComponent(entity, tuned.Id, bytes);
         Assert.Equal(2.5f, BitConverter.ToSingle(bytes, 0));
     }
@@ -247,8 +247,8 @@ public sealed class WorldInspectorTests
             Assert.Equal("Crate", world.EntityName(entity));
             Assert.False(world.IsActiveSelf(entity));
 
-            editor.History.Undo.Execute(null);
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
+            editor.History.Undo.Execute();
 
             Assert.True(world.IsActiveSelf(entity));
             Assert.Null(world.EntityName(entity));
@@ -292,8 +292,8 @@ public sealed class WorldInspectorTests
             green.Values[0].Value = 0.25;
             Assert.Contains("\"green\":0.25", world.ChoicesIn(entity, light)["color"]);
 
-            editor.History.Undo.Execute(null);
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
+            editor.History.Undo.Execute();
 
             Assert.Equal("\"Inherited\"", world.ChoicesIn(entity, visibility)[string.Empty]);
             Assert.Contains("\"green\":1.0", world.ChoicesIn(entity, light)["color"]);
@@ -352,8 +352,8 @@ public sealed class WorldInspectorTests
                 Assert.Contains("\"near\":0.1,", back, StringComparison.Ordinal);
             }
 
-            editor.History.Undo.Execute(null);
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
+            editor.History.Undo.Execute();
             Assert.Equal("Perspective", ComponentChoice.VariantOf(world.ChoicesIn(entity, projection)[string.Empty]));
         }
     }
@@ -381,7 +381,7 @@ public sealed class WorldInspectorTests
             Assert.True(editor.Inspector.Remove(section));
             Assert.All(camera, id => Assert.DoesNotContain(id, world.ComponentsOf(entity)));
 
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
             Assert.All(camera, id => Assert.Contains(id, world.ComponentsOf(entity)));
         }
     }
@@ -415,7 +415,7 @@ public sealed class WorldInspectorTests
             Assert.Equal((float)Math.Sqrt(0.5), Rotation("y"), 5);
             Assert.Equal((float)Math.Sqrt(0.5), Rotation("w"), 5);
 
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
 
             Assert.Equal(0f, Rotation("y"));
             Assert.Equal(1f, Rotation("w"));
@@ -499,9 +499,9 @@ public sealed class WorldInspectorTests
 
             Assert.Equal(7, Amount());
             int made = editor.History.Count;
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
             Assert.DoesNotContain(charge.Id, world.ComponentsOf(entity));
-            editor.History.Redo.Execute(null);
+            editor.History.Redo.Execute();
             Assert.Equal(7, Amount());
             Assert.Equal(made, editor.History.Count);
         }
@@ -532,7 +532,7 @@ public sealed class WorldInspectorTests
             Assert.Contains(light, world.ComponentsOf(entity));
             Assert.True(world.ComponentsOf(entity).Length > before.Count + 1, "a light brings what it requires");
 
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
 
             Assert.Equal(before.Order(), world.ComponentsOf(entity).Select(id => id.Value).Order());
         }
@@ -567,7 +567,7 @@ public sealed class WorldInspectorTests
             Assert.NotEqual(ComponentTraits.None, world.TraitsOf(sphere) & ComponentTraits.Computed);
             Assert.True(world.AddComponent(entity, sphere));
 
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
 
             Assert.Equal(before.Order(), world.ComponentsOf(entity).Select(id => id.Value).Order());
         }
@@ -600,7 +600,7 @@ public sealed class WorldInspectorTests
             Assert.DoesNotContain(cascades, world.ComponentsOf(entity));
             Assert.Contains(world.Transform().Id, world.ComponentsOf(entity));
 
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
 
             var bytes = new byte[light.Size];
             world.ReadComponent(entity, light.Id, bytes);

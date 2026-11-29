@@ -85,7 +85,7 @@ public sealed partial class PanelsTests
         Assert.Equal((0, ".b"), (editor.StyleSheets.Picked!.Rule, editor.StyleSheets.Picked.Selector));
         Assert.Equal("Undo Move .b", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(StyledSheet, File.ReadAllText(Path.Combine(folder.Root, "ui", "menu.css")));
         Assert.Equal([".a", ".b"], sheet.Rules.Select(rule => rule.Selector));
         Assert.Equal((1, ".b"), (editor.StyleSheets.Picked!.Rule, editor.StyleSheets.Picked.Selector));

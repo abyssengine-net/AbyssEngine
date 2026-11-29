@@ -560,12 +560,12 @@ public sealed class HierarchyPickTests
         Assert.Equal(["A", "D"], Names(world, tree));
         Assert.Equal("Undo delete 2 entities", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.Equal(["A", "B", "C", "D"], Names(world, tree));
         Assert.Equal(["B", "C"], tree.PickedIds.Select(world.EntityName));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Show(editor);
         Assert.Equal(["A", "D"], Names(world, tree));
     }
@@ -599,11 +599,11 @@ public sealed class HierarchyPickTests
         Assert.Equal(["First (1)", "Third (1)", "Rock (1)"], tree.PickedIds.Select(world.EntityName));
         Assert.Equal("Undo duplicate 3 entities", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.Equal(["Parent", "First", "Second", "Third", "Fourth", "Rock"], Names(world, tree));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Show(editor);
         Assert.Equal(after, Names(world, tree));
     }
@@ -635,7 +635,7 @@ public sealed class HierarchyPickTests
         Assert.All(tree.PickedIds, entity => Assert.Equal(box, world.ParentOf(entity)));
         Assert.Equal(["Crate", "Barrel"], tree.PickedIds.Select(world.EntityName));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.Equal(["Box", "Crate", "Barrel"], Names(world, tree));
     }
@@ -666,7 +666,7 @@ public sealed class HierarchyPickTests
         Assert.Equal(-5f, world.ReadTransform(made[1])!.Value.TranslationX);
 
         tree.Click(Row(tree, made[0]));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.Equal(["A", "B", "C", "D", "Holder"], Names(world, tree));
         Assert.Equal(0f, world.ReadTransform(made[1])!.Value.TranslationX);
@@ -705,7 +705,7 @@ public sealed class HierarchyPickTests
         x.Value = 5;
         Assert.Equal((5f, 5f), (world.ReadTransform(a)!.Value.TranslationX, world.ReadTransform(b)!.Value.TranslationX));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.Equal((0f, 3f), (world.ReadTransform(a)!.Value.TranslationX, world.ReadTransform(b)!.Value.TranslationX));
         Assert.Equal(2, editor.Inspector.Several);

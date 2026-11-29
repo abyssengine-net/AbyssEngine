@@ -116,10 +116,10 @@ public sealed class LocalizedAssetEditorTests : IDisposable
         Assert.False(flag.SetDefault("ui/voice.wav"));
         Assert.Equal("voice.wav is a sound, and this is a localized image", flag.Refused);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(before, File.ReadAllText(In("ui/flag.localized")));
         Assert.Null(flag.FileOf(russian));
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal("ui/flag-ru.png", flag.FileOf(russian));
 
         // By name, the rows with none: German beside it with a point, Japanese in a folder of its code.
@@ -223,7 +223,7 @@ public sealed class LocalizedAssetEditorTests : IDisposable
         Assert.Equal(was["ui/kept.localized"], File.ReadAllText(In("ui/kept.localized")));
         Assert.Equal("ui/flag.localized", world.PathOf(world.SpriteImage(made)!.Value));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor);
         foreach (string file in files)
         {

@@ -441,12 +441,12 @@ public sealed class ColorFieldTests
         int count = history.Count;
         for (int at = 0; at < count; at++)
         {
-            history.Undo.Execute(null);
+            history.Undo.Execute();
         }
 
         for (int at = 0; at < count; at++)
         {
-            history.Redo.Execute(null);
+            history.Redo.Execute();
         }
 
         history.Replay -= Saw;

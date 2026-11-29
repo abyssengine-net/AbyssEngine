@@ -334,13 +334,13 @@ public sealed class HierarchyClipboardTests
         Assert.Equal(("First (1)", parent, 3u), (world.EntityName(again), world.ParentOf(again), Row(tree, again).Order));
         world.WriteTransform(again, Transform.Identity with { TranslationX = 7f });
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.False(Exists(world, again));
         Assert.True(Exists(world, beside));
         Assert.True(Exists(world, top));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         ulong back = Shown(editor);
         Assert.NotEqual(again, back);
         Assert.Equal(("First (1)", parent, 3u), (world.EntityName(back), world.ParentOf(back), Row(tree, back).Order));
@@ -401,10 +401,10 @@ public sealed class HierarchyClipboardTests
         Assert.Equal(lamp, tree.SelectedId);
         Assert.Equal("Undo cut and paste Lamp", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.Equal((a, 2f), (world.ParentOf(lamp), world.ReadTransform(lamp)!.Value.TranslationX));
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Show(editor);
         Assert.Equal(b, world.ParentOf(lamp));
 
@@ -450,10 +450,10 @@ public sealed class HierarchyClipboardTests
         Assert.True(tree.Paste());
         Show(editor);
         Assert.Equal(open, world.SceneOf(barrel));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.Equal(castle, world.SceneOf(barrel));
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Show(editor);
         Assert.Equal(open, world.SceneOf(barrel));
 
@@ -466,7 +466,7 @@ public sealed class HierarchyClipboardTests
         ulong alone = Shown(editor);
         Assert.Equal(open, world.SceneOf(alone));
         Assert.DoesNotContain(tree.Headings, heading => heading.IsOutside);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         Assert.False(Exists(world, alone));
     }

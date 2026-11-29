@@ -394,10 +394,10 @@ public sealed class StyleSheetsTests : IDisposable
         Assert.Equal("Undo Set padding in .panel", editor.History.UndoName);
         Assert.Equal("30px", Row(rule, "padding-top").Shown);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(Sheet, Menu);
         Assert.Equal("24px", Row(rule, "padding-top").Shown);
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Contains("    padding: 30px;\n", Menu, StringComparison.Ordinal);
         Assert.Equal("30px", Row(rule, "padding-top").Shown);
 

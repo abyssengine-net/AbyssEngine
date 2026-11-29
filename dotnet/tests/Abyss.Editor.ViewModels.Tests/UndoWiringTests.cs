@@ -182,7 +182,7 @@ public sealed class UndoWiringTests
         Box(editor.Inspector, "x").Value = 20;
         engine.Posted.Clear();
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
 
         Assert.Single(engine.Posted);
         Assert.False(editor.History.CanUndo);
@@ -207,7 +207,7 @@ public sealed class UndoWiringTests
         box.Value = 20;
         Assert.True(box.Held);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.False(box.Held);
 
         // And the panel follows the world again on the very next capture, rather than in three
@@ -244,7 +244,7 @@ public sealed class UndoWiringTests
         root.IsExpanded = false;
         Assert.Single(editor.Hierarchy.Entities);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
 
         Assert.True(root.IsExpanded);
         Assert.Equal(2ul, editor.Hierarchy.SelectedId);

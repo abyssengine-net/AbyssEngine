@@ -271,10 +271,10 @@ internal sealed partial class Panels
             ImGui.PopID();
         }
 
-        ImGui.BeginDisabled(!import.Extract.CanExecute(null));
+        ImGui.BeginDisabled(!import.Extract.CanExecute());
         if (Buttons.Text("Extract Materials"))
         {
-            import.Extract.Execute(null);
+            import.Extract.Execute();
         }
 
         ImGui.EndDisabled();

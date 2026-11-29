@@ -698,10 +698,10 @@ internal sealed partial class Panels
     /// <summary>Several models' Materials tab: Extract Materials for each.</summary>
     private void DrawSeveralMaterials(ModelImportsViewModel several)
     {
-        ImGui.BeginDisabled(!several.Extract.CanExecute(null));
+        ImGui.BeginDisabled(!several.Extract.CanExecute());
         if (Buttons.Text("Extract Materials"))
         {
-            several.Extract.Execute(null);
+            several.Extract.Execute();
         }
 
         ImGui.EndDisabled();
@@ -2949,14 +2949,14 @@ internal sealed partial class Panels
         ImGui.BeginDisabled(!clip.Changed);
         if (Buttons.Text("Apply"))
         {
-            clip.Apply.Execute(null);
+            clip.Apply.Execute();
         }
 
         Placed(_inspectorPlaces, "audio:apply");
         ImGui.SameLine();
         if (Buttons.Text("Revert"))
         {
-            clip.Revert.Execute(null);
+            clip.Revert.Execute();
         }
 
         ImGui.EndDisabled();
@@ -3037,14 +3037,14 @@ internal sealed partial class Panels
         ImGui.BeginDisabled(!file.Changed);
         if (Buttons.Text("Apply"))
         {
-            file.Apply.Execute(null);
+            file.Apply.Execute();
         }
 
         Placed(_inspectorPlaces, "text:apply");
         ImGui.SameLine();
         if (Buttons.Text("Revert"))
         {
-            file.Revert.Execute(null);
+            file.Revert.Execute();
         }
 
         ImGui.EndDisabled();
@@ -3058,7 +3058,7 @@ internal sealed partial class Panels
         {
             if (Buttons.Text("Open"))
             {
-                file.Text.Open.Execute(null);
+                file.Text.Open.Execute();
             }
 
             (Vector2, Vector2) open = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());

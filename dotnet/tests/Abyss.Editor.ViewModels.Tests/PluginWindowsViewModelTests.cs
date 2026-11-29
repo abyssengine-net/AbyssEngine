@@ -233,7 +233,7 @@ public sealed class PluginWindowsViewModelTests : IDisposable
         editor.Show();
         Assert.Equal("Undo Fix All", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Span<byte> bytes = stackalloc byte[8];
         world.ReadComponent(entity, state.Id, bytes);
         Assert.Equal(4f, BitConverter.ToSingle(bytes));

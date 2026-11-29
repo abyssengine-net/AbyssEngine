@@ -221,7 +221,7 @@ public sealed partial class PanelsTests
             Assert.Null(panels.PlaceOfMaterialItem("quality"));
         }
 
-        clip.Revert.Execute(null);
+        clip.Revert.Execute();
         Settle(gui, panels);
         Assert.Null(panels.PlaceOfMaterialItem("quality"));
         Assert.Null(panels.PlaceOfMaterialItem("sample-rate"));
@@ -378,7 +378,7 @@ public sealed partial class PanelsTests
         Assert.NotNull(panels.PlaceOfMaterialItem("pixels-per-unit"));
         Assert.Null(panels.PlaceOfMaterialItem("sprite-editor"));
 
-        images.Apply.Execute(null);
+        images.Apply.Execute();
         Assert.All(new[] { "sprites/knight.png", "sprites/bandit.png" }, path => Assert.Equal(ImportTextureType.Sprite, database.SettingsOf(path).TextureType));
     }
 

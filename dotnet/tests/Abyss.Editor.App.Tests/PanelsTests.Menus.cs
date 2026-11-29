@@ -35,7 +35,7 @@ public sealed partial class PanelsTests
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Account"))));
         Assert.Equal(("abyss.test", "/authorize-app"), (Assert.Single(opened).Host, opened[0].AbsolutePath));
         Assert.Equal(AccountState.SigningIn, account.State);
-        account.CancelSignIn.Execute(null);
+        account.CancelSignIn.Execute();
         for (int wait = 0; wait < 500 && account.State is AccountState.SigningIn; wait++)
         {
             Thread.Sleep(10);

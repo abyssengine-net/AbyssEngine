@@ -14,12 +14,12 @@ public sealed class PlayViewModelTests
         play.PlayRequested += () => asked.Add("play");
         play.StopRequested += () => asked.Add("stop");
 
-        play.Play.Execute(null);
+        play.Play.Execute();
         Assert.Equal(["play"], asked);
         Assert.False(play.IsPlaying, "asking is not playing: the buttons show what is reported");
 
         play.Report(PlayState.Playing);
-        play.Play.Execute(null);
+        play.Play.Execute();
 
         Assert.Equal(["play", "stop"], asked);
     }
@@ -32,15 +32,15 @@ public sealed class PlayViewModelTests
         List<bool> asked = [];
         play.PauseRequested += asked.Add;
 
-        Assert.False(play.Pause.CanExecute(null));
+        Assert.False(play.Pause.CanExecute());
 
         play.Report(PlayState.Playing);
-        Assert.True(play.Pause.CanExecute(null));
-        play.Pause.Execute(null);
+        Assert.True(play.Pause.CanExecute());
+        play.Pause.Execute();
 
         play.Report(PlayState.Paused);
         Assert.True(play.IsPlaying && play.IsPaused);
-        play.Pause.Execute(null);
+        play.Pause.Execute();
 
         Assert.Equal([true, false], asked);
     }
@@ -53,8 +53,8 @@ public sealed class PlayViewModelTests
         int asked = 0;
         play.StepRequested += () => asked++;
 
-        Assert.True(play.Step.CanExecute(null));
-        play.Step.Execute(null);
+        Assert.True(play.Step.CanExecute());
+        play.Step.Execute();
 
         Assert.Equal(1, asked);
     }

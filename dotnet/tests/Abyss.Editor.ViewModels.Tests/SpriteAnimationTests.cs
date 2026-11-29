@@ -149,8 +149,8 @@ public sealed class SpriteAnimationTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Assets, "sprites", "coins1.controller")));
         editor.Refresh();
         editor.Show();
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         editor.Refresh();
         editor.Show();
         Assert.Empty(SceneFile.Capture(world, scene).Document.Entities);

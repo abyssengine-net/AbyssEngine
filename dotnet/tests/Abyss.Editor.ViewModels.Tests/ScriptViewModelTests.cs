@@ -150,7 +150,7 @@ public sealed class ScriptViewModelTests : IDisposable
         List<string> opened = [];
         var script = new ScriptViewModel("scripts/Spin.cs", path, null, opened.Add);
 
-        script.Open.Execute(null);
+        script.Open.Execute();
 
         Assert.Equal([path], opened);
         Assert.Equal("Spin.cs", script.Name);

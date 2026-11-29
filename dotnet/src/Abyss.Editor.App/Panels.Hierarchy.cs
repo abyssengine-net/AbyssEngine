@@ -178,13 +178,13 @@ internal sealed partial class Panels
 
         if (Buttons.Small("Expand"))
         {
-            tree.ExpandEverything.Execute(null);
+            tree.ExpandEverything.Execute();
         }
 
         ImGui.SameLine();
         if (Buttons.Small("Collapse"))
         {
-            tree.CollapseEverything.Execute(null);
+            tree.CollapseEverything.Execute();
         }
 
         ImGui.SameLine();
@@ -192,7 +192,7 @@ internal sealed partial class Panels
         // that is still text in the box somebody may want gone.
         if (Buttons.Small("Clear") && tree.Search.Length > 0)
         {
-            tree.ClearSearch.Execute(null);
+            tree.ClearSearch.Execute();
         }
 
         ImGui.SameLine();

@@ -278,7 +278,7 @@ public sealed class ProjectScriptsTests : IDisposable
         Assert.Equal(["struct Spin { }", "struct Wobble { }"], script.Lines);
         Assert.Empty(script.NoComponents);
 
-        script.Open.Execute(null);
+        script.Open.Execute();
         Assert.Equal([In("scripts/components/Spin.cs")], opened);
 
         // One that declares none says so; with no game to read it, a script is its text alone.

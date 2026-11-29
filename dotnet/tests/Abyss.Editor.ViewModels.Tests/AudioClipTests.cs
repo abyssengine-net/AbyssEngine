@@ -202,17 +202,17 @@ public sealed class AudioClipTests : IDisposable
         EditorViewModel editor = Editor(world);
         AudioClipViewModel inspected = Picked(editor, "audio/theme.wav");
         Assert.False(inspected.Changed);
-        Assert.False(inspected.Apply.CanExecute(null));
+        Assert.False(inspected.Apply.CanExecute());
 
         inspected.LoadType = AudioLoadType.CompressedInMemory;
         Assert.True(inspected.Changed);
-        inspected.Revert.Execute(null);
+        inspected.Revert.Execute();
         Assert.Equal(AudioLoadType.DecompressOnLoad, inspected.LoadType);
         Assert.False(inspected.Changed);
 
         inspected.LoadType = AudioLoadType.Streaming;
-        Assert.True(inspected.Apply.CanExecute(null));
-        inspected.Apply.Execute(null);
+        Assert.True(inspected.Apply.CanExecute());
+        inspected.Apply.Execute();
         Assert.False(inspected.Changed);
         Assert.Empty(inspected.Note);
         Assert.Equal(AudioLoadType.Streaming, AssetDatabase.Open(Assets).AudioOf("audio/theme.wav").LoadType);
@@ -307,7 +307,7 @@ public sealed class AudioClipTests : IDisposable
         inspected.Compression = AudioCompression.Vorbis;
         inspected.Quality = 40;
         Assert.True(inspected.Changed);
-        inspected.Apply.Execute(null);
+        inspected.Apply.Execute();
         Assert.Empty(inspected.Note);
         Assert.True(inspected.Importing);
         Assert.Equal("Original 15.7 KB, importing", inspected.Sizes);
@@ -325,11 +325,11 @@ public sealed class AudioClipTests : IDisposable
         // Its load type changed, its encoding not: the import the cache holds is used, none made.
         AudioClipViewModel loaded = Picked(editor, "audio/theme.wav");
         loaded.LoadType = AudioLoadType.CompressedInMemory;
-        loaded.Apply.Execute(null);
+        loaded.Apply.Execute();
         Assert.False(loaded.Importing);
         Assert.Empty(loaded.Note);
         loaded.LoadType = AudioLoadType.DecompressOnLoad;
-        loaded.Apply.Execute(null);
+        loaded.Apply.Execute();
 
         // The world plays the import: with the file gone, the clip is there all the same.
         string source = Path.Combine(Assets, "audio", "theme.wav");
@@ -356,7 +356,7 @@ public sealed class AudioClipTests : IDisposable
         Assert.Equal((AudioCompression.Vorbis, 40), (back.Compression, back.Quality));
 
         back.Compression = AudioCompression.AsEncoded;
-        back.Apply.Execute(null);
+        back.Apply.Execute();
         Assert.Empty(back.Note);
         Assert.Null(editor.Clips.ArtifactOf("audio/theme.wav"));
         Assert.Null(editor.Clips.Imported("audio/theme.wav"));
@@ -397,12 +397,12 @@ public sealed class AudioClipTests : IDisposable
         inspected.OverridesSampleRate = false;
         Assert.Equal(0, inspected.Encoding.SampleRate);
 
-        inspected.Revert.Execute(null);
+        inspected.Revert.Execute();
         Assert.Equal((70, false, false), (inspected.Quality, inspected.OverridesSampleRate, inspected.ForceToMono));
         Assert.False(inspected.Changed);
 
         inspected.ForceToMono = true;
-        inspected.Apply.Execute(null);
+        inspected.Apply.Execute();
         Assert.Equal("Resampling or mixing to mono re-encodes: pick a Compression Format.", inspected.Sizes);
         Assert.False(editor.Clips.IsImporting("audio/hit.wav"));
         Assert.True(AssetDatabase.Open(Assets).AudioOf("audio/hit.wav").Encoding.ForceToMono);
@@ -412,7 +412,7 @@ public sealed class AudioClipTests : IDisposable
         Assert.StartsWith("Original 15.7 KB, Imported 15.7 KB", alone.Sizes, StringComparison.Ordinal);
         alone.SampleRate = 8_000;
         alone.OverridesSampleRate = true;
-        alone.Apply.Execute(null);
+        alone.Apply.Execute();
         Assert.Equal("Resampling or mixing to mono re-encodes: pick a Compression Format.", alone.Sizes);
     }
 
@@ -424,7 +424,7 @@ public sealed class AudioClipTests : IDisposable
         EditorViewModel editor = Editor(Project());
         AudioClipViewModel inspected = Picked(editor, "audio/noise.wav");
         inspected.Compression = AudioCompression.Pcm;
-        inspected.Apply.Execute(null);
+        inspected.Apply.Execute();
         Landed(editor);
 
         Assert.Contains("it is no sound", inspected.Problem, StringComparison.Ordinal);
@@ -532,7 +532,7 @@ public sealed class AudioClipTests : IDisposable
 
         // Imported, the import is what is read.
         inspected.Compression = AudioCompression.Adpcm;
-        inspected.Apply.Execute(null);
+        inspected.Apply.Execute();
         Landed(editor);
         sound.Follow(inspected);
         sound.Finish();
@@ -541,7 +541,7 @@ public sealed class AudioClipTests : IDisposable
 
         // Imported again into the same file, as PCM: read again.
         inspected.Compression = AudioCompression.Pcm;
-        inspected.Apply.Execute(null);
+        inspected.Apply.Execute();
         Landed(editor);
         sound.Follow(inspected);
         sound.Finish();

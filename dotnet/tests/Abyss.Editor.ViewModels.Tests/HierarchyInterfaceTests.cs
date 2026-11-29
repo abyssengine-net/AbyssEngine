@@ -60,7 +60,7 @@ public sealed class HierarchyInterfaceTests : IDisposable
                 In(SceneId.None, 5, "Card", parent: 4, kind: EntityKind.Ui),
             ],
             total: 5) with { Scenes = [new SceneSnapshot(Orbit, "orbit", string.Empty)] });
-        hierarchy.ExpandEverything.Execute(null);
+        hierarchy.ExpandEverything.Execute();
 
         Assert.Equal(["Main Camera", "Comet", "Screen", "Cards", "Card"], hierarchy.Entities.Select(row => row.Label));
         Assert.Equal(
@@ -118,7 +118,7 @@ public sealed class HierarchyInterfaceTests : IDisposable
         {
             editor.Refresh();
             editor.Show();
-            editor.Hierarchy.ExpandEverything.Execute(null);
+            editor.Hierarchy.ExpandEverything.Execute();
             return [.. editor.Hierarchy.Entities.Select(row => row.Label)];
         }
 

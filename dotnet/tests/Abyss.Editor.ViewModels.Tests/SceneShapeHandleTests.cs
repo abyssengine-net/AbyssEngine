@@ -584,7 +584,7 @@ public sealed class SceneShapeHandleTests
         Assert.Equal(made + 1, editor.History.Count);
         Assert.Equal("Undo PointLight.range", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         world.RunBevyFrame();
         Assert.Equal(marker.Range, Assert.Single(overlay.Markers()).Range);
 
@@ -647,7 +647,7 @@ public sealed class SceneShapeHandleTests
         Assert.Equal(made + 1, editor.History.Count);
         Assert.Equal("Undo AudioSource.min_distance", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         world.RunBevyFrame();
         Assert.Equal(1f, Assert.Single(overlay.Markers()).Near);
     }
@@ -924,7 +924,7 @@ public sealed class SceneShapeHandleTests
         Assert.Equal(made + 1, editor.History.Count);
         Assert.Equal("Undo ParticleEmitter.shape", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         world.RunBevyFrame();
         Assert.Equal(new Vector4(25f, 1f, 1f, 0f), Assert.Single(overlay.Markers()).Area);
     }

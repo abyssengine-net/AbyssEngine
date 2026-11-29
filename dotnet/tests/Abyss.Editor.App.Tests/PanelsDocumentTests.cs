@@ -147,7 +147,7 @@ public sealed partial class PanelsTests
         Assert.NotNull(editor.Hierarchy.DropAt(play, screen, DropSide.Above)?.Refused);
         Assert.Null(editor.Hierarchy.DropAt(play, title, DropSide.Above)?.Refused);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Assert.DoesNotContain("Button", Labels(editor));
         Assert.False(editor.History.Unsaved);
@@ -284,9 +284,9 @@ public sealed partial class PanelsTests
         Assert.Equal(["ui/more.css"], Row().Sheets);
         Assert.NotNull(panels.PlaceOfInspectorItem("ui-add-sheet"));
 
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Assert.Equal(["ui/menu.css"], Row().Sheets);
     }
@@ -378,7 +378,7 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
         Assert.Equal("Some", Choice("aspect_ratio").Variant);
         Assert.Equal(1.5, Assert.Single(Choice("aspect_ratio").Fields).Shown.Single().Value, 5);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Assert.Equal("None", Choice("aspect_ratio").Variant);
         Assert.True(Choice("display").AsWords);
@@ -673,7 +673,7 @@ public sealed partial class PanelsTests
         Assert.Equal(before, world.ComponentsOf(screen).OrderBy(id => id.Value));
         Assert.Null(panels.PlaceOfInspectorItem("word:image_mode.Sliced"));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Assert.StartsWith("{\"Sliced\":", Held("ImageNode")["image_mode"], StringComparison.Ordinal);
 
@@ -820,7 +820,7 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
         Assert.Single(Held());
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Assert.Equal(2, Held().Count);
     }
@@ -951,7 +951,7 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
         Assert.Equal("\"Options\"", world.ChoicesIn(title.Id, text)["0"]);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal("\"Menu\"", world.ChoicesIn(title.Id, text)["0"]);
     }
 
@@ -980,9 +980,9 @@ public sealed partial class PanelsTests
         Assert.Equal(["ui/menu.css"], inspector.Sheets);
         Assert.Equal("Undo ui/menu.css added to the style sheets in menu.ui", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(MenuDocument, File.ReadAllText(file));
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Contains("ui/menu.css", File.ReadAllText(file), StringComparison.Ordinal);
 
         documents.Open(folder.Root, "ui/menu.ui");
@@ -1385,7 +1385,7 @@ public sealed partial class PanelsTests
         Assert.Equal(2, picked.Picked);
         Assert.Equal("Option C", picked.Shown);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Assert.Equal("Option A", picked.Shown);
     }
@@ -1625,7 +1625,7 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
         Assert.Equal("\"height\"", Inline());
         Assert.Equal(2, editor.History.Count);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Assert.Equal("\"\"", Inline());
         Assert.Equal("\"Auto\"", world.ChoicesIn(play, node)["height"]);
@@ -1636,10 +1636,10 @@ public sealed partial class PanelsTests
         Assert.True(Choice("height").SetNumber(31));
         Shown(editor, gui, panels);
         Assert.Equal("\"height\"", Inline());
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Assert.Equal("\"height\"", Inline());
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Assert.Equal("\"\"", Inline());
 
@@ -1648,7 +1648,7 @@ public sealed partial class PanelsTests
         editor.Inspector.Components.Single(each => each.Name == "Node").Fields.Single(field => field.Name == "overflow_clip_margin").Shown.Single().Value = 4;
         Shown(editor, gui, panels);
         Assert.Equal("\"overflow-clip-margin\"", Inline());
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         overlay.Rules = [width, height, color];
 

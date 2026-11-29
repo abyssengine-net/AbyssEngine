@@ -84,7 +84,7 @@ public sealed class SpriteEditingTests : IDisposable
         Assert.Equal(empty, editor.Hierarchy.Renaming?.Id);
         editor.Hierarchy.EndRename(true);
         Assert.Equal(default(ImageId), world.SpriteImage(empty));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Null(world.SpriteImage(empty));
 
         ComponentId twoD = world.ComponentByName("Camera2d")!.Value;
@@ -150,10 +150,10 @@ public sealed class SpriteEditingTests : IDisposable
 
         image.Set(string.Empty);
         Assert.Equal(default(ImageId), world.SpriteImage(sprite));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal("textures/checker.png", world.PathOf(world.SpriteImage(sprite)!.Value));
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.Equal(world.ImageByName("Square"), world.SpriteImage(sprite));
 
         var mode = (ChoiceRow)section.Rows![3];
@@ -193,8 +193,8 @@ public sealed class SpriteEditingTests : IDisposable
         pivot.Numbers.Values[0].Value = 0.25;
         Shown(editor);
         Assert.Equal(PivotRow.Custom, pivot.Place);
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Shown(editor);
         Assert.Equal("Center", pivot.Place);
     }
@@ -270,8 +270,8 @@ public sealed class SpriteEditingTests : IDisposable
             Assert.Equal(front.Id, layer.Field.SortingLayer);
             Assert.Equal(3d, order.Field.Values[0].Value);
 
-            editor.History.Undo.Execute(null);
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
+            editor.History.Undo.Execute();
             Shown(editor);
             layer = (FieldRow)Section(editor, "Sprite").Rows![6];
             Assert.Equal(SortingLayers.Default, layer.Field.SortingLayer);
@@ -394,7 +394,7 @@ public sealed class SpriteEditingTests : IDisposable
         SceneComponent again = SceneFile.Capture(other, [loaded.Entities[0]]).Document.Entities[0].Components.Single(component => component.Name == SortingGroupEditor.Component);
         Assert.Equal(System.Text.Json.JsonSerializer.Serialize(group.Fields), System.Text.Json.JsonSerializer.Serialize(again.Fields));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor);
         Assert.False(Row(2).Field.Values[0].Flag);
     }

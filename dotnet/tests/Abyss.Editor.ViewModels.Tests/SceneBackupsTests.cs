@@ -227,9 +227,9 @@ public sealed class SceneBackupsTests : IDisposable
         history.Hold(0);
         history.Saved();
         Assert.Equal(last, history.Edits);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         Rose();
-        history.Redo.Execute(null);
+        history.Redo.Execute();
         Rose();
         history.MarkUnsaved();
         Rose();

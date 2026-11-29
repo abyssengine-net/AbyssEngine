@@ -111,13 +111,13 @@ public sealed class PluginMenusViewModelTests
         Assert.True(editor.History.Unsaved);
         Assert.Equal((5f, before + 1), (Height(world, lifted, entity), world.EntityCount));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal((0f, before), (Height(world, lifted, entity), world.EntityCount));
         Assert.False(editor.History.Unsaved);
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal((5f, before + 1), (Height(world, lifted, entity), world.EntityCount));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal((0f, before), (Height(world, lifted, entity), world.EntityCount));
     }
 
@@ -179,9 +179,9 @@ public sealed class PluginMenusViewModelTests
         Assert.Equal("Undo Lift", editor.History.UndoName);
         Assert.Equal(2f, Height());
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(0f, Height());
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal(2f, Height());
 
         float Height()
@@ -213,9 +213,9 @@ public sealed class PluginMenusViewModelTests
         Assert.Contains(lifted.Id, world.ComponentsOf(made));
         Assert.Equal("Straight Road", world.EntityName(made));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.ThrowsAny<Exception>(() => world.ComponentsOf(made));
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal(2, filled.Count);
         Assert.Contains(lifted.Id, world.ComponentsOf(filled[1]));
     }

@@ -86,15 +86,15 @@ public sealed class InputActionsViewModelTests : IDisposable
         Assert.False(input.RenameAction(0, jump, "Leap"), "changing nothing is no change");
         Assert.Equal(3, editor.History.Count);
 
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.NotNull(Written().Find("Player/Jump"));
         Assert.NotNull(world.InputActions.Find("Jump"));
         Assert.NotNull(input.Actions.Find("Jump"));
         Assert.Equal((10, false), (Written().Map("UI")!.Priority, Written().Map("UI")!.Enabled));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.NotNull(world.InputActions.Find("Leap"));
     }
 
@@ -123,7 +123,7 @@ public sealed class InputActionsViewModelTests : IDisposable
         editor.History.Hold(0);
         Assert.Equal(0.35f, Written().Find("Walk")!.Bindings[2].Deadzone);
         Assert.Equal(3, editor.History.Count);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(2, editor.History.Count);
         Assert.False(input.SetScale(float.NaN));
 
@@ -137,8 +137,8 @@ public sealed class InputActionsViewModelTests : IDisposable
         Assert.Equal(steps, editor.History.Count);
         Assert.Equal(2f, Written().Find("Move")!.Bindings[2].Scale);
 
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.Equal(0.2f, Written().Find("Move")!.Bindings[2].Deadzone);
         Assert.Equal(1f, Written().Find("Move")!.Bindings[2].Scale);
     }
@@ -156,7 +156,7 @@ public sealed class InputActionsViewModelTests : IDisposable
         Assert.StartsWith("3 bindings that no longer fit a Button taken away", input.Said, StringComparison.Ordinal);
         Assert.False(input.SetType(0, move, ActionType.Button), "the same type is no change");
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal((ActionType.Vector2, 3), (Written().Find("Move")!.Type, Written().Find("Move")!.Bindings.Count));
 
         int jump = Index(input.Actions.Map("Player")!, "Jump");

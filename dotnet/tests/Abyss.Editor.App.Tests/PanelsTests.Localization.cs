@@ -398,14 +398,14 @@ public sealed partial class PanelsTests
         Assert.Equal(("Моя игра", "Моя игра"), (editor.Localization.Says(Row().Key!.Value), world.Localization.Text(Row().Key!.Value)));
 
         // Back past the Russian, the Game panel's pick and the Localize: no entry, and its own words.
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Assert.Null(Row().Key);
         Assert.DoesNotContain(editor.Localization.EntriesOf("localization/menu.strings"), entry => entry.Key == "Title");
         Assert.Equal("My Game", Says());
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Shown(editor, gui, panels);
         Assert.Equal("Menu.Title", Row().Key?.Name);
 
@@ -413,7 +413,7 @@ public sealed partial class PanelsTests
         Assert.Null(editor.Localize(Row().Picked, "localization/menu.strings", "Play", string.Empty));
         Shown(editor, gui, panels);
         Assert.Equal(("Menu.Play", "Play"), (Row().Key?.Name, Says()));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Assert.Equal(("Menu.Title", "My Game"), (Row().Key?.Name, Says()));
 

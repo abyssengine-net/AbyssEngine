@@ -206,7 +206,7 @@ public sealed partial class PanelsTests
         Assert.Null(panels.PlaceOfInspectorItem("changed:Transform/translation"));
         Assert.Equal("Undo revert Position", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Shown(editor, gui, panels);
         Assert.Equal(5f, Height(), 3);
@@ -279,7 +279,7 @@ public sealed partial class PanelsTests
         Assert.Equal(5, Written(), 3);
         Assert.Equal("Undo apply Lid's Transform to chest", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Shown(editor, gui, panels);
         Assert.Equal(was, File.ReadAllText(file));
@@ -296,7 +296,7 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
         Assert.Equal(5, Written(), 3);
         Assert.Equal("Undo apply Position to chest", editor.History.UndoName);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Shown(editor, gui, panels);
 
@@ -389,7 +389,7 @@ public sealed partial class PanelsTests
         Assert.Contains(Written(32).Components, component => component.Name == "Squeak");
         Assert.Equal(1, Written(32).Components.Single(component => component.Name == "Transform").Fields.Single(field => field.Name == "translation.y").Values[0].Number, 3);
         Assert.Equal("Undo apply Lid's Squeak to chest", editor.History.UndoName);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Shown(editor, gui, panels);
         Assert.Equal(was, File.ReadAllText(file));
@@ -415,7 +415,7 @@ public sealed partial class PanelsTests
         Assert.DoesNotContain(editor.Hierarchy.Entities, row => row.Label is "Coin" or "Shine");
         Assert.Equal(5f, world.ReadTransform(Row("Lid").Id)!.Value.TranslationY, 3);
         Assert.Equal("Undo revert Coin", editor.History.UndoName);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Shown(editor, gui, panels);
 
@@ -502,7 +502,7 @@ public sealed partial class PanelsTests
         Assert.False(Squeaks());
         Assert.Equal(1, SceneJson.Parse(File.ReadAllText(file)).Entities.Single(entity => entity.Id == 32).Components.Single(component => component.Name == "Transform").Fields.Single(field => field.Name == "translation.y").Values[0].Number, 3);
         Assert.Equal("Undo apply Lid's Squeak to chest", editor.History.UndoName);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor, gui, panels);
         Shown(editor, gui, panels);
         Assert.Equal(was, File.ReadAllText(file));

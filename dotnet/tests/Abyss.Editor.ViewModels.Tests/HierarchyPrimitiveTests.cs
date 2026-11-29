@@ -86,12 +86,12 @@ public sealed class HierarchyPrimitiveTests
         Assert.Equal(cube, world.ParentOf(plane));
         Assert.Equal("Plane", world.NameOfMesh(Drawn(world, plane).Mesh));
 
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.False(Exists(world, plane));
         Assert.False(Exists(world, second));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         ulong again = Picked(editor);
         tree.EndRename(false);
         Assert.NotEqual(second, again);

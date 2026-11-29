@@ -241,7 +241,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         Assert.Contains("\"metallic\": 0.75", Red, StringComparison.Ordinal);
         Assert.Equal("Undo materials/Red.mat metallic", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(0.25f, world.SpecOf(id).Metallic);
         Assert.Contains("\"metallic\": 0.25", Red, StringComparison.Ordinal);
 
@@ -296,10 +296,10 @@ public sealed class MaterialFileEditingTests : IDisposable
         shaded.Fields.Single(field => field.Name == "glow_color").Values[1].Value = 0.5;
         Assert.Equal(new System.Numerics.Vector4(1f, 0.5f, 1f, 1f), world.GetVector(running, "glow_color"));
 
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.Equal(-2, world.GetInt(running, "steps"));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor);
 
         Assert.Equal(before, Red);
@@ -336,7 +336,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         Assert.Equal(AlphaKind.Mask, shaded.Transparency);
         Assert.False(shaded.Held);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor);
 
         Assert.Equal(AlphaKind.Opaque, world.AlphaModeOf(running));
@@ -352,7 +352,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         Shown(editor);
         Assert.True(shaded.DoubleSided);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor);
         Assert.False(world.IsDoubleSided(running));
         Assert.Equal(AlphaKind.Blend, world.AlphaModeOf(running));
@@ -455,7 +455,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         Shown(editor);
         Assert.Equal(Abyss.Core.Assets.None, world.SpecOf(id).BaseColorTexture);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor);
 
         Assert.Contains("\"base_color\": [0, 0, 1, 1]", Red, StringComparison.Ordinal);
@@ -495,14 +495,14 @@ public sealed class MaterialFileEditingTests : IDisposable
         editor.History.ReturnTo(played);
         Assert.Equal(4, editor.History.Count);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor);
         Assert.Contains("\"base_color\": \"textures/stone.png\"", Red, StringComparison.Ordinal);
         Assert.Contains("\"base_color\": [0, 0, 1, 1]", Red, StringComparison.Ordinal);
         Assert.Equal(0f, world.SpecOf(id).Red);
         Assert.Equal(0.5f, world.SpecOf(id).Metallic);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Contains("\"base_color\": [1, 0, 0, 1]", Red, StringComparison.Ordinal);
         Assert.Contains("\"metallic\": 0.5", Red, StringComparison.Ordinal);
         Assert.Contains("textures/stone.png", Red, StringComparison.Ordinal);
@@ -523,18 +523,18 @@ public sealed class MaterialFileEditingTests : IDisposable
 
         Assert.True(red.PickShader("glow.wgsl"));
         Shown(editor);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor);
         MaterialId now = red.Material!.Id;
         Assert.NotEqual(first, now);
         Assert.Equal(0.75f, world.SpecOf(now).Metallic);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
 
         Assert.Equal(0.25f, world.SpecOf(now).Metallic);
         Assert.Contains("\"metallic\": 0.25", Red, StringComparison.Ordinal);
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal(0.75f, world.SpecOf(now).Metallic);
     }
 
@@ -555,13 +555,13 @@ public sealed class MaterialFileEditingTests : IDisposable
 
         Assert.True(red.PickShader(MaterialFileViewModel.StandardName));
         Shown(editor);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Shown(editor);
         MaterialId now = red.Material!.Id;
         Assert.NotEqual(first, now);
         Assert.Equal(-3, world.GetInt(now, "steps"));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
 
         Assert.Equal(-2, world.GetInt(now, "steps"));
         Assert.Contains("\"steps\": -2", Red, StringComparison.Ordinal);
@@ -591,11 +591,11 @@ public sealed class MaterialFileEditingTests : IDisposable
         Assert.Null(world.MeshOf(bare));
         Assert.Equal("Undo material Red", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(white, world.MeshOf(one)?.Material);
         Assert.Equal(white, world.MeshOf(two)?.Material);
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal(red, world.MeshOf(two)?.Material);
     }
 
@@ -628,11 +628,11 @@ public sealed class MaterialFileEditingTests : IDisposable
         Assert.Equal((AssetSlotKind.Mesh, "Sphere"), (slot.Kind, slot.Key));
         Assert.DoesNotContain("Mesh3d", editor.Inspector.Unshown);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal((cube, white), world.MeshOf(one));
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal((sphere, white), world.MeshOf(one));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal((cube, white), world.MeshOf(one));
 
         // A Mesh 3D from Add Component holds none, and is given one with no material; undone, none.
@@ -641,7 +641,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         Assert.Equal(default(MeshId), world.MeshCarried(bare));
         editor.SetMesh([bare], "Cube");
         Assert.Equal((cube, (MaterialId?)null), (world.MeshCarried(bare), world.MaterialOf(bare)));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(default(MeshId), world.MeshCarried(bare));
     }
 
@@ -671,7 +671,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         InspectorSection drawn = Assert.Single(editor.Inspector.Sections, section => section.Title == "Mesh Material 3D");
         Assert.Equal("materials/Red.mat", Assert.IsType<AssetSlotRow>(drawn.Rows?[0]).Key);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Null(world.MaterialOf(entity));
         Assert.Contains(standard, world.ComponentsOf(entity));
     }
@@ -715,7 +715,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         AssetSlotRow slot = Assert.IsType<AssetSlotRow>(drawn.Rows?[0]);
         Assert.Equal((AssetSlotKind.UiMaterial, "materials/Fill.mat"), (slot.Kind, slot.Key));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Null(world.MaterialOf(element));
         Assert.DoesNotContain(node, world.ComponentsOf(element));
 

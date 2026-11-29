@@ -139,11 +139,11 @@ public sealed class SettingsPagesViewModelTests : IDisposable
         Assert.Equal(5f, Now(world).Speed);
         Assert.Equal(5f, MemoryMarshal.Read<Pace>(ProjectSettingsFile.Read(world.SettingsTypes()[0], File.ReadAllText(FileOf)).Bytes).Speed);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.False(File.Exists(FileOf));
         Assert.Equal(2f, Now(world).Speed);
         Assert.Equal(2.0, speed.Values[0].Value);
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal(5f, Now(world).Speed);
         Assert.True(File.Exists(FileOf));
 
@@ -156,7 +156,7 @@ public sealed class SettingsPagesViewModelTests : IDisposable
         editor.History.Hold(0);
         Assert.Equal(dragged + 1, editor.History.Count);
         Assert.Equal(7f, Now(world).Speed);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal(5f, Now(world).Speed);
     }
 
@@ -176,8 +176,8 @@ public sealed class SettingsPagesViewModelTests : IDisposable
 
         Assert.True(meets.UseMeet(6, 6, meet: false));
         Assert.False(Now(world).Meets.Meet(6, 6));
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.Equal(LayerMatrix.All, Now(world).Meets);
         Assert.False(meets.UseMeet(32, 0, meet: false));
         Assert.False(meets.UseMeet(0, 32, meet: false));

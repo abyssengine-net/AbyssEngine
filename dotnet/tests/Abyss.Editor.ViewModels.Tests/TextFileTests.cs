@@ -100,20 +100,20 @@ public sealed class TextFileTests : IDisposable
         EditorViewModel editor = Editor();
         TextFileViewModel inspected = Picked(editor, "fonts/Bytesized/OFL.txt");
         Assert.False(inspected.Changed);
-        Assert.False(inspected.Apply.CanExecute(null));
+        Assert.False(inspected.Apply.CanExecute());
 
         inspected.ImportAs = TextImportAs.License;
         Assert.True(inspected.Changed);
         Assert.True(inspected.IsLicense);
-        inspected.Revert.Execute(null);
+        inspected.Revert.Execute();
         Assert.False(inspected.Changed);
         Assert.Equal(TextImportAs.None, inspected.ImportAs);
 
         inspected.ImportAs = TextImportAs.License;
         inspected.License = " OFL-1.1 ";
         inspected.Url = "https://example.net/bytesized";
-        Assert.True(inspected.Apply.CanExecute(null));
-        inspected.Apply.Execute(null);
+        Assert.True(inspected.Apply.CanExecute());
+        inspected.Apply.Execute();
         Assert.False(inspected.Changed);
         Assert.Empty(inspected.Note);
         Assert.Equal("OFL-1.1", inspected.License);
@@ -125,7 +125,7 @@ public sealed class TextFileTests : IDisposable
         TextFileViewModel again = Picked(editor, "fonts/Bytesized/OFL.txt");
         again.ImportAs = TextImportAs.None;
         Assert.Equal(TextImport.Default, again.Import);
-        again.Apply.Execute(null);
+        again.Apply.Execute();
         Assert.Empty(AssetDatabase.Open(Assets).Licenses);
         Assert.DoesNotContain("import", File.ReadAllText(Path.Combine(Assets, "fonts", "Bytesized", "OFL.txt") + AssetDatabase.Sidecar), StringComparison.Ordinal);
     }

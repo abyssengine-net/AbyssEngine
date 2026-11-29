@@ -75,7 +75,7 @@ public sealed partial class PanelsTests
         DragView(gui, panels, Cell(0, 2), Cell(4, 2), MouseButtons.Left);
         Assert.All(Enumerable.Range(0, 5), x => Assert.Equal(new Tile(0x11), world.Tilemaps.TileAt(map, x, 2)));
         Assert.Equal(count + 2, editor.History.Count);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.True(world.Tilemaps.TileAt(map, 2, 2).IsNone);
         Assert.Equal(new Tile(0x11), world.Tilemaps.TileAt(map, 1, 0));
 

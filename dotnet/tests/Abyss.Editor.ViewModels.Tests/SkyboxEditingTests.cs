@@ -134,7 +134,7 @@ public sealed class SkyboxEditingTests : IDisposable
 
         while (editor.History.Count > added)
         {
-            editor.History.Undo.Execute(null);
+            editor.History.Undo.Execute();
         }
 
         Shown(editor);

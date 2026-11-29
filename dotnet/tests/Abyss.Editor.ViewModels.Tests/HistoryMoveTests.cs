@@ -30,8 +30,8 @@ public sealed class HistoryMoveTests
 
         List<Change> replayed = [];
         history.Replay += (change, _) => replayed.Add(change);
-        history.Undo.Execute(null);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
+        history.Undo.Execute();
 
         FieldChange speed = Assert.IsType<FieldChange>(replayed[0]);
         Assert.Equal(new FieldEdit(Entity, move.To, 0, FieldKind.I32, 3), speed.Before);
@@ -58,7 +58,7 @@ public sealed class HistoryMoveTests
 
         Assert.Equal(2, history.Count);
         Assert.Equal("Undo last", history.UndoName);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         Assert.Equal("Undo Bob.Height", history.UndoName);
     }
 
@@ -71,15 +71,15 @@ public sealed class HistoryMoveTests
         var history = new History();
         history.Record(Edit(move.From, 0, 0, 1, "Bob.Height"));
         history.Record(new RemoveComponentChange(Entity, [move.From], [], "Bob", 1));
-        history.Undo.Execute(null);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
+        history.Undo.Execute();
 
         // Redone next is the edit, and after it the removal, whose kept value is of the old Bob.
         Assert.Equal(1, history.Move([move], []));
 
         Assert.True(history.CanRedo);
         Assert.Equal("Redo Bob.Height", history.RedoName);
-        history.Redo.Execute(null);
+        history.Redo.Execute();
         Assert.False(history.CanRedo);
     }
 
@@ -98,13 +98,13 @@ public sealed class HistoryMoveTests
 
         List<Change> replayed = [];
         history.Replay += (change, _) => replayed.Add(change);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
 
         AddComponentChange add = Assert.IsType<AddComponentChange>(Assert.Single(replayed));
         Assert.Equal([move.To], add.Brought.Ids);
         Assert.True(add.Brought.HadBefore(Elsewhere));
 
-        history.Redo.Execute(null);
+        history.Redo.Execute();
         Assert.Equal(1, history.Move([], [move.To]));
         Assert.False(history.CanUndo);
     }
@@ -136,9 +136,9 @@ public sealed class HistoryMoveTests
 
         List<Change> replayed = [];
         history.Replay += (change, _) => replayed.Add(change);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
         Assert.Equal("Undo add Bobbing", history.UndoName);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
 
         AddComponentChange add = Assert.IsType<AddComponentChange>(replayed[1]);
         Assert.Equal(("Bobbing", bobbing), (add.Component, Assert.Single(add.Brought.Ids)));
@@ -169,7 +169,7 @@ public sealed class HistoryMoveTests
         Assert.Equal(0, kept.Move([move], []));
         List<Change> replayed = [];
         kept.Replay += (change, _) => replayed.Add(change);
-        kept.Undo.Execute(null);
+        kept.Undo.Execute();
         Assert.Same(fence, Assert.Single(replayed));
     }
 

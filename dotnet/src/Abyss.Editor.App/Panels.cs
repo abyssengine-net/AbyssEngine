@@ -2649,12 +2649,12 @@ internal sealed partial class Panels
 
             if (Menus.Item(history.UndoName, Icons.ArrowCounterClockwise, "Ctrl+Z", enabled: history.CanUndo))
             {
-                history.Undo.Execute(null);
+                history.Undo.Execute();
             }
 
             if (Menus.Item(history.RedoName, Icons.ArrowClockwise, "Ctrl+Y", enabled: history.CanRedo))
             {
-                history.Redo.Execute(null);
+                history.Redo.Execute();
             }
 
             // What is picked, cut, copied, pasted, renamed, duplicated or deleted, whichever it
@@ -2803,17 +2803,17 @@ internal sealed partial class Panels
 
             if (Menus.Item("Play", Icons.Play, "Ctrl+P", selected: play.IsPlaying))
             {
-                play.Play.Execute(null);
+                play.Play.Execute();
             }
 
             if (Menus.Item("Pause", Icons.Pause, "Ctrl+Shift+P", selected: play.IsPaused, enabled: play.IsPlaying))
             {
-                play.Pause.Execute(null);
+                play.Pause.Execute();
             }
 
             if (Menus.Item("Step", Icons.SkipForward, "Ctrl+Alt+P"))
             {
-                play.Step.Execute(null);
+                play.Step.Execute();
             }
 
             // The game's shaders drawn as a built game draws them: from their compiled variants only.
@@ -3016,7 +3016,7 @@ internal sealed partial class Panels
             Placed(_menuItems, "Account");
             if (picked)
             {
-                account.SignIn.Execute(null);
+                account.SignIn.Execute();
             }
 
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled))
@@ -3046,7 +3046,7 @@ internal sealed partial class Panels
             ImGui.Separator();
             if (Menus.Item("Cancel Signing In", Icons.X))
             {
-                account.CancelSignIn.Execute(null);
+                account.CancelSignIn.Execute();
             }
         }
         else if (account.State is AccountState.SignedIn)
@@ -3068,7 +3068,7 @@ internal sealed partial class Panels
             ImGui.Separator();
             if (Menus.Item("Sign Out", Icons.SignOut))
             {
-                account.SignOut.Execute(null);
+                account.SignOut.Execute();
             }
 
             Placed(_menuItems, "Account/Sign Out");
@@ -3097,19 +3097,19 @@ internal sealed partial class Panels
 
         if (PlayButton("play", Icons.Play, play.IsPlaying, true, size, play.IsPlaying ? $"Stop ({Menus.Shortcut("Ctrl+P")})" : $"Play ({Menus.Shortcut("Ctrl+P")})"))
         {
-            play.Play.Execute(null);
+            play.Play.Execute();
         }
 
         ImGui.SameLine();
         if (PlayButton("pause", Icons.Pause, play.IsPaused, play.IsPlaying, size, $"Pause ({Menus.Shortcut("Ctrl+Shift+P")})"))
         {
-            play.Pause.Execute(null);
+            play.Pause.Execute();
         }
 
         ImGui.SameLine();
         if (PlayButton("step", Icons.SkipForward, false, true, size, $"Step ({Menus.Shortcut("Ctrl+Alt+P")})"))
         {
-            play.Step.Execute(null);
+            play.Step.Execute();
         }
     }
 
@@ -3159,15 +3159,15 @@ internal sealed partial class Panels
 
         if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.P))
         {
-            play.Play.Execute(null);
+            play.Play.Execute();
         }
         else if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.ModShift | ImGuiKey.P) && play.IsPlaying)
         {
-            play.Pause.Execute(null);
+            play.Pause.Execute();
         }
         else if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.ModAlt | ImGuiKey.P))
         {
-            play.Step.Execute(null);
+            play.Step.Execute();
         }
     }
 
@@ -3259,13 +3259,13 @@ internal sealed partial class Panels
         if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.Z) && history.CanUndo)
         {
             ClosePicker();
-            history.Undo.Execute(null);
+            history.Undo.Execute();
         }
         else if ((ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.Y) ||
             ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.ModShift | ImGuiKey.Z)) && history.CanRedo)
         {
             ClosePicker();
-            history.Redo.Execute(null);
+            history.Redo.Execute();
         }
     }
 

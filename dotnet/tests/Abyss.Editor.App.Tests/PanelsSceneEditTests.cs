@@ -175,7 +175,7 @@ public sealed partial class PanelsTests
         Assert.Equal(done + 1, editor.History.Count);
         Assert.Equal("Undo edit Pin", editor.History.UndoName);
         Assert.Equal([made], editor.Hierarchy.PickedIds);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Settle(gui, panels);
         Assert.Equal(new Vector3(0.1f, 0f, 0f), Now().At);
 
@@ -307,7 +307,7 @@ public sealed partial class PanelsTests
         Assert.Equal([made], editor.Hierarchy.PickedIds);
         Assert.True(editor.Scene.Editing.IsEditing(slab.Id));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Settle(gui, panels);
         Assert.Equal(new Vector2(2f, 1f), Now().Size);
         int undone = editor.History.Count;
@@ -335,7 +335,7 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.Equal(0f, Now().Size.X);
         Assert.Equal(undone + 1, editor.History.Count);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Settle(gui, panels);
 
         // A tool chosen stops it.

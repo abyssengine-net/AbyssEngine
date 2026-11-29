@@ -281,7 +281,7 @@ public sealed class ShaderVariantTests : IDisposable
         Assert.Equal(Plain, inspected.Shader);
         Assert.Equal("0 collected · 0 compiled", inspected.Counts);
         Assert.StartsWith("None yet", inspected.NoVariants, StringComparison.Ordinal);
-        Assert.False(inspected.Clear.CanExecute(null));
+        Assert.False(inspected.Clear.CanExecute());
         Assert.Contains(inspected.Text.Lines, line => line.Contains("@if(WARM)", StringComparison.Ordinal));
 
         Draw(editor, Warm, Cold);
@@ -301,7 +301,7 @@ public sealed class ShaderVariantTests : IDisposable
         Assert.Matches(@"^[\d.]+ (bytes|KB) · [\d.]+ (bytes|KB) packed$", inspected.Sizes);
         Assert.Empty(inspected.NoVariants);
 
-        inspected.Clear.Execute(null);
+        inspected.Clear.Execute();
         Assert.Equal("0 collected · 0 compiled", inspected.Counts);
         Assert.Empty(inspected.Rows);
     }

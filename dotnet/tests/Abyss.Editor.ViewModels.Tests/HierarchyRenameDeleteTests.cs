@@ -196,7 +196,7 @@ public sealed class HierarchyRenameDeleteTests
         Assert.Equal(0u, Row(editor.Hierarchy, second).Order);
         Assert.Equal("Undo delete First", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
 
         ulong back = editor.Hierarchy.SelectedId;
@@ -208,12 +208,12 @@ public sealed class HierarchyRenameDeleteTests
         EntityViewModel underBack = Assert.Single(editor.Hierarchy.Entities, row => row.Parent == back);
         Assert.Equal("Under", underBack.Label);
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Show(editor);
         Assert.False(Exists(world, back));
         Assert.Equal(0UL, editor.Hierarchy.SelectedId);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         ulong again = editor.Hierarchy.SelectedId;
         Assert.NotEqual(back, again);
@@ -243,20 +243,20 @@ public sealed class HierarchyRenameDeleteTests
         Assert.True(editor.Hierarchy.Delete(Row(editor.Hierarchy, lamp)));
         Assert.False(Exists(world, shade), "under it, it went with it");
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Show(editor);
         ulong lampBack = editor.Hierarchy.SelectedId;
         ulong shadeBack = Assert.Single(editor.Hierarchy.Entities, row => row.Parent == lampBack).Id;
         Assert.Equal(("Lantern", "Shade"), (world.EntityName(lampBack), world.EntityName(shadeBack)));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Null(world.ParentOf(shadeBack));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal("Lamp", world.EntityName(lampBack));
 
-        editor.History.Redo.Execute(null);
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
+        editor.History.Redo.Execute();
         Assert.Equal(("Lantern", lampBack), (world.EntityName(lampBack), world.ParentOf(shadeBack)));
     }
 
@@ -275,21 +275,21 @@ public sealed class HierarchyRenameDeleteTests
         editor.Hierarchy.EndRename(false);
         Assert.True(editor.Hierarchy.Delete(Row(editor.Hierarchy, made)));
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         ulong back = Shown(editor);
         Assert.NotEqual(made, back);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.False(Exists(world, back), "the creation undone takes out what it is now");
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         ulong again = Shown(editor);
         Assert.True(Exists(world, again));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.False(Exists(world, again), "the delete done again finds it");
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         ulong last = Shown(editor);
         Assert.Equal("Point Light", world.EntityName(last));
     }
@@ -308,19 +308,19 @@ public sealed class HierarchyRenameDeleteTests
         ulong made = Shown(editor);
         editor.Hierarchy.EndRename(false);
         editor.Hierarchy.Delete(Row(editor.Hierarchy, made));
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         ulong back = Shown(editor);
 
         editor.Hierarchy.BeginRename(Row(editor.Hierarchy, back));
         editor.Hierarchy.RenameText = "Lamp";
         editor.Hierarchy.EndRename(true);
-        editor.History.Undo.Execute(null);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Undo.Execute();
         Assert.False(Exists(world, back));
 
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         ulong again = Shown(editor);
-        editor.History.Redo.Execute(null);
+        editor.History.Redo.Execute();
         Assert.Equal("Lamp", world.EntityName(again));
     }
 
@@ -345,10 +345,10 @@ public sealed class HierarchyRenameDeleteTests
         Assert.Equal("Spawner", world.EntityName(made));
         Assert.Equal("Undo rename", editor.History.UndoName);
 
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
         Assert.Equal("Entity", world.EntityName(made));
-        editor.History.Undo.Execute(null);
-        editor.History.Redo.Execute(null);
+        editor.History.Undo.Execute();
+        editor.History.Redo.Execute();
         Shown(editor);
         Assert.Null(editor.Hierarchy.Renaming);
     }
@@ -368,7 +368,7 @@ public sealed class HierarchyRenameDeleteTests
 
         ulong after = Spawned(world, "Barrel");
         editor.Respawned([(before, after)]);
-        editor.History.Undo.Execute(null);
+        editor.History.Undo.Execute();
 
         Assert.Equal("Crate", world.EntityName(after));
     }

@@ -62,14 +62,14 @@ public sealed class HistoryTests
         FieldChange moved = Moved(1, 2);
         history.Record(moved);
 
-        history.Undo.Execute(null);
+        history.Undo.Execute();
 
         Assert.Equal((moved, false), Assert.Single(replayed));
         Assert.False(history.CanUndo);
         Assert.True(history.CanRedo);
         Assert.Equal("Redo Transform.translation.x", history.RedoName);
 
-        history.Redo.Execute(null);
+        history.Redo.Execute();
 
         Assert.Equal(2, replayed.Count);
         Assert.Equal((moved, true), replayed[1]);
@@ -93,9 +93,9 @@ public sealed class HistoryTests
         history.Record(second);
         history.Record(third);
 
-        history.Undo.Execute(null);
-        history.Undo.Execute(null);
-        history.Undo.Execute(null);
+        history.Undo.Execute();
+        history.Undo.Execute();
+        history.Undo.Execute();
 
         Assert.Equal([third, second, first], replayed);
         Assert.False(history.CanUndo);
@@ -112,7 +112,7 @@ public sealed class HistoryTests
     {
         var history = new History();
         history.Record(Moved(1, 2));
-        history.Undo.Execute(null);
+        history.Undo.Execute();
 
         Assert.True(history.CanRedo);
 
@@ -130,12 +130,12 @@ public sealed class HistoryTests
         int replayed = 0;
         history.Replay += (_, _) => replayed++;
 
-        history.Undo.Execute(null);
-        history.Redo.Execute(null);
+        history.Undo.Execute();
+        history.Redo.Execute();
 
         Assert.Equal(0, replayed);
-        Assert.False(history.Undo.CanExecute(null));
-        Assert.False(history.Redo.CanExecute(null));
+        Assert.False(history.Undo.CanExecute());
+        Assert.False(history.Redo.CanExecute());
     }
 
     /// <summary>The oldest change is forgotten rather than the list growing for ever.</summary>
@@ -164,7 +164,7 @@ public sealed class HistoryTests
         var history = new History();
         history.Record(Moved(1, 2));
         history.Record(Moved(2, 3));
-        history.Undo.Execute(null);
+        history.Undo.Execute();
 
         history.Clear();
 
@@ -178,11 +178,11 @@ public sealed class HistoryTests
     public void UndoIsOfferedOnceSomethingIsDone()
     {
         var history = new History();
-        Assert.False(history.Undo.CanExecute(null));
+        Assert.False(history.Undo.CanExecute());
 
         history.Record(Moved(1, 2));
 
-        Assert.True(history.Undo.CanExecute(null));
+        Assert.True(history.Undo.CanExecute());
     }
 
     /// <summary>
@@ -195,7 +195,7 @@ public sealed class HistoryTests
         var history = new History();
         history.Record(Moved(1, 2));
         history.Record(Moved(2, 3));
-        history.Undo.Execute(null);
+        history.Undo.Execute();
 
         History.Bookmark mark = history.Mark();
 
@@ -210,7 +210,7 @@ public sealed class HistoryTests
         Assert.Empty(replayed);
         Assert.Equal(1, history.Count);
         Assert.Equal("Redo Transform.translation.x", history.RedoName);
-        Assert.True(history.Redo.CanExecute(null));
+        Assert.True(history.Redo.CanExecute());
     }
 
     /// <summary>
@@ -232,7 +232,7 @@ public sealed class HistoryTests
         SurfaceChange first = Surface(0, 0.1f, "materials/Red.mat");
         history.Record(first);
         history.Record(Moved(5, 6));
-        history.Undo.Execute(null);
+        history.Undo.Execute();
 
         History.Bookmark mark = history.Mark();
 
@@ -294,7 +294,7 @@ public sealed class HistoryTests
         Assert.Equal(1, history.Count);
         Assert.Equal("Undo Transform.translation.x", history.UndoName);
 
-        history.Undo.Execute(null);
+        history.Undo.Execute();
 
         Assert.Equal((Moved(0, 30), false), Assert.Single(replayed));
         Assert.False(history.CanUndo);
@@ -412,8 +412,8 @@ public sealed class HistoryTests
 
         history.Record(Moved(0, 1));
         history.Hold(Box);
-        history.Undo.Execute(null);
-        history.Redo.Execute(null);
+        history.Undo.Execute();
+        history.Redo.Execute();
         history.Record(Moved(1, 2));
         history.Hold(Box);
 
@@ -557,7 +557,7 @@ public sealed class HistoryTests
 
         while (history.CanUndo)
         {
-            history.Undo.Execute(null);
+            history.Undo.Execute();
         }
 
         undone.Reverse();

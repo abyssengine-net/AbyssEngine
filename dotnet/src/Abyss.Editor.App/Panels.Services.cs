@@ -61,10 +61,10 @@ internal sealed partial class Panels
         if (!services.SignedIn)
         {
             ImGui.SetCursorPosX(column);
-            ImGui.BeginDisabled(!services.Account.SignIn.CanExecute(null));
+            ImGui.BeginDisabled(!services.Account.SignIn.CanExecute());
             if (Buttons.Text("Sign In"))
             {
-                Later(() => services.Account.SignIn.Execute(null));
+                Later(() => services.Account.SignIn.Execute());
             }
 
             SettingsPlaced("services-sign-in");
