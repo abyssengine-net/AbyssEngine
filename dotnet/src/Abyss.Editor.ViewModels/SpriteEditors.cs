@@ -228,7 +228,6 @@ public sealed class SpriteImageRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 
@@ -496,7 +495,6 @@ public sealed class PivotRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 

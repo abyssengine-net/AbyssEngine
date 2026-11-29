@@ -1195,29 +1195,20 @@ internal sealed partial class Panels
 
         // A file opened on its own brings the Scene panel forward, open or closed, where a UI
         // document's canvas is drawn and a prefab's entities.
-        _editor.PropertyChanged += (_, changed) =>
+        _editor.StageOpened += opened =>
         {
-            if (changed.PropertyName == nameof(EditorViewModel.Stage) && _editor.Stage is { } opened)
-            {
-                Show(Viewport);
+            Show(Viewport);
 
-                // And, for a UI document, the Style Sheets panel open, its sheets listed, the hierarchy
-                // left in front.
-                if (opened.IsUi)
-                {
-                    OpenBehind(StyleSheetsPanel);
-                }
+            // And, for a UI document, the Style Sheets panel open, its sheets listed, the hierarchy
+            // left in front.
+            if (opened.IsUi)
+            {
+                OpenBehind(StyleSheetsPanel);
             }
         };
 
         // A name to type brings the hierarchy forward, open or closed, so its box can be seen.
-        _editor.Hierarchy.PropertyChanged += (_, changed) =>
-        {
-            if (changed.PropertyName == nameof(HierarchyViewModel.Renaming) && _editor.Hierarchy.Renaming is not null)
-            {
-                Show(Hierarchy);
-            }
-        };
+        _editor.Hierarchy.RenameStarted += () => Show(Hierarchy);
 
         Layout = new LayoutSection("Panels", WriteSection, ReadSection);
     }

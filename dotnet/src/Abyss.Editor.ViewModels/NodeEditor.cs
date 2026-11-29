@@ -491,7 +491,6 @@ public sealed class LayerRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
 
         LayerRow[] alike = [.. same.Where(peer => peer.Rows.Count == Rows.Count)];

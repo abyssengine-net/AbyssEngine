@@ -31,7 +31,7 @@ namespace Abyss.Editor.ViewModels;
 /// it back, or until <see cref="FieldValueViewModel.Patience"/> captures have said otherwise.
 /// </para>
 /// </remarks>
-public sealed class EntityHeaderViewModel : ObservableObject
+public sealed class EntityHeaderViewModel
 {
     private readonly InspectorViewModel _inspector;
     private readonly Held<string> _name = new(string.Empty);
@@ -75,14 +75,14 @@ public sealed class EntityHeaderViewModel : ObservableObject
     public bool NameMixed
     {
         get => _nameMixed;
-        private set => Set(ref _nameMixed, value);
+        private set => _nameMixed = value;
     }
 
     /// <summary>With several picked, whether some are switched on and some off; false while one is picked.</summary>
     public bool ActiveMixed
     {
         get => _activeMixed;
-        private set => Set(ref _activeMixed, value);
+        private set => _activeMixed = value;
     }
 
     /// <summary>
@@ -100,7 +100,7 @@ public sealed class EntityHeaderViewModel : ObservableObject
     public bool VisibilityMixed
     {
         get => _visibilityMixed;
-        private set => Set(ref _visibilityMixed, value);
+        private set => _visibilityMixed = value;
     }
 
     /// <summary>
@@ -126,8 +126,6 @@ public sealed class EntityHeaderViewModel : ObservableObject
         }
 
         _visibility.Commit((true, value));
-        Notify(nameof(Visibility));
-        Notify(nameof(HiddenAbove));
         _inspector.Raise(new VisibilityChange(_inspector.Entity, carried ? was : null, value));
     }
 
@@ -141,14 +139,14 @@ public sealed class EntityHeaderViewModel : ObservableObject
     public bool LayerMixed
     {
         get => _layerMixed;
-        private set => Set(ref _layerMixed, value);
+        private set => _layerMixed = value;
     }
 
     /// <summary>Whether anything is under it, of which the panel asks whether it goes on the layer too.</summary>
     public bool HasChildren
     {
         get => _hasChildren;
-        private set => Set(ref _hasChildren, value);
+        private set => _hasChildren = value;
     }
 
     /// <summary>
@@ -173,7 +171,6 @@ public sealed class EntityHeaderViewModel : ObservableObject
         }
 
         _layer.Commit(layer);
-        Notify(nameof(Layer));
         _inspector.Raise(new LayerChange(_inspector.Entity, was, layer, below, new LayersWere()));
     }
 
@@ -184,7 +181,6 @@ public sealed class EntityHeaderViewModel : ObservableObject
         ActiveMixed = peers.Any(peer => peer.Active != Active);
         VisibilityMixed = peers.Any(peer => peer.Visibility != Visibility);
         LayerMixed = peers.Any(peer => peer.Layer != Layer);
-        Notify(nameof(HiddenAbove));
     }
 
     private void Rename(string value)
@@ -196,7 +192,6 @@ public sealed class EntityHeaderViewModel : ObservableObject
         }
 
         _name.Commit(value);
-        Notify(nameof(Name));
         _inspector.Raise(new NameChange(_inspector.Entity, Named(was), Named(value)));
     }
 
@@ -204,7 +199,7 @@ public sealed class EntityHeaderViewModel : ObservableObject
     public string Placeholder
     {
         get => _placeholder;
-        private set => Set(ref _placeholder, value);
+        private set => _placeholder = value;
     }
 
     /// <summary>Whether somebody is typing in the name right now; set by the panel from its focus.</summary>
@@ -220,8 +215,6 @@ public sealed class EntityHeaderViewModel : ObservableObject
             }
 
             _name.Editing = value;
-            Notify();
-            Notify(nameof(Name));
         }
     }
 
@@ -245,8 +238,6 @@ public sealed class EntityHeaderViewModel : ObservableObject
         }
 
         _active.Commit(value);
-        Notify(nameof(Active));
-        Notify(nameof(SwitchedOffAbove));
         _inspector.Raise(new ActiveChange(_inspector.Entity, was, value));
     }
 
@@ -258,10 +249,7 @@ public sealed class EntityHeaderViewModel : ObservableObject
         get => _activeInHierarchy;
         private set
         {
-            if (Set(ref _activeInHierarchy, value))
-            {
-                Notify(nameof(SwitchedOffAbove));
-            }
+            _activeInHierarchy = value;
         }
     }
 
@@ -282,33 +270,19 @@ public sealed class EntityHeaderViewModel : ObservableObject
     /// <param name="hasChildren">Whether anything is under it.</param>
     internal void Push(string? name, bool active, bool activeInHierarchy, string placeholder, EntityVisibility? visibility = null, string? hiddenBy = null, int layer = 0, bool hasChildren = false)
     {
-        if (_layer.Push(layer))
-        {
-            Notify(nameof(Layer));
-        }
+        _layer.Push(layer);
 
         HasChildren = hasChildren;
-        if (_visibility.Push((visibility is not null, visibility ?? EntityVisibility.Inherited)))
-        {
-            Notify(nameof(Visibility));
-        }
+        _visibility.Push((visibility is not null, visibility ?? EntityVisibility.Inherited));
 
         _hiddenBy = hiddenBy;
-        Notify(nameof(HiddenAbove));
 
-        if (_name.Push(name ?? string.Empty))
-        {
-            Notify(nameof(Name));
-        }
+        _name.Push(name ?? string.Empty);
 
-        if (_active.Push(active))
-        {
-            Notify(nameof(Active));
-        }
+        _active.Push(active);
 
         ActiveInHierarchy = activeInHierarchy;
         Placeholder = placeholder;
-        Notify(nameof(SwitchedOffAbove));
     }
 
     /// <summary>Stops holding what was asked for; see <see cref="InspectorViewModel.Release"/>.</summary>
@@ -331,12 +305,6 @@ public sealed class EntityHeaderViewModel : ObservableObject
         _hiddenBy = null;
         ActiveInHierarchy = true;
         Placeholder = string.Empty;
-        Notify(nameof(Name));
-        Notify(nameof(Active));
-        Notify(nameof(Visibility));
-        Notify(nameof(Layer));
-        Notify(nameof(HiddenAbove));
-        Notify(nameof(NameEditing));
     }
 
     /// <summary>A name as the engine takes it: none at all rather than an empty one.</summary>

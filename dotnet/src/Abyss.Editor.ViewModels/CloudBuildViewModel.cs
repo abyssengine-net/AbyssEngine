@@ -32,7 +32,7 @@ namespace Abyss.Editor.ViewModels;
 /// asset from its source, as a command-line build of a fresh clone does.
 /// </para>
 /// </remarks>
-public sealed class CloudBuildViewModel : ObservableObject
+public sealed class CloudBuildViewModel
 {
     /// <summary>The folders of the game's no build is sent: what the editor and its builds make, and Git's.</summary>
     private static readonly string[] Left = ["cache", GameBuilder.BuildsFolder, ".git", ".vs", ".idea"];
@@ -76,49 +76,49 @@ public sealed class CloudBuildViewModel : ObservableObject
     public IReadOnlyList<CloudBuild> Builds
     {
         get => _builds;
-        private set => Set(ref _builds, value);
+        private set => _builds = value;
     }
 
     /// <summary>What is being done for a build now: packing the game's files, uploading them, downloading a game; null for nothing.</summary>
     public string? Working
     {
         get => _working;
-        private set => Set(ref _working, value);
+        private set => _working = value;
     }
 
     /// <summary>How far <see cref="Working"/> is, 0 to 1; null where it cannot be said.</summary>
     public float? Fraction
     {
         get => _fraction;
-        private set => Set(ref _fraction, value);
+        private set => _fraction = value;
     }
 
     /// <summary>What went wrong the last time, as the website or the disk said it; null where nothing did.</summary>
     public string? Problem
     {
         get => _problem;
-        private set => Set(ref _problem, value);
+        private set => _problem = value;
     }
 
     /// <summary>The limit of the plan the last build was refused by, for the panel to offer plans or minutes; null where none.</summary>
     public CloudPlanLimit? Limit
     {
         get => _limit;
-        private set => Set(ref _limit, value);
+        private set => _limit = value;
     }
 
     /// <summary>The key the last build needs on the website and was not there, for the panel to offer Player; null where none.</summary>
     public CloudKeyNeeded? KeyNeeded
     {
         get => _keyNeeded;
-        private set => Set(ref _keyNeeded, value);
+        private set => _keyNeeded = value;
     }
 
     /// <summary>What the last download did: where the game is.</summary>
     public string? Note
     {
         get => _note;
-        private set => Set(ref _note, value);
+        private set => _note = value;
     }
 
     /// <summary>The folder the last download was unpacked into; null before one.</summary>

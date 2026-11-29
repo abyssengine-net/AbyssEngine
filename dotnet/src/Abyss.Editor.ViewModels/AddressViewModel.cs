@@ -23,7 +23,7 @@ namespace Abyss.Editor.ViewModels;
 /// project's (<see cref="AddressableSettings"/>), <see cref="AssetAddress.DefaultGroup"/> first.
 /// </para>
 /// </remarks>
-public sealed class AddressViewModel : ObservableObject
+public sealed class AddressViewModel
 {
     private readonly AssetDatabase _database;
     private readonly string _home;
@@ -129,7 +129,7 @@ public sealed class AddressViewModel : ObservableObject
     public string? Problem
     {
         get => _problem;
-        private set => Set(ref _problem, value);
+        private set => _problem = value;
     }
 
     /// <summary>What Simplify would make the address: the name, its folders and extension taken off.</summary>
@@ -222,10 +222,6 @@ public sealed class AddressViewModel : ObservableObject
         }
 
         Problem = null;
-        Notify(nameof(Addressable));
-        Notify(nameof(Address));
-        Notify(nameof(Labels));
-        Notify(nameof(Group));
         return true;
     }
 }

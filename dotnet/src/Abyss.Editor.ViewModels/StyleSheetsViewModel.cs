@@ -37,7 +37,7 @@ public sealed class WorldStyleSheets(World world)
 /// the sheet again as its file changes, so the canvas and a playing game show it.
 /// </para>
 /// </remarks>
-public sealed class StyleSheetsViewModel : ObservableObject
+public sealed class StyleSheetsViewModel
 {
     private readonly List<StyleSheetViewModel> _sheets = [];
     private StyleRuleViewModel? _picked;
@@ -61,7 +61,7 @@ public sealed class StyleSheetsViewModel : ObservableObject
         get => _picked;
         private set
         {
-            if (Set(ref _picked, value))
+            if (Assignment.Changed(ref _picked, value))
             {
                 PickedChanged?.Invoke(value);
             }
@@ -97,8 +97,6 @@ public sealed class StyleSheetsViewModel : ObservableObject
             {
                 Picked = null;
             }
-
-            Notify(nameof(Sheets));
         }
 
         foreach (StyleSheetViewModel sheet in _sheets)
@@ -210,8 +208,6 @@ public sealed class StyleSheetsViewModel : ObservableObject
     public void TakeMatches(IReadOnlyList<UiMatch>? matches)
     {
         _matches = matches;
-        Notify(nameof(Matches));
-        Notify(nameof(PickedMatches));
     }
 
     /// <summary>
@@ -328,7 +324,7 @@ public sealed class StyleSheetsViewModel : ObservableObject
 }
 
 /// <summary>A stylesheet in the Style Sheets panel: its rules, and what is done to them.</summary>
-public sealed class StyleSheetViewModel : ObservableObject
+public sealed class StyleSheetViewModel
 {
     private readonly StyleSheetsViewModel _panel;
     private DateTime _written;
@@ -414,7 +410,7 @@ public sealed class StyleSheetViewModel : ObservableObject
         get => _adding;
         set
         {
-            if (Set(ref _adding, value ?? string.Empty))
+            if (Assignment.Changed(ref _adding, value ?? string.Empty))
             {
                 AddProblem = _adding.Trim().Length == 0 ? null : StyleSheetText.SelectorProblem(_adding);
             }
@@ -425,14 +421,14 @@ public sealed class StyleSheetViewModel : ObservableObject
     public string? AddProblem
     {
         get => _addProblem;
-        private set => Set(ref _addProblem, value);
+        private set => _addProblem = value;
     }
 
     /// <summary>Why the last edit could not be done; null where it was.</summary>
     public string? Problem
     {
         get => _problem;
-        internal set => Set(ref _problem, value);
+        internal set => _problem = value;
     }
 
     /// <summary>Adds an empty rule of what is typed into the box at the sheet's end, and picks it.</summary>
@@ -579,8 +575,6 @@ public sealed class StyleSheetViewModel : ObservableObject
         Text = text;
         Rules = StyleSheetText.Outline(text);
         _written = read ?? (File.Exists(FullPath) ? File.GetLastWriteTimeUtc(FullPath) : _written);
-        Notify(nameof(Text));
-        Notify(nameof(Rules));
     }
 }
 
@@ -907,9 +901,6 @@ public sealed class StyleRuleViewModel : InspectedFileViewModel
             .GroupBy(row => StyleGroup.Of(row.Property.Css))
             .OrderBy(group => Array.IndexOf(StyleGroup.Order, group.Key))
             .Select(group => new StyleGroup(group.Key, [.. group]))];
-        Notify(nameof(Groups));
-        Notify(nameof(Values));
-        Notify(nameof(Variables));
     }
 }
 

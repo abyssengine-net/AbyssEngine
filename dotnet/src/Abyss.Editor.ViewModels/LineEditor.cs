@@ -120,7 +120,6 @@ public sealed class LinePointsRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 

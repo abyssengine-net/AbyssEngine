@@ -221,7 +221,6 @@ public sealed class StyleSheetsRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 

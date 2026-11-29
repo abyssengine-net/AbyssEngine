@@ -20,7 +20,7 @@ namespace Abyss.Editor.ViewModels;
 /// </para>
 /// <para>Interface thread, but for the work it posts to the engine.</para>
 /// </remarks>
-public sealed class LayersViewModel : ObservableObject
+public sealed class LayersViewModel
 {
     private const string Source = "layers";
 
@@ -95,7 +95,6 @@ public sealed class LayersViewModel : ObservableObject
             Problem = $"{LayerSettings.PathName} could not be read, so it is left as it is and the layers have no names but Default: {refused.Message}";
         }
 
-        Notify(nameof(Settings));
         Tell();
     }
 
@@ -124,7 +123,6 @@ public sealed class LayersViewModel : ObservableObject
             Log.Write(LogSeverity.Warning, Source, $"{LayerSettings.PathName} could not be written: {refused.Message}");
         }
 
-        Notify(nameof(Settings));
         Tell();
         return true;
     }

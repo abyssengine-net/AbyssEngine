@@ -23,7 +23,7 @@ namespace Abyss.Editor.ViewModels;
 /// </para>
 /// <para>Interface thread, but for the work it posts to the engine.</para>
 /// </remarks>
-public sealed class SettingsPagesViewModel : ObservableObject
+public sealed class SettingsPagesViewModel
 {
     private const string Source = "settings";
 
@@ -94,8 +94,6 @@ public sealed class SettingsPagesViewModel : ObservableObject
             _pages.Add(page);
             Tell(page);
         }
-
-        Notify(nameof(Pages));
     }
 
     /// <summary>Tells the world every page's file again: what Play and Stop do, so a value a game set does not outlast its run.</summary>
@@ -187,7 +185,7 @@ public sealed class SettingsPagesViewModel : ObservableObject
 /// One page of Project Settings that code declares: its fields as the Inspector's rows show a
 /// component's, what its file says over what the struct starts as, each edit made a change.
 /// </summary>
-public sealed class SettingsPageViewModel : ObservableObject, IComponentHost
+public sealed class SettingsPageViewModel : IComponentHost
 {
     private readonly SettingsPagesViewModel _owner;
     private byte[] _bytes;
@@ -237,8 +235,6 @@ public sealed class SettingsPageViewModel : ObservableObject, IComponentHost
         Type = type;
         _bytes = (byte[])type.Start.Clone();
         Component = new ComponentViewModel(this, Snapshot());
-        Notify(nameof(Component));
-        Notify(nameof(FieldNames));
         return this;
     }
 
@@ -250,8 +246,6 @@ public sealed class SettingsPageViewModel : ObservableObject, IComponentHost
         Text = text;
         Problem = problems.Count == 0 ? null : string.Join(" ", problems) + " The file is left as it is.";
         Component.Push(Snapshot());
-        Notify(nameof(Text));
-        Notify(nameof(Problem));
     }
 
     IDisposable IComponentHost.Together(string? title)

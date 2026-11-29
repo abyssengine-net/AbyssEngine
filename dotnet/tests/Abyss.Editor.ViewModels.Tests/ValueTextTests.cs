@@ -87,17 +87,9 @@ public sealed class ValueTextTests
         Assert.False(value.Held);
     }
 
-    /// <summary>
-    /// A box left showing text that is not a number is put right by the next capture.
-    /// </summary>
-    /// <remarks>
-    /// Found by typing into the real thing. Refusing the edit is only half the job: the control is
-    /// in the middle of pushing the property when the refusal happens, and a toolkit ignores a
-    /// notification raised from inside that push rather than risk a loop. For a value nothing else
-    /// writes - a spin speed, say - the box would then sit there showing <c>1.00a7</c> for ever.
-    /// </remarks>
+    /// <summary>Text that is not a number is refused: the value is shown as it was, and a capture of the same value leaves it so.</summary>
     [Fact]
-    public void ARefusedEditIsPutRightByTheNextCapture()
+    public void ARefusedEditShowsTheValueAsItWas()
     {
         var inspector = new InspectorViewModel();
         void Capture(long sequence) => inspector.Apply(Snapshots.Of(
@@ -109,17 +101,10 @@ public sealed class ValueTextTests
         Capture(1);
         FieldValueViewModel value = inspector.Components[0].Fields[0].Values[0];
 
-        var announced = new List<string>();
-        value.PropertyChanged += (_, e) => announced.Add(e.PropertyName ?? string.Empty);
-
         value.Text = "1.00a7";
-        announced.Clear();
+        Assert.Equal("4", value.Text);
 
-        // The same value as before, so nothing about the world has changed - and the box still
-        // has to be told.
         Capture(2);
-
-        Assert.Contains("Text", announced);
         Assert.Equal("4", value.Text);
     }
 

@@ -10,7 +10,7 @@ namespace Abyss.Editor.ViewModels;
 /// the editor puts the engine's camera where it says every frame - which is what lets it be driven
 /// by a test with no engine behind it at all.
 /// </remarks>
-public sealed class SceneViewModel : ObservableObject
+public sealed class SceneViewModel
 {
     private string _renderer = string.Empty;
 
@@ -33,7 +33,7 @@ public sealed class SceneViewModel : ObservableObject
     public string Renderer
     {
         get => _renderer.Length == 0 ? "waiting for a GPU device..." : _renderer;
-        set => Set(ref _renderer, value);
+        set => _renderer = value;
     }
 
     /// <summary>

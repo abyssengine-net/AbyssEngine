@@ -81,7 +81,7 @@ public sealed record AnimateRequest(ulong Entity, string Controller, AssetGuid I
 /// </para>
 /// <para>Interface thread, but for the work it posts to the engine.</para>
 /// </remarks>
-public sealed class AnimationWindowViewModel : ObservableObject
+public sealed class AnimationWindowViewModel
 {
     /// <summary>The most images a clip's frames show pictures of; the rest are diamonds.</summary>
     public const int MostPictures = 8;
@@ -141,7 +141,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
             if (!_syncing)
             {
                 _pending = true;
-                Notify(nameof(Marks));
             }
         };
     }
@@ -348,7 +347,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
         if (!clips.SequenceEqual(Clips))
         {
             Clips = clips;
-            Notify(nameof(Clips));
         }
 
         if (Clip is { } now && Clips.FirstOrDefault(clip => clip.Path == now.Path) is { } kept)
@@ -375,7 +373,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
         SetRecording(false);
         _lone = true;
         Clips = [new AnimationWindowClip(path, System.IO.Path.GetFileNameWithoutExtension(path), _database().IdOf(path))];
-        Notify(nameof(Clips));
         Pick(Clips[0]);
     }
 
@@ -397,8 +394,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
             Timeline.Pick(TimelineClip());
             Fit();
         }
-
-        Notify(nameof(Clip));
     }
 
     /// <summary>
@@ -422,7 +417,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
         catch (Exception unwritten) when (unwritten is IOException or UnauthorizedAccessException)
         {
             Problem = $"{path} cannot be written: {unwritten.Message}";
-            Notify(nameof(Problem));
             return false;
         }
 
@@ -695,7 +689,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
         {
             ShowsCurves = curves;
             ValueView = null;
-            Notify(nameof(ShowsCurves));
         }
     }
 
@@ -858,7 +851,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
         }
 
         _clipboard = AnimationSheet.Copy(document, Picks);
-        Notify(nameof(CanPaste));
         return _clipboard.Items.Count > 0;
     }
 
@@ -1947,7 +1939,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
         if (now != Recording)
         {
             Recording = now;
-            Notify(nameof(Recording));
         }
 
         return Recording;
@@ -2022,7 +2013,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
             || !database.Set(clip, ImportSettings.NothingSaid) || database.IdOf(clip) is not { Known: true } clipId)
         {
             Problem = $"No clip could be made: {why ?? "it could not be given an identity"}";
-            Notify(nameof(Problem));
             return false;
         }
 
@@ -2053,7 +2043,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
                 || !database.Set(controllerPath, ImportSettings.NothingSaid) || database.IdOf(controllerPath) is not { Known: true } controllerId)
             {
                 Problem = $"No controller could be made: {unmade ?? "it could not be given an identity"}";
-                Notify(nameof(Problem));
                 return false;
             }
 
@@ -2065,7 +2054,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
 
         _read = null;
         Clips = ClipsOf(ControllerPath);
-        Notify(nameof(Clips));
         Pick(Clips.FirstOrDefault(listed => listed.Path == clip));
         return true;
     }
@@ -2223,9 +2211,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
         {
             _syncing = false;
         }
-
-        Notify(nameof(Marks));
-        Notify(nameof(PickedCount));
     }
 
     /// <summary>Picks nothing, and no row's name, without telling the timeline: what a clip or an entity followed afresh starts with.</summary>
@@ -2244,18 +2229,11 @@ public sealed class AnimationWindowViewModel : ObservableObject
     private void Prune(AnimationClipDocument document, bool same)
     {
         HashSet<SheetMark> picks = Picks;
-        int before = picks.Count;
         picks.IntersectWith(AnimationSheet.Everything(document));
         if (!same)
         {
             picks.RemoveWhere(mark => mark.Kind is MarkKind.Key or MarkKind.Orientation);
             _rows.RemoveWhere(row => row.StartsWith("curve:", StringComparison.Ordinal) || row.StartsWith("orient:", StringComparison.Ordinal));
-        }
-
-        if (picks.Count != before)
-        {
-            Notify(nameof(Marks));
-            Notify(nameof(PickedCount));
         }
     }
 
@@ -2364,9 +2342,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
                 Problem = $"{clip.Path} cannot be read: {unread.Message}";
             }
         }
-
-        Notify(nameof(Document));
-        Notify(nameof(Problem));
     }
 
     /// <summary>Reads the picked clip file again, keeping the playhead and the frames picked where they still are.</summary>
@@ -2466,7 +2441,6 @@ public sealed class AnimationWindowViewModel : ObservableObject
             Prune(copy, same);
         }
 
-        Notify(nameof(Document));
         Changed?.Invoke(new AnimationClipFileChange(clip.Path, before, after, $"{clip.Name} {what}"));
         return true;
     }

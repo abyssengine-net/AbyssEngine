@@ -232,7 +232,6 @@ public sealed class ModelImportsViewModel : SeveralImports, IModelImportSettings
             1 => "the materials of 1 model written beside it",
             _ => $"the materials of {written} models written, each beside its model",
         };
-        Refresh();
         return written;
     }
 

@@ -199,7 +199,7 @@ public sealed class AudioClipViewModel : InspectedFileViewModel, IImportSettings
     public string Note
     {
         get => _note;
-        private set => Set(ref _note, value);
+        private set => _note = value;
     }
 
     /// <summary>The identity the file carries, or empty if it has none.</summary>
@@ -248,7 +248,6 @@ public sealed class AudioClipViewModel : InspectedFileViewModel, IImportSettings
         _applied?.Invoke(_asset, wanted.Settings);
         _imports?.Applied(_asset, wanted.Encoding);
         Note = string.Empty;
-        Touched();
         return true;
     }
 
@@ -290,26 +289,13 @@ public sealed class AudioClipViewModel : InspectedFileViewModel, IImportSettings
     private void Restore()
     {
         Take(_saved);
-        Notify(nameof(LoadType));
-        Notify(nameof(Compression));
-        Notify(nameof(Quality));
-        Notify(nameof(OverridesSampleRate));
-        Notify(nameof(SampleRate));
-        Notify(nameof(ForceToMono));
         Note = string.Empty;
-        Touched();
     }
 
     private void Change<T>(ref T field, T value)
     {
-        if (Set(ref field, value))
+        if (Assignment.Changed(ref field, value))
         {
-            Touched();
         }
-    }
-
-    private void Touched()
-    {
-        Notify(nameof(Changed));
     }
 }

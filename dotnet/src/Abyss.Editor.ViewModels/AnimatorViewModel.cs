@@ -64,7 +64,7 @@ public enum StateMotion
 /// Interface thread, but for the work it posts to the engine.
 /// </para>
 /// </remarks>
-public sealed class AnimatorViewModel : ObservableObject
+public sealed class AnimatorViewModel
 {
     /// <summary>What a new state is called, numbered where one is already.</summary>
     public const string NewStateName = "New State";
@@ -227,7 +227,6 @@ public sealed class AnimatorViewModel : ObservableObject
         }
 
         RefreshFields();
-        Notify(nameof(Path));
     }
 
     /// <summary>Reads the followed controller's file again.</summary>

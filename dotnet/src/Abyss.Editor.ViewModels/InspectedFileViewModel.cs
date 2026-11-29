@@ -9,7 +9,7 @@ namespace Abyss.Editor.ViewModels;
 /// whichever of these it is given: an asset's import settings, or a script's assembly and a preview
 /// of what it says.
 /// </remarks>
-public abstract class InspectedFileViewModel : ObservableObject
+public abstract class InspectedFileViewModel
 {
     /// <summary>The file, as the panel that picked it names it.</summary>
     public abstract string Path { get; }

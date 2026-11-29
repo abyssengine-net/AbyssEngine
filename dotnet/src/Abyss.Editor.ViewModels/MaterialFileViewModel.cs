@@ -97,10 +97,7 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
         get => _material;
         private set
         {
-            if (Set(ref _material, value))
-            {
-                Notify(nameof(Shader));
-            }
+            _material = value;
         }
     }
 
@@ -108,7 +105,7 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
     public string? Problem
     {
         get => _problem;
-        private set => Set(ref _problem, value);
+        private set => _problem = value;
     }
 
     /// <summary>
@@ -196,7 +193,6 @@ public sealed class MaterialFileViewModel : InspectedFileViewModel
         if (_material is { } existing && existing.Id == material.Id)
         {
             existing.Push(material);
-            Notify(nameof(Shader));
             return;
         }
 

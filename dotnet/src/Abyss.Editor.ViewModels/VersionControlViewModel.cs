@@ -63,7 +63,7 @@ public sealed record VersionControlRow(GitChange Change, bool Ticked, IReadOnlyL
 /// </para>
 /// <para>Interface thread; Git runs on a thread of its own, one thing at a time, and what it did lands at <see cref="Pump"/>.</para>
 /// </remarks>
-public sealed partial class VersionControlViewModel : ObservableObject
+public sealed partial class VersionControlViewModel
 {
     /// <summary>How long after the last read the status is read again by itself.</summary>
     public static readonly TimeSpan StatusEvery = TimeSpan.FromSeconds(5);
@@ -144,14 +144,14 @@ public sealed partial class VersionControlViewModel : ObservableObject
     public string Message
     {
         get => _message;
-        set => Set(ref _message, value ?? string.Empty);
+        set => _message = value ?? string.Empty;
     }
 
     /// <summary>What the next commit says under its first line; empty for nothing.</summary>
     public string Description
     {
         get => _description;
-        set => Set(ref _description, value ?? string.Empty);
+        set => _description = value ?? string.Empty;
     }
 
     /// <summary>How many files the next commit takes.</summary>
@@ -819,6 +819,5 @@ public sealed partial class VersionControlViewModel : ObservableObject
     private void Bump()
     {
         Version++;
-        Notify(string.Empty);
     }
 }

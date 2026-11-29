@@ -13,7 +13,7 @@ namespace Abyss.Editor.ViewModels;
 /// been reused, because a row reading <c>#412</c> is easier to scan than one reading
 /// <c>#412 v0</c> four hundred times over.
 /// </remarks>
-public sealed class EntityViewModel : ObservableObject
+public sealed class EntityViewModel
 {
     private string _label = string.Empty;
     private int _depth;
@@ -142,14 +142,13 @@ public sealed class EntityViewModel : ObservableObject
 
     /// <summary>What the row reads.</summary>
     /// <remarks>
-    /// An entity's name when it has one and its number when it does not - and it can change under
-    /// a row that is already there, because naming is an ordinary edit, so this is a notifying
-    /// property.
+    /// An entity's name when it has one and its number when it does not; naming is an ordinary edit,
+    /// so it changes under a row that is already there.
     /// </remarks>
     public string Label
     {
         get => _label;
-        private set => Set(ref _label, value);
+        private set => _label = value;
     }
 
     /// <summary>The entity's name, or null when nothing named it: what renaming it starts from.</summary>
@@ -161,10 +160,7 @@ public sealed class EntityViewModel : ObservableObject
         get => _depth;
         internal set
         {
-            if (Set(ref _depth, value))
-            {
-                Notify(nameof(Indent));
-            }
+            _depth = value;
         }
     }
 
@@ -175,7 +171,7 @@ public sealed class EntityViewModel : ObservableObject
     public bool HasChildren
     {
         get => _hasChildren;
-        internal set => Set(ref _hasChildren, value);
+        internal set => _hasChildren = value;
     }
 
     /// <summary>Whether this row can be opened and closed right now.</summary>
@@ -189,7 +185,7 @@ public sealed class EntityViewModel : ObservableObject
     public bool CanCollapse
     {
         get => _canCollapse;
-        internal set => Set(ref _canCollapse, value);
+        internal set => _canCollapse = value;
     }
 
     /// <summary>Whether this row is on screen only because something below it matched.</summary>
@@ -203,10 +199,7 @@ public sealed class EntityViewModel : ObservableObject
         get => _isContext;
         internal set
         {
-            if (Set(ref _isContext, value))
-            {
-                Notify(nameof(Emphasis));
-            }
+            _isContext = value;
         }
     }
 
@@ -220,7 +213,7 @@ public sealed class EntityViewModel : ObservableObject
     public bool IsCut
     {
         get => _cut;
-        internal set => Set(ref _cut, value);
+        internal set => _cut = value;
     }
 
     /// <summary>Whether it is one of the entities picked, which its row is highlighted for.</summary>
@@ -231,7 +224,7 @@ public sealed class EntityViewModel : ObservableObject
     public bool IsPicked
     {
         get => _picked;
-        internal set => Set(ref _picked, value);
+        internal set => _picked = value;
     }
 
     /// <summary>Whether this row's children are shown.</summary>
@@ -246,7 +239,7 @@ public sealed class EntityViewModel : ObservableObject
         get => _expanded;
         set
         {
-            if (Set(ref _expanded, value))
+            if (Assignment.Changed(ref _expanded, value))
             {
                 Toggled?.Invoke(this);
             }
@@ -268,7 +261,6 @@ public sealed class EntityViewModel : ObservableObject
         if (!ReferenceEquals(carries, Carries))
         {
             Carries = carries;
-            Notify(nameof(IsInactive));
         }
 
         Name = entity.Name is { Length: > 0 } name ? name : null;
@@ -343,7 +335,7 @@ public sealed class EntityViewModel : ObservableObject
 /// result on the next capture.
 /// </para>
 /// </remarks>
-public sealed class HierarchyViewModel : ObservableObject
+public sealed class HierarchyViewModel
 {
     private readonly ObservableCollection<EntityViewModel> _rows = [];
 
@@ -580,7 +572,7 @@ public sealed class HierarchyViewModel : ObservableObject
             // selection ends up being is settled once, at the end, rather than announced per step.
             if (_refreshing)
             {
-                Set(ref _selected, value);
+                _selected = value;
                 return;
             }
 
@@ -1334,7 +1326,7 @@ public sealed class HierarchyViewModel : ObservableObject
         bool moved = looked != _sticky;
 
         _sticky = looked;
-        Set(ref _selected, shown, nameof(Selected));
+        _selected = shown;
 
         if (same && !moved)
         {
@@ -1349,8 +1341,6 @@ public sealed class HierarchyViewModel : ObservableObject
             _cyclePrefix = [];
         }
 
-        Notify(nameof(SelectedId));
-        Notify(nameof(PickedIds));
         SelectionChanged?.Invoke(_sticky);
     }
 
@@ -1379,7 +1369,7 @@ public sealed class HierarchyViewModel : ObservableObject
     public int Total
     {
         get => _total;
-        private set => Set(ref _total, value);
+        private set => _total = value;
     }
 
     /// <summary>Whether the engine's own bookkeeping entities are listed.</summary>
@@ -1392,7 +1382,7 @@ public sealed class HierarchyViewModel : ObservableObject
         get => _showEngineEntities;
         set
         {
-            if (Set(ref _showEngineEntities, value))
+            if (Assignment.Changed(ref _showEngineEntities, value))
             {
                 Rebuild();
             }
@@ -1409,12 +1399,16 @@ public sealed class HierarchyViewModel : ObservableObject
         get => _showInterface;
         set
         {
-            if (Set(ref _showInterface, value))
+            if (Assignment.Changed(ref _showInterface, value))
             {
                 Rebuild();
+                ShowInterfaceChanged?.Invoke();
             }
         }
     }
+
+    /// <summary>Raised when <see cref="ShowInterface"/> changes, for the game's interface to be listed or let go of.</summary>
+    public event Action? ShowInterfaceChanged;
 
     /// <summary>What a person has typed to find something, or empty.</summary>
     /// <remarks>
@@ -1433,13 +1427,12 @@ public sealed class HierarchyViewModel : ObservableObject
         get => _search;
         set
         {
-            if (!Set(ref _search, value ?? string.Empty))
+            if (!Assignment.Changed(ref _search, value ?? string.Empty))
             {
                 return;
             }
 
             _query = EntityQuery.Parse(_search);
-            Notify(nameof(Searching));
             Rebuild();
         }
     }
@@ -1605,7 +1598,6 @@ public sealed class HierarchyViewModel : ObservableObject
             if (row.IsEngine && !_showEngineEntities)
             {
                 _showEngineEntities = true;
-                Notify(nameof(ShowEngineEntities));
             }
 
             // Asked before the engine's entities are switched on: a row of theirs is not listed
@@ -1615,8 +1607,6 @@ public sealed class HierarchyViewModel : ObservableObject
             {
                 _search = string.Empty;
                 _query = EntityQuery.None;
-                Notify(nameof(Search));
-                Notify(nameof(Searching));
             }
 
             Open(row);
@@ -1805,8 +1795,6 @@ public sealed class HierarchyViewModel : ObservableObject
         }
 
         // The same pick, of other entities: said, so what shows the one looked at shows it again.
-        Notify(nameof(SelectedId));
-        Notify(nameof(PickedIds));
         if (_sticky != looked)
         {
             SelectionChanged?.Invoke(_sticky);
@@ -1920,14 +1908,8 @@ public sealed class HierarchyViewModel : ObservableObject
             MarkCut();
         }
 
-        Notify(nameof(Summary));
-        Notify(nameof(Matched));
-        Notify(nameof(NothingMatches));
-
         if (SelectedId != before || _picked.Count != picked)
         {
-            Notify(nameof(SelectedId));
-            Notify(nameof(PickedIds));
             SelectionChanged?.Invoke(SelectedId);
         }
     }
@@ -2553,14 +2535,23 @@ public sealed class HierarchyViewModel : ObservableObject
     public EntityViewModel? Renaming
     {
         get => _renaming;
-        private set => Set(ref _renaming, value);
+        private set
+        {
+            if (Assignment.Changed(ref _renaming, value) && value is not null)
+            {
+                RenameStarted?.Invoke();
+            }
+        }
     }
+
+    /// <summary>Raised when a row's new name starts to be typed, for the panel to be brought forward.</summary>
+    public event Action? RenameStarted;
 
     /// <summary>What has been typed for the new name so far.</summary>
     public string RenameText
     {
         get => _renameText;
-        set => Set(ref _renameText, value ?? string.Empty);
+        set => _renameText = value ?? string.Empty;
     }
 
     /// <summary>
@@ -3276,7 +3267,6 @@ public sealed class HierarchyViewModel : ObservableObject
         IReadOnlyList<Clipboard> was = _clipboard;
         _clipboard = clips;
         MarkCut();
-        Notify(nameof(Clipboard));
         ClipboardChanged?.Invoke(clips, was);
     }
 

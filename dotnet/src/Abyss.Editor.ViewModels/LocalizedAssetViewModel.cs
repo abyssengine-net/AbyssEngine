@@ -217,8 +217,6 @@ public sealed class LocalizedAssetViewModel : InspectedFileViewModel
             Localized = null;
             Problem = refused.Message;
         }
-
-        Notify(nameof(Localized));
     }
 
     /// <summary>Why a file cannot be one of its files beside <paramref name="other"/>, one it has; null where it can.</summary>

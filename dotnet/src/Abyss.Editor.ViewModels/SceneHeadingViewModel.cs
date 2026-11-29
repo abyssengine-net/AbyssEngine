@@ -18,7 +18,7 @@ namespace Abyss.Editor.ViewModels;
 /// scene, which no unload takes, and the engine's own when they are shown.
 /// </para>
 /// </remarks>
-public sealed class SceneHeadingViewModel : ObservableObject
+public sealed class SceneHeadingViewModel
 {
     private string _name;
     private string _path = string.Empty;
@@ -51,21 +51,21 @@ public sealed class SceneHeadingViewModel : ObservableObject
     public string Name
     {
         get => _name;
-        internal set => Set(ref _name, value);
+        internal set => _name = value;
     }
 
     /// <summary>The file the scene was read from or last written to; empty for one never saved, and for the entities in none.</summary>
     public string Path
     {
         get => _path;
-        internal set => Set(ref _path, value);
+        internal set => _path = value;
     }
 
     /// <summary>Whether its entities are shown; see <see cref="HierarchyViewModel.Fold(SceneHeadingViewModel, bool)"/>.</summary>
     public bool IsExpanded
     {
         get => _expanded;
-        internal set => Set(ref _expanded, value);
+        internal set => _expanded = value;
     }
 
     /// <summary>
@@ -75,14 +75,14 @@ public sealed class SceneHeadingViewModel : ObservableObject
     public int At
     {
         get => _at;
-        internal set => Set(ref _at, value);
+        internal set => _at = value;
     }
 
     /// <summary>How many of the scene's entities with no parent are listed under it.</summary>
     public int Count
     {
         get => _count;
-        internal set => Set(ref _count, value);
+        internal set => _count = value;
     }
 
     /// <summary>Where it is in being loaded and unloaded; its entities are listed only while it is shown.</summary>
@@ -91,10 +91,7 @@ public sealed class SceneHeadingViewModel : ObservableObject
         get => _state;
         internal set
         {
-            if (Set(ref _state, value))
-            {
-                Notify(nameof(Busy));
-            }
+            _state = value;
         }
     }
 
@@ -104,10 +101,7 @@ public sealed class SceneHeadingViewModel : ObservableObject
         get => _progress;
         internal set
         {
-            if (Set(ref _progress, value))
-            {
-                Notify(nameof(Busy));
-            }
+            _progress = value;
         }
     }
 

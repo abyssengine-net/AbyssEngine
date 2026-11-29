@@ -56,7 +56,7 @@ public enum SpriteEditorMode
 /// sidecar says, and the editor's own undo takes back each edit until then - a drag one step.
 /// </para>
 /// </remarks>
-public sealed class SpriteEditorViewModel : ObservableObject
+public sealed class SpriteEditorViewModel
 {
     /// <summary>How large a picture of the image is drawn from, each way: an image larger is drawn smaller.</summary>
     public const uint Largest = 4096;
@@ -118,7 +118,7 @@ public sealed class SpriteEditorViewModel : ObservableObject
     public string Note
     {
         get => _note;
-        private set => Set(ref _note, value);
+        private set => _note = value;
     }
 
     /// <summary>Whether the slices differ from what the sidecar says.</summary>
@@ -164,7 +164,7 @@ public sealed class SpriteEditorViewModel : ObservableObject
     public SpriteEditorMode Mode
     {
         get => _mode;
-        set => Set(ref _mode, value);
+        set => _mode = value;
     }
 
     /// <summary>The kinds Slice offers, in its list's order.</summary>
@@ -207,7 +207,6 @@ public sealed class SpriteEditorViewModel : ObservableObject
         Note = _saved.Mode == SpriteMode.Multiple || database.SettingsOf(path).TextureType == ImportTextureType.Sprite
             ? string.Empty
             : "its Texture Type is not Sprite, so its slices are not drawn";
-        Notify(string.Empty);
         return true;
     }
 
@@ -231,8 +230,6 @@ public sealed class SpriteEditorViewModel : ObservableObject
         {
             _picked = 0;
         }
-
-        Notify(string.Empty);
     }
 
     /// <summary>Closes the image, leaving what was not applied unwritten.</summary>
@@ -247,16 +244,12 @@ public sealed class SpriteEditorViewModel : ObservableObject
         _picked = 0;
         _saved = SpriteSheet.None;
         Note = string.Empty;
-        Notify(string.Empty);
     }
 
     /// <summary>Picks the slice of identity <paramref name="id"/>, or none with zero or one that is not there.</summary>
     public void Pick(ulong id)
     {
-        if (Set(ref _picked, Find(id) is null ? 0 : id, nameof(Picked)))
-        {
-            Notify(nameof(Picked));
-        }
+        _picked = Find(id) is null ? 0 : id;
     }
 
     /// <summary>The topmost slice at a point of the image - the last listed - or null.</summary>
@@ -323,7 +316,6 @@ public sealed class SpriteEditorViewModel : ObservableObject
         }
 
         Note = cut.Count == 1 ? "cut into 1 slice" : $"cut into {cut.Count} slices";
-        Edited();
         return cut.Count;
     }
 
@@ -343,7 +335,6 @@ public sealed class SpriteEditorViewModel : ObservableObject
         var made = new SpriteSlice(SpriteSlice.NewId(), NextName(_slices), fitted.X, fitted.Y, fitted.Width, fitted.Height, NewPivot, Vector4.Zero);
         _slices.Add(made);
         _picked = made.Id;
-        Edited();
         return made;
     }
 
@@ -358,7 +349,6 @@ public sealed class SpriteEditorViewModel : ObservableObject
         Step();
         _slices.RemoveAll(slice => slice.Id == picked.Id);
         _picked = 0;
-        Edited();
     }
 
     /// <summary>
@@ -412,7 +402,6 @@ public sealed class SpriteEditorViewModel : ObservableObject
         }
 
         _slices[at] = now;
-        Edited();
         return true;
     }
 
@@ -610,7 +599,6 @@ public sealed class SpriteEditorViewModel : ObservableObject
         if (_undone.Count > 0 && _undone[^1].SequenceEqual(_slices))
         {
             _undone.RemoveAt(_undone.Count - 1);
-            Notify(nameof(CanUndo));
         }
     }
 
@@ -645,7 +633,6 @@ public sealed class SpriteEditorViewModel : ObservableObject
         _textures?.TellSheet(Path);
         Applied?.Invoke(Path);
         Note = "written";
-        Notify(nameof(Changed));
         return true;
     }
 
@@ -661,7 +648,6 @@ public sealed class SpriteEditorViewModel : ObservableObject
         _slices.Clear();
         _slices.AddRange(_saved.Slices);
         Note = string.Empty;
-        Edited();
     }
 
     /// <summary>
@@ -853,8 +839,6 @@ public sealed class SpriteEditorViewModel : ObservableObject
         }
 
         _redone.Clear();
-        Notify(nameof(CanUndo));
-        Notify(nameof(CanRedo));
     }
 
     private void Swap(List<List<SpriteSlice>> from, List<List<SpriteSlice>> to)
@@ -868,15 +852,5 @@ public sealed class SpriteEditorViewModel : ObservableObject
         _slices.Clear();
         _slices.AddRange(from[^1]);
         from.RemoveAt(from.Count - 1);
-        Notify(nameof(CanUndo));
-        Notify(nameof(CanRedo));
-        Edited();
-    }
-
-    private void Edited()
-    {
-        Notify(nameof(Slices));
-        Notify(nameof(Picked));
-        Notify(nameof(Changed));
     }
 }

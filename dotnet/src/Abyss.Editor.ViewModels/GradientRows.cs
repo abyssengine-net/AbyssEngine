@@ -326,7 +326,6 @@ public sealed class GradientsRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 

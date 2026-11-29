@@ -180,7 +180,7 @@ public static class ColorSpace
 /// it in, and holds it on screen while it is being picked, as a number is held while it is dragged.
 /// </para>
 /// </remarks>
-public sealed class ColorViewModel : ObservableObject, ICopyable
+public sealed class ColorViewModel : ICopyable
 {
     private readonly Action<LinearColor> _set;
     private readonly Action<bool>? _held;
@@ -237,7 +237,7 @@ public sealed class ColorViewModel : ObservableObject, ICopyable
         get => _editing;
         set
         {
-            if (Set(ref _editing, value))
+            if (Assignment.Changed(ref _editing, value))
             {
                 _held?.Invoke(value);
             }
@@ -251,7 +251,7 @@ public sealed class ColorViewModel : ObservableObject, ICopyable
     public bool Mixed
     {
         get => _mixed;
-        private set => Set(ref _mixed, value);
+        private set => _mixed = value;
     }
 
     /// <summary>Says whether any of <paramref name="peers"/>, the same color on the others picked, is another.</summary>
@@ -271,8 +271,6 @@ public sealed class ColorViewModel : ObservableObject, ICopyable
         }
 
         _value = value;
-        Notify(nameof(Value));
-        Notify(nameof(Hdr));
         _set(value);
     }
 
@@ -313,8 +311,6 @@ public sealed class ColorViewModel : ObservableObject, ICopyable
         }
 
         _value = value;
-        Notify(nameof(Value));
-        Notify(nameof(Hdr));
     }
 
     private static bool Finite(LinearColor value) =>

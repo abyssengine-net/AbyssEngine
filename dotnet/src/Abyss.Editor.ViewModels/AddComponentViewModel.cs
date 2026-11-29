@@ -26,7 +26,7 @@ public sealed record AddableEntry(string Title, string Component, string Module,
 /// it, and it arrives with the next capture, a frame or two later.
 /// </para>
 /// </remarks>
-public sealed class AddComponentViewModel : ObservableObject
+public sealed class AddComponentViewModel
 {
     private readonly InspectorViewModel _inspector;
     private IReadOnlyList<AddableComponent>? _catalog;
@@ -47,7 +47,7 @@ public sealed class AddComponentViewModel : ObservableObject
         get => _search;
         set
         {
-            if (Set(ref _search, value ?? string.Empty))
+            if (Assignment.Changed(ref _search, value ?? string.Empty))
             {
                 Refilter();
             }
@@ -58,7 +58,7 @@ public sealed class AddComponentViewModel : ObservableObject
     public IReadOnlyList<AddableEntry> Results
     {
         get => _results;
-        private set => Set(ref _results, value);
+        private set => _results = value;
     }
 
     /// <summary>Starts the list afresh, and asks the engine what can be added now.</summary>
@@ -86,7 +86,6 @@ public sealed class AddComponentViewModel : ObservableObject
     internal void Offer(IReadOnlyList<AddableComponent> catalog)
     {
         _catalog = catalog;
-        Notify(nameof(Loaded));
         Refilter();
     }
 

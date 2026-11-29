@@ -353,10 +353,9 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
                 _textures?.WantOn(Path, platform);
             }
 
-            if (Set(ref _shownOn, value))
+            if (Assignment.Changed(ref _shownOn, value))
             {
                 ShowPreview();
-                Notify(nameof(PreviewInfo));
             }
         }
     }
@@ -373,8 +372,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
         _platforms = changed;
         Note = string.Empty;
-        Revalidate();
-        Notify(nameof(Platforms));
     }
 
     /// <summary>
@@ -397,8 +394,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         }
 
         _bakes = baked ? [.. _bakes, baker] : [.. _bakes.Where(name => name != baker)];
-        Revalidate();
-        Notify(nameof(Bakers));
     }
 
     /// <summary>Whether this model is being baked.</summary>
@@ -452,7 +447,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     public string Note
     {
         get => _note;
-        private set => Set(ref _note, value);
+        private set => _note = value;
     }
 
     /// <summary>What to do about the axes this model was authored in.</summary>
@@ -685,8 +680,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         _materials = extracted;
         _models.Applied(Path, _saved);
         Note = $"{extracted.Materials.Count} material file{(extracted.Materials.Count == 1 ? string.Empty : "s")} written in {MaterialExtraction.FolderOf(Path)}";
-        Notify(nameof(MaterialSlots));
-        Revalidate();
         return true;
     }
 
@@ -926,7 +919,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         }
 
         EditClips(_clips.WithName(clip, name));
-        Notify(nameof(ClipRows));
         return true;
     }
 
@@ -951,7 +943,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         to = Math.Clamp(to, Math.Min(from + frame, row.TakeLength), row.TakeLength);
         var cut = new ClipCut(clip, row.Take, from <= frame / 2f ? null : from, to >= row.TakeLength - (frame / 2f) ? null : to);
         EditClips(_clips.WithCut(clip, cut));
-        Notify(nameof(ClipRows));
     }
 
     /// <summary>
@@ -970,7 +961,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         IReadOnlyList<ClipRow> rows = ClipRows;
         string name = Enumerable.Range(2, rows.Count + 1).Select(number => $"{take} {number}").First(each => rows.All(row => row.Name != each));
         EditClips(_clips.WithCut(null, new ClipCut(name, take, null, null)));
-        Notify(nameof(ClipRows));
         return name;
     }
 
@@ -1000,7 +990,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         }
 
         EditClips(_clips.WithoutClip(clip));
-        Notify(nameof(ClipRows));
     }
 
     /// <summary>What a clip's root motion takes out of its root bone and gives its animator's entity, by its name: nothing for a clip that keeps it.</summary>
@@ -1190,7 +1179,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     {
         bool own = model is null || !ModelImporter.IsModel(model) || string.Equals(model, Path, StringComparison.Ordinal);
         EditClips(_clips with { Skeleton = own ? AssetGuid.None : _database.IdOf(model!) });
-        Notify(nameof(Skeleton));
     }
 
     /// <summary>
@@ -1556,7 +1544,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         set
         {
             uint last = Shown is { Made.Levels: > 0 and var levels } ? levels - 1 : 0;
-            if (Set(ref _level, Math.Min(value, last)))
+            if (Assignment.Changed(ref _level, Math.Min(value, last)))
             {
                 ShowPreview();
             }
@@ -1569,7 +1557,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         get => _slice;
         set
         {
-            if (Set(ref _slice, Math.Min(value, PreviewDepth - 1)))
+            if (Assignment.Changed(ref _slice, Math.Min(value, PreviewDepth - 1)))
             {
                 ShowPreview();
             }
@@ -1585,7 +1573,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         get => _sliced;
         set
         {
-            if (Set(ref _sliced, value))
+            if (Assignment.Changed(ref _sliced, value))
             {
                 ShowPreview();
             }
@@ -1609,8 +1597,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         }
 
         (_yaw, _pitch) = (round, over);
-        Notify(nameof(PreviewYaw));
-        Notify(nameof(PreviewPitch));
         ShowPreview();
     }
 
@@ -1620,7 +1606,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         get => _channel;
         set
         {
-            if (Set(ref _channel, value))
+            if (Assignment.Changed(ref _channel, value))
             {
                 ShowPreview();
             }
@@ -1689,13 +1675,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
         _slice = Math.Min(_slice, PreviewDepth - 1);
         ShowPreview();
-        Notify(nameof(Importing));
-        Notify(nameof(Imported));
-        Notify(nameof(Format));
-        Notify(nameof(Problem));
-        Notify(nameof(PreviewLevel));
-        Notify(nameof(PreviewSlice));
-        Notify(nameof(PreviewDepth));
     }
 
     /// <summary>A model's import, as it is now: its meshes read from its tables when it has changed.</summary>
@@ -1723,22 +1702,12 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             }
         }
 
-        Notify(nameof(Importing));
-        Notify(nameof(ModelImported));
-        Notify(nameof(Meshes));
-        Notify(nameof(Clips));
-        Notify(nameof(MaterialSlots));
-        Notify(nameof(Rig));
-        Notify(nameof(AnimationNote));
-        Notify(nameof(Problem));
         Timeline.Refresh(Clips);
         if (_repick is { } renamed && Clips.FirstOrDefault(clip => clip.Name == renamed) is { } again)
         {
             Timeline.Pick(again);
             _repick = null;
         }
-
-        Notify(nameof(ClipRows));
     }
 
     /// <summary>Writes the settings down. The same thing the Apply button does.</summary>
@@ -1822,8 +1791,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
                 : "written; takes effect next time the project is opened";
         }
 
-        Revalidate();
-        Notify(nameof(Identity));
         return true;
     }
 
@@ -1840,8 +1807,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         _platforms = _savedPlatforms;
         Noise?.Restore();
         Note = string.Empty;
-        Revalidate();
-        Notify(string.Empty);
     }
 
     internal static string Bytes(ulong bytes) => bytes switch
@@ -1874,47 +1839,13 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
         _preview = preview;
         _previewVersion++;
-        Notify(nameof(Preview));
-        Notify(nameof(PreviewVersion));
-        Notify(nameof(PreviewInfo));
     }
 
     private void Edit<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
     {
-        if (Set(ref field, value, property))
+        if (Assignment.Changed(ref field, value))
         {
             Note = string.Empty;
-            Notify(nameof(Srgb));
-            Notify(nameof(ShowsSrgb));
-            Notify(nameof(TextureType));
-            Notify(nameof(ShowsShape));
-            Notify(nameof(Shape));
-            Notify(nameof(IsVolume));
-            Notify(nameof(Columns));
-            Notify(nameof(Rows));
-            Notify(nameof(ConvertAxes));
-            Notify(nameof(FilterShown));
-            Notify(nameof(WrapShown));
-            Notify(nameof(GenerateMipmaps));
-            Notify(nameof(MipFilter));
-            Notify(nameof(MaxSize));
-            Notify(nameof(Aniso));
-            Notify(nameof(Compression));
-            Notify(nameof(ScaleFactor));
-            Notify(nameof(IndexFormat));
-            Notify(nameof(Normals));
-            Notify(nameof(SmoothingAngle));
-            Notify(nameof(SmoothingApplies));
-            Notify(nameof(Tangents));
-            Notify(nameof(TangentsApply));
-            Notify(nameof(PreserveHierarchy));
-            Notify(nameof(ImportBlendShapes));
-            Notify(nameof(BlendShapeNormals));
-            Notify(nameof(BlendShapeNormalsApply));
-            Notify(nameof(CastShadows));
-            Notify(nameof(ReceiveShadows));
-            Notify(nameof(ImportCameras));
-            Revalidate();
         }
     }
 
@@ -1928,8 +1859,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
         _materials = materials;
         Note = string.Empty;
-        Notify(nameof(MaterialSlots));
-        Revalidate();
     }
 
     /// <summary>Shows clip settings edited, to be written with Apply.</summary>
@@ -1942,15 +1871,6 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
 
         _clips = clips;
         Note = string.Empty;
-        Notify(nameof(ImportAnimation));
-        Notify(nameof(Clips));
-        Revalidate();
-    }
-
-    private void Revalidate()
-    {
-        Notify(nameof(Wanted));
-        Notify(nameof(Changed));
     }
 }
 

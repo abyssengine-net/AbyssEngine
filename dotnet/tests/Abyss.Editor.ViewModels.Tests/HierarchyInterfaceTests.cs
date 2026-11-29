@@ -46,7 +46,7 @@ public sealed class HierarchyInterfaceTests : IDisposable
     {
         var hierarchy = new HierarchyViewModel();
         bool told = false;
-        hierarchy.PropertyChanged += (_, changed) => told |= changed.PropertyName == nameof(HierarchyViewModel.ShowInterface);
+        hierarchy.ShowInterfaceChanged += () => told = true;
         hierarchy.ShowInterface = true;
         Assert.True(told);
 

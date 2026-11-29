@@ -45,7 +45,7 @@ public sealed record AddressGroup(string Name, string Pack, IReadOnlyList<Addres
 /// sidecars of what was in it - a deleted group's go to <see cref="AssetAddress.DefaultGroup"/>.
 /// </para>
 /// </remarks>
-public sealed class AddressablesViewModel : ObservableObject
+public sealed class AddressablesViewModel
 {
     /// <summary>What a group made with New Group is called, numbered after the first.</summary>
     public const string NewGroupName = "New Group";
@@ -77,7 +77,7 @@ public sealed class AddressablesViewModel : ObservableObject
     public string Search
     {
         get => _search;
-        set => Set(ref _search, value ?? string.Empty);
+        set => _search = value ?? string.Empty;
     }
 
     /// <summary>Every group, <see cref="AssetAddress.DefaultGroup"/> first, with what the search finds in it.</summary>
@@ -104,7 +104,7 @@ public sealed class AddressablesViewModel : ObservableObject
     public string? Problem
     {
         get => _problem;
-        private set => Set(ref _problem, value);
+        private set => _problem = value;
     }
 
     /// <summary>Every addressable entry's rows, groups aside: a file's and a folder's, a folder's files under it.</summary>

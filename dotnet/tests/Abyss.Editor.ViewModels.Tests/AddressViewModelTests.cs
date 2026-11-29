@@ -47,9 +47,6 @@ public sealed class AddressViewModelTests : IDisposable
     {
         AssetDatabase database = AssetDatabase.Open(Assets);
         var row = new AddressViewModel(database, "prefabs/enemy.prefab");
-        var told = new List<string?>();
-        row.PropertyChanged += (_, args) => told.Add(args.PropertyName);
-
         Assert.False(row.Addressable);
         Assert.False(row.CanSimplify);
         Assert.Equal("prefabs/enemy.prefab", row.Address);
@@ -57,7 +54,6 @@ public sealed class AddressViewModelTests : IDisposable
 
         row.Addressable = true;
         Assert.Equal("prefabs/enemy.prefab", AssetDatabase.Open(Assets).AddressOf("prefabs/enemy.prefab")!.Address);
-        Assert.Contains(nameof(AddressViewModel.Address), told);
         Assert.True(row.CanSimplify);
         Assert.Equal("enemy", row.Simplified);
 

@@ -90,7 +90,6 @@ public sealed class LocalizedTextRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 }

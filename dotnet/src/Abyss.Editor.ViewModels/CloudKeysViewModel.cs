@@ -40,7 +40,7 @@ public enum CloudKeyState
 /// send another key.
 /// </para>
 /// </remarks>
-public sealed class CloudKeysViewModel : ObservableObject
+public sealed class CloudKeysViewModel
 {
     private static readonly TimeSpan ReadEvery = TimeSpan.FromMilliseconds(500);
 
@@ -84,7 +84,7 @@ public sealed class CloudKeysViewModel : ObservableObject
     public CloudPlanLimit? Limit
     {
         get => _limit;
-        private set => Set(ref _limit, value);
+        private set => _limit = value;
     }
 
     /// <summary>Opens the game in <paramref name="home"/>; nothing is asked until a platform's key is shown.</summary>
@@ -95,7 +95,6 @@ public sealed class CloudKeysViewModel : ObservableObject
         Interlocked.Increment(ref _opened);
         _shown.Clear();
         Limit = null;
-        Notify(nameof(Home));
     }
 
     /// <summary>Whether the website has the platform's key as this computer has it.</summary>

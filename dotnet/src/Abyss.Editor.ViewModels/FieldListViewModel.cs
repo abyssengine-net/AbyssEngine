@@ -18,7 +18,7 @@ namespace Abyss.Editor.ViewModels;
 /// <c>Count</c>, and its items the rows <c>Points[0]</c>, <c>Points[1]</c>, as the field table names them.
 /// </para>
 /// </remarks>
-public sealed class FieldListViewModel : ObservableObject
+public sealed class FieldListViewModel
 {
     private readonly ComponentViewModel _component;
     private bool _expanded = true;
@@ -61,7 +61,7 @@ public sealed class FieldListViewModel : ObservableObject
     public bool Expanded
     {
         get => _expanded;
-        set => Set(ref _expanded, value);
+        set => _expanded = value;
     }
 
     /// <summary>How many items it holds; null while the entities picked hold different numbers of them.</summary>

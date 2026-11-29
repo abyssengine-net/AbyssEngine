@@ -29,7 +29,7 @@ public enum PlayState
 /// frame.
 /// </para>
 /// </remarks>
-public sealed class PlayViewModel : ObservableObject
+public sealed class PlayViewModel
 {
     private PlayState _state;
 
@@ -74,12 +74,14 @@ public sealed class PlayViewModel : ObservableObject
     /// <summary>Says where the editor got to, which is what the buttons show.</summary>
     public void Report(PlayState state)
     {
-        if (!Set(ref _state, state, nameof(State)))
+        bool playing = IsPlaying;
+        _state = state;
+        if (IsPlaying != playing)
         {
-            return;
+            PlayingChanged?.Invoke();
         }
-
-        Notify(nameof(IsPlaying));
-        Notify(nameof(IsPaused));
     }
+
+    /// <summary>Raised when <see cref="IsPlaying"/> changes: the game started or stopped.</summary>
+    public event Action? PlayingChanged;
 }

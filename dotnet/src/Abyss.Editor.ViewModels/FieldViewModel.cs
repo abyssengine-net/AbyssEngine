@@ -44,7 +44,7 @@ namespace Abyss.Editor.ViewModels;
 /// would leave every float field held until its patience ran out.
 /// </para>
 /// </remarks>
-public sealed class FieldValueViewModel : ObservableObject, ICopyable
+public sealed class FieldValueViewModel : ICopyable
 {
     /// <summary>How many captures an unacknowledged edit is held for.</summary>
     /// <remarks>
@@ -59,7 +59,6 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
     private FieldValue? _held;
     private FieldValue? _missed;
     private int _patience;
-    private bool _refused;
     private bool _editing;
     private bool _mixed;
 
@@ -154,7 +153,7 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
     public bool Mixed
     {
         get => _mixed;
-        private set => Set(ref _mixed, value);
+        private set => _mixed = value;
     }
 
     /// <summary>Says whether any of <paramref name="peers"/>, the same value on the others picked, holds another number.</summary>
@@ -206,7 +205,6 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
         if (_held is null && !_editing && Said != text)
         {
             Said = text;
-            Notify(nameof(Said));
         }
     }
 
@@ -230,7 +228,6 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
 
         string? was = Said;
         Said = text;
-        Notify(nameof(Said));
         _field.Edited(new ValueEdit(Offset, Kind, _value, _value, Describe()) { Text = text, PreviousText = was ?? string.Empty });
     }
 
@@ -256,13 +253,11 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
         // the same person typed.
         FieldValue was = _value;
 
-        if (!Set(ref _value, value, nameof(Value)))
+        if (!Assignment.Changed(ref _value, value))
         {
             return;
         }
 
-        Notify(nameof(Flag));
-        Notify(nameof(Text));
         _held = value;
         _patience = Patience;
         _field.Edited(new ValueEdit(Offset, Kind, value, was, Describe()));
@@ -302,25 +297,12 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
             // A whole number typed into a whole-number box is taken as its digits, every one of them.
             if (IsWhole && CopiedText.TryNumber(value, Kind, out FieldValue whole))
             {
-                _refused = false;
                 Exact = whole;
-                return;
             }
-
-            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
+            else if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
             {
-                _refused = false;
                 Value = parsed;
-                return;
             }
-
-            // Announced here and again on the next capture, and the second one is the one that
-            // works. A control is in the middle of pushing this very property when it arrives, and
-            // a toolkit will ignore a notification raised from inside that push rather than risk a
-            // loop - so the box would sit there showing text that is not a number, for a value
-            // nothing else ever writes, indefinitely.
-            _refused = true;
-            Notify(nameof(Text));
         }
     }
 
@@ -353,7 +335,7 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
         get => _editing;
         set
         {
-            if (!Set(ref _editing, value) || _editing)
+            if (!Assignment.Changed(ref _editing, value) || _editing)
             {
                 return;
             }
@@ -413,17 +395,7 @@ public sealed class FieldValueViewModel : ObservableObject, ICopyable
             }
         }
 
-        if (Set(ref _value, value, nameof(Value)))
-        {
-            Notify(nameof(Flag));
-            Notify(nameof(Text));
-        }
-        else if (_refused)
-        {
-            // The box is still showing whatever was typed into it; put the world back.
-            _refused = false;
-            Notify(nameof(Text));
-        }
+        _value = value;
     }
 }
 

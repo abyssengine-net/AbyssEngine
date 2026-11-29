@@ -32,7 +32,7 @@ namespace Abyss.Editor.ViewModels;
 /// text - the engine writes <c>1.0</c> where this wrote <c>1</c>.
 /// </para>
 /// </remarks>
-public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
+public sealed class ChoiceViewModel : IFieldOwner, ICopyable
 {
     private readonly ComponentViewModel _component;
     private readonly Held<string> _value;
@@ -435,7 +435,7 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
     public bool Mixed
     {
         get => _mixed;
-        private set => Set(ref _mixed, value);
+        private set => _mixed = value;
     }
 
     /// <summary>
@@ -568,11 +568,7 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
             return;
         }
 
-        if (_value.Push(value))
-        {
-            Notify(nameof(Value));
-            Notify(nameof(Variant));
-        }
+        _value.Push(value);
 
         Refresh();
     }
@@ -753,8 +749,6 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
             {
                 Color = null;
                 _colorAt = null;
-                Notify(nameof(Color));
-                Notify(nameof(IsColor));
             }
 
             return;
@@ -780,8 +774,6 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
                 _picking = picking;
                 Hold();
             });
-        Notify(nameof(Color));
-        Notify(nameof(IsColor));
     }
 
     /// <summary>
@@ -878,8 +870,6 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
         }
 
         _value.Commit(after);
-        Notify(nameof(Value));
-        Notify(nameof(Variant));
         Refresh();
 
         _component.Chose(Path, before, after, what);

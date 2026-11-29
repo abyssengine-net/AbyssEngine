@@ -45,14 +45,10 @@ public sealed class HierarchyViewModelTests
         hierarchy.Apply(Snapshots.Of(1, [Snapshots.Entity(1)]));
 
         EntityViewModel row = hierarchy.Entities[0];
-        var changed = new List<string?>();
-        row.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-
         hierarchy.Apply(Snapshots.Of(2, [Snapshots.Named(1, "Player")]));
 
         Assert.Same(row, hierarchy.Entities[0]);
         Assert.Equal("Player", row.Label);
-        Assert.Contains(nameof(EntityViewModel.Label), changed);
 
         hierarchy.Apply(Snapshots.Of(3, [Snapshots.Entity(1)]));
 

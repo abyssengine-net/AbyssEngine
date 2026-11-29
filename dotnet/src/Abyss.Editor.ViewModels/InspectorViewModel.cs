@@ -32,7 +32,7 @@ namespace Abyss.Editor.ViewModels;
 /// panel, one selection, whichever kind it is.
 /// </para>
 /// </remarks>
-public sealed class InspectorViewModel : ObservableObject, IComponentHost
+public sealed class InspectorViewModel : IComponentHost
 {
     private readonly ObservableCollection<ComponentViewModel> _components = [];
     private readonly Dictionary<uint, ComponentViewModel> _byId = [];
@@ -223,7 +223,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     public bool Debug
     {
         get => _debug;
-        set => Set(ref _debug, value);
+        set => _debug = value;
     }
 
     /// <summary>
@@ -245,7 +245,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     public IReadOnlyList<InspectorSection> Sections
     {
         get => _sections;
-        private set => Set(ref _sections, value);
+        private set => _sections = value;
     }
 
     /// <summary>
@@ -256,7 +256,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     public IReadOnlyList<string> Unshown
     {
         get => _unshown;
-        private set => Set(ref _unshown, value);
+        private set => _unshown = value;
     }
 
     /// <summary>
@@ -266,7 +266,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     public IReadOnlyList<ComponentViewModel> Common
     {
         get => _common;
-        private set => Set(ref _common, value);
+        private set => _common = value;
     }
 
     /// <summary>
@@ -277,7 +277,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     public IReadOnlyList<string> Partial
     {
         get => _partial;
-        private set => Set(ref _partial, value);
+        private set => _partial = value;
     }
 
     /// <summary>Raised when a person changes something, on its way to the engine thread.</summary>
@@ -317,10 +317,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         get => _sameMaterial ? _material : null;
         private set
         {
-            if (Set(ref _material, value))
-            {
-                Notify(nameof(HasMaterial));
-            }
+            _material = value;
         }
     }
 
@@ -342,11 +339,8 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         private set
         {
             InspectedFileViewModel? left = _file;
-            if (Set(ref _file, value))
+            if (Assignment.Changed(ref _file, value))
             {
-                Notify(nameof(Import));
-                Notify(nameof(Script));
-                Notify(nameof(MaterialFile));
                 if (left is not null)
                 {
                     Left?.Invoke(left);
@@ -377,7 +371,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     public ulong Entity
     {
         get => _entity;
-        private set => Set(ref _entity, value);
+        private set => _entity = value;
     }
 
     /// <summary>How many entities are picked, when more than one is, or zero.</summary>
@@ -399,8 +393,17 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
     public bool IsLocked
     {
         get => _locked;
-        set => Set(ref _locked, value);
+        set
+        {
+            if (Assignment.Changed(ref _locked, value) && !value)
+            {
+                Unlocked?.Invoke();
+            }
+        }
     }
+
+    /// <summary>Raised when the inspector is unlocked, for it to show what was picked meanwhile.</summary>
+    public event Action? Unlocked;
 
     /// <summary>What the panel's header reads.</summary>
     public string Header => (_entity, _file, _peers.Count) switch
@@ -474,11 +477,6 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
                 Forget();
             }
         }
-
-        Notify(nameof(HasFile));
-        Notify(nameof(HasSelection));
-        Notify(nameof(Header));
-        Notify(nameof(ValueCount));
     }
 
     /// <summary>
@@ -544,11 +542,6 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
             Compare();
         }
 
-        Notify(nameof(HasFile));
-        Notify(nameof(HasSelection));
-        Notify(nameof(Several));
-        Notify(nameof(Header));
-        Notify(nameof(ValueCount));
         return true;
     }
 
@@ -629,10 +622,6 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         }
 
         Compare();
-
-        Notify(nameof(HasSelection));
-        Notify(nameof(Header));
-        Notify(nameof(ValueCount));
     }
 
     /// <summary>Brings this inspector's own entity up to date with its capture.</summary>
@@ -1585,8 +1574,6 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         if (same != _sameMaterial)
         {
             _sameMaterial = same;
-            Notify(nameof(Material));
-            Notify(nameof(HasMaterial));
         }
     }
 
@@ -1828,7 +1815,6 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
             if (_material is not null)
             {
                 Material = null;
-                Notify(nameof(HasMaterial));
             }
 
             return;
@@ -1841,7 +1827,6 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         }
 
         Material = new MaterialViewModel(this, material);
-        Notify(nameof(HasMaterial));
     }
 
     private void Prune(InspectionSnapshot snapshot)

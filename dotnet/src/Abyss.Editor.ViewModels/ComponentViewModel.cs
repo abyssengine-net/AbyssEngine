@@ -18,7 +18,7 @@ namespace Abyss.Editor.ViewModels;
 /// capture that arrives a tenth of a second later.
 /// </para>
 /// </remarks>
-public sealed class ComponentViewModel : ObservableObject, IFieldOwner
+public sealed class ComponentViewModel : IFieldOwner
 {
     private readonly IComponentHost _inspector;
     private readonly ObservableCollection<FieldViewModel> _fields = [];
@@ -87,7 +87,7 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
     public bool Expanded
     {
         get => _expanded;
-        set => Set(ref _expanded, value);
+        set => _expanded = value;
     }
 
     /// <summary>
@@ -177,7 +177,6 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
     internal void Push(ComponentSnapshot component)
     {
         Size = component.Size;
-        Notify(nameof(Size));
         Described = component.Described;
         Required = component.Required;
         RequiredBy = component.RequiredBy ?? [];
@@ -256,7 +255,6 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
         if (Missing != component.Missing)
         {
             Missing = component.Missing;
-            Notify(nameof(Missing));
         }
 
         Note = component switch
@@ -270,13 +268,9 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
             _ => string.Empty,
         };
 
-        Notify(nameof(Note));
-        Notify(nameof(HasFields));
-
         if (Said != component.Said)
         {
             Said = component.Said;
-            Notify(nameof(Said));
         }
     }
 

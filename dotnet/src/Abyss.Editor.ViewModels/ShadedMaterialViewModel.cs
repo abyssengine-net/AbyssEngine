@@ -19,7 +19,7 @@ namespace Abyss.Editor.ViewModels;
 /// <see cref="ShaderValueChange"/>. It is held until a capture reports it back, as a surface's is.
 /// </para>
 /// </remarks>
-public sealed class ShadedMaterialViewModel : ObservableObject, IFieldOwner
+public sealed class ShadedMaterialViewModel : IFieldOwner
 {
     private readonly InspectorViewModel _inspector;
     private readonly Func<string> _name;
@@ -90,9 +90,8 @@ public sealed class ShadedMaterialViewModel : ObservableObject, IFieldOwner
 
         var was = new ShaderDrawEdit(Id, _transparency, _doubleSided);
         _wantedDrawing = (transparency, doubleSided, MaterialViewModel.Patience);
-        Set(ref _transparency, transparency, nameof(Transparency));
-        Set(ref _doubleSided, doubleSided, nameof(DoubleSided));
-        Notify(nameof(Held));
+        _transparency = transparency;
+        _doubleSided = doubleSided;
 
         string name = _name();
         _inspector.Edited(was, new ShaderDrawEdit(Id, transparency, doubleSided), $"{name} {what}", MaterialFiles.Is(name) ? name : string.Empty);
@@ -120,8 +119,8 @@ public sealed class ShadedMaterialViewModel : ObservableObject, IFieldOwner
             }
         }
 
-        Set(ref _transparency, transparency, nameof(Transparency));
-        Set(ref _doubleSided, doubleSided, nameof(DoubleSided));
+        _transparency = transparency;
+        _doubleSided = doubleSided;
 
         foreach (ShaderValueSnapshot value in _values)
         {
@@ -148,7 +147,6 @@ public sealed class ShadedMaterialViewModel : ObservableObject, IFieldOwner
         }
 
         Slots(material.Textures);
-        Notify(nameof(Held));
     }
 
     /// <summary>Stops holding what was asked for, as an undo needs; see <see cref="MaterialViewModel.Release"/>.</summary>
@@ -156,7 +154,6 @@ public sealed class ShadedMaterialViewModel : ObservableObject, IFieldOwner
     {
         _wanted.Clear();
         _wantedDrawing = null;
-        Notify(nameof(Held));
     }
 
     void IFieldOwner.Edited(ValueEdit edit)
@@ -197,7 +194,6 @@ public sealed class ShadedMaterialViewModel : ObservableObject, IFieldOwner
 
         _wanted[value.Name] = (numbers, MaterialViewModel.Patience);
         Adopt(value, numbers);
-        Notify(nameof(Held));
 
         // A material read out of a file is called by the file's path.
         string name = _name();

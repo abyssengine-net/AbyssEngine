@@ -642,7 +642,6 @@ public sealed class ParticleNumberRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 
@@ -944,7 +943,6 @@ public sealed class ParticleColorRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 
@@ -1059,7 +1057,6 @@ public sealed class ParticleBurstsRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 
@@ -1183,7 +1180,6 @@ public sealed class ParticleModuleRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 }
@@ -1292,7 +1288,6 @@ public sealed class ParticleMaterialRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 
@@ -1355,7 +1350,6 @@ public sealed class ParticleMeshRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 
@@ -1413,7 +1407,6 @@ public sealed class ParticleAxesRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 
@@ -1512,7 +1505,6 @@ public sealed class ParticleColliderRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 }
@@ -1650,17 +1642,9 @@ public sealed class PartTicksRow : InspectorRow
     /// <inheritdoc/>
     internal override void Compare(IReadOnlyList<InspectorRow> peers)
     {
-        bool changed = false;
         for (int tick = 0; tick < Ticks.Count; tick++)
         {
-            bool mixed = peers.OfType<PartTicksRow>().Any(peer => peer.Ticks.Count > tick && peer.On(tick) != On(tick));
-            changed |= mixed != _mixed[tick];
-            _mixed[tick] = mixed;
-        }
-
-        if (changed)
-        {
-            Notify(nameof(Mixed));
+            _mixed[tick] = peers.OfType<PartTicksRow>().Any(peer => peer.Ticks.Count > tick && peer.On(tick) != On(tick));
         }
     }
 }

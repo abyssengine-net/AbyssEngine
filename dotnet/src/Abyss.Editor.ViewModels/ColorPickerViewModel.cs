@@ -38,7 +38,7 @@ public enum ColorSliders
 /// the picker's opening to its closing into one entry to take back.
 /// </para>
 /// </remarks>
-public sealed class ColorPickerViewModel : ObservableObject
+public sealed class ColorPickerViewModel
 {
     /// <summary>How many stops the intensity slider reaches either way: ten, or further for an intensity already past it.</summary>
     public const double IntensityReach = 10;
@@ -128,7 +128,7 @@ public sealed class ColorPickerViewModel : ObservableObject
     public ColorSliders Sliders
     {
         get => _sliders;
-        set => Set(ref _sliders, value);
+        set => _sliders = value;
     }
 
     /// <summary>What each slider is called: R, G and B, or H, S and V; then A.</summary>
@@ -316,7 +316,6 @@ public sealed class ColorPickerViewModel : ObservableObject
 
         Open = false;
         _color.Editing = false;
-        Notify(nameof(Open));
     }
 
     /// <summary>Reads a color into the ordinary color, its alpha and its intensity.</summary>
@@ -366,6 +365,5 @@ public sealed class ColorPickerViewModel : ObservableObject
         }
 
         _color.Set(now);
-        Notify(string.Empty);
     }
 }

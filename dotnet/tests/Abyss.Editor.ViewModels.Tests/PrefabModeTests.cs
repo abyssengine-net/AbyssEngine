@@ -108,6 +108,21 @@ public sealed class PrefabModeTests : IDisposable
         Assert.Equal("lamp.glb is a model's prefab, which is looked at and never changed", editor.WhyNotInstanced("prefabs/crate.prefab"));
     }
 
+    /// <summary>Each document opened on its own is told, for its panels to come forward; leaving it is not.</summary>
+    [Fact]
+    public void ADocumentOpenedOnItsOwnIsTold()
+    {
+        (World world, AssetDatabase database, EditorViewModel editor, SceneId stage) = Opened("lamp.prefab");
+        List<string> opened = [];
+        editor.StageOpened += shown => opened.Add(shown.Path);
+
+        editor.EnterStage(new DocumentStage("prefabs/lamp.prefab", stage) { Kind = StageKind.Prefab });
+        editor.LeaveStage();
+        editor.EnterStage(new DocumentStage("ui/menu.ui", stage));
+        Assert.Equal(["prefabs/lamp.prefab", "ui/menu.ui"], opened);
+        _ = (world, database);
+    }
+
     /// <summary>
     /// A prefab's top entity is where each instance puts it, so it has no handle and its Transform is
     /// kept; what is under it is moved as anything is. In a model's prefab nothing is: nothing made,

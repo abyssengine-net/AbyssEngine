@@ -29,7 +29,7 @@ namespace Abyss.Editor.ViewModels;
 /// says where they differ.
 /// </para>
 /// </remarks>
-public abstract class InspectorRow : ObservableObject
+public abstract class InspectorRow
 {
     private protected InspectorRow(string label, string code)
     {
@@ -149,7 +149,6 @@ public sealed class AssetSlotRow : InspectorRow
         if (key != Key)
         {
             Key = key;
-            Notify(nameof(Key));
         }
     }
 
@@ -160,7 +159,6 @@ public sealed class AssetSlotRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 }
@@ -207,7 +205,6 @@ public sealed class MarkerSwitchRow : InspectorRow
         if (on != On)
         {
             On = on;
-            Notify(nameof(On));
         }
     }
 
@@ -218,7 +215,6 @@ public sealed class MarkerSwitchRow : InspectorRow
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 }
@@ -335,7 +331,7 @@ public sealed class AnglesRow : InspectorRow, ICopyable
         get => _editing;
         set
         {
-            if (Set(ref _editing, value) && !value)
+            if (Assignment.Changed(ref _editing, value) && !value)
             {
                 Refresh();
             }
@@ -357,7 +353,6 @@ public sealed class AnglesRow : InspectorRow, ICopyable
             if (_mixed[axis] != mixed)
             {
                 _mixed[axis] = mixed;
-                Notify(nameof(IsMixed));
             }
         }
     }
@@ -551,7 +546,6 @@ public sealed class AnglesRow : InspectorRow, ICopyable
             if (_shown[axis] != angles[axis])
             {
                 _shown[axis] = angles[axis];
-                Notify("Item[]");
             }
         }
     }
@@ -646,7 +640,7 @@ public sealed class TurnRow : InspectorRow, ICopyable
         get => _editing;
         set
         {
-            if (Set(ref _editing, value) && !value)
+            if (Assignment.Changed(ref _editing, value) && !value)
             {
                 Refresh();
             }
@@ -685,7 +679,6 @@ public sealed class TurnRow : InspectorRow, ICopyable
         if (mixed != Mixed)
         {
             Mixed = mixed;
-            Notify(nameof(Mixed));
         }
     }
 
@@ -773,7 +766,6 @@ public sealed class TurnRow : InspectorRow, ICopyable
         if (Degrees != degrees)
         {
             Degrees = degrees;
-            Notify(nameof(Degrees));
         }
     }
 }

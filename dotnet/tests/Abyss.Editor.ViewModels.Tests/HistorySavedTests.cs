@@ -36,13 +36,10 @@ public sealed class HistorySavedTests
     public void UndoingBackToTheSaveIsSaved()
     {
         var history = new History();
-        List<string> told = [];
-        history.PropertyChanged += (_, e) => told.Add(e.PropertyName!);
         Assert.False(history.Unsaved, "opened, nothing has changed");
 
         history.Record(Moved(1, 2));
         Assert.True(history.Unsaved);
-        Assert.Contains(nameof(History.Unsaved), told);
 
         history.Saved();
         Assert.False(history.Unsaved);

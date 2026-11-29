@@ -20,7 +20,7 @@ namespace Abyss.Editor.ViewModels;
 /// opens. The website is never told of a link or an unlink: a project is the game's for whoever has the file.
 /// </para>
 /// </remarks>
-public sealed class OnlineProjectViewModel : ObservableObject
+public sealed class OnlineProjectViewModel
 {
     private readonly Func<AccountViewModel> _account;
     private readonly ConcurrentQueue<Action> _landed = new();
@@ -51,70 +51,70 @@ public sealed class OnlineProjectViewModel : ObservableObject
     public Guid? Linked
     {
         get => _linked;
-        private set => Set(ref _linked, value);
+        private set => _linked = value;
     }
 
     /// <summary>The linked project, as the website tells the account of it; null until it has, or where it has none.</summary>
     public OnlineProject? Project
     {
         get => _project;
-        private set => Set(ref _project, value);
+        private set => _project = value;
     }
 
     /// <summary>Whether the website has no project of the linked id the account may see: another's, or removed.</summary>
     public bool Missing
     {
         get => _missing;
-        private set => Set(ref _missing, value);
+        private set => _missing = value;
     }
 
     /// <summary>Whether the website is being asked.</summary>
     public bool Busy
     {
         get => _busy;
-        private set => Set(ref _busy, value);
+        private set => _busy = value;
     }
 
     /// <summary>What went wrong the last time, said as the website or the file said it; null where nothing did.</summary>
     public string? Problem
     {
         get => _problem;
-        private set => Set(ref _problem, value);
+        private set => _problem = value;
     }
 
     /// <summary>The website's Git LFS storage as the account may use it; null until the website said, or where it could not.</summary>
     public SiteLfsStorage? LfsStorage
     {
         get => _lfsStorage;
-        private set => Set(ref _lfsStorage, value);
+        private set => _lfsStorage = value;
     }
 
     /// <summary>The account's projects, its own and its teams', any of which the game may be linked to.</summary>
     public IReadOnlyList<OnlineProject> Projects
     {
         get => _projects;
-        private set => Set(ref _projects, value);
+        private set => _projects = value;
     }
 
     /// <summary>The teams the account owns or administers, which a project may be made for.</summary>
     public IReadOnlyList<SiteTeam> Teams
     {
         get => _teams;
-        private set => Set(ref _teams, value);
+        private set => _teams = value;
     }
 
     /// <summary>What a project made now is called: the game's folder's name until something else is typed.</summary>
     public string NewName
     {
         get => _newName;
-        set => Set(ref _newName, value);
+        set => _newName = value;
     }
 
     /// <summary>The team a project made now is for, by its name; null for the account's own.</summary>
     public string? NewTeam
     {
         get => _newTeam;
-        set => Set(ref _newTeam, value);
+        set => _newTeam = value;
     }
 
     /// <summary>The account the computer is signed in as.</summary>

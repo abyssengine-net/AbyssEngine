@@ -47,15 +47,19 @@ public sealed class HierarchyRenameDeleteTests
         HierarchyViewModel hierarchy = Scene();
         var changes = new List<Change>();
         hierarchy.Changed += changes.Add;
+        int started = 0;
+        hierarchy.RenameStarted += () => started++;
 
         hierarchy.Selected = Row(hierarchy, 2);
         Assert.True(hierarchy.BeginRename());
         Assert.Same(Row(hierarchy, 2), hierarchy.Renaming);
         Assert.Equal("Grid", hierarchy.RenameText);
+        Assert.Equal(1, started);
 
         hierarchy.RenameText = "  Floor ";
         Assert.True(hierarchy.EndRename(true));
         Assert.Null(hierarchy.Renaming);
+        Assert.Equal(1, started);
         NameChange renamed = Assert.IsType<NameChange>(Assert.Single(changes));
         Assert.Equal((2UL, "Grid", "Floor"), (renamed.Entity, renamed.Before, renamed.After));
 

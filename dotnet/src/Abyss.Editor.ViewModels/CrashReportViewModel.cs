@@ -38,7 +38,7 @@ public enum CrashReportState
 /// with a line saying how many were left out between: what began the session and what ended it.
 /// </para>
 /// </remarks>
-public sealed class CrashReportViewModel : ObservableObject
+public sealed class CrashReportViewModel
 {
     /// <summary>What the editor's logs are called, before when their session began: <c>editor-2026-11-22-09-12-55.log</c>.</summary>
     public const string LogName = "editor";
@@ -113,7 +113,7 @@ public sealed class CrashReportViewModel : ObservableObject
     public bool IsOpen
     {
         get => _isOpen;
-        private set => Set(ref _isOpen, value);
+        private set => _isOpen = value;
     }
 
     /// <summary>The session reported on; null before one is offered.</summary>
@@ -153,21 +153,21 @@ public sealed class CrashReportViewModel : ObservableObject
     public string Note
     {
         get => _note;
-        set => Set(ref _note, value.Length > NoteLimit ? value[..NoteLimit] : value);
+        set => _note = value.Length > NoteLimit ? value[..NoteLimit] : value;
     }
 
     /// <summary>Where the report is.</summary>
     public CrashReportState State
     {
         get => _state;
-        private set => Set(ref _state, value);
+        private set => _state = value;
     }
 
     /// <summary>Why the last sending did not work; null where nothing went wrong.</summary>
     public string? Problem
     {
         get => _problem;
-        private set => Set(ref _problem, value);
+        private set => _problem = value;
     }
 
     /// <summary>
@@ -221,7 +221,6 @@ public sealed class CrashReportViewModel : ObservableObject
         _note = string.Empty;
         _problem = null;
         _state = CrashReportState.Asking;
-        Notify(string.Empty);
         IsOpen = true;
     }
 

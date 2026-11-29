@@ -9,7 +9,7 @@ namespace Abyss.Editor.ViewModels;
 /// imports the texture again; Revert puts back what the file says. Each number is held within the
 /// range the engine reads, black at or below white.
 /// </remarks>
-public sealed class NoiseViewModel : ObservableObject
+public sealed class NoiseViewModel
 {
     private readonly string _file;
     private NoiseFile _saved = new();
@@ -161,8 +161,6 @@ public sealed class NoiseViewModel : ObservableObject
         {
             Problem = $"{System.IO.Path.GetFileName(_file)} could not be read: {error.Message}";
         }
-
-        Notify(string.Empty);
     }
 
     /// <summary>A number from 0 to 1, what is not one 0.</summary>
@@ -183,17 +181,12 @@ public sealed class NoiseViewModel : ObservableObject
             Problem = $"{System.IO.Path.GetFileName(_file)} could not be written: {error.Message}";
             return false;
         }
-        finally
-        {
-            Notify(string.Empty);
-        }
     }
 
     /// <summary>Puts back what its file says, as Revert does.</summary>
     internal void Restore()
     {
         _noise = _saved;
-        Notify(string.Empty);
     }
 
     private void Write(NoiseFile changed)
@@ -201,7 +194,6 @@ public sealed class NoiseViewModel : ObservableObject
         if (changed != _noise)
         {
             _noise = changed;
-            Notify(string.Empty);
         }
     }
 }

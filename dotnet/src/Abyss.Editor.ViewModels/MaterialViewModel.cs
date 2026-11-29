@@ -9,7 +9,7 @@ namespace Abyss.Editor.ViewModels;
 /// which is the project browser's job and not a number anybody can type. What it can do is say
 /// what is in the slot, which is the question somebody looking at an untextured model asks first.
 /// </remarks>
-public sealed class TextureViewModel : ObservableObject
+public sealed class TextureViewModel
 {
     private string _path = string.Empty;
     private bool _filled;
@@ -27,7 +27,7 @@ public sealed class TextureViewModel : ObservableObject
     public string Path
     {
         get => _path;
-        private set => Set(ref _path, value);
+        private set => _path = value;
     }
 
     /// <summary>Whether anything is in the slot.</summary>
@@ -36,10 +36,7 @@ public sealed class TextureViewModel : ObservableObject
         get => _filled;
         private set
         {
-            if (Set(ref _filled, value))
-            {
-                Notify(nameof(Emphasis));
-            }
+            _filled = value;
         }
     }
 
@@ -80,7 +77,7 @@ public sealed class TextureViewModel : ObservableObject
 /// rebuilt from a spec, so the smallest thing that can be asked for is a whole spec.
 /// </para>
 /// </remarks>
-public sealed class MaterialViewModel : ObservableObject, IFieldOwner
+public sealed class MaterialViewModel : IFieldOwner
 {
     /// <summary>How many captures an unacknowledged edit is held for.</summary>
     /// <remarks>
@@ -171,7 +168,7 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
     public ShadedMaterialViewModel? Shaded
     {
         get => _shaded;
-        private set => Set(ref _shaded, value);
+        private set => _shaded = value;
     }
 
     /// <summary>Whether it was read out of a material file, so an edit of it is saved there and reaches everything drawn with it.</summary>
@@ -187,7 +184,7 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
     public string? Problem
     {
         get => _problem;
-        private set => Set(ref _problem, value);
+        private set => _problem = value;
     }
 
     /// <summary>Where it came from, said in a way a person can read.</summary>
@@ -211,14 +208,14 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
     public bool Described
     {
         get => _described;
-        private set => Set(ref _described, value);
+        private set => _described = value;
     }
 
     /// <summary>Whether the panel is showing the material's rows.</summary>
     public bool Expanded
     {
         get => _expanded;
-        set => Set(ref _expanded, value);
+        set => _expanded = value;
     }
 
     /// <summary>Whether an edit is still waiting to be seen in the world.</summary>
@@ -263,11 +260,6 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
         Described = material.Described;
         Problem = material.Problem;
 
-        Notify(nameof(Name));
-        Notify(nameof(Source));
-        Notify(nameof(Shader));
-        Notify(nameof(IsFile));
-
         // A material running a game's shader holds what its shader names, and no spec.
         if (material.Values is not null)
         {
@@ -289,7 +281,6 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
             {
                 // The write landed. Following the world again from here.
                 _wanted = null;
-                Notify(nameof(Held));
             }
             else if (--_patience > 0)
             {
@@ -300,7 +291,6 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
                 // Nothing ever came back: the engine refused the description, or something else
                 // owns this surface. Either way the world is right and the panel was not.
                 _wanted = null;
-                Notify(nameof(Held));
             }
         }
 
@@ -332,7 +322,6 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
 
         _wanted = null;
         _patience = 0;
-        Notify(nameof(Held));
     }
 
     /// <summary>Takes what the world says the surface is, and shows it.</summary>
@@ -362,11 +351,6 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
                 color.Update(Color(spec, field));
             }
         }
-
-        Notify(nameof(Unlit));
-        Notify(nameof(DoubleSided));
-        Notify(nameof(FlipNormalMapY));
-        Notify(nameof(Transparency));
     }
 
     /// <summary>A color of the surface, which it keeps linear, as <c>StandardMaterial</c> does.</summary>
@@ -404,7 +388,6 @@ public sealed class MaterialViewModel : ObservableObject, IFieldOwner
         _patience = Patience;
 
         Adopt(spec);
-        Notify(nameof(Held));
         _inspector.Edited(Id, was, spec, $"{Name} {what}", IsFile ? _path : string.Empty);
     }
 

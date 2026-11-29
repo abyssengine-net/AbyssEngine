@@ -227,10 +227,7 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
         get => _status;
         internal set
         {
-            if (Set(ref _status, value))
-            {
-                Notify(nameof(Report));
-            }
+            _status = value;
         }
     }
 
@@ -294,7 +291,7 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
 /// made.
 /// </para>
 /// </remarks>
-public sealed class ProjectViewModel : ObservableObject
+public sealed class ProjectViewModel
 {
     /// <summary>How big the icons start, as the slider has it: 48 pixels.</summary>
     public const int DefaultIconSize = 25;
@@ -530,7 +527,7 @@ public sealed class ProjectViewModel : ObservableObject
     public string Root
     {
         get => _root;
-        private set => Set(ref _root, value);
+        private set => _root = value;
     }
 
     /// <summary>
@@ -574,8 +571,6 @@ public sealed class ProjectViewModel : ObservableObject
         _showing = id;
         Picked = null;
         Grow(_allTops, _folders);
-        Notify(nameof(Showing));
-        Notify(nameof(ShowingName));
     }
 
     /// <summary>The project's texture imports, which a texture's inspector shows and Apply asks of; null for none.</summary>
@@ -703,10 +698,9 @@ public sealed class ProjectViewModel : ObservableObject
         get => _search;
         set
         {
-            if (Set(ref _search, value ?? string.Empty))
+            if (Assignment.Changed(ref _search, value ?? string.Empty))
             {
                 _query = EntityQuery.Parse(_search);
-                Notify(nameof(Searching));
                 Refill();
             }
         }
@@ -911,8 +905,6 @@ public sealed class ProjectViewModel : ObservableObject
         {
             Inspecting?.Invoke(_inspected);
         }
-
-        NotifyPicked();
     }
 
     /// <summary>
@@ -1000,11 +992,7 @@ public sealed class ProjectViewModel : ObservableObject
         get => _inspected;
         private set
         {
-            if (Set(ref _inspected, value))
-            {
-                Notify(nameof(Import));
-                Notify(nameof(Script));
-            }
+            _inspected = value;
         }
     }
 
@@ -1037,11 +1025,7 @@ public sealed class ProjectViewModel : ObservableObject
         get => _iconSize;
         set
         {
-            if (Set(ref _iconSize, Math.Clamp(value, 0, 100)))
-            {
-                Notify(nameof(IsList));
-                Notify(nameof(IconPixels));
-            }
+            _iconSize = Math.Clamp(value, 0, 100);
         }
     }
 
@@ -1079,7 +1063,7 @@ public sealed class ProjectViewModel : ObservableObject
         }
 
         Picked = null;
-        bool moved = Set(ref _open, folder, nameof(Open));
+        bool moved = Assignment.Changed(ref _open, folder);
 
         if (_search.Length > 0)
         {
@@ -1163,8 +1147,6 @@ public sealed class ProjectViewModel : ObservableObject
 
         Pinged = found;
         Pings++;
-        Notify(nameof(Pinged));
-        Notify(nameof(Pings));
         return true;
     }
 
@@ -1198,7 +1180,7 @@ public sealed class ProjectViewModel : ObservableObject
     public bool IsLocked
     {
         get => _locked;
-        set => Set(ref _locked, value);
+        set => _locked = value;
     }
 
     /// <summary>
@@ -1233,7 +1215,7 @@ public sealed class ProjectViewModel : ObservableObject
             above.IsExpanded = true;
         }
 
-        bool moved = Set(ref _open, folder, nameof(Open));
+        bool moved = Assignment.Changed(ref _open, folder);
         if (_search.Length > 0)
         {
             // Refills for the folder, too.
@@ -1407,10 +1389,7 @@ public sealed class ProjectViewModel : ObservableObject
         if (_showing is not null && !_packages.Any(package => package.Manifest.Id == _showing))
         {
             _showing = null;
-            Notify(nameof(Showing));
         }
-
-        Notify(nameof(ShowingName));
 
         // Rebuilt rather than spliced, unlike the hierarchy: a folder is re-read when somebody
         // asks or something on the disk changed, not ten times a second. The rows of files still
@@ -1461,7 +1440,6 @@ public sealed class ProjectViewModel : ObservableObject
         ReadShaders();
         Identified?.Invoke();
 
-        Notify(nameof(Summary));
         Scanned?.Invoke();
     }
 
@@ -1538,8 +1516,6 @@ public sealed class ProjectViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(drops);
 
         List<string>? dropped = null;
-        int hovering = _hovering.Count;
-
         foreach (FileDrop drop in drops)
         {
             switch (drop.Kind)
@@ -1555,11 +1531,6 @@ public sealed class ProjectViewModel : ObservableObject
                     _hovering.Clear();
                     break;
             }
-        }
-
-        if (_hovering.Count != hovering)
-        {
-            Notify(nameof(Hovering));
         }
 
         return dropped is null ? null : CopyIn(dropped);
@@ -2165,7 +2136,6 @@ public sealed class ProjectViewModel : ObservableObject
         _left = null;
         Inspected = file;
         Inspecting?.Invoke(_inspected);
-        NotifyPicked();
     }
 
     /// <summary>
@@ -2359,14 +2329,14 @@ public sealed class ProjectViewModel : ObservableObject
     public ProjectItemViewModel? Renaming
     {
         get => _renaming;
-        private set => Set(ref _renaming, value);
+        private set => _renaming = value;
     }
 
     /// <summary>The name being typed, which <see cref="EndRename"/> gives it.</summary>
     public string RenameText
     {
         get => _renameText;
-        set => Set(ref _renameText, value ?? string.Empty);
+        set => _renameText = value ?? string.Empty;
     }
 
     /// <summary>What is waiting for somebody to say yes to deleting it, in the order shown; empty for nothing.</summary>
@@ -2378,9 +2348,6 @@ public sealed class ProjectViewModel : ObservableObject
             if (!value.SequenceEqual(_deleting))
             {
                 _deleting = value;
-                Notify(nameof(Deleting));
-                Notify(nameof(DeleteQuestion));
-                Notify(nameof(DeleteDetail));
             }
         }
     }
@@ -3164,15 +3131,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>Holds <paramref name="paths"/> for a paste, or nothing; true when anything is held.</summary>
     private bool Hold(IReadOnlyList<string> paths, bool cut)
     {
-        bool changed = !paths.SequenceEqual(_held, StringComparer.Ordinal) || (paths.Count > 0 && cut) != _heldCut;
         (_held, _heldCut) = (paths, paths.Count > 0 && cut);
-
-        if (changed)
-        {
-            Notify(nameof(Held));
-            Notify(nameof(HeldIsCut));
-        }
-
         return paths.Count > 0;
     }
 
@@ -3236,7 +3195,7 @@ public sealed class ProjectViewModel : ObservableObject
                     above.IsExpanded = true;
                 }
 
-                Set(ref _open, followed, nameof(Open));
+                _open = followed;
                 Refill();
             }
 
@@ -3770,7 +3729,6 @@ public sealed class ProjectViewModel : ObservableObject
         }
 
         _tree = tree;
-        Notify(nameof(Tops));
 
         // A folder that has gone is left for the nearest one above it that is still there, and
         // for the assets when that is none - those shown, for a folder of the project's or of a
@@ -3787,7 +3745,6 @@ public sealed class ProjectViewModel : ObservableObject
         }
 
         _open = byPath[open];
-        Notify(nameof(Open));
         Refill();
     }
 
@@ -3937,21 +3894,6 @@ public sealed class ProjectViewModel : ObservableObject
         _contents = Searching
             ? [.. _entries.Where(entry => _query.MatchesLabel(entry.Name) && _query.MatchesCarried(entry.Kinds))]
             : [.. _open.Folders, .. _open.Files.SelectMany(Unfolded)];
-
-        Notify(nameof(Contents));
-        Notify(nameof(Found));
-        Notify(nameof(Empty));
-    }
-
-    private void NotifyPicked()
-    {
-        Notify(nameof(Picked));
-        Notify(nameof(PickedItems));
-        Notify(nameof(PickedCount));
-        Notify(nameof(Selected));
-        Notify(nameof(ActionName));
-        Notify(nameof(CanAct));
-        Notify(nameof(WhyNotActed));
     }
 
     /// <summary>

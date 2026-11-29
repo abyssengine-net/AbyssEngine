@@ -59,7 +59,7 @@ public abstract class SeveralImports : InspectedFileViewModel
     public string Note
     {
         get => _note;
-        protected set => Set(ref _note, value);
+        protected set => _note = value;
     }
 
     /// <summary>Whether any of them is importing now.</summary>
@@ -86,7 +86,6 @@ public abstract class SeveralImports : InspectedFileViewModel
             ? $"{written.Count} of {changed.Count} written; {failed.Note}"
             : string.Empty;
 
-        Refresh();
         return written.Count;
     }
 
@@ -99,7 +98,6 @@ public abstract class SeveralImports : InspectedFileViewModel
         }
 
         Note = string.Empty;
-        Refresh();
     }
 
     /// <summary>Whether the files differ in what <paramref name="read"/> reads of each.</summary>
@@ -118,12 +116,5 @@ public abstract class SeveralImports : InspectedFileViewModel
         }
 
         Note = string.Empty;
-        Refresh();
-    }
-
-    /// <summary>Says every value may have changed.</summary>
-    protected void Refresh()
-    {
-        Notify(string.Empty);
     }
 }

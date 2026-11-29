@@ -37,7 +37,7 @@ public interface IEngineGateway
 /// that is invisible, and it is what keeps the interface thread from ever blocking on a frame.
 /// </para>
 /// </remarks>
-public sealed class EditorViewModel : ObservableObject
+public sealed class EditorViewModel
 {
     /// <summary>What the project's engine version is said in the log as; see <see cref="Stamp"/>.</summary>
     private const string StampSource = "project";
@@ -174,13 +174,7 @@ public sealed class EditorViewModel : ObservableObject
         // selected, and when it does have something its event carries the empty value, which
         // takes the branch that clears nothing.
         // A locked inspector goes on showing what it showed; unlocked, it shows what was picked meanwhile.
-        Inspector.PropertyChanged += (_, changed) =>
-        {
-            if (changed.PropertyName == nameof(InspectorViewModel.IsLocked) && !Inspector.IsLocked)
-            {
-                _toInspect?.Invoke();
-            }
-        };
+        Inspector.Unlocked += () => _toInspect?.Invoke();
 
         Hierarchy.SelectionChanged += entity =>
         {
@@ -438,20 +432,8 @@ public sealed class EditorViewModel : ObservableObject
         // to a sheet one step of Ctrl+Z. The Project panel keeps the sheet it picked, which is what
         // the panel shows with no document open.
         // The game's interface listed as the hierarchy asks for it, and only while the game plays.
-        Play.PropertyChanged += (_, changed) =>
-        {
-            if (changed.PropertyName == nameof(PlayViewModel.IsPlaying))
-            {
-                ListInterface();
-            }
-        };
-        Hierarchy.PropertyChanged += (_, changed) =>
-        {
-            if (changed.PropertyName == nameof(HierarchyViewModel.ShowInterface))
-            {
-                ListInterface();
-            }
-        };
+        Play.PlayingChanged += ListInterface;
+        Hierarchy.ShowInterfaceChanged += ListInterface;
 
         StyleSheets.AssetRoot = () => Project.Root;
         StyleSheets.InReach = SheetsInReach;
@@ -1105,8 +1087,17 @@ public sealed class EditorViewModel : ObservableObject
     public DocumentStage? Stage
     {
         get => _stage;
-        private set => Set(ref _stage, value);
+        private set
+        {
+            if (Assignment.Changed(ref _stage, value) && value is not null)
+            {
+                StageOpened?.Invoke(value);
+            }
+        }
     }
+
+    /// <summary>Raised when a document is opened on its own, for its panels to be brought forward.</summary>
+    public event Action<DocumentStage>? StageOpened;
 
     /// <summary>
     /// Opens a UI document on its own, as a prefab is opened: the open scene set aside - still
@@ -1247,7 +1238,6 @@ public sealed class EditorViewModel : ObservableObject
         History.Replay -= Replay;
         History = history;
         History.Replay += Replay;
-        Notify(nameof(History));
     }
 
     /// <summary>
@@ -1268,7 +1258,7 @@ public sealed class EditorViewModel : ObservableObject
     public SaveQuestion? SaveQuestion
     {
         get => _saveQuestion;
-        private set => Set(ref _saveQuestion, value);
+        private set => _saveQuestion = value;
     }
 
     /// <summary>
@@ -1279,7 +1269,7 @@ public sealed class EditorViewModel : ObservableObject
     public ApplyQuestion? ApplyQuestion
     {
         get => _applyQuestion;
-        private set => Set(ref _applyQuestion, value);
+        private set => _applyQuestion = value;
     }
 
     private ApplyQuestion? _applyQuestion;
@@ -1379,7 +1369,7 @@ public sealed class EditorViewModel : ObservableObject
     public NewSceneChoice? NewSceneChoice
     {
         get => _newSceneChoice;
-        private set => Set(ref _newSceneChoice, value);
+        private set => _newSceneChoice = value;
     }
 
     /// <summary>
@@ -1498,7 +1488,7 @@ public sealed class EditorViewModel : ObservableObject
     public VersionQuestion? VersionQuestion
     {
         get => _versionQuestion;
-        private set => Set(ref _versionQuestion, value);
+        private set => _versionQuestion = value;
     }
 
     /// <summary>
@@ -1593,7 +1583,7 @@ public sealed class EditorViewModel : ObservableObject
     public RestartQuestion? RestartQuestion
     {
         get => _restartQuestion;
-        private set => Set(ref _restartQuestion, value);
+        private set => _restartQuestion = value;
     }
 
     /// <summary>
@@ -1634,7 +1624,7 @@ public sealed class EditorViewModel : ObservableObject
     public PlayerDataQuestion? PlayerDataQuestion
     {
         get => _playerDataQuestion;
-        private set => Set(ref _playerDataQuestion, value);
+        private set => _playerDataQuestion = value;
     }
 
     /// <summary>The folder the editor keeps the player's data of the game it plays in, or null with no project open; see <see cref="PlayerData"/>.</summary>
@@ -1709,7 +1699,7 @@ public sealed class EditorViewModel : ObservableObject
     public BackupQuestion? BackupQuestion
     {
         get => _backupQuestion;
-        private set => Set(ref _backupQuestion, value);
+        private set => _backupQuestion = value;
     }
 
     /// <summary>
@@ -1751,7 +1741,7 @@ public sealed class EditorViewModel : ObservableObject
     public SceneChangedQuestion? SceneChangedQuestion
     {
         get => _sceneChangedQuestion;
-        private set => Set(ref _sceneChangedQuestion, value);
+        private set => _sceneChangedQuestion = value;
     }
 
     /// <summary>
@@ -1966,7 +1956,7 @@ public sealed class EditorViewModel : ObservableObject
     public string Status
     {
         get => _status;
-        set => Set(ref _status, value);
+        set => _status = value;
     }
 
     /// <summary>
@@ -2602,7 +2592,7 @@ public sealed class EditorViewModel : ObservableObject
     public PrefabQuestion? PrefabQuestion
     {
         get => _prefabQuestion;
-        private set => Set(ref _prefabQuestion, value);
+        private set => _prefabQuestion = value;
     }
 
     /// <summary>
@@ -4281,8 +4271,6 @@ public sealed class EditorViewModel : ObservableObject
                 Hierarchy.BeginRename();
             }
         }
-
-        Notify(nameof(Shown));
     }
 
     /// <summary>Asks the engine thread for a fresh capture.</summary>

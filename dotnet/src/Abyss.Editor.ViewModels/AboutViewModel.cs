@@ -42,7 +42,7 @@ public sealed record AboutComponent(string Name, string License, Uri Page);
 /// (<see cref="Notices"/>), as a built game carries its own.
 /// </para>
 /// </remarks>
-public sealed class AboutViewModel : ObservableObject
+public sealed class AboutViewModel
 {
     private bool _isOpen;
     private AboutTab _tab;
@@ -51,14 +51,14 @@ public sealed class AboutViewModel : ObservableObject
     public bool IsOpen
     {
         get => _isOpen;
-        private set => Set(ref _isOpen, value);
+        private set => _isOpen = value;
     }
 
     /// <summary>The tab shown.</summary>
     public AboutTab Tab
     {
         get => _tab;
-        set => Set(ref _tab, value);
+        set => _tab = value;
     }
 
     /// <summary>What the engine says of itself, as it was asked last: when the window opened.</summary>

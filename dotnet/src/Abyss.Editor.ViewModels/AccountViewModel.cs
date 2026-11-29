@@ -41,7 +41,7 @@ public enum AccountState
 /// Interface thread, but for the website and the browser; what they say reaches the interface at <see cref="Pump"/>.
 /// </para>
 /// </remarks>
-public sealed class AccountViewModel : ObservableObject
+public sealed class AccountViewModel
 {
     private const string Source = "account";
 
@@ -369,9 +369,9 @@ public sealed class AccountViewModel : ObservableObject
     private void Become(AccountState state, string? token, string? userName, bool unverified, string? problem)
     {
         _token = token;
-        Set(ref _userName, userName, nameof(UserName));
-        Set(ref _unverified, unverified, nameof(Unverified));
-        Set(ref _problem, problem, nameof(Problem));
-        Set(ref _state, state, nameof(State));
+        _userName = userName;
+        _unverified = unverified;
+        _problem = problem;
+        _state = state;
     }
 }

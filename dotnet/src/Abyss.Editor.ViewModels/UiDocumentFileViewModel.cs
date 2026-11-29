@@ -190,10 +190,6 @@ public sealed class UiDocumentFileViewModel : InspectedFileViewModel
     public void Reread()
     {
         Read();
-        Notify(nameof(Class));
-        Notify(nameof(Sheets));
-        Notify(nameof(Elements));
-        Notify(nameof(Navigation));
     }
 
     /// <summary>
@@ -222,9 +218,6 @@ public sealed class UiDocumentFileViewModel : InspectedFileViewModel
         }
 
         Read();
-        Notify(nameof(Sheets));
-        Notify(nameof(Elements));
-        Notify(nameof(Navigation));
         return null;
     }
 
@@ -286,7 +279,6 @@ public sealed class UiDocumentFileViewModel : InspectedFileViewModel
         }
 
         Read();
-        Notify(nameof(Class));
         return null;
     }
 
@@ -308,7 +300,6 @@ public sealed class UiDocumentFileViewModel : InspectedFileViewModel
             }
 
             Script = made;
-            Notify(nameof(Script));
             _made(made);
         }
 

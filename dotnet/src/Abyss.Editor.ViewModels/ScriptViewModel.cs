@@ -167,7 +167,7 @@ public sealed class ScriptViewModel : InspectedFileViewModel
     public string Note
     {
         get => _note;
-        private set => Set(ref _note, value);
+        private set => _note = value;
     }
 
     /// <summary>Opens the script, as a double-click on its row does.</summary>
@@ -219,10 +219,6 @@ public sealed class ScriptViewModel : InspectedFileViewModel
             ? []
             : [.. _reading.Declared(text).Select(declared => new ScriptComponentViewModel(declared, _reading))];
 
-        Notify(nameof(Lines));
-        Notify(nameof(More));
-        Notify(nameof(Components));
-        Notify(nameof(NoComponents));
         return true;
     }
 

@@ -90,7 +90,7 @@ public sealed class LogLineViewModel
 /// details of nothing that is there.
 /// </para>
 /// </remarks>
-public sealed class LogViewModel : ObservableObject
+public sealed class LogViewModel
 {
     /// <summary>The most lines the panel keeps. The oldest go first.</summary>
     public const int Capacity = 10_000;
@@ -138,7 +138,6 @@ public sealed class LogViewModel : ObservableObject
 
             _search = value;
             Refilter();
-            Notify(nameof(Search));
         }
     }
 
@@ -155,7 +154,6 @@ public sealed class LogViewModel : ObservableObject
 
             _collapse = value;
             Refilter();
-            Notify(nameof(Collapse));
         }
     }
 
@@ -234,7 +232,7 @@ public sealed class LogViewModel : ObservableObject
                 throw new ArgumentException("Only a line on the list can be picked.", nameof(value));
             }
 
-            Set(ref _selected, value);
+            _selected = value;
         }
     }
 
@@ -322,13 +320,6 @@ public sealed class LogViewModel : ObservableObject
 
         _visible[slot] = shown;
         Refilter();
-        Notify(severity switch
-        {
-            LogSeverity.Warning => nameof(ShowWarnings),
-            LogSeverity.Error => nameof(ShowErrors),
-            _ => nameof(ShowInfo),
-        });
-        Notify(nameof(Shown));
     }
 
     /// <summary>Reads whatever the engine has said since the last pull, and keeps it.</summary>
@@ -370,8 +361,6 @@ public sealed class LogViewModel : ObservableObject
         }
 
         Trim();
-        Notify(nameof(Shown));
-        Counted();
     }
 
     private void Trim()
@@ -413,7 +402,6 @@ public sealed class LogViewModel : ObservableObject
         }
 
         _dropped += excess;
-        Notify(nameof(Dropped));
 
         if (_selected is not null && (_collapse ? !_shown.Contains(_selected) : _selected.Entry.Sequence <= last))
         {
@@ -466,8 +454,6 @@ public sealed class LogViewModel : ObservableObject
         {
             Deselect();
         }
-
-        Notify(nameof(Shown));
     }
 
     private static (LogSeverity, string, string) KeyOf(LogLineViewModel line) => (line.Severity, line.Source, line.Message);
@@ -480,18 +466,6 @@ public sealed class LogViewModel : ObservableObject
         Array.Clear(_counts);
         _dropped = 0;
         Deselect();
-
-        Notify(nameof(Shown));
-        Notify(nameof(Dropped));
-        Counted();
-    }
-
-    private void Counted()
-    {
-        Notify(nameof(Count));
-        Notify(nameof(InfoCount));
-        Notify(nameof(WarningCount));
-        Notify(nameof(ErrorCount));
     }
 
     private static int Slot(LogSeverity severity) => severity switch

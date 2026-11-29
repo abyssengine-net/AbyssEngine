@@ -1,7 +1,7 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>Something the project browser shows: a folder, or a file in one.</summary>
-public abstract class ProjectItemViewModel : ObservableObject
+public abstract class ProjectItemViewModel
 {
     private protected ProjectItemViewModel(string path, string name)
     {
@@ -181,7 +181,7 @@ public sealed class FolderViewModel : ProjectItemViewModel
     public bool IsExpanded
     {
         get => _expanded;
-        set => Set(ref _expanded, value);
+        set => _expanded = value;
     }
 
     /// <inheritdoc/>

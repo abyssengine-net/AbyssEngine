@@ -1030,7 +1030,7 @@ public sealed record AssignChange(IReadOnlyList<ulong> Entities, string File, As
 /// the camera distance - and Play, Pause and Step, for the same reason no editor undoes scrolling.
 /// </para>
 /// </remarks>
-public sealed class History : ObservableObject
+public sealed class History
 {
     /// <summary>How many changes are remembered before the oldest is forgotten.</summary>
     /// <remarks>
@@ -1231,17 +1231,11 @@ public sealed class History : ObservableObject
     /// </remarks>
     public void Clear()
     {
-        bool unsaved = Unsaved;
         _sinceSaved = 0;
         _lost = false;
 
         if (_done.Count == 0 && _undone.Count == 0)
         {
-            if (unsaved)
-            {
-                Notify(nameof(Unsaved));
-            }
-
             return;
         }
 
@@ -1267,7 +1261,6 @@ public sealed class History : ObservableObject
 
         _sinceSaved = 0;
         _lost = false;
-        Notify(nameof(Unsaved));
     }
 
     /// <summary>
@@ -1283,7 +1276,6 @@ public sealed class History : ObservableObject
         }
 
         _lost = true;
-        Notify(nameof(Unsaved));
     }
 
     /// <summary>What the history holds now, to come back to with <see cref="ReturnTo"/>.</summary>
@@ -1465,12 +1457,6 @@ public sealed class History : ObservableObject
     private void Announce()
     {
         Edits++;
-        Notify(nameof(CanUndo));
-        Notify(nameof(CanRedo));
-        Notify(nameof(UndoName));
-        Notify(nameof(RedoName));
-        Notify(nameof(Count));
-        Notify(nameof(Unsaved));
     }
 
     /// <summary>Moves entries onto components registered again; see <see cref="Move"/>.</summary>

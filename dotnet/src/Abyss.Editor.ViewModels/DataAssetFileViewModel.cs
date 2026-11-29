@@ -91,7 +91,6 @@ public sealed class DataAssetFileViewModel : InspectedFileViewModel, IComponentH
             Problem = Named is { } named
                 ? $"It is a {named}, which no script of the game's declares: build the game, or put the struct back."
                 : "It does not say what kind of data asset it is.";
-            Notify(nameof(Problem));
             return;
         }
 
@@ -99,8 +98,6 @@ public sealed class DataAssetFileViewModel : InspectedFileViewModel, IComponentH
         _bytes = bytes;
         Problem = problems.Count == 0 ? null : string.Join(" ", problems) + ". The file is left as it is.";
         Component?.Push(Snapshot());
-        Notify(nameof(Text));
-        Notify(nameof(Problem));
     }
 
     IDisposable IComponentHost.Together(string? title)
