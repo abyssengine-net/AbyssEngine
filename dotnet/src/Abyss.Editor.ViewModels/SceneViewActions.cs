@@ -218,7 +218,7 @@ public sealed class SceneViewActions
     /// the scene where it is. Engine thread, which the interface is drawn on.
     /// </summary>
     /// <remarks>
-    /// The one change written here instead of posted through <see cref="EditorViewModel.Post"/>, so it is recorded here
+    /// The one change written here instead of posted through <see cref="ChangeWriter.Post"/>, so it is recorded here
     /// too: nothing changes that is not recorded. Its undo and redo are posted like any other change.
     /// </remarks>
     /// <param name="overlay">The world, as the Scene panel reaches it.</param>
@@ -528,7 +528,7 @@ public sealed class SceneViewActions
         // The transforms are written; what else it changes is posted, as the inspector's changes are.
         foreach (Change each in changes.Skip(1))
         {
-            _editor.Post(each, forward: true);
+            _editor.Changes.Post(each, forward: true);
         }
 
         _editor.History.Record(changes.Count == 1 ? changes[0] : new ManyChange(changes, name));
