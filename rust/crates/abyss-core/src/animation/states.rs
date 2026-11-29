@@ -348,7 +348,7 @@ pub(crate) struct Controlled {
     speeds: HashMap<AnimationNodeIndex, f32>,
     animator_speed: f32,
     /// The node the first layer's clips are under.
-    base: Option<AnimationNodeIndex>,
+    pub(crate) base: Option<AnimationNodeIndex>,
     /// The nodes each layer above the first is laid over those under it by.
     stacked: Vec<Stacked>,
     /// What those nodes were made for: each layer above the first's blending.
@@ -359,14 +359,6 @@ pub(crate) struct Controlled {
     masked_at: u32,
     /// Whether it has not run a frame yet, so each layer's first state is cut to.
     fresh: bool,
-}
-
-impl Controlled {
-    /// The node the first layer's clips are under, once it has one: what moves the animator's
-    /// entity by its root motion ([`super::root`]).
-    pub(crate) fn base(&self) -> Option<AnimationNodeIndex> {
-        self.base
-    }
 }
 
 /// The nodes of the animator's graph one layer above the first is laid over those under it by.
@@ -729,7 +721,7 @@ fn run_layer(
     if done && let Some(action) = run.layers[layer].action.take() {
         run.layers[layer].resume = true;
         if let Some(mut played) = world.get_mut::<Played>(entity) {
-            played.end(action.ids, super::ActionState::Played);
+            super::note_ended(&mut played, action.ids, super::ActionState::Played);
         }
     }
 
@@ -870,7 +862,7 @@ fn adopt(
         .flat_map(|action| action.ids)
         .collect();
     if let Some(mut played) = world.get_mut::<Played>(entity) {
-        played.end(stopped, super::ActionState::Stopped);
+        super::note_ended(&mut played, stopped, super::ActionState::Stopped);
     }
     let gone: Vec<AnimationNodeIndex> = old
         .iter()
@@ -1729,7 +1721,7 @@ fn play_on(
         }
         Some((node_now, priority)) if priority > on.priority && plays(node_now) => {
             if let Some(mut played) = world.get_mut::<Played>(entity) {
-                played.end([action], super::ActionState::Refused);
+                super::note_ended(&mut played, [action], super::ActionState::Refused);
             }
             return;
         }
@@ -1739,7 +1731,7 @@ fn play_on(
     if let Some(replaced) = run.layers[layer].action.take()
         && let Some(mut played) = world.get_mut::<Played>(entity)
     {
-        played.end(replaced.ids, super::ActionState::Replaced);
+        super::note_ended(&mut played, replaced.ids, super::ActionState::Replaced);
     }
     bring_in(world, entity, run, layer, node, clip, repeat, 1.0, seconds, Curve::Linear);
     let lane = &mut run.layers[layer];
@@ -1774,7 +1766,7 @@ pub(crate) fn stop_over(world: &mut World, entity: Entity, layer: u64) -> bool {
         _ => true,
     });
     if let Some(mut played) = world.get_mut::<Played>(entity) {
-        played.end(stopped, super::ActionState::Stopped);
+        super::note_ended(&mut played, stopped, super::ActionState::Stopped);
     }
     put_run(world, entity, run);
     true

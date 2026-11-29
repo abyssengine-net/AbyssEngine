@@ -525,12 +525,10 @@ struct LaidPicture {
     resolved: Option<CachedTexture>,
 }
 
-impl LaidPicture {
-    /// What is laid over the camera's picture: the picture resolved, or as drawn where there was
-    /// nothing to resolve.
-    fn laid(&self) -> &CachedTexture {
-        self.resolved.as_ref().unwrap_or(&self.drawn)
-    }
+/// What is laid over the camera's picture: the picture resolved, or as drawn where there was
+/// nothing to resolve.
+fn laid_texture(picture: &LaidPicture) -> &CachedTexture {
+    picture.resolved.as_ref().unwrap_or(&picture.drawn)
 }
 
 #[allow(
@@ -904,7 +902,7 @@ fn prepare_bind_groups(
             device.create_bind_group(
                 "abyss_lights_2d_laid_bind_group",
                 &cache.get_bind_group_layout(&pipeline.laid_layout),
-                &BindGroupEntries::with_indices(((4, &laid.laid().default_view),)),
+                &BindGroupEntries::with_indices(((4, &laid_texture(laid).default_view),)),
             )
         });
         let over = device.create_bind_group(

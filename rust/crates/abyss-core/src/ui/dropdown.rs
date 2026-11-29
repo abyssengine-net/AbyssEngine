@@ -467,7 +467,9 @@ fn on_touch_screen(world: &World, entity: Entity) -> bool {
             None => break,
         }
     }
-    world.get::<StateClasses>(top).is_some_and(|state| state.has(StateClasses::TOUCH))
+    world
+        .get::<StateClasses>(top)
+        .is_some_and(|state| super::style::has_state(*state, StateClasses::TOUCH))
 }
 
 /// Closes `dropdown`'s list, focus back on the dropdown where `refocus`: as it was picked from or

@@ -274,7 +274,7 @@ fn mixed(
     controlled: Option<&super::states::Controlled>,
     roots: &ClipRoots,
 ) -> (Step, bool) {
-    let base = controlled.and_then(super::states::Controlled::base).unwrap_or(graph.root);
+    let base = controlled.and_then(|controlled| controlled.base).unwrap_or(graph.root);
     let (mut mixed, mut shares, mut moving) = (Step::default(), 0.0, false);
     for node in graph.graph.neighbors(base) {
         let Some(drawn) = graph.get(node) else {

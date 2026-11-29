@@ -25,7 +25,7 @@ use bevy_ui::{
 
 use super::{
     FlatPanelMaterial, PANEL_RENDER_LAYER, PanelCamera, PanelMaterial, PanelParts, PanelRoute,
-    PanelSurface, UiPanel,
+    PanelSurface, UiPanel, pixels_of,
 };
 use crate::engine::EngineOwned;
 use crate::input::actions::{Devices, InputActions};
@@ -86,12 +86,12 @@ fn play_names_nothing_of_a_panels_parts_and_stop_brings_them_back() {
 #[test]
 fn a_panels_picture_is_as_many_pixels_as_its_size_holds() {
     let pixels = |x: f32, y: f32, per: f32| {
-        UiPanel { size: Vec2::new(x, y), pixels_per_unit: per, ..UiPanel::default() }.pixels()
+        pixels_of(&UiPanel { size: Vec2::new(x, y), pixels_per_unit: per, ..UiPanel::default() })
     };
     assert_eq!(pixels(1.6, 0.9, 400.0), UVec2::new(640, 360));
     assert_eq!(pixels(0.0, -1.0, 100.0), UVec2::new(1, 1));
     assert_eq!(pixels(f32::NAN, 100.0, 100.0), UVec2::new(1, 4096));
-    assert_eq!(UiPanel::default().pixels(), UVec2::new(640, 360));
+    assert_eq!(pixels_of(&UiPanel::default()), UVec2::new(640, 360));
 }
 
 /// A panel is drawn into a picture by a camera of its own - the engine's, before the game's, on a

@@ -128,28 +128,22 @@ impl Default for UiPanel {
     }
 }
 
-impl UiPanel {
-    /// How many pixels its picture is, each way: its size by its pixels per unit, one at least and
-    /// [`MOST_PIXELS`] at most.
-    #[must_use]
-    pub fn pixels(&self) -> UVec2 {
-        let wanted = self.size * self.pixels_per_unit;
-        let side = |length: f32| {
-            if length.is_finite() {
-                length.round().clamp(1.0, MOST_PIXELS as f32) as u32
-            } else {
-                1
-            }
-        };
-        UVec2::new(side(wanted.x), side(wanted.y))
-    }
+/// How many pixels a panel's picture is, each way: its size by its pixels per unit, one at least
+/// and [`MOST_PIXELS`] at most.
+#[must_use]
+pub fn pixels_of(panel: &UiPanel) -> UVec2 {
+    let wanted = panel.size * panel.pixels_per_unit;
+    let side = |length: f32| {
+        if length.is_finite() { length.round().clamp(1.0, MOST_PIXELS as f32) as u32 } else { 1 }
+    };
+    UVec2::new(side(wanted.x), side(wanted.y))
+}
 
-    /// Where on its picture a point of its own plane is, in the picture's share of its width and
-    /// height from its top left - the plane's middle half way across - or none for a size of nothing.
-    fn share(&self, local: Vec3) -> Option<Vec2> {
-        (self.size.x > 0.0 && self.size.y > 0.0)
-            .then(|| Vec2::new(local.x / self.size.x + 0.5, 0.5 - local.y / self.size.y))
-    }
+/// Where on a panel's picture a point of its own plane is, in the picture's share of its width and
+/// height from its top left - the plane's middle half way across - or none for a size of nothing.
+fn share_of(panel: &UiPanel, local: Vec3) -> Option<Vec2> {
+    (panel.size.x > 0.0 && panel.size.y > 0.0)
+        .then(|| Vec2::new(local.x / panel.size.x + 0.5, 0.5 - local.y / panel.size.y))
 }
 
 /// What the engine made to show a panel: the picture its camera draws into and the picture with
@@ -425,7 +419,7 @@ pub(crate) fn make(world: &mut World) {
 
 /// Makes a panel's pictures, camera and surface.
 fn build(world: &mut World, panel: Entity, shown: &UiPanel) -> PanelParts {
-    let pixels = shown.pixels();
+    let pixels = pixels_of(shown);
     let size = Extent3d { width: pixels.x, height: pixels.y, depth_or_array_layers: 1 };
     let mut drawn = Image::new_uninit(
         size,
@@ -625,7 +619,7 @@ fn met(world: &mut World, origin: Vec3, direction: Vec3, kept: Option<Entity>) -
             continue;
         }
         let local = placed.affine().inverse().transform_point3(origin + direction * distance);
-        let Some(share) = panel.share(local) else {
+        let Some(share) = share_of(panel, local) else {
             continue;
         };
         let inside = (0.0..=1.0).contains(&share.x) && (0.0..=1.0).contains(&share.y);

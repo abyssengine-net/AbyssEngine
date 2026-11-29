@@ -728,5 +728,5 @@ impl AssetRegistry {
 fn wait_for_joints(held: &mut bevy_ecs::world::EntityWorldMut, skin: Arc<SkinBinding>) {
     let entity = held.id();
     held.remove::<bevy_camera::visibility::DynamicSkinnedMeshBounds>()
-        .insert((still(entity, &skin), SkinPending::new(skin)));
+        .insert((still(entity, &skin), SkinPending { skin, said: false }));
 }

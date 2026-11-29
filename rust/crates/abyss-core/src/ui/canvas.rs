@@ -764,9 +764,9 @@ pub(crate) fn hold_open(world: &mut World) {
         };
         if found.get::<ChildOf>().is_none() {
             let phone = states & held::PHONE != 0;
-            let has = found
-                .get::<super::style::StateClasses>()
-                .is_some_and(|state| state.has(super::style::StateClasses::TOUCH));
+            let has = found.get::<super::style::StateClasses>().is_some_and(|state| {
+                super::style::has_state(*state, super::style::StateClasses::TOUCH)
+            });
             if phone != has {
                 super::style::set_state_class(
                     world,

@@ -276,16 +276,16 @@ impl StateClasses {
         (Self::UNDER, "under"),
         (Self::CENTERED, "centered"),
     ];
+}
 
-    /// These with `flag` on or off.
-    pub(crate) fn with(self, flag: u8, on: bool) -> Self {
-        Self(if on { self.0 | flag } else { self.0 & !flag })
-    }
+/// `classes` with `flag` on or off.
+pub(crate) fn with_state(classes: StateClasses, flag: u8, on: bool) -> StateClasses {
+    StateClasses(if on { classes.0 | flag } else { classes.0 & !flag })
+}
 
-    /// Whether `flag` is on.
-    pub(crate) fn has(self, flag: u8) -> bool {
-        self.0 & flag != 0
-    }
+/// Whether `flag` is on in `classes`.
+pub(crate) fn has_state(classes: StateClasses, flag: u8) -> bool {
+    classes.0 & flag != 0
 }
 
 /// Turns one of an element's [`StateClasses`] on or off, its classes given to flair at once.
@@ -294,7 +294,7 @@ pub(crate) fn set_state_class(world: &mut World, entity: Entity, flag: u8, on: b
         return;
     };
     let was = found.get::<StateClasses>().copied().unwrap_or_default();
-    let now = was.with(flag, on);
+    let now = with_state(was, flag, on);
     if now != was {
         let list = class_list(found.get::<UiClasses>(), now);
         found.insert((now, list));
@@ -306,7 +306,7 @@ pub(crate) fn set_state_class(world: &mut World, entity: Entity, flag: u8, on: b
 fn class_list(own: Option<&UiClasses>, state: StateClasses) -> ClassList {
     let mut written = own.map_or(String::new(), |classes| classes.0.clone());
     for (flag, name) in StateClasses::NAMES {
-        if state.has(flag) {
+        if has_state(state, flag) {
             written.push(' ');
             written.push_str(name);
         }
@@ -331,7 +331,7 @@ pub(crate) fn mark_touch(
             continue;
         }
         let was = state.copied().unwrap_or_default();
-        let now = was.with(StateClasses::TOUCH, touch.0);
+        let now = with_state(was, StateClasses::TOUCH, touch.0);
         if now != was {
             commands.entity(top).insert((now, class_list(own, now)));
         }
@@ -895,7 +895,8 @@ pub(crate) fn compose(
 
         commands.entity(root).insert(Styled::StyleSheet(composed.clone()));
         if style.mirrored != rtl {
-            let state = state.copied().unwrap_or_default().with(StateClasses::RIGHT_TO_LEFT, rtl);
+            let state =
+                with_state(state.copied().unwrap_or_default(), StateClasses::RIGHT_TO_LEFT, rtl);
             commands.entity(root).insert((state, class_list(classes, state)));
             commands.queue(move |world: &mut World| inline_again(world, root));
         }
@@ -1101,7 +1102,7 @@ pub fn change_class(
         .get::<UiClasses>()
         .is_some_and(|classes| classes.0.split_whitespace().any(|class| class == name));
     let given = found.get::<StateClasses>().is_some_and(|state| {
-        StateClasses::NAMES.iter().any(|&(flag, class)| class == name && state.has(flag))
+        StateClasses::NAMES.iter().any(|&(flag, class)| class == name && has_state(*state, flag))
     });
     let wanted = match change {
         ClassChange::Has => return Ok(has || given),

@@ -213,15 +213,17 @@ pub(crate) struct Played {
 /// How many actions' ends an animator keeps, for code waiting on them to read.
 pub const ENDS_KEPT: usize = 64;
 
-impl Played {
-    /// Notes that the actions `ids` ended as `how`.
-    pub(crate) fn end(&mut self, ids: impl IntoIterator<Item = u64>, how: ActionState) {
-        for id in ids {
-            if self.ended.len() == ENDS_KEPT {
-                self.ended.pop_front();
-            }
-            self.ended.push_back((id, how));
+/// Notes on `played` that the actions `ids` ended as `how`.
+pub(crate) fn note_ended(
+    played: &mut Played,
+    ids: impl IntoIterator<Item = u64>,
+    how: ActionState,
+) {
+    for id in ids {
+        if played.ended.len() == ENDS_KEPT {
+            played.ended.pop_front();
         }
+        played.ended.push_back((id, how));
     }
 }
 
@@ -314,13 +316,7 @@ pub(crate) struct Retarget;
 pub(crate) struct SkinPending {
     pub(crate) skin: Arc<SkinBinding>,
     /// Whether a joint that could not be found has been said in the log, so it is said once.
-    said: bool,
-}
-
-impl SkinPending {
-    pub(crate) fn new(skin: Arc<SkinBinding>) -> Self {
-        Self { skin, said: false }
-    }
+    pub(crate) said: bool,
 }
 
 /// A skin as it is bound: its joints by their names from the animator, and the inverse bind
@@ -1395,7 +1391,7 @@ fn follow_graph(
             continue;
         }
         if let Some((ids, _)) = played.plain.take() {
-            played.end(ids, ActionState::Stopped);
+            note_ended(&mut played, ids, ActionState::Stopped);
         }
         let ended = std::mem::take(&mut played.ended);
         *played = Played { graph: set.0.clone(), ended, ..Played::default() };
@@ -1857,7 +1853,11 @@ fn play_with(
             .and_then(|player| player.animation(node))
             .is_none_or(|playing| playing.is_finished());
         if let Some(mut played) = held.get_mut::<Played>() {
-            played.end(ids, if done { ActionState::Played } else { ActionState::Replaced });
+            note_ended(
+                &mut played,
+                ids,
+                if done { ActionState::Played } else { ActionState::Replaced },
+            );
         }
     }
 
@@ -2035,7 +2035,7 @@ pub fn stop_layer(world: &mut World, entity: Entity, layer: u64) -> AbyssResult<
     if let Some(mut played) = held.get_mut::<Played>()
         && let Some((ids, _)) = played.plain.take()
     {
-        played.end(ids, ActionState::Stopped);
+        note_ended(&mut played, ids, ActionState::Stopped);
     }
     if let Some(mut player) = held.get_mut::<AnimationPlayer>() {
         player.stop_all();
