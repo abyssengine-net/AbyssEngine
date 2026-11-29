@@ -259,8 +259,7 @@ public sealed class EditorViewModel : ObservableObject
             }
 
             change = Overriding(Unshown(own));
-            Post(change, forward: true);
-            History.Record(change);
+            Commit(change);
         };
 
         // An entity dragged somewhere else in the hierarchy, made, renamed, duplicated or deleted
@@ -273,8 +272,7 @@ public sealed class EditorViewModel : ObservableObject
                 return;
             }
 
-            Post(change, forward: true);
-            History.Record(change);
+            Commit(change);
 
             // Made from a menu or a key, it is named next; made again by a redo, or of a file
             // dropped, named after it, it is not.
@@ -331,21 +329,13 @@ public sealed class EditorViewModel : ObservableObject
         AddOnSettings = new AddOnSettingsViewModel(engine) { DatabaseOf = () => Project.Database };
         Layers = new LayersViewModel(engine);
         Input = new InputActionsViewModel(engine);
-        Input.Changed += change =>
-        {
-            Post(change, forward: true);
-            History.Record(change);
-        };
+        Input.Changed += Commit;
         SettingsPages = new SettingsPagesViewModel(engine)
         {
             PathOf = id => Project.Database.PathOf(id),
             IdOf = path => Project.Database.IdOf(path),
         };
-        SettingsPages.Changed += change =>
-        {
-            Post(change, forward: true);
-            History.Record(change);
-        };
+        SettingsPages.Changed += Commit;
 
         // The game's languages and its string tables: what Project Settings' Localization page and
         // the Localization window edit, each edit undone as a file written whole.
@@ -356,11 +346,7 @@ public sealed class EditorViewModel : ObservableObject
             IdOf = path => Project.Database.IdOf(path),
             MakeTable = () => Project.NewStringTable() is { Done: true } && Project.Picked is AssetEntryViewModel { AssetPath: { } made } ? made : null,
         };
-        Localization.Changed += change =>
-        {
-            Post(change, forward: true);
-            History.Record(change);
-        };
+        Localization.Changed += Commit;
 
         // Several tables written together, an import's, undone together.
         Localization.ChangedTogether += (changes, name) => Do(new ManyChange(changes, name));
@@ -406,11 +392,7 @@ public sealed class EditorViewModel : ObservableObject
         // The Animator panel: a controller's states, edited as a list, each edit undone as a
         // material file's is, and a state or a layer picked one selection with the rest.
         Animator = new AnimatorViewModel(engine, () => Project.Database.Root.Length > 0 ? Project.Database.Root : null, () => Project.Database, ClipChoices, () => Play.IsPlaying, ModelChoices, ModelBones);
-        Animator.Changed += change =>
-        {
-            Post(change, forward: true);
-            History.Record(change);
-        };
+        Animator.Changed += Commit;
 
         // The Animation window: the picked entity's clips, a clip file's edits written and kept for
         // an undo as the Animator panel's are, and an Animator given where Create asks for one.
@@ -418,11 +400,7 @@ public sealed class EditorViewModel : ObservableObject
         {
             CurveTurns = () => Project.CurveTurns,
         };
-        AnimationWindow.Changed += change =>
-        {
-            Post(change, forward: true);
-            History.Record(change);
-        };
+        AnimationWindow.Changed += Commit;
         AnimationWindow.AnimatorWanted += wanted =>
         {
             _animateWhen = wanted;
@@ -433,21 +411,9 @@ public sealed class EditorViewModel : ObservableObject
             AnimationWindow.FollowFile(clip);
             AnimationWindowShown?.Invoke();
         };
-        Project.ClipEdited = change =>
-        {
-            Post(change, forward: true);
-            History.Record(change);
-        };
-        Project.DataEdited = change =>
-        {
-            Post(change, forward: true);
-            History.Record(change);
-        };
-        Project.LocalizedEdited = change =>
-        {
-            Post(change, forward: true);
-            History.Record(change);
-        };
+        Project.ClipEdited = Commit;
+        Project.DataEdited = Commit;
+        Project.LocalizedEdited = Commit;
         Project.LanguagesOf = () => Localization.Enabled ? [.. Localization.Languages.OrderBy(language => language != Localization.Default)] : [];
         Animator.PickedChanged += picked =>
         {
@@ -2557,8 +2523,7 @@ public sealed class EditorViewModel : ObservableObject
         }
 
         var change = new RevertOverrideChange(instance.Id, item, title, new RevertedInstance());
-        Post(change, forward: true);
-        History.Record(change);
+        Commit(change);
         return true;
     }
 
@@ -2584,8 +2549,7 @@ public sealed class EditorViewModel : ObservableObject
         }
 
         var change = new ApplyChange(instance.Id, item, into.Prefab, $"{title} to {into.Name}", new AppliedPrefab());
-        Post(change, forward: true);
-        History.Record(change);
+        Commit(change);
         return true;
     }
 
@@ -2631,8 +2595,7 @@ public sealed class EditorViewModel : ObservableObject
         }
 
         var change = new RevertChange(Inspector.Entity, component, field, title, new RevertedInstance());
-        Post(change, forward: true);
-        History.Record(change);
+        Commit(change);
         return true;
     }
 
@@ -3183,6 +3146,13 @@ public sealed class EditorViewModel : ObservableObject
         }
     }
 
+    /// <summary>Posts a change a panel made to the world and records it for undo, with no checks: those are the caller's.</summary>
+    private void Commit(Change change)
+    {
+        Post(change, forward: true);
+        History.Record(change);
+    }
+
     /// <summary>
     /// Does a change a panel made, and remembers it, as the inspector's and the hierarchy's are:
     /// posted to the world, and folded into the last while the control that made it is held. What a
@@ -3198,8 +3168,7 @@ public sealed class EditorViewModel : ObservableObject
         }
 
         change = Unshown(own);
-        Post(change, forward: true);
-        History.Record(change);
+        Commit(change);
     }
 
     /// <summary>
@@ -3460,8 +3429,7 @@ public sealed class EditorViewModel : ObservableObject
             return false;
         }
 
-        Post(change, forward: true);
-        History.Record(change);
+        Commit(change);
         return true;
     }
 
