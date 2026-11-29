@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -28,6 +29,9 @@ public sealed class SystemGenerator : IIncrementalGenerator
     private const string AttributeName = "Abyss.Core.AbyssSystemAttribute";
     private const string ContextType = "Abyss.Core.SystemContext";
 
+    /// <summary>The step each system's model comes out of, named for the tests that check it is cached.</summary>
+    private const string SystemsStep = "Systems";
+
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -36,7 +40,8 @@ public sealed class SystemGenerator : IIncrementalGenerator
                 AttributeName,
                 predicate: static (node, _) => node is MethodDeclarationSyntax,
                 transform: static (ctx, _) => Interpret(ctx))
-            .Where(static result => result is not null)!;
+            .Where(static result => result is not null)
+            .WithTrackingName(SystemsStep)!;
 
         context.RegisterSourceOutput(systems, static (spc, result) =>
         {
@@ -875,7 +880,11 @@ public sealed class SystemGenerator : IIncrementalGenerator
 
     private static string Quote(string value) => $"\"{value.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
 
-    private sealed class Result
+    /// <summary>
+    /// A system's model and what was said of it. Equal when both are, so an edit elsewhere leaves the
+    /// system's code cached rather than written again.
+    /// </summary>
+    private sealed class Result : IEquatable<Result>
     {
         internal static readonly Result Empty = new(null, ImmutableArray<Diagnostic>.Empty);
 
@@ -888,5 +897,12 @@ public sealed class SystemGenerator : IIncrementalGenerator
         internal SystemModel? Model { get; }
 
         internal ImmutableArray<Diagnostic> Diagnostics { get; }
+
+        public bool Equals(Result? other) =>
+            other is not null && Equals(Model, other.Model) && Diagnostics.SequenceEqual(other.Diagnostics);
+
+        public override bool Equals(object? obj) => Equals(obj as Result);
+
+        public override int GetHashCode() => Model?.GetHashCode() ?? Diagnostics.Length;
     }
 }

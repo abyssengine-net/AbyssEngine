@@ -718,6 +718,42 @@ public sealed class DiagnosticTests
         Assert.Equal("ABYSS003", Assert.Single(twice).Id);
     }
 
+    /// <summary>
+    /// An edit to another file leaves each system's result as it was, so a code editor running the
+    /// generator at each keystroke does not write the system's code again.
+    /// </summary>
+    [Fact]
+    public void AnEditElsewhereLeavesTheSystemsResultUnchanged()
+    {
+        var parse = new CSharpParseOptions(LanguageVersion.Latest);
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            assemblyName: "GeneratorTests",
+            syntaxTrees: [CSharpSyntaxTree.ParseText(
+                """
+                using Abyss.Core;
+
+                public static partial class Systems
+                {
+                    [AbyssSystem]
+                    private static void Move(ref Position position) { }
+                }
+
+                public struct Position { public float X; }
+                """,
+                parse)],
+            references: MetadataReferences,
+            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            [new SystemGenerator().AsSourceGenerator()],
+            driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
+        driver = driver.RunGenerators(compilation);
+        driver = driver.RunGenerators(compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText("public static class Elsewhere { }", parse)));
+
+        IncrementalGeneratorRunStep step = Assert.Single(driver.GetRunResult().Results[0].TrackedSteps["Systems"]);
+        Assert.All(step.Outputs, output => Assert.Contains(output.Reason, (IncrementalStepRunReason[])[IncrementalStepRunReason.Cached, IncrementalStepRunReason.Unchanged]));
+    }
+
     /// <summary>What the generator writes for a source, every file of it.</summary>
     private static string Generated(string source)
     {
