@@ -29,16 +29,16 @@ public sealed partial class ModelPartsTests
     {
         (World _, EditorViewModel editor) = Project();
         ImportViewModel door = DoorChanged(editor);
-        Assert.Null(editor.ApplyQuestion);
+        Assert.Null(editor.Questions.ApplyQuestion);
 
         editor.Project.Picked = Entry(editor, Walk);
-        ApplyQuestion question = Assert.IsType<ApplyQuestion>(editor.ApplyQuestion);
+        ApplyQuestion question = Assert.IsType<ApplyQuestion>(editor.Questions.ApplyQuestion);
         Assert.Equal("Unapplied import settings for 'models/door.gltf'.", question.Said);
         Assert.Equal("Apply them?", question.Question);
         Assert.Equal(Walk, Assert.IsType<ImportViewModel>(editor.Inspector.File).Path);
 
         question.Answer(ApplyAnswer.Apply);
-        Assert.Null(editor.ApplyQuestion);
+        Assert.Null(editor.Questions.ApplyQuestion);
         Assert.Equal(2f, AssetDatabase.Open(Assets).SettingsOf(DoorModel).ScaleFactor);
         Assert.False(door.Changed);
         Assert.Equal(Walk, Assert.IsType<ImportViewModel>(editor.Inspector.File).Path);
@@ -52,13 +52,13 @@ public sealed partial class ModelPartsTests
         DoorChanged(editor);
         editor.Project.Picked = Entry(editor, Walk);
 
-        Assert.IsType<ApplyQuestion>(editor.ApplyQuestion).Answer(ApplyAnswer.Revert);
-        Assert.Null(editor.ApplyQuestion);
+        Assert.IsType<ApplyQuestion>(editor.Questions.ApplyQuestion).Answer(ApplyAnswer.Revert);
+        Assert.Null(editor.Questions.ApplyQuestion);
         Assert.Equal(1f, AssetDatabase.Open(Assets).SettingsOf(DoorModel).ScaleFactor);
         Assert.Equal(Walk, Assert.IsType<ImportViewModel>(editor.Inspector.File).Path);
 
         editor.Project.Picked = Entry(editor, Rig);
-        Assert.Null(editor.ApplyQuestion);
+        Assert.Null(editor.Questions.ApplyQuestion);
     }
 
     /// <summary>
@@ -72,8 +72,8 @@ public sealed partial class ModelPartsTests
         ImportViewModel door = DoorChanged(editor);
         editor.Project.Picked = Entry(editor, Walk);
 
-        Assert.IsType<ApplyQuestion>(editor.ApplyQuestion).Answer(ApplyAnswer.Cancel);
-        Assert.Null(editor.ApplyQuestion);
+        Assert.IsType<ApplyQuestion>(editor.Questions.ApplyQuestion).Answer(ApplyAnswer.Cancel);
+        Assert.Null(editor.Questions.ApplyQuestion);
         Assert.Same(door, editor.Inspector.File);
         Assert.Equal(2f, door.ScaleFactor);
         Assert.True(door.Changed);
@@ -81,7 +81,7 @@ public sealed partial class ModelPartsTests
 
         editor.Project.Deselect();
         Assert.Null(editor.Inspector.File);
-        Assert.IsType<ApplyQuestion>(editor.ApplyQuestion).Answer(ApplyAnswer.Cancel);
+        Assert.IsType<ApplyQuestion>(editor.Questions.ApplyQuestion).Answer(ApplyAnswer.Cancel);
         Assert.Same(door, editor.Inspector.File);
         Assert.Equal("assets/" + DoorModel, editor.Project.Picked?.Path);
     }
@@ -96,13 +96,13 @@ public sealed partial class ModelPartsTests
         (World _, EditorViewModel editor) = Project();
         Inspector(editor, DoorModel);
         editor.Project.Picked = Entry(editor, Walk);
-        Assert.Null(editor.ApplyQuestion);
+        Assert.Null(editor.Questions.ApplyQuestion);
 
         ImportViewModel door = DoorChanged(editor);
         AssetEntryViewModel entry = Entry(editor, DoorModel);
         editor.Project.Unfold(entry, true);
         editor.Project.Picked = editor.Project.PartsOf(entry)[3];
-        Assert.Null(editor.ApplyQuestion);
+        Assert.Null(editor.Questions.ApplyQuestion);
         Assert.Same(door, editor.Inspector.File);
         Assert.Equal((ModelPartKind.Material, "Material1"), door.Focused);
         editor.Project.Picked = entry;
@@ -112,7 +112,7 @@ public sealed partial class ModelPartsTests
         File.Delete(Path.Combine(Assets, "models", "door.gltf"));
         Assert.False(door.Present);
         editor.Project.Picked = Entry(editor, Walk);
-        Assert.Null(editor.ApplyQuestion);
+        Assert.Null(editor.Questions.ApplyQuestion);
     }
 
     /// <summary>
@@ -126,27 +126,27 @@ public sealed partial class ModelPartsTests
         ModelImportsViewModel several = Several(editor, DoorModel, Walk);
         several.ScaleFactor = 3f;
         editor.Project.Picked = Entry(editor, Rig);
-        ApplyQuestion question = Assert.IsType<ApplyQuestion>(editor.ApplyQuestion);
+        ApplyQuestion question = Assert.IsType<ApplyQuestion>(editor.Questions.ApplyQuestion);
         Assert.Equal("Unapplied import settings for 2 models.", question.Said);
         question.Answer(ApplyAnswer.Revert);
 
         DoorChanged(editor);
         bool quit = false;
-        Assert.True(editor.ApplyThen("before quitting", () => quit = true));
-        question = Assert.IsType<ApplyQuestion>(editor.ApplyQuestion);
+        Assert.True(editor.Questions.ApplyThen("before quitting", () => quit = true));
+        question = Assert.IsType<ApplyQuestion>(editor.Questions.ApplyQuestion);
         Assert.Equal("Apply them before quitting?", question.Question);
-        Assert.False(editor.ApplyThen("before quitting", () => quit = true), "one question at a time");
+        Assert.False(editor.Questions.ApplyThen("before quitting", () => quit = true), "one question at a time");
         question.Answer(ApplyAnswer.Cancel);
         Assert.False(quit);
 
-        Assert.True(editor.ApplyThen("before quitting", () => quit = true));
-        Assert.IsType<ApplyQuestion>(editor.ApplyQuestion).Answer(ApplyAnswer.Apply);
+        Assert.True(editor.Questions.ApplyThen("before quitting", () => quit = true));
+        Assert.IsType<ApplyQuestion>(editor.Questions.ApplyQuestion).Answer(ApplyAnswer.Apply);
         Assert.True(quit);
         Assert.Equal(2f, AssetDatabase.Open(Assets).SettingsOf(DoorModel).ScaleFactor);
 
         quit = false;
-        Assert.True(editor.ApplyThen("before quitting", () => quit = true));
+        Assert.True(editor.Questions.ApplyThen("before quitting", () => quit = true));
         Assert.True(quit, "nothing to ask, so at once");
-        Assert.Null(editor.ApplyQuestion);
+        Assert.Null(editor.Questions.ApplyQuestion);
     }
 }

@@ -22,7 +22,7 @@ public sealed partial class PanelsTests
         int restored = 0;
         int declined = 0;
 
-        Assert.True(editor.AskBackup("Level 1", DateTime.UtcNow, () => restored++, () => declined++));
+        Assert.True(editor.Questions.AskBackup("Level 1", DateTime.UtcNow, () => restored++, () => declined++));
         Settle(gui, panels);
         Assert.True(panels.BackupShown);
         Assert.NotNull(panels.PlaceOfBackupButton("decline"));
@@ -37,19 +37,19 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.False(panels.BackupShown);
 
-        editor.AskBackup("Level 1", DateTime.UtcNow, () => restored++, () => declined++);
+        editor.Questions.AskBackup("Level 1", DateTime.UtcNow, () => restored++, () => declined++);
         Settle(gui, panels);
         Press(gui, panels, Key.Enter);
         Assert.Equal((1, 1), (restored, declined));
 
-        editor.AskBackup(null, DateTime.UtcNow, () => restored++, () => declined++);
+        editor.Questions.AskBackup(null, DateTime.UtcNow, () => restored++, () => declined++);
         Settle(gui, panels);
-        Assert.Equal("Discard", editor.BackupQuestion!.Decline);
+        Assert.Equal("Discard", editor.Questions.BackupQuestion!.Decline);
         Click(gui, panels, Middle(panels.PlaceOfBackupButton("restore")));
         Assert.Equal((2, 1), (restored, declined));
         Settle(gui, panels);
         Assert.False(panels.BackupShown);
-        Assert.Null(editor.BackupQuestion);
+        Assert.Null(editor.Questions.BackupQuestion);
     }
 
     /// <summary>
@@ -68,7 +68,7 @@ public sealed partial class PanelsTests
 
         foreach (Key key in (Key[])[Key.Enter, Key.Escape])
         {
-            Assert.True(editor.AskSceneChanged("Level 1", () => reloaded++, () => kept++));
+            Assert.True(editor.Questions.AskSceneChanged("Level 1", () => reloaded++, () => kept++));
             Settle(gui, panels);
             Assert.True(panels.SceneChangedShown);
             Press(gui, panels, key);
@@ -76,18 +76,18 @@ public sealed partial class PanelsTests
 
         Assert.Equal((0, 2), (reloaded, kept));
 
-        editor.AskSceneChanged("Level 1", () => reloaded++, () => kept++);
+        editor.Questions.AskSceneChanged("Level 1", () => reloaded++, () => kept++);
         Settle(gui, panels);
         Click(gui, panels, Middle(panels.PlaceOfSceneChangedButton("keep")));
         Assert.Equal((0, 3), (reloaded, kept));
 
-        editor.AskSceneChanged("Level 1", () => reloaded++, () => kept++);
+        editor.Questions.AskSceneChanged("Level 1", () => reloaded++, () => kept++);
         Settle(gui, panels);
         Click(gui, panels, Middle(panels.PlaceOfSceneChangedButton("reload")));
         Assert.Equal((1, 3), (reloaded, kept));
         Settle(gui, panels);
         Assert.False(panels.SceneChangedShown);
-        Assert.Null(editor.SceneChangedQuestion);
+        Assert.Null(editor.Questions.SceneChangedQuestion);
     }
 
     /// <summary>

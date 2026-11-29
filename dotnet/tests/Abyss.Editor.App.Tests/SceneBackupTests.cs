@@ -58,7 +58,7 @@ public sealed class SceneBackupTests : IDisposable
         var editor = new EditorViewModel(new Nowhere());
         var backups = new SceneBackups(Backups);
         Program.OpenBackedUp(new Nowhere(), editor, scene, new Notice(), backups, file, _ => { }, () => { });
-        Assert.Null(editor.BackupQuestion);
+        Assert.Null(editor.Questions.BackupQuestion);
 
         scene.Make(Document(Added));
         editor.History.MarkUnsaved();
@@ -88,7 +88,7 @@ public sealed class SceneBackupTests : IDisposable
         string? open = null;
 
         Program.OpenBackedUp(later, editor, scene, notice, backups, file, path => open = path, () => open = null);
-        BackupQuestion question = Assert.IsType<BackupQuestion>(editor.BackupQuestion);
+        BackupQuestion question = Assert.IsType<BackupQuestion>(editor.Questions.BackupQuestion);
         Assert.Equal(("level", "Open Saved"), (question.Scene, question.Decline));
         Assert.Null(open);
         Assert.Empty(Names(world, scene));
@@ -122,7 +122,7 @@ public sealed class SceneBackupTests : IDisposable
         string? open = null;
 
         Program.OpenBackedUp(later, editor, scene, new Notice(), new SceneBackups(Backups), file, path => open = path, () => open = null);
-        editor.BackupQuestion!.Answer(restore: false);
+        editor.Questions.BackupQuestion!.Answer(restore: false);
         later.Run(world);
         Assert.Equal(file, open);
         Assert.Equal(["Kept"], Names(world, scene));
@@ -149,7 +149,7 @@ public sealed class SceneBackupTests : IDisposable
         Assert.True(backups.Write(key, scene.Capture, editor.History.Edits));
 
         Program.OpenBackedUp(new Nowhere(), editor, scene, new Notice(), backups, file, _ => { }, () => { });
-        Assert.Null(editor.BackupQuestion);
+        Assert.Null(editor.Questions.BackupQuestion);
         Assert.Equal(["Kept"], Names(world, scene));
         Assert.False(File.Exists(backups.PathOf(key)));
         Assert.False(backups.HasBackup);
@@ -177,12 +177,12 @@ public sealed class SceneBackupTests : IDisposable
 
         var starting = new SceneBackups(Backups);
         Program.OfferUntitled(later, editor, scene, new Notice(), starting, () => untitled = true);
-        BackupQuestion question = Assert.IsType<BackupQuestion>(editor.BackupQuestion);
+        BackupQuestion question = Assert.IsType<BackupQuestion>(editor.Questions.BackupQuestion);
         Assert.Equal((null, "Discard"), (question.Scene, question.Decline));
 
         // Not asked twice over.
         Program.OfferUntitled(later, editor, scene, new Notice(), starting, () => untitled = true);
-        Assert.Same(question, editor.BackupQuestion);
+        Assert.Same(question, editor.Questions.BackupQuestion);
 
         question.Answer(restore: true);
         later.Run(world);
@@ -193,12 +193,12 @@ public sealed class SceneBackupTests : IDisposable
 
         // Declined, it is deleted, and what is open stays.
         Program.OfferUntitled(later, editor, scene, new Notice(), new SceneBackups(Backups), () => untitled = true);
-        editor.BackupQuestion!.Answer(restore: false);
+        editor.Questions.BackupQuestion!.Answer(restore: false);
         later.Run(world);
         Assert.Equal(["Added"], Names(world, scene));
         Assert.False(File.Exists(starting.PathOf(SceneBackups.Untitled)));
         Program.OfferUntitled(later, editor, scene, new Notice(), new SceneBackups(Backups), () => untitled = true);
-        Assert.Null(editor.BackupQuestion);
+        Assert.Null(editor.Questions.BackupQuestion);
     }
 
     /// <summary>A backup that cannot be read is said and left where it is, and the scene opens as saved.</summary>
@@ -216,7 +216,7 @@ public sealed class SceneBackupTests : IDisposable
         var notice = new Notice();
         LogReader reader = LogReader.FromNow();
         Program.OpenBackedUp(later, editor, scene, notice, new SceneBackups(Backups), file, _ => { }, () => { });
-        editor.BackupQuestion!.Answer(restore: true);
+        editor.Questions.BackupQuestion!.Answer(restore: true);
         later.Run(world);
         List<LogEntry> said = [];
         reader.Read(said);

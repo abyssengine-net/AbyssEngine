@@ -236,8 +236,8 @@ internal sealed partial class Panels
                     Enabled = () => _editor.PlayerDataFolder is not null,
                     Items =
                     [
-                        new() { Title = "Clear Preferences", Symbol = "eraser", Enabled = () => _editor.CanClearPlayerData, Act = () => _editor.AskClearPlayerData(PlayerDataClear.Preferences) },
-                        new() { Title = "Clear All", Symbol = "xmark.bin", Enabled = () => _editor.CanClearPlayerData, Act = () => _editor.AskClearPlayerData(PlayerDataClear.All) },
+                        new() { Title = "Clear Preferences", Symbol = "eraser", Enabled = () => _editor.CanClearPlayerData, Act = () => _editor.Questions.AskClearPlayerData(PlayerDataClear.Preferences) },
+                        new() { Title = "Clear All", Symbol = "xmark.bin", Enabled = () => _editor.CanClearPlayerData, Act = () => _editor.Questions.AskClearPlayerData(PlayerDataClear.All) },
                         NativeItem.Separator,
                         new() { Title = "Show Folder", Symbol = "folder.badge.person.crop", Act = _editor.ShowPlayerData },
                     ],

@@ -534,7 +534,7 @@ internal static partial class Program
                 string? rust = finished.Library is { } library && File.Exists(library) ? GameLibrary.Identity(library) : null;
                 if (rust != putOff)
                 {
-                    editor.AskRestart(scripts.Name, () => Restart(), () => putOff = rust);
+                    editor.Questions.AskRestart(scripts.Name, () => Restart(), () => putOff = rust);
                 }
             }
 
@@ -1100,12 +1100,12 @@ internal static partial class Program
                 return;
             }
 
-            LeaveDocument(Opening(path), () => editor.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, backups, path, chosen => Opened(chosen), Untitled)));
+            LeaveDocument(Opening(path), () => editor.Questions.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, backups, path, chosen => Opened(chosen), Untitled)));
         };
 
         // Saving the scene before what would lose its changes, when that is the answer: where it was
         // read from or last written, or wherever somebody says when it has never been saved.
-        editor.SaveThen = then =>
+        editor.Questions.SaveThen = then =>
         {
             if (editor.Stage is { } open)
             {
@@ -1122,7 +1122,7 @@ internal static partial class Program
         };
         // File > New Scene's Create, once the open scene's changes are asked about: a scene no file
         // holds, which Save asks where to write.
-        editor.MakeScene = template => NewScene(host, editor, scene, notice, template, () => sceneFile = null);
+        editor.Questions.MakeScene = template => NewScene(host, editor, scene, notice, template, () => sceneFile = null);
 
         if (launch.Scene is { Length: > 0 } starting)
         {
@@ -1346,7 +1346,7 @@ internal static partial class Program
             string before = restart ? "before restarting" : "before quitting";
 
             // Import settings the Inspector shows not applied are asked about first, then the scene's.
-            host.Post(_ => editor.ApplyThen(before, () => LeaveDocument(before, () => editor.Leave(before, () =>
+            host.Post(_ => editor.Questions.ApplyThen(before, () => LeaveDocument(before, () => editor.Questions.Leave(before, () =>
             {
                 restarting = restart;
                 quitting = true;
@@ -1364,7 +1364,7 @@ internal static partial class Program
                 return;
             }
 
-            editor.Leave(before, () =>
+            editor.Questions.Leave(before, () =>
             {
                 documents.Close();
 
@@ -1377,7 +1377,7 @@ internal static partial class Program
 
         // The engine the game was last opened with: this one's written into it, and another's asked
         // about first, over the editor, since it is this one that writes its files from now on.
-        editor.Stamp(ask: true, Quit);
+        editor.Questions.Stamp(ask: true, Quit);
 
         // And VS Code told that the engine's files are JSON, and which extensions the game wants.
         if (editor.Project.Home.Length > 0)
@@ -1608,7 +1608,7 @@ internal static partial class Program
             // The open scene's changes backed up every ten minutes as it is edited, and its backup
             // deleted once it has none, saved or undone: while it is the scene edited, not a document
             // open on its own nor the game playing it, and not while a backup is asked about.
-            if (backups is not null && !play.IsPlaying && editor.Stage is null && editor.BackupQuestion is null && !quitting)
+            if (backups is not null && !play.IsPlaying && editor.Stage is null && editor.Questions.BackupQuestion is null && !quitting)
             {
                 if (!editor.History.Unsaved && backups.HasBackup)
                 {
@@ -1631,7 +1631,7 @@ internal static partial class Program
                 editor.BuildSettings.Stale();
             }
             if (sceneWritten && !play.IsPlaying && editor.Stage is null && !quitting
-                && editor.SaveQuestion is null && editor.BackupQuestion is null && editor.SceneChangedQuestion is null)
+                && editor.Questions.SaveQuestion is null && editor.Questions.BackupQuestion is null && editor.Questions.SceneChangedQuestion is null)
             {
                 sceneWritten = false;
                 if (sceneFile is { } written && scene.ChangedOnDisk(written))
@@ -1644,7 +1644,7 @@ internal static partial class Program
                     }
                     else
                     {
-                        editor.AskSceneChanged(
+                        editor.Questions.AskSceneChanged(
                             Path.GetFileNameWithoutExtension(written),
                             () => OpenFile(host, editor, scene, notice, backups, written, chosen => Opened(chosen), Untitled),
                             () => notice.Say($"kept {Path.GetFileName(written)} as it is open: saving it writes over what the other program wrote"));
@@ -1752,7 +1752,7 @@ internal static partial class Program
                     notice.Say("stop the game first: while it plays, what is open is the game's, and Stop puts the scene back");
                     break;
                 case Panels.Request.NewScene:
-                    LeaveDocument(EditorViewModel.MakingNewScene, () => editor.AskNewScene());
+                    LeaveDocument(EditorQuestions.MakingNewScene, () => editor.Questions.AskNewScene());
                     break;
                 case Panels.Request.LeaveDocument when editor.Stage is { } leaving:
                     LeaveDocument($"before going back to {leaving.SetAside}", () => notice.Say($"back to {leaving.SetAside}"));
@@ -2273,7 +2273,7 @@ internal static partial class Program
 
             // Asked about the open scene's changes once it is known what replaces it, and on the
             // frame's thread, where the question is drawn: this is the dialog's.
-            host.Post(_ => editor.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, backups, path, opened, emptied)));
+            host.Post(_ => editor.Questions.Leave(Opening(path), () => OpenFile(host, editor, scene, notice, backups, path, opened, emptied)));
         });
     }
 
@@ -2430,7 +2430,7 @@ internal static partial class Program
 
         backups.Forget();
         if (backups.Of(BackupKey(editor, path), path) is not { } backup
-            || !editor.AskBackup(
+            || !editor.Questions.AskBackup(
                 Path.GetFileNameWithoutExtension(path),
                 backup.Written,
                 () => post.Post(_ => Restore(editor, scene, notice, backups, backup, path, opened, emptied)),
@@ -2463,12 +2463,12 @@ internal static partial class Program
         SceneBackups backups,
         Action untitled)
     {
-        if (editor.BackupQuestion is not null || backups.Of(SceneBackups.Untitled, null) is not { } backup)
+        if (editor.Questions.BackupQuestion is not null || backups.Of(SceneBackups.Untitled, null) is not { } backup)
         {
             return;
         }
 
-        editor.AskBackup(
+        editor.Questions.AskBackup(
             null,
             backup.Written,
             () => post.Post(_ => Restore(editor, scene, notice, backups, backup, null, _ => untitled(), untitled)),

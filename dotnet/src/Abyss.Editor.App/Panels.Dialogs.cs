@@ -19,11 +19,11 @@ internal sealed partial class Panels
     /// </summary>
     /// <remarks>
     /// In the main window, centered, whichever panel asked: what it is about is the whole scene. See
-    /// <see cref="EditorViewModel.Leave"/>.
+    /// <see cref="EditorQuestions.Leave"/>.
     /// </remarks>
     private void DrawSaveQuestion()
     {
-        if (_editor.SaveQuestion is not { } question)
+        if (_editor.Questions.SaveQuestion is not { } question)
         {
             return;
         }
@@ -200,11 +200,11 @@ internal sealed partial class Panels
     /// asks. Enter is Apply, and Escape and the close button are Cancel.
     /// </summary>
     /// <remarks>
-    /// In the main window, centered, as that question is; see <see cref="EditorViewModel.ApplyQuestion"/>.
+    /// In the main window, centered, as that question is; see <see cref="EditorQuestions.ApplyQuestion"/>.
     /// </remarks>
     private void DrawApplyQuestion()
     {
-        if (_editor.ApplyQuestion is not { } question)
+        if (_editor.Questions.ApplyQuestion is not { } question)
         {
             return;
         }
@@ -292,7 +292,7 @@ internal sealed partial class Panels
     /// File > New Scene's window: the templates a new scene is made from, one a row with what it holds
     /// beside its name, the picked one lit, and Create and Cancel. A click picks a row and a
     /// double-click makes a scene from it; Up and Down move the pick, Enter is Create, and Escape and
-    /// the close button are Cancel. See <see cref="EditorViewModel.AskNewScene"/>.
+    /// the close button are Cancel. See <see cref="EditorQuestions.AskNewScene"/>.
     /// </summary>
     /// <remarks>
     /// In the main window, centered, as the question about saving is, which Create may put up next.
@@ -300,7 +300,7 @@ internal sealed partial class Panels
     private void DrawNewScene()
     {
         _newScenePlaces.Clear();
-        if (_editor.NewSceneChoice is not { } choice)
+        if (_editor.Questions.NewSceneChoice is not { } choice)
         {
             return;
         }
@@ -397,7 +397,7 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The question asked as a project last opened with another version of the engine is opened:
-    /// Open, which writes this version into it, or Quit. See <see cref="EditorViewModel.Stamp"/>.
+    /// Open, which writes this version into it, or Quit. See <see cref="EditorQuestions.Stamp"/>.
     /// </summary>
     /// <remarks>
     /// In the main window, centered, as the question about saving is, and with no close button:
@@ -406,7 +406,7 @@ internal sealed partial class Panels
     /// </remarks>
     private void DrawVersionQuestion()
     {
-        if (_editor.VersionQuestion is not { } question)
+        if (_editor.Questions.VersionQuestion is not { } question)
         {
             return;
         }
@@ -436,7 +436,7 @@ internal sealed partial class Panels
     /// <summary>
     /// The question asked as a build changes the game's Rust: Restart, which quits as Quit does and
     /// starts the editor again on the game and its scene, or Later. See
-    /// <see cref="EditorViewModel.AskRestart"/>.
+    /// <see cref="EditorQuestions.AskRestart"/>.
     /// </summary>
     /// <remarks>
     /// In the main window, centered, as the question about the engine's version is, with no close
@@ -444,7 +444,7 @@ internal sealed partial class Panels
     /// </remarks>
     private void DrawRestartQuestion()
     {
-        if (_editor.RestartQuestion is not { } question)
+        if (_editor.Questions.RestartQuestion is not { } question)
         {
             return;
         }
@@ -474,7 +474,7 @@ internal sealed partial class Panels
     /// <summary>
     /// The question asked as a scene opens with a backup its file is older than: Restore, lit, which
     /// Enter gives, or Open Saved - Discard for a scene no file holds. See
-    /// <see cref="EditorViewModel.AskBackup"/>.
+    /// <see cref="EditorQuestions.AskBackup"/>.
     /// </summary>
     /// <remarks>
     /// In the main window, centered, as the other questions are, with no close button, and Escape
@@ -483,7 +483,7 @@ internal sealed partial class Panels
     /// </remarks>
     private void DrawBackupQuestion()
     {
-        if (_editor.BackupQuestion is not { } question)
+        if (_editor.Questions.BackupQuestion is not { } question)
         {
             return;
         }
@@ -513,7 +513,7 @@ internal sealed partial class Panels
     /// <summary>
     /// The question asked as the open scene's file is written by something else while the scene has
     /// unsaved changes: Keep Mine, lit, which Enter and Escape give, or Reload. See
-    /// <see cref="EditorViewModel.AskSceneChanged"/>.
+    /// <see cref="EditorQuestions.AskSceneChanged"/>.
     /// </summary>
     /// <remarks>
     /// In the main window, centered, as the other questions are, with no close button. Keep Mine is the
@@ -521,7 +521,7 @@ internal sealed partial class Panels
     /// </remarks>
     private void DrawSceneChangedQuestion()
     {
-        if (_editor.SceneChangedQuestion is not { } question)
+        if (_editor.Questions.SceneChangedQuestion is not { } question)
         {
             return;
         }

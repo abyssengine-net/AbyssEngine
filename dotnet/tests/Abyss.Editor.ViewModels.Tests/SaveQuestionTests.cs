@@ -55,10 +55,10 @@ public sealed class SaveQuestionTests : IDisposable
         EditorViewModel editor = Editor(Saved, unsaved: false);
         int went = 0;
 
-        Assert.True(editor.Leave("before quitting", () => went++));
+        Assert.True(editor.Questions.Leave("before quitting", () => went++));
 
         Assert.Equal(1, went);
-        Assert.Null(editor.SaveQuestion);
+        Assert.Null(editor.Questions.SaveQuestion);
     }
 
     /// <summary>
@@ -71,9 +71,9 @@ public sealed class SaveQuestionTests : IDisposable
         EditorViewModel editor = Editor(Saved);
         int went = 0;
 
-        Assert.True(editor.Leave("before quitting", () => went++));
+        Assert.True(editor.Questions.Leave("before quitting", () => went++));
 
-        SaveQuestion question = Assert.IsType<SaveQuestion>(editor.SaveQuestion);
+        SaveQuestion question = Assert.IsType<SaveQuestion>(editor.Questions.SaveQuestion);
         Assert.Equal(0, went);
         Assert.Equal("Save the changes to orbit before quitting?", question.Question);
         Assert.Equal("assets/scenes/orbit.scene", question.Where);
@@ -87,13 +87,13 @@ public sealed class SaveQuestionTests : IDisposable
         EditorViewModel editor = Editor(Saved);
         int went = 0;
         int saved = 0;
-        editor.SaveThen = _ => saved++;
-        editor.Leave("before quitting", () => went++);
+        editor.Questions.SaveThen = _ => saved++;
+        editor.Questions.Leave("before quitting", () => went++);
 
-        editor.SaveQuestion!.Answer(SaveAnswer.DontSave);
+        editor.Questions.SaveQuestion!.Answer(SaveAnswer.DontSave);
 
         Assert.Equal((1, 0), (went, saved));
-        Assert.Null(editor.SaveQuestion);
+        Assert.Null(editor.Questions.SaveQuestion);
     }
 
     /// <summary>Save saves, and goes on only once the save says it is done, which a canceled or failed one never does.</summary>
@@ -103,14 +103,14 @@ public sealed class SaveQuestionTests : IDisposable
         EditorViewModel editor = Editor(Saved);
         int went = 0;
         Action? afterSave = null;
-        editor.SaveThen = then => afterSave = then;
-        editor.Leave("before opening moons.scene", () => went++);
+        editor.Questions.SaveThen = then => afterSave = then;
+        editor.Questions.Leave("before opening moons.scene", () => went++);
 
-        editor.SaveQuestion!.Answer(SaveAnswer.Save);
+        editor.Questions.SaveQuestion!.Answer(SaveAnswer.Save);
 
         Assert.NotNull(afterSave);
         Assert.Equal(0, went);
-        Assert.Null(editor.SaveQuestion);
+        Assert.Null(editor.Questions.SaveQuestion);
 
         afterSave();
         Assert.Equal(1, went);
@@ -123,13 +123,13 @@ public sealed class SaveQuestionTests : IDisposable
         EditorViewModel editor = Editor(Saved);
         int went = 0;
         int saved = 0;
-        editor.SaveThen = _ => saved++;
-        editor.Leave("before quitting", () => went++);
+        editor.Questions.SaveThen = _ => saved++;
+        editor.Questions.Leave("before quitting", () => went++);
 
-        editor.SaveQuestion!.Answer(SaveAnswer.Cancel);
+        editor.Questions.SaveQuestion!.Answer(SaveAnswer.Cancel);
 
         Assert.Equal((0, 0), (went, saved));
-        Assert.Null(editor.SaveQuestion);
+        Assert.Null(editor.Questions.SaveQuestion);
     }
 
     /// <summary>
@@ -142,11 +142,11 @@ public sealed class SaveQuestionTests : IDisposable
         EditorViewModel editor = Editor(Saved);
         int first = 0;
         int second = 0;
-        editor.Leave("before quitting", () => first++);
-        SaveQuestion question = editor.SaveQuestion!;
+        editor.Questions.Leave("before quitting", () => first++);
+        SaveQuestion question = editor.Questions.SaveQuestion!;
 
-        Assert.False(editor.Leave("before quitting", () => second++));
-        Assert.Same(question, editor.SaveQuestion);
+        Assert.False(editor.Questions.Leave("before quitting", () => second++));
+        Assert.Same(question, editor.Questions.SaveQuestion);
 
         question.Answer(SaveAnswer.DontSave);
         question.Answer(SaveAnswer.DontSave);
@@ -160,13 +160,13 @@ public sealed class SaveQuestionTests : IDisposable
     public void WhereItIsSavedIsSaid()
     {
         EditorViewModel never = Editor(string.Empty);
-        never.Leave("before quitting", () => { });
-        Assert.Equal("It has never been saved, so Save asks where to write it first.", never.SaveQuestion!.Where);
+        never.Questions.Leave("before quitting", () => { });
+        Assert.Equal("It has never been saved, so Save asks where to write it first.", never.Questions.SaveQuestion!.Where);
 
         string elsewhere = Path.Combine(Path.GetTempPath(), "elsewhere.scene");
         EditorViewModel outside = Editor(elsewhere);
-        outside.Leave("before quitting", () => { });
-        Assert.Equal(elsewhere, outside.SaveQuestion!.Where);
+        outside.Questions.Leave("before quitting", () => { });
+        Assert.Equal(elsewhere, outside.Questions.SaveQuestion!.Where);
     }
 
     /// <summary>The open scene is called what its heading reads, and Untitled before a capture has listed it.</summary>

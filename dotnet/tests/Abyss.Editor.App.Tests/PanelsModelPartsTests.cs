@@ -258,7 +258,7 @@ public sealed partial class PanelsTests
         ClickOn(gui, panels, "assets/models/twin.gltf");
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfApplyButton("revert"))));
         Settle(gui, panels);
-        Assert.Null(editor.ApplyQuestion);
+        Assert.Null(editor.Questions.ApplyQuestion);
         Assert.Equal(1f, AssetDatabase.Open(folder.Root).SettingsOf("models/door.gltf").ScaleFactor);
 
         ClickOn(gui, panels, "assets/models/door.gltf");
@@ -267,7 +267,7 @@ public sealed partial class PanelsTests
         Assert.True(panels.ApplyShown);
         Keys(gui, panels, Key.Enter);
         Settle(gui, panels);
-        Assert.Null(editor.ApplyQuestion);
+        Assert.Null(editor.Questions.ApplyQuestion);
         Assert.Equal(3f, AssetDatabase.Open(folder.Root).SettingsOf("models/door.gltf").ScaleFactor);
     }
 

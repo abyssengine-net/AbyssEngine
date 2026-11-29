@@ -464,13 +464,13 @@ public sealed class SpriteEditingTests : IDisposable
         World world = Project();
         (EditorViewModel editor, _) = Editor(world);
         SceneTemplate? asked = null;
-        editor.MakeScene = template => asked = template;
-        Assert.True(editor.AskNewScene());
-        editor.NewSceneChoice!.Picked = SceneTemplate.TwoDimensional;
-        editor.NewSceneChoice.Create();
+        editor.Questions.MakeScene = template => asked = template;
+        Assert.True(editor.Questions.AskNewScene());
+        editor.Questions.NewSceneChoice!.Picked = SceneTemplate.TwoDimensional;
+        editor.Questions.NewSceneChoice.Create();
         Assert.Same(SceneTemplate.TwoDimensional, asked);
         Assert.True(editor.Scene.Camera.TwoD);
-        Assert.Equal(EditorViewModel.SpriteSceneSize, editor.Scene.Camera.TargetSize);
+        Assert.Equal(EditorQuestions.SpriteSceneSize, editor.Scene.Camera.TargetSize);
     }
 
     /// <summary>An engine thread that is this one: posted work runs at once, on the world given.</summary>

@@ -17,19 +17,19 @@ public sealed class SceneChangedQuestionTests
         int reloaded = 0;
         int kept = 0;
 
-        Assert.True(editor.AskSceneChanged("Level 1", () => reloaded++, () => kept++));
-        SceneChangedQuestion question = Assert.IsType<SceneChangedQuestion>(editor.SceneChangedQuestion);
+        Assert.True(editor.Questions.AskSceneChanged("Level 1", () => reloaded++, () => kept++));
+        SceneChangedQuestion question = Assert.IsType<SceneChangedQuestion>(editor.Questions.SceneChangedQuestion);
         Assert.Equal(("Scene Changed on Disk", "Level 1 was changed by another program."), (question.Title, question.Question));
         Assert.Contains("your unsaved changes are lost", question.Detail, StringComparison.Ordinal);
-        Assert.False(editor.AskSceneChanged("Level 1", () => reloaded++, () => kept++));
+        Assert.False(editor.Questions.AskSceneChanged("Level 1", () => reloaded++, () => kept++));
 
         question.Answer(false);
         question.Answer(true);
         Assert.Equal((0, 1), (reloaded, kept));
-        Assert.Null(editor.SceneChangedQuestion);
+        Assert.Null(editor.Questions.SceneChangedQuestion);
 
-        Assert.True(editor.AskSceneChanged("Level 1", () => reloaded++, () => kept++));
-        editor.SceneChangedQuestion!.Answer(true);
+        Assert.True(editor.Questions.AskSceneChanged("Level 1", () => reloaded++, () => kept++));
+        editor.Questions.SceneChangedQuestion!.Answer(true);
         Assert.Equal((1, 1), (reloaded, kept));
     }
 

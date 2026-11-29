@@ -2,7 +2,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// The New Scene window, while it is up: the templates it lists, the one picked, and its answer -
-/// Create, or Cancel. See <see cref="EditorViewModel.AskNewScene"/>.
+/// Create, or Cancel. See <see cref="EditorQuestions.AskNewScene"/>.
 /// </summary>
 public sealed class NewSceneChoice
 {
@@ -51,7 +51,7 @@ public sealed class NewSceneChoice
         _picked = Templates[at];
     }
 
-    /// <summary>Makes a scene from the picked template; see <see cref="EditorViewModel.AskNewScene"/>.</summary>
+    /// <summary>Makes a scene from the picked template; see <see cref="EditorQuestions.AskNewScene"/>.</summary>
     public void Create() => Answer(_picked);
 
     /// <summary>Makes nothing.</summary>

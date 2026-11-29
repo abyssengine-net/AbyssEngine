@@ -252,20 +252,20 @@ public sealed class SceneBackupsTests : IDisposable
         int restored = 0;
         int declined = 0;
 
-        Assert.True(editor.AskBackup("Level 1", written, () => restored++, () => declined++));
-        BackupQuestion question = Assert.IsType<BackupQuestion>(editor.BackupQuestion);
+        Assert.True(editor.Questions.AskBackup("Level 1", written, () => restored++, () => declined++));
+        BackupQuestion question = Assert.IsType<BackupQuestion>(editor.Questions.BackupQuestion);
         Assert.Equal(("Restore a Backup", "Level 1 has a backup from 14:32 with changes that were not saved.", "Open Saved"), (question.Title, question.Question, question.Decline));
         Assert.Contains("Open Saved opens the scene as it was saved and deletes the backup", question.Detail, StringComparison.Ordinal);
-        Assert.False(editor.AskBackup("Level 2", written, () => restored++, () => declined++));
-        Assert.Same(question, editor.BackupQuestion);
+        Assert.False(editor.Questions.AskBackup("Level 2", written, () => restored++, () => declined++));
+        Assert.Same(question, editor.Questions.BackupQuestion);
 
         question.Answer(false);
         question.Answer(true);
         Assert.Equal((0, 1), (restored, declined));
-        Assert.Null(editor.BackupQuestion);
+        Assert.Null(editor.Questions.BackupQuestion);
 
-        Assert.True(editor.AskBackup(null, written.AddDays(-2), () => restored++, () => declined++));
-        question = editor.BackupQuestion!;
+        Assert.True(editor.Questions.AskBackup(null, written.AddDays(-2), () => restored++, () => declined++));
+        question = editor.Questions.BackupQuestion!;
         Assert.Equal("Discard", question.Decline);
         Assert.StartsWith("An untitled scene has a backup from ", question.Question, StringComparison.Ordinal);
         Assert.Contains(written.AddDays(-2).ToLocalTime().ToString("MMM d, ", System.Globalization.CultureInfo.InvariantCulture), question.Question, StringComparison.Ordinal);

@@ -21,11 +21,11 @@ internal sealed partial class Panels
 
     /// <summary>
     /// The question asked before Edit > Player Data clears the game's preferences or all of its player data: Cancel,
-    /// which Escape gives, or Clear, lit, which Enter gives. See <see cref="EditorViewModel.AskClearPlayerData"/>.
+    /// which Escape gives, or Clear, lit, which Enter gives. See <see cref="EditorQuestions.AskClearPlayerData"/>.
     /// </summary>
     private void DrawPlayerDataQuestion()
     {
-        if (_editor.PlayerDataQuestion is not { } question)
+        if (_editor.Questions.PlayerDataQuestion is not { } question)
         {
             return;
         }

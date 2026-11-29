@@ -90,7 +90,7 @@ public sealed partial class PanelsTests
         using GuiRuntime gui = Start(world);
         var editor = new EditorViewModel(new Nowhere());
         List<string> made = [];
-        editor.MakeScene = template => made.Add(template.Name);
+        editor.Questions.MakeScene = template => made.Add(template.Name);
         var panels = new Panels(editor);
         Settle(gui, panels);
 
@@ -106,30 +106,30 @@ public sealed partial class PanelsTests
         Assert.Null(panels.PlaceOfNewScene("create"));
 
         // What the editor does with either: the window, Basic picked.
-        Assert.True(editor.AskNewScene());
+        Assert.True(editor.Questions.AskNewScene());
         Settle(gui, panels);
         Assert.NotNull(panels.PlaceOfNewScene("template:Basic"));
-        Assert.Same(SceneTemplate.Basic, editor.NewSceneChoice?.Picked);
+        Assert.Same(SceneTemplate.Basic, editor.Questions.NewSceneChoice?.Picked);
         (Vector2 basic, Vector2 _) = Assert.NotNull(panels.PlaceOfNewScene("template:Basic"));
         (Vector2 twoD, Vector2 _) = Assert.NotNull(panels.PlaceOfNewScene("template:2D"));
         (Vector2 empty, Vector2 _) = Assert.NotNull(panels.PlaceOfNewScene("template:Empty"));
         Assert.True(twoD.Y > basic.Y && empty.Y > twoD.Y, "2D is listed below Basic, and Empty below it");
 
         Click(gui, panels, Middle(panels.PlaceOfNewScene("template:Empty")));
-        Assert.Same(SceneTemplate.Empty, editor.NewSceneChoice?.Picked);
+        Assert.Same(SceneTemplate.Empty, editor.Questions.NewSceneChoice?.Picked);
         Assert.Empty(made);
         Click(gui, panels, Middle(panels.PlaceOfNewScene("create")));
         Assert.Equal(["Empty"], made);
-        Assert.Null(editor.NewSceneChoice);
+        Assert.Null(editor.Questions.NewSceneChoice);
         Assert.Null(panels.PlaceOfNewScene("create"));
 
-        editor.AskNewScene();
+        editor.Questions.AskNewScene();
         Settle(gui, panels);
         Press(gui, panels, Key.ArrowDown);
         Press(gui, panels, Key.Enter);
         Assert.Equal(["Empty", "2D"], made);
 
-        editor.AskNewScene();
+        editor.Questions.AskNewScene();
         Settle(gui, panels);
         Vector2 at = Middle(panels.PlaceOfNewScene("template:Basic"));
         for (int frame = 0; frame < 30; frame++)
@@ -146,15 +146,15 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.Equal(["Empty", "2D", "Basic"], made);
 
-        editor.AskNewScene();
+        editor.Questions.AskNewScene();
         Settle(gui, panels);
         Click(gui, panels, Middle(panels.PlaceOfNewScene("cancel")));
-        Assert.Null(editor.NewSceneChoice);
+        Assert.Null(editor.Questions.NewSceneChoice);
 
-        editor.AskNewScene();
+        editor.Questions.AskNewScene();
         Settle(gui, panels);
         Press(gui, panels, Key.Escape);
-        Assert.Null(editor.NewSceneChoice);
+        Assert.Null(editor.Questions.NewSceneChoice);
         Assert.Equal(3, made.Count);
     }
 
@@ -201,11 +201,11 @@ public sealed partial class PanelsTests
 
         int went = 0;
         int saved = 0;
-        editor.SaveThen = _ => saved++;
+        editor.Questions.SaveThen = _ => saved++;
 
         void Ask()
         {
-            Assert.True(editor.Leave("before quitting", () => went++));
+            Assert.True(editor.Questions.Leave("before quitting", () => went++));
             Settle(gui, panels);
             Assert.True(panels.SaveShown);
         }
@@ -216,7 +216,7 @@ public sealed partial class PanelsTests
         Assert.NotNull(panels.PlaceOfSaveButton("save"));
         Assert.NotNull(panels.PlaceOfSaveButton("dont-save"));
         ClickOn("cancel");
-        Assert.Null(editor.SaveQuestion);
+        Assert.Null(editor.Questions.SaveQuestion);
         Assert.False(panels.SaveShown);
         Assert.Equal((0, 0), (went, saved));
 
@@ -239,7 +239,7 @@ public sealed partial class PanelsTests
         Ask();
         ClickOn("save");
         Assert.Equal((2, 2), (went, saved));
-        Assert.Null(editor.SaveQuestion);
+        Assert.Null(editor.Questions.SaveQuestion);
     }
 
     /// <summary>

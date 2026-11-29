@@ -131,7 +131,7 @@ internal static partial class Program
         // Its shaders, whose identities its materials are packed by, as the editor reads them.
         editor.Project.ShadersFolder = GameProject.ShadersFolder;
         editor.Project.Scan(Host.AssetRoot, Scene.Assets, Host.Beside);
-        editor.Stamp(ask: false, () => { });
+        editor.Questions.Stamp(ask: false, () => { });
 
         int? exit = null;
         editor.Build.Built += result => exit = result.Succeeded ? 0 : 1;

@@ -73,31 +73,31 @@ public sealed class PlayerDataTests : IDisposable
         Player();
         var editor = new EditorViewModel(new Nowhere());
         Assert.Null(editor.PlayerDataFolder);
-        Assert.False(editor.AskClearPlayerData(PlayerDataClear.All));
+        Assert.False(editor.Questions.AskClearPlayerData(PlayerDataClear.All));
 
         editor.Project.Scan(Path.Combine(_home, "assets"), AssetDatabase.Open(Path.Combine(_home, "assets")));
         Assert.Equal(Folder, editor.PlayerDataFolder);
 
-        Assert.True(editor.AskClearPlayerData(PlayerDataClear.Preferences));
-        PlayerDataQuestion question = Assert.IsType<PlayerDataQuestion>(editor.PlayerDataQuestion);
+        Assert.True(editor.Questions.AskClearPlayerData(PlayerDataClear.Preferences));
+        PlayerDataQuestion question = Assert.IsType<PlayerDataQuestion>(editor.Questions.PlayerDataQuestion);
         Assert.Equal(("Clear Preferences", $"Clear {Path.GetFileName(_home)}'s preferences?"), (question.Title, question.Question));
-        Assert.False(editor.AskClearPlayerData(PlayerDataClear.All));
+        Assert.False(editor.Questions.AskClearPlayerData(PlayerDataClear.All));
         question.Answer(false);
-        Assert.Null(editor.PlayerDataQuestion);
+        Assert.Null(editor.Questions.PlayerDataQuestion);
         Assert.Equal(8, Remaining().Count);
 
-        Assert.True(editor.AskClearPlayerData(PlayerDataClear.Preferences));
-        editor.PlayerDataQuestion!.Answer(true);
+        Assert.True(editor.Questions.AskClearPlayerData(PlayerDataClear.Preferences));
+        editor.Questions.PlayerDataQuestion!.Answer(true);
         Assert.Equal(4, Remaining().Count);
         Assert.Equal($"cleared {Path.GetFileName(_home)}'s preferences: 4 files", editor.Status);
 
         editor.Play.Report(PlayState.Playing);
         Assert.False(editor.CanClearPlayerData);
-        Assert.False(editor.AskClearPlayerData(PlayerDataClear.All));
+        Assert.False(editor.Questions.AskClearPlayerData(PlayerDataClear.All));
         editor.Play.Report(PlayState.Editing);
 
-        Assert.True(editor.AskClearPlayerData(PlayerDataClear.All));
-        editor.PlayerDataQuestion!.Answer(true);
+        Assert.True(editor.Questions.AskClearPlayerData(PlayerDataClear.All));
+        editor.Questions.PlayerDataQuestion!.Answer(true);
         Assert.Empty(Remaining());
         Assert.Equal($"cleared {Path.GetFileName(_home)}'s player data: 4 files", editor.Status);
     }

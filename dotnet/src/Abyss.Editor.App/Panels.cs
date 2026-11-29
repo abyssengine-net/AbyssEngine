@@ -2076,7 +2076,7 @@ internal sealed partial class Panels
         set
         {
             _overlay = value;
-            _editor.CanvasRules = value is null ? null : value.CanvasRules;
+            _editor.RuleOverrides.CanvasRules = value is null ? null : value.CanvasRules;
         }
     }
 
@@ -2820,13 +2820,13 @@ internal sealed partial class Panels
                 bool clearable = _editor.CanClearPlayerData;
                 if (Menus.Item("Clear Preferences", Icons.Eraser, enabled: clearable))
                 {
-                    _editor.AskClearPlayerData(PlayerDataClear.Preferences);
+                    _editor.Questions.AskClearPlayerData(PlayerDataClear.Preferences);
                 }
 
                 Placed(_menuItems, "Edit/Player Data/Clear Preferences");
                 if (Menus.Item("Clear All", Icons.Trash, enabled: clearable))
                 {
-                    _editor.AskClearPlayerData(PlayerDataClear.All);
+                    _editor.Questions.AskClearPlayerData(PlayerDataClear.All);
                 }
 
                 Placed(_menuItems, "Edit/Player Data/Clear All");

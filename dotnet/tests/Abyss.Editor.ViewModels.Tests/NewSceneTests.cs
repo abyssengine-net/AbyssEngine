@@ -63,24 +63,24 @@ public sealed class NewSceneTests
         using World world = World.Create();
         var editor = new EditorViewModel(new Immediately(world));
         List<SceneTemplate> made = [];
-        editor.MakeScene = made.Add;
+        editor.Questions.MakeScene = made.Add;
 
-        Assert.True(editor.AskNewScene());
-        Assert.False(editor.AskNewScene());
-        NewSceneChoice choice = Assert.IsType<NewSceneChoice>(editor.NewSceneChoice);
+        Assert.True(editor.Questions.AskNewScene());
+        Assert.False(editor.Questions.AskNewScene());
+        NewSceneChoice choice = Assert.IsType<NewSceneChoice>(editor.Questions.NewSceneChoice);
         choice.Move(2);
         choice.Create();
 
-        Assert.Null(editor.NewSceneChoice);
-        Assert.Null(editor.SaveQuestion);
+        Assert.Null(editor.Questions.NewSceneChoice);
+        Assert.Null(editor.Questions.SaveQuestion);
         Assert.Equal([SceneTemplate.Empty], made);
         Assert.True(choice.IsAnswered);
         choice.Create();
         Assert.Single(made);
 
-        Assert.True(editor.AskNewScene());
-        editor.NewSceneChoice!.Cancel();
-        Assert.Null(editor.NewSceneChoice);
+        Assert.True(editor.Questions.AskNewScene());
+        editor.Questions.NewSceneChoice!.Cancel();
+        Assert.Null(editor.Questions.NewSceneChoice);
         Assert.Single(made);
     }
 
@@ -96,8 +96,8 @@ public sealed class NewSceneTests
         var editor = new EditorViewModel(new Immediately(world)) { SceneUnsaved = true };
         List<SceneTemplate> made = [];
         int saved = 0;
-        editor.MakeScene = made.Add;
-        editor.SaveThen = then =>
+        editor.Questions.MakeScene = made.Add;
+        editor.Questions.SaveThen = then =>
         {
             saved++;
             then();
@@ -105,15 +105,15 @@ public sealed class NewSceneTests
 
         SaveQuestion Asked()
         {
-            Assert.True(editor.AskNewScene());
-            editor.NewSceneChoice!.Create();
-            Assert.Null(editor.NewSceneChoice);
-            return Assert.IsType<SaveQuestion>(editor.SaveQuestion);
+            Assert.True(editor.Questions.AskNewScene());
+            editor.Questions.NewSceneChoice!.Create();
+            Assert.Null(editor.Questions.NewSceneChoice);
+            return Assert.IsType<SaveQuestion>(editor.Questions.SaveQuestion);
         }
 
         SaveQuestion question = Asked();
         Assert.Equal("Save the changes to Untitled before making a new scene?", question.Question);
-        Assert.False(editor.AskNewScene());
+        Assert.False(editor.Questions.AskNewScene());
         question.Answer(SaveAnswer.Cancel);
         Assert.Empty(made);
 

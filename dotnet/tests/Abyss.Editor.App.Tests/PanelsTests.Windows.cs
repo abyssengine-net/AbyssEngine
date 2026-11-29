@@ -244,7 +244,7 @@ public sealed partial class PanelsTests
         var panels = new Panels(editor);
         int quit = 0;
 
-        Assert.True(editor.Stamp(ask: true, () => quit++));
+        Assert.True(editor.Questions.Stamp(ask: true, () => quit++));
         Settle(gui, panels);
         Assert.True(panels.VersionShown);
         Assert.NotNull(panels.PlaceOfVersionButton("open"));
@@ -258,7 +258,7 @@ public sealed partial class PanelsTests
         Assert.False(panels.VersionShown);
         Assert.Equal("0.0.1", ProjectStamp.Read(folder.Home)?.Engine);
 
-        Assert.True(editor.Stamp(ask: true, () => quit++));
+        Assert.True(editor.Questions.Stamp(ask: true, () => quit++));
         Settle(gui, panels);
         Press(gui, panels, Key.Enter);
         Assert.False(panels.VersionShown);
@@ -266,7 +266,7 @@ public sealed partial class PanelsTests
         Assert.Equal(ProjectStamp.NoVersionControl, ProjectStamp.Read(folder.Home)?.VersionControl);
 
         new ProjectStamp("999.0.0").Write(folder.Home);
-        Assert.True(editor.Stamp(ask: true, () => quit++));
+        Assert.True(editor.Questions.Stamp(ask: true, () => quit++));
         Settle(gui, panels);
         Click(gui, panels, Middle(panels.PlaceOfVersionButton("open")));
         Assert.Equal((1, EngineVersion.Current), (quit, ProjectStamp.Read(folder.Home)?.Engine));
@@ -428,7 +428,7 @@ public sealed partial class PanelsTests
             Settle(gui, panels);
 
             editor.CrashReport.Offer(new EndedSession(log, "AbyssEngine 0.7.0", DateTimeOffset.UtcNow, Froze: true));
-            Assert.True(editor.AskBackup("ThiefHall", DateTime.UtcNow, () => restored++, () => { }));
+            Assert.True(editor.Questions.AskBackup("ThiefHall", DateTime.UtcNow, () => restored++, () => { }));
             Settle(gui, panels);
             Assert.True(panels.BackupShown);
             Assert.False(panels.CrashReportShown);
@@ -561,7 +561,7 @@ public sealed partial class PanelsTests
         int restarted = 0;
         int later = 0;
 
-        Assert.True(editor.AskRestart("Orbit", () => restarted++, () => later++));
+        Assert.True(editor.Questions.AskRestart("Orbit", () => restarted++, () => later++));
         Settle(gui, panels);
         Assert.True(panels.RestartShown);
         Assert.NotNull(panels.PlaceOfRestartButton("later"));
@@ -571,22 +571,22 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.False(panels.RestartShown);
 
-        editor.AskRestart("Orbit", () => restarted++, () => later++);
+        editor.Questions.AskRestart("Orbit", () => restarted++, () => later++);
         Settle(gui, panels);
         Click(gui, panels, Middle(panels.PlaceOfRestartButton("later")));
         Assert.Equal((0, 2), (restarted, later));
 
-        editor.AskRestart("Orbit", () => restarted++, () => later++);
+        editor.Questions.AskRestart("Orbit", () => restarted++, () => later++);
         Settle(gui, panels);
         Press(gui, panels, Key.Enter);
         Assert.Equal((1, 2), (restarted, later));
 
-        editor.AskRestart("Orbit", () => restarted++, () => later++);
+        editor.Questions.AskRestart("Orbit", () => restarted++, () => later++);
         Settle(gui, panels);
         Click(gui, panels, Middle(panels.PlaceOfRestartButton("restart")));
         Assert.Equal((2, 2), (restarted, later));
         Settle(gui, panels);
         Assert.False(panels.RestartShown);
-        Assert.Null(editor.RestartQuestion);
+        Assert.Null(editor.Questions.RestartQuestion);
     }
 }

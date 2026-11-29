@@ -298,7 +298,7 @@ internal sealed partial class Panels
         {
             if (Buttons.MenuItem("Revert to Rule"))
             {
-                _editor.Revert(over);
+                _editor.RuleOverrides.Revert(over);
             }
 
             Placed(_inspectorPlaces, "overridden:revert");

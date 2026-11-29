@@ -20,24 +20,24 @@ public sealed class RestartQuestionTests
         int restarted = 0;
         int later = 0;
 
-        Assert.True(editor.AskRestart("Orbit", () => restarted++, () => later++));
-        RestartQuestion question = Assert.IsType<RestartQuestion>(editor.RestartQuestion);
+        Assert.True(editor.Questions.AskRestart("Orbit", () => restarted++, () => later++));
+        RestartQuestion question = Assert.IsType<RestartQuestion>(editor.Questions.RestartQuestion);
         Assert.Equal(("Restart the Editor", "Orbit's Rust has changed."), (question.Title, question.Question));
         Assert.Contains("loaded when it starts again", question.Detail, StringComparison.Ordinal);
-        Assert.False(editor.AskRestart("Orbit", () => restarted++, () => later++));
-        Assert.Same(question, editor.RestartQuestion);
+        Assert.False(editor.Questions.AskRestart("Orbit", () => restarted++, () => later++));
+        Assert.Same(question, editor.Questions.RestartQuestion);
 
         question.Answer(false);
         Assert.Equal((0, 1), (restarted, later));
-        Assert.Null(editor.RestartQuestion);
+        Assert.Null(editor.Questions.RestartQuestion);
         Assert.True(question.IsAnswered);
         question.Answer(true);
         Assert.Equal((0, 1), (restarted, later));
 
-        Assert.True(editor.AskRestart("Orbit", () => restarted++, () => later++));
-        editor.RestartQuestion!.Answer(true);
+        Assert.True(editor.Questions.AskRestart("Orbit", () => restarted++, () => later++));
+        editor.Questions.RestartQuestion!.Answer(true);
         Assert.Equal((1, 1), (restarted, later));
-        Assert.Null(editor.RestartQuestion);
+        Assert.Null(editor.Questions.RestartQuestion);
     }
 
     private sealed class Nowhere : IEngineGateway
