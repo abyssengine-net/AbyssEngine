@@ -17,7 +17,7 @@
 //! A mesh has no container the way a texture has KTX2, and Bevy says not to keep its own `Mesh`:
 //! "storing a [`Mesh`] on disk is highly discouraged", its form "not valid across different
 //! versions of Bevy" (bevy_mesh 0.19.1, `src/mesh.rs:2562-2571`). So the file is the engine's,
-//! [`file`] says how it is laid out, and it says nothing a Bevy upgrade can renumber.
+//! [`file`](mod@file) says how it is laid out, and it says nothing a Bevy upgrade can renumber.
 //!
 //! # What is here
 //!

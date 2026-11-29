@@ -485,7 +485,7 @@ pub(crate) fn image_named(
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidChoice`] for JSON naming no image that way, and what reading the file or
+/// [`AbyssError::InvalidChoice`](crate::AbyssError::InvalidChoice) for JSON naming no image that way, and what reading the file or
 /// giving the entity its image refuses.
 pub(crate) fn choose_image(
     world: &mut World,

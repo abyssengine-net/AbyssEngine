@@ -555,8 +555,8 @@ pub fn adapter_description(world: &bevy_ecs::world::World) -> Option<String> {
 ///
 /// # Errors
 ///
-/// [`AbyssError::NoRenderer`] if rendering was never enabled, and
-/// [`AbyssError::InvalidPaintFrame`] for a rectangle with no pixels in it - a zero-sized viewport
+/// [`AbyssError::NoRenderer`](crate::AbyssError::NoRenderer) if rendering was never enabled, and
+/// [`AbyssError::InvalidPaintFrame`](crate::AbyssError::InvalidPaintFrame) for a rectangle with no pixels in it - a zero-sized viewport
 /// makes `wgpu` refuse the render pass, which surfaces as a panic from inside the driver rather
 /// than as anything a caller could act on.
 pub fn set_viewport(
@@ -603,7 +603,7 @@ pub fn set_viewport(
 ///
 /// # Errors
 ///
-/// [`AbyssError::NoRenderer`] if the camera is gone.
+/// [`AbyssError::NoRenderer`](crate::AbyssError::NoRenderer) if the camera is gone.
 pub fn set_target(
     world: &mut bevy_ecs::world::World,
     camera: bevy_ecs::entity::Entity,

@@ -42,7 +42,7 @@
 //!
 //! Nothing on a panel is given focus as it is shown, nor by a direction from nothing, nor by Tab:
 //! a player engages the panel in front - by Submit, or by the game's code - and keys and a gamepad
-//! move round it, the game held, until Cancel lets go of it ([`engage`]).
+//! move round it, the game held, until Cancel lets go of it ([`engage`](fn@engage)).
 
 use bevy_asset::{Asset, Assets, Handle, RenderAssetUsages};
 use bevy_camera::visibility::{InheritedVisibility, RenderLayers, Visibility};

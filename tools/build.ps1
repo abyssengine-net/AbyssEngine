@@ -89,6 +89,15 @@ Invoke-Step 'cargo clippy' {
     try { cargo clippy --all-targets -- -D warnings } finally { Pop-Location }
 }
 
+# A doc link to something renamed or gone stops the build. A public item's docs linking a private
+# one is how the engine's docs are read, in its source, so that alone is allowed.
+Invoke-Step 'cargo doc' {
+    Push-Location $rustRoot
+    $flags = $env:RUSTDOCFLAGS
+    $env:RUSTDOCFLAGS = '-D warnings -A rustdoc::private_intra_doc_links'
+    try { cargo doc --no-deps --workspace --document-private-items } finally { $env:RUSTDOCFLAGS = $flags; Pop-Location }
+}
+
 if (-not $SkipTests) {
     Invoke-Step 'cargo test' {
         Push-Location $rustRoot

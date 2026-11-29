@@ -5,7 +5,7 @@
 //! Three kinds of thing speak in an engine process, through two libraries. Bevy speaks through
 //! `tracing` - a shader that failed, an asset that could not be found, the adapter the renderer
 //! picked. The graphics libraries underneath it (wgpu, naga) speak through the `log` crate. And a
-//! script or the editor speaks through [`write`]. All of it arrives here, in the order it was
+//! script or the editor speaks through [`write`](fn@write). All of it arrives here, in the order it was
 //! said, and is kept in a ring of [`CAPACITY`] entries that any number of readers walk at their
 //! own pace: the editor's Logs panel is one, a test is another, and neither takes anything from
 //! the other. A reader that fell behind far enough for the ring to have let go of something is
@@ -36,7 +36,7 @@
 //!
 //! A `tracing` event's target is fixed where the macro is written, so an event cannot say
 //! "`game`" for one caller and "`editor`" for another. A `log` record's can: it is a string. So
-//! [`write`] builds a `log` record, and the bridge carries its target in a field that
+//! [`write`](fn@write) builds a `log` record, and the bridge carries its target in a field that
 //! `tracing-log`'s `NormalizeEvent` reads back (tracing-log 0.2.0, `src/lib.rs:166-192` and
 //! `:455-461`) - the same way wgpu's messages keep theirs, and the way the terminal line prints
 //! both. Written to, a script's message is filtered by `RUST_LOG` like everything else:
@@ -47,7 +47,7 @@
 //! A process has one subscriber and one `log` logger, and whoever sets them first keeps them. If
 //! that was not this module - a game's own Rust that installs a subscriber before the first world
 //! is made - Bevy's messages go wherever that sends them, and this says so once, in the ring.
-//! What is written through [`write`] is still kept, directly, so the editor's own messages and a
+//! What is written through [`write`](fn@write) is still kept, directly, so the editor's own messages and a
 //! script's are never lost to the arrangement.
 
 use std::collections::VecDeque;
@@ -141,7 +141,7 @@ pub struct Entry {
     /// When it was said, in milliseconds since the Unix epoch.
     pub unix_ms: i64,
     /// Who said it: the module path of Bevy's and a library's messages - `bevy_asset::server` -
-    /// and whatever name a writer gave for one written through [`write`].
+    /// and whatever name a writer gave for one written through [`write`](fn@write).
     pub target: String,
     /// What was said, with any fields the message carried after it as `name=value`.
     pub message: String,
@@ -256,11 +256,11 @@ fn now() -> i64 {
 /// Whose subscriber the process has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Capture {
-    /// This module's: Bevy's messages, the libraries' and what is written through [`write`] all
+    /// This module's: Bevy's messages, the libraries' and what is written through [`write`](fn@write) all
     /// arrive through it.
     Installed,
     /// Something else set the process's subscriber or `log` logger first. What is written through
-    /// [`write`] is still kept; Bevy's messages go wherever that sends them.
+    /// [`write`](fn@write) is still kept; Bevy's messages go wherever that sends them.
     Elsewhere,
 }
 

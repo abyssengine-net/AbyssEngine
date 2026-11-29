@@ -25,7 +25,7 @@ pub use format::{Digits, Kind};
 use plural::{Category, Operands, Rules};
 
 /// A string's argument: its name, its value as text, and what kind of value it is, which says how it
-/// is written; see [`format`].
+/// is written; see [`format`](mod@format).
 pub type Argument<'a> = (&'a str, &'a str, Kind);
 
 /// The argument a string with plural forms picks its form by, where it names none.

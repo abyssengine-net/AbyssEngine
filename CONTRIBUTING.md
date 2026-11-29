@@ -16,7 +16,7 @@ The [README](README.md#building-the-engine-from-source) says what you need and h
 ./tools/build.ps1
 ```
 
-It checks the Rust code's formatting, runs clippy with every warning an error, and builds and tests both the Rust and the C# sides. Every test must pass.
+It checks the Rust code's formatting, runs clippy with every warning an error, checks its doc links, and builds and tests both the Rust and the C# sides. Every test must pass.
 
 ## What a pull request needs
 

@@ -141,7 +141,7 @@ pub unsafe fn with_lent_world<R>(
 ///
 /// # Errors
 ///
-/// [`AbyssError::AppIsDriving`] if a loop is already running, or [`AbyssError::AppExited`] if one
+/// [`AbyssError::AppIsDriving`](crate::AbyssError::AppIsDriving) if a loop is already running, or [`AbyssError::AppExited`](crate::AbyssError::AppExited) if one
 /// has already finished. Neither is recoverable, which is why they are reported rather than
 /// asserted.
 ///

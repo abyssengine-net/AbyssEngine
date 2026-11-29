@@ -63,7 +63,7 @@
 //! started, as one with a field whose type has neither says by having no value.
 //!
 //! **Made the first time it is asked for** ([`Variant::value`]), and by a load only for a variant
-//! it chooses that the scene gives in part ([`write`]): a scene writes a variant with no starting
+//! it chooses that the scene gives in part ([`write`](fn@write)): a scene writes a variant with no starting
 //! value whole ([`difference`]), and a whole value is applied as it is. A game's executable is built
 //! to abort on a panic, where nothing is caught, so a load there never runs a `FromWorld` that
 //! panics in an empty world; a scene saved while a game runs asks for every variant's, as the
@@ -80,7 +80,7 @@
 //! 0.19.1, `src/serde/de/struct_utils.rs:104-130`): a variant the enum already holds keeps what the
 //! value leaves out, as Bevy's reflection applies one (bevy_reflect_derive 0.19.1,
 //! `src/impls/enums.rs:198-217`, and `src/impls/structs.rs:152-158`), and another variant starts
-//! from its starting value, as choosing it does, before the value is applied onto it ([`write`]).
+//! from its starting value, as choosing it does, before the value is applied onto it ([`write`](fn@write)).
 //! So what a scene leaves out of a variant it chose holds its default.
 //!
 //! **But a struct with a default inside the variant takes it.** Bevy's deserializer turns what it
@@ -565,7 +565,7 @@ fn trim_lists(held: &mut dyn PartialReflect, given: &dyn PartialReflect) {
 ///
 /// Asked of an enum that differs; one that does not is written not at all, which is the caller's to
 /// know. Where the variants differ, what differs is what differs from the one the entity holds as
-/// choosing it starts it, since that is what [`write`] applies the value onto.
+/// choosing it starts it, since that is what [`write`](fn@write) applies the value onto.
 ///
 /// **Less what Bevy works out inside it** ([`crate::computed::computed_fields`]): those fields are
 /// compared as what the load gives, or what choosing the variant starts it as, so a camera whose

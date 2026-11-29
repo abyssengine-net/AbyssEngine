@@ -14,7 +14,7 @@
 //!
 //! Bevy's own mouse pointer reads the window's input as it comes (bevy_picking 0.19.1,
 //! `src/input.rs:116-200`), so in the editor every click on a panel would be the game's. It is left
-//! out, and the engine feeds a pointer of its own instead ([`pointer`]), from what the input gate
+//! out, and the engine feeds a pointer of its own instead ([`pointer`](mod@pointer)), from what the input gate
 //! says the game has: the cursor in the game's picture while the game has the mouse, on the target
 //! the camera drawing the interface draws to - the Game panel's image in the editor, the window in a
 //! game on its own. The same path serves both.

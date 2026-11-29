@@ -32,7 +32,7 @@
 //!
 //! # In a browser
 //!
-//! A game built for the web is one WebAssembly module, which a page loads and calls [`start`] in:
+//! A game built for the web is one WebAssembly module, which a page loads and calls `start` in:
 //! the game's C#, compiled ahead of time to WebAssembly against WASI's C library, is linked into it
 //! with the engine as it is into an executable, and the page answers WASI's calls (see
 //! `abyss_core::web`). The build writes a crate of its own for it (from `dotnet/build/player-web`),

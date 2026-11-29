@@ -1131,7 +1131,7 @@ impl AbyssWorld {
     }
 
     /// Asks for a screenshot of the game as the Game view draws it and gives the number
-    /// [`World::finished_screenshot`] will say it by; see [`crate::capture::take`].
+    /// [`finished_screenshot`](Self::finished_screenshot) will say it by; see [`crate::capture::take`].
     ///
     /// # Errors
     ///
@@ -1156,14 +1156,14 @@ impl AbyssWorld {
     ///
     /// # Errors
     ///
-    /// As [`World::try_bevy_world`].
+    /// As [`try_bevy_world`](Self::try_bevy_world).
     #[cfg(feature = "editor")]
     pub fn finished_screenshot(&self) -> AbyssResult<Option<crate::capture::Finished>> {
         Ok(crate::capture::take_finished(self.try_bevy_world()?))
     }
 
     /// Starts recording a video of the game as the Game view draws it and gives the number
-    /// [`World::finished_recording`] will say it by; see [`crate::record::start`].
+    /// [`finished_recording`](Self::finished_recording) will say it by; see [`crate::record::start`].
     ///
     /// # Errors
     ///
@@ -1182,7 +1182,7 @@ impl AbyssWorld {
     ///
     /// # Errors
     ///
-    /// As [`World::try_bevy_world_mut`].
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
     #[cfg(feature = "editor")]
     pub fn stop_recording(&mut self) -> AbyssResult<()> {
         crate::record::stop(self.try_bevy_world_mut()?);
@@ -1194,7 +1194,7 @@ impl AbyssWorld {
     ///
     /// # Errors
     ///
-    /// As [`World::try_bevy_world`].
+    /// As [`try_bevy_world`](Self::try_bevy_world).
     #[cfg(feature = "editor")]
     pub fn recording(&self) -> AbyssResult<(crate::record::State, f64)> {
         Ok(crate::record::state(self.try_bevy_world()?))
@@ -1205,7 +1205,7 @@ impl AbyssWorld {
     ///
     /// # Errors
     ///
-    /// As [`World::try_bevy_world`].
+    /// As [`try_bevy_world`](Self::try_bevy_world).
     #[cfg(feature = "editor")]
     pub fn finished_recording(&self) -> AbyssResult<Option<crate::record::Finished>> {
         Ok(crate::record::take_finished(self.try_bevy_world()?))
@@ -1216,7 +1216,7 @@ impl AbyssWorld {
     ///
     /// # Errors
     ///
-    /// As [`World::try_bevy_world`].
+    /// As [`try_bevy_world`](Self::try_bevy_world).
     #[cfg(feature = "editor")]
     pub fn next_finished_recording(&self) -> AbyssResult<Option<crate::record::Finished>> {
         Ok(crate::record::next_finished(self.try_bevy_world()?))
@@ -1781,7 +1781,7 @@ impl AbyssWorld {
     ///
     /// # Errors
     ///
-    /// [`AbyssError::WorldPoisoned`] after a panic.
+    /// [`AbyssError::Poisoned`] after a panic.
     pub fn ui_canvas_matched(&mut self) -> AbyssResult<Vec<crate::ui::rules::Matched>> {
         let roots = self.asset_registry.roots().clone();
         let world = self.try_bevy_world()?;

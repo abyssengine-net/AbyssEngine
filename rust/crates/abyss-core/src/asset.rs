@@ -4627,7 +4627,7 @@ fn beside(model: &str, file: &str) -> Option<String> {
 }
 
 /// The asset root on disk: the one given, or Bevy's own default, `assets` beside the executable;
-/// in a browser, `assets` at the root of the page's disk (see [`crate::web`]), as Bevy has no
+/// in a browser, `assets` at the root of the page's disk (see `crate::web`), as Bevy has no
 /// reader of files there.
 pub fn folder(asset_root: Option<&str>) -> PathBuf {
     match asset_root {

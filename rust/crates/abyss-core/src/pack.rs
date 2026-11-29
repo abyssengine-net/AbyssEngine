@@ -57,7 +57,7 @@ use crate::asset::index::FileId;
 use crate::error::{AbyssError, AbyssResult};
 
 /// A file as the platform reads one: on the disk, or in a browser one the page fetched (see
-/// [`crate::web`]), which is read the same way, anywhere in it.
+/// `crate::web`), which is read the same way, anywhere in it.
 #[cfg(not(target_arch = "wasm32"))]
 type RawFile = File;
 #[cfg(target_arch = "wasm32")]

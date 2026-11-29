@@ -3,7 +3,7 @@
 //! # The idea
 //!
 //! A system declares what it touches - components, and whether it reads or writes them - before
-//! it ever runs. That declaration is converted into a Bevy [`FilteredAccess`], and two systems
+//! it ever runs. That declaration is converted into a Bevy [`FilteredAccess`](bevy_ecs::query::FilteredAccess), and two systems
 //! conflict exactly when Bevy says their access sets are incompatible.
 //!
 //! Reusing Bevy's judgment rather than writing our own matters for two reasons. It is the same

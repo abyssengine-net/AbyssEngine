@@ -142,7 +142,7 @@ impl FieldDescriptor {
 
 /// Turns a literal byte string into a [`CStr`] at compile time.
 ///
-/// Used by [`describe_layout!`]. Public because the macro expands in the caller's crate, and a
+/// Used by [`describe_layout!`](crate::describe_layout!). Public because the macro expands in the caller's crate, and a
 /// const function keeps the expansion free of `unsafe` - a macro that made every user of it write
 /// an unchecked conversion would be trading a real safety property for a nicety.
 pub const fn field_name(bytes: &'static [u8]) -> &'static CStr {
@@ -240,7 +240,7 @@ pub fn validate_fields(fields: &[DeclaredField], size: u32) -> AbyssResult<()> {
 
 /// A component that can describe its own fields.
 ///
-/// Implemented with [`describe_layout!`], which is the only way that keeps offsets derived rather
+/// Implemented with [`describe_layout!`](crate::describe_layout!), which is the only way that keeps offsets derived rather
 /// than asserted.
 pub trait DescribedLayout {
     /// The component's fields, in whatever order the compiler laid them out.

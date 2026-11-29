@@ -15,7 +15,7 @@ Instructions for AI coding agents working on the AbyssEngine repository itself: 
 ## Build and test
 
 ```powershell
-./tools/build.ps1                                          # cargo fmt --check, clippy, cargo test, dotnet build and test
+./tools/build.ps1                                          # cargo fmt --check, clippy, cargo doc, cargo test, dotnet build and test
 dotnet build dotnet/Abyss.slnx                             # the C# side; it runs cargo itself
 dotnet test dotnet/tests/<Project>                         # one test project
 cargo test --manifest-path rust/Cargo.toml -p abyss-core   # one crate

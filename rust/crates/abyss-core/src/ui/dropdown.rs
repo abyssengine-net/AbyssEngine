@@ -458,7 +458,7 @@ pub(crate) fn opens_elsewhere(world: &World, dropdown: Entity) -> bool {
 }
 
 /// Whether `entity` is shown as on a touch screen: its document's top has the class `touch`, as
-/// [`UiTouch`] gives every shown document's, and the editor's canvas its copy's as it shows a phone.
+/// [`UiTouch`](crate::ui::UiTouch) gives every shown document's, and the editor's canvas its copy's as it shows a phone.
 fn on_touch_screen(world: &World, entity: Entity) -> bool {
     let mut top = entity;
     for _ in 0..world.entities().len() {

@@ -26,7 +26,7 @@
 //! than interleaving writes.
 //!
 //! Column starts are aligned up to each component's own alignment. Both sides of the boundary
-//! compute that rule independently, so [`column_offsets`] is the single definition of it and the
+//! compute that rule independently, so [`column_offsets`](ArchetypeSpec::column_offsets) is the single definition of it and the
 //! round-trip tests are what prove the two agree.
 //!
 //! # How strict each command is about entity ids
