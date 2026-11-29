@@ -1,26 +1,26 @@
-//! Where what is picked is, for the move, rotate and scale handles the editor draws over its Scene
+//! Where the selection is, for the move, rotate and scale handles the editor draws over its Scene
 //! panel, and moving it there at once.
 //!
 //! # Placements
 //!
-//! The handles work in the world: a handle is drawn at the pivot of what is picked or at the
-//! middle of what it draws, turned as it is or as the world is, and a drag moves, turns or scales
-//! each picked object by what the handle did, written back as its own transform, relative to its
-//! parent. [`placements`] gives the editor what that takes, for each picked entity: its
-//! transform, where it is in the world, where its parent is, and the box round what it and what is
-//! under it draw.
+//! The handles work in world space: a handle is drawn at the selection's pivot or at the center
+//! of what it draws, rotated as it is or as the world is, and a drag moves, rotates or scales each
+//! selected object by what the handle did, written back as its own transform, relative to its
+//! parent. [`placements`] gives the editor what that takes, for each selected entity: its
+//! transform, its world transform, its parent's, and the bounds of what it and its descendants
+//! draw.
 //!
-//! Each says whether something else picked is above it. The handles move only the topmost of what
-//! is picked, since moving a parent moves what is under it already, and moving that too would
+//! Each says whether another selected entity is above it. The handles move only the topmost of
+//! the selection, since moving a parent already moves what is under it, and moving that too would
 //! move it twice.
 //!
 //! # Moving at once
 //!
-//! Bevy works out where everything is in the world after the frame's own work, in `PostUpdate`, and
-//! draws the frame from that. [`place`] writes a transform and works out where it and what is under
-//! it are straight away, as Bevy's propagation will, so what the editor draws over the scene in the
-//! same frame - the outline of what is picked, a light's shape - is where the scene itself is drawn,
-//! and does not trail it while a handle is dragged.
+//! Bevy computes world transforms after the frame's own work, in `PostUpdate`, and draws the frame
+//! from them. [`place`] writes a transform and computes its and its descendants' world transforms
+//! immediately, as Bevy's propagation will, so what the editor draws over the scene in the same
+//! frame (the selection outline, a light's shape) is where the scene itself is drawn, and does not
+//! lag behind while a handle is dragged.
 
 use std::collections::HashSet;
 
@@ -57,8 +57,8 @@ pub struct Placement {
     pub scale: [f32; 3],
     /// Where it is in the world: its world transform's three axes and then its translation.
     pub world: [f32; 12],
-    /// Where its parent is in the world, the same way: the world's own axes and origin for an entity
-    /// with no parent.
+    /// Where its parent is in the world, the same way: the world's own axes and origin for an
+    /// entity with no parent.
     pub parent: [f32; 12],
     /// The low corner of the box, in the world, round what it and what is under it draw.
     pub low: [f32; 3],
@@ -191,8 +191,8 @@ pub fn placements(world: &World, picked: &[Entity]) -> Vec<Placement> {
     rows
 }
 
-/// The size an entity's sprite is given, in world units, if it is given one rather than drawn at its
-/// image's.
+/// The size an entity's sprite is given, in world units, if it is given one rather than drawn at
+/// its image's.
 fn given_size(world: &World, entity: Entity) -> Option<bevy_math::Vec2> {
     world.get::<crate::sprite::SpriteSize>(entity).and_then(|given| given.size)
 }
@@ -224,8 +224,8 @@ fn shows_slice(world: &World, sprite: &bevy_sprite::Sprite) -> bool {
 }
 
 /// The box round what `entity` draws itself, in its own space, as its middle and half its size: its
-/// mesh's box, or its sprite's rectangle, where the outline would draw it - shown, switched on and on
-/// a layer the engine's camera sees. None where it draws nothing itself.
+/// mesh's box, or its sprite's rectangle, where the outline would draw it - shown, switched on and
+/// on a layer the engine's camera sees. None where it draws nothing itself.
 fn drawn_by(world: &World, entity: Entity) -> Option<(Vec3, Vec3)> {
     let seen = crate::pick::seen(world);
     let unlayered = RenderLayers::default();
@@ -288,9 +288,10 @@ fn bounds(world: &World, entity: Entity) -> Option<(Vec3, Vec3)> {
 ///
 /// # Errors
 ///
-/// [`AbyssError::EntityNotFound`] for an entity that is not there, [`AbyssError::ComponentNotPresent`]
-/// for one with no transform, and [`AbyssError::InvalidPlacement`] for the engine's own or a
-/// transform with a number that is not one. Nothing is written then.
+/// [`AbyssError::EntityNotFound`] for an entity that is not there,
+/// [`AbyssError::ComponentNotPresent`] for one with no transform, and
+/// [`AbyssError::InvalidPlacement`] for the engine's own or a transform with a number that is not
+/// one. Nothing is written then.
 pub fn place(world: &mut World, moves: &[(Entity, Transform)]) -> AbyssResult<()> {
     for &(entity, transform) in moves {
         if world.get_entity(entity).is_err() {

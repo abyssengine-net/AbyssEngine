@@ -1,34 +1,34 @@
 //! A sound clip imported: read whole, mixed to one channel if asked, its sample rate lowered if
-//! asked, and written again as Ogg Vorbis, IMA ADPCM or 16-bit PCM, into the project's cache.
+//! asked, and written again as Ogg Vorbis, IMA ADPCM or 16-bit PCM into the project's cache.
 //!
 //! # As Encoded, unless asked
 //!
-//! A clip nobody asked to compress is played and packed as its file encodes it, and never
-//! comes here. One asked for Vorbis, ADPCM or PCM is imported by the editor in the background, as a
-//! texture is, and the editor and a built game play the import in its place.
+//! A clip nobody asked to compress is played and packed as its file encodes it, and never comes
+//! here. One set to Vorbis, ADPCM or PCM is imported by the editor in the background, like a
+//! texture, and the editor and a built game play the import in its place.
 //!
 //! # What each makes
 //!
-//! - **Vorbis**: Ogg Vorbis through `vorbis_rs`'s libvorbis, its quality from 1 to 100 spread over
-//!   Vorbis's own range from -0.2 to 1. The smallest, and decoded as it plays.
-//! - **ADPCM**: IMA ADPCM in a WAV, four bits a sample, a quarter of 16-bit PCM and cheap to
-//!   decode; what short sounds played often are made of.
-//! - **PCM**: 16-bit PCM in a WAV: the largest, and nothing to decode.
+//! - **Vorbis**: Ogg Vorbis through `vorbis_rs`'s libvorbis, its quality from 1 to 100 mapped
+//!   onto Vorbis's own range from -0.2 to 1. The smallest, and decoded while playing.
+//! - **ADPCM**: IMA ADPCM in a WAV, four bits per sample, a quarter of 16-bit PCM and cheap to
+//!   decode; for short sounds played often.
+//! - **PCM**: 16-bit PCM in a WAV: the largest, with nothing to decode.
 //!
-//! A lower sample rate is made by `rubato`'s FFT resampler, which filters what the new rate cannot
-//! hold rather than folding it back; a higher one is not made, there being nothing to gain. A clip
-//! mixed to mono is its channels' mean. Kira plays one channel or two, so a clip of more is
+//! A lower sample rate is made by `rubato`'s FFT resampler, which filters out what the new rate
+//! cannot hold instead of aliasing it; a higher one is not made, as it gains nothing. A clip
+//! mixed to mono is its channels' mean. Kira plays one or two channels, so a clip with more is
 //! refused.
 //!
-//! The same file and settings make the same bytes, so a cache can be compared and a pack built
-//! again unchanged: the Ogg stream's serial is fixed, where `vorbis_rs` would draw a random one.
+//! The same file and settings give the same bytes, so a cache can be compared and a pack rebuilt
+//! unchanged: the Ogg stream's serial is fixed, where `vorbis_rs` would pick a random one.
 //!
 //! # As long as it was
 //!
-//! IMA ADPCM is written in blocks, the last filled out past the clip's end, and Symphonia reads a
-//! WAV a whole block at a time. So the WAV says how many frames it holds in its `fact` chunk, and a
-//! clip read whole is cut to it ([`stated_frames`]), here and as the engine loads one, where a
-//! streamed one stops at it already; a looping clip would otherwise loop with a gap.
+//! IMA ADPCM is written in blocks, the last padded past the clip's end, and Symphonia reads a WAV
+//! a whole block at a time. So the WAV states its frame count in its `fact` chunk, and a clip
+//! read whole is cut to it ([`stated_frames`]), here and when the engine loads one, where a
+//! streamed one already stops at it; a looping clip would otherwise loop with a gap.
 
 use std::io::Cursor;
 #[cfg(feature = "editor")]
@@ -570,8 +570,9 @@ impl Adpcm {
     /// The four-bit code for `sample`, the state moved on as a decoder moves it.
     ///
     /// A decoder adds back `(2 x magnitude + 1) x step / 8` for a code, as Symphonia's does
-    /// ([`back`]); so the magnitude taken is the one whose amount is nearest the difference, and the
-    /// prediction moves by exactly what the decoder's will, never drifting from it within a block.
+    /// ([`back`]); so the magnitude taken is the one whose amount is nearest the difference, and
+    /// the prediction moves by exactly what the decoder's will, never drifting from it within a
+    /// block.
     fn code(&mut self, sample: i16) -> u8 {
         let step = STEPS[self.index as usize];
         let difference = i32::from(sample) - self.predicted;
@@ -629,8 +630,8 @@ fn adpcm(clip: &Decoded) -> Vec<u8> {
         samples.get(frame).or(samples.last()).map_or(0, |&value| sixteen(value))
     };
 
-    // Each channel starts at the step nearest its first move, rather than the smallest, which a loud
-    // clip would take several samples to catch up from.
+    // Each channel starts at the step nearest its first move, rather than the smallest, which a
+    // loud clip would take several samples to catch up from.
     let mut states: Vec<Adpcm> = (0..count)
         .map(|channel| {
             let first = (i32::from(sample(channel, 1)) - i32::from(sample(channel, 0))).abs();

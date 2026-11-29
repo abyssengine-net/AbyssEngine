@@ -1,19 +1,20 @@
 //! Numbers, dates and durations as each language writes them, from Unicode CLDR's formats (see
-//! [`cldr`]): what a string's argument is written as, by the kind of value it holds and the style its
-//! place asks for, `{gold}`, `{price:0.00}`, `{done:percent}`, `{fans:compact}`, `{day:date long}`,
-//! `{day:time}`, `{left:duration}`, `{left:timer}`, `{seen:relative}`.
+//! [`cldr`]): how a string's argument is written, by the kind of value it holds and the style its
+//! placeholder asks for: `{gold}`, `{price:0.00}`, `{done:percent}`, `{fans:compact}`,
+//! `{day:date long}`, `{day:time}`, `{left:duration}`, `{left:timer}`, `{seen:relative}`.
 //!
 //! # A value is text that says what it is
 //!
-//! A number comes as C# writes it with no culture's, `1234567.5` or `1E-07`, and is rounded as text,
-//! half to even, so a `double` that is not quite 9.5 is still written 9.50; a date as the player's
-//! own time, `2026-12-31T15:45:30`; a duration as its seconds. Each is written in the language a
-//! string was found in, so a string that falls back to English writes its numbers as English does.
+//! A number comes as C# writes it with the invariant culture, `1234567.5` or `1E-07`, and is
+//! rounded as text, half to even, so a `double` slightly off 9.5 is still written 9.50; a date as
+//! the player's local time, `2026-12-31T15:45:30`; a duration as its seconds. Each is written in
+//! the language the string was found in, so a string that falls back to English writes its
+//! numbers as English does.
 //!
 //! # Digits
 //!
-//! A language writes its numbers in its own digits where CLDR says it does - Bengali, Persian,
-//! Marathi, Burmese and Nepali - and in Latin ones otherwise ([`Digits::Language`]); a game can have
+//! A language writes numbers in its own digits where CLDR says it does (Bengali, Persian, Marathi,
+//! Burmese and Nepali), and in Latin digits otherwise ([`Digits::Language`]); a game can make
 //! every language write Latin digits, or each its own, Arabic ١٢٣ among them.
 
 mod cldr;
@@ -89,8 +90,8 @@ pub(super) struct Formats {
 
 /// A unit's relative times, as CLDR gives them.
 pub(super) struct Relative {
-    /// What it says before now, for each plural category, `{0} days ago`; empty for a category it has
-    /// not.
+    /// What it says before now, for each plural category, `{0} days ago`; empty for a category it
+    /// has not.
     pub past: [&'static str; 6],
     /// What it says after now, `in {0} days`.
     pub future: [&'static str; 6],
@@ -587,7 +588,8 @@ pub fn date(code: &str, text: &str, style: &str, digits: Digits) -> Option<Strin
     Some(dated(pattern, &moment, formats, own))
 }
 
-/// A moment written as a CLDR date pattern says: each run of a letter a field, quoted text as it is.
+/// A moment written as a CLDR date pattern says: each run of a letter a field, quoted text as it
+/// is.
 fn dated(pattern: &str, moment: &Moment, formats: &Formats, own: Option<&str>) -> String {
     let number = |value: u32, width: usize| in_digits(&format!("{value:0width$}"), own);
     let mut out = String::new();
@@ -649,9 +651,9 @@ fn dated(pattern: &str, moment: &Moment, formats: &Formats, own: Option<&str>) -
     out
 }
 
-/// A length of time as the language `code` writes it: `duration`, or no style, its two largest units
-/// of days, hours, minutes and seconds, `2 hr, 5 min`; `timer`, `2:05:30`, or `5:30` under an hour.
-/// None for another style, or what is no number of seconds.
+/// A length of time as the language `code` writes it: `duration`, or no style, its two largest
+/// units of days, hours, minutes and seconds, `2 hr, 5 min`; `timer`, `2:05:30`, or `5:30` under an
+/// hour. None for another style, or what is no number of seconds.
 pub fn duration(code: &str, text: &str, style: &str, digits: Digits) -> Option<String> {
     let seconds: f64 = text.trim().parse().ok().filter(|seconds: &f64| seconds.is_finite())?;
     match style {
@@ -724,8 +726,8 @@ const RELATIVE_UNITS: [f64; 7] =
 
 /// A length of time from now as the language `code` writes it, before now where `seconds` is
 /// negative: `5 minutes ago`, `in 3 hours`, and where `short`, `5 min. ago`. It is in the largest
-/// unit it is one or more of, rounded; and where it is the last, this or the next of that unit and the
-/// language has a word for it, the word: `yesterday`, `now`, `next month`.
+/// unit it is one or more of, rounded; and where it is the last, this or the next of that unit and
+/// the language has a word for it, the word: `yesterday`, `now`, `next month`.
 pub fn relative(code: &str, seconds: f64, short: bool, digits: Digits) -> String {
     let formats = formats(code);
     let length = seconds.abs();

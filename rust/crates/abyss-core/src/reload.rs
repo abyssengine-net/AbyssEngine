@@ -2,49 +2,49 @@
 //!
 //! # Why
 //!
-//! An editor builds a game's C# again while the game is open, and what that build declares is
-//! registered again: a component declared from C# has no Rust type, so Bevy gives every
-//! registration an id of its own, and nothing moves a value from one to the other by itself. So a
-//! value follows its field's name across a rebuild: one moved or retyped keeps what it held, and
-//! one renamed keeps it if it says what it was called, with `[FormerlySerializedAs]`; see
+//! An editor rebuilds a game's C# while the game is open, and what the new build declares is
+//! registered again: a C#-declared component has no Rust type, so Bevy gives every registration
+//! its own id, and nothing moves a value from one to the other by itself. So a value follows its
+//! field's name across a rebuild: a moved or retyped field keeps its value, and a renamed one
+//! keeps it if it gives its old name with `[FormerlySerializedAs]`; see
 //! [`FieldMapping::between`].
 //!
 //! # How a value moves
 //!
-//! Field by field, by name. A field of the same kind is copied, as many elements as both have. One
-//! whose kind changed is converted through a double - an integer keeping the whole part, or the
-//! largest or smallest it can hold past those, and a flag being on for anything but zero - which
-//! is what writing that number into the field from an inspector would do. A field the new component
-//! does not have, by its name or by a name one of its fields had before, is dropped, and named; one
-//! only the new component has starts at zero, which is where a C# component's every field starts.
+//! Field by field, by name. A field of the same kind is copied, as many elements as both have.
+//! One whose kind changed is converted through a double (an integer keeps the whole part, clamped
+//! to its range, and a flag is on for anything but zero), which is what typing that number into
+//! the field in the Inspector would do. A field the new component lacks, by its name or a former
+//! name of one of its fields, is dropped and reported; one only the new component has starts at
+//! zero, where every field of a C# component starts.
 //!
-//! **A text is no number**, and moves only as a text: onto a text as itself, onto a field of bytes,
-//! which a fixed text is, as its UTF-8, cut short at a character where the room ends and the rest
-//! zero; and a field of bytes onto a text as the text its bytes say up to their first zero. Onto
-//! anything else it is dropped.
+//! Text is not a number and moves only as text: onto text as itself; onto a byte field (which a
+//! fixed text is) as UTF-8, cut at a character boundary where the room ends, the rest zeroed; and
+//! a byte field onto text as the text its bytes hold up to the first zero. Onto anything else it
+//! is dropped.
 //!
-//! **Every entity that carries it**, switched off or not: they are found by walking the world's
-//! entities rather than with a query, which would pass over the ones Bevy's `Disabled` hides.
+//! Every entity carrying it is moved, disabled or not: they are found by walking the world's
+//! entities rather than with a query, which would skip the ones Bevy's `Disabled` hides.
 //!
-//! Only between components declared from C#, which are plain data by contract: a value of a Rust
-//! type is not bytes to be copied, and a Rust type is never registered twice anyway.
+//! Only between C#-declared components, which are plain data by contract: a Rust value is not
+//! bytes to copy, and a Rust type is never registered twice anyway.
 //!
-//! # And from one component name to another
+//! # From one component name to another
 //!
-//! A component renamed in the code is registered under its new name, and says the old one, as a
+//! A component renamed in code is registered under its new name and gives the old one, as a
 //! renamed field does (`Abyss.Core.FormerlySerializedAsAttribute`, which can be on a component's
-//! struct). Which old component moves onto which new one is the C# side's to work out, from what
-//! the new build's types say; a move is the same move either way. What changes is the name: once a
-//! component has been moved away from, or its code no longer declares it, its name finds nothing
-//! (`AbyssWorld::forget_declared_name`), so a scene naming it looks for what says it was called
-//! that.
+//! struct). Which old component moves onto which new one is for the C# side to work out from the
+//! new build's types; the move is the same either way. What changes is the name: once a component
+//! has been moved from, or its code no longer declares it, its name finds nothing
+//! (`AbyssWorld::forget_declared_name`), so a scene naming it finds the component that gives it as
+//! a former name.
 //!
-//! # And a component no code declares any more
+//! # A component no code declares any more
 //!
-//! Kept where it is, holding what it held, until the code declares it again
-//! ([`AbyssWorld::undeclare_component`]), so what it held is not lost while its code is gone. Only
-//! its name is let go of; a move off it later carries its values onto the component declared in its
-//! place, as any move does.
+//! It stays, holding its values, until the code declares it again
+//! ([`AbyssWorld::undeclare_component`]), so its values are not lost while its code is gone. Only
+//! its name is released; a later move off it carries its values onto the component declared in
+//! its place, like any move.
 
 use core::alloc::Layout;
 use std::sync::Mutex;
@@ -137,8 +137,8 @@ impl FieldMapping {
     }
 
     /// Carries one old field into one new one, as many elements as both have; a text only onto a
-    /// text or a field of bytes, and onto a text only a text or a field of bytes, as it is no number
-    /// to convert.
+    /// text or a field of bytes, and onto a text only a text or a field of bytes, as it is no
+    /// number to convert.
     fn pair(&mut self, old: &FieldDescriptor, new: &FieldDescriptor) {
         if new.kind != old.kind && (new.kind == FieldKind::Text || old.kind == FieldKind::Text) {
             let name = old.name.to_string_lossy().into_owned();

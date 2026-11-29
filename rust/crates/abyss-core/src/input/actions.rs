@@ -1,58 +1,46 @@
-//! Input actions: what a player does - Move, Jump, Look - each bound to the keys, buttons and
-//! sticks that do it, and read as one value a frame.
+//! Input actions: what a player does (Move, Jump, Look), each bound to the keys, buttons and sticks
+//! that do it, and read as one value a frame.
 //!
-//! # What a game reads
+//! A game asks whether Jump was pressed, not whether Space or a gamepad's South button was. Its
+//! actions are listed in maps (`settings/input.json`, see [`ActionSet::parse`]), each a
+//! [`ActionType::Button`], [`ActionType::Axis`] or [`ActionType::Vector2`] with the bindings that
+//! drive it. Once a frame, in `PreUpdate` after Bevy reads the devices, every action of every
+//! player is resolved into an [`ActionState`]: its value, whether it is held, whether it went down
+//! or up this frame, and how long it has been held. A frame's code reads them all in one crossing,
+//! as it reads [`super::InputState`].
 //!
-//! A game asks whether Jump was pressed, not whether Space or a gamepad's South button was. The
-//! game's actions are listed in maps (`settings/input.json`, see [`ActionSet::parse`]), each
-//! action a [`ActionType::Button`], an [`ActionType::Axis`] or an [`ActionType::Vector2`], and each
-//! with the bindings that drive it. Once a frame, in `PreUpdate` after Bevy has read the devices,
-//! every action of every player is worked out into an [`ActionState`]: its value, whether it is
-//! held, whether it went down or came up this frame and for how long it has been held. A frame's
-//! code reads them all in one crossing, as it reads [`super::InputState`].
+//! An action reads all its bindings and keeps the strongest: for a button the furthest pressed, for
+//! an axis the furthest from zero either way, for a vector the longest. So a stick and WASD both
+//! drive Move without knowing about each other.
 //!
-//! # Which binding wins
+//! # Maps and priority
 //!
-//! An action reads all of its bindings and keeps the strongest: for a button the furthest pressed,
-//! for an axis the one furthest from zero either way, for a vector the longest. So a stick and
-//! WASD both drive Move, and neither has to be told about the other.
+//! Each player has each map enabled or disabled (a menu's map enabled while the menu is open), and
+//! a disabled map's actions read zero from the next frame, so an action held as its map turns off
+//! is released. When two enabled maps bind the same key, the higher-priority map claims it: the
+//! lower one's binding reads zero while the higher map is enabled, whether or not the key is down.
+//! So a menu's Cancel on Escape keeps the game's Pause on Escape from firing behind it, regardless
+//! of which is read first. Maps of equal priority share. A composite gives up only the claimed
+//! parts: a menu claiming the arrow keys leaves WASD moving.
 //!
-//! # Maps, their priority and what they claim
+//! While a text field has focus, the keyboard reaches only the UI map, whose Up and Down leave the
+//! field and whose Submit and Cancel it handles; other maps read no keys, so a W typed into a name
+//! is a letter, not a step. The mouse and gamepads reach every map as usual. A key still held when
+//! the field loses focus (the Enter that sent a chat line) stays hidden from other maps until
+//! released and pressed again. See [`InputActions::set_typing`].
 //!
-//! A player has each map on or off - a menu's map on while the menu is open - and a map that is
-//! switched off has its actions read zero from the next frame, so an action held as its map goes
-//! off comes up. Where two maps that are on bind the same key, **the map of higher priority claims
-//! it**: the lower one's binding reads zero for as long as the higher map is on, whether or not
-//! the key is down. So a menu's Cancel on Escape keeps a game's Pause on Escape from firing behind
-//! it, and nothing depends on which of the two was read first. Maps of one priority share. A
-//! composite gives up only the parts claimed: a menu that claims the arrow keys leaves WASD moving.
+//! # Players and devices
 //!
-//! # A text field's keys
+//! Every state belongs to a player, numbered from zero. Player zero reads every keyboard, mouse and
+//! gamepad; later players read nothing until devices can be assigned to players. Each has its own
+//! enabled maps. Gamepad face buttons are named by position ([`PadButton::South`] is A on one
+//! maker's pad and Cross on another's), since position is what all pads share, as in Bevy
+//! (`GamepadButton`, bevy_input 0.20.1, `src/gamepad.rs:581`).
 //!
-//! While a text field has focus, the keyboard reaches one map alone, the UI map, whose Up and Down
-//! leave the field and whose Submit and Cancel it hears; every other map reads no key, so W typed
-//! into a name is a letter, not a step. The mouse and gamepads reach every map as before. A key
-//! still held as the field lets go - the Enter that sent a line of chat - stays from the other maps
-//! until it is let go of and pressed anew. See [`InputActions::set_typing`].
-//!
-//! # Players
-//!
-//! Every state is a player's, numbered from zero. Player zero reads every keyboard, mouse and
-//! gamepad; a player after it reads nothing yet, until devices can be given to players. Each has
-//! its own maps on and off.
-//!
-//! # Gamepads by where the button is
-//!
-//! A gamepad's face buttons are named for where they sit - [`PadButton::South`] is A on one maker's
-//! pad and Cross on another's - because that is what is the same on every pad, and it is how Bevy
-//! names them (`GamepadButton`, bevy_input 0.20.1, `src/gamepad.rs:581`).
-//!
-//! # Up is up
-//!
-//! Every value's `y` is positive upwards: a stick pushed away, `W`, the mouse moved towards the top
-//! of the screen. Bevy's mouse motion is positive downwards, as the screen's pixels are, and is
-//! turned over here; [`super::InputState::motion_y`] keeps Bevy's. The cursor's position alone is
-//! in the window's pixels from its top left, since that is what it is for.
+//! Every value's `y` is positive upward: a stick pushed away, `W`, the mouse moved toward the top
+//! of the screen. Bevy's mouse motion is positive downward, like screen pixels, and is flipped
+//! here; [`super::InputState::motion_y`] keeps Bevy's. Only the cursor position is in window pixels
+//! from the top left, since that is what it is for.
 
 use bevy_app::{App, PreUpdate};
 use bevy_ecs::prelude::*;
@@ -563,17 +551,17 @@ impl ActionSet {
     ///
     /// A binding names one of `key` (as [`Key`] writes it), `mouse` (as [`MouseInput`] does),
     /// `button` ([`PadButton`]), `axis` ([`PadAxis`]), `stick` (`Left`, `Right`, `DPad`), or
-    /// `composite`: `{"negative": ..., "positive": ...}` for an axis, `{"up": ..., "down": ..., "left": ...,
-    /// "right": ...}` for a vector, each part a key, mouse button or gamepad button as a binding
-    /// names one. A button action takes one number, an axis one number or a composite of two, a
-    /// vector two numbers or a composite of four. A binding may say `deadzone` - [`STICK_DEADZONE`]
-    /// for a stick or axis where it does not, zero otherwise - `scale`, and `invert` for one
-    /// number or `invertX` and `invertY` for two. A map's priority is zero and it is on where it
-    /// does not say.
+    /// `composite`: `{"negative": ..., "positive": ...}` for an axis, `{"up": ..., "down": ...,
+    /// "left": ..., "right": ...}` for a vector, each part a key, mouse button or gamepad button
+    /// named as a binding names it. A button action takes one number, an axis one number or a
+    /// composite of two, a vector two numbers or a composite of four. A binding may set `deadzone`
+    /// (default [`STICK_DEADZONE`] for a stick or axis, zero otherwise), `scale`, and `invert` for
+    /// one number or `invertX` and `invertY` for two. A map's priority defaults to zero and it is
+    /// enabled by default.
     ///
     /// # Errors
     ///
-    /// [`AbyssError::InvalidInputActions`] for text that is not one, saying where and why.
+    /// [`AbyssError::InvalidInputActions`] for invalid text, saying where and why.
     pub fn parse(json: &str) -> AbyssResult<Self> {
         let root: Value = serde_json::from_str(json).map_err(|why| {
             AbyssError::InvalidInputActions(format!("the input actions cannot be read: {why}"))
@@ -1321,8 +1309,8 @@ impl InputActions {
         self.uses += 1;
     }
 
-    /// How many times a set was put in use by [`Self::use_set`], every player's maps put back as
-    /// it says: what holds the game for the UI map reads to hold it again (`crate::ui::navigation`).
+    /// How many times a set was put in use by [`Self::use_set`], every player's maps put back as it
+    /// says: what holds the game for the UI map reads to hold it again (`crate::ui::navigation`).
     pub fn uses(&self) -> u64 {
         self.uses
     }
@@ -1394,10 +1382,10 @@ impl InputActions {
         if player == 0 { self.gated.cursor } else { None }
     }
 
-    /// Puts `player`'s own bindings in place of the game's from the next frame, as `json` says them:
-    /// `[{"binding": "6a1f...", "key": "F"}, {"binding": "...", "part": "up", "key": "I"}]`, a part
-    /// for a composite's, what it reads named as the file names a binding's. They replace every
-    /// one the player had.
+    /// Puts `player`'s own bindings in place of the game's from the next frame, as `json` says
+    /// them: `[{"binding": "6a1f...", "key": "F"}, {"binding": "...", "part": "up", "key": "I"}]`,
+    /// a part for a composite's, what it reads named as the file names a binding's. They replace
+    /// every one the player had.
     ///
     /// # Errors
     ///
@@ -1666,8 +1654,8 @@ impl InputActions {
 
     /// Switches `map` on or off for `player` from the next frame; switched off, its actions read
     /// zero, and one held comes up. Switched on, a button of it held then is neither held nor
-    /// pressed until it is let go: the key that opened a menu is no press of the menu's, and the one
-    /// that closed it none of the game's. Its axes and sticks read as they are at once.
+    /// pressed until it is let go: the key that opened a menu is no press of the menu's, and the
+    /// one that closed it none of the game's. Its axes and sticks read as they are at once.
     ///
     /// # Errors
     ///

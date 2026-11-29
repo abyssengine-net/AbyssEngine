@@ -1,29 +1,30 @@
-//! Particles meeting what is around them: the Collision module, and the surfaces it meets.
+//! Particles colliding with their surroundings: the Collision module, and the surfaces it
+//! collides with.
 //!
 //! # Planes, or the world
 //!
-//! The module meets one or the other, as its Mode says: the planes, built in, or in World mode the
-//! colliders of the physics package it names, or the one that suits it, through the hookup physics
-//! packages register with ([`super::colliders`]), on the layers the emitter's Collides With says.
-//! What a particle does as it meets either is the same.
+//! The module collides with one or the other, as its Mode says: the built-in planes, or in World
+//! mode the colliders of the physics package it names, or the one that fits it, through the hook
+//! physics packages register with ([`super::colliders`]), on the layers the emitter's Collides
+//! With says. What a particle does on a hit is the same for both.
 //!
 //! # Planes
 //!
 //! A [`ParticlePlane`] on an entity is a surface every emitter whose Collision module is in Planes
-//! mode meets: its
-//! entity's XZ plane, facing its +Y, as big as its size says along its X and Z - its entity's scale
-//! with it - or going on for ever. A particle meets one from either side. An emitter names none;
-//! each one in the world is met, as a light lights whatever it reaches, and an entity switched off
-//! is met by none. Turned on its edge in the XY plane, a plane is a line flat particles meet.
+//! mode collides with: its entity's XZ plane, facing its +Y, as large as its size says along its
+//! X and Z (scaled by its entity), or infinite. A particle hits one from either side. An emitter
+//! names none; every plane in the world counts, as a light lights whatever it reaches, and a
+//! disabled entity's plane counts for none. Rotated on edge into the XY plane, a plane is a line
+//! that flat particles collide with.
 //!
-//! # What a particle does as it meets one
+//! # What a particle does on a hit
 //!
-//! Each frame its move is followed from where it was to where it went, in the world's space
-//! whatever the emitter's, as a ball as wide as it is times the module's Radius Scale; the first
-//! plane it reaches, within its rectangle, is where it stops. What it was moving into the plane is
-//! sent back, times Bounce, and all it then moves lost by Dampen; it loses Lifetime Loss of its life,
-//! and goes at once where it is left slower than Min Kill Speed or faster than Max Kill Speed. Each
-//! of the three a number of any kind, read along its life.
+//! Each frame its movement is traced from where it was to where it went, in world space whatever
+//! the emitter's, as a sphere its size times the module's Radius Scale; the first plane it
+//! reaches, within its rectangle, is where it stops. Its velocity into the plane is reflected,
+//! times Bounce, and its remaining speed reduced by Dampen; it loses Lifetime Loss of its life,
+//! and dies at once where it is left slower than Min Kill Speed or faster than Max Kill Speed.
+//! Each of the three is a number of any kind, read over its life.
 
 use bevy_ecs::prelude::*;
 use bevy_math::{Affine3A, Vec2, Vec3};
@@ -136,8 +137,8 @@ impl CollisionPlane {
         })
     }
 
-    /// Where a ball `radius` wide moving from `from` to `to` first reaches it, as a share of the way,
-    /// and the way it faces on that side; none where it does not, or moves away from it.
+    /// Where a ball `radius` wide moving from `from` to `to` first reaches it, as a share of the
+    /// way, and the way it faces on that side; none where it does not, or moves away from it.
     fn reached(&self, from: Vec3, to: Vec3, radius: f32) -> Option<(f32, Vec3)> {
         let before = (from - self.point).dot(self.normal);
         let side = if before >= 0.0 { 1.0 } else { -1.0 };
@@ -264,8 +265,8 @@ mod tests {
         }
     }
 
-    /// `particle` moved on by a quarter of a second and met `planes` as `collision` says, in `space`
-    /// where `world_from_local` puts it.
+    /// `particle` moved on by a quarter of a second and met `planes` as `collision` says, in
+    /// `space` where `world_from_local` puts it.
     fn moved(
         mut particle: Particle,
         collision: &ParticleCollision,
@@ -327,9 +328,9 @@ mod tests {
         assert_eq!((missed.position, missed.velocity), (Vec3::new(0.0, 1.75, 0.0), Vec3::NEG_Y));
     }
 
-    /// A plane is met only within its rectangle, its entity's scale with it, or anywhere for one that
-    /// goes on for ever; where its entity turns it, as a line on its edge in the XY plane; and not by
-    /// a particle moving away from it or not reaching it. One squashed flat is none.
+    /// A plane is met only within its rectangle, its entity's scale with it, or anywhere for one
+    /// that goes on for ever; where its entity turns it, as a line on its edge in the XY plane; and
+    /// not by a particle moving away from it or not reaching it. One squashed flat is none.
     #[test]
     fn a_plane_is_met_only_where_it_is() {
         let small = ParticlePlane { size: Vec2::splat(2.0), infinite: false };
@@ -392,9 +393,9 @@ mod tests {
         }
     }
 
-    /// Left slower than Min Kill Speed or faster than Max Kill Speed, it goes; Radius Scale says how
-    /// near it comes; in the emitter's space it meets a plane where the emitter puts it, and is left
-    /// there in that space.
+    /// Left slower than Min Kill Speed or faster than Max Kill Speed, it goes; Radius Scale says
+    /// how near it comes; in the emitter's space it meets a plane where the emitter puts it, and is
+    /// left there in that space.
     #[test]
     fn kill_speeds_radius_and_the_emitters_space() {
         let ground = [placed(Transform::default(), ParticlePlane::default())];

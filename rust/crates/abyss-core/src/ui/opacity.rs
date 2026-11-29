@@ -1,23 +1,24 @@
-//! An element drawn see-through with everything under it, as CSS's `opacity` draws one: a
-//! [`UiOpacity`], set by a stylesheet, the Inspector or code, and moved by a transition or
-//! `@keyframes` as any number is.
+//! An element drawn translucent with everything under it, as CSS's `opacity` draws one: a
+//! [`UiOpacity`], set by a stylesheet, the Inspector or code, and animated by a transition or
+//! `@keyframes` like any number.
 //!
 //! Neither Bevy's UI nor bevy_flair has one (bevy_ui 0.19.1; bevy_flair_core 0.8.1,
-//! `src/impls.rs:240-353`), so the engine draws it itself, as the render world is given what to
-//! draw. What each element under one is faded by, the opacities above it multiplied together, is
-//! found once a frame after layout ([`Faded`]). Bevy hands its UI's renderer each thing it draws as
-//! a color and the entity it is of (bevy_ui_render 0.19.1, `src/lib.rs:327-374`,
+//! `src/impls.rs:240-353`), so the engine draws it itself, as the render world receives what to
+//! draw. What each element under one is faded by, the product of the opacities above it, is
+//! computed once a frame after layout ([`Faded`]). Bevy gives its UI renderer each thing it draws
+//! as a color and the entity it belongs to (bevy_ui_render 0.19.1, `src/lib.rs:327-374`,
 //! `src/box_shadow.rs:186-204`, `src/ui_texture_slice_pipeline.rs:193-213`), and the engine
-//! multiplies the alpha of each that is of a faded element as Bevy has extracted it: backgrounds,
-//! images, borders and outlines, text, its shadows and decorations, box shadows and sliced images.
-//! A gradient's colors are kept in a module Bevy does not make public (`src/lib.rs:11`), so they are
-//! faded in the main world for the moment Bevy reads them and given back at once
-//! ([`fade_gradients`], [`unfade_gradients`]): nothing but the gradients' extraction sees them so.
+//! multiplies the alpha of each belonging to a faded element as Bevy extracted it: backgrounds,
+//! images, borders and outlines, text with its shadows and decorations, box shadows and sliced
+//! images. A gradient's colors are kept in a module Bevy does not make public (`src/lib.rs:11`),
+//! so they are faded in the main world for the moment Bevy reads them and restored at once
+//! ([`fade_gradients`], [`unfade_gradients`]): nothing but the gradients' extraction sees them
+//! faded.
 //!
 //! A UI element drawn with a material running a game's shader is drawn as its shader says.
 //!
-//! An element at an opacity of zero is still there: it is laid out and can be clicked, as on the
-//! web. To hide one, as a panel closes, set its `visibility` too (see [`super::visibility`]).
+//! An element at zero opacity is still there: it is laid out and clickable, as on the web. To
+//! hide one, as when a panel closes, also set its `visibility` (see [`super::visibility`]).
 
 use bevy_color::{Alpha, LinearRgba};
 use bevy_ecs::entity::EntityHashMap;
@@ -46,13 +47,13 @@ impl Default for UiOpacity {
 #[derive(Resource, Default, Debug)]
 pub(crate) struct Faded(pub(crate) EntityHashMap<f32>);
 
-/// Registers [`UiOpacity`] with bevy_flair, by its CSS name, and finds what is faded, once a frame's
-/// styles are applied.
+/// Registers [`UiOpacity`] with bevy_flair, by its CSS name, and finds what is faded, once a
+/// frame's styles are applied.
 ///
 /// An element no rule gives an opacity is at 1, as on the web: flair's unset value for it is its
-/// initial one, not none. Without that a keyframe that says only where it starts, `from { opacity: 0 }`,
-/// had no end to reach and was dropped, and a rule that stops fading an element had nothing to go
-/// back to over its transition (bevy_flair_style 0.8.1, `src/animations/keyframes.rs`,
+/// initial one, not none. Without that a keyframe that says only where it starts, `from { opacity:
+/// 0 }`, had no end to reach and was dropped, and a rule that stops fading an element had nothing
+/// to go back to over its transition (bevy_flair_style 0.8.1, `src/animations/keyframes.rs`,
 /// `src/components/properties.rs`). So each element a sheet styles has one.
 pub(crate) fn install(app: &mut bevy_app::App) {
     use bevy_flair::core::{

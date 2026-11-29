@@ -1,22 +1,22 @@
-//! A 3D texture's import: the slices its image holds in a grid, each cut out and stacked, one
-//! after another, into a 3D texture.
+//! A 3D texture's import: the slices its image holds in a grid, each cut out and stacked in order
+//! into a 3D texture.
 //!
 //! # Why a grid
 //!
 //! It is how volumes are drawn and shared: a simulation's or a noise tool's frames saved as one
-//! picture, which any image editor opens and the project's own import reads like any other. The
-//! grid's columns and rows are the texture's settings ([`ImportSettings::columns`] and
-//! [`ImportSettings::rows`]); the slices are read left to right and then top to bottom, the first
-//! at the top left, and that one is the texture's nearest depth.
+//! image, which any image editor opens and the project's import reads like any other. The grid's
+//! columns and rows are the texture's settings ([`ImportSettings::columns`] and
+//! [`ImportSettings::rows`]); the slices are read left to right, then top to bottom, the first at
+//! the top left, and that one is the texture's nearest depth.
 //!
-//! # As it is
+//! # As is
 //!
-//! **Neither scaled, compressed nor given mipmaps**: a volume is sampled at its full size (a fog
-//! volume's density is, bevy_pbr 0.20.1 `src/volumetric_fog/volumetric_fog.wesl:263`), and a
-//! compressed 3D texture is one the GPU may not sample (wgpu's `TEXTURE_COMPRESSION_BC_SLICED_3D`
-//! is a feature of its own), a phone's ASTC likewise. Each texel is four bytes of color, or one
-//! of its red for a Single Channel volume, as the image holds them: an sRGB one's colors are read
-//! as sRGB by the format the texture is made in.
+//! Neither scaled, compressed nor mipmapped: a volume is sampled at full size (a fog volume's
+//! density is; bevy_pbr 0.20.1, `src/volumetric_fog/volumetric_fog.wesl:263`), and the GPU may
+//! not sample a compressed 3D texture (wgpu's `TEXTURE_COMPRESSION_BC_SLICED_3D` is a separate
+//! feature), and likewise a phone's ASTC. Each texel is four bytes of color, or one byte of red
+//! for a Single Channel volume, as the image holds them: an sRGB one's colors are read as sRGB by
+//! the texture's format.
 //!
 //! [`ImportSettings::columns`]: crate::import::ImportSettings::columns
 //! [`ImportSettings::rows`]: crate::import::ImportSettings::rows
@@ -373,8 +373,8 @@ impl Camera {
         ([1.0, 1.0, 0.0], [1.0, 1.0, 1.0]),
     ];
 
-    /// Seen from `yaw` degrees round the cube's up axis and `pitch` degrees above it; at a yaw of
-    /// 0 the camera looks along -Z at the last slice, +X to its right, so a slice reads as its image
+    /// Seen from `yaw` degrees round the cube's up axis and `pitch` degrees above it; at a yaw of 0
+    /// the camera looks along -Z at the last slice, +X to its right, so a slice reads as its image
     /// does.
     fn of(yaw: f32, pitch: f32) -> Self {
         let (yaw, pitch) = (yaw.to_radians(), pitch.clamp(-89.0, 89.0).to_radians());

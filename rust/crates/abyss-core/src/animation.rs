@@ -4,99 +4,85 @@
 //! # Bevy plays them
 //!
 //! A clip is Bevy's `AnimationClip`, played by Bevy's `AnimationPlayer` through one
-//! `AnimationGraph` an animator, a node for each clip it has played, and faded from one to the next
-//! by `AnimationTransitions` (bevy_animation 0.20.1, `src/lib.rs:748`, `src/graph.rs`,
-//! `src/transition.rs:27`). They run in `PostUpdate`, before transforms are propagated
-//! (`src/lib.rs:1317-1342`), on Bevy's clock: the game's, held while it is paused and moved on by
-//! a frame at a step (`crate::game`). What is here is what puts them on an entity, and what a
-//! script says to them.
+//! `AnimationGraph` per animator, a node per clip it has played, and faded between by
+//! `AnimationTransitions` (bevy_animation 0.20.1, `src/lib.rs:748`, `src/graph.rs`,
+//! `src/transition.rs:27`). They run in `PostUpdate`, before transform propagation
+//! (`src/lib.rs:1317-1342`), on Bevy's clock: the game's, held while paused and advanced a frame
+//! per step (`crate::game`). This module puts them on entities and passes on what scripts ask.
 //!
 //! # The animator is the root of what it moves
 //!
-//! A model's prefab puts an [`Animator`] on its root wherever the model has clips or a skin. The
-//! engine gives it Bevy's player, a graph of its own and its transitions as it is added, and gives
-//! each entity under it the id its clips name it by: the names from the animator down to it,
-//! hashed as Bevy's glTF loader hashes them (bevy_gltf 0.20.1, `src/loader/mod.rs:1555-1571`), and
-//! the animator it is moved by. So a clip from another file plays on any model whose nodes are
-//! named alike, and an entity renamed or moved under it is found again. **An animator under
-//! another is the root of its own**: what is under it is its own to move.
+//! A model's prefab puts an [`Animator`] on its root wherever the model has clips or a skin. When
+//! it is added the engine gives it Bevy's player, its own graph and its transitions, and gives each
+//! entity under it the id its clips use for it (the names from the animator down, hashed as Bevy's
+//! glTF loader hashes them; bevy_gltf 0.20.1, `src/loader/mod.rs:1555-1571`) and the animator that
+//! moves it. So a clip from another file plays on any model with matching node names, and a renamed
+//! or moved entity under it is found again. An animator under another is the root of its own.
 //!
-//! **It plays on whichever graph Bevy's handle names**, which Bevy moves its clips on and draws from
-//! (`src/lib.rs:1031-1065`). One given another graph starts again on it ([`follow_graph`]): what it
-//! played stops, and its nodes are forgotten. Stop gives an animator a game despawned back its graph
-//! from before Play ([`crate::snapshot`]); without following, its clips would be nodes of one graph
-//! read from another, frozen or another clip's frames.
+//! It plays on whichever graph Bevy's handle names, which Bevy advances its clips on and draws from
+//! (`src/lib.rs:1031-1065`). Given another graph, it starts over on it ([`follow_graph`]): what it
+//! played stops and its nodes are forgotten. Stop gives an animator a game despawned its graph from
+//! before Play ([`crate::snapshot`]); without following, its clips would be nodes of one graph read
+//! from another, frozen or showing another clip's frames.
 //!
-//! The ids are found again whenever something under an animator is named, renamed or put under
-//! something else - a scene built a piece at a time puts its parents in after its names - and not
-//! while its scene is loading, since nothing in a loading scene is in any query (`crate::scene`).
+//! The ids are recomputed whenever something under an animator is named, renamed or reparented (a
+//! scene built piece by piece adds its parents after its names), but not while its scene is
+//! loading, since nothing in a loading scene is in any query (`crate::scene`).
 //!
 //! # A skin is bound under its animator
 //!
-//! A skinned mesh's import says which skin it is drawn with ([`crate::model::animation`]), and its
-//! joints by the same names. As the mesh is put on an entity, or lands on one already drawn with it,
-//! the entity is marked [`SkinPending`]; the animator above it binds its joints when it finds its
-//! targets, and gives it Bevy's `SkinnedMesh` and the bounds that follow its joints. One with a
-//! joint missing is said in the log and drawn as it was bound.
+//! A skinned mesh's import names its skin ([`crate::model::animation`]) and joints by the same
+//! names. When the mesh is put on an entity, or lands on one already drawn with it, the entity is
+//! marked [`SkinPending`]; the animator above binds its joints when it finds its targets and gives
+//! it Bevy's `SkinnedMesh` and joint-following bounds. A missing joint is logged and the mesh drawn
+//! in its bind pose.
 //!
-//! **Until it is bound, it is drawn still**, as it was bound - and so for good on an entity with no
-//! animator above it, as a skinned mesh picked for a cube is. Bevy draws a mesh holding joints with
-//! its skinned pipeline whatever the entity holds (bevy_pbr 0.20.1, `src/render/mesh.rs:3323-3351`)
-//! and gives the draw a skin only where the entity has one (`:4328`), which the GPU refuses as a
-//! mismatch. So the waiting entity holds a skin of its own meanwhile, [`still`]: every joint the
-//! entity itself, bound where it stands, which bends nothing.
+//! Until bound it is drawn still in its bind pose, permanently on an entity with no animator above
+//! (a skinned mesh chosen for a cube). Bevy draws a mesh with joints through its skinned pipeline
+//! whatever the entity holds (bevy_pbr 0.20.1, `src/render/mesh.rs:3323-3351`) and gives the draw
+//! a skin only if the entity has one (`:4328`), which the GPU rejects as a mismatch. So the waiting
+//! entity holds its own [`still`] skin meanwhile, every joint the entity itself, bound where it
+//! stands, which bends nothing.
 //!
 //! # Playing
 //!
-//! [`play`] fades from what was playing to a clip over the time asked, or cuts to it at once.
-//! **Playing what already plays carries it on**: a system that asks for the clip it wants every
-//! frame is the ordinary case, and would hold it at its first frame if that started it again. A
-//! clip that plays once and is done starts again. Whether it loops is its own setting, from its
-//! model's import, unless the call says - known once the clip has landed, and set then on one
-//! played before. [`stop`] stops every clip at once.
+//! [`play`] fades from what was playing to a clip over the given time, or cuts to it. Playing what
+//! is already playing continues it, since a system requesting its clip every frame is the normal
+//! case and restarting would freeze it at its first frame; a finished one-shot clip starts again.
+//! Whether it loops is its own setting from its model's import unless the call says, known once
+//! the clip has loaded and applied then to one played earlier. [`stop`] stops every clip at once.
+//! A clip played on an entity without an animator yet plays once it has one, since a prefab
+//! instance is built only when the prefab has loaded, frames after the game played a clip on its
+//! root. A fade is aligned by sync markers: the clip faded into starts at the moment its markers
+//! match in the clip faded from, so a walk fading into a run keeps its feet in step ([`sync`]).
 //!
-//! **A clip played on an entity with no animator yet is played once it has one**: a prefab a game
-//! makes an instance of is built when it has loaded, frames after the game asked for it and played
-//! a clip on its root.
+//! An animator whose `controller` names a `.controller` file ([`controller`]) is driven by it
+//! during play: the first state of a layer whose condition holds plays ([`states`]), and a clip
+//! played from code overrides that until it finishes. A clip can also be its own `.anim` file
+//! ([`clip_file`]), which plays wherever a model's clip does, writing its frames into the
+//! animator's own sprite ([`frames`]), so a sprite with an animator animates like a model.
 //!
-//! **A fade is lined up by sync markers**: a clip faded into starts at the moment of the clip it
-//! fades from that their markers say is the same, so a walk fading into a run keeps its feet in
-//! step ([`sync`]).
+//! # Curves
 //!
-//! # A controller
-//!
-//! An animator whose `controller` names a `.controller` file ([`controller`]) is run by it while a
-//! game plays: the first of a layer's states whose condition holds plays ([`states`]), and a clip
-//! played from code plays over that list until it is done.
-//!
-//! # A sprite's frames
-//!
-//! A clip can be a file of its own, an `.anim` ([`clip_file`]), which plays wherever a model's clip
-//! does: its frames are written into the animator's own sprite as it plays ([`frames`]), so a
-//! sprite with an animator on it is animated as a model is.
-//!
-//! # Curves, on what is under it
-//!
-//! A clip's curves write a number each frame it plays: into a field of a component on the animator,
-//! or on what is under it that the curve's path names, by the names down to it, as a channel names
-//! its node. A game's own component, declared from C#, is written by its field table and left as
-//! the clip leaves it, for its systems to read. **One of Bevy's, or a plugin's, is written through
-//! reflection** - a number, a color's part, a length of Bevy's UI, an angle ([`values`]) - and
-//! **goes back** as no clip writes it any more: to what was there underneath, which follows what
-//! anything else writes meanwhile, a stylesheet's state among them. So a UI element's color faded
-//! in by a clip is the sheet's again as the clip stops, as it is hovered or not. They are written as
-//! Bevy's clips are, and written again over what a UI document's stylesheets wrote that frame once
-//! they have ([`hold_curves`]), before it is laid out: what a clip holds is never drawn as a sheet
-//! said for a frame, and a length a clip writes is laid out in the frame it is written.
+//! A clip's curves write a number each frame they play: into a field of a component on the
+//! animator, or on a descendant named by the curve's path, as a channel names its node. A game's C#
+//! component is written through its field table and left as the clip leaves it, for its systems to
+//! read. A Bevy or plugin component is written through reflection (a number, part of a color, a
+//! Bevy UI length, an angle; [`values`]) and reverts once no clip writes it: to the value
+//! underneath, which follows other writers meanwhile, a stylesheet's state included, so a UI color
+//! faded by a clip returns to the sheet's when the clip stops, hovered or not. They are written as
+//! Bevy's clips are, then again over what a UI document's stylesheets wrote that frame
+//! ([`hold_curves`]), before layout, so a clip-held value is never drawn as the sheet's for a
+//! frame, and a length a clip writes is laid out in the same frame.
 //!
 //! # Unscaled Time
 //!
-//! An animator ticked **Unscaled Time** plays on real time rather than the game's: its clips and
-//! their fades go on while the game is held and at their own pace whatever the game's time scale,
-//! as a pause menu's should, and a controller runs it while the game is held. Bevy moves every
-//! clip on by the game's clock (bevy_animation 0.20.1, `src/lib.rs:1047-1081`, and its fades,
-//! `src/transition.rs:111-142`); such an animator's are then moved on by what real time gave the
-//! frame beyond that, as Bevy would have moved them, before anything is drawn from them.
+//! An animator with Unscaled Time plays on real time rather than game time: its clips and fades
+//! continue while the game is paused and ignore its time scale, as a pause menu's should, and a
+//! controller drives it while paused. Bevy advances every clip by the game's clock (bevy_animation
+//! 0.20.1, `src/lib.rs:1047-1081`, and its fades, `src/transition.rs:111-142`), so such an
+//! animator's are advanced by the extra real time of the frame, as Bevy would, before anything is
+//! drawn from them.
 
 use core::time::Duration;
 use std::borrow::Cow;
@@ -200,8 +186,8 @@ pub(crate) struct Played {
     /// the skeleton a clip of another model is fitted to ([`fit_clips`]).
     skeleton: Vec<Vec<String>>,
     skeleton_hash: u64,
-    /// Whether a clip's root channel landed on a bone of its skeleton ([`fit_clips`]), so the animator's
-    /// own entity is moved by no clip and stands where it was put.
+    /// Whether a clip's root channel landed on a bone of its skeleton ([`fit_clips`]), so the
+    /// animator's own entity is moved by no clip and stands where it was put.
     root_still: bool,
     /// What plays on it from code where no controller runs it: the actions it is, and its node.
     plain: Option<(Vec<u64>, AnimationNodeIndex)>,
@@ -377,10 +363,10 @@ pub struct FiredEvent {
 ///
 /// # Once, during a fade
 ///
-/// Bevy fires every playing clip's events as each passes them, with the clip's weight (bevy_animation
-/// 0.19.1, `src/lib.rs:989-1027`); a paused clip fires none, so an editor's preview never does. Of the
-/// clips an animator plays at once, only the one drawn most fires here: a footstep that Walk and Run
-/// both have, as one fades into the other, is heard once.
+/// Bevy fires every playing clip's events as each passes them, with the clip's weight
+/// (bevy_animation 0.19.1, `src/lib.rs:989-1027`); a paused clip fires none, so an editor's preview
+/// never does. Of the clips an animator plays at once, only the one drawn most fires here: a
+/// footstep that Walk and Run both have, as one fades into the other, is heard once.
 #[derive(Resource, Debug, Default)]
 pub struct ClipEvents {
     pending: Vec<FiredEvent>,
@@ -449,18 +435,19 @@ pub struct ClipCurves(
 /// the component and its fields. Kept as the world registers them, so a game's scripts built again
 /// name the newest.
 ///
-/// **A game's component is named in full**, `Abyss.Orbit.Wobble`, so a path to its field has dots in
-/// its component's name as well as after it: a path is read as the longest name before a dot that
-/// names a component ([`split`](Self::split)).
+/// **A game's component is named in full**, `Abyss.Orbit.Wobble`, so a path to its field has dots
+/// in its component's name as well as after it: a path is read as the longest name before a dot
+/// that names a component ([`split`](Self::split)).
 ///
-/// **And which of its fields are turns** ([`rotation`]), by the component's name: a quaternion's four
-/// numbers are kept as any struct's are, `Aim.X` to `Aim.W`, and only the game knows they are one.
+/// **And which of its fields are turns** ([`rotation`]), by the component's name: a quaternion's
+/// four numbers are kept as any struct's are, `Aim.X` to `Aim.W`, and only the game knows they are
+/// one.
 #[derive(Resource, Debug, Default)]
 pub struct CurveTargets(pub(crate) HashMap<String, CurveTarget>, HashMap<String, Arc<[String]>>);
 
 impl CurveTargets {
-    /// Says which fields of the component `name` are turns: each the name its four numbers are under,
-    /// `Aim`; none, for one with no turn.
+    /// Says which fields of the component `name` are turns: each the name its four numbers are
+    /// under, `Aim`; none, for one with no turn.
     pub(crate) fn set_turns(&mut self, name: &str, turns: Arc<[String]>) {
         if turns.is_empty() {
             self.1.remove(name);
@@ -469,9 +456,9 @@ impl CurveTargets {
         }
     }
 
-    /// The game's turn a curve's field is an angle of, and its axis: `Acme.Game.Gait.Aim.Y` is about Y
-    /// of `Acme.Game.Gait.Aim`, where `Aim` is one of the component's turns; none for any other field,
-    /// a turn's `W` among them.
+    /// The game's turn a curve's field is an angle of, and its axis: `Acme.Game.Gait.Aim.Y` is
+    /// about Y of `Acme.Game.Gait.Aim`, where `Aim` is one of the component's turns; none for any
+    /// other field, a turn's `W` among them.
     pub(crate) fn angle_of(&self, field: &str) -> Option<(String, usize)> {
         let (component, path) = self.split(field)?;
         let (turn, axis) = path.rsplit_once('.')?;
@@ -556,7 +543,8 @@ pub(crate) struct CurvesHeld {
     held: HashMap<(Entity, String), Underneath>,
     places: HashMap<String, values::Place>,
     /// Each game's turn the clips write, by what it is on and the turn: as the clip first found it,
-    /// whose angles fill an axis no curve keys. Let go of, unwritten, as no clip writes it any more.
+    /// whose angles fill an axis no curve keys. Let go of, unwritten, as no clip writes it any
+    /// more.
     turns: HashMap<(Entity, String), bevy_math::Quat>,
 }
 
@@ -632,8 +620,8 @@ type CurveWrite = (Entity, Vec<String>, String, crate::model::animation::LengthU
 type SaidAngles<'a> = (&'a [String], Cow<'static, str>, [Option<f32>; 3]);
 
 /// One object's turns this frame: what it turns, as its animator and the path down from it, the
-/// turn there - a transform's rotation, or a game's ([`rotation::ROTATION`], [`CurveTargets`]) - and
-/// each clip's turn with the clip's weight.
+/// turn there - a transform's rotation, or a game's ([`rotation::ROTATION`], [`CurveTargets`]) -
+/// and each clip's turn with the clip's weight.
 struct TurnWrite {
     animator: Entity,
     path: Vec<String>,
@@ -803,8 +791,8 @@ fn put_game_turn(world: &mut World, entity: Entity, turn: &str, rotation: bevy_m
     }
 }
 
-/// Writes again what the frame's curves wrote into Bevy's values where something wrote over it since -
-/// a UI document's stylesheets, once they have written theirs - keeping that as what is
+/// Writes again what the frame's curves wrote into Bevy's values where something wrote over it
+/// since - a UI document's stylesheets, once they have written theirs - keeping that as what is
 /// underneath; see the module's notes.
 pub(crate) fn hold_curves(world: &mut World) {
     let Some(mut held) = world.remove_resource::<CurvesHeld>() else {
@@ -1532,12 +1520,13 @@ fn retarget(world: &mut World) {
 
 /// Fits each clip an animator plays to its skeleton, once a skeleton, as the clip lands: each of
 /// the clip's channels lands on the bone [`crate::model::animation::fit`] finds for it, its curves
-/// kept under that bone's id beside their own, which a skeleton named as the clip still finds; so
-/// a clip of another file whose top was folded otherwise - an animation exported on its own beside
-/// its model - moves this one. The channel of the clip's root, where its file folded a top node into
-/// it, lands by that node's name: on this skeleton's bone of the name where it has one, and the
-/// animator's own entity is then no clip's to move, as it stands where it was put; where it has
-/// none, on the root, as in the clip's own model. A channel landing nowhere is said once a skeleton.
+/// kept under that bone's id beside their own, which a skeleton named as the clip still finds; so a
+/// clip of another file whose top was folded otherwise - an animation exported on its own beside
+/// its model - moves this one. The channel of the clip's root, where its file folded a top node
+/// into it, lands by that node's name: on this skeleton's bone of the name where it has one, and
+/// the animator's own entity is then no clip's to move, as it stands where it was put; where it has
+/// none, on the root, as in the clip's own model. A channel landing nowhere is said once a
+/// skeleton.
 fn fit_clips(
     mut commands: Commands,
     mut animators: Query<(Entity, &mut Played, Option<&Name>)>,
@@ -1686,10 +1675,10 @@ fn follow_speed(mut animators: Query<(&Animator, &mut AnimationPlayer), SpeedCha
     }
 }
 
-/// Plays `clip`, the clip id `id` names, on the animator `entity`, faded in from what it was playing
-/// over `fade` - at once for none - looping or once as `looped` says, or as the clip's own setting
-/// says for none; see the module's *Playing*. On an entity with no animator yet, played once it has
-/// one. On one a controller runs while a game plays, played over its first layer's list
+/// Plays `clip`, the clip id `id` names, on the animator `entity`, faded in from what it was
+/// playing over `fade` - at once for none - looping or once as `looped` says, or as the clip's own
+/// setting says for none; see the module's *Playing*. On an entity with no animator yet, played
+/// once it has one. On one a controller runs while a game plays, played over its first layer's list
 /// ([`states`]). See [`play_action`] for the layer, the priority and how it ends.
 ///
 /// # Errors
@@ -1930,8 +1919,8 @@ pub fn set_layer_weight(
 
 /// Holds the animator `entity` `time` seconds into `clip`, the clip id `id` names: played as it
 /// loops, and paused there, as an editor's preview shows a clip where its playhead is. Asked again
-/// with another time, it is moved there; with another clip, that one is cut to. On an entity with no
-/// animator yet, played once it has one, and held at the next asking.
+/// with another time, it is moved there; with another clip, that one is cut to. On an entity with
+/// no animator yet, played once it has one, and held at the next asking.
 ///
 /// # Errors
 ///

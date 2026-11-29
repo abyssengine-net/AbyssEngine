@@ -1,62 +1,62 @@
-//! Which scene an entity is in, and the scene itself, as an entity of its own.
+//! Which scene an entity is in, and the scene itself, as an entity.
 //!
 //! # A scene is an entity
 //!
-//! A number would have nowhere to keep what a scene is (the file it came from, what it is called,
-//! how far along its load is), and nothing could ask the world which scenes there are. An entity
-//! has both: [`Scene`] and Bevy's `Name` on it say what it is, and a system finds
-//! every scene with a query, as it finds anything else.
+//! A number would have nowhere to keep what a scene is (its file, its name, how far its load has
+//! got), and nothing could ask the world which scenes exist. An entity has both: [`Scene`] and
+//! Bevy's `Name` on it say what it is, and a system finds every scene with a query, like anything
+//! else.
 //!
 //! # Membership is a relationship, and Bevy keeps the list
 //!
 //! Each entity in a scene carries [`InScene`], naming the scene's entity, and the scene's entity
-//! carries [`SceneEntities`], the list of them, kept by Bevy's own relationship hooks as
-//! `Children` is kept from `ChildOf` (bevy_ecs 0.20.1, `src/hierarchy.rs:105` and `:148`). A list
-//! the loader kept would go stale the moment a game spawned into the scene or despawned out of it;
-//! this one cannot, because the mark on each entity is the only thing anybody writes.
+//! carries [`SceneEntities`], the list of them, kept by Bevy's relationship hooks as `Children` is
+//! kept from `ChildOf` (bevy_ecs 0.20.1, `src/hierarchy.rs:105` and `:148`). A list the loader
+//! kept would go stale as soon as a game spawned into the scene or despawned from it; this one
+//! cannot, since the marker on each entity is the only thing anyone writes.
 //!
-//! The relationship is `linked_spawn`, as `Children` is: despawning the scene's entity despawns
+//! The relationship is `linked_spawn`, like `Children`: despawning the scene's entity despawns
 //! everything in it (`src/relationship/mod.rs:332-336`), which is what unloading is.
 //!
 //! # A child is in its parent's scene
 //!
-//! A hierarchy does not cross scenes. Unloading one despawns what is in it, and a despawned parent
-//! takes its children with it, so a child kept out of its parent's scene would go with the scene
-//! anyway. So the engine keeps the rule, with observers, as [`crate::active`] keeps its own: an
-//! entity put under another takes that one's scene, or none when it has none; an entity moved to
-//! a scene takes everything under it along; and only an entity with no parent can be moved.
-//! Taken out from under its parent, an entity stays in the scene it was in.
+//! A hierarchy does not cross scenes: unloading despawns what is in the scene, and a despawned
+//! parent takes its children, so a child outside its parent's scene would go with it anyway. The
+//! engine keeps the rule with observers, as [`crate::active`] keeps its own: an entity parented
+//! to another takes that one's scene, or none; an entity moved to a scene takes its descendants
+//! along; and only a root entity can be moved. Unparented, an entity stays in the scene it was
+//! in.
 //!
 //! # In no scene
 //!
-//! An entity with no [`InScene`] belongs to no scene, and no unload takes it. What a game spawns
+//! An entity without [`InScene`] belongs to no scene, and no unload takes it. What a game spawns
 //! is in none unless it says which.
 //!
-//! # A scene that is loading
+//! # A loading scene
 //!
-//! A scene is built a slice at a time, so that no frame pays for all of it, and nothing of it may be
-//! seen until all of it is there: a game finding half a level, or the renderer drawing a room with
-//! no walls yet, would be worse than either. So a scene can be **loading** - [`SceneLoading`] on its
-//! entity - and everything in it then carries [`Loading`], a marker registered as a disabling
-//! component, as [`crate::active::DisabledByParent`] is: every query leaves an entity carrying it
-//! out, as it leaves out one carrying Bevy's `Disabled` (bevy_ecs 0.20.1,
-//! `src/entity_disabling.rs:1-3`), so no system updates it and the renderer never draws it.
+//! A scene is built a slice at a time, so no frame pays for all of it, and none of it may be seen
+//! until all of it is there: a game finding half a level, or a room drawn without its walls, would
+//! be worse than either. So a scene can be loading ([`SceneLoading`] on its entity), and
+//! everything in it then carries [`Loading`], a disabling component like
+//! [`crate::active::DisabledByParent`]: every query skips an entity carrying it, as it skips one
+//! carrying Bevy's `Disabled` (bevy_ecs 0.20.1, `src/entity_disabling.rs:1-3`), so no system
+//! updates it and the renderer never draws it.
 //!
-//! **Not `Disabled` itself**, which is the scene's own switch: a scene that switched something off
-//! keeps it off when it is shown, because showing it takes off only the loader's marker.
+//! It is not `Disabled` itself, which is the scene's own switch: something the scene disabled
+//! stays disabled when it is shown, since showing removes only the loader's marker.
 //!
 //! The rule is kept where an entity's scene is written, so it holds whoever puts the entity there:
-//! **anything in a loading scene is loading** - spawned into it, moved into it or put under
-//! something in it - and anything that leaves one is not. [`set_loading`] switches a whole scene,
-//! everything in it at once, and [`show`] some of it ahead of the rest. An unload switches it back
-//! to loading first, so what is going is gone from every query at once, unless the game asked for
-//! it gradually; either way it is despawned a slice at a time, in [`sort_by_tree`]'s order read
-//! backwards.
+//! anything in a loading scene is loading (spawned into it, moved into it or parented under
+//! something in it), and anything that leaves one is not. [`set_loading`] switches a whole scene
+//! at once, and [`show`] shows part of it ahead of the rest. An unload switches the scene back to
+//! loading first, so everything going is gone from every query at once, unless the game asked
+//! for a gradual unload; either way it is despawned a slice at a time, in reverse
+//! [`sort_by_tree`] order.
 //!
-//! [`Loading`] is kept in the tables, as `Disabled` is, though a marker added and removed often is
-//! one Bevy would keep apart from them: a C# query passes over a whole table carrying a disabling
-//! component (`crate::chunk`), and a marker kept apart is in no table. So showing a scene moves each
-//! of its entities to another table once, as switching each on would.
+//! [`Loading`] is stored in the tables, like `Disabled`, although Bevy would store a marker added
+//! and removed this often in a sparse set: a C# query passes over a whole table carrying a
+//! disabling component (`crate::chunk`), and a sparse-set marker is in no table. So showing a
+//! scene moves each of its entities to another table once, as enabling each would.
 
 use bevy_app::App;
 use bevy_camera::visibility::Visibility;
@@ -535,8 +535,8 @@ fn put(world: &mut World, entity: Entity, wanted: Option<Entity>) {
 ///
 /// **All three, since Bevy looks only at what changed.** Propagation places an entity whose
 /// transform changed since it last ran, and works out whether one is visible only when its
-/// `Visibility` or its parent changed (bevy_camera 0.20.1, `src/visibility/mod.rs:638-644`). None of
-/// it saw an entity while it was loading, and a scene built over more frames than one comes back
+/// `Visibility` or its parent changed (bevy_camera 0.20.1, `src/visibility/mod.rs:638-644`). None
+/// of it saw an entity while it was loading, and a scene built over more frames than one comes back
 /// with what each was given older than their last look: unwoken, a hundred thousand pyramids came
 /// back in place and every one of them hidden, as `InheritedVisibility` starts. And a camera is set
 /// up for what it draws into - its target's size, its aspect ratio - only when it was added or its

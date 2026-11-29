@@ -1,43 +1,44 @@
-//! Camera Follow 2D: a camera that follows an entity through a level while the game plays, kept
-//! inside the Camera Bounds 2D box the entity is in, and shaken from a game's code.
+//! Camera Follow 2D: a camera that follows an entity through a level during play, kept inside the
+//! Camera Bounds 2D box the entity is in, and shaken from game code.
 //!
 //! # Following
 //!
-//! A camera with a [`CameraFollow2D`] is moved each frame the game plays after its Target ([`follow`]),
-//! which it names by its bits as an entity slot does (`crate::hint::EntitySlot`), so the inspector
-//! sets it by dragging an entity onto it and a scene keeps it. The target moves inside a box about
-//! the middle of the view, its Dead Zone, without moving the camera; past it, the camera's aim moves
-//! with it, and the camera follows its aim, most of the way there in its Smoothing's seconds. It
-//! leads by its Look Ahead the way the target last went across, and aims at the target moved by its
-//! Offset. Up and down it does the same where it follows ([`VerticalFollow::Follow`]); where it
-//! settles on landing ([`VerticalFollow::SettleOnLanding`]) its aim moves up or down to the target
-//! only as the target stands still up and down a moment - landed, or walking along - and otherwise
-//! only past the dead zone, so a jump does not move the camera and a fall does.
+//! A camera with a [`CameraFollow2D`] moves after its Target each frame during play ([`follow`]),
+//! which it names by its bits as an entity slot does (`crate::hint::EntitySlot`), so the Inspector
+//! sets it by dragging an entity onto it and a scene saves it. The target moves inside a box
+//! around the view's center, its Dead Zone, without moving the camera; past it, the camera's aim
+//! moves with it, and the camera follows its aim, most of the way within its Smoothing's seconds.
+//! It leads by its Look Ahead in the target's last horizontal direction, and aims at the target
+//! plus its Offset. Vertically it does the same where it follows ([`VerticalFollow::Follow`]);
+//! where it settles on landing ([`VerticalFollow::SettleOnLanding`]) its aim moves to the target's
+//! height only once the target has been vertically still a moment (landed, or walking), and
+//! otherwise only past the dead zone, so a jump does not move the camera and a fall does.
 //!
 //! # Where it stops
 //!
-//! A [`CameraBounds2D`] is a box about its entity, its Size by its scale: the camera stays where
-//! everything it shows is inside the smallest box the target is in - a room, or an arena inside
-//! one - and inside the last one while the target is in none. A box narrower or lower than what the
-//! camera shows holds the camera at its middle that way. The camera's aim is kept inside, so moving
-//! from one box to the next it glides there as it follows. What it shows is its projection's area,
-//! or what a Pixel Perfect Camera shows (`crate::pixel_camera::shown_area`).
+//! A [`CameraBounds2D`] is a box around its entity, its Size scaled by its transform: the camera
+//! stays where everything it shows is inside the smallest box the target is in (a room, or an
+//! arena inside one), and inside the last one while the target is in none. A box narrower or
+//! lower than the camera's view holds the camera at its center on that axis. The camera's aim is
+//! kept inside, so moving from one box to the next it glides there as it follows. What it shows
+//! is its projection's area, or what a Pixel Perfect Camera shows
+//! (`crate::pixel_camera::shown_area`).
 //!
 //! # Shaken
 //!
-//! [`shake`] moves any camera about where it is as far as its strength, less as the shake fades over
-//! its seconds, by the square of what is left; a stronger shake takes over a weaker one. On a Pixel
-//! Perfect Camera it moves by whole art pixels.
+//! [`shake`] moves any camera around its position by up to its strength, less as the shake fades
+//! over its seconds, by the square of what remains; a stronger shake replaces a weaker one. On a
+//! Pixel Perfect Camera it moves by whole art pixels.
 //!
 //! # When
 //!
-//! After Bevy has worked out where everything is (`TransformSystems::Propagate`), before Parallax 2D
-//! reads where the camera is and a Pixel Perfect Camera places its picture ([`CameraFollowSystems`]).
-//! The camera is moved as a game's code would move it, in what it says (`Transform`), and where it
-//! is drawn this frame (`GlobalTransform`). While the editor is not playing nothing moves, so the
-//! Scene panel shows the camera where it is placed; as the game starts the camera is put where it
-//! aims at once. What each camera has done is the engine's, kept beside the world
-//! ([`FollowedCameras`]) and forgotten as the game stops.
+//! After Bevy has propagated transforms (`TransformSystems::Propagate`), before Parallax 2D reads
+//! the camera's position and a Pixel Perfect Camera places its texture ([`CameraFollowSystems`]).
+//! The camera is moved as game code would move it, in its `Transform`, and where it is drawn this
+//! frame (`GlobalTransform`). While the editor is not playing nothing moves, so the Scene panel
+//! shows the camera where it was placed; when play starts the camera jumps to its aim. Each
+//! camera's follow state is the engine's, kept beside the world ([`FollowedCameras`]) and
+//! discarded when play stops.
 
 use bevy_app::{App, PostUpdate};
 use bevy_camera::visibility::VisibilitySystems;
@@ -80,7 +81,8 @@ pub struct CameraFollow2D {
     #[reflect(@EntitySlot)]
     #[reflect(@Tooltip("The entity the camera follows: drag it here from the Hierarchy."))]
     pub target: u64,
-    /// The box about the middle of the view the target moves in without moving the camera, in units.
+    /// The box about the middle of the view the target moves in without moving the camera, in
+    /// units.
     #[reflect(@Tooltip("A box about the middle of the view, in units across and up, the target moves in without moving the camera. 0 keeps the camera on it."))]
     pub dead_zone: Vec2,
     /// How long the camera takes to catch up, in seconds; 0 for at once.
@@ -221,9 +223,9 @@ pub(crate) fn install_rendering(app: &mut App) {
 ///
 /// # Errors
 ///
-/// [`AbyssError::EntityNotFound`] for an entity that is gone, and [`AbyssError::InvalidCameraEffect`]
-/// for one that is no camera, or a strength or a number of seconds that is not a number or not more
-/// than none.
+/// [`AbyssError::EntityNotFound`] for an entity that is gone, and
+/// [`AbyssError::InvalidCameraEffect`] for one that is no camera, or a strength or a number of
+/// seconds that is not a number or not more than none.
 pub fn shake(world: &mut World, camera: Entity, strength: f32, seconds: f32) -> AbyssResult<()> {
     let found =
         world.get_entity(camera).map_err(|_| AbyssError::EntityNotFound(camera.to_bits()))?;
@@ -284,7 +286,8 @@ fn view_of(world: &World, camera: Entity) -> Option<Rect> {
     }
 }
 
-/// The smallest [`CameraBounds2D`] box `point` is in, or `kept` while it is in none and still is one.
+/// The smallest [`CameraBounds2D`] box `point` is in, or `kept` while it is in none and still is
+/// one.
 fn bounds_at(world: &mut World, point: Vec2, kept: Option<Entity>) -> Option<(Entity, Rect)> {
     let mut boxes = world.query::<(Entity, &CameraBounds2D, &GlobalTransform)>();
     let mut found: Option<(Entity, Rect)> = None;

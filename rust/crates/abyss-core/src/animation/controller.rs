@@ -52,41 +52,41 @@
 //! }
 //! ```
 //!
-//! **A layer is a list of states in order**, and the first whose `when` holds plays; see
-//! [`crate::animation::states`]. A state with no `when` always holds. Its `clip` is a model's clip
-//! by the model's path and the clip's name, or a clip file by its path, `sprites/coin.anim`
-//! ([`crate::animation::clip_file`]); and `model` is the identity of the file the clip is in, which
-//! wins over the path where the engine's [`AssetIndex`] knows it, so a file moved or renamed is
+//! A layer is a list of states in order, and the first whose `when` holds plays; see
+//! [`crate::animation::states`]. A state without `when` always holds. Its `clip` is a model's clip,
+//! by the model's path and the clip's name, or a clip file by path (`sprites/coin.anim`;
+//! [`crate::animation::clip_file`]); `model` is the identity of the file holding the clip, which
+//! wins over the path when the engine's [`AssetIndex`] knows it, so a moved or renamed file is
 //! still found.
 //!
-//! **A state plays a blend space** where it has a `blend` rather than a `clip`: its points' clips
-//! mixed by where the field it is placed `along` falls among the points' places, `at`
-//! ([`crate::animation::blend`]). Placed along two fields, `"along": ["Movement.Strafe",
-//! "Movement.Forward"]`, each point is `at` two numbers, `[0, 1]`, on a plane.
+//! A state with `blend` instead of `clip` plays a blend space: its points' clips mixed by where the
+//! field it is placed `along` falls among the points' positions, `at`
+//! ([`crate::animation::blend`]). Placed along two fields (`"along": ["Movement.Strafe",
+//! "Movement.Forward"]`), each point is `at` two numbers (`[0, 1]`) on a plane.
 //!
-//! **A change of state fades** over the layer's `fade` in seconds, along its `curve` - `linear`, or
-//! `smooth` to ease in and out - unless one of its `fades` says otherwise for that change: `from`
-//! one state `to` another, or to it from any state where `from` is not given. The first that fits
-//! wins, one naming both states before one naming only where it goes.
+//! A state change fades over the layer's `fade` in seconds, along its `curve` (`linear`, or
+//! `smooth` to ease in and out), unless one of its `fades` overrides that change: `from` one state
+//! `to` another, or to it from any state when `from` is omitted. The first match wins, with entries
+//! naming both states checked before those naming only the target.
 //!
-//! **A state is left** as its condition stops holding, unless its `leaves` says `"end"` - when its
-//! clip is done, at the end of a lap for one that loops - or `{ "after": seconds }`, once it has
-//! played that long.
+//! A state is left when its condition stops holding, unless its `leaves` says `"end"` (when its
+//! clip finishes, at the end of a loop for a looping clip) or `{ "after": seconds }` (once it has
+//! played that long).
 //!
-//! **Layers stack**, the first at the bottom, each above it laid over what is under it as much as
-//! its `weight`: in place of it, the default, `override`, on the bones its `mask` names, by their
-//! names, and on every bone where it has none; or `additive`, its clips' movement away from their
-//! own first frames added on top. A mask also says the model it was ticked on, for the editor. A
-//! layer above the first where no state holds lets go, and what is under it shows through; the
-//! first's weight, blending and mask are not read.
+//! Layers stack, the first at the bottom, each applied over the ones below by its `weight`:
+//! `override`, the default, replaces them on the bones its `mask` names, by name, or on every bone
+//! without a mask; `additive` adds its clips' motion relative to their first frames. A mask also
+//! records the model it was ticked on, for the editor. A layer above the first with no state
+//! holding releases, and the layers below show through; the first layer's weight, blending and mask
+//! are not read.
 //!
-//! What the file does not give starts as here: a fade of a quarter of a second, linear, a speed of
-//! 1, leaving as the condition stops holding, and a layer of weight 1 overriding every bone.
+//! Defaults: a quarter-second linear fade, speed 1, leaving when the condition stops holding, and a
+//! layer of weight 1 overriding every bone.
 //!
 //! # In a pack
 //!
-//! A built game reads the same, written out as [`pack`] writes it and read back with
-//! [`read_packed`]: each clip by the path its model has when the game is built, and no JSON.
+//! A built game reads the same data, written by [`pack`] and read with [`read_packed`]: each clip
+//! by its model's path at build time, with no JSON.
 
 use serde_json::{Map, Value};
 

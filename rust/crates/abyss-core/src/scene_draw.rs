@@ -4,41 +4,40 @@
 //! # The lines are Bevy's
 //!
 //! The wireframe is Bevy's own, `bevy_pbr::wireframe`: every edge of every triangle a mesh draws,
-//! about a pixel wide (see [`LINE_WIDTH`]), drawn after the scene, here in white - at 30% over the
-//! shading and 75% alone. Bevy's plugin for it is added by [`enable`] after a game's plugins, and
-//! only where a game has not added it already, as Bevy's own examples do: a plugin added twice is a
-//! panic. It needs a GPU that draws
-//! a polygon as lines and takes its shader's color as immediates (bevy_pbr 0.20.1,
-//! `src/wireframe.rs:130`), which the renderer asks the adapter for along with everything else it
-//! has; where the GPU cannot, the Scene panel stays shaded, and says so through
-//! [`WireframeSupport`].
+//! about a pixel wide (see [`LINE_WIDTH`]), drawn after the scene, here in white, at 30% over the
+//! shading and 75% alone. [`enable`] adds Bevy's plugin for it after a game's plugins, and only
+//! where a game has not added it already, as Bevy's own examples do, since adding a plugin twice
+//! panics. It needs a GPU that draws polygons as lines and takes its shader's color as immediates
+//! (bevy_pbr 0.20.1, `src/wireframe.rs:130`), which the renderer requests from the adapter along
+//! with everything else it supports; where the GPU cannot, the Scene panel stays shaded and
+//! reports it through [`WireframeSupport`].
 //!
-//! # The engine's own shader for the lines
+//! # The engine's own line shader
 //!
-//! Lines over a pixel wide are drawn by filling each triangle and keeping the pixels near its edges.
-//! Bevy's shader for that measures from the triangle's corners as the screen shows them, which a
-//! corner behind the camera does not: a triangle reaching past the camera, as a floor does under it,
-//! was drawn whole, in the lines' color. The engine gives Bevy's pipeline a shader of its own in
-//! place of Bevy's, `scene_draw/wireframe.wesl`, to the same interface, which measures in each
-//! pixel from the edges' lines and is right on either side of the camera. It is put where Bevy's
-//! plugin put its own, among the embedded assets (bevy_pbr 0.19.1, `src/wireframe.rs:89`), once that
-//! plugin is built and before the renderer loads it as it starts (`:726`); see [`WIREFRAME_SHADER`].
+//! Lines wider than a pixel are drawn by filling each triangle and keeping the pixels near its
+//! edges. Bevy's shader for that measures from the triangle's screen-space corners, which a corner
+//! behind the camera does not have: a triangle reaching past the camera, as a floor does under it,
+//! was drawn whole, in the line color. The engine replaces Bevy's shader in its pipeline with its
+//! own, `scene_draw/wireframe.wesl`, with the same interface, which measures from the edges' lines
+//! per pixel and is correct on either side of the camera. It goes where Bevy's plugin put its own,
+//! among the embedded assets (bevy_pbr 0.19.1, `src/wireframe.rs:89`), once that plugin is built
+//! and before the renderer loads it at startup (`:726`); see [`WIREFRAME_SHADER`].
 //!
-//! # The Scene panel alone
+//! # The Scene panel only
 //!
-//! Bevy's switch is for every camera (`WireframeConfig::global`); this one is for the Scene panel's,
-//! the engine's camera, alone. While it is on, [`keep_scene_wireframes`] takes away what every other
-//! camera - the Game view's among them - has of the wireframe to draw, as each frame begins: Bevy
-//! works out how to draw a wireframe only for a camera it has something to draw for, and draws none
+//! Bevy's switch is for every camera (`WireframeConfig::global`); this one is for the Scene
+//! panel's (the engine's camera) only. While it is on, [`keep_scene_wireframes`] removes, at the
+//! start of each frame, what every other camera (the Game view's included) has of the wireframe to
+//! draw: Bevy prepares a wireframe only for a camera it has something to draw for, and draws none
 //! for one it has not (`src/wireframe.rs:1380`, `:1545` and `:811`).
 //!
 //! # A wireframe alone
 //!
-//! Wireframe draws only the lines: [`clear_shading`] clears what the Scene panel's camera drew of
-//! the scene, its picture and its depth, after its main pass and before the wireframe's, so every
-//! edge shows over the background and none hides another. The engine's camera is the first to draw
-//! into its window - the interface draws after it, and the game's cameras into an image of their own
-//! (see [`crate::render::GameView`]) - so clearing the whole picture clears nothing of anyone else's.
+//! Wireframe draws only the lines: [`clear_shading`] clears the color and depth the Scene panel's
+//! camera drew of the scene, after its main pass and before the wireframe's, so every edge shows
+//! over the background and none hides another. The engine's camera is the first to draw into its
+//! window (the UI draws after it, and the game's cameras into their own image; see
+//! [`crate::render::GameView`]), so clearing the whole target clears nothing of anyone else's.
 
 use bevy_app::{App, Plugin, PostUpdate};
 use bevy_asset::io::embedded::EmbeddedAssetRegistry;
@@ -132,7 +131,8 @@ fn replace_wireframe_shader(app: &mut App) {
     }
 }
 
-/// Whether the GPU draws the wireframe: false until the renderer has its device, and where it cannot.
+/// Whether the GPU draws the wireframe: false until the renderer has its device, and where it
+/// cannot.
 #[derive(Resource, Debug, Clone, Copy, Default)]
 pub struct WireframeSupport(pub bool);
 
@@ -181,9 +181,9 @@ pub fn set_scene_draw(world: &mut World, wanted: SceneDraw) -> SceneDraw {
 ///
 /// Bevy's wireframe over a pixel wide reads a mesh's indices as 32-bit numbers, whatever they are,
 /// and passes over a mesh with none (bevy_pbr 0.19.1, `src/render/wireframe.wgsl:29` and `:72-74`,
-/// `src/wireframe.rs:458-460`): a mesh a glTF file gave 16-bit indices, as a small one is given, was
-/// drawn as nothing to see. The indices are the same numbers either way, so what is drawn, picked and
-/// outlined is as it was; the mesh is uploaded again once.
+/// `src/wireframe.rs:458-460`): a mesh a glTF file gave 16-bit indices, as a small one is given,
+/// was drawn as nothing to see. The indices are the same numbers either way, so what is drawn,
+/// picked and outlined is as it was; the mesh is uploaded again once.
 fn widen_indices(draw: Res<SceneDraw>, meshes: Option<ResMut<Assets<Mesh>>>) {
     let Some(mut meshes) = meshes else {
         return;
@@ -205,8 +205,8 @@ fn widen_indices(draw: Res<SceneDraw>, meshes: Option<ResMut<Assets<Mesh>>>) {
     }
 }
 
-/// A mesh's indices as 32-bit numbers, where they are not already: its 16-bit ones, or for a list of
-/// triangles with none, every vertex in turn. None where there is nothing to widen.
+/// A mesh's indices as 32-bit numbers, where they are not already: its 16-bit ones, or for a list
+/// of triangles with none, every vertex in turn. None where there is nothing to widen.
 fn widened(mesh: &Mesh) -> Option<Vec<u32>> {
     match mesh.try_indices() {
         Ok(Indices::U16(narrow)) => Some(narrow.iter().map(|&index| u32::from(index)).collect()),

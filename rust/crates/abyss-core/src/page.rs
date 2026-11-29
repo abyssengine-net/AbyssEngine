@@ -1,19 +1,19 @@
-//! A game's own calls to the page it plays on in a browser, and the page's to the game: what a
-//! game's `[JSImport]` and `[JSExport]` methods go through (the C# side is `JSCalls`, its bodies the
-//! engine's source generator's).
+//! A game's own calls to the page it plays on in a browser, and the page's calls to the game: what
+//! a game's `[JSImport]` and `[JSExport]` methods go through (the C# side is `JSCalls`, its bodies
+//! written by the engine's source generator).
 //!
-//! **To the page.** A call names a script of the game's `web/` folder, a function it exports and its
-//! arguments as JSON. The page's `abyssPageCall` answers at once with what the function gave, or,
-//! where it gave a promise, later through [`page_settled`], which keeps the answer until the game
-//! takes it on a frame ([`take_settled`]).
+//! **To the page.** A call names a script in the game's `web/` folder, a function it exports and
+//! its arguments as JSON. The page's `abyssPageCall` returns at once with the function's result,
+//! or, where that is a promise, later through [`page_settled`], which keeps the result until the
+//! game takes it on a frame ([`take_settled`]).
 //!
 //! **From the page.** A call to a `[JSExport]` method ([`call_game`]) is kept until the game takes
-//! it at the start of its next frame ([`take_call`]), and the page is answered by [`resolve`] once
-//! the method has run: it waits for a promise. Never at once, since between frames the world is the
-//! frame loop's and no C# may reach it; see `crate::app`.
+//! it at the start of its next frame ([`take_call`]), and the page gets its result through
+//! [`resolve`] once the method has run, so it waits on a promise. Never at once, since between
+//! frames the world belongs to the frame loop and no C# may reach it; see `crate::app`.
 //!
-//! **One thread.** A browser runs the game on the page's thread, so what is kept here is the
-//! thread's own, as the page's calls arrive between the game's frames.
+//! **One thread.** A browser runs the game on the page's thread, so what is kept here is
+//! thread-local, as the page's calls arrive between the game's frames.
 //!
 //! The page's side is `dotnet/build/player-web/page/abyss-web.js`.
 
@@ -35,8 +35,8 @@ pub enum Answer {
     Failed(String),
 }
 
-/// A call to the page that has settled: its number, whether it was kept, and what it gave as JSON or
-/// why it was broken.
+/// A call to the page that has settled: its number, whether it was kept, and what it gave as JSON
+/// or why it was broken.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Settled {
     /// The call's number, as the game gave it.
@@ -72,8 +72,8 @@ thread_local! {
     static KEPT: RefCell<Kept> = RefCell::new(Kept::default());
 }
 
-/// Calls `function` of the game's `web/<script>.js` with `args`, a JSON array, as call `call`, whose
-/// answer comes through [`take_settled`] where the function gave a promise.
+/// Calls `function` of the game's `web/<script>.js` with `args`, a JSON array, as call `call`,
+/// whose answer comes through [`take_settled`] where the function gave a promise.
 ///
 /// # Errors
 ///

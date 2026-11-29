@@ -2,25 +2,24 @@
 //!
 //! # Why the engine encodes it itself
 //!
-//! A BC1 block is two colors, five bits of red, six of green and five of blue each, and a two-bit
-//! index a texel choosing one of them or one of the two between (The Khronos Group, *Data Format
-//! Specification* 1.3, "S3TC compressed texture image formats"). An encoder finds the line through
-//! a block's colors they lie nearest - its principal axis - and puts the two colors at its ends.
+//! A BC1 block is two colors, of five bits of red, six of green and five of blue, and a two-bit
+//! index per texel choosing one of them or one of the two between (The Khronos Group, *Data
+//! Format Specification* 1.3, "S3TC compressed texture image formats"). An encoder finds the line
+//! a block's colors lie nearest, its principal axis, and puts the two colors at its ends.
 //!
-//! Both encoders tried find that line by power iteration started from gray, (1, 1, 1): Intel's ISPC
-//! Texture Compressor, through `intel_tex_2`, and libsquish's port, `texpresso`. A block whose
-//! colors differ along a line square to gray - red beside blue, red beside green, any two colors
-//! of one brightness - has nothing along gray to grow, and both made it one flat color, the
-//! block's average: a red and blue edge came out purple. NVIDIA Texture Tools starts the iteration
-//! from the row of the block's covariance that is longest instead, which always has some of the
-//! line in it (`castano/nvidia-texture-tools` at `aeddd65`, `src/nvmath/Fitting.cpp:19-58`, public
-//! domain); that is what this does. Over two hundred blocks of noisy gradients and the hard ones, it
-//! was nearer the picture than either, and exact on the edges they lost.
+//! Both encoders tried find that line by power iteration started from gray, (1, 1, 1): Intel's
+//! ISPC Texture Compressor, through `intel_tex_2`, and libsquish's port, `texpresso`. A block
+//! whose colors differ along a line perpendicular to gray (red beside blue, red beside green, any
+//! two colors of one brightness) has nothing along gray to grow, and both made it one flat color,
+//! the block's average: a red and blue edge came out purple. NVIDIA Texture Tools instead starts
+//! the iteration from the longest row of the block's covariance, which always has some of the line
+//! in it (`castano/nvidia-texture-tools` at `aeddd65`, `src/nvmath/Fitting.cpp:19-58`, public
+//! domain); this does the same.
 //!
-//! Then **the two colors are refined by least squares**: each texel weighs on the two ends by
-//! where its index puts it between them, and the pair nearest every texel at once is solved for,
-//! as NVIDIA Texture Tools refines them (`src/nvtt/QuickCompressDXT.cpp:406-447`, MIT); kept only
-//! while it brings the block nearer.
+//! Then the two colors are refined by least squares: each texel weighs on the two ends by where
+//! its index puts it between them, and the pair nearest every texel at once is solved for, as
+//! NVIDIA Texture Tools refines them (`src/nvtt/QuickCompressDXT.cpp:406-447`, MIT), kept only
+//! when it brings the block closer.
 //!
 //! Every block is written in BC1's four-color order, its first color the greater, so no texel is
 //! ever BC1's transparent black: a texture with any alpha is BC3, whose color block is this.

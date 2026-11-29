@@ -1,31 +1,31 @@
 //! What a plugin draws in the editor's Scene panel itself: triangles in one color and lines in
-//! another - a navmesh's floor and its edges - kept by a name the plugin gives it.
+//! another (a navmesh's floor and its edges), kept under a name the plugin gives.
 //!
-//! # In the world, seen by the Scene panel's camera alone
+//! # In the world, seen only by the Scene panel's camera
 //!
-//! Drawn over the panel's picture, as the lines of a game's gizmos are, a floor would show through
-//! the walls in front of it. So a drawing is in the world, as the grid is ([`crate::scene_grid`]):
-//! depth-tested as anything is, unlit, blended, on the grid's render layer ([`SCENE_GRID_LAYER`]),
-//! which the engine's camera - the Scene panel's - sees and no game's camera does. Its triangles
-//! are one mesh and its lines another, a `LineList`, each with its color in its corners; the
-//! triangles are drawn a little toward the camera ([`DEPTH_BIAS`]), so a floor drawn where the
-//! scene's floor is shows over it rather than through it in stripes. Lines are not: the GPU refuses
-//! a depth bias for them, so a plugin lifts its own where they lie on something.
+//! Drawn over the panel's image, like a game's gizmo lines, a floor would show through the walls
+//! in front of it. So a drawing is in the world, like the grid ([`crate::scene_grid`]):
+//! depth-tested like anything else, unlit, blended, on the grid's render layer
+//! ([`SCENE_GRID_LAYER`]), which the engine's camera (the Scene panel's) sees and no game camera
+//! does. Its triangles are one mesh and its lines another, a `LineList`, each with its color in
+//! its vertices; the triangles are drawn slightly toward the camera ([`DEPTH_BIAS`]), so a floor
+//! drawn where the scene's floor is shows over it instead of z-fighting through it. Lines are not:
+//! the GPU rejects a depth bias for them, so a plugin lifts its own where they lie on something.
 //!
 //! # Flat, in 2D
 //!
 //! In the panel's 2D view a scene's sprites and Tilemaps are drawn by a 2D camera over everything
 //! the 3D camera drew (`crate::sprite`), so a drawing in the world would lie under the very floor
 //! it shows. A flat drawing ([`set_scene_drawing_2d`]) is 2D meshes instead, on the same layer,
-//! which the 2D camera sees as its 3D twin does, drawn after everything a scene draws in 2D
-//! (`crate::sprite::DrawKey::over_all`): see-through over the floor and what stands on it, its
-//! corners on the XY plane at the depth it is given.
+//! which the 2D camera sees like its 3D twin, drawn after everything a scene draws in 2D
+//! (`crate::sprite::DrawKey::over_all`): transparent over the floor and what stands on it, its
+//! vertices on the XY plane at the given depth.
 //!
 //! # The engine's, and nothing of the scene's
 //!
-//! Each mesh is on an entity of the engine's ([`EngineOwned`]): not saved with a scene, not put
-//! back by Stop, never picked, and not in the Hierarchy. Drawn again under the same name, a drawing
-//! is replaced; forgotten, it is gone. Only in the editor.
+//! Each mesh is on an engine entity ([`EngineOwned`]): not saved with a scene, not restored by
+//! Stop, never picked, and not in the Hierarchy. Drawn again under the same name, a drawing is
+//! replaced; cleared, it is gone. Editor only.
 
 use std::collections::HashMap;
 

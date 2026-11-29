@@ -1,39 +1,40 @@
-//! Trail: a ribbon left behind an entity as it moves - a sword's swing, a bullet, a dash, a comet.
+//! Trail: a ribbon left behind a moving entity, such as a sword swing, a bullet, a dash or a comet.
 //!
-//! # What it says, and what it does
+//! # Settings and state
 //!
-//! [`Trail`] is what a person sets and a scene saves: how long each point it leaves lasts, how far its
-//! entity goes before it leaves another, how wide it is and its color from its head to its tail, and
-//! how it is drawn. What it does lives elsewhere: the points each Trail has left are kept by the world
-//! ([`TrailRuns`]), which no scene saves, no Stop puts back and no Duplicate copies.
+//! [`Trail`] is what a person sets and a scene saves: how long each point lasts, how far its
+//! entity moves before leaving another, its width and color from head to tail, and how it is
+//! drawn. Its state lives elsewhere: the points each Trail has left are kept by the world
+//! ([`TrailRuns`]), which no scene saves, no Stop restores and no Duplicate copies.
 //!
 //! # Its points
 //!
-//! While it is emitting, its entity leaves a point where it is each time it has gone Minimum
-//! Vertex Distance from the last, and each lasts Time seconds. Its ribbon runs from the entity, its head,
-//! through them from the newest to the oldest, its tail. One that stops emitting lets go of its head
-//! and fades as its points go. They are where the entity was in the world, whatever its parent does
-//! after: a trail behind a wheel stays on the road, not on the car.
+//! While emitting, its entity leaves a point at its position each time it has moved Minimum Vertex
+//! Distance from the last, and each lasts Time seconds. The ribbon runs from the entity, its head,
+//! through them from newest to oldest, its tail. One that stops emitting releases its head and
+//! fades as its points expire. They stay where the entity was in the world, whatever its parent
+//! does after: a trail behind a wheel stays on the road, not on the car.
 //!
-//! # While the game is edited
+//! # While editing
 //!
-//! A Trail is left as its entity is moved in the Scene panel too, so how it looks can be tried
-//! without playing. Every Trail is begun again, empty, as play starts and as it stops, and is held
-//! while the game is paused.
+//! A Trail is also left as its entity is moved in the Scene panel, so its look can be tried
+//! without playing. Every Trail is cleared when play starts and when it stops, and frozen while
+//! the game is paused.
 //!
-//! # Drawn as an emitter's trails are
+//! # Drawn like an emitter's trails
 //!
-//! Its ribbon is one mesh, made again each frame by what draws a Particle Emitter's trails
-//! ([`crate::particles::trails::ribbon_mesh`], [`crate::particles::draw`]): in 3D facing the camera,
-//! or lying in its entity's XZ plane, facing its +Y, as a Particle Plane does; flat among sprites by
-//! its sorting layer and order. Its texture - a soft streak until it is given one - is stretched along
-//! it or tiled, and blended as it says; in 3D a material file may say how it looks instead. Both are
-//! kept among its choices as an emitter's are ([`TEXTURE_CHOICE`], [`MATERIAL_CHOICE`]).
+//! Its ribbon is one mesh, rebuilt each frame by what draws a Particle Emitter's trails
+//! ([`crate::particles::trails::ribbon_mesh`], [`crate::particles::draw`]): in 3D facing the
+//! camera, or lying in its entity's XZ plane facing its +Y, as a Particle Plane does; flat among
+//! sprites by its sorting layer and order. Its texture (a soft streak until one is set) is
+//! stretched along it or tiled, and blended as it says; in 3D a material file can set its look
+//! instead. Both are kept among its choices like an emitter's ([`TEXTURE_CHOICE`],
+//! [`MATERIAL_CHOICE`]).
 //!
-//! # From a game's code
+//! # From game code
 //!
-//! C# (`world.Trails`) and Rust ([`GameTrails`]) turn its emitting on and off, clear it - as its
-//! entity is moved far at once, say - add points of their own, and read them.
+//! C# (`world.Trails`) and Rust ([`GameTrails`]) turn emitting on and off, clear it (when its
+//! entity teleports, say), add points of their own, and read them.
 
 use std::collections::VecDeque;
 
@@ -120,11 +121,11 @@ pub struct Trail {
     /// Whether it is drawn flat, among sprites by a 2D camera, rather than in 3D.
     #[reflect(@Tooltip("Drawn among sprites by a 2D camera, rather than in 3D."))]
     pub flat: bool,
-    /// The picture it is drawn with: [`SOFT_STREAK`] until it is given one. Kept by the world as one
-    /// of its choices, as an emitter's texture is.
+    /// The picture it is drawn with: [`SOFT_STREAK`] until it is given one. Kept by the world as
+    /// one of its choices, as an emitter's texture is.
     pub texture: Handle<Image>,
-    /// A material file it is drawn with in 3D, in place of its texture and blending. Kept by the world
-    /// as one of its choices, as an emitter's material is.
+    /// A material file it is drawn with in 3D, in place of its texture and blending. Kept by the
+    /// world as one of its choices, as an emitter's material is.
     pub material: EmitterMaterial,
     /// Flat: its sorting layer, by the identity the project's list gives it, as a sprite's is.
     #[reflect(@SortingLayerRef)]
@@ -174,8 +175,8 @@ impl Default for Trail {
 /// way is up for it as of the last frame.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TrailRun {
-    /// Its points, the oldest first, each where its entity was in the world and when, in the trails'
-    /// own time.
+    /// Its points, the oldest first, each where its entity was in the world and when, in the
+    /// trails' own time.
     pub points: VecDeque<TrailPoint>,
     /// Where its entity is in the world: its head, while it is emitting.
     pub head: Vec3,
@@ -213,16 +214,16 @@ impl TrailRuns {
             .unwrap_or_default()
     }
 
-    /// Lets go of every point the Trail on `entity` has left: its ribbon begins again from where its
-    /// entity is.
+    /// Lets go of every point the Trail on `entity` has left: its ribbon begins again from where
+    /// its entity is.
     pub fn clear(&mut self, entity: Entity) {
         if let Some(run) = self.runs.get_mut(&entity) {
             run.points.clear();
         }
     }
 
-    /// Has the Trail on `entity` leave a point at `position`, in the world, now: its newest, lasting
-    /// as each it leaves does.
+    /// Has the Trail on `entity` leave a point at `position`, in the world, now: its newest,
+    /// lasting as each it leaves does.
     pub fn add_point(&mut self, entity: Entity, position: Vec3) {
         let born = self.clock;
         let run = self.runs.entry(entity).or_insert_with(|| TrailRun {
@@ -234,9 +235,9 @@ impl TrailRuns {
     }
 }
 
-/// Leaves each Trail's points as its entity moves, and lets go of those that have lasted their time,
-/// while the game plays and while it is edited; holds them while it is paused. Every Trail is begun
-/// again as play starts and as it stops, and one whose Trail is gone goes with it.
+/// Leaves each Trail's points as its entity moves, and lets go of those that have lasted their
+/// time, while the game plays and while it is edited; holds them while it is paused. Every Trail is
+/// begun again as play starts and as it stops, and one whose Trail is gone goes with it.
 pub(crate) fn follow(
     play: Option<Res<GamePlay>>,
     time: Option<Res<Time>>,
@@ -274,10 +275,10 @@ pub(crate) fn follow(
     }
 }
 
-/// The ribbon `trail` draws through what it has left, `run`, from its head to its tail, in the world:
-/// its entity first while it is emitting, then its points from the newest to the oldest, each as wide
-/// and of the color Width over Trail and Color over Trail say for how far along it is; its numbers
-/// between two picked by `lot`, its own. Empty with fewer than two points.
+/// The ribbon `trail` draws through what it has left, `run`, from its head to its tail, in the
+/// world: its entity first while it is emitting, then its points from the newest to the oldest,
+/// each as wide and of the color Width over Trail and Color over Trail say for how far along it is;
+/// its numbers between two picked by `lot`, its own. Empty with fewer than two points.
 pub fn ribbon_of(trail: &Trail, run: &TrailRun, lot: f32) -> Vec<RibbonPoint> {
     let mut points: Vec<Vec3> = Vec::with_capacity(run.points.len() + 1);
     if trail.emitting {
@@ -308,8 +309,8 @@ pub fn ribbon_of(trail: &Trail, run: &TrailRun, lot: f32) -> Vec<RibbonPoint> {
 }
 
 /// The mesh of the ribbon `trail`, on `entity`, draws through `run`, from where the mesh stands at
-/// `at`: flat, facing the camera or lying in its entity's plane, as it says. None with fewer than two
-/// points.
+/// `at`: flat, facing the camera or lying in its entity's plane, as it says. None with fewer than
+/// two points.
 pub fn mesh_of(trail: &Trail, run: &TrailRun, entity: Entity, at: Vec3) -> Option<Mesh> {
     let ribbon = ribbon_of(trail, run, crate::particles::trails::lot_of(entity.to_bits()));
     if ribbon.is_empty() {
@@ -332,15 +333,16 @@ pub fn mesh_of(trail: &Trail, run: &TrailRun, entity: Entity, at: Vec3) -> Optio
     ))
 }
 
-// ---- Kept among its choices -----------------------------------------------------------------------
+// ---- Kept among its choices
+// -----------------------------------------------------------------------
 
 /// Whether `component` is the Trail.
 pub(crate) fn is_trail(world: &World, component: ComponentId) -> bool {
     crate::component::is_component::<Trail>(world, component)
 }
 
-/// Whether two entities' Trails are drawn with the same texture, or neither has a Trail: what tells a
-/// scene whether a load gives it its texture as it is (`crate::implied`).
+/// Whether two entities' Trails are drawn with the same texture, or neither has a Trail: what tells
+/// a scene whether a load gives it its texture as it is (`crate::implied`).
 pub(crate) fn same_texture(world: &World, entity: Entity, other: Entity) -> bool {
     let drawn = |entity| world.get::<Trail>(entity).map(|trail| &trail.texture);
     drawn(entity) == drawn(other)
@@ -352,9 +354,9 @@ pub(crate) fn same_material(world: &World, entity: Entity, other: Entity) -> boo
     drawn(entity) == drawn(other)
 }
 
-/// The texture a Trail is drawn with, as a scene keeps it: `null` for the soft streak, and an image as
-/// a sprite's is written. `None` for an entity with no Trail, and for an image the engine neither made
-/// nor read from a file.
+/// The texture a Trail is drawn with, as a scene keeps it: `null` for the soft streak, and an image
+/// as a sprite's is written. `None` for an entity with no Trail, and for an image the engine
+/// neither made nor read from a file.
 pub(crate) fn texture_choice(
     world: &World,
     registry: &AssetRegistry,
@@ -408,8 +410,8 @@ pub(crate) fn material_choice(
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidChoice`] for JSON naming no material that way, what reading the file refuses,
-/// [`AbyssError::EntityNotFound`] for an entity that is gone, and
+/// [`AbyssError::InvalidChoice`] for JSON naming no material that way, what reading the file
+/// refuses, [`AbyssError::EntityNotFound`] for an entity that is gone, and
 /// [`AbyssError::ComponentNotPresent`] for one with no Trail.
 pub(crate) fn choose_material(
     world: &mut World,
@@ -451,10 +453,11 @@ fn trail_mut(
     })
 }
 
-// ---- From a game's code ----------------------------------------------------------------------------
+// ---- From a game's code
+// ----------------------------------------------------------------------------
 
-/// What a game's Rust systems do with Trails: turn one's emitting on and off, clear what it has left,
-/// add points of their own, and read them.
+/// What a game's Rust systems do with Trails: turn one's emitting on and off, clear what it has
+/// left, add points of their own, and read them.
 ///
 /// ```ignore
 /// fn on_teleport(mut trails: GameTrails, moved: MessageReader<Teleported>) {
@@ -475,7 +478,8 @@ impl GameTrails<'_, '_> {
         self.trails.get(entity).is_ok_and(|trail| trail.emitting)
     }
 
-    /// Has the Trail on `entity` leave points as it moves, or stop; nothing for an entity with none.
+    /// Has the Trail on `entity` leave points as it moves, or stop; nothing for an entity with
+    /// none.
     pub fn set_emitting(&mut self, entity: Entity, emitting: bool) {
         if let Ok(mut trail) = self.trails.get_mut(entity)
             && trail.emitting != emitting

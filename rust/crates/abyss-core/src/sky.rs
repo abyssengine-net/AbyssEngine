@@ -1,45 +1,44 @@
 //! A sky behind everything a camera sees: a color straight up, one at the horizon and one straight
-//! down, blended by how high the camera looks, and a glow toward each directional light.
+//! down, blended by the view's elevation, and a glow toward each directional light.
 //!
-//! # Where it is drawn, and how
+//! # Where and how it is drawn
 //!
-//! [`Sky`] on a 3D camera draws it. After the camera's opaque pass and before what it sees through
-//! (Bevy's transmissive pass) and what it blends (its transparent pass), a triangle covering the
-//! view is drawn at the far plane, depth-tested and writing no depth: it is seen where nothing
-//! opaque was drawn, which is where the camera's clear color would have shown, and water or a
-//! window drawn after it blends over it as it would over the clear color. That is how Bevy draws
-//! its own skybox, inside its opaque pass (bevy_core_pipeline 0.20.1, `src/skybox/mod.rs:183-205`,
-//! `src/core_3d/main_opaque_pass_3d_node.rs:99-110`), and its atmosphere, a pass of its own between
-//! the same two (bevy_pbr 0.20.1, `src/atmosphere/mod.rs:197-199`). A sky drawn over a skybox
-//! covers it. A 2D camera draws no sky.
+//! [`Sky`] on a 3D camera draws it. After the camera's opaque pass and before its transmissive and
+//! transparent passes, a triangle covering the view is drawn at the far plane, depth-tested and
+//! writing no depth: it shows where nothing opaque was drawn, where the clear color would have
+//! shown, and water or a window drawn after it blends over it as over the clear color. That is how
+//! Bevy draws its own skybox, inside its opaque pass (bevy_core_pipeline 0.20.1,
+//! `src/skybox/mod.rs:183-205`, `src/core_3d/main_opaque_pass_3d_node.rs:99-110`), and its
+//! atmosphere, in its own pass between the same two (bevy_pbr 0.20.1,
+//! `src/atmosphere/mod.rs:197-199`). A sky drawn over a skybox covers it. A 2D camera draws no sky.
 //!
-//! # The fog's colors, and the fog's glow
+//! # The fog's colors and glow
 //!
-//! The three colors are sRGB, as a person picks them, and drawn as they are given, as the clear
-//! color is, so a fog the horizon's color fogs the far world into the sky. Its glow is the fog's
-//! (bevy_pbr 0.19.1, `src/render/pbr_functions.wgsl:905-925`, `src/render/fog.wgsl:13-26`): toward
-//! each directional light the camera sees, as tight as its exponent, the light's color times its
-//! illuminance times the camera's exposure, times the glow's color and its alpha - so a sky and a
-//! fog given the same glow glow alike, and a world fogged whole at the horizon is the sky there to
-//! the pixel. Up to [`LIGHTS`] lights glow, in the order the world holds them; the fog's is
+//! The three colors are sRGB, as a person picks them, and drawn as given, like the clear color, so
+//! a fog of the horizon's color fogs the distant world into the sky. Its glow is the fog's
+//! (bevy_pbr 0.19.1, `src/render/pbr_functions.wgsl:905-925`, `src/render/fog.wgsl:13-26`):
+//! toward each directional light the camera sees, as tight as its exponent, the light's color
+//! times its illuminance times the camera's exposure, times the glow's color and alpha. So a sky
+//! and a fog with the same glow glow alike, and a world fully fogged at the horizon matches the sky
+//! there to the pixel. Up to [`LIGHTS`] lights glow, in the world's order; the fog's glow is
 //! shadowed where the fogged surface is, and the sky's is not, since nothing stands between the
 //! sky and the sun.
 //!
 //! # Tone-mapped as the camera maps
 //!
-//! A camera in HDR maps everything it drew after its passes, the sky among it. One that is not maps
-//! its materials as each is drawn and its clear color not at all, so a fog of the sky's color
-//! would show darker than the sky behind it; the sky is mapped as those materials are - the
-//! camera's Tonemapping in the shader, through Bevy's own `tone_mapping` and its lookup tables, then
-//! its Deband Dither - so it and its fog are one whatever the camera maps by (as bevy_pbr 0.19.1
-//! keys its meshes, `src/render/mesh.rs:477-485`, and maps them,
+//! A camera in HDR tone-maps everything it drew after its passes, the sky included. One that is
+//! not maps its materials as each is drawn and its clear color not at all, so a fog of the sky's
+//! color would look darker than the sky behind it. So the sky is mapped as those materials are
+//! (the camera's Tonemapping in the shader, through Bevy's own `tone_mapping` and its lookup
+//! tables, then its Deband Dither), and it and its fog match whatever the camera maps with (as
+//! bevy_pbr 0.19.1 keys its meshes, `src/render/mesh.rs:477-485`, and maps them,
 //! `src/render/pbr_functions.wgsl:1014-1025`).
 //!
 //! # Which way a pixel looks
 //!
-//! From the eye through the near plane at the pixel, as Bevy's skybox finds it
-//! (`src/skybox/skybox.wgsl:19-47`). An orthographic camera looks one way at every pixel, which
-//! would make its sky one color; it is given the sky a perspective camera of 90 degrees would see
+//! From the eye through the near plane at the pixel, as Bevy's skybox computes it
+//! (`src/skybox/skybox.wgsl:19-47`). An orthographic camera looks the same way at every pixel,
+//! which would make its sky one color, so it gets the sky a 90-degree perspective camera would see
 //! there instead.
 
 use bevy_app::{App, Plugin};
@@ -536,7 +535,8 @@ impl SpecializedRenderPipeline for SkyPipeline {
 }
 
 /// The pipeline a camera draws its sky with, in the render world: public, as what a sky is synced
-/// to there is named by Bevy's public `SyncComponent` (bevy_extract 0.20.1, `src/sync_component.rs:49-53`).
+/// to there is named by Bevy's public `SyncComponent` (bevy_extract 0.20.1,
+/// `src/sync_component.rs:49-53`).
 #[derive(Component)]
 pub struct SkyPipelineId(CachedRenderPipelineId);
 

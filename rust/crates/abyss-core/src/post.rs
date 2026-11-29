@@ -1,40 +1,40 @@
-//! What a camera draws after its scene: Bevy's post-processing, every effect a component of Bevy's
-//! on the camera - Bloom, Depth Of Field, Motion Blur, Chromatic Aberration, Vignette and Auto
+//! What a camera draws after its scene: Bevy's post-processing, each effect a Bevy component on
+//! the camera: Bloom, Depth Of Field, Motion Blur, Chromatic Aberration, Vignette and Auto
 //! Exposure.
 //!
 //! # Bevy's, installed whole
 //!
 //! `bevy_post_process`'s plugin (bevy_post_process 0.20.1, `src/lib.rs:27-38`) and its auto
-//! exposure, which that plugin leaves out (`src/auto_exposure/mod.rs:47-91`), so every effect the
-//! inspector's Add Component offers of the crate - which is every one it reflects with a default,
-//! whether or not its plugin is installed (`crate::reflect::makeable`) - draws. Its lens distortion
-//! is drawn too, and not offered: Bevy reflects no default for it
-//! (`src/effect_stack/lens_distortion.rs`), so a game's Rust puts it on. Auto exposure counts the picture
-//! in a compute shader, which WebGL2 has none of (`src/auto_exposure/settings.rs:26`), so a game
-//! built for WebGL2 is built without it; and Bevy draws no depth of field there, where it cannot
-//! read the depth it needs (`src/dof/mod.rs:667-672`).
+//! exposure, which that plugin leaves out (`src/auto_exposure/mod.rs:47-91`), are installed, so
+//! every effect of the crate the Inspector's Add Component offers draws (it offers every one
+//! reflected with a default, whether or not its plugin is installed; `crate::reflect::makeable`).
+//! Its lens distortion draws too, but is not offered: Bevy reflects no default for it
+//! (`src/effect_stack/lens_distortion.rs`), so a game's Rust adds it. Auto exposure measures the
+//! image in a compute shader, which WebGL2 lacks (`src/auto_exposure/settings.rs:26`), so a WebGL2
+//! build leaves it out; and Bevy draws no depth of field there, where it cannot read the depth it
+//! needs (`src/dof/mod.rs:667-672`).
 //!
-//! # HDR, and what bloom asks of it
+//! # HDR, and what bloom needs from it
 //!
-//! Bloom, Auto Exposure and what spreads light draw only on a camera in HDR - Bevy's `Hdr`, which
-//! they bring as they are put on (`src/bloom/settings.rs:32`) - since what glows is what is brighter
-//! than white, and a picture of eight bits a channel holds nothing brighter. Taken off again, they
-//! leave it: the camera goes on drawing in HDR until `Hdr` is taken off too.
+//! Bloom, Auto Exposure and the effects that spread light draw only on an HDR camera (Bevy's
+//! `Hdr`, which they require; `src/bloom/settings.rs:32`), since what glows is what is brighter
+//! than white, and an image of eight bits per channel holds nothing brighter. Removed again, they
+//! leave it: the camera keeps drawing in HDR until `Hdr` is removed too.
 //!
 //! # A camera drawing over another
 //!
 //! The plugin brings Bevy's MSAA writeback (`src/msaa_writeback.rs:22-35`): a multisampled camera
-//! drawing over what another drew into the same picture first copies that picture into its samples,
-//! which held the first camera's samples from before its effects (bevy_camera 0.20.1,
-//! `src/clear_color.rs:26-43`). Without it, a camera drawing an overlay over one with bloom drew the
-//! picture without its bloom. The Scene panel's 2D camera, which draws its sprites over the 3D
-//! camera's picture, has none (`crate::sprite::spawn_camera`): that camera draws no effects, and the
-//! copy would be a full picture's draw at every frame for nothing.
+//! drawing over what another drew into the same target first copies that image into its samples,
+//! which otherwise hold the first camera's samples from before its effects (bevy_camera 0.20.1,
+//! `src/clear_color.rs:26-43`). Without it, a camera drawing an overlay over one with bloom drew
+//! the image without its bloom. The Scene panel's 2D camera, which draws its sprites over the 3D
+//! camera's image, has none (`crate::sprite::spawn_camera`): that camera draws no effects, and
+//! the copy would be a full-screen draw every frame for nothing.
 //!
 //! # A game's own
 //!
-//! A game sets Bloom and Depth Of Field through [`set_bloom`] and [`set_depth_of_field`], which take
-//! numbers that cross to C#; the rest it sets as any component.
+//! A game sets Bloom and Depth Of Field through [`set_bloom`] and [`set_depth_of_field`], which
+//! take numbers that cross to C#; the rest it sets like any component.
 
 use bevy_app::App;
 use bevy_ecs::entity::Entity;
@@ -216,7 +216,8 @@ pub struct CameraDepthOfField {
     pub aperture_f_stops: f32,
     /// The widest a blur is, in pixels.
     pub max_circle_of_confusion_diameter: f32,
-    /// The farthest anything counts as, in meters: where the sky is, which is farther than anything.
+    /// The farthest anything counts as, in meters: where the sky is, which is farther than
+    /// anything.
     pub max_depth: f32,
 }
 

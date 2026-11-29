@@ -1,19 +1,20 @@
-//! A game's icon put together of layers, as the platforms that cut it to a shape of their own take it.
+//! A game's icon composed from layers, as the platforms that cut it to their own shape take it.
 //!
-//! **macOS** shows an app's icon as the picture its bundle holds, and from macOS 26 puts one that is
-//! not its rounded plate on a gray plate of its own. So the build puts the layers on Apple's grid
-//! itself, as the editor's own Dock icon does (`dotnet/src/Abyss.Editor.App/MacIcon.cs`): a plate of
-//! 824 pixels in a canvas of 1024, its sides the superellipse |x|^5 + |y|^5 = 1, a shadow under it, the
-//! background filling it and the foreground over it, both cut by its curve ([`mac`]).
+//! **macOS** shows an app's icon as the image its bundle holds, and from macOS 26 puts one that
+//! is not its rounded plate on a gray plate of its own. So the build lays the layers out on
+//! Apple's grid itself, as the editor's own Dock icon does
+//! (`dotnet/src/Abyss.Editor.App/MacIcon.cs`): an 824-pixel plate in a 1024-pixel canvas, its
+//! sides the superellipse |x|^5 + |y|^5 = 1, a shadow under it, the background filling it and the
+//! foreground over it, both clipped by its curve ([`mac`]).
 //!
-//! **Android** cuts an adaptive icon to the launcher's own shape itself, of two layers of 108 dp
-//! each, the middle 72 dp of them shown; the build writes each layer at each density
-//! ([`android_layer`]) and the launcher puts them together. [`android_preview`] shows them as a
-//! launcher does, cut by a circle.
+//! **Android** cuts an adaptive icon to the launcher's own shape itself, from two layers of 108 dp
+//! each, the middle 72 dp shown; the build writes each layer at each density ([`android_layer`])
+//! and the launcher composes them. [`android_preview`] shows them as a launcher does, clipped by a
+//! circle.
 //!
-//! **iOS** cuts an app's icon to its rounded shape itself, from one square of 1024 pixels, opaque,
-//! that Xcode's `actool` makes every size from ([`ios`]); [`ios_preview`] shows it as a home screen
-//! does, cut by the same curve as a Mac's plate.
+//! **iOS** cuts an app's icon to its rounded shape itself, from one opaque 1024-pixel square from
+//! which Xcode's `actool` makes every size ([`ios`]); [`ios_preview`] shows it as a home screen
+//! does, clipped by the same curve as a Mac's plate.
 
 use std::path::Path;
 

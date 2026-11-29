@@ -2,15 +2,15 @@
 //! margin in English and the right one in Arabic.
 //!
 //! bevy_flair knows only the physical sides (bevy_flair_core 0.8.1, `src/impls.rs:290-353`), and
-//! keeps what a rule sets of them private to the blocks it parses them into
-//! (bevy_flair_style 0.8.1, `src/style_block.rs:103-110`). So the engine gives it no new property
-//! to resolve as it styles; it rewrites a sheet's text as the asset server reads it, before flair
-//! parses it ([`physical`]): each logical property named as the physical one it is. A sheet is read
-//! so for a document shown left to right, and as its right-to-left twin, `menu.rtl.css` beside
-//! `menu.css`, for one mirrored ([`sheet_file`], [`right_to_left_path`]): the same file, its
-//! logical sides the other way, and what it imports read as twins too. Flair parses plain physical
-//! CSS either way, so a later rule overrides an earlier one as on the web, whichever names the side,
-//! and what a sheet names by `url()` is the same asset in both.
+//! keeps what a rule sets of them private to the blocks it parses them into (bevy_flair_style
+//! 0.8.1, `src/style_block.rs:103-110`). So the engine gives it no new property to resolve while
+//! styling; it rewrites a sheet's text as the asset server reads it, before flair parses it
+//! ([`physical`]), each logical property renamed to the physical one it maps to. A sheet is read
+//! this way for a document shown left to right, and as its right-to-left twin, `menu.rtl.css`
+//! beside `menu.css`, for a mirrored one ([`sheet_file`], [`right_to_left_path`]): the same file
+//! with its logical sides reversed, and its imports read as twins too. Flair parses plain
+//! physical CSS either way, so a later rule overrides an earlier one as on the web, whichever
+//! names the side, and what a sheet names by `url()` is the same asset in both.
 //!
 //! A file whose own name ends in `.rtl.css` is never read as itself: its name is its twin's.
 
@@ -78,8 +78,8 @@ pub(crate) fn right_to_left_path(path: &str) -> String {
     }
 }
 
-/// The path of the sheet a stylesheet's `path` is read from, a twin's its sheet's: `ui/menu.rtl.css`
-/// is `ui/menu.css`.
+/// The path of the sheet a stylesheet's `path` is read from, a twin's its sheet's:
+/// `ui/menu.rtl.css` is `ui/menu.css`.
 pub(crate) fn sheet_path(path: &str) -> String {
     match path.strip_suffix(TWIN) {
         Some(stem) => format!("{stem}.css"),
@@ -106,8 +106,8 @@ pub(crate) fn physical_bytes(bytes: Vec<u8>, right_to_left: bool) -> Vec<u8> {
 /// where `right_to_left`, and a shorthand of both sides two declarations. Right to left, an
 /// `@import`ed sheet is its twin. A `background` that may hold a conic gradient or an image is
 /// named as the engine's twin of it, which reads its angles as written and its image as the engine
-/// reads one ([`super::conic`]). A web page's `env(safe-area-inset-top)` and the other sides are the
-/// variables the engine gives a document's top ([`safe_area`]). Comments and strings, and every
+/// reads one ([`super::conic`]). A web page's `env(safe-area-inset-top)` and the other sides are
+/// the variables the engine gives a document's top ([`safe_area`]). Comments and strings, and every
 /// other declaration, are as they are.
 pub(crate) fn physical(css: &str, right_to_left: bool) -> String {
     let sides = if right_to_left { ("right", "left") } else { ("left", "right") };
@@ -244,8 +244,9 @@ fn safe_area(rest: &str) -> Option<(String, usize)> {
         .then(|| (format!("var(--{}{side})", super::style::SAFE_AREA_VARIABLE), close + 1))
 }
 
-/// `value` with each `env()` of the safe area in it its variable, as [`safe_area`] writes one: for a
-/// declaration written whole, a shorthand's two, which the reading of a sheet does not go through.
+/// `value` with each `env()` of the safe area in it its variable, as [`safe_area`] writes one: for
+/// a declaration written whole, a shorthand's two, which the reading of a sheet does not go
+/// through.
 fn with_safe_area(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     let mut at = 0;
@@ -316,7 +317,8 @@ fn value_length(text: &str) -> usize {
     text.len()
 }
 
-/// A value and its `!important`, written as it goes after each side's value; none where it has none.
+/// A value and its `!important`, written as it goes after each side's value; none where it has
+/// none.
 fn split_important(value: &str) -> (&str, &'static str) {
     match value.strip_suffix("!important") {
         Some(rest) => (rest.trim_end(), " !important"),

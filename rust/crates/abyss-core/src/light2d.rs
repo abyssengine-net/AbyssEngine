@@ -1,53 +1,52 @@
-//! 2D lights: a Point Light 2D's circle or cone, a Global Light 2D's light everything starts in, and
-//! the shadows of what a Shadow Caster 2D is on, lighting what a 2D camera draws.
+//! 2D lights: a Point Light 2D's circle or cone, a Global Light 2D's base light, and the shadows of
+//! whatever a Shadow Caster 2D is on, lighting what a 2D camera draws.
 //!
 //! # What lights, and what it lights
 //!
-//! A [`PointLight2D`] shines round its entity as far as its radius, falling off from its inner
-//! radius, or in a cone about its entity's up; a [`GlobalLight2D`] lights everything alike. A 2D
-//! camera that sees any of them - on a layer its Culling Mask draws, shown - draws what it draws
-//! lit by them: the light everything starts in is its Global Lights' together, darkness with none,
-//! and each Point Light adds its own. Its 3D camera's picture under it, its clear color and anything
-//! it draws are lit alike; the game's interface, drawn by a camera of its own after it, is not. A
-//! camera that sees no 2D light draws unlit by them.
+//! A [`PointLight2D`] shines around its entity out to its radius, falling off from its inner
+//! radius, or in a cone around its entity's up; a [`GlobalLight2D`] lights everything evenly. A 2D
+//! camera that sees any of them (visible, on a layer its Culling Mask draws) draws lit by them:
+//! the base light is the sum of its Global Lights, darkness with none, and each Point Light adds
+//! its own. The 3D camera's image under it, its clear color and anything it draws are lit alike;
+//! the game's UI, drawn by its own camera afterwards, is not. A camera that sees no 2D light draws
+//! unlit.
 //!
 //! # Shadows
 //!
-//! A Point Light's [`Shadows2D`] says what is in the way: nothing, for None; what a
-//! [`ShadowCaster2D`] is on, for Hard; and the same with edges that fade, for Soft, as from a light
-//! the size it is given. A caster is a sprite's outline - what shows of it - or its rectangle, or a
-//! Tilemap's solid tiles' outline, the one Physics 2D meets, the tops of its one-way tiles lines.
-//! The faces of a caster turned to a light are lit, and so is the caster; the shadow begins where
-//! the light leaves it ([`shade`]). A light inside a sprite that casts - a lantern carried - is
-//! not shadowed by it; one inside a Tilemap's solid tiles lights only them.
+//! A Point Light's [`Shadows2D`] says what blocks it: nothing for None; what a [`ShadowCaster2D`]
+//! is on for Hard; and the same with fading edges for Soft, as from a light of the given size. A
+//! caster is a sprite's outline (its visible part) or rectangle, or a Tilemap's solid tiles'
+//! outline (the one Physics 2D collides with, with the tops of its one-way tiles as lines). A
+//! caster's faces toward a light are lit, and so is the caster; the shadow begins where the light
+//! leaves it ([`shade`]). A light inside a casting sprite (a carried lantern) is not shadowed by
+//! it; one inside a Tilemap's solid tiles lights only them.
 //!
-//! What each light reaches is worked out on the CPU each frame after everything has moved: a
-//! polygon round it no caster hides, [`shade::reached`], drawn as one mesh; for Soft a polygon from
-//! each of [`SOFT_SAMPLES`] points round the light, each a share of it, so a shadow is darkest where
-//! none of them reaches. A light whose polygons would be the ones it had - nothing it meets moved,
-//! nor it - keeps them ([`KeptLights`]).
+//! What each light reaches is computed on the CPU each frame after everything has moved: a polygon
+//! around it that no caster hides ([`shade::reached`]), drawn as one mesh; for Soft, a polygon
+//! from each of [`SOFT_SAMPLES`] points around the light, each a share of it, so a shadow is
+//! darkest where none of them reaches. A light whose polygons would not change (neither it nor
+//! anything it meets moved) keeps them ([`KeptLights`]).
 //!
-//! # The light picture
+//! # The light texture
 //!
-//! Every lit camera draws each light it sees into a picture of its own the size of its view, cleared
-//! to the light everything starts in and added to by each light, after its sprites and before its
-//! effects; the picture then multiplies what the camera drew ([`draw`]). In art pixels where the
-//! camera is a [`PixelPerfectCamera`]: each of its art pixels - a square of the world its Pixels Per
-//! Unit across, wherever the camera is - takes the light at its middle, so light and shadow step as
-//! the art does, and the Scene panel steps by the first such camera of the game's. Smooth where it
-//! is not.
+//! Every lit camera draws each light it sees into its own texture the size of its view, cleared to
+//! the base light and added to by each light, after its sprites and before its post effects; the
+//! texture then multiplies what the camera drew ([`draw`]). It is in art pixels where the camera
+//! is a [`PixelPerfectCamera`]: each art pixel (a square of the world its Pixels Per Unit across,
+//! wherever the camera is) takes the light at its center, so light and shadow step as the art
+//! does, and the Scene panel steps by the game's first such camera. Elsewhere it is smooth.
 //!
 //! # Unlit
 //!
-//! What an [`Unlit2D`] is on - a sprite, a Tilemap, a 2D mesh, an emitter drawn flat - is drawn as
-//! it is, by every camera: no light reaches it, nor the darkness where none does, as for a background
-//! far behind the level or a sign that glows. It casts as it would, where it is a Shadow Caster 2D.
-//! See [`draw`] for how a camera draws it among what is lit.
+//! Whatever an [`Unlit2D`] is on (a sprite, a Tilemap, a 2D mesh, an emitter drawn flat) is drawn
+//! as is by every camera: no light reaches it, nor the darkness where none does, as for a distant
+//! background or a glowing sign. It still casts shadows where it is a Shadow Caster 2D. See
+//! [`draw`] for how a camera draws it among lit things.
 //!
 //! # How lit a point is
 //!
-//! [`light_at`] adds up what lights a point, through the same shadows: what a game asks to hide a
-//! character in darkness and see it in light.
+//! [`light_at`] sums what lights a point, through the same shadows: what a game asks to hide a
+//! character in darkness or see it in light.
 
 use bevy_app::{App, PostUpdate};
 use bevy_camera::visibility::RenderLayers;
@@ -201,8 +200,8 @@ impl Default for SceneLights2D {
     }
 }
 
-/// Has the Scene panel's view lit by the 2D lights, or drawn as the art is; nothing written where it
-/// is so already, so an editor may ask every frame.
+/// Has the Scene panel's view lit by the 2D lights, or drawn as the art is; nothing written where
+/// it is so already, so an editor may ask every frame.
 pub fn set_scene_lights(world: &mut World, shown: bool) {
     if world.get_resource::<SceneLights2D>().is_none_or(|lights| lights.shown != shown) {
         world.insert_resource(SceneLights2D { shown });
@@ -222,8 +221,8 @@ pub(crate) fn install(app: &mut App) {
         .register_type::<Unlit2D>();
 }
 
-/// Gives a drawn world what lights its 2D cameras: each frame's polygons, after everything has moved
-/// and been shown or hidden, and their light pictures.
+/// Gives a drawn world what lights its 2D cameras: each frame's polygons, after everything has
+/// moved and been shown or hidden, and their light pictures.
 pub(crate) fn install_rendering(app: &mut App) {
     app.init_resource::<LitFrame>();
     app.init_resource::<KeptLights>();
@@ -483,7 +482,8 @@ fn tile_edges(world: &mut World, entity: Entity) -> Option<Vec<Edge>> {
     Some(edges)
 }
 
-/// The edges of what shows of a sprite, or of its rectangle, in the world, what shows on their left.
+/// The edges of what shows of a sprite, or of its rectangle, in the world, what shows on their
+/// left.
 fn sprite_edges(world: &World, entity: Entity, shape: ShadowShape) -> Option<Vec<Edge>> {
     // Which way round a triangle goes in the world, to give its edges what shows on their left.
     let side = |from: Vec3, to: Vec3, turns: f32| {
@@ -518,8 +518,8 @@ fn sprite_edges(world: &World, entity: Entity, shape: ShadowShape) -> Option<Vec
     }
 }
 
-/// The edges among `casters` that cast a shadow from `light`: those of casters within its reach, but
-/// a sprite it is inside, turned away from it; see the module's notes and [`shade`].
+/// The edges among `casters` that cast a shadow from `light`: those of casters within its reach,
+/// but a sprite it is inside, turned away from it; see the module's notes and [`shade`].
 fn edges_for(light: &Shining, casters: &[Caster]) -> Vec<Edge> {
     if matches!(light.light.shadows, Shadows2D::None) {
         return Vec::new();
@@ -599,7 +599,8 @@ fn light_frame(world: &mut World) {
 }
 
 /// How lit `point` is, linear: every Global Light 2D's light and what of every Point Light 2D
-/// reaches it, through the same shadows as it is drawn with; see the module's notes. On every layer.
+/// reaches it, through the same shadows as it is drawn with; see the module's notes. On every
+/// layer.
 pub fn light_at(world: &mut World, point: Vec2) -> LinearRgba {
     let mut lit = globals(world)
         .into_iter()

@@ -1,101 +1,80 @@
-//! What a world's entities hold, kept to be put back - which is what Stop does after Play.
+//! What a world's entities hold, kept to be restored, which is what Stop does after Play.
 //!
-//! # What a person sees after Stop
-//!
-//! What a game changes while it plays is temporary. After Stop a person sees the scene as it was -
-//! the same entities, still selected, with their edits still undoable, because the entities are
-//! the same entities.
-//!
-//! **So this puts values back onto the entities that held them**, rather than despawning the scene
-//! and loading it again. An entity id is what the editor's selection, its hierarchy, its undo
-//! history and every panel refer to, and a reload would give every entity a new one: the
-//! selection gone, every row folded, and a history of writes aimed at entities that no longer
-//! exist. Nor is a scene file the right copy: it keeps what a person made and leaves out what
-//! Bevy works out, and it cannot hold what has no representation in a file, where this holds
-//! everything that can be copied at all.
+//! After Stop a person sees the scene as it was: the same entities, still selected, with their
+//! edits still undoable. So this puts values back onto the entities that held them instead of
+//! despawning the scene and loading it again: an entity id is what the editor's selection,
+//! hierarchy, undo history and panels refer to, and a reload would give every entity a new one,
+//! losing the selection, folding every row, and aiming the history at entities that no longer
+//! exist. A scene file is not the right copy either: it keeps what a person made and omits what
+//! Bevy computes, and cannot hold what has no file representation, where this holds everything
+//! that can be copied.
 //!
 //! # How a value is kept
 //!
-//! Three ways, by what the component is - the first two are how the engine already keeps one
-//! component for the undo of Remove Component (`AbyssWorld::take_components`), for a whole world:
+//! Three ways, by component; the first two are how the engine keeps one component for undoing
+//! Remove Component (`AbyssWorld::take_components`), applied to a whole world:
 //!
-//! - **Through Bevy's reflection**, for every component registered with `ReflectComponent` -
-//!   Bevy's own and a plugin's. The value is copied by its own type where reflection can clone it,
-//!   and kept in reflection's dynamic form where it cannot; either is applied back the way Bevy's
-//!   scene writer applies a value (bevy_world_serialization 0.20.1,
-//!   `src/dynamic_world.rs:100-156`), so an asset handle is a handle and an entity inside a value
-//!   is mapped.
-//! - **As bytes**, for a component with nothing to drop and no reflection - every component
-//!   declared from C#, which is plain data by the boundary's own rule, and the engine's own
-//!   `#[repr(C)]` ones. A component with nothing to drop owns nothing a copy could
-//!   duplicate.
-//! - **Not at all**, for anything else, and said by name: [`Snapshot::unkept`]. A value that owns
-//!   something and cannot be reflected cannot be copied without taking its ownership apart. Unless
-//!   Bevy works it out (`crate::computed`), which is not said: Bevy makes it again.
+//! - Through Bevy's reflection, for every component registered with `ReflectComponent` (Bevy's and
+//!   plugins'): copied by its own type where reflection can clone it, else kept in reflection's
+//!   dynamic form, and either applied back as Bevy's scene writer applies a value
+//!   (bevy_world_serialization 0.20.1, `src/dynamic_world.rs:100-156`), so an asset handle stays a
+//!   handle and an entity inside a value is remapped.
+//! - As bytes, for a component with nothing to drop and no reflection: every C#-declared component,
+//!   plain data by the boundary's rule, and the engine's own `#[repr(C)]` ones. With nothing to
+//!   drop, it owns nothing a copy could duplicate.
+//! - Not at all, for anything else, reported by name in [`Snapshot::unkept`]: a value that owns
+//!   something and cannot be reflected cannot be copied without breaking its ownership. Components
+//!   Bevy computes (`crate::computed`) are not reported, since Bevy recreates them.
 //!
-//! Left out on purpose: what Bevy marks as not to be cloned, such as the entity a render world
-//! mirrors this one with (`ComponentCloneBehavior::Ignore`, which Bevy's scene writer skips too),
-//! and the hierarchy, which is put back by itself; see below.
+//! Left out on purpose: what Bevy marks as not to be cloned, such as the render-world mirror entity
+//! (`ComponentCloneBehavior::Ignore`, which Bevy's scene writer skips too), and the hierarchy,
+//! which is restored separately.
 //!
-//! # What Stop puts back
+//! # What Stop restores
 //!
-//! Every entity that was there is there again, with every value it had and nothing it gained;
-//! every entity that appeared since is gone; and one that went is back - with a new id, since Bevy
-//! gives an id out once, which [`Restored::respawned`] reports. Nothing the engine made for itself
-//! is touched either way: a window opened while playing stays open. Nor is a game's interface,
-//! whose documents it shows and takes away itself. And **the hierarchy is put
-//! back as it was, sibling order included**, by taking the kept entities out of it and putting
-//! each back under its parent in order - but only if something moved. `Children` cannot simply be
-//! applied: Bevy's reflection applies a list element by element and never shortens it, so a
-//! parent that gained a child would keep it.
-//!
-//! **Only what changed is written.** Writing a value marks it changed, which Bevy's transform
-//! propagation, its renderer and a game's systems all react to; a scene of four hundred entities
-//! of which a game moved ten should cost ten writes.
+//! Every entity that was there is there again with every value it had and nothing it gained; every
+//! entity that appeared since is gone; and one that was removed returns with a new id, since Bevy
+//! uses each id once, which [`Restored::respawned`] reports. Nothing the engine made for itself is
+//! touched (a window opened during play stays open), nor is a game's UI, whose documents it shows
+//! and removes itself. The hierarchy is restored as it was, sibling order included, by taking the
+//! kept entities out and putting each back under its parent in order, only if something moved;
+//! `Children` cannot simply be applied, since Bevy's reflection applies a list element by element
+//! and never shortens it, so a parent that gained a child would keep it. Only what changed is
+//! written, since a write marks a value changed, which transform propagation, the renderer and
+//! game systems react to: a scene of four hundred entities of which a game moved ten costs ten
+//! writes.
 //!
 //! # A game's resources
 //!
-//! A score or a level is a resource, and Stop puts it back too: a value the game changed is written
-//! back, a resource it made is taken away, and one it took away is given back. Kept the same three
-//! ways as a component's value, and named in [`Snapshot::unkept`] when it cannot be.
+//! Stop restores resources too (a score, a level): changed values are written back, resources the
+//! game created are removed, and removed ones restored, kept the same three ways and reported in
+//! [`Snapshot::unkept`] when they cannot be. Only the game's, since Bevy's clock, windows and
+//! renderer, the editor's camera and the game's schedules are resources too. A resource is the
+//! game's when it is declared from C#, which only games do, or when its Rust type comes from a
+//! crate that names one of the game's plugins (`abyss_sample_orbit::Turns`), as
+//! [`crate::game::crates`] lists. So a resource of a Bevy type is Bevy's even when a game's plugin
+//! brought it (`Messages<T>`, `Time<T>`), as is one declared in another crate the game uses, and
+//! neither is restored. Registration time would not work instead: a game system's `Res<Time>`
+//! registers Bevy's clock the first time the game's schedule runs, in a world without a clock.
 //!
-//! **Only the game's**, since the engine's and Bevy's are resources too: Bevy's clock, its windows
-//! and its renderer, the editor's camera, the schedules the game runs in. What tells them apart is
-//! where a resource's type was declared:
-//! - a resource declared from C# has no Rust type, and only a game declares one;
-//! - a Rust resource is the game's when its type comes from a crate that names one of the game's
-//!   plugins - `abyss_sample_orbit::Turns` - which [`crate::game::crates`] lists.
+//! # Assets
 //!
-//! So a resource of one of Bevy's types is Bevy's even when a game's plugin brought it: the
-//! messages it sends (`Messages<T>`), a clock of its own (`Time<T>`). So is one declared in
-//! another crate the game uses. Neither is put back.
+//! A game that creates and keeps a material during play has made something Stop must remove, and
+//! one that releases the scene's own has released something Stop must restore. So the snapshot
+//! records which asset ids the world held, with a handle to each so none goes during play, and
+//! restoring holds exactly those again: what the game made and still held is released, going once
+//! nothing holds it (the entities it was on are back as they were), and what it released is held
+//! again. See `crate::asset::held`.
 //!
-//! When a type was registered would not do instead. A game system's `Res<Time>` registers Bevy's
-//! clock the first time the game's schedule runs, in a world that has no clock yet.
+//! # Delete and Duplicate
 //!
-//! # What assets the world keeps
-//!
-//! A game that makes a material while it plays and keeps it has made something Stop has to take
-//! away, and one that lets go of the scene's own has let go of something Stop has to give back. So
-//! the snapshot keeps which asset ids the world held, with a handle to each so none can go while
-//! the game plays, and putting it back holds exactly those again: what the game made and still
-//! held is let go of, and goes once nothing holds it - the entities it was on are back as they
-//! were - and what it let go of is held again. See `crate::asset::held`.
-//!
-//! # What a delete keeps
-//!
-//! [`Taken`] is the same keeping for one entity and everything under it, which is what an undo of
-//! the hierarchy's Delete puts back: every value each held, kept the same three ways, and how they
-//! hang together, and then they are despawned. A Bevy world has nowhere out of it to keep an
-//! entity, so they come back as entities a game despawned come back on Stop: with new ids, which
-//! [`Taken::put_back`] reports.
-//!
-//! # What a duplicate copies
-//!
-//! The same keeping without the despawn, [`Taken::keep`], is what the hierarchy's Duplicate copies:
-//! put back while the entity is still there, it is a copy of it and everything under it as they
-//! stand, and an entity inside a value that points inside what was kept points inside the copy,
-//! while one that points outside it points where it did.
+//! [`Taken`] is the same keeping for one entity and its descendants, which undoing the hierarchy's
+//! Delete restores: every value, kept the same three ways, and their structure, after which they
+//! are despawned. A Bevy world has nowhere outside it to keep an entity, so they return with new
+//! ids, like entities restored at Stop, which [`Taken::put_back`] reports. [`Taken::keep`], the
+//! same keeping without the despawn, is what Duplicate copies: restored while the original exists,
+//! it is a copy of it and its descendants, and an entity reference inside a value pointing inside
+//! the kept set points inside the copy, while one pointing outside keeps its target.
 
 use core::alloc::Layout;
 
@@ -403,7 +382,8 @@ fn entity_changed(world: &World, found: EntityRef<'_>, kept: &Kept) -> Option<St
         .map(|value| format!("{} on {}", name_of(world, value), kept.entity))
 }
 
-/// What of the game's resources is otherwise than it was kept, if anything; see [`Snapshot::changed`].
+/// What of the game's resources is otherwise than it was kept, if anything; see
+/// [`Snapshot::changed`].
 fn resources_changed(
     world: &World,
     resources: &[KeptResource],

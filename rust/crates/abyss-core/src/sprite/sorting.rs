@@ -1,45 +1,44 @@
-//! Which sprite is drawn over which: each sprite's sorting layer and its order in that layer, the
+//! Which sprite is drawn over which: each sprite's sorting layer and order in that layer, the
 //! project's list of layers, and the order Bevy's 2D phase is put in by them.
 //!
 //! # A layer, then an order, then an axis
 //!
-//! A sprite carries a [`SortingOrder`]: its layer, by the identity the project's list gives it, and
-//! its order in that layer. Every sprite brings one, Default and zero, as Bevy's `Sprite`
-//! requires it here, as it requires `Anchor`. The project lists its layers in
-//! `settings/sorting.json` ([`SortingLayers`]), Default first, its identity zero; a sprite on a
-//! layer further down the list is drawn over every sprite on one above it, and of two on one layer,
-//! the one of the higher order over the other. Between two of one layer and one order, the
-//! project's [`SortAxis`] decides: on Z, the one further along `+Z` is drawn over, as Bevy draws
-//! sprites by themselves; on Y, the one lower in the world, so in a game seen from above a
-//! character in front of another is drawn in front. Where a sprite is is where its pivot is.
+//! A sprite carries a [`SortingOrder`]: its layer, by the id the project's list gives it, and its
+//! order in that layer. Every sprite has one, Default and zero, since Bevy's `Sprite` requires it
+//! here as it requires `Anchor`. The project lists its layers in `settings/sorting.json`
+//! ([`SortingLayers`]), Default first with id zero; a sprite on a layer further down the list is
+//! drawn over every sprite on one above it, and of two on one layer, the higher order is drawn
+//! over. Between two with the same layer and order, the project's [`SortAxis`] decides: on Z, the
+//! one further along `+Z` is drawn over, as Bevy sorts sprites itself; on Y, the one lower in the
+//! world, so in a top-down game a character in front of another is drawn in front. A sprite's
+//! position is its pivot's.
 //!
-//! A sprite naming a layer the list does not have is drawn as Default, and the log says so, once
-//! for each layer named.
+//! A sprite naming a layer the list lacks is drawn as Default, and the log says so once per layer.
 //!
 //! # Bevy's order, put in the project's
 //!
-//! Bevy queues sprites into its 2D camera's `Transparent2d` phase with their Z as the key it sorts
-//! them by (bevy_sprite_render 0.20.1, `src/render/mod.rs:501-512`), sorts that phase in
-//! `RenderSystems::PhaseSort` (bevy_core_pipeline 0.20.1, `src/core_2d/mod.rs:76`) and batches its
-//! sprites by their order after it (bevy_sprite_render 0.20.1, `src/lib.rs:102`). Between the two,
-//! the engine sorts the phase again by each item's [`DrawKey`], kept for each sprite as the render
-//! world takes its copy of the frame; what is not a sprite - a 2D mesh, 2D text - keeps Default,
-//! zero and its own Z. Of one layer, one order and one place along the axis, a flat particle
-//! emitter's trails are drawn over a sprite, and its particles over its trails ([`DrawKey::lift`]),
-//! the same every frame rather than as Bevy's order happens to have them. What the editor draws in
-//! 2D itself, a navmesh in 2D (`crate::scene_drawing`), comes after everything a scene draws
-//! ([`DrawKey::over_all`]). The sort is stable, so what Bevy had in one place stays in that order, and
-//! it is left out while no sprite is anywhere but Default and zero and the axis is Z, when it would
-//! change nothing. A sprite's transform is never touched.
+//! Bevy queues sprites into its 2D camera's `Transparent2d` phase with their Z as the sort key
+//! (bevy_sprite_render 0.20.1, `src/render/mod.rs:501-512`), sorts that phase in
+//! `RenderSystems::PhaseSort` (bevy_core_pipeline 0.20.1, `src/core_2d/mod.rs:76`) and batches
+//! its sprites in that order after it (bevy_sprite_render 0.20.1, `src/lib.rs:102`). Between the
+//! two, the engine sorts the phase again by each item's [`DrawKey`], kept per sprite as the render
+//! world extracts the frame; anything that is not a sprite (a 2D mesh, 2D text) keeps Default,
+//! zero and its own Z. With the same layer, order and position along the axis, a flat particle
+//! emitter's trails are drawn over a sprite, and its particles over its trails
+//! ([`DrawKey::lift`]), the same every frame rather than however Bevy's order happens to have
+//! them. What the editor draws in 2D itself, such as a 2D navmesh (`crate::scene_drawing`), comes
+//! after everything a scene draws ([`DrawKey::over_all`]). The sort is stable, so items Bevy had
+//! at one position keep their order, and it is skipped while every sprite is on Default and zero
+//! and the axis is Z, when it would change nothing. A sprite's transform is never touched.
 //!
 //! # Groups
 //!
-//! A [`SortingGroup`] on an entity has everything under it sort among the rest as one, by the
-//! group's layer and order at its place along the axis, and among themselves as above; where a
-//! sprite comes is then a key of keys, a [`DrawOrder`]. See `group`.
+//! A [`SortingGroup`] on an entity makes everything under it sort among the rest as one, by the
+//! group's layer and order at its position along the axis, and among themselves as above; a
+//! sprite's place is then a key of keys, a [`DrawOrder`]. See `group`.
 //!
-//! The Scene panel's click and its rectangle go by the same key ([`draw_order`]), so what is drawn
-//! over the rest is what they find first.
+//! The Scene panel's click and rectangle selection use the same key ([`draw_order`]), so what is
+//! drawn over the rest is what they find first.
 
 use std::cmp::Ordering;
 
@@ -141,7 +140,8 @@ struct Written {
 
 impl SortingLayers {
     /// The list `json` says, as `settings/sorting.json` holds it: `{"layers": [{"id": 0, "name":
-    /// "Default"}, {"id": 1, "name": "Characters"}], "axis": "Y"}`, the axis Z where it is not said.
+    /// "Default"}, {"id": 1, "name": "Characters"}], "axis": "Y"}`, the axis Z where it is not
+    /// said.
     ///
     /// # Errors
     ///
@@ -244,7 +244,8 @@ pub struct DrawKey {
     pub lift: u8,
 }
 
-/// The lift of a flat particle emitter's trails: over a sprite where they tie; see [`DrawKey::lift`].
+/// The lift of a flat particle emitter's trails: over a sprite where they tie; see
+/// [`DrawKey::lift`].
 pub const TRAILS_LIFT: u8 = 1;
 
 /// The lift of a flat particle emitter's particles: over its trails where they tie.
@@ -284,8 +285,8 @@ impl DrawKey {
 }
 
 /// The key `entity` is drawn by among sprites - a sprite, or a square of a Tilemap's tiles, which
-/// carries its Tilemap's layer and order - by the world's list of layers, Default alone where it has
-/// none; or `None` for an entity that is neither, or has no world transform.
+/// carries its Tilemap's layer and order - by the world's list of layers, Default alone where it
+/// has none; or `None` for an entity that is neither, or has no world transform.
 pub fn draw_key(world: &World, entity: Entity) -> Option<DrawKey> {
     if world.get::<Sprite>(entity).is_none()
         && world.get::<crate::tilemap::TileChunk>(entity).is_none()

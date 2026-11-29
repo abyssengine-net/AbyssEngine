@@ -1,44 +1,43 @@
-//! What a load brings back by itself, so a scene need not write it down.
+//! What a load gives back by itself, so a scene need not save it.
 //!
 //! # The rule this serves
 //!
-//! A scene writes what somebody chose, and leaves out what a load would give back as it is. Two
+//! A scene saves what someone chose and leaves out what a load would give back unchanged. Two
 //! things come back by themselves:
 //!
-//! - **What another component requires.** In Bevy a component is already the instruction "add
-//!   this", and its required components are the recipe for what comes with it: a mesh brings a
-//!   `Visibility`, a camera brings a `Camera`, a projection and more. A load adds each component the
-//!   standard way, so what they require comes along - a requirement added in a later version
-//!   included.
-//! - **What a field starts as.** A load gives every component it adds a starting value before it
-//!   writes what the file says - the type's own default, as Add Component gives it, or the value a
-//!   requirement gives - so a field the file does not mention holds that.
+//! - What another component requires. In Bevy a component's required components come with it: a
+//!   mesh brings a `Visibility`, a camera brings a `Camera`, a projection and more. A load adds
+//!   each component the standard way, so its requirements come along, including one added in a
+//!   later version.
+//! - What a field starts as. A load gives every component it adds a starting value before writing
+//!   what the file says (the type's default, as Add Component gives it, or the value a
+//!   requirement gives), so a field the file does not mention holds that.
 //!
-//! So both questions are one: **what would a load give this entity, field by field?** A field
-//! that holds exactly that need not be written; a component another requires, every field of which
-//! does, need not be written at all.
+//! So both are one question: what would a load give this entity, field by field? A field holding
+//! exactly that need not be saved, and a required component whose every field does need not be
+//! saved at all.
 //!
 //! # Why a probe entity
 //!
-//! What a requirement gives is not always the type's default: a requirement names a constructor
-//! of its own (`#[require(Projection = ...)]`), and Bevy keeps it where nothing outside `bevy_ecs`
-//! can call it (bevy_ecs 0.20.1, `src/component/required.rs:26-29`, and `:103`). Comparing with
-//! the default would then leave out a value the load would not give back. And it has to be this
-//! world: a requirement can be registered at run time rather than on the type, and the one that
-//! gives a mesh its `Visibility` is (bevy_camera 0.20.1, `src/visibility/mod.rs:500`). So the engine
-//! asks Bevy: an empty entity is given the components a load would add, as the load adds them,
-//! what it then holds is compared with what the entity holds as a scene would write both, and the
-//! entity is taken away again.
+//! What a requirement gives is not always the type's default: a requirement can name its own
+//! constructor (`#[require(Projection = ...)]`), and Bevy keeps it where nothing outside
+//! `bevy_ecs` can call it (bevy_ecs 0.20.1, `src/component/required.rs:26-29`, and `:103`).
+//! Comparing with the default would then leave out a value the load would not give back. And it
+//! has to be this world: a requirement can be registered at run time rather than on the type, as
+//! the one giving a mesh its `Visibility` is (bevy_camera 0.20.1, `src/visibility/mod.rs:500`). So
+//! the engine asks Bevy: an empty entity is given the components a load would add, the way the
+//! load adds them; what it then holds is compared with the real entity, both as a scene would
+//! save them; and the probe is despawned.
 //!
-//! **Its hooks run**, as they would for a load. One that panics - a game's, say, that expects
-//! something the empty entity does not have - is said in the log, and every component is written
-//! out in full: a scene a little longer than it needed to be is the safe side to be wrong on.
+//! Its hooks run, as they would for a load. One that panics (a game's that expects something the
+//! empty entity lacks, say) is logged, and every component is saved in full: a scene slightly
+//! longer than needed is the safe side to err on.
 //!
 //! # Every field, when a component or a project asks
 //!
-//! A value written down keeps its meaning when a default changes in a later version; one left out
-//! takes the new default. A component that has to keep its values whatever its author or Bevy later
-//! decides says so, and a scene then writes every field of it:
+//! A saved value keeps its meaning when a default changes in a later version; an omitted one
+//! takes the new default. A component that must keep its values whatever its author or Bevy later
+//! decides says so, and a scene then saves every field of it:
 //!
 //! ```
 //! use abyss_core::implied::ReflectSerializeAllFields;
@@ -52,9 +51,8 @@
 //! }
 //! ```
 //!
-//! A component declared from C# says it with `[SerializeAllFields]`, and a project that wants it of
-//! every component says it once, for all of them. The scene does the rest; see
-//! `Abyss.Core.Scenes.SceneFile`.
+//! A C#-declared component says it with `[SerializeAllFields]`, and a project that wants it for
+//! every component says so once. The scene does the rest; see `Abyss.Core.Scenes.SceneFile`.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -245,11 +243,11 @@ fn insert_bytes(
 ///
 /// Not the whole value, compared by reflection. A camera holds matrices Bevy fills in once it has
 /// drawn, and some of Bevy's types reflection cannot compare at all - `CameraMainTextureUsages` is
-/// opaque to it (bevy_camera 0.20.1, `src/camera.rs:1046-1049`). What the file would hold is the question, and the
-/// parts it cannot hold come back as a load gives them either way. Which of these a scene leaves to
-/// Bevy - a camera's matrices - is for the caller, which knows what it writes; but not inside an
-/// enum, which the caller sees only whole, so its variant's aspect ratio and the like are left out
-/// here ([`crate::choice::difference`]).
+/// opaque to it (bevy_camera 0.20.1, `src/camera.rs:1046-1049`). What the file would hold is the
+/// question, and the parts it cannot hold come back as a load gives them either way. Which of these
+/// a scene leaves to Bevy - a camera's matrices - is for the caller, which knows what it writes;
+/// but not inside an enum, which the caller sees only whole, so its variant's aspect ratio and the
+/// like are left out here ([`crate::choice::difference`]).
 fn compare(
     world: &World,
     entity: Entity,
@@ -572,8 +570,8 @@ mod tests {
         assert!(!serializes_all_fields(&world, lamp));
     }
 
-    /// A button added before its Node, as the probe adds what a scene's element holds, is answered as
-    /// any element is: what flair keeps of it comes with the type flair gives it.
+    /// A button added before its Node, as the probe adds what a scene's element holds, is answered
+    /// as any element is: what flair keeps of it comes with the type flair gives it.
     #[test]
     fn a_button_added_before_its_node_is_answered() {
         let mut engine = crate::AbyssWorld::with(&crate::world::WorldSetup::assets(None)).unwrap();

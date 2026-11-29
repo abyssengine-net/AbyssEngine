@@ -1,52 +1,48 @@
-//! A document's look from stylesheets: CSS read and applied by bevy_flair, composed for each
-//! document shown.
+//! A document's look from stylesheets: CSS read and applied by bevy_flair, composed per document
+//! shown.
 //!
-//! # Flair's, wired to the engine
-//!
-//! bevy_flair reads a sheet as CSS, with Servo's parsers, and writes what its rules say into the
+//! bevy_flair parses a sheet as CSS with Servo's parsers and writes what its rules say into the
 //! components of the elements under the entity whose `Styled` names it (bevy_flair_style 0.8.1,
-//! `src/components.rs:262-277`): layout into `Node`, colors into `BackgroundColor`, a font's size
-//! into `TextFont`, and so on. An element's state is read from what Bevy already keeps - hovered
-//! from picking's `Hovered`, pressed from bevy_ui's `Pressed`, focused from the input focus,
-//! disabled and checked from their markers (`src/lib.rs:410-431`) - so a document's elements are
-//! given a `Hovered` as they are shown, and the engine's pointer does the rest. Its classes are an
-//! element's [`UiClasses`], a document keeps as text.
+//! `src/components.rs:262-277`): layout into `Node`, colors into `BackgroundColor`, font size into
+//! `TextFont`, and so on. Element state comes from what Bevy already keeps (hovered from picking's
+//! `Hovered`, pressed from bevy_ui's `Pressed`, focused from input focus, disabled and checked from
+//! their markers; `src/lib.rs:410-431`), so a document's elements get a `Hovered` when shown and
+//! the engine's pointer does the rest. Classes are an element's [`UiClasses`], which a document
+//! stores as text.
 //!
-//! # Composed for each document
+//! # Composed per document
 //!
-//! A document shown is styled by one sheet the engine makes of three, lowest first:
+//! A shown document is styled by one sheet the engine builds from three, lowest first:
 //!
-//! - **The element's own values**, as its document gives them, kept as it is shown: one rule an
-//!   element, in a layer of its own ([`BASE_LAYER`]), selecting it alone. A property no rule sets
-//!   any more is left by flair as the last rule set it, with a warning
-//!   (`src/systems/apply_computed_values.rs:60-75`), so a button whose document makes it yellow
-//!   and whose sheet lights it on hover would stay lit as the hover ended; with its own values a
-//!   rule beneath every other, its yellow comes back.
-//! - **The project's theme** ([`UiTheme`]), and then **the document's own sheets**
-//!   ([`UiStyleSheets`]), in order, unlayered, so they are above the element's own values, as CSS
-//!   puts what is in no layer above every layer, and the document's above the theme's where they
-//!   are as specific.
+//! - The element's own values, as its document gives them, recorded when it is shown: one rule per
+//!   element, in its own layer ([`BASE_LAYER`]), selecting only it. Flair leaves a property no rule
+//!   sets any more at its last value, with a warning
+//!   (`src/systems/apply_computed_values.rs:60-75`), so a button its document makes yellow and its
+//!   sheet lights on hover would stay lit after the hover; with its own values as a rule beneath
+//!   everything, the yellow returns.
+//! - The project's theme ([`UiTheme`]), then the document's own sheets ([`UiStyleSheets`]) in
+//!   order, unlayered, so they beat the element's own values (CSS puts unlayered rules above every
+//!   layer), and the document's beat the theme's at equal specificity.
 //!
-//! **And above them all, what an element sets over its sheets** ([`UiInline`]): its own values of
-//! the properties it names, as flair's inline style of it, which flair applies after every rule that
-//! selects it (bevy_flair_style 0.8.1, `src/systems/calculate_styles.rs:197-198`), as a browser
-//! applies a style attribute. What the editor's inspector sets on an element where a rule sets it.
+//! Above all of them is what an element sets over its sheets ([`UiInline`]): its own values of the
+//! properties it names, as flair's inline style, which flair applies after every matching rule
+//! (bevy_flair_style 0.8.1, `src/systems/calculate_styles.rs:197-198`), as a browser applies a
+//! style attribute. That is what the editor's Inspector sets where a rule sets the property. What
+//! game code sets on a shown element (an image, a position; [`hold`]) goes in its inline style too,
+//! as a browser script setting a style does, since its own values were recorded when shown, and
+//! flair's first styling, or any later rule, would restore the document's.
 //!
-//! What the game's code sets on an element shown - an image, a place ([`hold`]) - is in its inline
-//! style too, as a browser's script setting an element's style is: its own values were kept as it
-//! was shown, and flair's first styling of it, or any rule after, would put back the document's.
-//!
-//! The document is hidden until its sheet is made, so it is never seen unstyled, and made again as
-//! any of its sheets is read again.
+//! The document is hidden until its sheet is built, so it is never seen unstyled, and rebuilt
+//! whenever any of its sheets is reread.
 //!
 //! # Named, then read
 //!
-//! A document and the theme name their sheets by their paths, and the sheet is put together of
-//! them as the frame runs, which is when they are asked of the asset server. Bevy's plugins are
-//! finished as a world's first frame runs (`crate::world`), and flair's loader of sheets is given,
-//! and the shorthands it reads by are written, as it is finished (bevy_flair_css_parser 0.8.1,
-//! `src/lib.rs:259-276`, `src/shorthand.rs:1157-1176`): a sheet read before then could be read
-//! between the two, and flair would panic for the lock it found taken (bevy_flair_core 0.8.1,
+//! A document and the theme name their sheets by path, and the combined sheet is assembled as the
+//! frame runs, which is when the asset server is asked for them. Bevy's plugins finish during a
+//! world's first frame (`crate::world`), and flair registers its sheet loader and writes the
+//! shorthand tables it parses with when it finishes (bevy_flair_css_parser 0.8.1,
+//! `src/lib.rs:259-276`, `src/shorthand.rs:1157-1176`): a sheet read earlier could be read between
+//! the two, and flair would panic on the lock it found held (bevy_flair_core 0.8.1,
 //! `src/registry.rs:579-592`).
 
 use bevy_asset::{AssetEvent, AssetId, AssetServer, Assets, Handle, VisitAssetDependencies};
@@ -78,11 +74,12 @@ pub const BASE_LAYER: &str = "abyss-base";
 /// The attribute an element of a shown document is told apart by, for the rule of its own values.
 pub const ELEMENT_ATTRIBUTE: &str = "abyss-element";
 
-/// Where a [`UiStyleSheets`] keeps its sheets among its choices: the files, as a document names them.
+/// Where a [`UiStyleSheets`] keeps its sheets among its choices: the files, as a document names
+/// them.
 pub const SHEETS_CHOICE: &str = "sheets";
 
-/// The classes an element is given, by their names apart by spaces, as an HTML element's are: what a
-/// sheet's `.class` selects.
+/// The classes an element is given, by their names apart by spaces, as an HTML element's are: what
+/// a sheet's `.class` selects.
 #[derive(Component, Reflect, Clone, Debug, Default, PartialEq, Eq)]
 #[reflect(Component, Default, Clone)]
 pub struct UiClasses(
@@ -90,9 +87,9 @@ pub struct UiClasses(
     pub  String,
 );
 
-/// What an element sets over the rules of its sheets, by the properties' CSS names apart by spaces -
-/// `background-color width` - as a style attribute does: its own values of those are drawn above
-/// every rule that selects it, where the rest of its own values are beneath them all. What the
+/// What an element sets over the rules of its sheets, as CSS property names separated by spaces
+/// (`background-color width`), as a style attribute does: its own values of those apply above
+/// every rule that selects it, while the rest of its own values are beneath them all. What the
 /// editor's inspector names as a value is set on an element a rule sets it on too; see the module's
 /// notes. A name flair does not know is passed over.
 #[derive(Component, Reflect, Clone, Debug, Default, PartialEq, Eq)]
@@ -151,7 +148,8 @@ pub(crate) struct DocumentStyle {
     /// Whether its sheets were asked for as their right-to-left twins, their logical sides read so
     /// (`super::logical`).
     twins: bool,
-    /// The safe area its sheet was made with, as its top's variables, in its own pixels ([`compose`]).
+    /// The safe area its sheet was made with, as its top's variables, in its own pixels
+    /// ([`compose`]).
     insets: crate::display::SafeArea,
 }
 
@@ -160,10 +158,10 @@ pub(crate) struct DocumentStyle {
 pub const RIGHT_TO_LEFT_CLASS: &str = "rtl";
 
 /// The sides an element's own values change places between as a right-to-left language shows it, by
-/// flair's CSS names of them: where it is laid out, its left and right, margins and paddings. What it
-/// draws, its borders, their colors and its rounded corners, stays as drawn, as a sheet's physical
-/// sides do: a shape of two borders a sheet turns, as a dropdown's arrow is, would be turned into
-/// another shape, its borders mirrored and its turn not.
+/// flair's CSS names of them: where it is laid out, its left and right, margins and paddings. What
+/// it draws, its borders, their colors and its rounded corners, stays as drawn, as a sheet's
+/// physical sides do: a shape of two borders a sheet turns, as a dropdown's arrow is, would be
+/// turned into another shape, its borders mirrored and its turn not.
 const SIDES: [(&str, &str); 3] =
     [("left", "right"), ("margin-left", "margin-right"), ("padding-left", "padding-right")];
 
@@ -194,8 +192,8 @@ fn mirrored_own(
     (sides.get(&id).copied().unwrap_or(id), mirrored(value))
 }
 
-/// An element's own value as a right-to-left language shows it: laid out right to left, and its text
-/// aligned left aligned right and right left. Every other value as it is.
+/// An element's own value as a right-to-left language shows it: laid out right to left, and its
+/// text aligned left aligned right and right left. Every other value as it is.
 fn mirrored(value: &ReflectValue) -> ReflectValue {
     if value.downcast_value_ref::<bevy_ui::InlineDirection>().is_some() {
         return ReflectValue::new(bevy_ui::InlineDirection::Rtl);
@@ -207,9 +205,9 @@ fn mirrored(value: &ReflectValue) -> ReflectValue {
     }
 }
 
-/// The class every shown document's top has on a phone or a tablet - Android, iOS, or a browser whose
-/// pointer is a finger - so a sheet can make what a finger presses bigger,
-/// `.touch .button { padding: 16px; }`. [`UiTouch`] says whether the game is on one.
+/// The class every shown document's top has on a phone or a tablet - Android, iOS, or a browser
+/// whose pointer is a finger - so a sheet can make what a finger presses bigger, `.touch .button {
+/// padding: 16px; }`. [`UiTouch`] says whether the game is on one.
 pub const TOUCH_CLASS: &str = "touch";
 
 /// Whether the game is on a touch screen: what [`TOUCH_CLASS`] is given by, and where a dropdown
@@ -224,8 +222,8 @@ impl Default for UiTouch {
     }
 }
 
-/// Whether the platform is touched rather than pointed at: Android and iOS, and a browser whose page
-/// says its pointer is coarse.
+/// Whether the platform is touched rather than pointed at: Android and iOS, and a browser whose
+/// page says its pointer is coarse.
 fn touch_screen() -> bool {
     #[cfg(all(not(test), target_arch = "wasm32"))]
     {
@@ -237,9 +235,9 @@ fn touch_screen() -> bool {
     }
 }
 
-/// The page's own answer, from `abyss-web.js`: whether its primary pointer is coarse, a finger, as CSS's
-/// `(pointer: coarse)` says. A page older than the function says nothing, and the game is taken to be
-/// pointed at.
+/// The page's own answer, from `abyss-web.js`: whether its primary pointer is coarse, a finger, as
+/// CSS's `(pointer: coarse)` says. A page older than the function says nothing, and the game is
+/// taken to be pointed at.
 #[cfg(all(not(test), target_arch = "wasm32"))]
 mod page {
     use wasm_bindgen::prelude::{JsValue, wasm_bindgen};
@@ -350,9 +348,9 @@ fn right_to_left(localization: Option<&crate::localization::Localization>) -> bo
 /// was as that sheet is applied, its own visibility among the values kept beneath every rule.
 /// `parts` are the document's elements, `root` first and each before what is under it.
 ///
-/// Once: a document shown again - as its instance is built, and as the game's code makes its class -
-/// is ready already, and read again it would keep itself hidden as it was seen, and the values
-/// its sheets gave it as its own.
+/// Once: a document shown again (as its instance is built, and as the game's code makes its class)
+/// is ready already, and read again it would record itself as hidden, as it was seen, and the
+/// values its sheets gave it as its own.
 ///
 /// A template's instance made in a document is readied so too, with `host` the top of what it was
 /// made in: its sheet is made of that one's sheets and then its own, so what it was made in can say
@@ -439,28 +437,27 @@ pub(crate) fn waiting_within(world: &World, root: Entity) -> bool {
     })
 }
 
-/// The values each of a document's elements is kept with, by flair's properties, read from its
-/// components as they are now: `parts` in order, `root` first and each before what is under it.
+/// The values each of a document's elements is recorded with, by flair property, read from its
+/// current components: `parts` in order, `root` first and each before its descendants.
 ///
-/// What an element holds of what is not inherited, it keeps all of, as it starts or not: no rule
-/// beneath it would put it back. What text inherits - its color, font, line height and spacing
-/// (bevy_flair_core 0.8.1, `src/impls.rs:270-277`) - the root keeps all of that any element of the
-/// document holds, as it holds it or as it starts, so what is under it has it to inherit as a rule
-/// on the root stops; and an element under it keeps only what it holds other than as it would
-/// inherit it, so a sheet's `color` on what text is in reaches text its document left as it is in,
-/// and not text its document colored.
+/// Of non-inherited properties, an element records everything it holds, default or not, since no
+/// rule beneath it would restore it. Of what text inherits (color, font, line height and spacing;
+/// bevy_flair_core 0.8.1, `src/impls.rs:270-277`), the root records everything any element of the
+/// document holds, as held or at its default, so descendants have it to inherit when a rule on the
+/// root stops; a descendant records only what differs from what it would inherit, so a sheet's
+/// `color` on a text container reaches text the document left uncolored, but not text it colored.
 ///
-/// What no element holds is none of the document's: given to the root, flair would give it the
-/// component - its own `TextDecoration` among them, which asks as it goes for what it brings to be
-/// taken away, from an entity being despawned (`src/helper_components/text.rs:79-86`), and the log
-/// would say so of each element as the document went.
+/// What no element holds is not the document's: given to the root, flair would add the component,
+/// including its own `TextDecoration`, which asks for what it brings to be removed from an entity
+/// being despawned (`src/helper_components/text.rs:79-86`), and the log would report it for each
+/// element as the document goes.
 ///
-/// But for what draws nothing where an element has none of it - an outline, a shadow, a gradient -
-/// which an element without one keeps as one drawing nothing: a rule that gave it one, a ring for
-/// `:focus-visible` say, takes it away again as it stops. With nothing beneath, flair would leave
-/// the ring drawn, saying in the log it could not set it to nothing
-/// (`src/systems/apply_computed_values.rs:64-75`); and its own `initial` is Bevy's default
-/// outline, a white line a pixel wide.
+/// The exception is what draws nothing when absent (an outline, a shadow, a gradient), which an
+/// element without one records as one drawing nothing, so a rule that adds one (a ring for
+/// `:focus-visible`, say) removes it again when it stops. With nothing beneath, flair would leave
+/// the ring drawn and log that it could not reset it
+/// (`src/systems/apply_computed_values.rs:64-75`), and its own `initial` is Bevy's default outline,
+/// a one-pixel white line.
 fn own_values(world: &World, parts: &[Entity]) -> Vec<Vec<(ComponentPropertyId, ReflectValue)>> {
     let (Some(properties), Some(types)) =
         (world.get_resource::<PropertyRegistry>(), world.get_resource::<AppTypeRegistry>())
@@ -569,9 +566,9 @@ pub(crate) fn hold(world: &mut World, part: Entity, names: &[&str], changed: boo
 }
 
 /// An element's own values of the properties its [`UiInline`] names, as its document gave them and,
-/// while it is mirrored, as a right-to-left language shows them ([`mirrored_own`]); and of those the
-/// game's code set on it ([`hold`]), as it set them. As one block of flair's, to be applied above
-/// every rule that selects it; none for an element with none of them flair knows.
+/// while it is mirrored, as a right-to-left language shows them ([`mirrored_own`]); and of those
+/// the game's code set on it ([`hold`]), as it set them. As one block of flair's, to be applied
+/// above every rule that selects it; none for an element with none of them flair knows.
 fn inline_block(world: &mut World, part: Entity) -> Option<Handle<StyleBlock>> {
     let block = {
         let (Some(properties), Some(css)) =
@@ -723,10 +720,10 @@ pub(crate) fn apply_classes(
 ///
 /// Its top is given the screen's safe area as four variables, `--safe-area-inset-top`, `-right`,
 /// `-bottom` and `-left`, in the document's own pixels as the reference resolution scales them
-/// (`bevy_ui::UiScale`), so they pad by the screen's points: as a web page's `env(safe-area-inset-top)` and the rest are,
-/// which its sheets read as the same (`super::sheet`): beneath every rule, as its elements' own
-/// values are, so a sheet can set them itself; and made again as the safe area moves, the phone
-/// turned ([`crate::display::SafeArea`]).
+/// (`bevy_ui::UiScale`), so they pad by the screen's points: as a web page's
+/// `env(safe-area-inset-top)` and the rest are, which its sheets read as the same (`super::sheet`):
+/// beneath every rule, as its elements' own values are, so a sheet can set them itself; and made
+/// again as the safe area moves, the phone turned ([`crate::display::SafeArea`]).
 #[allow(
     clippy::too_many_arguments,
     clippy::type_complexity,
@@ -916,8 +913,8 @@ fn safe_sides(safe: crate::display::SafeArea) -> [(&'static str, f32); 4] {
     [("top", safe.top), ("right", safe.right), ("bottom", safe.bottom), ("left", safe.left)]
 }
 
-/// Reads the sheet at `path` again, and its right-to-left twin where it was read, and restyles every
-/// document styled by either once it is read: what the editor does as a sheet is saved.
+/// Reads the sheet at `path` again, and its right-to-left twin where it was read, and restyles
+/// every document styled by either once it is read: what the editor does as a sheet is saved.
 pub(crate) fn reload(world: &World, path: &str) {
     let server = world.resource::<AssetServer>();
     server.reload(crate::packages::to_bevy(path));
@@ -941,8 +938,8 @@ pub(crate) fn sheet_written(registry: &AssetRegistry, path: &str) -> serde_json:
     }
 }
 
-/// The path of the sheet `value` names, as [`sheet_written`] writes one: found by its identity where
-/// the asset index knows it, and by its path where it does not.
+/// The path of the sheet `value` names, as [`sheet_written`] writes one: found by its identity
+/// where the asset index knows it, and by its path where it does not.
 ///
 /// # Errors
 ///
@@ -1131,9 +1128,10 @@ pub fn change_class(
 }
 
 /// Writes a transition's end value as it finishes. Flair lets go of a transition in the frame it
-/// finishes, before the frame's values are written (bevy_flair_style 0.8.1, `src/systems.rs:637-648`,
-/// `:560-584`; `src/components/properties.rs:625-631`), so what moved would be left where the frame
-/// before put it - a button's hover color nine-tenths of the way there, for good.
+/// finishes, before the frame's values are written (bevy_flair_style 0.8.1,
+/// `src/systems.rs:637-648`, `:560-584`; `src/components/properties.rs:625-631`), so what moved
+/// would be left where the frame before put it - a button's hover color nine-tenths of the way
+/// there, for good.
 pub(crate) fn finish_transition(
     finished: On<bevy_flair::style::TransitionEvent>,
     mut commands: Commands,

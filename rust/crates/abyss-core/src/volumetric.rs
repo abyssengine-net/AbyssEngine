@@ -1,38 +1,39 @@
-//! Volumetric fog: Bevy's fog a camera draws by marching rays through the air, lit by the sun into
-//! shafts, in boxes of fog placed in the world.
+//! Volumetric fog: Bevy's fog that a camera draws by marching rays through the air, lit by the sun
+//! into shafts, in boxes of fog placed in the world.
 //!
 //! # Bevy's
 //!
-//! Three components of Bevy's, which `bevy_pbr`'s plugin draws (bevy_pbr 0.20.1,
+//! Three Bevy components, which `bevy_pbr`'s plugin draws (bevy_pbr 0.20.1,
 //! `src/volumetric_fog/mod.rs:9-16`): `VolumetricFog` on a 3D camera, which draws the fog it sees;
-//! `FogVolume`, a box of fog a unit across on its own entity, sized and turned by its transform; and
+//! `FogVolume`, a unit box of fog on its own entity, sized and rotated by its transform; and
 //! `VolumetricLight` on a light, which lights the fog, in shafts where its shadows fall: a
 //! directional light's through its shadow map, a point or spot light's through its own where it
-//! casts shadows (`src/volumetric_fog/volumetric_fog.wesl:330-420`). The inspector's Add Component
-//! offers all three, as it does every component Bevy reflects with a default
+//! casts shadows (`src/volumetric_fog/volumetric_fog.wesl:330-420`). The Inspector's Add
+//! Component offers all three, as it offers every component Bevy reflects with a default
 //! (`crate::reflect::makeable`).
 //!
 //! # The engine's shader
 //!
-//! Bevy's fog shader darkens fog the thicker it is: the light all round reaches it only as it crosses
-//! the whole ray, and each light only as it crosses the sphere round the whole volume, so fog of any
-//! size or density shows black where no light shaft is. The engine draws it with its own copy of
-//! Bevy's shader, `volumetric/volumetric_fog.wesl`, which lights each step by the fog actually
-//! between it and the light; see that file's notes. It is put among the embedded assets where
-//! Bevy's plugin puts its own, after that plugin is built and before the renderer loads it, as the
-//! Scene panel's wireframe is (`crate::scene_draw`).
+//! Bevy's fog shader darkens fog the thicker it is: ambient light reaches a step only after
+//! crossing the whole ray, and each light only after crossing the sphere around the whole volume,
+//! so fog of any size or density shows black outside light shafts. The engine draws it with its
+//! own copy of Bevy's shader, `volumetric/volumetric_fog.wesl`, which lights each step by the fog
+//! actually between it and the light; see that file's notes. It goes among the embedded assets
+//! where Bevy's plugin puts its own, after that plugin is built and before the renderer loads it,
+//! as the Scene panel's wireframe shader does (`crate::scene_draw`).
 //!
 //! # Not in WebGL2
 //!
 //! Bevy draws volumetric fog on the web only through WebGPU (bevy_light 0.20.1,
-//! `src/volumetric.rs:22`). A game built for WebGL2 takes it off a camera as it is put on, and says
-//! so once in the log.
+//! `src/volumetric.rs:22`). A WebGL2 build removes it from a camera as soon as it is added, and
+//! logs that once.
 //!
 //! # A game's own
 //!
-//! A game sets a camera's fog through [`set_volumetric_fog`], and a box of fog through
+//! A game sets a camera's fog through [`set_volumetric_fog`] and a fog box through
 //! [`set_fog_volume`], which take numbers that cross to C#. A fog volume's density texture, a 3D
-//! image, is left as it is: the editor imports no 3D image yet, so only a game's Rust gives one.
+//! texture [`AssetRegistry::load_volume`] loaded, is kept among its choices at [`DENSITY_CHOICE`],
+//! as a sprite's image is.
 
 use bevy_asset::Handle;
 use bevy_color::{Color, ColorToComponents};
@@ -121,8 +122,8 @@ pub struct FogVolumeSettings {
     pub density_texture: u64,
 }
 
-/// Gives a 3D camera volumetric fog as `fog` says, or takes it off for none; nothing is written where
-/// it has that fog already, so a game may ask every frame.
+/// Gives a 3D camera volumetric fog as `fog` says, or takes it off for none; nothing is written
+/// where it has that fog already, so a game may ask every frame.
 ///
 /// # Errors
 ///

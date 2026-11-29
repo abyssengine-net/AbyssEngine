@@ -1,27 +1,27 @@
-//! Localized assets: an image, a sound or a font that is a file for each of a game's languages,
+//! Localized assets: an image, a sound or a font with a file for each of a game's languages,
 //! named by a `.localized` file: its default, and a file for each language that has its own.
 //!
 //! # Which file each shows
 //!
-//! C# chooses, as it knows what the engine does not: the language in use and what it falls back
-//! to, which packs are mounted, and which add-ons the editor plays the game without. It says the
-//! file each localized asset shows ([`AssetRegistry::use_localized`]), as the language changes and
-//! as packs come and go, and the engine keeps it in [`LocalizedFiles`]. A localized asset loaded
-//! before C# has said is its file's default, read out of the file itself.
+//! C# chooses, since it knows what the engine does not: the current language and its fallbacks,
+//! which packs are mounted, and which add-ons the editor plays the game without. It sets the file
+//! each localized asset shows ([`AssetRegistry::use_localized`]) as the language changes and as
+//! packs come and go, and the engine keeps it in [`LocalizedFiles`]. A localized asset loaded
+//! before C# has set one shows its file's default, read from the file itself.
 //!
 //! # In place
 //!
 //! A localized asset is one asset under one id, whatever file it shows, so nothing that uses it is
-//! told of a change: an image is the file it shows read into the image its id names - its import,
-//! its entry in a pack, or its source, copied in once Bevy's loader has read it - and everything
-//! drawn with it bound to it again; a sound is read again into its clip, a sound playing on going on
-//! as it began; and a font is read again by Bevy's asset server, through [`LocalizedFontLoader`],
-//! which a stylesheet's `@font-face` names it by.
+//! told of a change: an image is the shown file read into the image its id names (its import, its
+//! pack entry, or its source, copied in once Bevy's loader has read it), and everything drawn with
+//! it rebound; a sound is reread into its clip, with a playing sound continuing as it began; and a
+//! font is reread by Bevy's asset server through [`LocalizedFontLoader`], by which a stylesheet's
+//! `@font-face` names it.
 //!
-//! **bevy_text reads a font once.** It registers a font as its id is first seen and reads every
-//! font again only where one has gone (bevy_text 0.20.1, `src/font.rs:52-67`), so a font read
-//! again into its id would be drawn as it was. [`refresh_fonts`] has a font of its own go as any
-//! font changes, so bevy_text reads them all again, the changed one as it is now.
+//! bevy_text reads a font once: it registers a font when its id is first seen and rereads every
+//! font only when one is removed (bevy_text 0.20.1, `src/font.rs:52-67`), so a font reread into
+//! its id would still draw as before. [`refresh_fonts`] removes a font of its own whenever any
+//! font changes, so bevy_text rereads them all, the changed one as it now is.
 
 use std::sync::{Arc, RwLock};
 
@@ -345,8 +345,8 @@ impl AssetLoader for LocalizedFontLoader {
 pub(crate) fn install_fonts(app: &mut App) {
     let files = app.world_mut().get_resource_or_init::<LocalizedFiles>().clone();
     app.register_asset_loader(LocalizedFontLoader { files });
-    // At the start of a frame, once its clock has moved on, as a paused game's step is decided before
-    // it (`crate::game`): bevy_text reads the fonts later in the frame (`PostUpdate`).
+    // At the start of a frame, once its clock has moved on, as a paused game's step is decided
+    // before it (`crate::game`): bevy_text reads the fonts later in the frame (`PostUpdate`).
     app.add_systems(bevy_app::First, refresh_fonts.after(bevy_time::TimeSystems));
 }
 

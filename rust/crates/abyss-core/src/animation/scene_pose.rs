@@ -1,25 +1,24 @@
-//! A clip shown on a scene's objects at the Animation window's playhead while the editor edits the
-//! scene: its curves' and turns' values written in as a frame's last, after the editor's frame, and
-//! taken back as the next frame begins.
+//! A clip shown on a scene's objects at the Animation window's playhead while the editor edits
+//! the scene: its curves' and rotations' values written in as a frame's last step, after the
+//! editor's frame, and undone as the next frame begins.
 //!
 //! # Drawn, never saved
 //!
-//! The editor's frame - its panels, a save, an undo, the inspector reading what an object holds - is
-//! the host's, in `Update` ([`crate::app::HostFrame`]). A pose is written after it, in `PostUpdate`
-//! before where everything is is worked out ([`show`]), so the frame is drawn posed; and what was
-//! there is put back in `First`, before the next host's frame ([`release`]). Everything the editor
-//! reads and writes is the scene as it is: a save writes no posed value, an undo takes none back.
-//! Where things are in the world, worked out from the pose, stays as it was drawn until the next
-//! frame works it out again, so what is picked in the Scene view and its handles are where the
-//! posed object is drawn.
+//! The editor's frame (its panels, a save, an undo, the Inspector reading an object) is the
+//! host's, in `Update` ([`crate::app::HostFrame`]). A pose is written after it, in `PostUpdate`
+//! before transforms are propagated ([`show`]), so the frame is drawn posed; and the previous
+//! values are restored in `First`, before the next host frame ([`release`]). Everything the
+//! editor reads and writes is the scene as it is: a save writes no posed value, an undo reverts
+//! none. World transforms computed from the pose stay as drawn until the next frame recomputes
+//! them, so the Scene view's picking and handles are where the posed object is drawn.
 //!
 //! # What a pose writes
 //!
-//! A value of Bevy's or a plugin's a curve names ([`super::values`]), and a turn, as angles or as
-//! orientations ([`super::rotation`]), an axis no curve keys left as it is. A game's own field is
-//! not: the game's systems do not run while it is edited, so nothing draws from it. A blend shape's
-//! weight is shown on its own ([`crate::shapes::pose`]). While the game plays, nothing is posed:
-//! the animators it plays are what it shows.
+//! A Bevy or plugin value a curve names ([`super::values`]), and a rotation, as angles or as
+//! quaternions ([`super::rotation`]), with an axis no curve keys left as it is. A game's own
+//! field is not: the game's systems do not run while editing, so nothing draws from it. A blend
+//! shape weight is shown separately ([`crate::shapes::pose`]). During play nothing is posed: the
+//! animators the game plays are what it shows.
 
 use std::collections::HashMap;
 
@@ -75,8 +74,8 @@ pub fn pose(
     Ok(shows)
 }
 
-/// Lets go of the pose of the animator `animator`: from the next frame its objects are drawn as they
-/// are. Nothing where none is asked.
+/// Lets go of the pose of the animator `animator`: from the next frame its objects are drawn as
+/// they are. Nothing where none is asked.
 pub fn end(world: &mut World, animator: Entity) {
     if let Some(mut poses) = world.get_resource_mut::<ScenePoses>() {
         poses.asked.remove(&animator);
@@ -178,8 +177,8 @@ pub(crate) fn show(world: &mut World) {
     world.insert_resource(poses);
 }
 
-/// Puts back what the last frame's poses wrote over, the last written first, so a value two wrote is
-/// what was there before either. See the module's notes.
+/// Puts back what the last frame's poses wrote over, the last written first, so a value two wrote
+/// is what was there before either. See the module's notes.
 pub(crate) fn release(world: &mut World) {
     let Some(mut poses) = world.get_resource_mut::<ScenePoses>() else {
         return;

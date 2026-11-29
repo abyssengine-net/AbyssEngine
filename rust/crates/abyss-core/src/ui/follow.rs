@@ -1,22 +1,22 @@
-//! A document on the screen following a point in the world: a health bar over a character, a name
-//! over a head.
+//! A screen document following a point in the world, such as a health bar over a character or a
+//! name over a head.
 //!
-//! # On the screen, where the point is drawn
+//! # On screen, where the point is drawn
 //!
-//! A [`UiFollow`] beside an entity's UI Document puts the document's top element, each frame, where
-//! the camera drawing it draws a point of the entity's - its middle, moved by an offset in the
-//! world's units - the element's pivot on it. So the document stays as sharp as the rest of the
-//! screen's, its pixels the screen's whatever the distance, and is drawn over the world, as a
-//! panel in the world is not (`super::panel`); the screen's scale and the reference resolution
-//! size it as they size any document. Where the point is behind the camera, or the entity is
-//! hidden, the element is moved off the screen.
+//! A [`UiFollow`] beside an entity's UI Document moves the document's top element, each frame, to
+//! where the camera drawing it draws a point of the entity's (its center, plus an offset in world
+//! units), the element's pivot on it. So the document stays as sharp as the rest of the screen,
+//! its pixels the screen's at any distance, and is drawn over the world, unlike a world-space
+//! panel (`super::panel`); the screen's scale and the reference resolution size it like any
+//! document. Where the point is behind the camera, or the entity is hidden, the element is moved
+//! off screen.
 //!
 //! # Moved after layout
 //!
-//! The element is moved by its `UiTransform`, which Bevy applies after it lays the document out
-//! (bevy_ui 0.20.1, `src/layout/mod.rs:357-408`), so following costs no layout, and nothing beside
-//! it moves; it is written after the sheets and the clips write theirs, which it stands over. The
-//! entity and the camera are placed as they are this frame, worked out from their transforms, not
+//! The element is moved by its `UiTransform`, which Bevy applies after laying the document out
+//! (bevy_ui 0.20.1, `src/layout/mod.rs:357-408`), so following costs no layout and moves nothing
+//! beside it; it is written after the sheets and clips write theirs, which it overrides. The
+//! entity and the camera are placed as they are this frame, computed from their transforms, not
 //! as Bevy last propagated them, so the element keeps up with what it follows.
 
 use bevy_camera::Camera;
@@ -107,8 +107,8 @@ pub(crate) fn follow(
         let scale = camera.target_scaling_factor().unwrap_or(1.0);
         let size = node.size();
 
-        // Its top left where its pivot puts the point, on a whole pixel; or off the screen. Drawn by
-        // a Pixel Perfect Camera's presenter, where that camera draws the point in its picture.
+        // Its top left where its pivot puts the point, on a whole pixel; or off the screen. Drawn
+        // by a Pixel Perfect Camera's presenter, where that camera draws the point in its picture.
         let pictured = presenters.get(camera_entity).ok().and_then(|presenter| {
             let inner = cameras.get(presenter.camera).ok()?;
             let inner_eye = placed.compute_global_transform(presenter.camera).ok()?;

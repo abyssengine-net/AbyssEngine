@@ -1,40 +1,33 @@
-//! Triangles over the scene: textured, clipped to a rectangle, drawn in the order they arrived.
+//! Triangles over the scene: textured, clipped to a rectangle, drawn in submission order.
 //!
-//! # What this is, and what it deliberately is not
-//!
-//! A frame of drawing arrives as three spans: [`PaintVertex`]s, indices into them, and
-//! [`PaintBatch`]es that each name a run of those indices, one texture and one clip rectangle. No
+//! A frame of drawing arrives as three spans: [`PaintVertex`]es, indices into them, and
+//! [`PaintBatch`]es naming a run of indices, one texture and one clip rectangle. There are no
 //! controls, layout or interaction: what crosses is what any immediate-mode library produces, so
-//! the engine knows nothing of Dear ImGui, and another library, a game's overlay or a debug
-//! visualizer could draw through here unchanged.
+//! the engine knows nothing of Dear ImGui, and another library, a game overlay or a debug view
+//! could draw through here unchanged. A panel with two hundred controls is one call with three
+//! spans, already batched, so the boundary cost is constant, as for input, commands and chunks.
 //!
-//! # One crossing per frame
+//! # Clipping on the CPU
 //!
-//! A panel with two hundred controls is one call with three spans, and draw commands arrive
-//! already batched, so the boundary cost is constant, as for the input snapshot, the command
-//! buffer and the chunk resolve.
-//!
-//! # Clipping happens on the processor, and that is a decision
-//!
-//! A scissor rectangle per batch would mean a custom render node inside `bevy_render`, owned
+//! A scissor rectangle per batch would need a custom render node inside `bevy_render`, maintained
 //! against every Bevy release. Clipping the geometry is exact for axis-aligned rectangles, costs a
-//! few microseconds a frame, and needs no render-graph code. So [`plan`] clips each triangle against
-//! its batch's rectangle with Sutherland-Hodgman, interpolating texture coordinates and color, and
-//! a render node could replace it later without changing what crosses.
+//! few microseconds a frame and needs no render-graph code, so [`plan`] clips each triangle against
+//! its batch's rectangle with Sutherland-Hodgman, interpolating texture coordinates and color. A
+//! render node could replace it later without changing what crosses.
 //!
-//! # Order is submission order
+//! # Submission order
 //!
 //! An immediate-mode interface is a painter's algorithm. Batches sharing a texture merge into one
-//! mesh, where index order is draw order; each run gets an entity a little nearer the camera than
-//! the last, so Bevy's back-to-front sort for transparency reproduces submission order. A frame
+//! mesh, where index order is draw order, and each run gets an entity slightly nearer the camera
+//! than the last, so Bevy's back-to-front transparency sort reproduces submission order. A frame
 //! with one texture is one mesh and one draw call.
 //!
 //! # Color
 //!
-//! [`PaintVertex::color`] is four bytes, red first, as immediate-mode libraries pack it and as a
-//! person writes it. Bevy's shaders take vertex color as linear, so it goes through
-//! [`Srgba::gamma_function`];
-//! without that an interface is visibly too dark and no theme can correct it.
+//! [`PaintVertex::color`] is four bytes, red first, as immediate-mode libraries pack it and people
+//! write it. Bevy's shaders take vertex color as linear, so it goes through
+//! [`Srgba::gamma_function`]; without that an interface is visibly too dark and no theme can fix
+//! it.
 
 use std::collections::HashMap;
 
@@ -56,8 +49,8 @@ use crate::error::{AbyssError, AbyssResult};
 
 /// The render layer painted geometry lives on.
 ///
-/// Its own: two cameras on one layer would each draw the other's meshes, and painting has a camera of
-/// its own that composites over everything the game draws.
+/// Its own: two cameras on one layer would each draw the other's meshes, and painting has a camera
+/// of its own that composites over everything the game draws.
 pub const PAINT_RENDER_LAYER: usize = 2;
 
 /// The surface painting lays itself out against when there is no window.
@@ -644,21 +637,17 @@ pub fn detach(world: &mut World, runtime: &mut PaintRuntime, window: Entity) {
     }
 }
 
-/// Says which window the engine's camera draws into, so that window's interface stops clearing it.
+/// Records which window the engine's camera draws into, so that window's interface stops clearing
+/// it.
 ///
-/// # The rule, and why it is one rule
-///
-/// **A window's interface camera clears the window, unless the game is drawn in it.** In a window
-/// the game is drawn in, the engine's camera renders first and the interface composites over it -
-/// clearing there would erase the scene. Everywhere else nothing renders before the interface, so
-/// it has to clear, or what is under a panel's rounded corner is the previous frame.
-///
-/// That includes the primary window, which never needed to clear while it always held the game. A
-/// Scene panel dragged into a window of its own takes the engine's camera with it and leaves the
-/// primary with nothing that clears it, so its interface camera takes over - to the world's own
-/// color, since it is the world's window. And it includes a game that is not drawn anywhere,
-/// because its camera has been switched off: then every window's interface clears - see
-/// [`show_scene`].
+/// A window's interface camera clears the window unless the game is drawn in it. Where the game is
+/// drawn, the engine's camera renders first and the interface composites over it, so clearing
+/// would erase the scene; elsewhere nothing renders before the interface, so it must clear, or the
+/// area under a panel's rounded corner shows the previous frame. That includes the primary window:
+/// a Scene panel dragged into its own window takes the engine's camera along and leaves the
+/// primary with nothing clearing it, so its interface camera clears, to the world's color, since
+/// it is the world's window. It also includes a game drawn nowhere because its camera is off: then
+/// every window's interface clears; see [`show_scene`].
 pub fn host_scene(world: &mut World, runtime: &mut PaintRuntime, window: Option<Entity>) {
     runtime.scene = window;
     apply_clears(world, runtime);
@@ -722,9 +711,9 @@ pub fn set_texture(
     set_texture_sampled(world, runtime, id, width, height, pixels, false)
 }
 
-/// [`set_texture`], its pixels sampled as they are - each a square however large it is drawn - where
-/// `nearest` says so, rather than smoothed: an image whose Filter Mode is Point, drawn larger in the
-/// Sprite Editor.
+/// [`set_texture`], its pixels sampled as they are - each a square however large it is drawn -
+/// where `nearest` says so, rather than smoothed: an image whose Filter Mode is Point, drawn larger
+/// in the Sprite Editor.
 ///
 /// # Errors
 ///
@@ -797,9 +786,9 @@ pub fn set_texture_sampled(
 /// Marks the material painting texture `id` changed, so it is bound again to the texture its image
 /// is now.
 ///
-/// **A replaced image is a new texture whenever its size changes**, and a material keeps the texture
-/// it was bound to until it changes, so it would paint the old one. Written through, as only a
-/// mutable borrow marks a material changed and rebuilds its bindings.
+/// **A replaced image is a new texture whenever its size changes**, and a material keeps the
+/// texture it was bound to until it changes, so it would paint the old one. Written through, as
+/// only a mutable borrow marks a material changed and rebuilds its bindings.
 ///
 /// Its alpha mode is the image's again, as an image that held pixels can become one a camera draws
 /// into; see [`alpha_of`].
@@ -824,10 +813,10 @@ fn rebind(world: &mut World, runtime: &PaintRuntime, id: u32) {
 /// are, or whole where a camera draws into it, as a window shows what a camera draws.
 ///
 /// **What a camera leaves in a pixel's alpha is never shown by a window**, so nothing makes it 1: a
-/// game's shader writes what its arithmetic gave (a mipmap's 0.81 for a distant leaf), which painted
-/// by alpha would speck the Game view with the panel's background. Drawn whole, the image hides
-/// what was painted before it by its depth, and what comes after is drawn over it, so batch order
-/// still holds.
+/// game's shader writes what its arithmetic gave (a mipmap's 0.81 for a distant leaf), which
+/// painted by alpha would speck the Game view with the panel's background. Drawn whole, the image
+/// hides what was painted before it by its depth, and what comes after is drawn over it, so batch
+/// order still holds.
 fn alpha_of(image: &Image) -> AlphaMode {
     if image.texture_descriptor.usage.contains(TextureUsages::RENDER_ATTACHMENT) {
         AlphaMode::Opaque
@@ -836,24 +825,20 @@ fn alpha_of(image: &Image) -> AlphaMode {
     }
 }
 
-/// Makes texture `id` one a camera can draw into, `width` by `height` pixels, and hands back the
-/// image, so that what a camera draws can be painted like anything else: an editor's Game view is
-/// the game's cameras drawing into one, and the panel painting it. See
-/// [`crate::render::GameView`]. It is painted whole, whatever alpha the camera left in it; see
-/// [`alpha_of`].
+/// Makes texture `id` a render target `width` by `height` pixels and returns the image, so a
+/// camera's output can be painted like anything else: an editor's Game view is the game's cameras
+/// drawing into one and the panel painting it. See [`crate::render::GameView`]. It is painted
+/// opaque, whatever alpha the camera left; see [`alpha_of`].
 ///
-/// Asking again at the same size changes nothing, so a caller that says its size at every frame
-/// costs nothing until the size changes. A new size is the same image resized - Bevy makes the GPU
-/// texture again, and every camera drawing into it works out its size again, from the change
-/// (bevy_render 0.20.1, `src/camera.rs:376-393`) - and the material painting it is touched, so it
-/// samples the new texture rather than the one that was let go.
-///
-/// Nothing is uploaded: a camera writes every pixel before the texture is sampled, so the image
-/// holds no bytes of its own.
+/// The same size again changes nothing, so a caller may set it every frame. A new size resizes the
+/// same image: Bevy recreates the GPU texture, every camera drawing into it recomputes its size
+/// from the change (bevy_render 0.20.1, `src/camera.rs:376-393`), and the painting material is
+/// marked changed so it samples the new texture instead of the released one. Nothing is uploaded: a
+/// camera writes every pixel before the texture is sampled, so the image holds no bytes of its own.
 ///
 /// # Errors
 ///
-/// As [`set_texture`] for the id and the size, and [`AbyssError::AssetsNotEnabled`] if the asset
+/// As [`set_texture`] for the id and size, and [`AbyssError::AssetsNotEnabled`] if the asset
 /// collections are not installed.
 pub fn set_view_texture(
     world: &mut World,

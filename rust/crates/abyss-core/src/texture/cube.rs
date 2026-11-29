@@ -3,36 +3,36 @@
 //!
 //! # Which way each face looks
 //!
-//! The faces are in the order a cube texture holds them, +X, -X, +Y, -Y, +Z, -Z, each texel
-//! standing for the direction the cube map face selection of the Vulkan specification gives it,
-//! which wgpu samples by on every backend: a face's `s` to the right and `t` down, from -1 to 1
-//! ([`direction`]). Bevy samples a skybox and an environment map at the world's direction with its
-//! z negated, cube maps being left-handed (bevy_core_pipeline 0.20.1, `src/skybox/skybox.wesl:80`;
-//! bevy_pbr 0.20.1, `src/light_probe/environment_map.wesl:258` and `:271`), so a texel holds what
-//! the world shows along its direction with z negated ([`seen`]).
+//! The faces are in cube texture order, +X, -X, +Y, -Y, +Z, -Z, each texel standing for the
+//! direction the Vulkan specification's cube map face selection gives it, which wgpu samples by
+//! on every backend: a face's `s` to the right and `t` down, from -1 to 1 ([`direction`]). Bevy
+//! samples a skybox and an environment map at the world direction with z negated, cube maps being
+//! left-handed (bevy_core_pipeline 0.20.1, `src/skybox/skybox.wesl:80`; bevy_pbr 0.20.1,
+//! `src/light_probe/environment_map.wesl:258` and `:271`), so a texel holds what the world shows
+//! along its direction with z negated ([`seen`]).
 //!
 //! # From a panorama
 //!
-//! An image twice as wide as it is tall is a panorama, equirectangular, as a sky photographed all
-//! round is shared: its middle straight ahead, along -Z, where a camera looks; to its right +X, its
-//! edges behind; up at its top. Each texel is the average of as many samples of it as it has
-//! texels under the texel, up to four by four, each blended from the four texels round it.
+//! An image twice as wide as it is tall is an equirectangular panorama, as all-around sky photos
+//! are shared: its center straight ahead, along -Z, where a camera looks; +X to its right, its
+//! edges behind; up at its top. Each texel averages as many samples as it covers source texels,
+//! up to four by four, each bilinearly filtered.
 //!
 //! # From a cross or a strip
 //!
-//! Each face is cut out as it is, laid out as cubemap tools write one for the GPU's own faces:
+//! Each face is cut out as is, laid out as cubemap tools write one for the GPU's faces:
 //!
 //! - **a cross four faces wide and three tall**: -X, +Z, +X and -Z across its middle, +Y above +Z
 //!   and -Y below it;
-//! - **a cross three wide and four tall**: +Y, then -X, +Z and +X, then -Y, then -Z turned upside
-//!   down, its top against -Y's bottom;
+//! - **a cross three wide and four tall**: +Y, then -X, +Z and +X, then -Y, then -Z upside down,
+//!   its top against -Y's bottom;
 //! - **a strip six faces long**, across or down: +X, -X, +Y, -Y, +Z, -Z.
 //!
-//! # Kept as numbers of light
+//! # Kept as HDR
 //!
-//! Each texel is RGB9E5, three nine-bit numbers sharing a five-bit exponent, four bytes a texel:
-//! light brighter than white is kept, as a sun or a lamp in an HDR file is, a sixteenth of a step
-//! of precision or better. Every GPU the engine draws with samples it, a browser's WebGL2
+//! Each texel is RGB9E5, three nine-bit values sharing a five-bit exponent, four bytes a texel:
+//! light brighter than white is kept, as a sun or a lamp in an HDR file is, with a sixteenth of a
+//! step of precision or better. Every GPU the engine draws with samples it, browsers' WebGL2
 //! included.
 
 pub mod light;

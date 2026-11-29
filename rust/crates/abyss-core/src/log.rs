@@ -1,54 +1,47 @@
-//! What the engine has said, and what has been said through it.
+//! What the engine has logged, and what has been logged through it.
 //!
-//! # One stream, kept for whoever reads it
+//! Three kinds of speaker use two libraries in an engine process: Bevy logs through `tracing` (a
+//! failed shader, a missing asset, the adapter chosen); the graphics libraries under it (wgpu,
+//! naga) through the `log` crate; and scripts and the editor through [`write`](fn@write). All of it
+//! arrives here in order and is kept in a ring of [`CAPACITY`] entries that any number of readers
+//! walk at their own pace (the editor's Logs panel, a test), none taking anything from another; a
+//! reader that fell far enough behind for the ring to drop entries is told how many. A `tracing`
+//! event without a subscriber is dropped, so without this a failed asset load would be silent.
 //!
-//! Three kinds of thing speak in an engine process, through two libraries. Bevy speaks through
-//! `tracing` - a shader that failed, an asset that could not be found, the adapter the renderer
-//! picked. The graphics libraries underneath it (wgpu, naga) speak through the `log` crate. And a
-//! script or the editor speaks through [`write`](fn@write). All of it arrives here, in the order it was
-//! said, and is kept in a ring of [`CAPACITY`] entries that any number of readers walk at their
-//! own pace: the editor's Logs panel is one, a test is another, and neither takes anything from
-//! the other. A reader that fell behind far enough for the ring to have let go of something is
-//! told how much.
-//!
-//! **A `tracing` event with no subscriber is dropped**, so without this an asset that failed to load
-//! would fail in silence, which is exactly the thing an editor's log is for.
-//!
-//! # Not Bevy's `LogPlugin`, but what it is built from
+//! # Not Bevy's `LogPlugin`, but its parts
 //!
 //! `LogPlugin` installs a process-wide subscriber and "should not be added multiple times in the
-//! same process" (bevy_log 0.20.1, `src/lib.rs:201-203`); the engine makes a Bevy `App` for every
-//! world, and a test run makes hundreds. So the subscriber is installed here, once per process,
-//! the first time a world is made or something is written - out of the same parts the plugin
-//! uses, at the versions `bevy_log` re-exports:
+//! same process" (bevy_log 0.20.1, `src/lib.rs:201-203`), while the engine makes a Bevy `App` per
+//! world and a test run makes hundreds. So the subscriber is installed here once per process, when
+//! the first world is made or something is first written, from the plugin's own parts, at the
+//! versions `bevy_log` re-exports:
 //!
-//! - **Bevy's default filter** (`bevy_log::DEFAULT_FILTER`, `src/lib.rs:278`) at `info`, with
-//!   `RUST_LOG` read the way the plugin reads it (`src/lib.rs:406-431`): wgpu only when it is an
-//!   error, naga from warnings up - and `bevy_winit`'s warnings about windows already closed left
-//!   out, which is the engine's one addition ([`QUIET_WINDOWS`]).
-//! - **The same line on standard error** the plugin prints, so a game run from a terminal says
-//!   what a Bevy game says.
-//! - **The `log` bridge**, which `try_init` installs alongside the subscriber
-//!   (tracing-subscriber 0.3.23, `src/util.rs:61-73`).
-//! - **And one layer of its own**, [`Keep`], which is what the plugin's `custom_layer` is for.
+//! - Bevy's default filter (`bevy_log::DEFAULT_FILTER`, `src/lib.rs:278`) at `info`, with
+//!   `RUST_LOG` read as the plugin reads it (`src/lib.rs:406-431`): wgpu only at error, naga from
+//!   warnings up, and `bevy_winit`'s warnings about already-closed windows left out, the engine's
+//!   one addition ([`QUIET_WINDOWS`]).
+//! - The same standard-error line the plugin prints, so a game run from a terminal prints what a
+//!   Bevy game prints.
+//! - The `log` bridge, which `try_init` installs alongside the subscriber (tracing-subscriber
+//!   0.3.23, `src/util.rs:61-73`).
+//! - One layer of its own, [`Keep`], which is what the plugin's `custom_layer` is for.
 //!
-//! # A message from C# keeps the name it was given
+//! # C# messages keep their target
 //!
-//! A `tracing` event's target is fixed where the macro is written, so an event cannot say
-//! "`game`" for one caller and "`editor`" for another. A `log` record's can: it is a string. So
-//! [`write`](fn@write) builds a `log` record, and the bridge carries its target in a field that
-//! `tracing-log`'s `NormalizeEvent` reads back (tracing-log 0.2.0, `src/lib.rs:166-192` and
-//! `:455-461`) - the same way wgpu's messages keep theirs, and the way the terminal line prints
-//! both. Written to, a script's message is filtered by `RUST_LOG` like everything else:
-//! `RUST_LOG=game=warn` quietens a chatty one.
+//! A `tracing` event's target is fixed where the macro is written, so it cannot be "`game`" for one
+//! caller and "`editor`" for another, but a `log` record's is a string. So [`write`](fn@write)
+//! builds a `log` record, and the bridge carries its target in a field that `tracing-log`'s
+//! `NormalizeEvent` reads back (tracing-log 0.2.0, `src/lib.rs:166-192` and `:455-461`), as wgpu's
+//! messages keep theirs and as the terminal line prints them. Script messages are filtered by
+//! `RUST_LOG` like everything else: `RUST_LOG=game=warn` quiets a chatty one.
 //!
 //! # When something else got there first
 //!
-//! A process has one subscriber and one `log` logger, and whoever sets them first keeps them. If
-//! that was not this module - a game's own Rust that installs a subscriber before the first world
-//! is made - Bevy's messages go wherever that sends them, and this says so once, in the ring.
-//! What is written through [`write`](fn@write) is still kept, directly, so the editor's own messages and a
-//! script's are never lost to the arrangement.
+//! A process has one subscriber and one `log` logger, and whoever installs them first keeps them.
+//! If that was not this module (say, a game's Rust installed a subscriber before the first world),
+//! Bevy's messages go wherever that sends them, and this says so once, in the ring. What is written
+//! through [`write`](fn@write) is still kept directly, so the editor's and scripts' messages are
+//! never lost.
 
 use std::collections::VecDeque;
 use std::fmt::{self, Write as _};
@@ -256,8 +249,8 @@ fn now() -> i64 {
 /// Whose subscriber the process has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Capture {
-    /// This module's: Bevy's messages, the libraries' and what is written through [`write`](fn@write) all
-    /// arrive through it.
+    /// This module's: Bevy's messages, the libraries' and what is written through
+    /// [`write`](fn@write) all arrive through it.
     Installed,
     /// Something else set the process's subscriber or `log` logger first. What is written through
     /// [`write`](fn@write) is still kept; Bevy's messages go wherever that sends them.
@@ -382,22 +375,21 @@ const QUIET_ANDROID: &str = ",winit::platform_impl::android=error";
 #[cfg(not(target_os = "android"))]
 const QUIET_ANDROID: &str = "";
 
-/// On iOS, winit's iOS events from errors up, and not its warnings or its notes; and not what
-/// `bevy_winit` says of a cursor and a screen, which a phone has none and one of.
+/// On iOS, winit's iOS events from errors up only, not its warnings or notes; and not what
+/// `bevy_winit` says about a cursor and a screen, of which a phone has none and one.
 ///
-/// - **winit** warns of every call iOS has no answer to (winit 0.30.13,
+/// - winit warns of every call iOS cannot answer (winit 0.30.13,
 ///   `src/platform_impl/ios/window.rs`), and the engine asks whether the window is minimized and
-///   maximized every frame, as it asks a desktop's; and it notes each event it handles outside the
-///   frame's loop (`app_state.rs`). Built for the Simulator, CubeGrid wrote 1,800 such lines in
-///   five seconds and nothing else.
-/// - **`bevy_winit`** makes the window as iOS starts the app (bevy_winit 0.20.1,
-///   `src/state.rs:180-188`), and where no frame runs before it, its cursor system's first frame
-///   takes the window's cursor options as changed and has winit let go of the cursor
+///   maximized every frame, as on a desktop; it also notes every event handled outside the frame
+///   loop (`app_state.rs`), so a game's own messages would drown in them.
+/// - `bevy_winit` creates the window as iOS starts the app (bevy_winit 0.20.1,
+///   `src/state.rs:180-188`), and when no frame runs before that, its cursor system's first frame
+///   treats the window's cursor options as changed and has winit release the cursor
 ///   (`src/system.rs:591-617`), which winit refuses on iOS: an error from `winit_windows`, whose
-///   other words are warnings of the screen a window opens on, and a warning from `system`, whose
-///   other warnings are of what an iOS game does not do, an exclusive video mode, a window dragged
-///   or made transparent, and whose notes are of the window made. The game cannot tell which start
-///   it gets, nor do anything about it.
+///   other messages are warnings about the screen a window opens on, and a warning from `system`,
+///   whose other warnings concern what an iOS game never does (an exclusive video mode, a dragged
+///   or transparent window) and whose notes are about window creation. The game can neither tell
+///   which startup it gets nor do anything about it.
 ///
 /// `RUST_LOG=winit::platform_impl::ios=warn,bevy_winit=warn` brings them back.
 #[cfg(any(test, target_os = "ios"))]
@@ -593,8 +585,8 @@ mod tests {
         );
     }
 
-    /// On iOS, winit's iOS warnings and what `bevy_winit` says of a cursor and a screen are left out;
-    /// `bevy_winit`'s errors from its systems, and everyone else's word, are not.
+    /// On iOS, winit's iOS warnings and what `bevy_winit` says of a cursor and a screen are left
+    /// out; `bevy_winit`'s errors from its systems, and everyone else's word, are not.
     #[test]
     fn on_ios_bevy_s_word_of_a_cursor_and_a_screen_is_not_kept() {
         use bevy_log::tracing::{self, Level};

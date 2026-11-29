@@ -1,55 +1,55 @@
 //! What the editor draws over its Scene panel: where each light and camera is, and the outline of
-//! what is picked.
+//! the selection.
 //!
 //! # Markers
 //!
-//! A light, a camera or a source of sound has nothing drawn for it, so in the Scene panel it is
-//! nowhere to be seen, and nothing to click. So the editor draws an icon where each one is, and its
-//! shape when it is picked: a light's reach, a camera's view, the distances a sound is heard over. [`scene_markers`] says what the editor needs for both,
-//! one row per light or camera: where it is, which way it faces, its color and its reach, or how
-//! it projects. The editor draws the icons and the shapes itself, over the scene.
+//! A light, a camera or a sound source draws nothing, so in the Scene panel it would be invisible
+//! and unclickable. The editor draws an icon at each one, and its shape when selected: a light's
+//! range, a camera's frustum, the distances a sound is heard over. [`scene_markers`] gives what
+//! the editor needs for both, one row per light or camera: its position, direction, color and
+//! range, or its projection. The editor draws the icons and shapes itself, over the scene.
 //!
-//! A Particle Emitter is marked the same way, as what it draws comes and goes: its row says the
-//! shape its particles come from, which the editor draws in the emitter's own space, its XY plane
-//! for one drawn flat, as the particles are placed in it (see [`crate::particles`]).
+//! A Particle Emitter is marked the same way, since what it draws comes and goes: its row gives
+//! the shape its particles come from, which the editor draws in the emitter's own space (its XY
+//! plane for one drawn flat, as the particles are placed; see [`crate::particles`]).
 //!
 //! A Fog Volume is marked too: its fog shows only through a camera with volumetric fog (see
-//! [`crate::volumetric`]), so its box, a unit across sized by its scale, is how it is found and placed.
+//! [`crate::volumetric`]), so its box, a unit across scaled by its transform, is how it is found
+//! and placed.
 //!
 //! What is listed is what the Scene panel shows: not the engine's own camera and light, which the
-//! hierarchy does not list either, nor anything hidden or switched off, by the rules a click in the
+//! hierarchy does not list either, and nothing hidden or disabled, by the rules a click in the
 //! panel follows (see [`crate::pick`]).
 //!
 //! # The outline
 //!
-//! The Scene panel outlines what is picked in orange, and what is under it in a blue-gray: each
-//! mesh of a picked entity is outlined in the first color, and every mesh under one in the second,
-//! unless it is picked itself. The outline goes round the shape a mesh makes on the screen and not
-//! round its every face, and it shows through whatever stands in front.
+//! The Scene panel outlines the selection in orange and its descendants in blue-gray: each mesh
+//! of a selected entity in the first color, and every mesh under one in the second unless it is
+//! selected itself. The outline follows the mesh's silhouette on screen, not every face, and
+//! shows through whatever is in front.
 //!
-//! [`outline`] draws that line from the mesh itself, on the processor, as the engine clips its
-//! interface's triangles there (see [`crate::paint`]): the triangles a group draws are laid onto a
-//! picture of the view, one bit for each group, and an edge of one is on the outline where the
-//! picture, a pixel and a half beyond it on its outer side, has nothing of that group. An edge two
-//! drawn faces share is never on it, since each finds the other there; one between a face that is
-//! drawn and one that is not, a mesh's edge against what is behind it, is. What it gives is the
-//! edge itself, exactly, which the editor draws as a line on its outer side. A face is drawn as the
-//! renderer draws it: only the side its material draws, by the screen's winding, which a
-//! mirroring transform turns over (see [`crate::pick`]).
+//! [`outline`] computes that line from the mesh on the CPU, as the engine clips its UI triangles
+//! (see [`crate::paint`]): each group's triangles are rasterized into a mask of the view, one bit
+//! per group, and a triangle edge is on the outline where the mask, a pixel and a half beyond it
+//! on its outer side, holds nothing of that group. An edge shared by two drawn faces is never on
+//! it, since each finds the other there; an edge between a drawn face and an undrawn one (a
+//! mesh's edge against the background) is. The result is the exact edge, which the editor draws
+//! as a line on its outer side. Faces are culled as the renderer culls them: only the side its
+//! material draws, by screen winding, which a mirroring transform flips (see [`crate::pick`]).
 //!
-//! What is cut off by the camera's near plane is cut off here too, and where it is cut is not an
-//! edge of the mesh, so it is not outlined.
+//! Geometry clipped by the camera's near plane is clipped here too, and the cut is not a mesh
+//! edge, so it is not outlined.
 //!
-//! A sprite is outlined round what shows of it, from either side: its triangles are the shape of
-//! its image's alpha, and each says which of its sides is that shape's edge, so none of the others
-//! is looked along (see [`crate::sprite::world_triangles`]).
+//! A sprite is outlined around its visible part, from either side: its triangles follow its
+//! image's alpha, and each says which of its edges are that shape's boundary, so no others are
+//! tested (see [`crate::sprite::world_triangles`]).
 //!
 //! # Bones
 //!
 //! A skin's joints draw nothing either, so the Scene panel can draw its bones over the scene: a
-//! bone from each joint to every joint under it. [`scene_bones`] says what the editor needs for
-//! that, one row per joint: where it is, how it is turned, and the joint its bone starts from. The
-//! editor draws the bones itself.
+//! bone from each joint to each of its child joints. [`scene_bones`] gives what the editor needs,
+//! one row per joint: its position, its rotation, and the joint its bone starts from. The editor
+//! draws the bones itself.
 
 use std::collections::{HashMap, HashSet};
 
@@ -100,9 +100,9 @@ pub const MARKER_LINE: u32 = 9;
 /// [`SceneMarker::area`], in its own units.
 pub const MARKER_FORCE_FIELD: u32 = 10;
 
-/// [`SceneMarker::kind`]: a Point Light 2D, its radius in [`SceneMarker::range`] and its inner radius,
-/// outer angle and inner angle, in degrees, in [`SceneMarker::area`]; it shines in the world's XY
-/// plane, about its entity's up.
+/// [`SceneMarker::kind`]: a Point Light 2D, its radius in [`SceneMarker::range`] and its inner
+/// radius, outer angle and inner angle, in degrees, in [`SceneMarker::area`]; it shines in the
+/// world's XY plane, about its entity's up.
 pub const MARKER_POINT_LIGHT_2D: u32 = 11;
 /// [`SceneMarker::kind`]: a Global Light 2D.
 pub const MARKER_GLOBAL_LIGHT_2D: u32 = 12;
@@ -110,8 +110,8 @@ pub const MARKER_GLOBAL_LIGHT_2D: u32 = 12;
 /// left, bottom, right, top, in world units, its entity's scale with it - and turned nowhere, as a
 /// following camera keeps to it.
 pub const MARKER_CAMERA_BOUNDS_2D: u32 = 13;
-/// [`SceneMarker::kind`]: a Fog Volume, Bevy's box of fog a unit across about where it is, turned as
-/// its entity is and sized by its scale in the world, [`SceneMarker::scale`].
+/// [`SceneMarker::kind`]: a Fog Volume, Bevy's box of fog a unit across about where it is, turned
+/// as its entity is and sized by its scale in the world, [`SceneMarker::scale`].
 pub const MARKER_FOG_VOLUME: u32 = 14;
 
 /// [`SceneMarker::shape`] of a cone, [`SceneMarker::area`] its angle, radius and thickness.
@@ -135,8 +135,8 @@ pub const PROJECTION_OTHER: u32 = 0;
 pub const PROJECTION_PERSPECTIVE: u32 = 1;
 /// [`SceneMarker::projection`] of an orthographic camera.
 pub const PROJECTION_ORTHOGRAPHIC: u32 = 2;
-/// [`SceneMarker::projection`] of a Pixel Perfect Camera: orthographic, what it sees the engine's own
-/// from its Reference Resolution ([`crate::pixel_camera::shown_area`]), so nothing drags it.
+/// [`SceneMarker::projection`] of a Pixel Perfect Camera: orthographic, what it sees the engine's
+/// own from its Reference Resolution ([`crate::pixel_camera::shown_area`]), so nothing drags it.
 pub const PROJECTION_PIXEL: u32 = 3;
 
 /// One light or camera, as the Scene panel marks it. `#[repr(C)]`, 120 bytes, mirrored in C#.
@@ -175,8 +175,8 @@ pub struct SceneMarker {
     /// What an orthographic camera sees, in its own space: left, bottom, right, top, in world
     /// units; or a UI panel's rectangle the same way, its entity's scale with it; or a Particle
     /// Emitter's shape's numbers, in the order its [`SceneMarker::shape`] says, in the emitter's
-    /// own units, its scale not with them; or a Point Light 2D's inner radius, outer angle and inner
-    /// angle, in degrees. Zero otherwise.
+    /// own units, its scale not with them; or a Point Light 2D's inner radius, outer angle and
+    /// inner angle, in degrees. Zero otherwise.
     pub area: [f32; 4],
     /// How big it is along its own X, Y and Z, as its entity's scale says in the world.
     pub scale: [f32; 3],
@@ -190,8 +190,8 @@ pub struct SceneMarker {
 }
 
 /// Every light, camera, source of sound, UI panel, Particle Plane, Particle Emitter, Trail, Line,
-/// Particle Force Field, 2D light, Camera Bounds 2D and Fog Volume the Scene panel marks, by entity, and on one entity in that
-/// order; see the module's notes.
+/// Particle Force Field, 2D light, Camera Bounds 2D and Fog Volume the Scene panel marks, by
+/// entity, and on one entity in that order; see the module's notes.
 pub fn scene_markers(world: &mut World) -> Vec<SceneMarker> {
     let mut query = world.query_filtered::<(
         Entity,
@@ -539,7 +539,8 @@ fn joint_above(world: &World, joint: Entity, joints: &HashSet<Entity>) -> Option
     None
 }
 
-/// How the Scene panel's camera sees, as the editor says it. `#[repr(C)]`, 48 bytes, mirrored in C#.
+/// How the Scene panel's camera sees, as the editor says it. `#[repr(C)]`, 48 bytes, mirrored in
+/// C#.
 ///
 /// As the engine's camera is (see [`crate::render::set_projection`]): where it is, which way it is
 /// turned, how wide it sees and how near, and how big the view it draws into is, in the units the
@@ -719,16 +720,16 @@ fn outlined(world: &World, picked: &[Entity]) -> (Vec<Entity>, Vec<Entity>) {
 }
 
 /// The corners of one mesh, each named by a number, the same for every triangle it is a corner of:
-/// a mesh gives each triangle corners of its own where they differ in anything but where they are, a
-/// cube's three at each of its corners, one for each face, and those are one corner here.
+/// a mesh gives each triangle corners of its own where they differ in anything but where they are,
+/// a cube's three at each of its corners, one for each face, and those are one corner here.
 #[derive(Default)]
 struct Corners {
     named: HashMap<[i64; 3], u32>,
 }
 
 impl Corners {
-    /// How finely a corner is told apart from another, in the mesh's own units: two closer than this
-    /// are the same corner.
+    /// How finely a corner is told apart from another, in the mesh's own units: two closer than
+    /// this are the same corner.
     const APART: f32 = 1.0 / 65_536.0;
 
     fn name(&mut self, corner: Vec3) -> u32 {
@@ -741,8 +742,9 @@ impl Corners {
 /// Marks each side of these shapes, one mesh's, that two of them share from either side of it on
 /// the screen: the side between two faces that are both drawn and turned the same way, a cube's
 /// between two of the faces it shows. It is inside what the mesh draws, so it is never on the
-/// outline, and it is not looked along; nor would a look along it near its ends find what is inside,
-/// where its other side meets the outline at a corner. `named` is each shape's triangle's corners.
+/// outline, and it is not looked along; nor would a look along it near its ends find what is
+/// inside, where its other side meets the outline at a corner. `named` is each shape's triangle's
+/// corners.
 fn inside(shapes: &mut [Shape<Vec2>], named: &[[u32; 3]]) {
     // Each side of each shape that is a side of its triangle: its two corners, the lower first, and
     // which side of it, going from that corner to the other, the shape is on.

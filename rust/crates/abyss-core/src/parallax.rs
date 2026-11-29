@@ -1,26 +1,27 @@
-//! Parallax: what is on an entity with a [`Parallax2D`], and everything under it, drawn moved as the
-//! game's camera moves - slower than the level for what is far, faster for what passes in front.
+//! Parallax: whatever is on an entity with a [`Parallax2D`], and everything under it, drawn offset
+//! as the game's camera moves: slower than the level for what is far, faster for what passes in
+//! front.
 //!
 //! # Drawn where it would be seen
 //!
 //! A layer is drawn shifted by how far the game's camera has moved since the layer was first drawn
-//! while the game plays, times one less its Speed, and on by how far it has drifted on its own
-//! ([`shift`]): a Speed of 0 stays with the camera, as a sky does, and of 1 moves with the level. While
-//! the editor is not playing nothing is shifted, so the Scene panel shows each layer where it is
-//! placed, as the game sees it as it starts. Only where it is drawn moves - its entities' world
-//! places, worked out again after Bevy's from what each says (`GlobalTransform`) - never what it
-//! says, so a scene keeps each layer as it was placed. The game's camera is its active camera of the
-//! lowest order, a 2D one first.
+//! during play, times one minus its Speed, plus how far it has drifted on its own ([`shift`]): a
+//! Speed of 0 stays with the camera, like a sky, and 1 moves with the level. While the editor is
+//! not playing nothing is shifted, so the Scene panel shows each layer where it is placed, as the
+//! game sees it at the start. Only where it is drawn moves (its entities' world transforms,
+//! recomputed after Bevy's from their own; `GlobalTransform`), never their `Transform`, so a scene
+//! keeps each layer as placed. The game's camera is its active camera of the lowest order, a 2D
+//! one first.
 //!
 //! # Repeated
 //!
-//! A layer that repeats every so many units across or up is drawn again that far apart, as often as
-//! fills the camera's view and one more each side ([`ParallaxLayers`]): copies of what is drawn of it -
-//! its sprites, Tilemaps and 2D meshes, where they are and how they are drawn, and none of what
-//! else they carry - which the engine keeps, writes nowhere and lets go of with it, made again as its
-//! entities change and given what each changed of them as it does. A copy is sorted among sprites
-//! in the groups the entity it is of is (`crate::sprite::SortingGroup`), and the Scene panel picks
-//! that entity where a copy is clicked.
+//! A layer that repeats every so many units across or up is drawn again that far apart, as often
+//! as fills the camera's view plus one more each side ([`ParallaxLayers`]): copies of what it draws
+//! (its sprites, Tilemaps and 2D meshes, with their transforms and how they are drawn, and none of
+//! their other components), which the engine keeps, saves nowhere and releases with it, rebuilt
+//! when its entities change and updated with what changed. A copy is sorted among sprites in the
+//! groups of the entity it copies (`crate::sprite::SortingGroup`), and the Scene panel selects
+//! that entity when a copy is clicked.
 
 use bevy_app::{App, PostUpdate};
 use bevy_camera::visibility::{RenderLayers, Visibility, VisibilitySystems};
@@ -98,7 +99,8 @@ pub struct ParallaxLayers {
 }
 
 impl ParallaxLayers {
-    /// How far the layer on `layer` is drawn from where it is placed now, if it is a layer being drawn.
+    /// How far the layer on `layer` is drawn from where it is placed now, if it is a layer being
+    /// drawn.
     pub fn shift_of(&self, layer: Entity) -> Option<Vec2> {
         self.kept.get(&layer).map(|kept| kept.shift)
     }
@@ -306,7 +308,8 @@ fn shift(world: &mut World) {
 }
 
 /// The steps of `repeat` copies of a layer drawn at `at` are wanted at to fill a camera at `camera`
-/// seeing `view`, and one more each side: none at the layer itself, at most [`MOST_COPIES`] each way.
+/// seeing `view`, and one more each side: none at the layer itself, at most [`MOST_COPIES`] each
+/// way.
 fn steps(at: Vec2, repeat: Vec2, camera: Vec2, view: Vec2) -> Vec<IVec2> {
     let range = |axis: usize| {
         if repeat[axis] <= 0.0 {
@@ -330,9 +333,9 @@ fn steps(at: Vec2, repeat: Vec2, camera: Vec2, view: Vec2) -> Vec<IVec2> {
     wanted
 }
 
-/// Puts `drawn`, whose entities stand at the places of those of `made_of`, where the layer `made_of`
-/// is drawn moved by `away`: its first where `placed` is, moved; each under it where what it says
-/// puts it under its parent.
+/// Puts `drawn`, whose entities stand at the places of those of `made_of`, where the layer
+/// `made_of` is drawn moved by `away`: its first where `placed` is, moved; each under it where what
+/// it says puts it under its parent.
 fn place(
     world: &mut World,
     made_of: &[Entity],

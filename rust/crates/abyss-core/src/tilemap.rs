@@ -1,44 +1,44 @@
 //! Tilemaps: a grid of tiles, each a slice of one image cut into a grid, drawn among sprites.
 //!
-//! # What it says
+//! # What it holds
 //!
-//! [`Tilemap`] is what a person sets and a scene saves: how big a tile is in units, the image its
-//! tiles are slices of - its tile set - its tint, its sorting layer and order among sprites, and its
-//! tiles. A layer of a level is an entity with a Tilemap; a level's background, ground and
-//! foreground are three, drawn in order by their layers and orders as sprites are.
+//! [`Tilemap`] is what a person sets and a scene saves: the tile size in units, the image its
+//! tiles are slices of (its tile set), its tint, its sorting layer and order among sprites, and
+//! its tiles. A level's layer is an entity with a Tilemap; a background, ground and foreground are
+//! three, drawn in order by their layers and orders like sprites.
 //!
 //! # Its tiles, as text
 //!
-//! A cell is where a whole number of tiles along X and up Y from its entity is, the tile at `(0, 0)`
-//! filling the square from the entity's origin to one tile along each. Each holds a slice of the tile
-//! set - by the slice's identity, so the image cut again or its slices put in another order leaves
-//! every tile on its slice - flipped across or up, or nothing. They are kept in
-//! [`Tilemap::tiles`] as a line of text a scene writes as any text ([`Tiles`]): the slices used, then
-//! each square of [`CHUNK`] by [`CHUNK`] cells holding any. The inspector does not show it; the
-//! editor paints it, and a game's code sets and reads tiles by where they are ([`set_tiles`],
+//! A cell is a whole number of tiles along X and up Y from its entity, the tile at `(0, 0)`
+//! filling the square from the entity's origin to one tile along each. Each holds a slice of the
+//! tile set, by the slice's id (so recutting the image or reordering its slices keeps every tile
+//! on its slice), flipped horizontally or vertically, or nothing. They are kept in
+//! [`Tilemap::tiles`] as a line of text a scene saves like any text ([`Tiles`]): the slices used,
+//! then each [`CHUNK`] by [`CHUNK`] square of cells that holds any. The Inspector does not show
+//! it; the editor paints it, and game code sets and reads tiles by position ([`set_tiles`],
 //! [`tile_at`], [`GameTilemaps`]).
 //!
 //! # Drawn a square at a time
 //!
-//! Each square of cells holding tiles is one mesh, on an entity of the engine's ([`TileChunk`]),
-//! drawn by Bevy's 2D mesh with the engine's tile material ([`TileMaterial`]), the tile set tinted,
-//! among sprites by the Tilemap's layer and order (`crate::sprite::sorting`). A square is made again
-//! only as its cells, the tile set, its slices or the tile size change, so a still Tilemap makes
-//! nothing a frame. Each tile is its slice of the image, found by the slice's rectangle of the
-//! source as the image's sheet has it (`crate::sprite::sheet`), and never a texel past it
-//! ([`TILE_SHADER`]); drawn as the image's import samples it, so a pixel-art tile set imported with
-//! Point filtering stays crisp. A Tilemap whose tile set's slices the world has not been given yet
+//! Each square of cells holding tiles is one mesh, on an engine entity ([`TileChunk`]), drawn as a
+//! Bevy 2D mesh with the engine's tile material ([`TileMaterial`]), the tile set tinted, among
+//! sprites by the Tilemap's layer and order (`crate::sprite::sorting`). A square is rebuilt only
+//! when its cells, the tile set, its slices or the tile size change, so a still Tilemap costs
+//! nothing per frame. Each tile is its slice of the image, by the slice's rectangle in the source
+//! as the image's sheet has it (`crate::sprite::sheet`), and never samples a texel past it
+//! ([`TILE_SHADER`]); it is sampled as the image's import says, so a pixel-art tile set imported
+//! with Point filtering stays crisp. A Tilemap whose tile set's slices the world does not have yet
 //! waits for them.
 //!
-//! A square's entity is not a child of its Tilemap's, which would list it in the hierarchy and keep
-//! it in the scene: it follows its Tilemap's place, whether it is seen and its render layers, as a
-//! flat particle emitter's surface follows its emitter. Bevy works out no bounds for a 2D mesh
-//! (bevy_camera 0.19.1, `src/visibility/mod.rs:557-588` bounds 3D meshes only), so each square is
-//! given its own, and one out of every camera's view is not drawn.
+//! A square's entity is not a child of its Tilemap's, which would list it in the hierarchy and
+//! save it in the scene: it follows its Tilemap's transform, visibility and render layers, as a
+//! flat particle emitter's mesh follows its emitter. Bevy computes no bounds for a 2D mesh
+//! (bevy_camera 0.19.1, `src/visibility/mod.rs:557-588` bounds 3D meshes only), so each square
+//! gets its own, and one outside every camera's view is not drawn.
 //!
-//! # Its tile set, kept as a sprite's image is
+//! # Its tile set, kept like a sprite's image
 //!
-//! [`Tilemap::tileset`] is a handle, which reflection cannot write out. So, as a sprite's image is
+//! [`Tilemap::tileset`] is a handle, which reflection cannot serialize. So, like a sprite's image
 //! ([`crate::sprite`]), the engine keeps it among the Tilemap's choices, at [`TILESET_CHOICE`]:
 //! `null` for none, and `{"image":"sprites/tiles.png","guid":"..."}` for a file.
 
@@ -214,11 +214,12 @@ impl TileCell {
 
 /// A Tilemap's tiles: the slices used, and each square of cells holding any, by where it is.
 ///
-/// Written as text ([`Tiles::write`], [`Tiles::parse`]): nothing for none; otherwise `1`, the slices
-/// used as sixteen hexadecimal digits each, and each square as where it is, in squares, and its
-/// cells - a cell two bytes, little-endian, row by row from the bottom left: its top bit flipping its
-/// tile across, the next flipping it up, the rest one past the slice's place among those used, zero
-/// for none - in base64, all parted by `|`: `1|014707d082460a1c,97e3ac76c99fa05f|0,0:AQACAA...|-1,0:...`.
+/// Written as text ([`Tiles::write`], [`Tiles::parse`]): nothing for none; otherwise `1`, the
+/// slices used as sixteen hexadecimal digits each, and each square as where it is, in squares, and
+/// its cells - a cell two bytes, little-endian, row by row from the bottom left: its top bit
+/// flipping its tile across, the next flipping it up, the rest one past the slice's place among
+/// those used, zero for none - in base64, all parted by `|`:
+/// `1|014707d082460a1c,97e3ac76c99fa05f|0,0:AQACAA...|-1,0:...`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tiles {
     slices: Vec<u64>,
@@ -444,8 +445,8 @@ pub struct TileChunk {
     pub place: IVec2,
 }
 
-/// What a Tilemap's squares are drawn with: its tile set, tinted by its color, each tile kept to its
-/// slice by [`TILE_SHADER`].
+/// What a Tilemap's squares are drawn with: its tile set, tinted by its color, each tile kept to
+/// its slice by [`TILE_SHADER`].
 #[derive(Asset, AsBindGroup, TypePath, Clone, Debug)]
 pub struct TileMaterial {
     /// What every tile is tinted, in linear light.
@@ -467,13 +468,13 @@ impl Material2d for TileMaterial {
     }
 }
 
-/// The engine's shader for tiles: a tile's slice of its tile set, tinted, and mapped as Bevy's color
-/// material maps a 2D mesh for a camera that is not in HDR.
+/// The engine's shader for tiles: a tile's slice of its tile set, tinted, and mapped as Bevy's
+/// color material maps a 2D mesh for a camera that is not in HDR.
 ///
-/// A pixel on a tile's edge is shaded where its middle is, which with MSAA may be past the tile: its
-/// UV runs on into the next slice of the tile set, which showed as a line of a wall's edge between
-/// two tiles of ground. So each tile's corners carry its slice's rectangle of the tile set as their
-/// color, which Bevy's 2D vertex stage passes on as it is (bevy_sprite_render 0.19.1,
+/// A pixel on a tile's edge is shaded where its middle is, which with MSAA may be past the tile:
+/// its UV runs on into the next slice of the tile set, which showed as a line of a wall's edge
+/// between two tiles of ground. So each tile's corners carry its slice's rectangle of the tile set
+/// as their color, which Bevy's 2D vertex stage passes on as it is (bevy_sprite_render 0.19.1,
 /// `src/mesh2d/mesh2d.wgsl:64`), and the UV is kept to the middle of the slice's edge texels.
 pub const TILE_SHADER: Handle<Shader> =
     bevy_asset::uuid_handle!("5d2b8e14-7a63-4f09-b8c1-3e6a9d0f2c57");
@@ -608,9 +609,9 @@ fn drawing(app: &mut App) {
     );
 }
 
-/// Lets go of what the engine kept of each Tilemap it no longer finds - gone, its Tilemap taken off,
-/// or left out of the world's queries as it is turned off or its scene unloads - and takes away
-/// each square no Tilemap keeps.
+/// Lets go of what the engine kept of each Tilemap it no longer finds - gone, its Tilemap taken
+/// off, or left out of the world's queries as it is turned off or its scene unloads - and takes
+/// away each square no Tilemap keeps.
 fn forget_chunks(
     mut commands: Commands,
     chunks: Query<(Entity, &TileChunk)>,
@@ -698,7 +699,8 @@ fn draw_tiles(
         };
         keep_material(&mut drawing, drawn, tilemap);
 
-        // The slices, as rectangles of the source, and the source's size: none until both are known.
+        // The slices, as rectangles of the source, and the source's size: none until both are
+        // known.
         let sheet = drawing
             .sheets
             .as_deref()
@@ -720,7 +722,8 @@ fn draw_tiles(
             drawn.stale.extend(drawn.chunks.keys().copied());
         }
 
-        // Each square where its Tilemap is, seen as it is, in its layers and at its layer and order.
+        // Each square where its Tilemap is, seen as it is, in its layers and at its layer and
+        // order.
         let sorting = SortingOrder { layer: tilemap.sorting_layer, order: tilemap.order_in_layer };
         let seen = if inherited.is_none_or(|inherited| inherited.get()) {
             Visibility::Inherited
@@ -822,11 +825,11 @@ fn keep_material(drawing: &mut Drawing, drawn: &mut TilemapDrawn, tilemap: &Tile
     }
 }
 
-/// How wide and tall a tile is, in units, of a Tilemap whose Tile Size is `tile_size` and whose tile
-/// set's slices are `sheet`: its Tile Size each way it says one; its tile set's own each way it says
-/// zero - the size most of its slices are, in the source's pixels, over its Pixels Per Unit, as a
-/// sprite of one would be drawn, the smallest of those as many; and a unit while the tile set's
-/// slices are not known.
+/// How wide and tall a tile is, in units, of a Tilemap whose Tile Size is `tile_size` and whose
+/// tile set's slices are `sheet`: its Tile Size each way it says one; its tile set's own each way
+/// it says zero - the size most of its slices are, in the source's pixels, over its Pixels Per
+/// Unit, as a sprite of one would be drawn, the smallest of those as many; and a unit while the
+/// tile set's slices are not known.
 pub fn cell_size(tile_size: Vec2, sheet: Option<&Sheet>) -> Vec2 {
     let own = sheet
         .filter(|sheet| sheet.pixels_per_unit.is_finite() && sheet.pixels_per_unit > 0.0)
@@ -1323,10 +1326,10 @@ pub fn set_tiles(
     with_drawn(world, entity, |tilemap, drawn| put(tilemap, drawn, cells))
 }
 
-/// Fills the cells of the Tilemap on `entity` joined to `cell` by their sides, holding what it holds,
-/// with `tile`, or empties them, writing its tiles' text once: how many changed. Empty cells are
-/// joined no further than the smallest rectangle round the Tilemap's tiles and `cell`, so a fill
-/// outside its tiles does not go on for ever.
+/// Fills the cells of the Tilemap on `entity` joined to `cell` by their sides, holding what it
+/// holds, with `tile`, or empties them, writing its tiles' text once: how many changed. Empty cells
+/// are joined no further than the smallest rectangle round the Tilemap's tiles and `cell`, so a
+/// fill outside its tiles does not go on for ever.
 ///
 /// # Errors
 ///
@@ -1520,8 +1523,8 @@ fn fill(
     Ok(cells.len() as u32)
 }
 
-/// The cells joined to `cell` by their sides that hold what it holds, itself among them: none of them
-/// past the smallest rectangle round `tiles` and `cell`.
+/// The cells joined to `cell` by their sides that hold what it holds, itself among them: none of
+/// them past the smallest rectangle round `tiles` and `cell`.
 fn joined(tiles: &Tiles, cell: IVec2) -> Vec<IVec2> {
     let held = tiles.get(cell);
     let (mut low, mut high) = (cell, cell);
@@ -1589,8 +1592,8 @@ impl GameTilemaps<'_, '_> {
     }
 
     /// Fills the cells of the Tilemap on `entity` joined to `cell` holding what it holds with
-    /// `tile`, or empties them, as [`fill_tiles`] says: how many changed; none for an entity with no
-    /// Tilemap, or one whose tiles cannot be read.
+    /// `tile`, or empties them, as [`fill_tiles`] says: how many changed; none for an entity with
+    /// no Tilemap, or one whose tiles cannot be read.
     pub fn fill(&mut self, entity: Entity, cell: IVec2, tile: Option<Tile>) -> u32 {
         let Ok(mut tilemap) = self.tilemaps.get_mut(entity) else {
             return 0;

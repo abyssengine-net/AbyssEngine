@@ -1,28 +1,28 @@
-//! A video being recorded: what the Game view draws read back each frame, the game's sound taken as
-//! it is made, and both handed to a thread that encodes them.
+//! A video being recorded: what the Game view draws read back each frame, the game's sound
+//! captured as it is made, and both handed to a thread that encodes them.
 //!
-//! # Its pictures
+//! # Its frames
 //!
-//! Each frame the video keeps, an entity of the engine's asks Bevy for a copy of the Game view's
-//! image ([`Readback`], bevy_render 0.19.1, `src/gpu_readback.rs`) and is told it a frame or two
-//! later; the ask is taken away the frame after, so each is one copy, and each carries the number
-//! of the picture it is. Bevy hands copies back as each is ready, which need not be in the order
-//! they were asked (`sync_readbacks`, `:234-251`), so the thread writes them by their numbers.
-//! A copy's rows are as long as the GPU copied them, a multiple of 256 bytes, and a side of an odd
-//! length is left one pixel short.
+//! For each frame the video keeps, an engine entity requests a copy of the Game view's image from
+//! Bevy ([`Readback`], bevy_render 0.19.1, `src/gpu_readback.rs`) and receives it a frame or two
+//! later; the request is removed the next frame, so each is one copy, and each carries its frame
+//! number. Bevy returns copies as each is ready, not necessarily in request order
+//! (`sync_readbacks`, `:234-251`), so the thread writes them by number. A copy's rows are as long
+//! as the GPU copied them, a multiple of 256 bytes, and an odd-length side is cut one pixel
+//! short.
 //!
 //! # Steady, or as it plays
 //!
-//! **At a steady rate** the game's clock moves on a picture's time each frame - Bevy's own
-//! `TimeUpdateStrategy::ManualDuration`, as tests drive it - so each frame is the next picture,
-//! however long encoding it makes the frame; the frame is held to the video's rate besides, so a
-//! game is played at its own speed where the machine keeps up, and slower where it does not. Its
-//! sound is made by the engine a pass at a time, as much as the pictures so far last
-//! ([`crate::audio::AudioOutput::step`]), and the platform's output plays it a little behind.
+//! **At a steady rate** the game's clock advances by one frame's time each frame (Bevy's own
+//! `TimeUpdateStrategy::ManualDuration`, as tests drive it), so each frame is the next video
+//! frame however long encoding makes it; frames are also held to the video's rate, so a game plays
+//! at its own speed where the machine keeps up, and slower where it does not. Its sound is
+//! rendered by the engine a pass at a time, as long as the frames so far
+//! ([`crate::audio::AudioOutput::step`]), and the platform's output plays it slightly behind.
 //!
-//! **As it plays** the picture each frame is is the one its time on the clock falls in: a frame
-//! drawn quicker than the video's rate is left out, and a picture no frame fell in is the one
-//! before it again. Its sound is what the game's track made as it played.
+//! **As it plays** each frame records the video frame its clock time falls in: a frame drawn
+//! faster than the video's rate is skipped, and a video frame no frame fell in repeats the one
+//! before. Its sound is what the game's track produced while playing.
 //!
 //! **Paused**, a video waits: its time stands still with the game's, and nothing is kept.
 
@@ -57,7 +57,8 @@ const QUEUED: usize = 16;
 /// How long a frame may wait for a picture to be written before the video is given up.
 const STUCK: Duration = Duration::from_secs(10);
 
-/// How long a stopped video waits for copies of its last pictures before it is finished without them.
+/// How long a stopped video waits for copies of its last pictures before it is finished without
+/// them.
 const GIVEN_UP: Duration = Duration::from_secs(2);
 
 /// The rate sound at another rate is brought to.
@@ -130,7 +131,8 @@ struct Recording {
     id: u32,
     /// The image the Game view's cameras draw into, read back.
     view: Handle<Image>,
-    /// How many rows its copies are: the Game view's height, one more than the video's where that is odd.
+    /// How many rows its copies are: the Game view's height, one more than the video's where that
+    /// is odd.
     rows: u32,
     spec: VideoSpec,
     steady: bool,

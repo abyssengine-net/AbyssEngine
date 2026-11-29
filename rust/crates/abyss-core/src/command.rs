@@ -1,48 +1,40 @@
-//! Deferred structural changes: creating and destroying entities, and changing which components
-//! they carry, from inside a running system.
+//! Deferred structural changes from inside a running system: spawning and despawning entities,
+//! and adding or removing components.
 //!
-//! # Why they have to be deferred
+//! # Why deferred
 //!
-//! A system holds raw pointers into Bevy's table columns. Every one of these changes moves entities
-//! between tables and can reallocate those columns, so performing one *during* a system would
-//! invalidate the spans that system is iterating - and every other concurrently running system's
-//! spans too. The version stamp would catch the use afterwards, but only after the damage was done.
+//! A system holds raw pointers into Bevy's table columns. Each of these changes moves entities
+//! between tables and can reallocate columns, so performing one during a system would invalidate
+//! the spans it is iterating, and those of every system running alongside it. The version stamp
+//! would catch the later use, but only after the damage. So commands are recorded, and the engine
+//! applies the buffer where no chunk pointer is outstanding: the end of a frame.
 //!
-//! So commands are recorded, not executed. The caller fills a buffer, and the engine applies it
-//! at a point where no chunk pointer is outstanding: the end of a frame.
+//! # Built on the caller's side
 //!
-//! # Why the buffer is built on the caller's side
-//!
-//! Recording a command through the FFI would put a boundary crossing on every spawn, which is
-//! exactly the per-item cost this engine exists to avoid - a game spawning a thousand projectiles
-//! would pay a thousand crossings. Instead the caller encodes commands into its own memory and
-//! hands the whole buffer over in a single call.
+//! Recording each command through the FFI would put a boundary crossing on every spawn, the
+//! per-item cost the engine is designed to avoid: a thousand projectiles would cost a thousand
+//! crossings. Instead the caller encodes commands into its own memory and hands the whole buffer
+//! over in one call.
 //!
 //! # Buffer layout
 //!
-//! Two parallel pieces: an array of [`CommandHeader`]s, and one contiguous data blob they index
-//! into. Component values are stored **column-major** - every `Position` for the batch, then every
-//! `Velocity` - which is the same shape a chunk has, so the caller fills them through spans rather
-//! than interleaving writes.
+//! An array of [`CommandHeader`]s and one contiguous data blob they index into. Component values
+//! are column-major (every `Position` of the batch, then every `Velocity`), the shape a chunk has,
+//! so the caller fills them through spans instead of interleaving writes.
 //!
-//! Column starts are aligned up to each component's own alignment. Both sides of the boundary
-//! compute that rule independently, so [`column_offsets`](ArchetypeSpec::column_offsets) is the single definition of it and the
-//! round-trip tests are what prove the two agree.
+//! Column starts are aligned up to each component's alignment. Both sides compute this
+//! independently, so [`column_offsets`](ArchetypeSpec::column_offsets) is the one definition of
+//! it, and the round-trip tests prove the two agree.
 //!
-//! # How strict each command is about entity ids
+//! # Entity ids
 //!
-//! One rule, and it follows from who chose the id.
-//!
-//! A spawn's ids came *from the engine*, reserved on the caller's behalf, so the caller is entitled
-//! to expect them to be good: a malformed or already-live id there means something went wrong, and
-//! the whole buffer is rejected before anything applies.
-//!
-//! Every other command names an entity the caller found somewhere - a query, a previous frame, a
-//! message from another system. Whether it is still alive when the buffer applies is not something
-//! the caller controls: another system may legitimately have destroyed it earlier in the same
-//! frame. So every command but a spawn skips ids that no longer name a live entity and reports how
-//! many actually took effect in the [`CommandOutcome`], rather than failing the frame over
-//! ordinary gameplay.
+//! How strict a command is depends on who chose the id. A spawn's ids came from the engine,
+//! reserved for the caller, so a malformed or already-live one means something went wrong, and
+//! the whole buffer is rejected before anything applies. Every other command names an entity the
+//! caller found somewhere (a query, an earlier frame, another system's message), which another
+//! system may legitimately have despawned earlier in the frame. So those commands skip ids that
+//! no longer name a live entity and report how many took effect in the [`CommandOutcome`],
+//! instead of failing the frame over ordinary gameplay.
 
 use core::ptr::NonNull;
 
@@ -109,8 +101,8 @@ pub enum CommandKind {
     /// layers, then `count` priorities, all `u64`: a play is the fade in seconds as an `f32` in its
     /// low half and how it loops in its high half - 0 as the clip says, 1 looping, 2 once; a layer
     /// is [`crate::animation::layer_key`] of its name, 0 for the first; a priority an `i32` in the
-    /// low half. An animator that has gone is skipped; one that is not one yet plays the clip once it
-    /// is. See [`crate::animation::play_action`].
+    /// low half. An animator that has gone is skipped; one that is not one yet plays the clip once
+    /// it is. See [`crate::animation::play_action`].
     PlayClip = 9,
     /// Stop what `count` animators play.
     ///
@@ -370,13 +362,12 @@ impl ArchetypeRegistry {
 ///
 /// # Errors
 ///
-/// A command naming an unknown archetype or reaching outside the data blob is rejected. Commands
-/// are validated before any is applied, so a malformed buffer changes nothing - a partially
-/// applied frame would be far harder to reason about than a rejected one.
+/// A command naming an unknown archetype or reaching outside the data blob is rejected. Every
+/// command is validated before any applies, so a malformed buffer changes nothing instead of
+/// leaving a frame half applied.
 ///
-/// An entity id is an error only in a spawn, where the engine chose it. Elsewhere an id that no
-/// longer names a live entity is skipped and reported through the outcome; see the module docs for
-/// why the two differ.
+/// An entity id is an error only in a spawn, where the engine chose it; elsewhere an id that no
+/// longer names a live entity is skipped and counted in the outcome (see the module docs).
 pub unsafe fn apply(
     world: &mut AbyssWorld,
     headers: &[CommandHeader],
@@ -959,7 +950,8 @@ unsafe fn apply_set_scene(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u3
     Ok(done)
 }
 
-/// The `blocks` blocks of `ids.len()` values each that follow the entity ids in a command's payload.
+/// The `blocks` blocks of `ids.len()` values each that follow the entity ids in a command's
+/// payload.
 ///
 /// # Safety
 ///

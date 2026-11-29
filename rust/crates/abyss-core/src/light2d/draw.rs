@@ -1,44 +1,43 @@
-//! What draws the 2D lights: each lit camera's light picture, and that picture laid over what the
+//! What draws the 2D lights: each lit camera's light texture, and that texture laid over what the
 //! camera drew.
 //!
-//! # Into the light picture
+//! # Into the light texture
 //!
-//! A picture the size of the camera's view, in floating point so a light may be brighter than what
-//! is drawn, cleared to the light everything starts in. Where the GPU cannot draw into floating point
-//! and blend there - the web's WebGL 2 without its extension for it - eight bits a channel holding
-//! half the light, read back doubled: as bright, in coarser steps. Every polygon of every light the camera sees
-//! is drawn into it by the camera's own projection, added to what is there: each corner the light's
-//! [`Shine`], one buffer of them a polygon at a time, so a light is no more than its triangles and
-//! one more row. Its fall-off and its cone are worked out at each pixel, from the light's middle.
+//! A texture the size of the camera's view, floating point so a light can be brighter than what
+//! is drawn, cleared to the base light. Where the GPU cannot render to floating point and blend
+//! there (WebGL 2 without the extension for it), it is eight bits per channel holding half the
+//! light, read back doubled: as bright, in coarser steps. Every polygon of every light the camera
+//! sees is drawn into it with the camera's projection, added to what is there: each vertex carries
+//! the light's [`Shine`], one buffer of them per polygon, so a light costs only its triangles and
+//! one more row. Its falloff and cone are computed per pixel, from the light's center.
 //!
 //! # Over what the camera drew
 //!
-//! After the camera's sprites and before its effects, a triangle over the view multiplies every
-//! pixel by the light picture's, by blending: the GPU's own multiply, where the camera draws in HDR;
-//! twice it, from half the light, where it does not, so a light may brighten what is drawn to twice
-//! as bright, and no more. Drawn into the camera's samples where it draws with several, so a camera
-//! drawing after it into the same window loads them lit. Where the camera blends in sRGB or Oklab
-//! (Bevy's `CompositingSpace`), the light is given as that space would scale its color: by its power
-//! of 1 / 2.2, or the cube root of its brightness.
+//! After the camera's sprites and before its post effects, a triangle over the view multiplies
+//! every pixel by the light texture's by blending: the GPU's own multiply where the camera draws
+//! in HDR; twice it, from half the light, where it does not, so a light can brighten what is
+//! drawn to twice as bright and no more. It is drawn into the camera's samples where it uses
+//! several, so a camera drawing after it into the same window loads them lit. Where the camera
+//! blends in sRGB or Oklab (Bevy's `CompositingSpace`), the light is converted as that space would
+//! scale its color: to the power of 1 / 2.2, or by the cube root of its brightness.
 //!
-//! In art pixels where the camera says so (`super::PixelPerfectCamera`): each pixel looks up the
-//! light at the middle of the art pixel under it - the square of the world plane, its Pixels Per
-//! Unit across, that the pixel's line of sight meets - so every pixel of one art pixel takes the
-//! same light, wherever the camera is and however it looks.
+//! In art pixels where the camera asks for it (`super::PixelPerfectCamera`): each pixel looks up
+//! the light at the center of the art pixel under it (the square of the world plane, its Pixels
+//! Per Unit across, that the pixel's line of sight meets), so every pixel of one art pixel gets
+//! the same light, wherever the camera is and however it looks.
 //!
 //! # Among what is unlit
 //!
-//! Where some of what a lit camera draws is unlit (`super::Unlit2D`), its 2D phase is cut, once it
-//! is sorted, into runs of lit and of unlit items in the order they are drawn, an item that draws
-//! nothing starting each run after the first, so Bevy batches no sprites nor meshes across two
-//! (`split_runs`). The first run is lit: where what is drawn first is unlit, an empty lit run comes
-//! before it. Bevy's pass draws the first run, the light laid over it; each later run is drawn after
-//! it (`draw_runs`): an unlit one straight into the camera's picture, a lit one into a picture of its
-//! own, cleared, which the light multiplies and which is then laid over the camera's as it would
-//! have been drawn there. So the clear color, and a 3D picture under the camera's, are lit whatever
-//! the camera sees first - not lit or not as a lit Tilemap comes into its view or leaves it; a
-//! background drawn unlit under the level costs one picture more, and each turn from unlit back to
-//! lit after it another.
+//! Where some of what a lit camera draws is unlit (`super::Unlit2D`), its sorted 2D phase is cut
+//! into runs of lit and unlit items in draw order, with an item that draws nothing starting each
+//! run after the first, so Bevy batches no sprites or meshes across two (`split_runs`). The first
+//! run is lit: where the first thing drawn is unlit, an empty lit run comes before it. Bevy's pass
+//! draws the first run with the light over it; each later run is drawn after it (`draw_runs`): an
+//! unlit one straight into the camera's texture, a lit one into its own cleared texture, which the
+//! light multiplies and which is then composited over the camera's as if drawn there. So the clear
+//! color, and a 3D image under the camera's, are lit whatever the camera sees first, not lit or
+//! unlit as a lit Tilemap enters or leaves its view; an unlit background under the level costs one
+//! more texture, and each change from unlit back to lit after it another.
 
 use bevy_app::{App, Plugin};
 use bevy_asset::{Assets, Handle};
@@ -239,7 +238,8 @@ fn extract(
 }
 
 /// What of `frame` a camera drawing `layers` sees: the polygons of the lights on one of them, and
-/// the light everything starts in, its Global Lights' together, linear; none where it sees no light.
+/// the light everything starts in, its Global Lights' together, linear; none where it sees no
+/// light.
 pub(super) fn seen_by(frame: &LitFrame, layers: &RenderLayers) -> Option<(Vec<u32>, LinearRgba)> {
     let polygons: Vec<u32> = frame
         .lights
@@ -665,9 +665,9 @@ fn init_pipeline(mut commands: Commands, device: Res<RenderDevice>, adapter: Res
     });
 }
 
-/// Which is drawn: the light picture; or the light laid over a camera's picture, into what, how many
-/// samples, whether in HDR and blended in which space; or a lit run laid over it, into what and how
-/// many samples.
+/// Which is drawn: the light picture; or the light laid over a camera's picture, into what, how
+/// many samples, whether in HDR and blended in which space; or a lit run laid over it, into what
+/// and how many samples.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum LightsKey {
     Light,
@@ -1211,8 +1211,8 @@ fn over_vertex(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32
     return vec4<f32>(corner, 0.0, 1.0);
 }
 
-// Where in the light picture the middle of the art pixel is that the pixel at `uv` shows: the square
-// of the world's plane, `pixels` across a unit, that its line of sight meets.
+// Where in the light picture the middle of the art pixel is that the pixel at `uv` shows: the
+// square of the world's plane, `pixels` across a unit, that its line of sight meets.
 fn stepped(uv: vec2<f32>, pixels: f32) -> vec2<f32> {
     let seen = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
     let near = view.world_from_clip * vec4<f32>(seen, 1.0, 1.0);

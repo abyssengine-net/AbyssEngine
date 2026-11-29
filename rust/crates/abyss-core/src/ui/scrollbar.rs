@@ -1,35 +1,35 @@
-//! A scrollbar on each element whose overflow scrolls, as a web page draws one: a thin rounded thumb
-//! along its far edge while its content is bigger than it, dragged to scroll it, its track pressed
-//! to page it. A sheet sets its look by CSS's own names, `scrollbar-color` and `scrollbar-width`
-//! ([`UiScrollbar`]).
+//! A scrollbar on each element whose overflow scrolls, as a web page draws one: a thin rounded
+//! thumb along its far edge while its content is larger than it, dragged to scroll, its track
+//! pressed to page. A sheet styles it with CSS's own properties, `scrollbar-color` and
+//! `scrollbar-width` ([`UiScrollbar`]).
 //!
 //! # Drawn over the content
 //!
-//! Bevy lays a scrolling element out and scrolls it by the wheel (bevy_ui_widgets 0.20.1,
-//! `src/scrollarea.rs:21-49`) but draws no bar: its `Scrollbar` widget is elements of their own
-//! beside the content, which every document would have to hold (`src/scrollbar.rs:47-87`), and
-//! only its debug overlay outlines the gutter layout can keep for one (bevy_ui_render 0.20.1,
+//! Bevy lays out a scrolling element and scrolls it by the wheel (bevy_ui_widgets 0.20.1,
+//! `src/scrollarea.rs:21-49`) but draws no bar: its `Scrollbar` widget is separate elements beside
+//! the content, which every document would have to hold (`src/scrollbar.rs:47-87`), and only its
+//! debug overlay outlines the gutter layout can reserve for one (bevy_ui_render 0.20.1,
 //! `src/debug_overlay.rs:276-296`). So the engine draws a bar for every element that scrolls on an
-//! axis and whose content is bigger than it there: inside its border along the far edge, over its
-//! content, nothing laid out for it, so a document looks as it did with a bar where it scrolls. It
-//! is handed to Bevy's renderer with what is drawn of the element itself (`src/lib.rs:408-416`), so
-//! it is clipped as the element is and faded with it ([`super::opacity`]), and above everything in
-//! the element.
+//! axis and whose content is larger than it there: inside its border along the far edge, over its
+//! content, with nothing laid out for it, so a document looks as it did, plus a bar where it
+//! scrolls. It is handed to Bevy's renderer with the element's own drawing
+//! (`src/lib.rs:408-416`), so it is clipped and faded with the element ([`super::opacity`]),
+//! above everything in it.
 //!
-//! Bevy keeps what it drew of an element until a component of it changes, and draws it again then
-//! (`src/lib.rs:437-480`): scrolled, its `ComputedNode` changes. What else moves a bar - a sheet's
-//! new look, a thumb taken hold of or let go, the element's content stacked again - marks the
-//! element changed by its `ComputedNode` ([`redraw_bars`]).
+//! Bevy keeps what it drew of an element until one of its components changes, and redraws it then
+//! (`src/lib.rs:437-480`): scrolling changes its `ComputedNode`. Whatever else moves a bar (a
+//! sheet's new style, a thumb grabbed or released, the element's content laid out again) marks the
+//! element's `ComputedNode` changed ([`redraw_bars`]).
 //!
-//! # Held by the pointer
+//! # Under the pointer
 //!
-//! A bar is over the element's content, so what the pointer is over there is the content: a
-//! dropdown's option. Where Bevy's UI backend finds the topmost element inside a scrolling one whose
-//! bar the pointer is over, the engine's backend says the scrolling element is hit, a quarter above
-//! the UI's order, so it alone hears the press (bevy_ui 0.20.1, `src/picking_backend.rs:242-275`;
-//! [`pick_bars`]). Something drawn over the element is topmost there, and keeps the pointer.
-//! Dragged, the thumb follows the pointer; a press on the track pages by the element's height
-//! toward it.
+//! A bar is over the element's content, so what the pointer is over there is the content, such as
+//! a dropdown's option. Where Bevy's UI backend finds the topmost element inside a scrolling one
+//! whose bar the pointer is over, the engine's backend reports the scrolling element as hit, a
+//! quarter above the UI's order, so only it receives the press (bevy_ui 0.20.1,
+//! `src/picking_backend.rs:242-275`; [`pick_bars`]). Something drawn over the element is topmost
+//! there, and keeps the pointer. Dragged, the thumb follows the pointer; a press on the track
+//! pages by the element's height toward it.
 
 use bevy_asset::AssetId;
 use bevy_camera::Camera;
@@ -343,8 +343,8 @@ pub(crate) fn bars(node: &ComputedNode, overflow: Overflow, thickness: f32) -> V
     found
 }
 
-/// Where a thumb starts and ends along a track from `track.0` to `track.1`: as long a share of it as
-/// is `shown` of the `whole` content, none shorter than `shortest`, as far along as it is
+/// Where a thumb starts and ends along a track from `track.0` to `track.1`: as long a share of it
+/// as is `shown` of the `whole` content, none shorter than `shortest`, as far along as it is
 /// `scrolled`. None where the track has no room, or all of the content is shown.
 fn thumb_along(
     (start, end): (f32, f32),
@@ -374,7 +374,8 @@ fn bar_at(bars: &[Bar], point: Vec2, reach: f32) -> Option<(Bar, bool)> {
 }
 
 /// Where `position`, in the logical pixels of what `camera` draws to, is in what it draws, in its
-/// physical pixels, as Bevy's UI backend finds it (bevy_ui 0.20.1, `src/picking_backend.rs:128-139`).
+/// physical pixels, as Bevy's UI backend finds it (bevy_ui 0.20.1,
+/// `src/picking_backend.rs:128-139`).
 fn drawn_at(camera: &Camera, position: Vec2) -> Vec2 {
     let mut physical = position * camera.target_scaling_factor().unwrap_or(1.0);
     if let Some(viewport) = camera.physical_viewport_rect() {

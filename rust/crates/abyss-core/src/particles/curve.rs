@@ -1,23 +1,23 @@
-//! A number along a span from 0 to 1 - an emitter's cycle, a particle's life - by keys it passes
+//! A number over a span from 0 to 1 (an emitter's cycle, a particle's life) by keys it passes
 //! through, each key saying how the curve leaves and reaches it.
 //!
 //! # Between two keys
 //!
-//! A cubic Bézier from one key to the next. Its first handle leaves the first key along that key's
-//! slope out, as far as that key's weight out says - a share of the way to the next key in time - and
-//! its second reaches the next key along that key's slope in, from as far back as its weight in says.
-//! With both weights a third, the curve is the plain cubic those slopes make (a Hermite segment), and
-//! is worked out as one; with others, the share of the way along in time is found first, by Newton's
-//! method held by bisection, since time along a Bézier is not even.
+//! A cubic Bézier from one key to the next. Its first handle leaves the first key along that
+//! key's out slope, as far as its out weight says (a fraction of the time to the next key), and
+//! its second reaches the next key along that key's in slope, from as far back as its in weight
+//! says. With both weights a third, the curve is the plain cubic those slopes make (a Hermite
+//! segment) and is evaluated as one; otherwise the curve parameter for a time is found first, by
+//! Newton's method guarded by bisection, since time along a Bézier is not uniform.
 //!
 //! # A key's slopes, by its mode
 //!
-//! - **Auto**: smooth, and never past the keys either side - the slope Fritsch and Carlson give a
-//!   monotone curve (SIAM J. Numer. Anal. 17, 1980), flat at a peak, a trough or an end - its weights
-//!   a third.
-//! - **Free**: as its handles say, the two the same slope; and **Broken**, each its own.
-//! - **Linear**: straight to the keys either side.
-//! - **Constant**: its value held to the next key, which the curve then jumps to.
+//! - **Auto**: smooth and never overshooting the neighboring keys, the slope Fritsch and Carlson
+//!   give a monotone curve (SIAM J. Numer. Anal. 17, 1980), flat at a peak, a trough or an end,
+//!   with weights of a third.
+//! - **Free**: as its handles say, both with the same slope; and **Broken**, each its own.
+//! - **Linear**: straight to the neighboring keys.
+//! - **Constant**: its value held until the next key, which the curve then jumps to.
 //!
 //! Before the first key it is the first's value, and after the last the last's.
 
@@ -70,8 +70,8 @@ pub struct ParticleKey {
     pub in_slope: f32,
     /// How steeply the curve leaves it: Free and Broken.
     pub out_slope: f32,
-    /// How far back toward the key before its handle in reaches, as a share of the way in time: Free
-    /// and Broken.
+    /// How far back toward the key before its handle in reaches, as a share of the way in time:
+    /// Free and Broken.
     pub in_weight: f32,
     /// How far toward the key after its handle out reaches: Free and Broken.
     pub out_weight: f32,
@@ -302,8 +302,8 @@ mod tests {
         assert!((auto.at(0.5) - 0.5).abs() < 1e-5);
     }
 
-    /// A handle's slope tilts the curve as it leaves its key, and its weight how long it keeps to it:
-    /// a heavier handle out keeps the curve lower longer after a key leaving flat.
+    /// A handle's slope tilts the curve as it leaves its key, and its weight how long it keeps to
+    /// it: a heavier handle out keeps the curve lower longer after a key leaving flat.
     #[test]
     fn a_handles_slope_and_weight_shape_the_curve() {
         let steep = curve(&[free(0.0, 0.0, 4.0, THIRD), free(1.0, 1.0, 0.0, THIRD)]);

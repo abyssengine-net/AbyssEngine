@@ -1,36 +1,34 @@
-//! What the engine's windows draw while Windows moves or sizes one of them: nothing while one is
-//! moved by its title bar, the game going on all the same, and without waiting for the display
-//! while one is sized.
+//! What the engine's windows draw while Windows moves or resizes one of them: nothing while one
+//! is dragged by its title bar, with the game running on regardless, and without waiting for the
+//! display while one is resized.
 //!
 //! # Why a drag lagged
 //!
-//! Pressed on a window's title bar or its edge, Windows runs a loop of its own until the button is
-//! let go of, moving or sizing the window as the pointer goes, on the thread the engine draws on.
-//! That loop sends the windows `WM_PAINT`, which winit makes `RedrawRequested` and Bevy a frame,
-//! and every frame asks for every window to be painted again (winit 0.30.13,
-//! `src/platform_impl/windows/event_loop.rs:1276-1297`; bevy_winit 0.20.1, `src/state.rs:433-445`) -
-//! so frames are drawn, one after another, by the loop that should be moving the window, and it
-//! moves it only between them: in steps, behind the pointer. winit's own issue #4708 says so, for
-//! the same winit, Bevy and a Vulkan device as the sample's. The sample's frame times bore it out,
-//! the editor's own work in each under a millisecond: three refreshes of a 240 Hz display apart,
-//! twelve and a half milliseconds, and at worst seventy, waiting for the display the longer while a
-//! window is moved, and still twenty to forty at times with nothing waited for.
+//! Pressed on a window's title bar or edge, Windows runs its own loop until the button is
+//! released, moving or resizing the window as the pointer goes, on the thread the engine draws
+//! on. That loop sends the windows `WM_PAINT`, which winit turns into `RedrawRequested` and Bevy
+//! into a frame, and every frame requests a repaint of every window (winit 0.30.13,
+//! `src/platform_impl/windows/event_loop.rs:1276-1297`; bevy_winit 0.20.1,
+//! `src/state.rs:433-445`). So frames are drawn back to back by the loop that should be moving
+//! the window, which moves it only between them: in steps, behind the pointer. winit issue 4708
+//! describes this for the same winit, Bevy and a Vulkan device, and frames waiting longer for the
+//! display while a window is moved make it worse.
 //!
 //! # What is done
 //!
-//! Each window of the engine's is given a subclass as it is made, which hears Windows start and stop
-//! moving or sizing it (`WM_ENTERSIZEMOVE`, `WM_EXITSIZEMOVE`) and moving it (`WM_MOVING`), every
-//! other message going on to winit as it did.
+//! Each engine window is subclassed when created, to receive Windows starting and stopping a move
+//! or resize (`WM_ENTERSIZEMOVE`, `WM_EXITSIZEMOVE`) and the move itself (`WM_MOVING`), with
+//! every other message passed on to winit unchanged.
 //!
-//! - **Moved by its title bar**, from the first `WM_MOVING` until it is let go of, every window of
-//!   the engine's is painted by Windows itself (`DefWindowProcW`) and not by winit, which is the
-//!   fix #4708 proposes for winit: the window goes with the pointer, showing what it last drew. The
-//!   frames go on without it, each tick of a timer of the moved window's own handing winit the
-//!   paint it runs one on, and the render world draws nothing for them ([`draw_nothing`]): the
-//!   game's time, its physics and whatever it sends and hears go on, and nothing is drawn or waited
-//!   for. Let go of, the window is asked to be painted again, and the frames are drawn again.
-//! - **Sized**, every window that waits for the display is made not to (`PresentMode::AutoNoVsync`)
-//!   while one is, and given back what it had once the last is let go of: the frames are drawn, as
+//! - Dragged by its title bar, from the first `WM_MOVING` until release, every engine window is
+//!   painted by Windows itself (`DefWindowProcW`) and not by winit, the fix winit issue 4708
+//!   proposes: the window follows the pointer, showing what it last drew. Frames keep running
+//!   without it, each tick of a timer on the moved window giving winit the paint it runs one on,
+//!   and the render world draws nothing for them ([`draw_nothing`]): the game's time, physics and
+//!   networking go on, and nothing is drawn or waited for. On release, the window is asked to
+//!   repaint, and frames are drawn again.
+//! - Resized, every window that waits for the display stops waiting (`PresentMode::AutoNoVsync`)
+//!   while one is, and gets its own mode back once the last is released: frames are drawn, since
 //!   the window's new size has to be laid out, and drawn without waiting.
 
 use std::collections::HashSet;

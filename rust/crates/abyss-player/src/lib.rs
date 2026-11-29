@@ -4,20 +4,20 @@
 //!
 //! A game is played in an editor with its C# loaded by .NET, and built into one executable that
 //! starts in Rust. The game's C# is compiled ahead of time into a static library and linked in
-//! beside the engine, so nothing needs a .NET runtime installed, and nothing is compiled while the
-//! game runs - which a console or a phone does not allow. And what starts a program on a phone or a
-//! console is native code the platform calls, which Bevy and winit already answer in Rust.
+//! beside the engine, so no .NET runtime needs to be installed and nothing is compiled while the
+//! game runs, which consoles and phones do not allow. And what starts a program on a phone or a
+//! console is native code the platform calls, which Bevy and winit already handle in Rust.
 //!
-//! So `main` is here: [`run`] hands the command line to the game's C#, through the one function
-//! the engine's source generator writes into every game, `abyss_game_main`, and the engine's player
-//! takes over from there - the window, the game's pack, its components and plugins, its first
-//! scene. The C# calls back into the engine's entry points; in a build those calls are straight
-//! calls within the one executable (.NET's `DirectPInvoke`), to the functions [`abyss_ffi`] exports.
+//! So `main` is here: [`run`] hands the command line to the game's C# through the one function the
+//! engine's source generator writes into every game, `abyss_game_main`, and the engine's player
+//! takes over from there: the window, the game's pack, its components and plugins, its first
+//! scene. The C# calls back into the engine's entry points; in a build those are direct calls
+//! within the one executable (.NET's `DirectPInvoke`), to the functions [`abyss_ffi`] exports.
 //!
 //! # The crate a build makes
 //!
-//! A build writes a crate of its own (from `dotnet/build/player`): this one, the game's crate if it
-//! has Rust plugins - added as `game`, whatever its package is called - and a `main` naming both:
+//! A build writes its own crate (from `dotnet/build/player`) naming this one, the game's crate if
+//! it has Rust plugins (added as `game`, whatever its package is called), and a `main`:
 //!
 //! ```ignore
 //! #![windows_subsystem = "windows"]
@@ -27,21 +27,21 @@
 //! ```
 //!
 //! Naming the game's crate is what links it at all: nothing calls into it, and its plugins are in
-//! lists the linker assembles (see `abyss_core::game`), which a crate not linked has no part in.
-//! Named, rustc keeps everything it marked to be kept, the lists' entries among them.
+//! lists the linker assembles (see `abyss_core::game`), which an unlinked crate has no part in.
+//! Once named, rustc keeps everything it marked to be kept, the lists' entries among them.
 //!
 //! # In a browser
 //!
-//! A game built for the web is one WebAssembly module, which a page loads and calls `start` in:
-//! the game's C#, compiled ahead of time to WebAssembly against WASI's C library, is linked into it
-//! with the engine as it is into an executable, and the page answers WASI's calls (see
-//! `abyss_core::web`). The build writes a crate of its own for it (from `dotnet/build/player-web`),
-//! naming this one and the game's crate as an executable's does.
+//! A web build is one WebAssembly module, which a page loads and calls `start` in: the game's C#,
+//! compiled ahead of time to WebAssembly against WASI's C library, is linked into it with the
+//! engine as into an executable, and the page answers WASI's calls (see `abyss_core::web`). The
+//! build writes its own crate for it (from `dotnet/build/player-web`), naming this one and the
+//! game's crate as an executable's does.
 //!
 //! # On Android
 //!
-//! A game for Android is one library its activity loads, `libmain.so`, which plays the game from
-//! its `android_main` as an executable does from `main`; see `android`. The build writes a crate for
+//! An Android game is one library its activity loads, `libmain.so`, which plays the game from its
+//! `android_main` as an executable does from `main`; see `android`. The build writes a crate for
 //! it (from `dotnet/build/player-android`) naming this one and the game's crate.
 
 use std::ffi::{CString, c_char};
@@ -90,8 +90,8 @@ pub(crate) fn call_game(arguments: &[CString]) -> i32 {
 }
 
 /// Plays the game in a browser: its C# plays its pack, `/game.abypack` on the page's disk, and
-/// returns as its frame loop has started on the page's frames, which go on calling it; zero, or what
-/// the game exited with where it could not start.
+/// returns as its frame loop has started on the page's frames, which go on calling it; zero, or
+/// what the game exited with where it could not start.
 ///
 /// The constructors of everything linked in run first - the .NET runtime's, and those that gather
 /// the engine's plugins into their lists - as a module has no `main` of the C library's to run

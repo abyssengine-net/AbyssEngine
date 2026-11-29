@@ -1,79 +1,74 @@
-//! An animator run by a controller: each frame, the first of each layer's states whose condition
-//! holds plays, faded into from what played before, and the layers are laid over each other.
+//! An animator driven by a controller: each frame the first state of each layer whose condition
+//! holds plays, faded in from what played before, and the layers are blended over each other.
 //!
-//! # What a frame does
+//! # A frame
 //!
-//! While a game plays, every animator whose `controller` names a file the engine has read is run
-//! once a frame, before Bevy moves its clips on, so a field a game's systems wrote this frame is
-//! the one read ([`crate::animation::fields`]). Each layer's states' conditions are run, in order;
-//! the first to hold is the one wanted. A state with no condition always holds, so the last of a
-//! list is what plays when nothing above it does. Where nothing holds at all, what the first layer
-//! plays keeps playing, and a layer above it **lets go**: it fades out, as a change of state would,
-//! and what is under it shows through.
+//! During play, every animator whose `controller` names a file the engine has read runs once a
+//! frame, before Bevy advances its clips, so it reads the fields game systems wrote this frame
+//! ([`crate::animation::fields`]). Each layer's conditions run in order and the first that holds
+//! wins. A state without a condition always holds, so the last in a list plays when nothing above
+//! does. When nothing holds, the first layer keeps playing what it played, and a higher layer
+//! releases: it fades out like a state change, and what is under it shows through.
 //!
-//! **A state is left** only once its `leaves` allows: at once by default, when its clip is done -
-//! at the end of a lap for one that loops - or once it has played so long. Until then the list
-//! waits, and says so.
+//! A state is left only once its `leaves` allows: at once by default, when its clip finishes (at
+//! the end of a loop for a looping clip), or after it has played a set time; until then the list
+//! waits and reports so. A change fades over its layer's time and curve
+//! ([`super::controller::LayerFile::fade_into`]): the new state's clips fade in from zero, or
+//! continue where still playing, and everything else in the layer fades out, each from its current
+//! weight, so a change mid-fade starts from what is drawn. The faded-in clip starts in step with
+//! the one it replaces by their sync markers ([`super::sync`]). The first layer's first state is
+//! cut to, as is any layer's on the animator's first frame.
 //!
-//! **A change fades** over the time and along the curve its layer gives it
-//! ([`super::controller::LayerFile::fade_into`]): what the state plays faded in from nothing, or
-//! carried on where it still plays, and everything else the layer draws to nothing, each from the
-//! weight it has now, so a change in the middle of a fade starts from what is drawn. What is faded
-//! into starts in step with what it leaves by their sync markers ([`super::sync`]). The first state
-//! of the first layer is cut to, and so is any layer's on the animator's first frame.
-//!
-//! The engine fades the clips itself, by their weights - not by Bevy's transitions, which fade
-//! along a line and know one clip at a time (bevy_animation 0.19.1, `src/transition.rs`).
+//! The engine fades clips itself by their weights, not with Bevy's transitions, which fade
+//! linearly and handle one clip at a time (bevy_animation 0.19.1, `src/transition.rs`).
 //!
 //! # Layers
 //!
-//! Each layer's clips are nodes of the animator's graph under a node of the layer's own, and each
-//! layer above the first is a node over everything under it (bevy_animation 0.19.1, `src/graph.rs`):
+//! Each layer's clips are nodes of the animator's graph under a node of the layer, and each layer
+//! above the first is a node over everything below (bevy_animation 0.19.1, `src/graph.rs`):
 //!
-//! - **One that overrides** blends its own node with what is under it - its own as much as its
-//!   weight times how far it has faded in, what is under it the rest - and its own node is masked
-//!   to the bones its mask names, by their names, so on every other bone what is under it is all.
-//! - **One that adds** adds its clips to what is under it, each as much as its weight in the layer
-//!   times the layer's weight; its clips are their movement away from their own first frames
-//!   ([`crate::model::animation::Clip::relative`]), loaded as such for it.
+//! - An override layer blends its node with what is below, its own weighted by the layer weight
+//!   times its fade-in progress and the rest given to what is below, and its node is masked to the
+//!   bones its mask names, by name, so other bones show only what is below.
+//! - An additive layer adds its clips to what is below, each weighted by its weight in the layer
+//!   times the layer's weight; its clips are their motion relative to their own first frames
+//!   ([`crate::model::animation::Clip::relative`]), loaded that way for it.
 //!
-//! Within a layer, Bevy shares a blend node's weight out among its clips, so a layer fading from
-//! one state into another is all there; how far it is there at all is what is laid over the rest.
+//! Within a layer, Bevy divides a blend node's weight among its clips, so a layer fading between
+//! states is fully present; how present it is overall is what is blended over the rest.
 //!
-//! # A blend space
+//! # Blend spaces
 //!
-//! A state may play a blend space rather than a clip: every one of its points' clips at once, each
-//! drawn as much as its share of where the fields it is placed along are this frame
-//! ([`super::blend`]), times the state's own weight as it fades. Its clips are **kept in step**: they
-//! go through one cycle together, each at the same fraction of its own length, and the cycle takes
-//! as long as their lengths weighed by their shares - a walk of a second and a run of 0.7 mixed half
-//! and half step together every 0.85 seconds. Each frame the cycle is read from the clip drawn most,
-//! which Bevy moved on, and every other clip put at the same fraction and played at the pace that
-//! keeps it there. A blend space leaves at its end as its cycle comes round.
+//! A state may play a blend space instead of a clip: all of its points' clips at once, each
+//! weighted by its share of where its fields are this frame ([`super::blend`]), times the state's
+//! fade weight. Its clips are kept in step: they run one cycle together, each at the same fraction
+//! of its own length, and the cycle lasts their lengths weighted by their shares, so a 1 s walk and
+//! a 0.7 s run mixed half and half step together every 0.85 s. Each frame the cycle is read from
+//! the most weighted clip, which Bevy advanced, and every other clip is set to the same fraction
+//! and played at the speed that keeps it there. A blend space finishes when its cycle comes round.
 //!
-//! # A clip played from code: an action
+//! # Actions: clips played from code
 //!
-//! [`super::play_action`] on an animator run by a controller plays the clip over a layer's list -
-//! the first's, or the one its name says - faded in over the time asked, the list's clips faded
-//! out, and the list held. Once the clip is done - one that loops, once it is stopped
-//! ([`super::stop_layer`]) - the list takes over again, its state faded in over the layer's fade
-//! into it from any state, or, above the first layer where no state holds, letting go. The list's
-//! conditions are still run meanwhile, for the editor to show, and the other layers go on.
+//! [`super::play_action`] on a controller-driven animator plays the clip over a layer's list (the
+//! first layer's, or the named one's), faded in over the requested time with the list's clips
+//! faded out and the list held. When the clip finishes (or, for a looping clip, is stopped with
+//! [`super::stop_layer`]), the list resumes, its state faded in by the layer's fade from any state,
+//! or, above the first layer with no state holding, releasing. The list's conditions keep running
+//! meanwhile, for the editor to show, and other layers continue.
 //!
-//! **One action on a layer at a time, by priority**: an action played on a layer where another
-//! plays takes its place unless the other's priority is higher, when it is refused; the same clip
-//! played again is carried on. How each ended is kept for code waiting on it
-//! ([`super::action_state`]). An action asked for before the controller is read plays once it is.
+//! A layer plays one action at a time, by priority: a new action replaces the current one unless
+//! the current one's priority is higher, in which case the new one is refused, and the same clip
+//! played again continues. How each ended is kept for code awaiting it ([`super::action_state`]).
+//! An action requested before the controller is read plays once it is. A layer weight set from
+//! code ([`super::set_layer_weight`]) replaces the file's, moving from its current value to the
+//! target over a time, until the game stops.
 //!
-//! **A layer's weight from code** ([`super::set_layer_weight`]) takes the place of its file's,
-//! going from where it is to where it is asked over a time, until the game stops.
+//! # Only during play
 //!
-//! # Only while a game plays
-//!
-//! Nothing runs while it is edited, and what ran is forgotten, so the next Play starts afresh; a
-//! game held runs nothing until it goes on, but an animator on Unscaled Time, which runs on real
-//! time as its clips do ([`super`]'s *Unscaled Time*). The editor's preview of a model, which is the
-//! engine's own, is never run.
+//! Nothing runs during editing, and run state is forgotten, so each Play starts fresh. A paused
+//! game runs nothing until it resumes, except animators on Unscaled Time, which run on real time
+//! like their clips ([`super`]'s *Unscaled Time*). The editor's model preview, which belongs to the
+//! engine, never runs.
 
 use std::sync::Arc;
 

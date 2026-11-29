@@ -1,18 +1,17 @@
-//! What each frame's time went to on the engine's side, for the editor's Profiler: how long each of
-//! Bevy's main schedules took, how much of that the host's frame and fixed steps were - its C# -
-//! and how long the render thread took over the frame it drew, in parts.
+//! What each frame's time went to on the engine's side, for the editor's Profiler: how long each
+//! of Bevy's main schedules took, how much of that the host's frame and fixed steps (its C#)
+//! took, and how long the render thread took over the frame it drew, in parts.
 //!
-//! A mark is put between each two of the main schedules ([`MainScheduleOrder`]), and around them:
-//! a schedule of one system, on the single-threaded executor, which notes the time. The render
-//! thread has marks of its own between the parts of its `Render` schedule, the window's wait for
-//! the display one of them. The marks are there from the start, as the order of the main schedules
-//! cannot be changed while they run, which is when the host asks; while nothing records, each
-//! returns at once. Only the editor's library has them (the `editor` feature): a game's executable
-//! is built without.
+//! A mark is placed between each two main schedules ([`MainScheduleOrder`]), and around them: a
+//! one-system schedule, on the single-threaded executor, that records the time. The render thread
+//! has its own marks between the parts of its `Render` schedule, the window's wait for the display
+//! among them. The marks exist from the start, since the main schedules' order cannot change while
+//! they run, which is when the host asks; while nothing records, each returns at once. Only the
+//! editor's library has them (the `editor` feature); a game's executable is built without.
 //!
-//! Records are kept until the host reads them, the most recent [`KEPT`] of each kind; a frame's is
-//! finished as the next one starts, and the render thread's as it finishes drawing it, a frame or
-//! two later.
+//! Records are kept until the host reads them, the most recent [`KEPT`] of each kind; a frame's
+//! record is finished when the next frame starts, and the render thread's when it finishes drawing
+//! it, a frame or two later.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -182,7 +181,8 @@ impl Profile {
         }
     }
 
-    /// Counts `took` of the host's into the frame being timed: its frame, or one of its fixed steps.
+    /// Counts `took` of the host's into the frame being timed: its frame, or one of its fixed
+    /// steps.
     fn host(&self, took: std::time::Duration, fixed: bool) {
         if !self.recording() {
             return;

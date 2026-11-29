@@ -1,19 +1,20 @@
-//! The game's clock as the host reads it each frame, and what a project's Time settings say of it.
+//! The game's clock as the host reads it each frame, and what a project's Time settings say about
+//! it.
 //!
 //! # Three clocks, one of them the game's
 //!
-//! Bevy keeps three: `Time<Real>`, the time that really passed; `Time<Virtual>`, the game's, which
-//! a pause holds, a scale speeds up or slows down, and a long frame moves on by no more than its
-//! largest step; and `Time<Fixed>`, which moves on in steps of one size behind the game's, and runs
-//! `FixedUpdate` once for each. A game's C# is given the game's ([`FrameTime::delta`]), and the
-//! editor around it the real ([`FrameTime::unscaled_delta`]), so the editor's own panels go on
-//! while the game is paused or slowed.
+//! Bevy keeps three: `Time<Real>`, the time that actually passed; `Time<Virtual>`, the game's,
+//! which a pause holds, a scale speeds up or slows down, and a long frame advances by no more than
+//! its largest step; and `Time<Fixed>`, which advances in fixed steps behind the game's and runs
+//! `FixedUpdate` once per step. A game's C# gets the game's ([`FrameTime::delta`]), and the
+//! editor around it the real one ([`FrameTime::unscaled_delta`]), so the editor's own panels keep
+//! running while the game is paused or slowed.
 //!
 //! # What a project says
 //!
-//! [`TimeSettings`]: the fixed step, how far one frame may move the game's clock, and how fast it
-//! runs. Kept as a resource, so a world given them before its clock exists - a game's, before its
-//! loop starts - has them put on its clocks when it gets them ([`apply`]).
+//! [`TimeSettings`]: the fixed step, how far one frame may advance the game's clock, and how fast
+//! it runs. Kept as a resource, so a world given them before its clock exists (a game's, before
+//! its loop starts) has them applied to its clocks when it gets them ([`apply`]).
 
 use std::time::Duration;
 
@@ -113,8 +114,8 @@ pub fn frame_time(world: &World, unscaled_delta: f32) -> FrameTime {
 }
 
 /// What one fixed step is given: the step as its time, the fixed clock's time since the game
-/// started, and the real seconds of the frame it was taken in. Nothing of it is past a step, since a
-/// step is taken whole.
+/// started, and the real seconds of the frame it was taken in. Nothing of it is past a step, since
+/// a step is taken whole.
 #[must_use]
 pub fn fixed_time(world: &World) -> FrameTime {
     let unscaled_delta = world.get_resource::<Time<Real>>().map_or(0.0, Time::<Real>::delta_secs);
@@ -183,8 +184,8 @@ impl AbyssWorld {
     ///
     /// # Errors
     ///
-    /// [`AbyssError::InvalidTimeSettings`] for a scale below 0, above [`TimeSettings::FASTEST`] or not a
-    /// number, and as [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    /// [`AbyssError::InvalidTimeSettings`] for a scale below 0, above [`TimeSettings::FASTEST`] or
+    /// not a number, and as [`try_bevy_world_mut`](Self::try_bevy_world_mut).
     pub fn set_time_scale(&mut self, scale: f64) -> AbyssResult<()> {
         if !(0.0..=TimeSettings::FASTEST).contains(&scale) {
             return Err(AbyssError::InvalidTimeSettings(format!(
@@ -312,7 +313,8 @@ mod tests {
     }
 
     /// What a frame is given: the game's clock, the real time the host measured, and how far past
-    /// its last step the fixed clock is; a world with no clock is given the real time as the game's.
+    /// its last step the fixed clock is; a world with no clock is given the real time as the
+    /// game's.
     #[test]
     fn a_frame_is_given_the_game_s_clock() {
         let mut app = clocked(Duration::from_millis(25));

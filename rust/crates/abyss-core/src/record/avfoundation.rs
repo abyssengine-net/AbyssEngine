@@ -1,27 +1,27 @@
-//! An MP4 written by AVFoundation's asset writer, which encodes the NV12 pictures and sixteen-bit
-//! sound it is given as H.264 and AAC with macOS's own encoders: an input for each stream, its
-//! output settings saying what is written, then `startWriting`, a session from time zero, each
-//! sample appended once its input is ready for more, and `finishWritingWithCompletionHandler`, the
+//! An MP4 written by AVFoundation's asset writer, which encodes the NV12 frames and 16-bit sound
+//! it is given as H.264 and AAC with macOS's own encoders: an input per stream, its output
+//! settings saying what is written, then `startWriting`, a session from time zero, each sample
+//! appended once its input is ready for more, and `finishWritingWithCompletionHandler`, in the
 //! order its documentation gives (`AVAssetWriter.h` and `AVAssetWriterInput.h`, as
 //! objc2-av-foundation 0.3.2 binds them in `src/generated/AVAssetWriter.rs` and
 //! `src/generated/AVAssetWriterInput.rs`).
 //!
 //! # Its inputs are told their samples come in real time
 //!
-//! An input told otherwise is held not ready for more while it is ahead of the other in time, so
-//! the writer can lay the two out in turns (`readyForMoreMediaData`'s documentation); and each
-//! encoder keeps back a different number of samples, so one thread appending both in the order
-//! they come waits on each in turn forever. It did at 1280 by 720 and 60 pictures a second with a
-//! sixtieth of a second of sound given before each picture, on an M4. Told they come in real
-//! time, an input is not ready only while its encoder is busy, which is all the thread waits for.
-//! What is written is the same: those pictures were encoded to the same bytes either way.
+//! An input not told so is held not ready while it is ahead of the other in time, so the writer
+//! can interleave the two (`readyForMoreMediaData`'s documentation); and each encoder holds back a
+//! different number of samples, so one thread appending both in arrival order waits on each in
+//! turn forever. Told they come in real time, an input is not ready only while its encoder is
+//! busy, which is all the thread waits for. The output is the same: frames encode to the same
+//! bytes either way.
 //!
 //! # Its colors
 //!
-//! Unlike Windows', macOS's encoder writes the colors it is told into the file - the H.264 stream's
-//! own colour description and the MP4's `colr` box, BT.709's three from 720 rows up, and below them
-//! SMPTE 170M's primaries and matrix with BT.709's transfer - so a player need not take them from
-//! the size; they are told what [`VideoSpec::matrix`] picks, so a video is the same on both.
+//! Unlike Windows', macOS's encoder writes the colors it is told into the file (the H.264
+//! stream's own color description and the MP4's `colr` box: BT.709's three from 720 rows up, and
+//! below that SMPTE 170M's primaries and matrix with BT.709's transfer), so a player need not
+//! infer them from the size; they are told what [`VideoSpec::matrix`] picks, so a video is the
+//! same on both.
 
 use std::path::{Path, PathBuf};
 use std::ptr::NonNull;

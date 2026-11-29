@@ -1,31 +1,31 @@
-//! A state's condition: a short expression over a game's own fields, which says whether the state
+//! A state's condition: a short expression over a game's own fields that says whether the state
 //! may play.
 //!
 //! ```text
 //! !Movement.Grounded && Movement.VerticalSpeed < -2
 //! ```
 //!
-//! # What one can say
+//! # What it can say
 //!
-//! A field is a component's name and the field's, `Movement.Speed`; a field inside a struct goes on
-//! with more names, `Transform.translation.y`. Beside fields there are numbers, `0.1` and `-2`,
-//! and `true` and `false`. They are compared with `<`, `<=`, `>`, `>=`, `==` and `!=`, turned
-//! round with `!`, made negative with `-`, joined with `&&` and `||`, and grouped with brackets -
-//! with C#'s precedence, so `!` and `-` bind tightest, then the four comparisons of order, then
-//! `==` and `!=`, then `&&`, then `||`. An empty condition always holds.
+//! A field is a component's name and the field's, `Movement.Speed`; a field inside a struct
+//! continues with more names, `Transform.translation.y`. Besides fields there are numbers, `0.1`
+//! and `-2`, and `true` and `false`. They are compared with `<`, `<=`, `>`, `>=`, `==` and `!=`,
+//! negated with `!` or `-`, combined with `&&` and `||`, and grouped with parentheses, with C#'s
+//! precedence: `!` and `-` bind tightest, then the four ordering comparisons, then `==` and `!=`,
+//! then `&&`, then `||`. An empty condition always holds.
 //!
-//! A field is a number or it is true or false - `bool` is the second, every other field the
-//! first - and the two are not mixed: `<` compares numbers, `!`, `&&` and `||` take what is true or
-//! false, `==` takes two of a kind, and the whole is true or false. What breaks a rule is a mistake,
-//! said with where it is, as is what cannot be read at all.
+//! A field is either a number or a boolean (`bool` fields are booleans, all others numbers), and
+//! the two are not mixed: `<` compares numbers, `!`, `&&` and `||` take booleans, `==` takes two
+//! of one kind, and the whole is a boolean. Breaking a rule is an error, reported with its
+//! position, as is text that cannot be parsed at all.
 //!
 //! # Parsed once, run every frame
 //!
-//! [`parse`] makes a [`Condition`] of the text, and [`Condition::check`] holds it to its fields'
-//! kinds, which only a world knows. [`Condition::compile`] turns it into a [`Program`], a list of
-//! steps a stack runs through, that names its fields by their place in a list, so a frame reads
-//! each field by a number. A field that is not there when it is run - no entity carries its
-//! component - makes the whole condition false.
+//! [`parse`] makes a [`Condition`] from the text, and [`Condition::check`] checks it against its
+//! fields' kinds, which only a world knows. [`Condition::compile`] turns it into a [`Program`], a
+//! list of steps a stack machine runs, naming its fields by their index in a list, so a frame
+//! reads each field by number. A field that is missing when it runs (no entity carries its
+//! component) makes the whole condition false.
 
 use core::fmt;
 

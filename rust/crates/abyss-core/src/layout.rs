@@ -1,46 +1,32 @@
 //! Describing a component's fields, so C# can read them without knowing the layout.
 //!
-//! # The problem this exists to solve
+//! A C#-declared component is plain data with a layout C# chose, so C# can mirror it exactly. A
+//! Rust-declared one is different: Bevy's components, and every plugin's, are `#[repr(Rust)]`, so
+//! the compiler may reorder fields and pad them freely. A C# struct that looks like the Rust one
+//! relies on an accident of the current compiler, which a Bevy upgrade, a Rust upgrade or another
+//! optimization level can change, misreading every entity silently. Declaring `#[repr(C)]` twins
+//! does not scale: a renderer means meshes, materials, cameras, lights and handles.
 //!
-//! A component C# declares is plain data with a layout C# chose, so C# can mirror it exactly. A
-//! component *Rust* declares is a different matter. Bevy's own components - and every plugin's -
-//! are `#[repr(Rust)]`, which means the compiler is free to reorder fields and insert padding
-//! wherever it likes. A C# struct that looks like the Rust one is relying on an accident of the
-//! current compiler, and that accident can change on a Bevy upgrade, a Rust upgrade, or a
-//! different optimization level. It would be a silent misread of every entity.
+//! # Describe, do not assume
 //!
-//! Declaring `#[repr(C)]` twins of the types it needs does not scale: a renderer means meshes,
-//! materials, cameras, lights and handles.
+//! A component can carry a field table: for each field its name, byte offset, value kind and
+//! count. C# reads each field at the offset Rust reported, not one C# guessed; nothing is mirrored
+//! or copied, and access still goes straight into Bevy's storage. The table is derived, never
+//! written down: every offset comes from [`core::mem::offset_of!`], so it is whatever the compiler
+//! chose for this build, and a reordered struct produces a reordered table that C# follows.
 //!
-//! # The answer: describe, do not assume
+//! The engine's contract is the table, not how it is produced. The engine's own components build
+//! theirs with `offset_of!` in their [`DescribedLayout`] implementation, a few exact lines per
+//! type; third-party components get theirs from `bevy_reflect` through [`crate::reflect`], which
+//! recovers offsets from field addresses and feeds the same table, so no C# code changes.
 //!
-//! A component can carry a **field table** - for each field, its name, its offset in bytes, what
-//! kind of value it holds, and how many of them. C# then reads a field at the offset Rust
-//! reported, rather than at the offset C# guessed. Nothing is mirrored and nothing is copied; the
-//! access is still straight into Bevy's storage.
+//! # Cost
 //!
-//! The important property is that the table is *derived*, never written down. Every offset here
-//! comes from [`core::mem::offset_of!`], so it is whatever the compiler actually chose for this
-//! build. A reordered struct produces a reordered table and C# follows it.
-//!
-//! # Where a table comes from
-//!
-//! The engine's contract is the table, not how it was produced, and that is deliberate. Today
-//! every table is built with `offset_of!` in the component's own [`DescribedLayout`]
-//! implementation - exact, no dependencies, and a few lines per type. It is not the only possible
-//! source: `bevy_reflect` can walk an arbitrary `Reflect` component's fields and the offsets can
-//! be recovered by subtracting each field's address from the base, which would cover third-party
-//! plugin components whose authors never heard of this engine. That path plugs into the same
-//! table and would change no C# code at all, which is the reason the seam is drawn here rather
-//! than one level up.
-//!
-//! # What it costs
-//!
-//! Reading one field of a component is a **strided** access: rows are whole components, so
-//! consecutive values of a field are `size_of::<Component>()` apart rather than adjacent. That is
-//! slower than the contiguous path C# gets for components it declared itself, and it is the
-//! honest price of not owning the layout. Where the engine does own the layout - the `#[repr(C)]`
-//! components in [`crate::engine`] - the contiguous path is still there and still preferred.
+//! Reading one field of a component is strided: rows are whole components, so a field's
+//! consecutive values are `size_of::<Component>()` apart instead of adjacent. That is slower than
+//! the contiguous path C# gets for its own components, and is the price of not owning the layout.
+//! Where the engine owns the layout (the `#[repr(C)]` components in [`crate::engine`]), the
+//! contiguous path remains and is preferred.
 
 use core::ffi::CStr;
 
@@ -83,8 +69,8 @@ pub enum FieldKind {
     /// Unsigned 16-bit integer.
     U16 = 11,
     /// A text, by its handle: eight bytes naming a string the engine keeps. Never a number, so no
-    /// curve or condition reads one, and a rebuild carries one only onto a text or a field of bytes.
-    /// See [`crate::text`].
+    /// curve or condition reads one, and a rebuild carries one only onto a text or a field of
+    /// bytes. See [`crate::text`].
     Text = 12,
 }
 
@@ -142,9 +128,10 @@ impl FieldDescriptor {
 
 /// Turns a literal byte string into a [`CStr`] at compile time.
 ///
-/// Used by [`describe_layout!`](crate::describe_layout!). Public because the macro expands in the caller's crate, and a
-/// const function keeps the expansion free of `unsafe` - a macro that made every user of it write
-/// an unchecked conversion would be trading a real safety property for a nicety.
+/// Used by [`describe_layout!`](crate::describe_layout!). Public because the macro expands in the
+/// caller's crate, and a const function keeps the expansion free of `unsafe` - a macro that made
+/// every user of it write an unchecked conversion would be trading a real safety property for a
+/// nicety.
 pub const fn field_name(bytes: &'static [u8]) -> &'static CStr {
     match CStr::from_bytes_with_nul(bytes) {
         Ok(name) => name,
@@ -240,8 +227,8 @@ pub fn validate_fields(fields: &[DeclaredField], size: u32) -> AbyssResult<()> {
 
 /// A component that can describe its own fields.
 ///
-/// Implemented with [`describe_layout!`](crate::describe_layout!), which is the only way that keeps offsets derived rather
-/// than asserted.
+/// Implemented with [`describe_layout!`](crate::describe_layout!), which is the only way that keeps
+/// offsets derived rather than asserted.
 pub trait DescribedLayout {
     /// The component's fields, in whatever order the compiler laid them out.
     fn fields() -> &'static [FieldDescriptor];
@@ -249,9 +236,9 @@ pub trait DescribedLayout {
 
 /// Implements [`DescribedLayout`] from a list of fields, deriving every offset.
 ///
-/// The macro exists so that no offset is ever written as a literal. Field names and kinds are
-/// declared; positions are taken from the compiler with [`core::mem::offset_of!`], so a struct the
-/// compiler reorders produces a reordered table rather than a wrong one.
+/// No offset is written as a literal: field names and kinds are declared, and positions come from
+/// [`core::mem::offset_of!`], so a struct the compiler reorders produces a reordered table rather
+/// than a wrong one.
 ///
 /// # Example
 ///

@@ -1,26 +1,26 @@
 //! A UI document shown: the entity whose [`UiDocument`] names it, the root its elements are under,
-//! the camera that draws it and the clicks it hears.
+//! the camera that draws it and the clicks it receives.
 //!
 //! # Apart from the scene
 //!
-//! A document's elements are entities, built from its file as a prefab is, but they are not the
-//! scene's: a root a game's code shows is taken out from under whatever it was built beneath, every
-//! entity of it marked a [`DocumentPart`] - which the hierarchy leaves out - and it goes when the
-//! entity that shows it does. A root with a parent is no root to Bevy's interface, which lays out
-//! only a `Node` with none (bevy_ui 0.20.1, `src/experimental/ghost_hierarchy.rs:39-40`).
+//! A document's elements are entities, built from its file like a prefab, but they are not the
+//! scene's: a root that game code shows is taken out from under whatever it was built beneath,
+//! every entity of it marked a [`DocumentPart`] (which the hierarchy hides), and it goes when the
+//! entity showing it does. A root with a parent is no root to Bevy's UI, which lays out only a
+//! `Node` without one (bevy_ui 0.20.1, `src/experimental/ghost_hierarchy.rs:39-40`).
 //!
 //! # Drawn by a camera the engine names
 //!
-//! Bevy draws a root with no `UiTargetCamera` in the camera of the highest order that draws to the
-//! primary window (bevy_ui 0.20.1, `src/ui_node.rs:3416-3479`), active or not. In the editor that is
-//! the camera Dear ImGui is painted with, so a game's menu would be drawn over the whole editor; in a
-//! game on its own it is the engine's 2D camera, which is off while the game has a camera of its own,
-//! so the menu would not be drawn at all. So the engine always names one: the camera the document's
-//! [`UiDocument`] is on, where that is a camera, and otherwise the game's last - the active camera of
-//! the highest order the engine did not spawn, which draws over the others. With none, the root is
-//! pointed at the entity that shows it, which draws nothing, rather than left to Bevy's choice. A
-//! Pixel Perfect Camera's document is drawn by the camera showing its picture, at the screen's own
-//! pixels (`crate::pixel_camera`).
+//! Bevy draws a root without a `UiTargetCamera` in the highest-order camera that draws to the
+//! primary window (bevy_ui 0.20.1, `src/ui_node.rs:3416-3479`), active or not. In the editor that
+//! is the camera Dear ImGui is painted with, so a game's menu would be drawn over the whole
+//! editor; in a standalone game it is the engine's 2D camera, which is off while the game has its
+//! own camera, so the menu would not be drawn at all. So the engine always names one: the camera
+//! the document's [`UiDocument`] is on, where that is a camera, and otherwise the game's last (the
+//! highest-order active camera the engine did not spawn, which draws over the others). With none,
+//! the root targets the entity showing it, which draws nothing, rather than being left to Bevy's
+//! choice. A Pixel Perfect Camera's document is drawn by the camera showing its texture, at the
+//! screen's own pixels (`crate::pixel_camera`).
 
 use bevy_camera::{Camera, Camera2d, Camera3d};
 use bevy_ecs::prelude::*;
@@ -190,8 +190,8 @@ impl Expected {
     }
 }
 
-/// Shows the instance whose top is `root` as the document `owner`'s [`UiDocument`] names as soon
-/// as it is built; with `owner` none, it is not expected any more, and with `root` none, nothing is.
+/// Shows the instance whose top is `root` as the document `owner`'s [`UiDocument`] names as soon as
+/// it is built; with `owner` none, it is not expected any more, and with `root` none, nothing is.
 pub fn expect(world: &mut World, root: Option<Entity>, owner: Option<Entity>) {
     let mut expected = world.get_resource_or_init::<Expected>();
     match (root, owner) {
@@ -392,9 +392,9 @@ pub fn focus(world: &mut World, entity: Entity) -> AbyssResult<()> {
     Ok(())
 }
 
-/// Presses `entity` as a click on it would, sending the `Activate` a button sends, turning a toggle,
-/// opening or closing a dropdown and picking an option of an open one: for a test of a game's
-/// interface, which has no window to click in.
+/// Presses `entity` as a click on it would, sending the `Activate` a button sends, turning a
+/// toggle, opening or closing a dropdown and picking an option of an open one: for a test of a
+/// game's interface, which has no window to click in.
 ///
 /// # Errors
 ///

@@ -1,32 +1,32 @@
-//! The world's colliders, as particles meet them: the hookup a physics package registers with.
+//! The world's colliders as particles hit them: the hook a physics package registers with.
 //!
 //! # A provider
 //!
-//! An emitter whose Collision module is in World mode meets the colliders of a physics package -
-//! the engine's Physics 2D and Physics 3D, or a third party's - without the engine knowing the
+//! An emitter whose Collision module is in World mode collides with a physics package's colliders
+//! (the engine's Physics 2D and Physics 3D, or a third party's) without the engine knowing the
 //! package. The package registers itself as a provider ([`ParticleColliders::register`]): a
-//! stable id, its package's own (`abyss.physics2d`), a name to show (`Physics 2D`), whether it is
+//! stable id, its package's own (`abyss.physics2d`), a display name (`Physics 2D`), whether it is
 //! 2D, the version of this contract it was written against ([`PARTICLE_COLLIDERS_VERSION`]), and
-//! a native function with a context pointer. Registered again under the same id, it takes the
-//! place of what was there, as a package does when it makes its world again; unregistered, it is
-//! met by none.
+//! a native function with a context pointer. Registered again under the same id, it replaces
+//! what was there, as a package does when it recreates its world; unregistered, nothing collides
+//! with it.
 //!
 //! # The function
 //!
-//! Once a frame for each emitter that meets its colliders, the engine calls the function, on its
-//! own thread, with every particle's move that frame ([`ParticleCast`]: from where to where in the
-//! world, and how wide) and the layers it meets, and the function writes for each move what it met
-//! first ([`ParticleHit`]), as a sphere - a circle in 2D, which reads X and Y alone - cast along it:
-//! how far along, where, the way the surface faces there, and the entity it is on. Native to
-//! native, one call a frame for every particle an emitter has; a managed provider gives an
-//! `UnmanagedCallersOnly` function the same way. It returns 0, or a negative number where it could
-//! not cast, which the engine takes as nothing met.
+//! Once a frame for each emitter that collides with its colliders, the engine calls the function,
+//! on its own thread, with every particle's movement that frame ([`ParticleCast`]: from where to
+//! where in the world, and how wide) and the layers it collides with, and the function writes for
+//! each movement what it hit first ([`ParticleHit`]), as a sphere (a circle in 2D, reading only X
+//! and Y) cast along it: how far along, where, the surface normal there, and the entity it is on.
+//! Native to native, one call a frame for all of an emitter's particles; a managed provider
+//! passes an `UnmanagedCallersOnly` function the same way. It returns 0, or a negative number
+//! where it could not cast, which the engine treats as no hit.
 //!
-//! # Which an emitter meets
+//! # Which an emitter uses
 //!
-//! The one its module names by id (Collide With), or Auto: the first registered that is 2D for an
-//! emitter drawn flat, and that is not for one drawn in 3D. One named that is not registered -
-//! its package not installed - is met by nothing.
+//! The one its module names by id (Collide With), or Auto: the first registered 2D one for an
+//! emitter drawn flat, and the first non-2D one for an emitter drawn in 3D. A named one that is
+//! not registered (its package not installed) collides with nothing.
 
 use std::ffi::c_void;
 
@@ -198,8 +198,8 @@ pub(crate) mod tests {
     use super::*;
 
     /// A provider whose world is a floor at Y nought facing up: each move reaching it within its
-    /// radius from above met it, on entity 7; the layers it was last asked about kept in its context,
-    /// an `AtomicU32`.
+    /// radius from above met it, on entity 7; the layers it was last asked about kept in its
+    /// context, an `AtomicU32`.
     pub(crate) unsafe extern "C" fn floor(
         context: *mut c_void,
         casts: *const ParticleCast,
@@ -250,8 +250,8 @@ pub(crate) mod tests {
     }
 
     /// A provider is registered by its id, once, in place of what was there; refused for another
-    /// version of the contract or no id; unregistered, gone. An emitter meets the one it names, or on
-    /// Auto the first that suits it, 2D drawn flat and 3D not; none for one not registered.
+    /// version of the contract or no id; unregistered, gone. An emitter meets the one it names, or
+    /// on Auto the first that suits it, 2D drawn flat and 3D not; none for one not registered.
     #[test]
     fn providers_are_registered_and_chosen_by_id_or_by_dimension() {
         let mut colliders = ParticleColliders::default();

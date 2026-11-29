@@ -3,19 +3,14 @@
 
 use super::*;
 
-/// Starts loading an image from a file and writes the id it will be known by to `out_image`.
+/// Starts loading an image from a file and writes its future id to `out_image`.
 ///
-/// # This returns before the file is read
-///
-/// The id is usable at once (a material can reference it, an entity be spawned with it), and
-/// [`abyss_asset_state`] says whether anything is in it yet. Bevy draws a fallback texture until
-/// the bytes arrive. The same path twice returns the same id and loads once.
-///
-/// # How the file says it should be read
-///
-/// `settings` is how the file is read (the color rule, the filtering, the wrap mode); **null means
-/// nothing was said**. The settings belong to the file, not the caller, which is what makes passing
-/// them per load safe; see `abyss_core::import`.
+/// It returns before the file is read: the id is usable at once (a material can reference it, an
+/// entity can be spawned with it), and [`abyss_asset_state`] reports whether it has loaded. Bevy
+/// draws a fallback texture until the bytes arrive. The same path twice returns the same id and
+/// loads once. `settings` are the file's import settings (color, filtering, wrap mode); null means
+/// none were set. They belong to the file, not the caller, which is what makes passing them per
+/// load safe; see `abyss_core::import`.
 ///
 /// # Safety
 ///
@@ -51,8 +46,8 @@ pub unsafe extern "C" fn abyss_asset_load_image(
 ///
 /// # Safety
 ///
-/// `path` must be a null-terminated UTF-8 string and `out_image` valid for writing a `u64`. See also
-/// [`abyss_world_create`].
+/// `path` must be a null-terminated UTF-8 string and `out_image` valid for writing a `u64`. See
+/// also [`abyss_world_create`].
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_asset_load_cubemap(
     world: *mut AbyssWorldHandle,
@@ -73,14 +68,14 @@ pub unsafe extern "C" fn abyss_asset_load_cubemap(
 }
 
 /// Starts loading the 3D texture the image at `path` is imported as, a fog volume's density, and
-/// writes the id it will be known by to `out_image`: its own, apart from the flat image the same path
-/// is. Read only from an import; until one is in hand, or where the file is imported flat, nothing
-/// is in it. See `abyss_core::asset::AssetRegistry::load_volume`.
+/// writes the id it will be known by to `out_image`: its own, apart from the flat image the same
+/// path is. Read only from an import; until one is in hand, or where the file is imported flat,
+/// nothing is in it. See `abyss_core::asset::AssetRegistry::load_volume`.
 ///
 /// # Safety
 ///
-/// `path` must be a null-terminated UTF-8 string and `out_image` valid for writing a `u64`. See also
-/// [`abyss_world_create`].
+/// `path` must be a null-terminated UTF-8 string and `out_image` valid for writing a `u64`. See
+/// also [`abyss_world_create`].
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_asset_load_volume(
     world: *mut AbyssWorldHandle,
@@ -137,17 +132,16 @@ pub unsafe extern "C" fn abyss_asset_load_mesh(
     })
 }
 
-/// Starts loading a material from a file and writes the id it will be known by to `out_material`.
+/// Starts loading a material from a file and writes its future id to `out_material`.
 ///
-/// The path names a material inside a container - `models/pyramid.gltf#Material0` - for the same
-/// reason a mesh's path names a primitive. The id is usable at once; the surface is Bevy's default
-/// white until the file arrives, and `abyss_asset_state` says which it is.
+/// The path names a material inside a container (`models/pyramid.gltf#Material0`), as a mesh's
+/// path names a primitive. The id is usable at once; the surface is Bevy's default white until the
+/// file arrives, and `abyss_asset_state` reports which. See
+/// `abyss_core::asset::AssetRegistry::load_material`.
 ///
-/// See `abyss_core::asset::AssetRegistry::load_material`.
-///
-/// `settings` is how the file is to be read and null means nothing was said. **No setting changes
-/// a material**; they are passed so that a material and a mesh out of the same file are asked for
-/// the same way, which is what keeps the two agreeing about which load happened first.
+/// `settings` are the file's import settings; null means none were set. No setting affects a
+/// material; they are passed so a material and a mesh from the same file are requested the same
+/// way, which keeps the two agreeing about which load happened first.
 ///
 /// # Safety
 ///
@@ -256,27 +250,20 @@ unsafe fn mesh_colors<'a>(
     }
 }
 
-/// Creates a mesh from vertex data and writes the id it is known by to `out_mesh`.
+/// Creates a mesh from vertex data and writes its id to `out_mesh`.
 ///
-/// # Why an id rather than a handle
+/// It returns an id, not a handle: a `Handle<Mesh>` is a reference-counted pointer, not `Copy`,
+/// with a destructor, and dropping the last one unloads the asset, none of which survives crossing
+/// a C ABI as bytes. So the engine keeps the handle and the caller a number; see
+/// `abyss_core::asset`. The vertex data is plain data and crosses as spans, one call per mesh.
+/// `normals`, `uvs` and the colors may be null; `positions` and `indices` may not. Colors come as
+/// four floats each (`colors`) or four bytes each (`colors32`), linear, not both.
 ///
-/// A `Handle<Mesh>` is a reference-counted pointer: not `Copy`, with a destructor, and dropping
-/// the last one unloads the asset. None of that survives crossing a C ABI as bytes. So the engine
-/// keeps the handle and the caller keeps a number - see `abyss_core::asset`.
-///
-/// The vertex data itself is ordinary plain data and crosses as spans, one call for the whole
-/// mesh. `normals`, `uvs` and the colors may be null; `positions` and `indices` may not. The colors
-/// come as four floats each (`colors`) or as four bytes each (`colors32`), linear, and not both.
-///
-/// # Every attribute carries its own count, and that is not redundant
-///
-/// The obvious signature takes one `vertex_count` and reads that many of everything. It is wrong,
-/// and wrong in the worst way: a caller passing one normal for three vertices makes the engine
-/// read nine floats out of a three-float array, which is an out-of-bounds read of the caller's
-/// memory rather than an error. The engine cannot check a length it was never told.
-///
-/// So each attribute's own element count crosses with it, no slice is ever longer than what the
-/// caller actually supplied, and the mismatch becomes an ordinary rejection with a message.
+/// Every attribute carries its own count. With one `vertex_count` for everything, a caller passing
+/// one normal for three vertices would make the engine read nine floats from a three-float array,
+/// an out-of-bounds read of the caller's memory instead of an error, since the engine cannot check
+/// a length it was never told. So each attribute's count crosses with it, no slice is longer than
+/// what the caller supplied, and a mismatch is an ordinary rejection with a message.
 ///
 /// # Safety
 ///
@@ -701,17 +688,17 @@ pub unsafe extern "C" fn abyss_entity_mesh_carried(
 }
 
 /// Copies a mesh's corners, three floats each, to `out_positions` and its triangles' corners, as
-/// indices into them three a triangle, to `out_indices` - as many of each as there is room for - and
-/// writes how many were written and how many there are of each, and whether its data could be read,
-/// loaded and a list of triangles, to `out_found`. See `abyss_core::asset::geometry`.
+/// indices into them three a triangle, to `out_indices` - as many of each as there is room for -
+/// and writes how many were written and how many there are of each, and whether its data could be
+/// read, loaded and a list of triangles, to `out_found`. See `abyss_core::asset::geometry`.
 ///
 /// Pass null with a capacity of 0 to ask how many there are.
 ///
 /// # Safety
 ///
-/// See [`abyss_world_create`]; `out_positions` must be null or valid for writing `position_capacity`
-/// rows of three `f32`s, `out_indices` null or valid for writing `index_capacity` `u32`s, and the out
-/// counts valid for writing a `u32`.
+/// See [`abyss_world_create`]; `out_positions` must be null or valid for writing
+/// `position_capacity` rows of three `f32`s, `out_indices` null or valid for writing
+/// `index_capacity` `u32`s, and the out counts valid for writing a `u32`.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn abyss_mesh_geometry(
@@ -990,15 +977,16 @@ pub unsafe extern "C" fn abyss_sprite_islands(
     })
 }
 
-/// Writes the loops round what shows of a slice of a picture, as a tile of a slice Traced is met
-/// (`abyss_core::tilemap::trace_picture`): the picture's `pixels`, four bytes a pixel a row at a
-/// time from the top; `sizes`, four `u32`s, the picture's width and height and its source's; the
-/// slice's `rect`, four `u32`s, its x, y, width and height in the source's pixels from its top
-/// left; and `smoothing`, in pixels. Each loop's corners go to `points`, two `f32`s each in the
-/// slice's pixels from its top left corner down, one loop after another, as many as
-/// `point_capacity`; how many corners each loop has to `counts`, as many as `count_capacity`; and
-/// how many corners and loops there are to `out_points` and `out_loops`, which may be more. Takes
-/// no world.
+/// Writes the outlines of the visible part of a picture's slice, as a Traced tile of the slice is
+/// collided (`abyss_core::tilemap::trace_picture`). Takes no world.
+///
+/// Inputs: the picture's `pixels`, four bytes each, rows from the top; `sizes`, four `u32`s (the
+/// picture's width and height and its source's); the slice's `rect`, four `u32`s (x, y, width and
+/// height in source pixels from the top left); and `smoothing`, in pixels. Each outline's corners
+/// go to `points`, two `f32`s each in slice pixels from its top-left corner down, one outline
+/// after another, up to `point_capacity`; each outline's corner count goes to `counts`, up to
+/// `count_capacity`; and the total corners and outlines go to `out_points` and `out_loops`, which
+/// may exceed the capacities.
 ///
 /// # Safety
 ///

@@ -3,19 +3,19 @@
 
 use super::*;
 
-/// Imports the meshes of the model's file `source` - glTF, FBX or OBJ - as `settings` say into the
-/// `.abymesh` file `artifact`, and writes what it made to `out`; beside it, what the file says of
-/// its nodes, materials and textures as JSON (`<id>.json`), each texture it carries inside it as
-/// KTX2 (`<id>.Texture0.ktx2`), and its skins and clips as `clips` say (`<id>.abyanim`). Takes no
-/// world, so it may be called from any thread, as many at once as there are threads. See
+/// Imports the meshes of the model file `source` (glTF, FBX or OBJ) into the `.abymesh` file
+/// `artifact` as `settings` say, and writes what it made to `out`; beside it, the file's nodes,
+/// materials and textures as JSON (`<id>.json`), each embedded texture as KTX2
+/// (`<id>.Texture0.ktx2`), and its skins and clips as `clips` say (`<id>.abyanim`). Takes no world,
+/// so it may be called from any thread, as many at once as there are threads. See
 /// `abyss_core::model::import`.
 ///
-/// `clips` is JSON - `{"import": false}` to leave its clips out, `"loop": [names]` for the clips
-/// that loop - or null for the defaults. See `abyss_core::model::animation::AnimationImport`.
+/// `clips` is JSON (`{"import": false}` to leave its clips out, `"loop": [names]` for the clips
+/// that loop) or null for the defaults. See `abyss_core::model::animation::AnimationImport`.
 ///
 /// # Safety
 ///
-/// `source` and `artifact` must be null-terminated UTF-8 strings, `settings` null - nothing said -
+/// `source` and `artifact` must be null-terminated UTF-8 strings, `settings` null (the defaults)
 /// or valid for reading an `ImportSettings`, `clips` null or a null-terminated UTF-8 string, and
 /// `out` valid for writing an `ImportedModel`.
 #[editor_only]
@@ -97,7 +97,8 @@ pub unsafe extern "C" fn abyss_model_import_textures(
 ///
 /// # Safety
 ///
-/// `source` and `folder` must be null-terminated UTF-8 strings, and `out` valid for writing a `u32`.
+/// `source` and `folder` must be null-terminated UTF-8 strings, and `out` valid for writing a
+/// `u32`.
 #[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_model_extract_images(
@@ -280,8 +281,8 @@ pub unsafe extern "C" fn abyss_pack_mount(
     })
 }
 
-/// Takes away the pack mounted on `world` from `path`, writing 1 to `out_unmounted` if one was and 0
-/// if none was. See `abyss_core::asset::AssetRegistry::unmount_pack`.
+/// Takes away the pack mounted on `world` from `path`, writing 1 to `out_unmounted` if one was and
+/// 0 if none was. See `abyss_core::asset::AssetRegistry::unmount_pack`.
 ///
 /// # Safety
 ///

@@ -1,38 +1,37 @@
-//! Switching an entity off, and everything under it with it.
+//! Disabling an entity, and everything under it with it.
 //!
 //! # Off with everything under it, on Bevy's marker
 //!
-//! Bevy switches an entity off with [`Disabled`]: every query that does not ask for it leaves the
-//! entity out, so no system updates it and the renderer never draws it (bevy_ecs 0.20.1,
+//! Bevy disables an entity with [`Disabled`]: every query that does not ask for it skips the
+//! entity, so no system updates it and the renderer never draws it (bevy_ecs 0.20.1,
 //! `src/entity_disabling.rs:1-3`). But "like all disabling components, this only disables the
-//! entity itself, not its children" (`:118-121`). A parent switched off that way leaves its
-//! children drawn, and frozen where they were: transform propagation walks down from parents it
-//! finds, and it no longer finds this one (bevy_transform 0.20.1, `src/systems.rs:335-344`).
+//! entity itself, not its children" (`:118-121`). A parent disabled that way leaves its children
+//! drawn, and frozen in place: transform propagation walks down from the parents it finds, and it
+//! no longer finds this one (bevy_transform 0.20.1, `src/systems.rs:335-344`).
 //!
-//! The engine keeps the other rule. An entity switched off takes everything under it with it, and
-//! switching it on brings back only what was not switched off itself - off itself, against off
-//! by a parent. A parent switched off is there to hide what is under it, so the engine does it:
+//! The engine keeps the other rule. A disabled entity takes everything under it with it, and
+//! enabling it brings back only what was not disabled itself: disabled itself, as opposed to
+//! disabled by a parent. A parent is disabled to hide what is under it, so the engine does that:
 //!
-//! - [`Disabled`] is **the switch**: whether this entity was switched off itself. It is Bevy's own
-//!   marker, so a game or a plugin that switches something off Bevy's way switches it off in the
-//!   editor too, and the file keeps it.
-//! - [`DisabledByParent`] is **what follows from it**: on everything under a switched-off entity,
-//!   kept there by the engine and registered as a disabling component, so every query leaves those
-//!   entities out as well (`World::register_disabling_component`, bevy_ecs 0.20.1,
-//!   `src/world/mod.rs:339-342`). Nobody sets it and no file keeps it; see [`crate::computed`].
+//! - [`Disabled`] is the switch: whether this entity was disabled itself. It is Bevy's own
+//!   marker, so a game or plugin that disables something Bevy's way disables it in the editor
+//!   too, and the file saves it.
+//! - [`DisabledByParent`] is what follows from it: on everything under a disabled entity, kept
+//!   there by the engine and registered as a disabling component, so every query skips those
+//!   entities as well (`World::register_disabling_component`, bevy_ecs 0.20.1,
+//!   `src/world/mod.rs:339-342`). Nobody sets it and no file saves it; see [`crate::computed`].
 //!
-//! Bevy's own suggestion for switching a tree off is `insert_recursive` (`:121`). That marks every
-//! descendant as switched off *itself*, which is the thing this rule keeps apart: switching the
-//! parent back on could not tell which children somebody had switched off on purpose.
+//! Bevy's own suggestion for disabling a tree is `insert_recursive` (`:121`). That marks every
+//! descendant as disabled itself, which is exactly what this rule keeps apart: enabling the parent
+//! again could not tell which children someone had disabled on purpose.
 //!
 //! # Kept by observers, not by a system
 //!
-//! A system would put the tree right on the next frame, after a frame in which a child of a
-//! switched-off parent was drawn. Observers put it right as the change is made: they fire when
-//! `Disabled` or `ChildOf` is inserted or removed, and queue the walk as a command, which Bevy
-//! applies as soon as the change that fired them is done. The walk reads and writes the world
-//! directly rather than through a query - a query would not see the entities it is there to
-//! look after.
+//! A system would fix the tree on the next frame, after a frame in which a child of a disabled
+//! parent was drawn. Observers fix it as the change is made: they fire when `Disabled` or
+//! `ChildOf` is inserted or removed, and queue the walk as a command, which Bevy applies as soon as
+//! the change that fired them is done. The walk reads and writes the world directly rather than
+//! through a query, which would not see the entities it is there to look after.
 
 use bevy_camera::visibility::Visibility;
 use bevy_ecs::change_detection::DetectChangesMut as _;

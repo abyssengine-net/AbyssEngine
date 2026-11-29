@@ -3,26 +3,26 @@
 //!
 //! # Read as flair reads it
 //!
-//! A sheet is read with the CSS parser bevy_flair reads it with (bevy_flair_css_parser 0.8.1,
-//! `src/parser.rs`), and each rule kept with where it is written: its selector, the braces of its
-//! block, and each declaration - its name, its value, and where each begins and ends. A rule is
-//! listed with the comment written right above it, which goes where the rule goes. `@media` and
-//! `@layer` are listed as groups, the rules in them a step in; a rule nested in another, a step in
-//! under it; `@import`, `@font-face` and `@keyframes`, as they are, edited in the sheet's text.
+//! A sheet is read with the CSS parser bevy_flair uses (bevy_flair_css_parser 0.8.1,
+//! `src/parser.rs`), and each rule kept with where it is written: its selector, its block's
+//! braces, and each declaration's name and value, with where each begins and ends. A rule is
+//! listed with the comment directly above it, which moves with the rule. `@media` and `@layer`
+//! are listed as groups, their rules one level in; a rule nested in another, one level in under
+//! it; `@import`, `@font-face` and `@keyframes` as they are, edited in the sheet's text.
 //!
 //! # Written as a person would
 //!
-//! An edit changes the least text that says it ([`edit`]): a value replaced where it stands; a
-//! property set added at its rule's end, indented as the rule's others are; one unset taken out with
-//! its line; a rule added at the sheet's end, a blank line before it; a rule duplicated, moved or
-//! deleted whole, with its comment. So what a person wrote - comments, blank lines, order, how
-//! values are spelled - stays as they wrote it.
+//! An edit changes the least text that expresses it ([`edit`]): a value replaced in place; a set
+//! property added at its rule's end, indented like the rule's others; an unset one removed with
+//! its line; a rule added at the sheet's end, after a blank line; a rule duplicated, moved or
+//! deleted whole, with its comment. So what a person wrote (comments, blank lines, order, how
+//! values are spelled) stays as written.
 //!
-//! A shorthand that says one to four sides - `margin`, `padding`, `border-width`, `border-color`,
-//! `border-radius` - or two - `gap`, `overflow`, `place-items` - stays one line as a part of it
-//! changes, written again in its shortest form (`margin: 4px 8px` with its left set to `12px` is
-//! `margin: 4px 8px 4px 12px`). A part of any other shorthand, which says what it says in no fixed
-//! order - `border: 3px solid red` - is set by its own property written after it, which wins.
+//! A shorthand that gives one to four sides (`margin`, `padding`, `border-width`, `border-color`,
+//! `border-radius`) or two (`gap`, `overflow`, `place-items`) stays one line when a part of it
+//! changes, rewritten in its shortest form (`margin: 4px 8px` with its left set to `12px` becomes
+//! `margin: 4px 8px 4px 12px`). A part of any other shorthand, whose values have no fixed order
+//! (`border: 3px solid red`), is set by its own longhand property written after it, which wins.
 
 use bevy_flair::parser::cssparser::{
     AtRuleParser, CowRcStr, DeclarationParser, ParseError, Parser, ParserInput, ParserState,
@@ -990,10 +990,10 @@ pub(super) fn kebab(name: &str) -> String {
     words
 }
 
-/// What an element no rule sets shows, where it is not flair's initial value: the outline the engine
-/// keeps beneath the rules, drawing nothing (`super::style`), where flair's is Bevy's default one;
-/// no text shadow, where flair's is Bevy's default one, which an element has only once a rule gives
-/// it one; and an aspect ratio of none written as CSS writes it.
+/// What an element no rule sets shows, where it is not flair's initial value: the outline the
+/// engine keeps beneath the rules, drawing nothing (`super::style`), where flair's is Bevy's
+/// default one; no text shadow, where flair's is Bevy's default one, which an element has only once
+/// a rule gives it one; and an aspect ratio of none written as CSS writes it.
 const UNSET_SHOWN: [(&str, &str); 4] = [
     ("outline-width", "0px"),
     ("outline-color", "#00000000"),

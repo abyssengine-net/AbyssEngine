@@ -1,32 +1,32 @@
-//! Lists: components declared from C# that each hold a list of items, as many as an entity needs.
+//! Lists: C#-declared components that each hold a list of items, as many as an entity needs.
 //!
 //! # Why a list is a component of its own
 //!
-//! A component declared from C# is plain data: Bevy keeps its bytes in its tables, and a spawn, a
-//! command buffer, a scene and a snapshot copy them as they are (see [`crate::component`]). A list
-//! cannot be a field of one. Its items live somewhere else, and a field pointing at them would be
-//! copied with the rest - into a second entity by a plain assignment in C#, which is all it takes -
+//! A C#-declared component is plain data: Bevy keeps its bytes in its tables, and a spawn, a
+//! command buffer, a scene and a snapshot copy them as they are (see [`crate::component`]). A
+//! list cannot be a field of one. Its items live elsewhere, and a field pointing at them would be
+//! copied with the rest (into a second entity by a plain C# assignment, which is all it takes)
 //! and freed twice when both go.
 //!
 //! So a list is the whole component. Bevy keeps a [`ListHeader`] in the entity's row, and the
-//! items in memory the header owns: freed by a drop Bevy runs when the component goes
-//! ([`drop_list`]), copied by a clone Bevy runs when an entity is cloned ([`clone_list`]). C# never
-//! holds a header as a value. It reaches one through a view over the row, which it cannot keep, and
-//! the engine writes every header a new entity gets: an empty one, which owns nothing and so can be
-//! copied into any number of them.
+//! items in memory the header owns: freed by a drop Bevy runs when the component is removed
+//! ([`drop_list`]), copied by a clone Bevy runs when an entity is cloned ([`clone_list`]). C#
+//! never holds a header as a value. It reaches one through a view over the row, which it cannot
+//! keep, and the engine writes every header a new entity gets: an empty one, which owns nothing
+//! and so can be copied into any number of them.
 //!
 //! # What C# may do to a header
 //!
-//! Read its items and write them; and write `len` where the items it counts are there, which is
-//! what adding one inside the room it has is. Anything that needs more room asks the engine,
-//! [`ListHeader::reserve`], which only ever touches the one header: so a system running on several
-//! threads can grow the lists of its own rows on each of them.
+//! Read and write its items, and write `len` where the items it counts exist, which is how an
+//! item is added within the capacity it has. Anything that needs more capacity asks the engine,
+//! [`ListHeader::reserve`], which only ever touches that one header, so a system running on
+//! several threads can grow the lists of its own rows on each of them.
 //!
 //! # Which components are lists
 //!
-//! [`Lists`], a resource, says, and what an item of each is: its size, its alignment, its fields
-//! and what a new one starts as. A resource, so that what is given only a Bevy world - a snapshot,
-//! [`crate::snapshot`] - can ask.
+//! [`Lists`], a resource, says, and what each one's item is: its size, alignment, fields and
+//! initial value. A resource, so that code given only a Bevy world (a snapshot,
+//! [`crate::snapshot`]) can ask.
 
 use core::alloc::Layout;
 use core::ptr::NonNull;
@@ -109,8 +109,8 @@ impl ListHeader {
             .ok_or(AbyssError::InvalidLayout { size: self.item_size, align: self.item_align })
     }
 
-    /// Makes room for at least `wanted` items, twice as many as it had where that is more, and keeps
-    /// what it holds.
+    /// Makes room for at least `wanted` items, twice as many as it had where that is more, and
+    /// keeps what it holds.
     ///
     /// # Errors
     ///

@@ -1,28 +1,28 @@
-//! Line: a ribbon through a list of points - a laser, an aim arc, a rope, a connector between two
-//! things, a route on a map.
+//! Line: a ribbon through a list of points, such as a laser, an aim arc, a rope, a connector
+//! between two things, or a route on a map.
 //!
-//! # What it says
+//! # What it holds
 //!
-//! [`Line`] is what a person sets and a scene saves: its points, in its entity's own space - moved,
-//! turned and scaled with it, as a mesh's are - or, with World Space, in the world's, where they stay
-//! however the entity moves; whether it goes back from its last point to its first (Loop); how wide
-//! it is and its color from its first point to its last; how its corners and ends are rounded; and
-//! how it is drawn.
+//! [`Line`] is what a person sets and a scene saves: its points, in its entity's own space (moved,
+//! rotated and scaled with it, like a mesh's) or, with World Space, in world space, where they
+//! stay however the entity moves; whether it closes from its last point back to its first (Loop);
+//! its width and color from first point to last; how its corners and ends are rounded; and how it
+//! is drawn.
 //!
-//! # Drawn as a Trail is
+//! # Drawn like a Trail
 //!
-//! Its ribbon is one mesh, made by what draws a Trail and a Particle Emitter's trails
-//! ([`crate::particles::trails::ribbon_mesh`], [`crate::particles::draw`]): in 3D facing the camera,
-//! or lying in its entity's XZ plane, facing its +Y; flat among sprites by its sorting layer and
-//! order. Unlike theirs it is made again only as the Line or its entity changes, so a still one costs
-//! nothing a frame. Its texture is solid white until it is given one; a material file may draw it in
-//! 3D instead. Both are kept among its choices as a Trail's are ([`TEXTURE_CHOICE`],
-//! [`MATERIAL_CHOICE`]).
+//! Its ribbon is one mesh, built by what draws a Trail and a Particle Emitter's trails
+//! ([`crate::particles::trails::ribbon_mesh`], [`crate::particles::draw`]): in 3D facing the
+//! camera, or lying in its entity's XZ plane facing its +Y; flat among sprites by its sorting
+//! layer and order. Unlike theirs it is rebuilt only when the Line or its entity changes, so a
+//! still one costs nothing per frame. Its texture is solid white until one is set; a material
+//! file can draw it in 3D instead. Both are kept among its choices like a Trail's
+//! ([`TEXTURE_CHOICE`], [`MATERIAL_CHOICE`]).
 //!
-//! # From a game's code
+//! # From game code
 //!
-//! C# (`world.Lines`) and Rust ([`GameLines`]) set its points all at once - a laser between two
-//! things, each frame - or one by its place, and read them.
+//! C# (`world.Lines`) and Rust ([`GameLines`]) set its points all at once (a laser between two
+//! things, each frame) or one by index, and read them.
 
 use bevy_app::App;
 use bevy_asset::Handle;
@@ -99,8 +99,8 @@ pub struct Line {
     /// The picture it is drawn with: solid white until it is given one. Kept by the world as one of
     /// its choices, as a Trail's texture is.
     pub texture: Handle<Image>,
-    /// A material file it is drawn with in 3D, in place of its texture and blending. Kept by the world
-    /// as one of its choices, as a Trail's material is.
+    /// A material file it is drawn with in 3D, in place of its texture and blending. Kept by the
+    /// world as one of its choices, as a Trail's material is.
     pub material: EmitterMaterial,
     /// Flat: its sorting layer, by the identity the project's list gives it, as a sprite's is.
     #[reflect(@SortingLayerRef)]
@@ -199,7 +199,8 @@ pub fn mesh_of(line: &Line, entity: Entity, world_from_local: &Affine3A, at: Vec
     ))
 }
 
-// ---- Kept among its choices -----------------------------------------------------------------------
+// ---- Kept among its choices
+// -----------------------------------------------------------------------
 
 /// Whether `component` is the Line.
 pub(crate) fn is_line(world: &World, component: ComponentId) -> bool {
@@ -260,8 +261,8 @@ pub(crate) fn choose_texture(
     Ok(())
 }
 
-/// The material a Line is drawn with, as a scene keeps it: `null` for none, and a file by its path and
-/// identity. `None` for an entity with no Line, and for a material no file was read for.
+/// The material a Line is drawn with, as a scene keeps it: `null` for none, and a file by its path
+/// and identity. `None` for an entity with no Line, and for a material no file was read for.
 pub(crate) fn material_choice(
     world: &World,
     registry: &AssetRegistry,
@@ -275,8 +276,8 @@ pub(crate) fn material_choice(
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidChoice`] for JSON naming no material that way, what reading the file refuses,
-/// [`AbyssError::EntityNotFound`] for an entity that is gone, and
+/// [`AbyssError::InvalidChoice`] for JSON naming no material that way, what reading the file
+/// refuses, [`AbyssError::EntityNotFound`] for an entity that is gone, and
 /// [`AbyssError::ComponentNotPresent`] for one with no Line.
 pub(crate) fn choose_material(
     world: &mut World,
@@ -317,7 +318,8 @@ fn line_mut(
     })
 }
 
-// ---- From a game's code ----------------------------------------------------------------------------
+// ---- From a game's code
+// ----------------------------------------------------------------------------
 
 /// Gives the Line on `entity` the points `points`, in its entity's space or the world's as it says.
 ///
@@ -367,8 +369,8 @@ pub struct GameLines<'w, 's> {
 }
 
 impl GameLines<'_, '_> {
-    /// The points of the Line on `entity`, in its entity's space or the world's as it says; none for an
-    /// entity with no Line.
+    /// The points of the Line on `entity`, in its entity's space or the world's as it says; none
+    /// for an entity with no Line.
     pub fn points(&self, entity: Entity) -> Vec<Vec3> {
         self.lines.get(entity).map(|line| line.points.clone()).unwrap_or_default()
     }
@@ -382,8 +384,8 @@ impl GameLines<'_, '_> {
         }
     }
 
-    /// Moves the Line on `entity`'s point `index` to `point`; nothing for an entity with none, or an
-    /// index past its last point.
+    /// Moves the Line on `entity`'s point `index` to `point`; nothing for an entity with none, or
+    /// an index past its last point.
     pub fn set_point(&mut self, entity: Entity, index: usize, point: Vec3) {
         if let Ok(mut line) = self.lines.get_mut(entity)
             && line.points.get(index).is_some_and(|&held| held != point)
@@ -393,8 +395,8 @@ impl GameLines<'_, '_> {
     }
 }
 
-/// Gives a world Lines: the component, in a world with no renderer as in a drawn one. Called with the
-/// assets.
+/// Gives a world Lines: the component, in a world with no renderer as in a drawn one. Called with
+/// the assets.
 pub fn install(app: &mut App) {
     app.register_type::<Line>();
     app.register_type::<RibbonAlignment>();

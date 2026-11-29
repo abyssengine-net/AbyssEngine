@@ -1,40 +1,40 @@
-//! Root motion: the travel and the turning of a model's root bone, taken out of its clips as the
-//! model is imported ([`crate::model::root_motion`]), and given to the animator's entity as they
-//! play, so a character walks on the spot inside its entity and the entity carries it.
+//! Root motion: the travel and rotation of a model's root bone, extracted from its clips on import
+//! ([`crate::model::root_motion`]) and applied to the animator's entity as they play, so a
+//! character walks in place inside its entity and the entity carries it.
 //!
 //! # What a clip keeps
 //!
-//! A clip whose root motion is on keeps a [`RootCurve`]: how far its root bone has travelled since
-//! its first frame, and how far it has turned about the up axis, at each moment, in the animator's
-//! own space. What the import took out of the bone is no longer in its channels, so the bone stays
-//! where the clip began, as far as what was taken goes.
+//! A clip with root motion on keeps a [`RootCurve`]: how far its root bone has traveled since its
+//! first frame, and how far it has rotated about the up axis, at each moment, in the animator's
+//! own space. What the import extracted is no longer in the bone's channels, so in those terms
+//! the bone stays where the clip began.
 //!
 //! # What a frame does
 //!
-//! After Bevy has moved the clips on, each clip of the animator's first layer that has a curve
-//! says how far its root went since the last frame ([`RootCurve::played`]): from where it was to
-//! where it is, and for one that came round its end, on to its end and then from its start, so a
-//! loop keeps going with no jump back. The steps are mixed as Bevy mixes the clips' poses, each by
-//! its share of the layer, so a walk fading into a run, or a blend space between them, moves at
-//! the pace in between. Upper layers, masked or added, change the pose and never the travel.
+//! After Bevy has advanced the clips, each clip of the animator's first layer that has a curve
+//! reports how far its root moved since the last frame ([`RootCurve::played`]): from where it was
+//! to where it is, and for one that wrapped past its end, to its end and then from its start, so a
+//! loop keeps going with no jump back. The steps are blended as Bevy blends the clips' poses, each
+//! by its weight in the layer, so a walk fading into a run, or a blend space between them, moves
+//! at the pace in between. Upper layers, masked or additive, change the pose and never the travel.
 //!
-//! The mix is kept on the entity ([`RootMotion`]) for code to read, and with the animator's Apply
-//! Root Motion on, the entity is moved by it: along its own heading as it stood, by its own scale,
-//! then turned. The editor's preview of a model, which is the engine's own, is never moved, and
-//! nothing is while a game is open in an editor and not playing: a clip played there, as the
-//! Animation window plays one, plays in place, and the scene keeps where its entities stand.
+//! The blend is kept on the entity ([`RootMotion`]) for code to read, and with the animator's
+//! Apply Root Motion on, the entity is moved by it: along its own heading as it stood, by its own
+//! scale, then rotated. The editor's model preview, which is the engine's own, is never moved,
+//! and nothing is while a game is open in an editor and not playing: a clip played there, as the
+//! Animation window plays one, plays in place, and the scene keeps its entities where they stand.
 //!
-//! # Taken by a package
+//! # Claimed by a package
 //!
-//! A kind of component can take an animator's root motion ([`RootMotionClaims`]): an animator on an
-//! entity carrying one, or under one, is not moved, and its step is added, in the world, to that
-//! entity's [`ClaimedRootMotion`] for the package to move it by - Physics 3D's Character
-//! Controller 3D, which moves through its character so it collides and climbs slopes. Apply Root
-//! Motion off, nothing takes it either.
+//! A component type can claim an animator's root motion ([`RootMotionClaims`]): an animator on or
+//! under an entity carrying one is not moved, and its step is added, in world space, to that
+//! entity's [`ClaimedRootMotion`] for the package to move it by, as Physics 3D's Character
+//! Controller 3D does, moving through its character so it collides and climbs slopes. With Apply
+//! Root Motion off, nothing claims it either.
 //!
-//! A curve taken from a file's top node, folded into its model's root, moves an entity only where
-//! the clip's channel of that node has landed on a bone of the model played: on the file's own
-//! model the node is the entity, which the clip poses, and nothing is mixed for it.
+//! A curve extracted from a file's top node, folded into its model's root, moves an entity only
+//! where the clip's channel for that node binds to a bone of the model played: on the file's own
+//! model that node is the entity, which the clip poses, and nothing is blended for it.
 
 use std::sync::Arc;
 
@@ -180,8 +180,8 @@ pub(crate) struct RootMotionClaims(pub(crate) Vec<ComponentId>);
 
 /// The root motion given to an entity that takes it, a component of [`RootMotionClaims`]' on it,
 /// since it was last taken ([`crate::world::AbyssWorld::take_root_motion`]): each animator's on it
-/// or under it with Apply Root Motion on, its travel in the world and its turning about the up axis,
-/// added up. Never saved.
+/// or under it with Apply Root Motion on, its travel in the world and its turning about the up
+/// axis, added up. Never saved.
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
 pub struct ClaimedRootMotion {
     /// How far, in the world.

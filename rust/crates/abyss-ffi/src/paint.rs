@@ -71,12 +71,12 @@ pub unsafe extern "C" fn abyss_paint_texture_sampled(
 
 /// Draws one frame of triangles.
 ///
-/// **One crossing for a whole frame of interface**, which is the same bargain every other bulk
-/// path here makes: an editor's frame is three spans regardless of how many controls are in it.
+/// One crossing for a whole frame of UI, the same bargain every other bulk path here makes: an
+/// editor's frame is three spans however many controls it has.
 ///
 /// `out_triangles` receives how many triangles reached a mesh, which is deliberately not how many
-/// were submitted - a clip rectangle removes some and cuts others into more. It is the interface's
-/// answer to the question [`abyss_render_visible_count`] answers for the scene.
+/// were submitted: a clip rectangle removes some and cuts others into more. It answers for the UI
+/// what [`abyss_render_visible_count`] answers for the scene.
 ///
 /// # Safety
 ///

@@ -1,26 +1,26 @@
-//! Packages: folders of a project's beside its own, each with an `assets` and a `shaders` folder
-//! of its own, and how a path names a file in one.
+//! Packages: folders beside a project's own, each with its own `assets` and `shaders` folder, and
+//! how a path names a file in one.
 //!
 //! # A path in a package
 //!
 //! A file of the project's own assets is named by its path under `assets`: `models/rock.glb`. A
-//! file of a package's is named the same way under the package's `assets`, after the package's id
-//! and `://`: `acme.physics://models/rock.glb`. A shader of the project's is named by its path under
-//! `shaders` - `glow.wgsl`, written `shaders/glow.wgsl` beside the assets, as a material file and a
-//! pack name it - and a package's the same way after its id: `acme.physics://glow.wgsl`, written
+//! package's file is named the same way under the package's `assets`, after the package's id and
+//! `://`: `acme.physics://models/rock.glb`. A project shader is named by its path under `shaders`
+//! (`glow.wgsl`, written `shaders/glow.wgsl` beside the assets, as a material file and a pack name
+//! it), and a package's the same way after its id: `acme.physics://glow.wgsl`, written
 //! `acme.physics://shaders/glow.wgsl`.
 //!
 //! # Which packages there are
 //!
 //! [`Packages`] is the world's table of them: an id and the folder holding its `assets` and
-//! `shaders`. It changes as a package is put in or taken out while the world runs, so a package
-//! installed in the editor is read at once.
+//! `shaders`. It changes as a package is added or removed while the world runs, so a package
+//! installed in the editor is readable at once.
 //!
-//! **One source of Bevy's for all of them.** Bevy builds its asset sources once, as its asset
-//! plugin is added, and has no way to add one after (bevy_asset 0.20.1, `src/lib.rs:576-642` and
-//! `src/server/mod.rs:76`): a source of Bevy's for each package would be fixed when the world was
-//! made. So the engine registers one, [`SOURCE`], whose reader looks the package up in the table
-//! as each file is read; a path is handed to Bevy as [`to_bevy`] writes it.
+//! One Bevy asset source serves them all. Bevy builds its asset sources once, when its asset
+//! plugin is added, and cannot add one afterwards (bevy_asset 0.20.1, `src/lib.rs:576-642` and
+//! `src/server/mod.rs:76`), so a Bevy source per package would be fixed when the world was
+//! created. So the engine registers one, [`SOURCE`], whose reader looks the package up in the
+//! table for each file read; a path is handed to Bevy as [`to_bevy`] writes it.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

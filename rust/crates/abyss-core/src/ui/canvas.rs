@@ -1,42 +1,44 @@
-//! A UI document being edited: its elements a draft that the editor's hierarchy and inspector edit
-//! and nothing else sees, and a copy of them drawn by a camera of the engine's into a picture the
-//! editor shows, styled as the document is shown in a game.
+//! A UI document being edited: its elements a draft that the editor's hierarchy and Inspector
+//! edit and nothing else sees, and a copy drawn by an engine camera into a texture the editor
+//! shows, styled as the document is shown in a game.
 //!
 //! # The draft
 //!
-//! A document opened to be edited is built as a scene is, into a scene marked a [`DraftScene`], and
-//! everything in such a scene is a [`UiDraft`]: a marker registered as a disabling component, as
-//! [`crate::scene::Loading`] is, so every query leaves the element out (bevy_ecs 0.20.1,
-//! `src/entity_disabling.rs:1-3`). Bevy's interface lays none of it out or draws it, a stylesheet
-//! styles none of it and a game's systems never meet it; the editor reaches it by its entity, as it
-//! reaches anything it shows in a hierarchy, and the scene's writer saves it as it saves a scene.
+//! A document opened for editing is built like a scene, into a scene marked [`DraftScene`], and
+//! everything in such a scene is a [`UiDraft`]: a disabling component, like
+//! [`crate::scene::Loading`], so every query skips the element (bevy_ecs 0.20.1,
+//! `src/entity_disabling.rs:1-3`). Bevy's UI neither lays it out nor draws it, no stylesheet
+//! styles it, and a game's systems never see it; the editor reaches it by entity, as it reaches
+//! anything in a hierarchy, and the scene writer saves it like a scene.
 //!
-//! **Not drawn itself, because a document shown is changed by being shown.** Styling one writes what
-//! its rules say into its elements' components (`super::style`), so a draft drawn would be saved with
-//! its stylesheets' values as its own. The draft keeps the element's own values, and the copy drawn
-//! is made again from it as it changes.
+//! The draft is not drawn itself, because showing a document changes it: styling writes what its
+//! rules say into its elements' components (`super::style`), so a drawn draft would be saved with
+//! its stylesheets' values as its own. The draft keeps the elements' own values, and the drawn
+//! copy is rebuilt from it as it changes.
 //!
 //! # The copy
 //!
-//! The copy is the draft's elements cloned (bevy_ecs 0.19.1, `src/entity/clone_entities.rs:444-500`),
-//! an element at a time so each knows the one it is drawn for ([`CanvasPart`]), and shown as a game
-//! shows a document - its controls readied and its sheets composed - but drawn by the canvas's own
-//! camera and owned by nobody, so `super::document::place` neither moves nor takes it away.
+//! The copy is the draft's elements cloned (bevy_ecs 0.19.1,
+//! `src/entity/clone_entities.rs:444-500`), one element at a time so each knows the one it is
+//! drawn for ([`CanvasPart`]), and shown as a game shows a document (its controls set up and its
+//! sheets composed), but drawn by the canvas's own camera and owned by nobody, so
+//! `super::document::place` neither moves nor removes it.
 //!
-//! **Made again whole, and kept until the new one is styled.** Each change to the draft - any of its
-//! components written, an element added, taken away or moved - makes a new copy, which stays hidden
-//! until its sheet is composed, as every styled document starts (`super::style::prepare`); the copy
-//! drawn until then is taken away as it shows, so an edit never shows the document unstyled for a
-//! frame, nor two of it.
+//! The copy is rebuilt whole, and kept until the new one is styled. Each change to the draft (any
+//! component written, an element added, removed or moved) makes a new copy, which stays hidden
+//! until its sheet is composed, as every styled document starts (`super::style::prepare`); the
+//! previous copy is removed as the new one shows, so an edit never shows the document unstyled
+//! for a frame, or twice.
 //!
 //! # Laid out for a screen it is not drawn at
 //!
-//! The canvas is a screen of a size the editor chose, 1920 by 1080 say, drawn into a picture of
-//! whatever size the editor shows it at. Bevy lays a camera's interface out over its target's size
-//! divided by the target's scale and the world's `UiScale` (bevy_ui 0.20.1, `src/update.rs:19-74`),
-//! so the camera's target is given the scale that lays the document out as that screen would, at
-//! the scale the reference resolution gives that screen (`super::pointer::UiReference`), whatever
-//! the world's `UiScale` is for the game's own documents.
+//! The canvas is a screen of a size the editor chose, say 1920 by 1080, drawn into a texture of
+//! whatever size the editor shows it at. Bevy lays out a camera's UI over its target's size
+//! divided by the target's scale and the world's `UiScale` (bevy_ui 0.20.1,
+//! `src/update.rs:19-74`), so the camera's target gets the scale that lays the document out as
+//! that screen would, at the scale the reference resolution gives that screen
+//! (`super::pointer::UiReference`), whatever the world's `UiScale` is for the game's own
+//! documents.
 
 use std::collections::HashMap;
 
@@ -72,12 +74,12 @@ use crate::error::{AbyssError, AbyssResult};
 use crate::scene::{InScene, Loading, SceneEntities};
 
 /// The render layer the canvas's camera is on, and nothing else is: after the preview's (3) and the
-/// grid's (4), and below the first torn-off window's (16). Its interface is drawn whatever the layer;
-/// the layer keeps the world's sprites out of it.
+/// grid's (4), and below the first torn-off window's (16). Its interface is drawn whatever the
+/// layer; the layer keeps the world's sprites out of it.
 pub const CANVAS_RENDER_LAYER: usize = 5;
 
-/// What is behind a document that draws nothing over part of its screen: a gray a shade lighter than
-/// the editor's panels, sRGB `#262a33`, so the screen's edge shows.
+/// What is behind a document that draws nothing over part of its screen: a gray a shade lighter
+/// than the editor's panels, sRGB `#262a33`, so the screen's edge shows.
 const BACKGROUND: Color = Color::srgb(0.149, 0.165, 0.2);
 
 /// How many frames a new copy waits to be styled before it is shown anyway: a document whose own
@@ -109,8 +111,8 @@ pub mod held {
     pub const CHECKED: u32 = 8;
     /// A dropdown open: its list shown where it opens, with its classes, to be styled.
     pub const OPEN: u32 = 16;
-    /// On the document's top: as on a phone, the top given the class `touch` and a dropdown that opens
-    /// as the screen suits opening centered.
+    /// On the document's top: as on a phone, the top given the class `touch` and a dropdown that
+    /// opens as the screen suits opening centered.
     pub const PHONE: u32 = 32;
 }
 
@@ -471,9 +473,9 @@ fn settle(world: &mut World, count: bool) {
     }
 }
 
-/// Whether the copy under `root` is styled: its sheet made, where it hid it until it was - or it was
-/// hidden by the canvas itself, given back `kept` as it is shown - and every template placed in it
-/// styled too.
+/// Whether the copy under `root` is styled: its sheet made, where it hid it until it was - or it
+/// was hidden by the canvas itself, given back `kept` as it is shown - and every template placed in
+/// it styled too.
 pub(super) fn styled(world: &World, root: Entity, kept: Option<Visibility>) -> bool {
     (kept.is_some() || world.get::<Visibility>(root) != Some(&Visibility::Hidden))
         && !super::style::waiting_within(world, root)
@@ -537,7 +539,8 @@ fn copy(world: &mut World, scene: Entity, camera: Entity) -> Copied {
     // What styling gives an element is given the copy afresh, not copied: flair's own components, a
     // type name among them, which it refuses to be given twice (bevy_flair_style 0.8.1,
     // `src/components.rs:385-397`). Those an element's own components require are made as they
-    // require them, the rest as flair styles it (bevy_ecs 0.20.1, `src/entity/clone_entities.rs:902-915`).
+    // require them, the rest as flair styles it (bevy_ecs 0.20.1,
+    // `src/entity/clone_entities.rs:902-915`).
     let flair: Vec<bevy_ecs::component::ComponentId> = world
         .components()
         .iter_registered()
@@ -725,9 +728,9 @@ pub fn laid(world: &World, draft: Entity) -> Option<Laid> {
     })
 }
 
-/// Holds the element of the draft `draft` in `states` on the canvas, a bit of [`held`] each, or lets
-/// it go with none: what its sheets say for each is what its copy is drawn by, each copy made of it
-/// held so as it is made. Nothing while the canvas has never been shown.
+/// Holds the element of the draft `draft` in `states` on the canvas, a bit of [`held`] each, or
+/// lets it go with none: what its sheets say for each is what its copy is drawn by, each copy made
+/// of it held so as it is made. Nothing while the canvas has never been shown.
 pub fn hold(world: &mut World, draft: Entity, states: u32) {
     let Some(mut canvas) = world.get_resource_mut::<Canvas>() else {
         return;

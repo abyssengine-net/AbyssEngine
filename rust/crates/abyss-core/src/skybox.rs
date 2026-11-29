@@ -1,34 +1,34 @@
-//! A sky from an image: a camera's [`Skybox`] draws a cubemap behind everything it sees, a texture
-//! imported as a Cubemap (`crate::texture::cube`).
+//! A sky from an image: a camera's [`Skybox`] draws a cubemap behind everything it sees, from a
+//! texture imported as a Cubemap (`crate::texture::cube`).
 //!
-//! # Drawn by Bevy's own skybox
+//! # Drawn by Bevy's skybox
 //!
-//! The engine gives the camera Bevy's skybox for it (bevy_light 0.20.1, `src/probe.rs:235`), which
-//! Bevy draws in its opaque pass where nothing else was drawn, at the far plane (bevy_core_pipeline
-//! 0.20.1, `src/skybox/mod.rs`) - but only while its image is a cube texture in hand ([`show`]).
-//! Bevy's binds a cube texture, and a flat image there would stop the renderer; so where the image
-//! is not imported as a Cubemap, or its import has not landed, the camera draws its clear color, and
-//! the log says why ([`crate::asset::AssetRegistry::load_cubemap`]).
+//! The engine gives the camera Bevy's own skybox (bevy_light 0.20.1, `src/probe.rs:235`), which
+//! Bevy draws in its opaque pass wherever nothing else was drawn, at the far plane
+//! (bevy_core_pipeline 0.20.1, `src/skybox/mod.rs`), but only while its image is a loaded cube
+//! texture ([`show`]). Bevy's skybox binds a cube texture, and a flat image there would stop the
+//! renderer, so where the image is not imported as a Cubemap, or its import has not loaded, the
+//! camera draws its clear color and the log says why
+//! ([`crate::asset::AssetRegistry::load_cubemap`]).
 //!
 //! # One name
 //!
-//! Bevy's skybox is the engine's to work out from this one, never listed, inspected or saved
-//! (`crate::computed`), and the name a scene writes, `Skybox`, names this one
-//! (`crate::reflect`, `PREFERRED`).
+//! Bevy's skybox is computed by the engine from this one, never listed, inspected or saved
+//! (`crate::computed`), and the name a scene writes, `Skybox`, means this one (`crate::reflect`,
+//! `PREFERRED`).
 //!
 //! # Its image, kept by the world
 //!
-//! [`Skybox::image`] is a handle, which reflection cannot write out; it is kept by the world as one
-//! of its choices, as a sprite's image is, the file by its path and its identity
-//! ([`image_choice`], [`choose_image`]), and read as the cubemap the file is imported as, never as
-//! the flat image.
+//! [`Skybox::image`] is a handle, which reflection cannot serialize, so the world keeps it as one
+//! of its choices, as it keeps a sprite's image: the file by its path and id ([`image_choice`],
+//! [`choose_image`]), always read as the cubemap the file is imported as, never as a flat image.
 //!
-//! # Turned about the up axis
+//! # Rotated about the up axis
 //!
-//! [`Skybox::turn`] turns the sky as the same turn about Y turns an entity: Bevy samples the cubemap
-//! along the view's ray turned back by the skybox's rotation (bevy_core_pipeline 0.20.1,
-//! `src/skybox/mod.rs:80`), and an environment map's light the same way (bevy_pbr 0.20.1,
-//! `src/light_probe/mod.rs:540`), so a sky and the light from it turn together.
+//! [`Skybox::turn`] rotates the sky as the same rotation about Y rotates an entity: Bevy samples
+//! the cubemap along the view ray rotated back by the skybox's rotation (bevy_core_pipeline
+//! 0.20.1, `src/skybox/mod.rs:80`), and an environment map's light the same way (bevy_pbr 0.20.1,
+//! `src/light_probe/mod.rs:540`), so a sky and its light rotate together.
 //!
 //! # A camera has a Sky or a Skybox
 //!
@@ -37,18 +37,18 @@
 //!
 //! # Lighting what the camera sees
 //!
-//! A cubemap's import also holds the light its sky gives, two cube textures beside it (see
-//! `crate::texture::cube::light`), which the engine reads with the sky ([`SkyLights`]). While a
-//! Skybox's [`Skybox::lights_scene`] says so and both are in hand, its camera is given Bevy's
-//! environment map light of them (bevy_light 0.20.1, `src/probe.rs:107`), turned as the sky is:
-//! each surface the camera sees lit by the sky round it, matte ones by the light from the way they
-//! face and shiny ones reflecting it, as bright as [`Skybox::light_intensity`]. Bevy's environment
-//! map light is the engine's to work out from the Skybox too, never inspected or saved; one a
-//! game's own code gave a camera is left as it is, unless the camera's Skybox lights the scene.
+//! A cubemap's import also holds its sky's light, two cube textures beside it (see
+//! `crate::texture::cube::light`), which the engine loads with the sky ([`SkyLights`]). While a
+//! Skybox's [`Skybox::lights_scene`] is set and both are loaded, its camera gets Bevy's
+//! environment map light from them (bevy_light 0.20.1, `src/probe.rs:107`), rotated as the sky
+//! is: every surface the camera sees is lit by the surrounding sky, matte ones by the light from
+//! the way they face and shiny ones reflecting it, as bright as [`Skybox::light_intensity`].
+//! Bevy's environment map light is also computed from the Skybox, never inspected or saved; one a
+//! game's code gave a camera is left alone unless the camera's Skybox lights the scene.
 //!
-//! The sky's light is that camera's ambient light, in place of the world's flat one, which Bevy
-//! would add on top to every surface, a mirror's too, as a gray wash ([`extract_ambient`]). A
-//! camera's own Ambient Light, which somebody put on it, is still added.
+//! The sky's light replaces the world's flat ambient light for that camera, which Bevy would
+//! otherwise add to every surface, mirrors included, as a gray wash ([`extract_ambient`]). An
+//! Ambient Light someone put on the camera itself is still added.
 
 use std::collections::{HashMap, HashSet};
 
@@ -162,13 +162,13 @@ pub(crate) fn install_rendering(app: &mut App) {
     }
 }
 
-/// A camera in the main world as [`extract_ambient`] reads it: where it is drawn, its environment map
-/// light and whether it has an Ambient Light of its own.
+/// A camera in the main world as [`extract_ambient`] reads it: where it is drawn, its environment
+/// map light and whether it has an Ambient Light of its own.
 type Lit<'a> =
     (RenderEntity, Option<&'a bevy_light::EnvironmentMapLight>, Has<bevy_light::AmbientLight>);
 
-/// A camera the engine gave a sky's light, and that has no Ambient Light of its own, is given one of
-/// no brightness in the render world, where Bevy reads a view's own before the world's (bevy_pbr
+/// A camera the engine gave a sky's light, and that has no Ambient Light of its own, is given one
+/// of no brightness in the render world, where Bevy reads a view's own before the world's (bevy_pbr
 /// 0.20.1, `src/render/light.rs:1063-1066`): the sky's light is that camera's ambient light, not
 /// one more on top of the world's flat one, which Bevy would add to every surface, a mirror's too
 /// (`src/render/pbr_functions.wesl:741-755`). Only in the render world, so nothing the Inspector
@@ -387,8 +387,8 @@ pub struct CameraSkybox {
     pub light_intensity: f32,
 }
 
-/// Gives a camera the skybox `sky` says, or takes its skybox away for none; nothing is written where
-/// it has that skybox already, so a game may ask every frame.
+/// Gives a camera the skybox `sky` says, or takes its skybox away for none; nothing is written
+/// where it has that skybox already, so a game may ask every frame.
 ///
 /// # Errors
 ///

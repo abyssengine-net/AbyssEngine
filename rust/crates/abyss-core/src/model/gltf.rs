@@ -1,33 +1,34 @@
-//! A glTF file read, as Bevy's glTF loader reads one: its meshes, its nodes, materials and
-//! textures, the images it carries, its skins and its clips, handed to the import as they are in
-//! the file; see [`super::source`].
+//! A glTF file read as Bevy's glTF loader reads one: its meshes, nodes, materials and textures,
+//! the images it embeds, its skins and its clips, handed to the import as they are in the file;
+//! see [`super::source`].
 //!
 //! **The same meshes the loader makes**, so a model drawn from its import is drawn as Bevy's
 //! loader would draw its file: each attribute converted by the loader's own public
-//! `convert_attribute` (bevy_gltf 0.19.1, `src/vertex_attributes.rs:280`), byte indices widened to
-//! two bytes, a joint's attributes kept only for a mesh a skinned node uses, and each primitive
-//! labeled as the loader labels it (`src/loader/mod.rs:707-790`). The buffers are found as the
-//! loader finds them: the file's own binary chunk, a `data:` URI, or a file beside it
-//! (`src/loader/mod.rs:1906-1984`). What the loader then does to a mesh - normals made flat where
-//! the file has none, tangents where its material wants them (`src/loader/mod.rs:818-855`) - the
-//! import does by its own settings instead; see [`super::shape`].
+//! `convert_attribute` (bevy_gltf 0.19.1, `src/vertex_attributes.rs:280`), byte indices widened
+//! to two bytes, joint attributes kept only for a mesh a skinned node uses, and each primitive
+//! labeled as the loader labels it (`src/loader/mod.rs:707-790`). Buffers are found as the loader
+//! finds them: the file's own binary chunk, a `data:` URI, or a file beside it
+//! (`src/loader/mod.rs:1906-1984`). What the loader then does to a mesh (flat normals where the
+//! file has none, tangents where its material wants them; `src/loader/mod.rs:818-855`) the import
+//! does by its own settings instead; see [`super::shape`].
 //!
-//! **The rest of the file as the loader reads it**, so a prefab made of an import is the scene the
-//! loader would have spawned: a node named as the loader names it, `GltfNode{i}` where the file
-//! names none (`src/loader/gltf_ext/scene.rs:15-21`), its transform as the loader takes it
-//! (`:29-45`), the scene the file names its default (`src/loader/mod.rs:1135-1138`) - or, where it
-//! names none, its first; a primitive named `Mesh.Material` (`src/loader/gltf_ext/mesh.rs:10-19`);
-//! a material's numbers as the loader turns them into Bevy's (`src/loader/mod.rs:1253-1502`), its
-//! emissive color times the strength the file gives it; a texture labeled `Texture{i}` and read
-//! as numbers rather than color where a normal map, an occlusion map or a metallic-roughness map
-//! uses it (`src/loader/gltf_ext/mod.rs:53-91`), and sampled as its sampler says
-//! (`src/loader/gltf_ext/texture.rs:7-57`).
+//! **The rest of the file as the loader reads it**, so a prefab made from an import is the scene
+//! the loader would have spawned: a node named as the loader names it, `GltfNode{i}` where the
+//! file names none (`src/loader/gltf_ext/scene.rs:15-21`), with its transform as the loader takes
+//! it (`:29-45`); the file's default scene (`src/loader/mod.rs:1135-1138`), or its first where it
+//! names none; a primitive named `Mesh.Material` (`src/loader/gltf_ext/mesh.rs:10-19`); a
+//! material's values converted as the loader converts them to Bevy's
+//! (`src/loader/mod.rs:1253-1502`), its emissive color times the strength the file gives; a
+//! texture labeled `Texture{i}` and read as linear data rather than color where a normal,
+//! occlusion or metallic-roughness map uses it (`src/loader/gltf_ext/mod.rs:53-91`), and sampled
+//! as its sampler says (`src/loader/gltf_ext/texture.rs:7-57`).
 //!
 //! **Its skins and clips as the loader reads them**: each animation a clip, named as the file
-//! names it - `Animation0` where it names none (`src/label.rs:43-44`) - each channel a node's
+//! names it (`Animation0` where it names none; `src/label.rs:43-44`), each channel a node's
 //! translation, rotation or scale; each skin its joints and their inverse bind matrices, an
-//! identity for each where the file gives none (`src/loader/mod.rs:900-922`). A channel moving a
-//! morph target's weights is counted and left out, as its targets are.
+//! identity for each where the file gives none (`src/loader/mod.rs:900-922`). A channel of morph
+//! target weights becomes a channel of the node's weights ([`super::animation`]); one whose
+//! values cannot be read is counted and left out.
 
 use std::path::Path;
 

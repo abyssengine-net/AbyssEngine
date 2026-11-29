@@ -2,24 +2,24 @@
 //!
 //! # The idea
 //!
-//! A system declares what it touches - components, and whether it reads or writes them - before
-//! it ever runs. That declaration is converted into a Bevy [`FilteredAccess`](bevy_ecs::query::FilteredAccess), and two systems
-//! conflict exactly when Bevy says their access sets are incompatible.
+//! A system declares what it touches (components, and whether it reads or writes them) before it
+//! ever runs. That declaration is converted into a Bevy
+//! [`FilteredAccess`](bevy_ecs::query::FilteredAccess), and two systems conflict exactly when
+//! Bevy says their access sets are incompatible.
 //!
-//! Reusing Bevy's judgment rather than writing our own matters for two reasons. It is the same
-//! rule native Bevy systems are held to, so C# systems and engine systems are reconciled against
-//! one definition instead of two that drift apart. And it already understands archetype
+//! Reusing Bevy's judgment instead of writing our own matters for two reasons. It is the same rule
+//! native Bevy systems are held to, so C# systems and engine systems are checked against one
+//! definition instead of two that drift apart. And it already understands archetype
 //! disjointness: two systems that both write `Position` but are filtered onto provably disjoint
-//! entities are correctly reported as *compatible*, where a naive component-overlap check would
+//! entities are correctly reported compatible, where a naive component-overlap check would
 //! serialize them and quietly cost parallelism.
 //!
 //! # What this module does not do
 //!
-//! It does not run anything. It answers "which of these systems may be in flight at the same
-//! time", and leaves execution to the caller - in AbyssEngine's case, to the C# side, which owns
-//! the job system and the managed call stack. Keeping the analysis here and the execution there
-//! puts the correctness-critical half in Bevy's hardened code without paying for managed
-//! callbacks from native worker threads.
+//! It runs nothing. It answers which of these systems may be in flight at the same time, and
+//! leaves execution to the caller: here, the C# side, which owns the job system and the managed
+//! call stack. Keeping the analysis here and the execution there puts the correctness-critical
+//! half in Bevy's hardened code without paying for managed callbacks from native worker threads.
 
 use bevy_ecs::query::{AccessConflicts, FilteredAccessSet};
 
@@ -203,10 +203,11 @@ impl SystemRegistry {
 
     /// Registers a system whose access set was computed elsewhere, returning its id.
     ///
-    /// The one caller is [`AbyssWorld::register_bevy_system`](crate::AbyssWorld::register_bevy_system),
-    /// which passes what `System::initialize` returned. That is the point of the whole exercise:
-    /// a hosted Bevy system's access is *Bevy's own answer*, not a second declaration that could
-    /// disagree with the first, and it lands in the same list as every C# system so
+    /// The one caller is
+    /// [`AbyssWorld::register_bevy_system`](crate::AbyssWorld::register_bevy_system), which passes
+    /// what `System::initialize` returned. That is the point of the whole exercise: a hosted Bevy
+    /// system's access is *Bevy's own answer*, not a second declaration that could disagree with
+    /// the first, and it lands in the same list as every C# system so
     /// [`conflicts`](Self::conflicts) needs no knowledge that the two kinds exist.
     pub fn register_with_access(
         &mut self,

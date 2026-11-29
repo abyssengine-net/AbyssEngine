@@ -1,32 +1,21 @@
 //! Assets crossing the boundary, which need a mechanism of their own.
 //!
-//! # Why
+//! Everything else crosses the FFI as plain data at a byte offset: a component is a row of
+//! bytes, a field an offset into it, a command's payload a span of values copied wholesale. A
+//! `Handle<Mesh>` is a reference-counted pointer into the asset server, not `Copy`, with a
+//! destructor, and dropping the last one unloads the asset; copied into a row as bytes, its
+//! count would be wrong both ways. So `Mesh3d` and `MeshMaterial3d` cannot be engine
+//! components, appear in a declared archetype, or be written through a chunk.
 //!
-//! Everything else crosses the FFI as **plain data at a byte offset**: a component is a row of
-//! bytes, a field an offset into it, a command's payload a span of values copied wholesale.
+//! Instead [`AssetRegistry`] holds a strong handle per asset and hands back a small integer,
+//! plain data that can go anywhere (a command payload, a component, a file), resolved to the
+//! handle when the component is inserted. The registry's handle keeps the asset loaded, since a
+//! number holds no count. Releasing an id drops that handle; the asset stays while anything
+//! else holds it (an entity drawn with it, a material using it). The id goes with the asset
+//! and is never reused. See [`held`] and [`AssetRegistry::release`].
 //!
-//! A `Handle<Mesh>` is a reference-counted pointer into the asset server: not `Copy`, with a
-//! destructor, and dropping the last one **unloads the asset**. Copied into a row as bytes its
-//! count would be wrong both ways, a use-after-free. So `Mesh3d` and `MeshMaterial3d` cannot be
-//! engine components, appear in a declared archetype, or be written through a chunk.
-//!
-//! # The engine owns the handles, C# names them by number
-//!
-//! [`AssetRegistry`] holds a strong handle per asset and hands back a small integer, plain data
-//! that can go anywhere (a command payload, a component, a file), resolved to the handle when the
-//! component is inserted.
-//!
-//! **The registry's handle keeps the asset loaded:** a number holds no count, so without it the
-//! asset would be collected while C# still held the id.
-//!
-//! **Releasing an id is the registry letting go of that handle**; the asset stays while anything
-//! else holds it (an entity drawn with it, a material using it). The id goes with the asset and
-//! is never given out again. See [`held`] and [`AssetRegistry::release`].
-//!
-//! # Mesh data itself is still plain data
-//!
-//! Only the *handle* is special. Positions, normals, UVs and indices cross as spans, one call, no
-//! per-vertex FFI; a material's numbers likewise.
+//! Only the handle is special: positions, normals, UVs and indices cross as spans in one call,
+//! with no per-vertex FFI, and a material's numbers likewise.
 
 mod audio;
 pub mod clips;
@@ -149,9 +138,10 @@ impl MeshColors<'_> {
 impl MeshData<'_> {
     /// Checks the shape of the data before it reaches Bevy.
     ///
-    /// A mismatched attribute length otherwise surfaces frames later as a panic inside `wgpu` naming
-    /// nothing of the caller's, and an index past the vertices as a GPU out-of-bounds read (a garbled
-    /// triangle, a device loss). Both are cheap to find here, where the caller is still known.
+    /// A mismatched attribute length otherwise surfaces frames later as a panic inside `wgpu`
+    /// naming nothing of the caller's, and an index past the vertices as a GPU out-of-bounds read
+    /// (a garbled triangle, a device loss). Both are cheap to find here, where the caller is still
+    /// known.
     fn validate(&self) -> AbyssResult<()> {
         if self.positions.is_empty() {
             return Err(AbyssError::InvalidMesh("a mesh needs at least one vertex".into()));
@@ -336,9 +326,9 @@ pub struct MaterialSpec {
     pub alpha_mode: u32,
     /// An image id to tint by, or [`NO_ASSET`].
     ///
-    /// **A texture still loading is not an error**, here or in any slot: the material holds the handle
-    /// and Bevy draws the fallback until the bytes arrive, so a scene set up on its first frame is
-    /// right once the file lands.
+    /// **A texture still loading is not an error**, here or in any slot: the material holds the
+    /// handle and Bevy draws the fallback until the bytes arrive, so a scene set up on its first
+    /// frame is right once the file lands.
     pub base_color_texture: u64,
     /// An image id whose colors are emitted, multiplied by [`MaterialSpec::emissive`].
     pub emissive_texture: u64,
@@ -563,8 +553,8 @@ impl ImageSampling {
     /// below them, and its sampler.
     ///
     /// **Made again whole whenever it changes**, as an imported texture is: Bevy writes a changed
-    /// image's top level alone into a texture it can copy into (see [`crate::texture::read`]), which
-    /// would leave the mipmaps of the pixels before under new ones.
+    /// image's top level alone into a texture it can copy into (see [`crate::texture::read`]),
+    /// which would leave the mipmaps of the pixels before under new ones.
     ///
     /// # Errors
     ///
@@ -656,8 +646,8 @@ fn mipmapped(width: u32, height: u32, top: &[u8], srgb: bool, levels: u32) -> Ve
 
 /// How far along a load is.
 ///
-/// **A load is not finished when it is asked for:** `AssetServer::load` returns a handle at once and
-/// reads on a task pool. The id is already a real handle a material or an entity can use; this
+/// **A load is not finished when it is asked for:** `AssetServer::load` returns a handle at once
+/// and reads on a task pool. The id is already a real handle a material or an entity can use; this
 /// says whether anything is in it yet.
 #[repr(u32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -764,8 +754,9 @@ pub struct AssetRegistry {
     /// they are the two answers to *who said what this surface is*, and only one of them can be
     /// answered without reading an asset.
     material_sources: HashMap<u64, MaterialSource>,
-    /// How many times each mesh made by code has had its data replaced, by id: what a collider of it
-    /// asks to know whether it is still the mesh it was made of. See [`AssetRegistry::update_mesh`].
+    /// How many times each mesh made by code has had its data replaced, by id: what a collider of
+    /// it asks to know whether it is still the mesh it was made of. See
+    /// [`AssetRegistry::update_mesh`].
     mesh_revisions: HashMap<u64, u32>,
     /// Names for meshes. See [`AssetRegistry::name_mesh`].
     mesh_names: HashMap<String, u64>,
@@ -782,14 +773,16 @@ pub struct AssetRegistry {
     runs: HashMap<u64, u64>,
     loaded_shaders: HashMap<String, u64>,
     /// The files of the game's each shader imports, by the shader's id: held while it is, so an
-    /// import goes only once nothing importing it is left. See [`fetch_imports`](Self::fetch_imports).
+    /// import goes only once nothing importing it is left. See
+    /// [`fetch_imports`](Self::fetch_imports).
     shader_imports: HashMap<u64, Vec<Handle<Shader>>>,
     /// Every variant of each shader drawing has asked for, by the shader's path; see
-    /// [`crate::shading::variants`]. Kept as long as the world, so a shader let go of and read again
-    /// does not write down again what was drawn of it before.
+    /// [`crate::shading::variants`]. Kept as long as the world, so a shader let go of and read
+    /// again does not write down again what was drawn of it before.
     drawn: HashMap<String, Arc<DrawnVariants>>,
     /// The compiled variants of each shader, by its path, while shaders are drawn from compiled
-    /// variants; `None` while they are drawn from their text. See [`AssetRegistry::use_compiled_shaders`].
+    /// variants; `None` while they are drawn from their text. See
+    /// [`AssetRegistry::use_compiled_shaders`].
     compiled: Option<HashMap<String, Arc<CompiledVariants>>>,
     /// Variants taken from [`drawn`](Self::drawn) that the caller has not yet read; see
     /// [`AssetRegistry::drawn_variants`].
@@ -1039,9 +1032,10 @@ impl AssetRegistry {
     ///
     /// # Errors
     ///
-    /// [`AbyssError::InvalidAssetPath`] for a path leaving the folder; [`AbyssError::InvalidShader`]
-    /// for a file that cannot be read, or whose values cannot be (see [`crate::shading::layout`]);
-    /// [`AbyssError::AssetsNotEnabled`] with no asset collections in the world.
+    /// [`AbyssError::InvalidAssetPath`] for a path leaving the folder;
+    /// [`AbyssError::InvalidShader`] for a file that cannot be read, or whose values cannot be (see
+    /// [`crate::shading::layout`]); [`AbyssError::AssetsNotEnabled`] with no asset collections in
+    /// the world.
     pub fn load_shader(&mut self, world: &mut World, path: &str) -> AbyssResult<u64> {
         if let Some(&found) = self.loaded_shaders.get(path) {
             self.shaders.hold(found);
@@ -1080,13 +1074,15 @@ impl AssetRegistry {
     }
 
     /// Reads every file of the game's that a shader imports, by the module its path names it
-    /// ([`crate::shading::game_shader`]), and every one those import: Bevy composes a shader only once
-    /// it holds every module it imports, and waits silently for a missing one. An import Bevy holds
-    /// already (its library, a file read before) is left, and one no file is, left to Bevy to say.
+    /// ([`crate::shading::game_shader`]), and every one those import: Bevy composes a shader only
+    /// once it holds every module it imports, and waits silently for a missing one. An import Bevy
+    /// holds already (its library, a file read before) is left, and one no file is, left to Bevy to
+    /// say.
     ///
     /// Gives back every game file the shader imports, read now or before, for the shader to hold
-    /// ([`shader_imports`](Self::shader_imports)): Bevy keeps a shader its pipelines were made with, and
-    /// Stop letting go of what the game read would otherwise take its imports from under it.
+    /// ([`shader_imports`](Self::shader_imports)): Bevy keeps a shader its pipelines were made
+    /// with, and Stop letting go of what the game read would otherwise take its imports from under
+    /// it.
     fn fetch_imports(
         &mut self,
         world: &mut World,
@@ -1201,10 +1197,11 @@ impl AssetRegistry {
         Ok(entries)
     }
 
-    /// Takes away the pack mounted from `path`, and says whether one was: what a game does with a pack
-    /// it no longer needs, a level it has left. What was loaded from it stays loaded; what is loaded
-    /// after is found in the packs left, and the folder. The identities it gave stay known, so one
-    /// loaded by its identity after is looked for by its path, and not found if nothing else has it.
+    /// Takes away the pack mounted from `path`, and says whether one was: what a game does with a
+    /// pack it no longer needs, a level it has left. What was loaded from it stays loaded; what is
+    /// loaded after is found in the packs left, and the folder. The identities it gave stay known,
+    /// so one loaded by its identity after is looked for by its path, and not found if nothing else
+    /// has it.
     pub fn unmount_pack(&mut self, path: &std::path::Path) -> bool {
         self.packs.unmount(path).is_some()
     }
@@ -1280,7 +1277,8 @@ impl AssetRegistry {
     }
 
     /// Every variant drawing has asked a shader for since the caller last read them, a line each:
-    /// the shader's path, a tab, and the variant as [`Variant`] writes it. What the editor compiles.
+    /// the shader's path, a tab, and the variant as [`Variant`] writes it. What the editor
+    /// compiles.
     ///
     /// They stay until [`drawn_variants_read`](Self::drawn_variants_read) says they were read, so a
     /// caller that asks how long they are first loses none.
@@ -1913,22 +1911,20 @@ impl AssetRegistry {
         Ok((built, shader))
     }
 
-    /// Reads a material file again, if it has been read, and returns the id its material is known
-    /// by now; `None` for a file not read, which is left to be read when something asks for it.
+    /// Rereads a material file that has been read, and returns its material's current id; `None`
+    /// for a file not read yet, which is read when something asks for it.
     ///
-    /// **In place**, as a shader is read again: everything drawn with the material is drawn with
-    /// what the file says now. What the file does not give starts as its shader says.
-    ///
-    /// **A file that changes between Bevy's own surface and a game's shader is a new id.** The two
-    /// are two asset types, and an id says which it is; so a new material is made, everything
-    /// drawn with the old one is drawn with the new one, and the world lets go of the old one -
-    /// which goes once nothing else holds it. A file that changes from one shader to another keeps
-    /// its id.
+    /// It works in place, as for a shader: everything drawn with the material shows the file's
+    /// new contents, and values the file omits start at its shader's defaults. A file that
+    /// switches between Bevy's own surface and a game's shader gets a new id, since those are two
+    /// asset types and an id has one: a new material is made, everything drawn with the old one
+    /// switches to it, and the world releases the old one, which goes once nothing else holds
+    /// it. Switching from one shader to another keeps the id.
     ///
     /// # Errors
     ///
-    /// As [`load_material`](Self::load_material) for a material file. **A file that cannot be read
-    /// leaves the material as it was**: a half-typed file is a moment in somebody's editing.
+    /// As [`load_material`](Self::load_material) for a material file. A file that cannot be read
+    /// leaves the material as it was, since a half-typed file is a moment in someone's editing.
     pub fn reload_material(&mut self, world: &mut World, path: &str) -> AbyssResult<Option<u64>> {
         if !material_file::is_material_file(path) {
             return Ok(None);
@@ -2351,18 +2347,18 @@ impl AssetRegistry {
         self.add_mesh(world, data.build())
     }
 
-    /// Replaces a mesh made by code with other vertex data, whole - as many corners and triangles as
-    /// it now has - under the same id: every entity drawing it draws the new data from the next frame,
-    /// and Bevy works out its bounds again, as it does for any mesh asset changed.
+    /// Replaces a mesh made by code with other vertex data, whole - as many corners and triangles
+    /// as it now has - under the same id: every entity drawing it draws the new data from the next
+    /// frame, and Bevy works out its bounds again, as it does for any mesh asset changed.
     ///
     /// A mesh read from a file is the file's, and one of the engine's own shapes is every cube's or
-    /// plane's: neither is replaced, and saying so is an error rather than a change a scene would not
-    /// keep or every cube would show.
+    /// plane's: neither is replaced, and saying so is an error rather than a change a scene would
+    /// not keep or every cube would show.
     ///
     /// # Errors
     ///
-    /// [`AbyssError::InvalidMesh`] for data that cannot describe a mesh, a file's mesh or one of the
-    /// engine's own; the id's own error for an id that names no mesh;
+    /// [`AbyssError::InvalidMesh`] for data that cannot describe a mesh, a file's mesh or one of
+    /// the engine's own; the id's own error for an id that names no mesh;
     /// [`AbyssError::AssetsNotEnabled`] with no asset collections in the world.
     pub fn update_mesh(&mut self, world: &mut World, id: u64, data: &MeshData) -> AbyssResult<()> {
         data.validate()?;
@@ -2394,8 +2390,8 @@ impl AssetRegistry {
     }
 
     /// How many times a mesh's data has been replaced since it was made: 0 for one never replaced,
-    /// and for an id that names no mesh. A collider of it made at one revision is of another mesh at
-    /// the next.
+    /// and for an id that names no mesh. A collider of it made at one revision is of another mesh
+    /// at the next.
     pub fn mesh_revision(&self, id: u64) -> u32 {
         self.mesh_revisions.get(&id).copied().unwrap_or(0)
     }
@@ -2451,13 +2447,13 @@ impl AssetRegistry {
 
     /// Makes a material that starts as another is, and returns the id it is known by.
     ///
-    /// Every entity drawn with a material shares it, so a copy is how one gets a surface of its own:
-    /// copy, put it on that entity, change it. **What is copied is the material now**, the same image
-    /// handles, so a copy costs a material and not a texture.
+    /// Every entity drawn with a material shares it, so a copy is how one gets a surface of its
+    /// own: copy, put it on that entity, change it. **What is copied is the material now**, the
+    /// same image handles, so a copy costs a material and not a texture.
     ///
-    /// **A copy of a file's material is that file's material too** until changed: described by the same
-    /// model's import with the same path, written by a scene as the original is, and waiting for an
-    /// import not landed yet. Changing it makes it the caller's.
+    /// **A copy of a file's material is that file's material too** until changed: described by the
+    /// same model's import with the same path, written by a scene as the original is, and waiting
+    /// for an import not landed yet. Changing it makes it the caller's.
     ///
     /// # Errors
     ///
@@ -2501,31 +2497,31 @@ impl AssetRegistry {
         Ok(copy)
     }
 
-    /// Changes a material that already exists, in place, for everything drawn with it.
+    /// Changes an existing material in place, for everything drawn with it.
     ///
-    /// **An edit reaches every entity at once**, as they share the handle. That is upstream's doing:
-    /// `Assets::get_mut` queues an `AssetEvent::Modified` when the borrow drops (bevy_asset 0.20.1,
+    /// The edit reaches every entity at once, since they share the handle: `Assets::get_mut`
+    /// queues an `AssetEvent::Modified` when the borrow drops (bevy_asset 0.20.1,
     /// `src/assets.rs:665` and `:683`), and the render world re-extracts what that event names
     /// (bevy_render 0.20.1, `src/render_asset.rs:327`).
     ///
     /// # A material stops being the file's once changed
     ///
-    /// A model's surface is [described](MaterialSource::Imported) by its import; an edit makes that
-    /// false, so together:
+    /// A model's surface is [described](MaterialSource::Imported) by its import, which an edit
+    /// makes untrue, so:
     ///
-    /// - the source becomes [`Created`](MaterialSource::Created), holding what was just asked for;
-    /// - the **path is dropped**, so [`asset_path`](Self::asset_path) answers `""` and a scene writes the
-    ///   numbers, where writing the path would lose the edit on the next open;
-    /// - it is **no longer the import's**, so an import landing later, or a reimport, cannot overwrite
-    ///   the edit, which would otherwise depend on how fast a disk is.
+    /// - the source becomes [`Created`](MaterialSource::Created), holding the new values;
+    /// - the path is dropped, so [`asset_path`](Self::asset_path) answers `""` and a scene writes
+    ///   the numbers, where writing the path would lose the edit on the next open;
+    /// - it no longer belongs to the import, so a later import or reimport cannot overwrite the
+    ///   edit, which would otherwise depend on how fast a disk is.
     ///
-    /// The path released, loading that file again gives a *new* id and a fresh load.
+    /// With the path released, loading that file again gives a new id and a fresh load.
     ///
     /// # Errors
     ///
-    /// [`AbyssError::AssetNotFound`] if no material has that id, or if one of the spec's texture
-    /// ids names nothing; [`AbyssError::InvalidMaterial`] for an alpha mode this build does not
-    /// name; [`AbyssError::AssetsNotEnabled`] with no asset collections in the world.
+    /// [`AbyssError::AssetNotFound`] if no material has that id, or a texture id in the spec
+    /// names nothing; [`AbyssError::InvalidMaterial`] for an alpha mode this build does not
+    /// know; [`AbyssError::AssetsNotEnabled`] without asset collections in the world.
     pub fn update_material(
         &mut self,
         world: &mut World,
@@ -2638,15 +2634,15 @@ impl AssetRegistry {
     /// For a **created** material, the caller's own description, kept: what was asked for, which a
     /// file wants, not the `StandardMaterial` as a system may have changed it since.
     ///
-    /// For a **model's** material, what the model's import says ([`crate::model::scene`]), its textures
-    /// the images the model's prefab names (one it carries, `models/x.gltf#Texture0`, or the file
-    /// beside it), as image ids a caller can hold.
+    /// For a **model's** material, what the model's import says ([`crate::model::scene`]), its
+    /// textures the images the model's prefab names (one it carries, `models/x.gltf#Texture0`, or
+    /// the file beside it), as image ids a caller can hold.
     ///
     /// # Errors
     ///
-    /// [`AbyssError::AssetNotFound`] or [`AbyssError::AssetReleased`] if no material has that id, and
-    /// [`AbyssError::AssetNotReady`] for a model's material whose import has not landed, or never
-    /// will; [`state`](Self::state) is how to wait for it.
+    /// [`AbyssError::AssetNotFound`] or [`AbyssError::AssetReleased`] if no material has that id,
+    /// and [`AbyssError::AssetNotReady`] for a model's material whose import has not landed, or
+    /// never will; [`state`](Self::state) is how to wait for it.
     pub fn material_spec(&mut self, _world: &World, id: u64) -> AbyssResult<MaterialSpec> {
         self.not_shaded(id)?;
         let source =
@@ -2681,8 +2677,8 @@ impl AssetRegistry {
     ///
     /// Only meshes: an image has a path and a material can be written down in full, but a generated
     /// mesh's id means nothing in another process, so a scene refers to it by a name whoever
-    /// assembles the world supplies. The six names of the engine's primitives ([`crate::primitive`])
-    /// are refused, so a scene naming one always means the engine's.
+    /// assembles the world supplies. The six names of the engine's primitives
+    /// ([`crate::primitive`]) are refused, so a scene naming one always means the engine's.
     ///
     /// # Errors
     ///
@@ -2779,8 +2775,8 @@ impl AssetRegistry {
     ///
     /// **It returns before the file is read:** `AssetServer::load` hands back a handle at once and
     /// reads on a task pool, so the id is usable at once (a material can reference it, an entity be
-    /// spawned with it) while [`AssetRegistry::state`] says whether anything is in it. Blocking would
-    /// stall a frame on a disk.
+    /// spawned with it) while [`AssetRegistry::state`] says whether anything is in it. Blocking
+    /// would stall a frame on a disk.
     ///
     /// The same path twice is the same id and one load, or there would be two of everything
     /// downstream: panel entries, GPU textures, and a thing unequal to itself.
@@ -2969,30 +2965,28 @@ impl AssetRegistry {
         Ok(())
     }
 
-    /// Says that the image at `path` has been imported into `artifact` with `settings`, so every
-    /// load of the path reads the import - and the image already loaded from it, if one is, is the
-    /// import from now on, under the id it has.
+    /// Records that the image at `path` has been imported into `artifact` with `settings`, so
+    /// every load of the path reads the import, and an image already loaded from it becomes the
+    /// import from now on, under its existing id.
     ///
     /// # In place
     ///
     /// The image's handle is kept, so every material drawn with it draws the import without being
-    /// told which. Each one using it is marked changed as well, because a material keeps the
-    /// texture it was bound to until it is (see [`crate::paint::set_view_texture`] for the same
-    /// thing found with a camera's texture), and an import is always a texture of its own; see
-    /// [`crate::texture::read`].
+    /// told. Each such material is also marked changed, since a material keeps the texture it was
+    /// bound to until it is (see [`crate::paint::set_view_texture`] for the same with a camera's
+    /// texture), and an import is always a texture of its own; see [`crate::texture::read`]. An
+    /// image still loading from its source is swapped at the first tick after it lands, since
+    /// its load would otherwise land on top of the import.
     ///
-    /// **A source still on its way is waited for.** Its load would land on top of the import, so
-    /// an image still loading from its source is swapped at the first tick after it has landed.
-    ///
-    /// Called again for the same path with new settings, it reads the same import again: a change
-    /// of filter or aniso is a change of sampler and needs no import.
+    /// Called again for the same path with new settings, it reads the same import again: a
+    /// filter or aniso change is a sampler change and needs no import.
     ///
     /// # Errors
     ///
     /// [`AbyssError::InvalidAssetPath`] for a path outside the asset root,
-    /// [`AbyssError::InvalidImportSettings`] for settings this build does not name, and
-    /// [`AbyssError::InvalidImage`] for an import that cannot be read, which leaves the path
-    /// reading its source.
+    /// [`AbyssError::InvalidImportSettings`] for settings this build does not know, and
+    /// [`AbyssError::InvalidImage`] for an unreadable import, which leaves the path reading its
+    /// source.
     pub fn use_imported(
         &mut self,
         world: &mut World,
@@ -3054,24 +3048,24 @@ impl AssetRegistry {
         Ok(())
     }
 
-    /// Says that the model at `path` has been imported into `artifact`, so every mesh of it is read
-    /// out of the import from now on - each one already asked for too, in place, under the id it
-    /// has - and every material of it is what the import says, at the next tick.
+    /// Records that the model at `path` has been imported into `artifact`, so every mesh of it is
+    /// read from the import from now on (including meshes already requested, in place, under
+    /// their ids), and every material of it takes the import's values at the next tick.
     ///
     /// # Off the main thread, and in place
     ///
-    /// The meshes are read on Bevy's IO threads, all asked for of one file in a frame in one read,
-    /// and each is put into the asset its id already names: every entity drawn with it draws the
-    /// import without being told, and Bevy works out its bounds again as the asset changes
-    /// (bevy_camera 0.20.1, `src/visibility/mod.rs:568-591`). One asked for before draws nothing
-    /// until then: a model is never read from its source. Called again for the same path, as when
-    /// the model is imported again with other settings, its meshes are read again, and its
-    /// materials made what the new import says, but for one somebody has changed.
+    /// The meshes are read on Bevy's IO threads, all those requested from one file in a frame in
+    /// one read, and each goes into the asset its id already names: every entity drawn with it
+    /// draws the import without being told, and Bevy recomputes its bounds as the asset changes
+    /// (bevy_camera 0.20.1, `src/visibility/mod.rs:568-591`). A mesh requested earlier draws
+    /// nothing until then, since a model is never read from its source. Called again for the
+    /// same path, as after a reimport with other settings, it rereads the meshes and resets the
+    /// materials to the new import's values, except those someone has edited.
     ///
     /// # Errors
     ///
-    /// [`AbyssError::InvalidAssetPath`] for a path outside the asset root or one naming a mesh
-    /// in a file rather than the file, and [`AbyssError::InvalidMesh`] for an import whose tables
+    /// [`AbyssError::InvalidAssetPath`] for a path outside the asset root or naming a mesh within
+    /// a file instead of the file, and [`AbyssError::InvalidMesh`] for an import whose tables
     /// cannot be read, which leaves the path as it was.
     pub fn use_imported_model(
         &mut self,
@@ -3585,29 +3579,29 @@ impl AssetRegistry {
         Ok(())
     }
 
-    /// Starts loading a mesh from a file and returns the id it will be known by.
+    /// Starts loading a mesh from a file and returns the id it will have.
     ///
     /// A loaded mesh is an ordinary mesh: the same list, id range and attach command as one built
     /// from vertex data.
     ///
     /// # The path names a primitive, not a file
     ///
-    /// A glTF holds scenes, nodes, meshes, materials and textures, so the path has a label naming the
-    /// piece, `models/pyramid.gltf#Mesh0/Primitive0`: Bevy's sub-asset syntax (bevy_gltf 0.20.1,
-    /// `src/label.rs:75`). **A Bevy primitive is what this engine calls a mesh:** a glTF mesh may have a
-    /// primitive per material, and a `Mesh3d` draws one.
+    /// A glTF holds scenes, nodes, meshes, materials and textures, so the path has a label naming
+    /// the piece, `models/pyramid.gltf#Mesh0/Primitive0`, in Bevy's sub-asset syntax (bevy_gltf
+    /// 0.20.1, `src/label.rs:75`). A Bevy primitive is what this engine calls a mesh: a glTF mesh
+    /// may have one primitive per material, and a `Mesh3d` draws one.
     ///
     /// # It returns before the mesh is read
     ///
-    /// As [`load_image`](Self::load_image): the id is usable at once, and Bevy draws nothing for it
-    /// until it is read out of its model's import. **A model is never read from its source**, so one
-    /// asked for before its import is told of ([`use_imported_model`](Self::use_imported_model))
-    /// waits, and one whose file is not under the asset root has failed; [`state`](Self::state) says
-    /// which.
+    /// As with [`load_image`](Self::load_image), the id is usable at once, and Bevy draws nothing
+    /// for it until it is read from its model's import. A model is never read from its source,
+    /// so a mesh requested before its import is reported
+    /// ([`use_imported_model`](Self::use_imported_model)) waits, and one whose file is outside
+    /// the asset root fails; [`state`](Self::state) tells which.
     ///
     /// # Errors
     ///
-    /// [`AbyssError::AssetsNotEnabled`] with no asset server, and
+    /// [`AbyssError::AssetsNotEnabled`] without an asset server, and
     /// [`AbyssError::InvalidAssetPath`] for a path that tries to leave the asset root.
     pub fn load_mesh(&mut self, world: &mut World, path: &str) -> AbyssResult<u64> {
         self.load_mesh_with(world, path, ImportSettings::NOTHING_SAID)
@@ -3681,9 +3675,9 @@ impl AssetRegistry {
         }
 
         // Not imported yet: a handle to fill in as its model's import lands
-        // ([`use_imported_model`](Self::use_imported_model) reads every mesh asked for of the file),
-        // and nothing drawn until then. A model is never read from its source, so Bevy's glTF
-        // loader is not asked. One whose file is not under the asset root has failed.
+        // ([`use_imported_model`](Self::use_imported_model) reads every mesh asked for of the
+        // file), and nothing drawn until then. A model is never read from its source, so Bevy's
+        // glTF loader is not asked. One whose file is not under the asset root has failed.
         let handle = world
             .get_resource::<Assets<Mesh>>()
             .ok_or(AbyssError::AssetsNotEnabled)?
@@ -3701,42 +3695,41 @@ impl AssetRegistry {
         Ok(id)
     }
 
-    /// Starts loading a material from a file and returns the id it will be known by.
+    /// Starts loading a material from a file and returns the id it will have.
     ///
-    /// A loaded material is an ordinary material: the same list, id range and attach command as one
-    /// created from a [`MaterialSpec`].
-    ///
-    /// **The engine describes what the file says and builds the material from that**, not from
-    /// Bevy's own conversion, so what the engine says of a surface and what it draws are one value
-    /// that a scene file, an inspector and the renderer cannot disagree on; what the spec cannot hold
-    /// is lost (see [`MaterialSpec`]).
+    /// A loaded material is an ordinary material: the same list, id range and attach command as
+    /// one created from a [`MaterialSpec`]. The engine describes what the file says and builds
+    /// the material from that description, not from Bevy's own conversion, so what the engine
+    /// reports and what it draws are one value that a scene file, an inspector and the renderer
+    /// cannot disagree on; what the spec cannot hold is lost (see [`MaterialSpec`]).
     ///
     /// # The path names a material inside a model
     ///
-    /// `models/pyramid.gltf#Material0`, the same upstream syntax as a mesh's (bevy_gltf 0.20.1,
+    /// `models/pyramid.gltf#Material0`, the same upstream syntax as for a mesh (bevy_gltf 0.20.1,
     /// `src/label.rs:80`): what the model's import in the project's cache says of it
-    /// ([`crate::model::scene`]), as the model's prefab draws it. **A model is never read from its
-    /// source.**
+    /// ([`crate::model::scene`]), as the model's prefab draws it. A model is never read from its
+    /// source.
     ///
     /// # It returns before the import has landed
     ///
-    /// The id is usable at once; until the import lands the surface is Bevy's default white, and it
-    /// becomes what the import says at the next tick, and again at each reimport. [`state`](Self::state)
-    /// says which, and [`material_spec`](Self::material_spec) refuses to describe the placeholder.
+    /// The id is usable at once; until the import lands the surface is Bevy's default white, then
+    /// it takes the import's values at the next tick, and again at each reimport.
+    /// [`state`](Self::state) tells which, and [`material_spec`](Self::material_spec) refuses to
+    /// describe the placeholder.
     ///
     /// # Or a material file of the game's own
     ///
     /// `materials/red.mat`, naming the shader it runs (Bevy's own surface or one in the game's
-    /// `shaders` folder) and its values; see [`material_file`]. Read at once, as a shader is; one
-    /// running a shader is of [`AssetKind::ShaderMaterial`].
+    /// `shaders` folder) and its values; see [`material_file`]. It is read at once, like a shader,
+    /// and one running a shader is of [`AssetKind::ShaderMaterial`].
     ///
     /// # Errors
     ///
-    /// [`AbyssError::AssetsNotEnabled`] with no asset server, and
-    /// [`AbyssError::InvalidAssetPath`] for a path that tries to leave the asset root, or that names
+    /// [`AbyssError::AssetsNotEnabled`] without an asset server, and
+    /// [`AbyssError::InvalidAssetPath`] for a path that tries to leave the asset root or names
     /// neither a material file nor a model's material; for a material file,
-    /// [`AbyssError::InvalidMaterial`] for one that cannot be read or says what cannot be, and the
-    /// errors of loading the shader it names.
+    /// [`AbyssError::InvalidMaterial`] for one that cannot be read or holds invalid values, and
+    /// the errors of loading the shader it names.
     pub fn load_material(&mut self, world: &mut World, path: &str) -> AbyssResult<u64> {
         self.load_material_with(world, path, ImportSettings::NOTHING_SAID)
     }
@@ -4056,9 +4049,9 @@ impl AssetRegistry {
             None => return Err(AbyssError::AssetNotReady(id)),
         };
 
-        // Built before anything is changed, so pixels of the wrong length leave the image as it was.
-        // Drawn as it was: as it was told to be, mipmaps made of the new pixels, or with the sampler
-        // it had, a file's point filter kept.
+        // Built before anything is changed, so pixels of the wrong length leave the image as it
+        // was. Drawn as it was: as it was told to be, mipmaps made of the new pixels, or with the
+        // sampler it had, a file's point filter kept.
         let mut image = image_from_pixels(width, height, pixels, color)?;
         match self.image_samplings.get(&id) {
             Some(sampling) => image = sampling.apply(image)?,
@@ -4152,10 +4145,10 @@ impl AssetRegistry {
 
     /// Lets go of an asset: it stays while anything else holds it, and its id with it.
     ///
-    /// The world stops keeping it, and **whatever else holds it still does** (an entity drawn with a
-    /// mesh or a material, a material using an image). When the last goes, the asset goes at the next
-    /// frame's edge and the id is refused from then on; see [`held`]. So a script can copy a material,
-    /// put it on an entity and let go at once, and it lasts as long as the entity.
+    /// The world stops keeping it, and **whatever else holds it still does** (an entity drawn with
+    /// a mesh or a material, a material using an image). When the last goes, the asset goes at the
+    /// next frame's edge and the id is refused from then on; see [`held`]. So a script can copy a
+    /// material, put it on an entity and let go at once, and it lasts as long as the entity.
     ///
     /// # Errors
     ///
@@ -4261,12 +4254,13 @@ impl AssetRegistry {
     }
 
     /// Moves what the world loaded from `from` to `to`, as the editor renamed or moved it: a file,
-    /// or a folder and everything in it, and a model's parts with the model (`models/a.gltf#Mesh0`);
-    /// or a model's clip renamed (`models/a.gltf#Take 001` to `models/a.gltf#Walk`), its copy for
-    /// an additive layer with it. Each keeps its id, and is named, written and changed by the path it is at now, so an entity
-    /// drawn with a material renamed says its new name, a scene saves it, and an edit of it is
-    /// written into the file where it is. A game's shaders, named under their own folder, move
-    /// with `shaders`, and nothing else does then. Says how many moved.
+    /// or a folder and everything in it, and a model's parts with the model
+    /// (`models/a.gltf#Mesh0`); or a model's clip renamed (`models/a.gltf#Take 001` to
+    /// `models/a.gltf#Walk`), its copy for an additive layer with it. Each keeps its id, and is
+    /// named, written and changed by the path it is at now, so an entity drawn with a material
+    /// renamed says its new name, a scene saves it, and an edit of it is written into the file
+    /// where it is. A game's shaders, named under their own folder, move with `shaders`, and
+    /// nothing else does then. Says how many moved.
     pub fn move_paths(&mut self, from: &str, to: &str, shaders: bool) -> u32 {
         let moved = |path: &str| -> Option<String> {
             let rest = path.strip_prefix(from)?;
@@ -4313,10 +4307,10 @@ impl AssetRegistry {
         count
     }
 
-    /// Moves whatever is drawn with a material a material file's was, before a reload made the file's
-    /// another, onto the file's as it is now, the world's hold of the old one with it: for what a
-    /// snapshot put back (Stop's, an undo's) that kept the old one, which would otherwise draw on with
-    /// its path forgotten, as a material created in the world.
+    /// Moves whatever is drawn with a material a material file's was, before a reload made the
+    /// file's another, onto the file's as it is now, the world's hold of the old one with it: for
+    /// what a snapshot put back (Stop's, an undo's) that kept the old one, which would otherwise
+    /// draw on with its path forgotten, as a material created in the world.
     pub fn follow_replaced(&mut self, world: &mut World) {
         for (was, from, now) in self.replaced_materials.clone() {
             let Ok(to) = self.any_material(now) else {
@@ -4501,8 +4495,8 @@ impl AssetRegistry {
     /// An id the engine created rather than loaded (a material, a mesh from vertex data) is
     /// [`AssetState::NotLoaded`]: nothing is on its way.
     ///
-    /// **Which list an id belongs to is read off the id**, by its range, so a mesh and a material never
-    /// answer for each other.
+    /// **Which list an id belongs to is read off the id**, by its range, so a mesh and a material
+    /// never answer for each other.
     pub fn state(&self, world: &World, id: u64) -> AbyssResult<AssetState> {
         let Some(server) = world.get_resource::<AssetServer>() else {
             return Err(AbyssError::AssetsNotEnabled);
@@ -4713,34 +4707,26 @@ pub fn attach_mesh(
     attach_meshes(world, registry, &[entity], &[mesh], &[material]).map(|given| given == 1)
 }
 
-/// Gives each of `entities` the mesh and the material at its place in `meshes` and `materials`,
-/// as [`attach_mesh`] gives one, and says how many were there to give them to.
+/// Gives each of `entities` the mesh and material at its position in `meshes` and
+/// `materials`, as [`attach_mesh`] gives one, and returns how many were alive to receive them.
 ///
-/// # Together, where they share them
+/// Entities sharing one mesh and material get them in one insert, which Bevy does as one move
+/// per table, not per entity (`World::insert_batch`, bevy_ecs 0.20.1,
+/// `src/world/mod.rs:2672-2675`, "faster than doing equivalent operations one-by-one"). An
+/// entity named twice gets its last assignment.
 ///
-/// Entities given one mesh and one material get them in one insert, which Bevy makes one move a
-/// table, not one an entity (`World::insert_batch`, bevy_ecs 0.20.1, `src/world/mod.rs:2672-2675`,
-/// "faster than doing equivalent operations one-by-one"), the mesh and material together. An
-/// entity named twice gets what it is named with last.
+/// Every mesh and material is looked up before anything is given, so an id that names nothing
+/// is an error and nothing changes: the caller chose the id, whereas an entity that has died
+/// is skipped, as every command skips one.
 ///
-/// # Every id first
+/// Rendering needs the entity's visibility component, which nothing else in the engine
+/// inserts; without it the mesh is in the world, correctly placed, and never drawn. A
+/// visibility the entity already has is its own (a scene that saved it hidden set it before
+/// the mesh came) and is kept.
 ///
-/// Each mesh and material is found before anything is given, so an id that names nothing is an
-/// error and nothing is given - the caller chose the id, where an entity that died since is
-/// skipped, as every command skips one.
-///
-/// # A visibility it has is kept
-///
-/// Rendering asks whether an entity is visible, and nothing else in this engine inserts the
-/// component that answers: without it the mesh is in the world, correctly positioned, and never
-/// drawn. One the entity has already is its own - a scene that saved it hidden set it before its
-/// mesh came - and stays as it is.
-///
-/// # A mesh or a material of none
-///
-/// A material of [`NO_ASSET`] keeps the material the entity has, or none: the mesh alone changes,
-/// as the inspector's Mesh slot changes it. A mesh of [`NO_ASSET`] gives it a `Mesh3d` holding no
-/// mesh, as one added from Add Component holds, which is what an undo puts back.
+/// A material of [`NO_ASSET`] keeps the entity's material, or none, so only the mesh changes,
+/// as the Inspector's Mesh slot does. A mesh of [`NO_ASSET`] gives it a `Mesh3d` holding no
+/// mesh, as one added from Add Component holds, which is what an undo restores.
 pub fn attach_meshes(
     world: &mut World,
     registry: &AssetRegistry,
@@ -4783,7 +4769,8 @@ pub fn attach_meshes(
 
         let Ok(mut held) = world.get_entity_mut(entity) else {
             // The same rule every non-spawn command follows: the caller did not choose when this
-            // entity died, and another system may legitimately have removed it earlier in the frame.
+            // entity died, and another system may legitimately have removed it earlier in the
+            // frame.
             continue;
         };
 
@@ -4856,7 +4843,8 @@ pub fn attach_meshes(
     Ok(given)
 }
 
-/// Gives every one of `members` a mesh and a material in one insert, and a visibility where it has none.
+/// Gives every one of `members` a mesh and a material in one insert, and a visibility where it has
+/// none.
 fn put<M: bevy_pbr::Material>(
     world: &mut World,
     members: Vec<bevy_ecs::entity::Entity>,
@@ -5008,14 +4996,15 @@ pub struct Geometry {
 }
 
 /// A mesh's geometry: its corners, and the indices of each triangle's - every three corners in turn
-/// for a list without indices. `None` for a mesh not drawn as a list of triangles, whose positions are
-/// not three floats, whose data went to the renderer alone, or whose indices name no corner.
+/// for a list without indices. `None` for a mesh not drawn as a list of triangles, whose positions
+/// are not three floats, whose data went to the renderer alone, or whose indices name no corner.
 pub fn geometry(mesh: &Mesh) -> Option<Geometry> {
     if mesh.primitive_topology() != PrimitiveTopology::TriangleList {
         return None;
     }
 
-    // Asked by the fallible accessors: the others panic on a mesh whose data went to the renderer alone.
+    // Asked by the fallible accessors: the others panic on a mesh whose data went to the renderer
+    // alone.
     let positions = mesh.try_attribute(Mesh::ATTRIBUTE_POSITION).ok()?.as_float3()?.to_vec();
     let indices: Vec<u32> = match mesh.try_indices() {
         Ok(indices) => indices.iter().map(u32::try_from).collect::<Result<_, _>>().ok()?,
@@ -5048,8 +5037,8 @@ pub fn sprite_image(
 }
 
 /// Has an entity's sprite draw an image, by the id the caller holds - [`NO_ASSET`] for none, which
-/// draws Bevy's default - giving it a `Sprite` drawing it if it carries none. False where the entity
-/// is gone.
+/// draws Bevy's default - giving it a `Sprite` drawing it if it carries none. False where the
+/// entity is gone.
 ///
 /// # Why this is not a component write
 ///
@@ -5429,9 +5418,9 @@ mod tests {
         assert!(matches!(ImageColor::from_u32(2), Err(AbyssError::InvalidImage(_))));
     }
 
-    /// A mesh's geometry is its corners and its triangles: as its indices say, or every three corners in
-    /// turn where it has none; none for one not a list of triangles, or whose indices name no corner or
-    /// leave a triangle short.
+    /// A mesh's geometry is its corners and its triangles: as its indices say, or every three
+    /// corners in turn where it has none; none for one not a list of triangles, or whose indices
+    /// name no corner or leave a triangle short.
     #[test]
     fn a_meshs_geometry_is_its_corners_and_triangles() {
         let square = vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]];

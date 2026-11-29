@@ -1,40 +1,40 @@
-//! A dropdown: a field that says which of its options is picked, and opens a list of them to pick
-//! another from, closing on the pick.
+//! A dropdown: a field showing which option is selected, which opens a list of them to pick
+//! another from and closes on the pick.
 //!
 //! # Its parts, the document's own
 //!
-//! As a slider's are, its parts are elements of the document, drawn by its sheets: the field, a
-//! [`UiDropdown`], saying which option is picked and where its list opens; a [`UiDropdownLabel`]
-//! under it, whose text the engine makes the picked option's; and a [`UiDropdownList`], hidden until
-//! the dropdown opens, holding the [`UiDropdownOption`]s, in the order they are under it. An option's
-//! words are its own text or the first text under it, so each can be localized by itself. The value
-//! is the picked option's place among them, from zero, kept as a toggle's or a slider's is
-//! (`super::controls::value_of`).
+//! Like a slider's, its parts are elements of the document, styled by its sheets: the field, a
+//! [`UiDropdown`], saying which option is selected and where its list opens; a
+//! [`UiDropdownLabel`] under it, whose text the engine sets to the selected option's; and a
+//! [`UiDropdownList`], hidden until the dropdown opens, holding the [`UiDropdownOption`]s in
+//! child order. An option's label is its own text or the first text under it, so each can be
+//! localized separately. The value is the selected option's index, from zero, kept as a toggle's
+//! or a slider's is (`super::controls::value_of`).
 //!
 //! # Opening
 //!
-//! Under the field on a computer, the list flipped above it where the screen has no room below, and
-//! in the middle of the screen on a phone, over a backdrop that dims the rest, as a browser's
-//! `select` opens on each: [`UiDropdownOpens`]. The list is drawn over everything, other documents
-//! too, and not clipped by a scroll view it is in. It closes on a pick, on a press anywhere else or
-//! on the backdrop, on the UI map's Cancel, and as focus leaves it. While it is open the dropdown has
-//! the class `open`, and its list `under` or `centered`, which a sheet draws each by, and the backdrop
-//! the class `dropdown-backdrop`; the picked option is `:checked`.
+//! On a computer the list opens under the field, flipped above it where the screen has no room
+//! below; on a phone it opens in the middle of the screen over a backdrop that dims the rest, as a
+//! browser's `select` does on each ([`UiDropdownOpens`]). The list is drawn over everything, other
+//! documents included, and not clipped by a scroll view it is in. It closes on a pick, on a press
+//! anywhere else or on the backdrop, on the UI map's Cancel, and when focus leaves it. While open,
+//! the dropdown has the class `open`, its list `under` or `centered`, which sheets style by, and
+//! the backdrop the class `dropdown-backdrop`; the selected option is `:checked`.
 //!
 //! # Placed after layout
 //!
-//! A list is placed where it opens once the documents are laid out, by a translation, its drawn place
-//! moved with it in the same frame, as Bevy's popover places one (bevy_ui_widgets 0.20.1,
-//! `src/popover.rs:96-305`): the same arithmetic, on the engine's own component, as Bevy's `Popover`
-//! is reflected and would be kept by the document's file.
+//! A list is placed where it opens once documents are laid out, by a translation, its drawn
+//! position updated in the same frame, as Bevy's popover places one (bevy_ui_widgets 0.20.1,
+//! `src/popover.rs:96-305`): the same math, on the engine's own component, since Bevy's `Popover`
+//! is reflected and would be saved in the document's file.
 //!
 //! # Keys, a gamepad and the pointer
 //!
-//! Submit opens it with focus on the picked option, Up and Down move along the options, Submit picks
-//! one and Cancel closes it as it was (`super::navigation`); while it is closed, Left and Right step it
-//! to the option before or after. A click on the field opens it or closes it, and on an option picks
-//! it. Each pick by the player is heard as [`ui_event_kind::CHANGED`] with the option's place; one by
-//! the game's code is not, as the code knows.
+//! Submit opens it with focus on the selected option, Up and Down move through the options, Submit
+//! picks one and Cancel closes it unchanged (`super::navigation`); while closed, Left and Right
+//! step it to the previous or next option. A click on the field opens or closes it, and on an
+//! option picks it. Each pick by the player is reported as [`ui_event_kind::CHANGED`] with the
+//! option's index; one by game code is not, since the code knows.
 //!
 //! [`ui_event_kind::CHANGED`]: super::document::ui_event_kind::CHANGED
 
@@ -116,12 +116,13 @@ pub(crate) struct DropdownOpen {
 #[derive(Component, Clone, Copy, Debug)]
 pub(crate) struct DropdownBackdrop;
 
-/// A dropdown the editor's canvas holds open, to style its list: open with nothing focused, and kept
-/// so by neither focus leaving it nor a press elsewhere (`super::canvas`).
+/// A dropdown the editor's canvas holds open, to style its list: open with nothing focused, and
+/// kept so by neither focus leaving it nor a press elsewhere (`super::canvas`).
 #[derive(Component, Clone, Copy, Debug)]
 pub(crate) struct HeldOpen;
 
-/// What a dropdown hears from the keys and a gamepad, as the UI map moves them (`super::navigation`).
+/// What a dropdown hears from the keys and a gamepad, as the UI map moves them
+/// (`super::navigation`).
 #[derive(EntityEvent, Clone, Copy, Debug)]
 pub(crate) struct DropdownKey {
     /// The dropdown, or the option with focus.
@@ -144,7 +145,8 @@ pub(crate) enum DropdownKeys {
     Cancel,
 }
 
-/// The order a list open under its field is drawn in, over every document; a backdrop just under it.
+/// The order a list open under its field is drawn in, over every document; a backdrop just under
+/// it.
 const LIST_ORDER: i32 = i32::MAX - 1;
 const BACKDROP_ORDER: i32 = i32::MAX - 2;
 
@@ -256,8 +258,8 @@ fn dropdown_or_refused(world: &World, dropdown: Entity) -> AbyssResult<()> {
 
 /// Gives `dropdown` these options in this order: each it has already says its word, and one more is
 /// made for each word past them, a copy of its first option, the rest taken away. Each says what it
-/// is given now, its localized text, where it had one, let go of. The option picked is kept where it
-/// still is, else the last.
+/// is given now, its localized text, where it had one, let go of. The option picked is kept where
+/// it still is, else the last.
 ///
 /// # Errors
 ///
@@ -458,7 +460,8 @@ pub(crate) fn opens_elsewhere(world: &World, dropdown: Entity) -> bool {
 }
 
 /// Whether `entity` is shown as on a touch screen: its document's top has the class `touch`, as
-/// [`UiTouch`](crate::ui::UiTouch) gives every shown document's, and the editor's canvas its copy's as it shows a phone.
+/// [`UiTouch`](crate::ui::UiTouch) gives every shown document's, and the editor's canvas its copy's
+/// as it shows a phone.
 fn on_touch_screen(world: &World, entity: Entity) -> bool {
     let mut top = entity;
     for _ in 0..world.entities().len() {
@@ -573,8 +576,8 @@ fn heard_click(
     }
 }
 
-/// Opens `dropdown` where it is closed, and closes it, focus back on it, where it is open: a click on
-/// its field.
+/// Opens `dropdown` where it is closed, and closes it, focus back on it, where it is open: a click
+/// on its field.
 pub(crate) fn toggle(world: &mut World, dropdown: Entity) {
     let _ = if world.get::<DropdownOpen>(dropdown).is_some() {
         close(world, dropdown, true)
@@ -611,7 +614,8 @@ fn heard_press_elsewhere(
     }
 }
 
-/// Picks `option` and closes its dropdown, focus back on it: a click on an option, or Submit on one.
+/// Picks `option` and closes its dropdown, focus back on it: a click on an option, or Submit on
+/// one.
 pub(crate) fn pick_option(world: &mut World, option: Entity) {
     let Some(dropdown) = dropdown_of(world, option) else {
         return;
@@ -660,8 +664,8 @@ fn heard_key(key: On<DropdownKey>, mut commands: Commands) {
 }
 
 /// Keeps each dropdown of a shown document as it is: closed as focus leaves it, focus given back
-/// from a closed one's option - as the game had the keyboard back, say - its picked option kept among
-/// those it has, its label saying it, and that option alone `:checked`.
+/// from a closed one's option - as the game had the keyboard back, say - its picked option kept
+/// among those it has, its label saying it, and that option alone `:checked`.
 pub(crate) fn follow(world: &mut World) {
     let mut dropdowns = world.query_filtered::<Entity, (With<UiDropdown>, With<DocumentPart>)>();
     let dropdowns: Vec<Entity> = dropdowns.iter(world).collect();
@@ -763,8 +767,8 @@ pub(crate) fn place(world: &mut World) {
 }
 
 /// Moves what is drawn at `entity` so its box is `rect`, in logical pixels of its screen, by its
-/// translation and, for this frame, its drawn place and what is under it: Bevy's popover's arithmetic
-/// (bevy_ui_widgets 0.20.1, `src/popover.rs:236-280`).
+/// translation and, for this frame, its drawn place and what is under it: Bevy's popover's
+/// arithmetic (bevy_ui_widgets 0.20.1, `src/popover.rs:236-280`).
 fn move_to(world: &mut World, entity: Entity, rect: Rect) {
     let Some(parent) = world.get::<ChildOf>(entity).map(ChildOf::parent) else {
         return;

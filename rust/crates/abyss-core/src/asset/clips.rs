@@ -1,41 +1,41 @@
-//! A model's clips and skins, read out of its `.abyanim` file as its meshes are read out of its
+//! A model's clips and skins, read from its `.abyanim` file as its meshes are read from its
 //! `.abymesh`: from its import in the project's cache, or from a pack.
 //!
 //! # A clip has an id
 //!
-//! `models/fox.gltf#Walk` names the clip `Walk` of the model, as `models/fox.gltf#Mesh0/Primitive0`
+//! `models/fox.gltf#Walk` names the model's clip `Walk`, as `models/fox.gltf#Mesh0/Primitive0`
 //! names one of its meshes, and [`AssetRegistry::load_clip`] gives it an id of the clip kind, held
-//! and let go of as any other (see [`super::held`]). Its asset is reserved at once and filled in as
-//! the model's file is read, on Bevy's IO threads, so a clip is played the moment it is asked for
-//! and moves what it plays on once it has landed.
+//! and released like any other (see [`super::held`]). Its asset is reserved at once and filled in
+//! when the model's file is read, on Bevy's IO threads, so a clip can be played as soon as it is
+//! requested and moves what it plays on once it has loaded.
 //!
-//! # Read once a model, and again as it is imported again
+//! # Read once per model, and again on reimport
 //!
-//! A model's file is read whole the first time a clip or a mesh of it is asked for, and kept: its
-//! skins, which every mesh drawn with one needs, and its clips, made into Bevy's as each is asked
-//! for. A model imported again - another Loop ticked - is read again, and every clip of it already
-//! loaded changed in place, so what plays it plays it as it is now.
+//! A model's file is read whole the first time a clip or a mesh of it is requested, and kept: its
+//! skins, which every mesh drawn with one needs, and its clips, converted to Bevy's as each is
+//! requested. A reimported model (another Loop ticked, say) is read again, and every loaded clip
+//! of it updated in place, so whatever plays it plays it as it now is.
 //!
 //! # A clip relative to its first frame
 //!
-//! An additive layer lays on a clip's movement away from its own first frame
-//! ([`crate::model::animation::Clip::relative`]): [`AssetRegistry::load_relative_clip`] gives that
-//! a clip of its own beside the clip, loaded, read again and let go of as the clip is.
+//! An additive layer applies a clip's motion relative to its own first frame
+//! ([`crate::model::animation::Clip::relative`]): [`AssetRegistry::load_relative_clip`] gives
+//! that its own clip beside the original, loaded, reread and released with it.
 //!
 //! # A clip file
 //!
-//! `sprites/coin.anim` names a clip file's one clip ([`crate::animation::clip_file`]): read when it
-//! is asked for - from a pack the game reads, else from the asset folder - and read again into the
-//! same id as the editor saves it ([`AssetRegistry::reload_clip_file`]). The images its frames show
-//! are loaded and held with it, and let go of with it; its frames are kept for the animators that
-//! play it ([`crate::animation::frames`]). A file that cannot be read fails, said in the log.
+//! `sprites/coin.anim` names a clip file's one clip ([`crate::animation::clip_file`]): read when
+//! requested (from a pack the game reads, else from the asset folder) and reread into the same id
+//! when the editor saves it ([`AssetRegistry::reload_clip_file`]). The images its frames show are
+//! loaded, held and released with it; its frames are kept for the animators that play it
+//! ([`crate::animation::frames`]). A file that cannot be read fails, with a log message.
 //!
-//! # A skin is a mesh's
+//! # A skin belongs to a mesh
 //!
-//! The import says which meshes each skin draws ([`crate::model::animation`]). A mesh of the model
-//! loaded once its file is read is drawn with its skin from then on, and an entity drawn with it is
-//! marked [`SkinPending`] for its animator to bind ([`crate::animation`]) - whichever comes first,
-//! the file or the entity.
+//! The import says which meshes each skin draws ([`crate::model::animation`]). A model mesh
+//! loaded after its file is read is drawn with its skin from then on, and an entity drawn with it
+//! is marked [`SkinPending`] for its animator to bind ([`crate::animation`]), whichever comes
+//! first, the file or the entity.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -109,7 +109,8 @@ impl AssetRegistry {
     }
 
     /// The clip `id` names relative to its first frame, which a layer that adds plays in its place
-    /// when code plays it there: loaded the first time it is asked for, and let go of with the clip.
+    /// when code plays it there: loaded the first time it is asked for, and let go of with the
+    /// clip.
     ///
     /// # Errors
     ///
@@ -604,7 +605,8 @@ impl AssetRegistry {
                 curves.0.insert(handle.id(), clip.curves.clone().into());
             }
         }
-        // Its paths, to fit it to a skeleton named otherwise, fitted again as its curves are made again.
+        // Its paths, to fit it to a skeleton named otherwise, fitted again as its curves are made
+        // again.
         if let Some(mut paths) = world.get_resource_mut::<crate::animation::ClipPaths>() {
             let mut channels: Vec<Vec<String>> = Vec::new();
             for channel in &clip.channels {

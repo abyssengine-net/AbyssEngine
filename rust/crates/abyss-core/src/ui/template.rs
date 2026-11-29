@@ -1,34 +1,34 @@
-//! A UI document made from code under an element of another as the game plays: a template's
-//! instance - a card in a panel of cards, made and taken away as the game's list changes.
+//! A UI document instantiated from code under an element of another during play: a template
+//! instance, such as a card in a panel of cards, created and removed as the game's list changes.
 //!
 //! # Part of the document it is in
 //!
-//! A template is any UI document. Its instance is built under an element as a prefab instance is,
-//! with that element as its parent, and then taken into the document the element is part of: every
-//! entity of it marked a [`DocumentPart`] of that document, so what its elements do is heard, a
-//! modal document holding the game holds it as its own, keys and a gamepad reach it, and the
-//! hierarchy leaves it out as it does the rest of the document. It stays under its element, where
-//! Bevy's interface lays it out with what is around it: it is no root of its own, and no camera is
-//! named for it (`super::document::show`, which a template's instance is not shown by).
+//! A template is any UI document. Its instance is built under an element like a prefab instance,
+//! with that element as its parent, and then taken into the element's document: every entity of
+//! it is marked a [`DocumentPart`] of that document, so its elements' events are reported, a modal
+//! document holding the game holds it as its own, keys and a gamepad reach it, and the hierarchy
+//! hides it like the rest of the document. It stays under its element, where Bevy's UI lays it
+//! out with its surroundings: it is not a root, and no camera is named for it
+//! (`super::document::show`, which does not show a template instance).
 //!
 //! # Styled by both
 //!
-//! Its sheet is made of the theme, the sheets of what it was made in and then its own, so the
-//! document it is in can say where it goes - `.cards > .card` - and what its own sheets say reaches
-//! nothing outside it: bevy_flair styles an element by the sheet of the nearest above it that has
-//! one (bevy_flair_style 0.8.1, `src/systems.rs:147-163`), which for anything inside the instance is
-//! the instance's own.
+//! Its sheet is composed from the theme, the sheets of the document it was made in, then its own,
+//! so the containing document can say where it goes (`.cards > .card`) and its own sheets reach
+//! nothing outside it: bevy_flair styles an element by the sheet of the nearest ancestor that has
+//! one (bevy_flair_style 0.8.1, `src/systems.rs:147-163`), which for anything inside the instance
+//! is the instance's own.
 //!
 //! # No Tab group of its own
 //!
-//! It is part of its document's: its elements given directions as the document's are, and focus
-//! left where it is as it is made.
+//! It is part of its document's: its elements navigate by direction like the document's, and
+//! focus stays where it is when it is created.
 //!
 //! # Placed in a document's file
 //!
-//! A template placed in a document as it was made in the editor is built with it, a prefab instance
-//! inside the document's, and shown with it: part of it from the first, and styled as one made from
-//! code is where it names sheets of its own (`super::style::prepare_within`). One naming none is the
+//! A template placed in a document in the editor is built with it, a prefab instance inside the
+//! document's, and shown with it: part of it from the start, and styled like one made from code
+//! where it names sheets of its own (`super::style::prepare_within`). One naming none is the
 //! document's elements as they are, styled by its sheets.
 
 use bevy_ecs::prelude::*;

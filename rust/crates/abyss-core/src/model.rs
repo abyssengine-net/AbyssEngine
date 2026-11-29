@@ -1,35 +1,35 @@
-//! A model imported into the project's cache: its meshes, in the engine's own file, ready to copy
+//! A model imported into the project's cache: its meshes in the engine's own file, ready to copy
 //! into what Bevy draws.
 //!
 //! # Why a cache
 //!
-//! A model's file is what somebody exported, and reading a glTF the way Bevy's loader reads one is
-//! reading all of it every time anything in it is asked for: the JSON, every buffer - decoded from
-//! base64 if the file holds them as text, as the sample's pyramid does - every attribute converted,
-//! normals worked out where the file has none and MikkTSpace tangents for a mesh whose material
-//! wants them, the loader itself asking for them to be made ahead ("Consider using a tool such as
-//! Blender to pre-compute the tangents", bevy_gltf 0.20.1, `src/loader/mod.rs:848`). An import does
-//! all of that once, by the model's settings, and keeps what it made beside the textures in the
-//! project's `cache` folder, so a load is a copy. See [`crate::texture`] for the folder.
+//! Reading a glTF the way Bevy's loader does reads all of it whenever anything in it is asked
+//! for: the JSON, every buffer (decoded from base64 if the file stores them as text), every
+//! attribute converted, normals computed where the file has none, and MikkTSpace tangents for a
+//! mesh whose material wants them, which the loader itself suggests computing ahead ("Consider
+//! using a tool such as Blender to pre-compute the tangents", bevy_gltf 0.20.1,
+//! `src/loader/mod.rs:848`). An import does all of that once, by the model's settings, and keeps
+//! the result beside the textures in the project's `cache` folder, so a load is a copy. See
+//! [`crate::texture`] for the folder.
 //!
 //! # Why the engine's own file
 //!
-//! A mesh has no container the way a texture has KTX2, and Bevy says not to keep its own `Mesh`:
-//! "storing a [`Mesh`] on disk is highly discouraged", its form "not valid across different
-//! versions of Bevy" (bevy_mesh 0.20.1, `src/mesh.rs:3044-3053`). So the file is the engine's,
-//! [`file`](mod@file) says how it is laid out, and it says nothing a Bevy upgrade can renumber.
+//! A mesh has no standard container the way a texture has KTX2, and Bevy advises against storing
+//! its `Mesh`: "storing a [`Mesh`] on disk is highly discouraged", its form "not valid across
+//! different versions of Bevy" (bevy_mesh 0.20.1, `src/mesh.rs:3044-3053`). So the file is the
+//! engine's; [`file`](mod@file) gives its layout, which no Bevy upgrade can renumber.
 //!
 //! # What is here
 //!
-//! - [`import`]: a model's file and its settings in, an `.abymesh` file out. A function of files
-//!   alone, as a texture's import is, which the editor runs on as many threads as it likes. A
-//!   reader reads the file - [`gltf`] for a glTF, [`fbx`] for an FBX or an OBJ, through ufbx - and
-//!   hands what it read to the rest of the import as [`source`] says, so everything after the
-//!   reading is the same whatever the file was.
-//! - [`contents`]: what an imported file holds, from its tables alone, for the inspector.
-//! - [`read_meshes`]: the meshes asked for out of an imported file, under the labels Bevy's glTF
-//!   loader gives the primitives they came from, which the registry reads on Bevy's IO threads;
-//!   see `AssetRegistry::use_imported_model`. A skinned one with the box round each of its joints'
+//! - [`import`]: a model file and its settings in, an `.abymesh` file out. It depends only on
+//!   files, like a texture's import, so the editor runs it on as many threads as it likes. A
+//!   reader ([`gltf`] for glTF, [`fbx`] for FBX or OBJ through ufbx) hands what it read to the
+//!   rest of the import in the form [`source`] defines, so everything after reading is the same
+//!   for any format.
+//! - [`contents`]: what an imported file holds, from its tables alone, for the Inspector.
+//! - [`read_meshes`]: the requested meshes of an imported file, under the labels Bevy's glTF
+//!   loader gives their primitives, read by the registry on Bevy's IO threads; see
+//!   `AssetRegistry::use_imported_model`. A skinned mesh comes with the box around each joint's
 //!   vertices, which its bounds follow as it moves (bevy_mesh 0.20.1, `src/skinning.rs:71-87`).
 //! - [`animation`]: its skins and clips, imported beside its meshes as an `.abyanim` file.
 
@@ -132,35 +132,35 @@ pub struct ImportedModel {
     pub shapes: u32,
 }
 
-/// Imports the meshes of `source`, a model's file, as `settings` say, into `artifact`, and its
-/// skins and clips beside it as `clips` say.
+/// Imports the meshes of `source`, a model file, into `artifact` as `settings` say, and its skins
+/// and clips beside it as `clips` say.
 ///
-/// 1. **Read** by the reader its kind of file takes ([`read`]) - a glTF as Bevy's glTF loader
-///    would read it, an FBX or an OBJ through ufbx into a glTF's terms - then **turned**, every
-///    node, mesh, skin and clip, where the settings say so.
-/// 2. **Scaled** by the Scale Factor.
-/// 3. **Normals** imported, calculated by the smoothing angle for a mesh that has none or when
-///    the settings say ([`normals`]), or left out.
-/// 4. **Tangents** imported - where its normals were too - or calculated by MikkTSpace through
-///    Bevy's `generate_tangents`, or left out.
-/// 5. **Indices** two bytes each where a mesh's vertices fit, four where not or where the settings
-///    say.
-/// 6. **Written** as an `.abymesh` file, to a file beside `artifact` that then replaces it, so a
-///    reader never finds half of one.
-/// 7. **The rest of the file described** - its nodes, its materials and its textures, which the
-///    editor makes the model's prefab of ([`scene`]) - as JSON beside it ([`description_of`]),
-///    and each texture the model carries inside it imported beside it too ([`texture_of`]), as
-///    its use and its sampler say. One that cannot be is left out and its description says why;
-///    the model is imported all the same.
-/// 8. **Its skins and clips** written beside it as an `.abyanim` file ([`animation`]), listed in
-///    its description; a model with neither has none, and one an earlier import wrote is taken
-///    away.
+/// 1. Read by the reader for its format ([`read`]): a glTF as Bevy's glTF loader would read it,
+///    an FBX or OBJ through ufbx into glTF terms; then every node, mesh, skin and clip converted
+///    to the engine's axes where the settings say.
+/// 2. Scaled by the Scale Factor.
+/// 3. Normals imported, computed by the smoothing angle where a mesh has none or the settings say
+///    ([`normals`]), or left out.
+/// 4. Tangents imported (where normals were too), computed with MikkTSpace through Bevy's
+///    `generate_tangents`, or left out.
+/// 5. Indices two bytes each where a mesh's vertices fit, otherwise, or where the settings say,
+///    four.
+/// 6. Written as an `.abymesh` file beside `artifact` that then replaces it, so a reader never
+///    finds half of one.
+/// 7. The rest of the file (its nodes, materials and textures, which the editor makes the model's
+///    prefab from; [`scene`]) described as JSON beside it ([`description_of`]), and each texture
+///    embedded in the model imported beside it too ([`texture_of`]), as its use and sampler say.
+///    A texture that cannot be imported is left out, with the reason in the description; the
+///    model is imported anyway.
+/// 8. Its skins and clips written beside it as an `.abyanim` file ([`animation`]) and listed in
+///    its description; a model with neither gets none, and one an earlier import wrote is
+///    removed.
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidImportSettings`] for settings this build does not name, and
-/// [`AbyssError::InvalidMesh`] for a source that cannot be read, or an artifact that cannot be
-/// written, the message naming the file and why.
+/// [`AbyssError::InvalidImportSettings`] for settings this build does not know, and
+/// [`AbyssError::InvalidMesh`] for a source that cannot be read or an artifact that cannot be
+/// written, naming the file and the reason.
 #[cfg(feature = "editor")]
 pub fn import(
     source: &Path,

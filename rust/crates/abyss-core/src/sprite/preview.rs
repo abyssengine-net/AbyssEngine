@@ -1,20 +1,20 @@
-//! A sprite shown at another frame while the editor's Animation window has its playhead on it: the
-//! frame drawn by a stand-in the engine owns, never written into the sprite itself.
+//! A sprite shown at another frame while the editor's Animation window has its playhead on it:
+//! the frame drawn by an engine-owned stand-in, never written into the sprite itself.
 //!
 //! # Why a stand-in
 //!
-//! A frame shown by the sprite would change its image, its slice and its anchor, and a scene saved
-//! meanwhile would keep them - an anchor most of all, written wherever it differs from what its
-//! image says. So the sprite is left as it is: the stand-in, [`EngineOwned`] and so in no scene,
-//! listed nowhere and never saved, copies its place, its size, its color, its sorting and whether
-//! it is shown, every frame, and draws the frame; the sprite is only left out of what is drawn -
-//! its `ViewVisibility`, which Bevy works out again each frame, is put back to hidden once Bevy has
-//! (bevy_camera 0.20.1, `src/visibility/mod.rs:226-258`) - and is still picked, outlined and
-//! inspected as it is. Ending the preview takes the stand-in away; nothing is put back, as nothing
+//! A frame shown by the sprite would change its image, slice and anchor, and a scene saved
+//! meanwhile would keep them, the anchor especially, since it is saved wherever it differs from
+//! what its image says. So the sprite is left as it is: the stand-in, [`EngineOwned`] and so in no
+//! scene, listed nowhere and never saved, copies the sprite's transform, size, color, sorting and
+//! visibility every frame, and draws the frame; the sprite is only left out of what is drawn (its
+//! `ViewVisibility`, which Bevy recomputes each frame, is set back to hidden after Bevy has;
+//! bevy_camera 0.20.1, `src/visibility/mod.rs:226-258`) and is still picked, outlined and
+//! inspected as it is. Ending the preview removes the stand-in; nothing is restored, since nothing
 //! was changed.
 //!
-//! The frame's slice is found through the image's sheet each frame, so a stand-in made before the
-//! slices are known draws the whole image until they are.
+//! The frame's slice is looked up through the image's sheet each frame, so a stand-in created
+//! before the slices are known draws the whole image until they are.
 
 use bevy_asset::Handle;
 use bevy_camera::visibility::{InheritedVisibility, ViewVisibility, Visibility};
@@ -127,8 +127,8 @@ type Original<'a> = (
 
 /// Gives each stand-in what its sprite has now - where it is, its sprite but for the frame, its
 /// sorting, whether it is shown - and the frame's slice through the image's sheet, written only
-/// where it changed; a stand-in whose sprite has gone goes too, and a sprite whose stand-in has gone
-/// is drawn again.
+/// where it changed; a stand-in whose sprite has gone goes too, and a sprite whose stand-in has
+/// gone is drawn again.
 pub(crate) fn follow(
     mut commands: Commands,
     mut stand_ins: Query<StandIn<'_>>,

@@ -1,36 +1,36 @@
-//! The editor's Scene panel's lighting: the scene lit by its own lights, as the game lights it, or
+//! The editor's Scene panel lighting: the scene lit by its own lights, as the game lights it, or
 //! by the editor's, to work on a dark level or a night scene in light.
 //!
-//! # Switched off for the Scene panel alone
+//! # Off for the Scene panel only
 //!
-//! Bevy's lights light every view of a world, and the Game panel keeps the game's lights while the
-//! Scene panel's camera sees by the editor's. So each kind of light is kept from the Scene panel's
-//! view its own way, none of them a change to anything a scene keeps:
+//! Bevy's lights light every view of a world, and the Game panel keeps the game's lights while
+//! the Scene panel's camera sees by the editor's. So each kind of light is kept from the Scene
+//! panel's view in its own way, none of them a change to anything a scene saves:
 //!
-//! - **Directional lights** reach a view whose render layers they share, matched in the render
-//!   world (bevy_pbr 0.20.1, `src/render/light.rs:1734-1771`). Once Bevy has copied the Scene panel's
-//!   camera there (bevy_render 0.20.1, `src/camera.rs:679-683`), its view is given
-//!   [`SCENE_LIGHT_LAYER`] alone, which only the editor's lights are on ([`extract_layers`]). What it
-//!   draws was worked out in the main world, so it draws everything it did.
-//! - **A sky's light**, which the Scene panel's Sky switch gives it, is left out (`crate::scene_sky`).
-//! - **The 2D lights** are switched with the rest (`crate::light2d::SceneLights2D`): off, a scene's
-//!   art is drawn as it is.
+//! - Directional lights reach a view whose render layers they share, matched in the render world
+//!   (bevy_pbr 0.20.1, `src/render/light.rs:1734-1771`). Once Bevy has extracted the Scene
+//!   panel's camera (bevy_render 0.20.1, `src/camera.rs:679-683`), its view is given only
+//!   [`SCENE_LIGHT_LAYER`], which only the editor's lights are on ([`extract_layers`]). Its
+//!   visibility was computed in the main world, so it still draws everything it did.
+//! - A sky's light, which the Scene panel's Sky switch gives it, is left out (`crate::scene_sky`).
+//! - The 2D lights are switched with the rest (`crate::light2d::SceneLights2D`): off, a scene's
+//!   art is drawn unlit.
 //!
 //! # Point and spot lights still light it
 //!
-//! They reach a view through its clusters, which Bevy works out on the GPU on a desktop, every
-//! view given every such light (bevy_pbr 0.20.1, `src/cluster/gpu.rs`, which reads no render
-//! layers). The one way to give a camera none, clusters of `ClusterConfig::None`, has Bevy make the
-//! view a texture of no width there (`src/cluster/gpu.rs:1446-1449`), which wgpu refuses, stopping
-//! the renderer. So the Scene panel's camera's clusters are never touched, and a lamp of the
-//! scene's still lights what is near it while the editor's lights light the rest.
+//! They reach a view through its clusters, which Bevy computes on the GPU on desktop, giving every
+//! view every such light (bevy_pbr 0.20.1, `src/cluster/gpu.rs`, which reads no render layers).
+//! The one way to give a camera none, `ClusterConfig::None`, makes Bevy create a zero-width
+//! texture for the view there (`src/cluster/gpu.rs:1446-1449`), which wgpu rejects, stopping the
+//! renderer. So the Scene panel camera's clusters are left alone, and a scene's lamp still lights
+//! what is near it while the editor's lights light the rest.
 //!
 //! # The editor's light
 //!
-//! Two directional lights that turn with the Scene panel's camera, casting no shadow: a key light
-//! over its left shoulder, down and to the right of where it looks, and a fill a third as bright
-//! from below on the other side, so a face turned from the key is still seen. The world's ambient
-//! light is added as it is to any view.
+//! Two directional lights that rotate with the Scene panel's camera, casting no shadows: a key
+//! light over its left shoulder, down and to the right of where it looks, and a fill a third as
+//! bright from below on the other side, so a face turned away from the key is still visible. The
+//! world's ambient light is added as for any view.
 
 use bevy_camera::visibility::{RenderLayers, Visibility};
 use bevy_ecs::hierarchy::ChildOf;
@@ -54,7 +54,8 @@ const KEY_LUX: f32 = 10_000.0;
 /// How bright its fill light is, in lux.
 const FILL_LUX: f32 = KEY_LUX / 3.0;
 
-/// Whether the Scene panel is lit by the scene's lights, and the editor's lights for when it is not.
+/// Whether the Scene panel is lit by the scene's lights, and the editor's lights for when it is
+/// not.
 #[derive(Resource, Debug)]
 pub struct SceneLighting {
     /// Whether the scene's own lights light it.

@@ -1,30 +1,30 @@
-//! An editor's picture of one model, apart from the world it is in: a camera and a light of the
-//! preview's own, on a render layer nothing else is on, drawing into a paint texture an inspector
-//! shows under a model's import settings.
+//! An editor's image of one model, apart from the world it is in: the preview's own camera and
+//! light, on a render layer nothing else is on, drawing into a paint texture the Inspector shows
+//! under a model's import settings.
 //!
 //! # Apart, in the same world
 //!
 //! The model is an instance of its prefab, spawned into no scene and then [`adopt`]ed: it and
 //! everything under it is marked [`crate::engine::EngineOwned`], which keeps it out of the
-//! hierarchy, out of what Play's snapshot keeps and away from the Game view's cameras, and put on
+//! hierarchy, out of Play's snapshot and away from the Game view's cameras, and put on
 //! [`PREVIEW_RENDER_LAYER`]. Only the preview's camera sees that layer, and the Scene and Game
 //! views' cameras see only the first, so neither draws the other's meshes; the editor's picking,
-//! box selection and outline go by the Scene camera's layers, so the model is not picked either.
+//! rectangle selection and outline use the Scene camera's layers, so the model is not picked
+//! either.
 //!
 //! The light is on the same layer, and a directional light lights only the views whose layers it
 //! shares (bevy_pbr 0.20.1, `src/render/light.rs:1762-1772`): the preview's light does not reach
 //! the scene, nor the scene's directional lights the preview. A scene's point and spot lights are
-//! clustered on the GPU, which does not look at layers, so one near the origin can reach the
-//! model too. The ambient light is the camera's own, an [`AmbientLight`] on it, and not the
-//! world's.
+//! clustered on the GPU, which ignores layers, so one near the origin can reach the model too.
+//! The ambient light is the camera's own, an [`AmbientLight`] on it, not the world's.
 //!
-//! # Framed, and turned round it
+//! # Framed, and orbited
 //!
-//! The camera looks at the middle of what the model draws and stands back far enough to see all of
-//! it, from its meshes' bounds once they are there, worked out again only when more of them are; a
-//! clip moving it after that does not move the camera. It turns round that middle by an [`Orbit`]
-//! the editor sets as it is dragged, and the light turns with it, so the side the model is seen
-//! from is always the lit one.
+//! The camera looks at the center of what the model draws and stands back far enough to see all
+//! of it, from its meshes' bounds once loaded, recomputed only when more of them load; a clip
+//! moving it afterwards does not move the camera. It orbits that center by an [`Orbit`] the
+//! editor sets while it is dragged, and the light rotates with it, so the side the model is seen
+//! from is always lit.
 
 use bevy_asset::Handle;
 use bevy_camera::primitives::Aabb;

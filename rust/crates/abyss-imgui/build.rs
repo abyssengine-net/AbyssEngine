@@ -1,35 +1,35 @@
-//! Dear ImGui's C++ with cimgui's C entry points into it, compiled with the platform's C++ compiler
-//! as `cc` finds it - MSVC's on Windows, which no shell has on its path - and linked into a shared
-//! library of its own: `cimgui.dll` with MSVC's linker, `libcimgui.so` and `libcimgui.dylib` with the
-//! compiler. The editor's binding calls it (dotnet/src/Abyss.DearImGui).
+//! Dear ImGui's C++ with cimgui's C entry points into it, compiled with the platform's C++
+//! compiler as `cc` finds it (MSVC on Windows, which no shell has on its path) and linked into its
+//! own shared library: `cimgui.dll` with MSVC's linker, `libcimgui.so` and `libcimgui.dylib` with
+//! the compiler. The editor's binding calls it (dotnet/src/Abyss.DearImGui).
 //!
-//! **As cimgui's own build makes it** (cimgui's CMakeLists.txt at 1.91.6dock): cimgui.cpp and Dear
-//! ImGui's five C++ files, its demo window's among them, which the binding names too; old names
-//! left out (`IMGUI_DISABLE_OBSOLETE_FUNCTIONS`); cimgui's config read (`IMGUI_USER_CONFIG`), which
-//! keeps Dear ImGui's assertions on in every build by undefining `NDEBUG`; and on Windows, the input
-//! method's library, `imm32`, which Dear ImGui calls for where a character being composed is drawn.
-//! Optimized even in a debug build (rust/Cargo.toml), as the prebuilt library always was.
+//! **Built as cimgui's own build builds it** (cimgui's CMakeLists.txt at 1.91.6dock): cimgui.cpp
+//! and Dear ImGui's five C++ files, including its demo window's, which the binding names too;
+//! obsolete names left out (`IMGUI_DISABLE_OBSOLETE_FUNCTIONS`); cimgui's config included
+//! (`IMGUI_USER_CONFIG`), which keeps Dear ImGui's assertions on in every build by undefining
+//! `NDEBUG`; and on Windows, the input method library, `imm32`, which Dear ImGui calls to position
+//! composition text. Optimized even in a debug build (rust/Cargo.toml).
 //!
-//! **What it depends on**: on Windows, MSVC's C++ runtime linked in (`/MT`), so the editor needs no
-//! redistributable of it. Elsewhere none of the C++ library's: compiled with no exceptions, no RTTI
-//! and no locks around a function's statics, none of which Dear ImGui throws or asks for, it calls
-//! nothing of it, and so none of GCC's unwinder or libstdc++ is linked in, whose copies ask for a
-//! newer glibc than Dear ImGui does (`_dl_find_object`, 2.35; `__libc_single_threaded`, 2.32; C23's
+//! **Dependencies**: on Windows, MSVC's C++ runtime linked statically (`/MT`), so the editor needs
+//! no redistributable. Elsewhere none of the C++ library: compiled with no exceptions, no RTTI and
+//! no locks around function statics, none of which Dear ImGui throws or needs, it calls nothing in
+//! it, so none of GCC's unwinder or libstdc++ is linked in, whose copies require a newer glibc
+//! than Dear ImGui does (`_dl_find_object`, 2.35; `__libc_single_threaded`, 2.32; C23's
 //! `strtoul`, 2.38). Only cimgui's entry points are exported, as `CIMGUI_API` marks them
-//! (cimgui/cimgui.h:10-22): Dear ImGui's own C++ is hidden.
+//! (cimgui/cimgui.h:10-22); Dear ImGui's own C++ is hidden.
 //!
-//! **On Linux**, with glibc's `scanf` and `strtol` bound to their C99 versions and `fmodf` to its
-//! first (abyss-core/native/glibc_floor.h), so the library loads with glibc older than the one it was
-//! built with: the versions glibc 2.38 and later bind them to otherwise are the newest it would ask
-//! for.
+//! **On Linux**, glibc's `scanf` and `strtol` are bound to their C99 versions and `fmodf` to its
+//! first (abyss-core/native/glibc_floor.h), so the library loads with a glibc older than the one
+//! it was built with: the versions glibc 2.38 and later bind them to otherwise would be the
+//! newest it requires.
 //!
-//! The library goes beside cargo's own output for the profile, `target/release/cimgui.dll`, where the
-//! binding's build takes it from.
+//! The library goes beside cargo's own output for the profile, `target/release/cimgui.dll`, where
+//! the binding's build takes it from.
 //!
-//! **And a library of the struct layouts** this compiler gives, `cimgui_layout`, from the table the
-//! binding's generator writes (layout/layout.cpp), which the binding's tests compare its own with
-//! (dotnet/tests/Abyss.DearImGui.Tests); built as the library is, with nothing of Dear ImGui's code
-//! in it but its headers, and never shipped.
+//! **Also a library of the struct layouts** this compiler produces, `cimgui_layout`, from the
+//! table the binding's generator writes (layout/layout.cpp), which the binding's tests compare
+//! against its own (dotnet/tests/Abyss.DearImGui.Tests); built like the main library, with none of
+//! Dear ImGui's code but its headers, and never shipped.
 
 use std::path::{Path, PathBuf};
 

@@ -13,27 +13,27 @@
 //! | | The names: each mesh's label and name, then its blend shapes' names, UTF-8 |
 //! | | The data, each stream, index buffer and blend shape block starting on a multiple of 16 |
 //!
-//! A mesh's row: where its label and name are in the names and how long each is; its topology; its
-//! index size (none, 2 or 4 bytes); how many vertices and indices it has; its first stream and how
-//! many it has; the corners of its bounding box; where its indices are and how long they are; how
-//! many blend shapes it has, where their names are in the names and how long they are, each ended
-//! by a zero; and where its blend shapes' block is and how long it is.
+//! A mesh's row: where its label and name are in the names and how long each is; its topology;
+//! its index size (none, 2 or 4 bytes); its vertex and index counts; its first stream and stream
+//! count; the corners of its bounding box; where its indices are and how long they are; its blend
+//! shape count, where their names are in the names and how long they are, each ended by a zero;
+//! and where its blend shape block is and how long it is.
 //!
-//! **A blend shape block is each shape's changes as Bevy keeps them** (bevy_mesh 0.20.1,
-//! `src/morph.rs:136-183`, `MorphAttributes`): a vertex's move, its normal's turn and its
-//! tangent's, three `f32`s each and four bytes after each, every vertex of one shape before the
-//! next's; read in one read into what Bevy holds. Layout 2 brought them.
+//! A blend shape block is each shape's deltas as Bevy keeps them (bevy_mesh 0.20.1,
+//! `src/morph.rs:136-183`, `MorphAttributes`): a vertex's position, normal and tangent deltas,
+//! three `f32`s each followed by four padding bytes, every vertex of one shape before the next's;
+//! read in one read into what Bevy holds.
 //!
-//! A stream's row: which of Bevy's attributes it is ([`Stream`]), its vertex format
-//! ([`Format`]), where its values are and how long they are.
+//! A stream's row: which of Bevy's attributes it is ([`Stream`]), its vertex format ([`Format`]),
+//! and where its values are and how long they are.
 //!
-//! **A stream is an attribute's values as Bevy keeps them**, one array each - positions three
-//! `f32`s a vertex, then normals, and so on - rather than a vertex at a time: Bevy holds a mesh
-//! that way and interleaves it itself as it uploads it (bevy_mesh 0.20.1, `src/mesh.rs:1358-1385`),
-//! so reading one is one read, from the file into the array Bevy keeps. A mesh is read without
-//! the rest of the file: its row says where each of its streams is. **A stream says its format** although
-//! every attribute has only Bevy's own today, so that a smaller one - a normal in two bytes a
-//! number - can come without a new layout.
+//! A stream is one attribute's values as Bevy keeps them, one array each (positions three `f32`s
+//! per vertex, then normals, and so on) rather than interleaved: Bevy holds a mesh that way and
+//! interleaves it itself on upload (bevy_mesh 0.20.1, `src/mesh.rs:1358-1385`), so reading one is
+//! one read, from the file into the array Bevy keeps. A mesh is read without the rest of the
+//! file, since its row says where each of its streams is. A stream names its format even though
+//! every attribute currently uses Bevy's own, so a smaller one (a normal in two bytes per
+//! component) can come without a new layout.
 
 use std::io::{Read, Seek, SeekFrom};
 
@@ -463,8 +463,8 @@ pub struct Contents {
 impl Contents {
     /// What the file holds as the inspector lists it, as JSON: `{"importer", "meshes"}`, each mesh
     /// `{"label", "name", "topology", "vertices", "indices", "indexBytes", "streams", "bytes",
-    /// "min", "max", "shapes"}`, its topology and streams in the words the inspector writes, and its
-    /// blend shapes by name, one for each shape however many of Bevy's targets draw it.
+    /// "min", "max", "shapes"}`, its topology and streams in the words the inspector writes, and
+    /// its blend shapes by name, one for each shape however many of Bevy's targets draw it.
     pub fn to_json(&self) -> String {
         let meshes: Vec<serde_json::Value> = self
             .meshes

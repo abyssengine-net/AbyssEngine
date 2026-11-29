@@ -1,36 +1,36 @@
-//! A video written by GStreamer, Linux's own media framework: the pictures and the sound it is
-//! given, encoded by the encoders the system has, into an MP4 or a WebM.
+//! A video written by GStreamer, Linux's standard media framework: the frames and sound it is
+//! given, encoded with the system's encoders into an MP4 or a WebM.
 //!
 //! # Loaded, never linked
 //!
-//! GStreamer's libraries are opened as a video is made (`libloading`), as Windows' Media
-//! Foundation is, so an editor on a Linux without them still runs, and says what to install when a
-//! video is asked for. Of its stable 1.x ABI, only what is called is looked up, and two of its
+//! GStreamer's libraries are opened when a video is made (`libloading`), as Windows' Media
+//! Foundation is, so an editor on a Linux without them still runs, and says what to install when
+//! a video is requested. Of its stable 1.x ABI, only what is called is looked up, and two of its
 //! structures are read and written where its headers lay them out on a 64-bit system: a buffer's
-//! times (`gst/gstbuffer.h`, `struct _GstBuffer`, after its 64-byte `GstMiniObject` and its pool)
-//! and a message's type (`gst/gstmessage.h`, `struct _GstMessage`, after its mini object).
+//! timestamps (`gst/gstbuffer.h`, `struct _GstBuffer`, after its 64-byte `GstMiniObject` and its
+//! pool) and a message's type (`gst/gstmessage.h`, `struct _GstMessage`, after its mini object).
 //!
 //! # Which encoders
 //!
 //! The first pipeline that starts, of:
 //!
-//! 1. **An MP4 of H.264 and AAC**, as Windows and macOS write: H.264 on the GPU where GStreamer
-//!    reaches an encoder there (VA-API's `vah264enc`, `vah264lpenc` or the older `vaapih264enc`,
-//!    NVIDIA's `nvh264enc`), or else Cisco's OpenH264 (`openh264enc`); AAC by FFmpeg's encoder
-//!    through `avenc_aac`, or `voaacenc`, or `fdkaacenc`. Never x264's encoder, which is GPL.
+//! 1. **An MP4 of H.264 and AAC**, as on Windows and macOS: H.264 on the GPU where GStreamer has
+//!    an encoder for it (VA-API's `vah264enc`, `vah264lpenc` or the older `vaapih264enc`,
+//!    NVIDIA's `nvh264enc`), otherwise Cisco's OpenH264 (`openh264enc`); AAC by FFmpeg's encoder
+//!    through `avenc_aac`, or `voaacenc`, or `fdkaacenc`. Never x264, which is GPL.
 //! 2. **A WebM of VP9 and Opus** (`vp9enc`, `opusenc`), from GStreamer's good and base plugins,
-//!    which a desktop's GStreamer has where it has no H.264 encoder: a Steam Deck's, say.
+//!    which a desktop's GStreamer has where it lacks an H.264 encoder (a Steam Deck's, say).
 //! 3. **A WebM of VP8 and Vorbis**, where VP9 or Opus is missing.
 //!
-//! A WebM's file takes its own extension in place of the one asked for ([`VideoWriter::path`]).
+//! A WebM file takes its own extension in place of the requested one ([`VideoWriter::path`]).
 //!
-//! # Pictures and sound
+//! # Frames and sound
 //!
-//! Pictures are given as NV12 in the numbers [`VideoSpec::matrix`] picks, as Windows' encoders are
-//! ([`nv12`]), their colorimetry said in their caps; sound as two channels of sixteen-bit samples.
-//! Each buffer is given its time by how many came before it, in nanoseconds. Neither source holds
-//! back what it is given, so pictures and sound arriving far apart wait in the pipeline for each
-//! other rather than one stopping the thread that gives the other.
+//! Frames are given as NV12 with the coefficients [`VideoSpec::matrix`] picks, as for Windows'
+//! encoders ([`nv12`]), their colorimetry stated in their caps; sound as two channels of 16-bit
+//! samples. Each buffer's timestamp comes from how many came before it, in nanoseconds. Neither
+//! source holds back what it is given, so frames and sound arriving far apart wait in the pipeline
+//! for each other rather than one blocking the thread feeding the other.
 
 #[cfg(not(target_pointer_width = "64"))]
 compile_error!("a buffer's times are written where a 64-bit GStreamer keeps them");

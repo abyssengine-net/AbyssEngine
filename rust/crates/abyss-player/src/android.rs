@@ -1,21 +1,21 @@
 //! A built game on Android, started by its activity.
 //!
-//! Android starts a game's activity - Google's GameActivity, which the build's Gradle project names -
-//! and the activity loads `libmain.so`, this player with the game's C# and its Rust in one
-//! library, and calls its `android_main` on a thread of its own: the game's `main`. So the C# is
-//! handed the command line an executable would have, the pack named as where the APK keeps it, as
-//! it is (`abyss_core::pack::IN_ARCHIVE`), read in place with nothing copied out.
+//! Android starts a game's activity (Google's GameActivity, which the build's Gradle project
+//! names), and the activity loads `libmain.so`, this player with the game's C# and Rust in one
+//! library, and calls its `android_main` on a dedicated thread: the game's `main`. So the C# gets
+//! the command line an executable would, with the pack named where the APK stores it
+//! (`abyss_core::pack::IN_ARCHIVE`), read in place with nothing extracted.
 //!
-//! The APK is found from where this library's own code is: Android maps a library it reads out of
-//! the APK, as the build keeps them, from the APK itself.
+//! The APK is found from this library's own code address: Android maps a library it loads from
+//! the APK, as the build stores them, from the APK itself.
 //!
-//! What the game writes to its standard output and error goes to Android's log, as Android gives
-//! them to nothing (`abyss_core::logcat`).
+//! What the game writes to standard output and error goes to Android's log, since Android sends
+//! them nowhere (`abyss_core::logcat`).
 //!
-//! .NET's HTTPS and certificate checks trust the certificate authorities in the folders
-//! `SSL_CERT_DIR` names, as OpenSSL's do on Linux, and Android has none of a Linux's: they are
-//! Android's own, as an app trusts them - Conscrypt's module, which Google updates, from Android 14,
-//! and the system's - not those a phone's owner added, which an app trusts only where it says so.
+//! .NET's HTTPS certificate checks trust the certificate authorities in the folders `SSL_CERT_DIR`
+//! names, as OpenSSL's do on Linux, and Android has none of Linux's: they are Android's own, as
+//! an app trusts them (Conscrypt's module, which Google updates, from Android 14, and the
+//! system's), not those a phone's owner added, which an app trusts only where it opts in.
 
 use std::ffi::CString;
 use std::path::PathBuf;

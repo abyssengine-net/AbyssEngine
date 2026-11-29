@@ -1,50 +1,50 @@
-//! Jolt Physics' C++, compiled with the platform's C++ compiler as `cc` finds it - MSVC's on
-//! Windows, which no shell has on its path - with the engine's entry points into it
-//! (shim/abyss_jolt.cpp), and linked into a shared library of its own: `jolt.dll` with MSVC's
-//! linker, `libjolt.so` and `libjolt.dylib` with the compiler.
+//! Jolt Physics' C++, compiled with the platform's C++ compiler as `cc` finds it (MSVC on Windows,
+//! which no shell has on its path) together with the engine's entry points into it
+//! (shim/abyss_jolt.cpp), and linked into its own shared library: `jolt.dll` with MSVC's linker,
+//! `libjolt.so` and `libjolt.dylib` with the compiler.
 //!
-//! **Which of Jolt's files** are those its own build always compiles: the first list of
-//! `jolt/Jolt/Jolt.cmake`, read here, so an update of Jolt brings its own list. What that file
-//! adds only when asked - GPU compute on DirectX 12, Vulkan or Metal, and its shaders, and the
-//! object streams that save a scene - is left out.
+//! **Which files**: those Jolt's own build always compiles, the first list in
+//! `jolt/Jolt/Jolt.cmake`, read here so a Jolt update brings its own list. What that file adds
+//! only on request (GPU compute on DirectX 12, Vulkan or Metal with its shaders, and the object
+//! streams that save a scene) is left out.
 //!
-//! **As Jolt's own build makes it**, with the options the package picks (see Jolt.cmake and
+//! **Built as Jolt's own build builds it**, with the options the package picks (see Jolt.cmake and
 //! Build/CMakeLists.txt of 5.6.0):
 //! - `JPH_CROSS_PLATFORM_DETERMINISTIC`: the same steps give the same bodies on every platform,
-//!   compiler and processor, at about 8% of its speed as Jolt measures it. Its floats are then
+//!   compiler and processor, at a cost of about 8% speed as Jolt measures it. Floats are then
 //!   precise, never contracted into fused multiply-adds (`/fp:precise`, `-ffp-contract=off`).
 //! - On x86-64, SSE 4.2 and no more (`JPH_USE_SSE4_1`, `JPH_USE_SSE4_2`, `-msse4.2 -mpopcnt`):
-//!   what every processor a supported Windows runs on has, where AVX2 would refuse to start on
-//!   some older ones. ARM64 needs nothing said.
-//! - No RTTI (`/GR-`, `-fno-rtti`), as Jolt's build has by default; it has its own.
-//! - Jolt's assertions on in a debug build, which the shim reports rather than breaking on, and
-//!   off with `NDEBUG` in a release one.
+//!   every processor a supported Windows runs on has it, where AVX2 would refuse to start on some
+//!   older ones. ARM64 needs nothing.
+//! - No RTTI (`/GR-`, `-fno-rtti`), Jolt's build default; it has its own.
+//! - Jolt's assertions on in a debug build, which the shim reports instead of breaking on, and off
+//!   with `NDEBUG` in a release build.
 //!
-//! **What it depends on**: on Windows, MSVC's C++ runtime linked in (`/MT`), so a player needs no
-//! redistributable of it; on Linux, the system's libstdc++ and GCC's runtime, which every Linux with a
-//! desktop has: of GCC 11's at the newest (`__throw_bad_array_new_length`). Linked in, their copies
-//! asked for glibc 2.38 (C23's `strtoul`, from libstdc++'s random device, which its exceptions'
-//! strings bring) and 2.35 (`_dl_find_object`, GCC's unwinder). Only the shim's entry points are
-//! exported: Jolt's own C++ is hidden.
+//! **Dependencies**: on Windows, MSVC's C++ runtime linked statically (`/MT`), so a player needs no
+//! redistributable; on Linux, the system's libstdc++ and GCC runtime, which every desktop Linux
+//! has, from GCC 11 at the newest (`__throw_bad_array_new_length`). Linked statically, their copies
+//! would require glibc 2.38 (C23's `strtoul`, from libstdc++'s random device, which its exception
+//! strings pull in) and 2.35 (`_dl_find_object`, GCC's unwinder). Only the shim's entry points are
+//! exported; Jolt's own C++ is hidden.
 //!
 //! The library goes beside cargo's own output for the profile, `target/release/jolt.dll`, where
 //! the build that fills the Physics 3D package takes it from.
 //!
-//! **For a game in a browser** (`wasm32-wasip1`, with the WASI SDK's clang as cargo's C++ compiler
-//! for it), a static library, `libjolt.a`, which a game's build links into its module with its C#:
-//! a page loads no library of its own. WebAssembly against WASI's C library, as the game's C# is;
-//! Jolt knows WebAssembly only under Emscripten (`Jolt/Core/Core.h:95-96`), so it is told
-//! (`JPH_PLATFORM_WASM`), and then starts no threads for its jobs, which run on the game's one
-//! (`Jolt/Core/JobSystemThreadPool.cpp:40`); with no exceptions, and the semaphores WASI's C library
-//! declares and does not define (`shim/wasi_semaphore.cpp`).
+//! **In a browser** (`wasm32-wasip1`, with the WASI SDK's clang as cargo's C++ compiler), a static
+//! library, `libjolt.a`, which a game's build links into its module with its C#: a page loads no
+//! separate library. It targets WASI's C library, like the game's C#; Jolt knows WebAssembly only
+//! under Emscripten (`Jolt/Core/Core.h:95-96`), so it is told (`JPH_PLATFORM_WASM`), and then
+//! starts no threads for its jobs, which run on the game's one thread
+//! (`Jolt/Core/JobSystemThreadPool.cpp:40`). It is built without exceptions, and with the
+//! semaphores WASI's C library declares but does not define (`shim/wasi_semaphore.cpp`).
 //!
 //! **On Android** (`aarch64-linux-android` and `x86_64-linux-android`, with the NDK's clang as
-//! cargo's C++ compiler for each), a static library too, linked into the game's libmain.so with its
-//! C# and the NDK's C++ library.
+//! cargo's C++ compiler for each), a static library too, linked into the game's libmain.so with
+//! its C# and the NDK's C++ library.
 //!
-//! **On iOS** (`aarch64-apple-ios` and `aarch64-apple-ios-sim`, with Xcode's clang), a static library
-//! too, linked into the game's executable with its C# and the system's C++ library, as an iOS app
-//! loads no library but the system's (`dotnet/build/Abyss.IOS.targets`).
+//! **On iOS** (`aarch64-apple-ios` and `aarch64-apple-ios-sim`, with Xcode's clang), a static
+//! library too, linked into the game's executable with its C# and the system's C++ library, since
+//! an iOS app loads no libraries but the system's (`dotnet/build/Abyss.IOS.targets`).
 
 use std::path::{Path, PathBuf};
 
@@ -106,8 +106,8 @@ fn main() {
         }
     }
 
-    // On Linux, built to load with the oldest glibc and C++ library the engine runs with (glibc 2.34,
-    // GCC 11's), whatever glibc and GCC build it: see abyss-core/native/glibc_floor.h.
+    // On Linux, built to load with the oldest glibc and C++ library the engine runs with (glibc
+    // 2.34, GCC 11's), whatever glibc and GCC build it: see abyss-core/native/glibc_floor.h.
     let floor = manifest.join("..").join("abyss-core").join("native").join("glibc_floor.h");
     if target.contains("linux-gnu") {
         build.flag("-include").flag(floor.to_str().expect("a path cargo gives is text"));

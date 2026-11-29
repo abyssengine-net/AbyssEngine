@@ -1,20 +1,19 @@
-//! Every file's stable identity and where it is now: what a reference by identity is resolved
-//! through.
+//! Every file's stable id and current path: what a reference by id is resolved through.
 //!
 //! # Why the engine holds one
 //!
-//! A file's identity is its sidecar's, which the editor's asset database reads; the engine never
-//! scans a folder for sidecars. But a material file the engine reads names its images and its
-//! shader by identity as well as by path, so that one moved or renamed is still found, and a pack
-//! has no paths worth keeping at all. So whoever has the database - the editor, a game reading its
-//! project - hands the engine the identities it knows and their paths, and hands them again when
-//! they change; a pack hands its own.
+//! A file's id is its sidecar's, which the editor's asset database reads; the engine never scans
+//! a folder for sidecars. But a material file the engine reads names its images and its shader
+//! by id as well as by path, so a moved or renamed one is still found, and a pack has no paths
+//! worth keeping at all. So whoever has the database (the editor, a game reading its project)
+//! gives the engine the ids it knows and their paths, and again when they change; a pack gives
+//! its own.
 //!
-//! **An identity is sixteen bytes in the order its text reads**: `b612f1ee...` is `0xb6, 0x12, ...`,
-//! so a dump of a file shows the identity its sidecar says.
+//! An id is sixteen bytes in the order its text reads: `b612f1ee...` is `0xb6, 0x12, ...`, so a
+//! file dump shows the id its sidecar gives.
 //!
-//! **Paths are as a material file writes them**: under the asset root, `textures/stone.png`, and
-//! a game's shaders under `shaders/`, `shaders/glow.wgsl`. Two paths differing only in case are one
+//! Paths are as a material file writes them: under the asset root, `textures/stone.png`, and a
+//! game's shaders under `shaders/`, `shaders/glow.wgsl`. Two paths differing only in case are one
 //! path, as they are on the disk the editor runs on.
 
 use bevy_platform::collections::HashMap;

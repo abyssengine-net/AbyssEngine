@@ -1,25 +1,25 @@
 //! # abyss-macros
 //!
-//! `#[editor_only]`, which `abyss-ffi` marks each entry point with that only the editor calls: one
-//! that imports a model, a texture or a sound, previews an asset, puts a file in the trash, makes a
-//! game's icon for its executable, or draws and moves the Scene panel's tools.
+//! `#[editor_only]`, which `abyss-ffi` puts on each entry point only the editor calls: one that
+//! imports a model, a texture or a sound, previews an asset, moves a file to the trash, makes a
+//! game's executable icon, or draws and moves the Scene panel's tools.
 //!
 //! # One function, two builds
 //!
-//! The engine is built with its `editor` feature for the library the editor and `dotnet run` load,
-//! and without it for a game's executable (see `abyss-player`). With it, a marked function is as it
-//! is written. Without it, it is the same entry point, taking the same arguments, that does nothing
-//! with them and fails, saying it is the editor's: what it would have done is not in the
-//! executable, nor the crates it would have done it with.
+//! The engine is built with its `editor` feature for the library the editor and `dotnet run`
+//! load, and without it for a game's executable (see `abyss-player`). With it, a marked function
+//! is as written. Without it, it is the same entry point, with the same arguments, which ignores
+//! them and fails, saying it is editor-only: what it would have done is not in the executable,
+//! nor the crates it would have used.
 //!
-//! The entry point is still there because the game's C# still names it. The engine's C# is one
-//! assembly for the editor and for a game, and a built game calls the engine's functions directly
-//! (.NET's `DirectPInvoke`), so each function it names must be there to link against, whether or not
-//! the game ever calls it.
+//! The entry point stays because the game's C# still names it. The engine's C# is one assembly
+//! for the editor and for a game, and a built game calls the engine's functions directly (.NET's
+//! `DirectPInvoke`), so each function it names must exist to link against, whether or not the
+//! game ever calls it.
 //!
-//! What a refusing one's pointers point to is `c_void` rather than what is written: those types are
-//! the editor's and not in the build either, and a function that reads nothing it is given is called
-//! the same whatever its pointers are said to point to.
+//! A refusing function's pointers point to `c_void` instead of the written types: those types
+//! are the editor's and not in the build either, and a function that reads nothing it is given
+//! is called the same whatever its pointers point to.
 
 use proc_macro::TokenStream;
 use quote::quote;

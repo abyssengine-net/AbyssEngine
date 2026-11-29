@@ -1,52 +1,48 @@
-//! A texture imported into the project's cache: scaled to its Max Size, given its mipmaps, and
-//! written as the GPU takes it, beside the project rather than in place of its source.
+//! A texture imported into the project's cache: scaled to its Max Size, given mipmaps, and written
+//! in the GPU's format, beside the project rather than over its source.
 //!
-//! # Why a cache
+//! A PNG is what someone painted, and the editor never writes it. What the GPU gets (at most the
+//! texture's Max Size, with every mipmap down to one texel, filtered in linear light) is made from
+//! it and kept in the project's `cache` folder, which the editor manages, the Project panel hides,
+//! and anyone may delete, since it is regenerated. Bevy's own asset processor writes the same to
+//! `imported_assets` (bevy_asset 0.20.1, `src/lib.rs:349`); the engine has its own because the
+//! processor would make Bevy's `.meta` files the sidecars, which [`crate::import`] explains the
+//! engine does not use.
 //!
-//! A PNG is what somebody painted, and it stays what they painted: the editor never writes it.
-//! What the GPU is handed - no larger than the texture's Max Size, with every mipmap down to one
-//! texel, made in linear light - is made from it and kept in the project's `cache` folder, which
-//! the editor manages, the Project panel does not show, and anybody may delete: it is made again.
-//! Bevy's own asset processor writes the same thing to `imported_assets` (bevy_asset 0.20.1, `src/lib.rs:349`). The engine's
-//! is its own because the processor would make Bevy's `.meta` files the sidecars, which
-//! [`crate::import`] explains this engine does not use.
-//!
-//! # What is here
-//!
-//! - [`import`]: a source file and its settings in, a KTX2 file out. A function of files alone -
-//!   no world, no registry - so the editor runs it on as many threads as it likes, and a game
-//!   built from the project never runs it at all.
-//! - [`read`]: an imported file back as an image, for the registry to draw with; see
+//! - [`import`]: a source file and its settings in, a KTX2 file out. It depends only on files (no
+//!   world, no registry), so the editor runs it on as many threads as it likes, and a built game
+//!   never runs it.
+//! - [`read`]: an imported file back as an image for the registry to draw with; see
 //!   `AssetRegistry::use_imported`.
 //! - [`preview`]: one mipmap of an imported file, one channel or all three, small enough for the
-//!   inspector to show; one slice of a 3D texture's, or [`preview_volume`], the whole of one seen as a
+//!   Inspector; one slice of a 3D texture's, or [`preview_volume`] for the whole thing seen as a
 //!   cube of smoke.
 //! - `volume`: a 3D texture's import, its slices cut from a grid in its image.
-//! - `noise`: a noise texture's import, its texels made from the settings in its `.noise` file.
+//! - `noise`: a noise texture's import, its texels generated from its `.noise` file's settings.
 //!
 //! # KTX2
 //!
 //! Khronos's container, which Bevy's loader reads with its `ktx2` feature (bevy_image 0.20.1,
-//! `src/ktx2.rs:30`): a header, the format, every mipmap. It holds the GPU's compressed formats
-//! as well, which is how a compressed texture is kept without a format of the engine's own. The
-//! header, level index and data format descriptor are the `ktx2` crate's, which writes them as its
-//! reader parses them; see [`container`].
+//! `src/ktx2.rs:30`): a header, the format, and every mipmap. It holds the GPU's compressed formats
+//! too, so compressed textures need no format of the engine's own. The header, level index and data
+//! format descriptor come from the `ktx2` crate, written as its reader parses them; see
+//! [`container`].
 //!
 //! # Compression
 //!
-//! A texture nobody configured is block-compressed: four by four texels a block of eight or
-//! sixteen bytes, which the GPU keeps as they are and decodes as it samples - an eighth of the
-//! memory of four bytes a texel for opaque color, a quarter with alpha. [`ImportedFormat`] says
-//! which format each kind of texture takes. BC1's color is the engine's own encoder's ([`bc1`]
-//! says why); Intel's ISPC Texture Compressor encodes the rest, through `intel_tex_2`; `bcdec_rs`
-//! decodes them for the preview, which shows what the GPU will draw.
+//! An unconfigured texture is block-compressed: four-by-four texel blocks of eight or sixteen
+//! bytes, which the GPU keeps as is and decodes while sampling, an eighth of the memory of four
+//! bytes per texel for opaque color and a quarter with alpha. [`ImportedFormat`] gives each kind of
+//! texture's format. BC1 color uses the engine's own encoder ([`bc1`] says why); Intel's ISPC
+//! Texture Compressor encodes the rest through `intel_tex_2`; and `bcdec_rs` decodes them for the
+//! preview, which shows what the GPU will draw.
 //!
-//! **A phone's GPU samples none of them**: it has ASTC, whose blocks are sixteen bytes whatever
-//! their size, four by four texels up to eight by eight, so a block's size is how much of the
-//! picture is kept. A texture imported for one ([`ImportGpu::Mobile`], a game built for Android)
-//! takes the block its Compression or its platform's Format picks ([`ImportedFormat`] says which),
-//! encoded by ARM's own encoder, astcenc, through the engine's `abyss-astcenc`, and decoded where
-//! its texels are read back by `astc-decode`, a phone's game too.
+//! Phone GPUs sample none of these: they have ASTC, whose blocks are sixteen bytes whatever their
+//! size, from four by four texels up to eight by eight, so the block size sets how much detail is
+//! kept. A texture imported for phones ([`ImportGpu::Mobile`], for an Android build) uses the block
+//! its Compression or its platform's Format picks ([`ImportedFormat`]), encoded by ARM's astcenc
+//! through the engine's `abyss-astcenc`, and decoded by `astc-decode` where its texels are read
+//! back, a phone's game included.
 
 #[cfg(feature = "editor")]
 mod bc1;
@@ -111,8 +107,8 @@ pub const IMPORTER_VERSION: u32 = 1;
 /// What the GPU is given of an imported texture.
 ///
 /// The block formats are the ones Direct3D named BC1 to BC7 and Vulkan and wgpu name the same, four
-/// by four texels a block, and ASTC's, a phone's, a block of four by four to eight by eight texels in
-/// sixteen bytes: the hardware decoding a block as it samples it.
+/// by four texels a block, and ASTC's, a phone's, a block of four by four to eight by eight texels
+/// in sixteen bytes: the hardware decoding a block as it samples it.
 #[repr(u32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImportedFormat {
@@ -711,31 +707,31 @@ pub struct ImportedTexture {
     pub depth: u32,
 }
 
-/// Imports `source` as `settings` say, into `artifact`.
+/// Imports `source` with `settings` into `artifact`.
 ///
-/// 1. **Decoded** as Bevy's loader decodes it, by the `image` crate, every channel made a 32-bit
-///    float, and **made linear** if it is color: a mipmap is an average of light, and an average
-///    of sRGB numbers is darker than the light they stand for. **A cut-out**, color some of which
-///    shows through, has its clear texels given the color of what shows beside them, which a
-///    filter blends into its edges - never the white or black they were saved with - and each
-///    smaller copy of it below weighs color by how much of each texel shows.
-/// 2. **No larger than its Max Size**: its longest side brought down to it, its shape kept, with
-///    a Mitchell-Netravali filter. **Compressed, whole blocks**: each side then brought to a
-///    multiple of its block's, four for BC, ASTC's own for a phone, which wgpu refuses a compressed
-///    texture's own size not to be; see [`whole`].
-/// 3. **Its mipmaps**, each made from the one above it with the box or Kaiser filter its settings
-///    name; at its edges each wraps as the texture does when it is drawn, so a tiling texture's
-///    smaller levels still tile.
-/// 4. **In its format**: the one [`ImportedFormat`] its type, its compression and its target's
-///    GPUs choose, each mipmap compressed on its own, a level smaller than a block grown to one.
-/// 5. **Written** as KTX2, to a file beside `artifact` that then replaces it, so a reader never
-///    finds half of one.
+/// 1. Decoded as Bevy's loader decodes it, by the `image` crate, every channel a 32-bit float, and
+///    converted to linear if it is color, since a mipmap averages light and an average of sRGB
+///    values is darker than the light they represent. A cut-out (color partly transparent) has
+///    its transparent texels given the color of the visible ones beside them, which filtering
+///    blends into its edges, instead of the white or black they were saved with, and each
+///    smaller level weights color by coverage.
+/// 2. Scaled to at most its Max Size, its longest side brought down with its aspect kept, with a
+///    Mitchell-Netravali filter. Compressed textures have each side rounded to a multiple of the
+///    block size (four for BC, ASTC's own for phones), since wgpu rejects other sizes for
+///    compressed textures; see [`whole`].
+/// 3. Its mipmaps, each made from the one above with the box or Kaiser filter its settings name,
+///    wrapping at the edges as the texture does when drawn, so a tiling texture's smaller levels
+///    still tile.
+/// 4. Encoded in the format [`ImportedFormat`] picks for its type, compression and target GPUs,
+///    each mipmap compressed separately, with a level smaller than a block padded to one.
+/// 5. Written as KTX2 to a file beside `artifact` that then replaces it, so a reader never finds
+///    half of one.
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidImportSettings`] for settings this build does not name, and
+/// [`AbyssError::InvalidImportSettings`] for settings this build does not know, and
 /// [`AbyssError::InvalidImage`] for a source that cannot be read or decoded, or an artifact that
-/// cannot be written, the message naming the file and why.
+/// cannot be written, with the file and the reason.
 #[cfg(feature = "editor")]
 pub fn import(
     source: &Path,
@@ -982,14 +978,15 @@ fn made_cube(
     })
 }
 
-/// Where a cubemap's import keeps the light its sky gives, beside `artifact`: the diffuse cube, then
-/// the specular one (see `cube::light`). The editor names them so too, to know an import is whole.
+/// Where a cubemap's import keeps the light its sky gives, beside `artifact`: the diffuse cube,
+/// then the specular one (see `cube::light`). The editor names them so too, to know an import is
+/// whole.
 pub fn light_maps_of(artifact: &Path) -> [PathBuf; 2] {
     [artifact.with_extension("diffuse.ktx2"), artifact.with_extension("specular.ktx2")]
 }
 
-/// What a pack names the light a cubemap's sky gives after the cubemap's own path: its diffuse cube,
-/// then its specular one. The editor's packs name them so too.
+/// What a pack names the light a cubemap's sky gives after the cubemap's own path: its diffuse
+/// cube, then its specular one. The editor's packs name them so too.
 pub const LIGHT_SUFFIXES: [&str; 2] = ["#diffuse", "#specular"];
 
 /// An imported file as an image, its colors read as `srgb` says and drawn with `sampler`; a

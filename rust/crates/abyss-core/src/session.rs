@@ -1,42 +1,42 @@
-//! A process's session on disk: its log in a file, a marker that says it is still running, and a
-//! watchdog that says when its engine thread froze.
+//! A process's session on disk: its log in a file, a marker saying it is still running, and a
+//! watchdog that reports when its engine thread froze.
 //!
 //! # What it is for
 //!
-//! What the engine says is kept in a ring in memory (`crate::log`), which the editor's Logs panel
-//! reads; when the process ends, so does the ring. A crash, a freeze the person ends by killing the
-//! process, and a game's player's "it closed" all need what was said before, on disk. So an editor
-//! or a game that begins a session here has every entry the log keeps written to a file of its own
-//! as well, and is told, as it begins, of the sessions before it that never said they ended.
+//! What the engine logs is kept in a ring in memory (`crate::log`), which the editor's Logs panel
+//! reads; when the process ends, so does the ring. A crash, a freeze the person ends by killing
+//! the process, and a player's "it closed" all need what was logged before, on disk. So an editor
+//! or a game that begins a session here also has every entry the log keeps written to its own
+//! file, and is told, as it begins, of earlier sessions that never reported ending.
 //!
-//! # One file a session, the newest few kept
+//! # One file per session, the newest few kept
 //!
-//! A session's log is `<name>-<when it began>.log` in the folder it is given, in UTC to the second,
-//! so two editors open at once write two files and rotate neither's away. As one begins, all but the
-//! newest few of the name's logs are deleted. A line is the entry's time, its severity, who said it
-//! and what, written as it is said: flushed at once for a warning or an error, and within a second
-//! for anything else, so a crash loses at most a second of the quiet lines before it and none of
-//! the ones that say what went wrong. A file stops at [`FILE_LIMIT`], saying so: a loop logging every
-//! frame fills that in minutes, and nothing after it would be read.
+//! A session's log is `<name>-<start time>.log` in the given folder, in UTC to the second, so two
+//! editors open at once write two files and neither rotates the other's away. When one begins,
+//! all but the newest few logs of that name are deleted. A line is the entry's time, severity,
+//! source and message, written as it is logged: flushed at once for a warning or an error, and
+//! within a second for anything else, so a crash loses at most a second of the quiet lines before
+//! it and none of the ones that say what went wrong. A file stops at [`FILE_LIMIT`], saying so: a
+//! loop logging every frame fills that in minutes, and nothing after it would be read.
 //!
-//! # The marker, held while the process runs
+//! # The marker, locked while the process runs
 //!
-//! Beside the log, `<name>-<when>.session` says the version and the log, and is held under a lock
-//! for as long as the process runs: an operating system lets go of a dead process's locks however
-//! it died. So a session beginning later that can lock a marker knows its process is gone, and since
-//! a session that ends well deletes its marker, gone without ending: crashed, killed, or frozen
-//! first. One that cannot be locked belongs to a process still running, an editor open beside this
-//! one, and is left alone.
+//! Beside the log, `<name>-<start time>.session` records the version and the log, and is locked
+//! for as long as the process runs: an operating system releases a dead process's locks however
+//! it died. So a later session that can lock a marker knows its process is gone, and since a
+//! session that ends cleanly deletes its marker, gone without ending: crashed, killed, or frozen
+//! first. One that cannot be locked belongs to a process still running, such as an editor open
+//! beside this one, and is left alone.
 //!
 //! # The watchdog
 //!
-//! A frame runs from Bevy's `First` to its `Last`; between frames an editor or a game waits for its
-//! window's events, which may be minutes while it is minimized. So a frozen engine thread is one
-//! still in a frame [`FROZEN_AFTER`] after it began: an endless loop in a system, or a task blocked
-//! on with `.Result` that waits for that very thread. A thread of its own looks every second, and
-//! says so in the log, flushed, and in the marker, so the next session knows it froze rather than
-//! crashed. Where the frame does end after all - a long import, a slow first shader - it says that
-//! too, and the marker is as before.
+//! A frame runs from Bevy's `First` to its `Last`; between frames an editor or a game waits for
+//! its window's events, which may be minutes while it is minimized. So a frozen engine thread is
+//! one still in a frame [`FROZEN_AFTER`] after it began: an endless loop in a system, or a task
+//! blocked on with `.Result` that waits for that very thread. A separate thread checks every
+//! second and reports it in the log, flushed, and in the marker, so the next session knows it
+//! froze rather than crashed. Where the frame does end after all (a long import, a slow first
+//! shader), it reports that too, and the marker is restored.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
@@ -237,8 +237,8 @@ pub(crate) fn append(severity: Severity, target: &str, message: &str, unix_ms: i
 /// flushed: what is said of it after may never be, where it ends the process.
 ///
 /// The stack is written out before the session is taken: naming its frames reads the program's
-/// symbols, seconds on Windows, and every thread that logs meanwhile would wait. The session is then
-/// waited for a second at most: another thread holds it for the moment one line takes, and the
+/// symbols, seconds on Windows, and every thread that logs meanwhile would wait. The session is
+/// then waited for a second at most: another thread holds it for the moment one line takes, and the
 /// panic's own thread, panicking as it writes one, would never let it go.
 pub(crate) fn panicked(message: Option<&str>, location: &str) {
     if !ACTIVE.load(Ordering::Acquire) {

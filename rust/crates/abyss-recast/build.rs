@@ -1,35 +1,37 @@
-//! Recast's, Detour's, DetourCrowd's and DetourTileCache's C++, compiled with the platform's
-//! C++ compiler as `cc` finds it - MSVC's on Windows, which no shell has on its path - with the
-//! engine's entry points into them (shim/abyss_recast.cpp), and linked into a shared library of its
-//! own: `recast.dll` with MSVC's linker, `librecast.so` and `librecast.dylib` with the compiler.
+//! Recast's, Detour's, DetourCrowd's and DetourTileCache's C++, compiled with the platform's C++
+//! compiler as `cc` finds it (MSVC on Windows, which no shell has on its path) with the engine's
+//! entry points into them (shim/abyss_recast.cpp), and linked into its own shared library:
+//! `recast.dll` with MSVC's linker, `librecast.so` and `librecast.dylib` with the compiler.
 //!
-//! **Which files**: every C++ file of each part's `Source`, as its own CMake build compiles them
-//! (`Recast/CMakeLists.txt` and its neighbors of 1.6.0, each a `file(GLOB SOURCES Source/*.cpp)`);
+//! **Which files**: every C++ file in each part's `Source`, as its own CMake build compiles them
+//! (`Recast/CMakeLists.txt` and its siblings of 1.6.0, each a `file(GLOB SOURCES Source/*.cpp)`);
 //! the demo and the debug drawing are left out.
 //!
-//! **No RTTI, and no exceptions where the compiler is told** (`/GR-`; `-fno-rtti -fno-exceptions`):
-//! nothing in 1.6.0's sources throws, catches or asks a type, nor in the shim, where running out of
-//! memory ends the program as Recast's own `new` would. Its assertions on in a debug build and off
-//! with `NDEBUG` in a release one.
+//! **No RTTI, and no exceptions where the compiler is told** (`/GR-`; `-fno-rtti` and
+//! `-fno-exceptions`): nothing in 1.6.0's sources throws, catches or inspects a type, nor in the
+//! shim, where running out of memory ends the program as Recast's own `new` would. Assertions are
+//! on in a debug build and off with `NDEBUG` in a release build.
 //!
-//! **What it depends on**: on Windows, MSVC's C++ runtime linked in (`/MT`), so a player needs no
-//! redistributable of it; on Linux, the system's libstdc++, which every Linux with a desktop has, and
-//! which asks for no newer glibc than the shim's `new` does. Linked in, its copy asked for glibc 2.38
-//! (C23's `strtoul`, from its random device, which its exceptions' strings bring). Only the shim's
-//! entry points are exported: Recast's own C++ is hidden.
+//! **Dependencies**: on Windows, MSVC's C++ runtime linked statically (`/MT`), so a player needs
+//! no redistributable; on Linux, the system's libstdc++, which every desktop Linux has, and which
+//! requires no newer glibc than the shim's `new` does. Linked statically, its copy would require
+//! glibc 2.38 (C23's `strtoul`, from its random device, which its exception strings pull in). Only
+//! the shim's entry points are exported; Recast's own C++ is hidden.
 //!
 //! The library goes beside cargo's own output for the profile, `target/release/recast.dll`, where
 //! the build that fills the Navigation package takes it from.
 //!
-//! **For a game in a browser** (`wasm32-wasip1`, with the WASI SDK's clang as cargo's C++ compiler
-//! for it), a static library, `librecast.a`, which a game's build links into its module with its
-//! C#: a page loads no library of its own. Recast and Detour start no threads, so nothing more is
-//! asked. **On Android** (`aarch64-linux-android` and `x86_64-linux-android`, with the NDK's
-//! clang as cargo's C++ compiler for each), a static library too, linked into the game's libmain.so
-//! with its C# and the NDK's C++ library. **On iOS** (`aarch64-apple-ios` and
-//! `aarch64-apple-ios-sim`, with Xcode's clang), a static library too, linked into the game's
-//! executable with its C# and the system's C++ library, as an iOS app loads no library but the
-//! system's.
+//! **In a browser** (`wasm32-wasip1`, with the WASI SDK's clang as cargo's C++ compiler), a static
+//! library, `librecast.a`, which a game's build links into its module with its C#: a page loads no
+//! separate library. Recast and Detour start no threads, so nothing more is needed.
+//!
+//! **On Android** (`aarch64-linux-android` and `x86_64-linux-android`, with the NDK's clang as
+//! cargo's C++ compiler for each), a static library too, linked into the game's libmain.so with
+//! its C# and the NDK's C++ library.
+//!
+//! **On iOS** (`aarch64-apple-ios` and `aarch64-apple-ios-sim`, with Xcode's clang), a static
+//! library too, linked into the game's executable with its C# and the system's C++ library, since
+//! an iOS app loads no libraries but the system's.
 
 use std::path::{Path, PathBuf};
 
@@ -72,8 +74,8 @@ fn main() {
         }
     }
 
-    // On Linux, built to load with the oldest glibc and C++ library the engine runs with (glibc 2.34,
-    // GCC 11's), whatever glibc and GCC build it: see abyss-core/native/glibc_floor.h.
+    // On Linux, built to load with the oldest glibc and C++ library the engine runs with (glibc
+    // 2.34, GCC 11's), whatever glibc and GCC build it: see abyss-core/native/glibc_floor.h.
     let floor = manifest.join("..").join("abyss-core").join("native").join("glibc_floor.h");
     if target.contains("linux-gnu") {
         build.flag("-include").flag(floor.to_str().expect("a path cargo gives is text"));

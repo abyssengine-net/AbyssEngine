@@ -2,33 +2,33 @@
 //!
 //! # Why chunks
 //!
-//! Bevy does not keep one global array per component type. It keeps a *table* per archetype, and
-//! a component's values are contiguous only within a table. A query over `(Position, Velocity)`
-//! therefore resolves to a *set* of contiguous regions, one per matching table, rather than to a
-//! single slice.
+//! Bevy does not keep one global array per component type. It keeps a table per archetype, and a
+//! component's values are contiguous only within a table. A query over `(Position, Velocity)`
+//! therefore resolves to a set of contiguous regions, one per matching table, rather than to one
+//! slice.
 //!
 //! That is what makes the shared-memory design pay off: the cost of crossing the FFI boundary is
-//! proportional to the number of matching tables, not to the number of entities. A world with
-//! 500,000 entities of one shape resolves to exactly one chunk, so a C# system pays one boundary
-//! crossing per frame and then runs a tight native loop over half a million elements.
+//! proportional to the number of matching tables, not of entities. A world with 500,000 entities
+//! of one shape resolves to exactly one chunk, so a C# system pays one boundary crossing per
+//! frame and then runs a tight native loop over half a million elements.
 //!
-//! # Matching on tables rather than archetypes
+//! # Matching tables, not archetypes
 //!
-//! Resolution walks [`Tables`] directly instead of walking archetypes. Several archetypes can
-//! share one table when they differ only in sparse-set components, and an archetype's entities
-//! are not necessarily contiguous within a shared table. Matching on tables sidesteps that
-//! entirely: every row of a table has every one of that table's columns, so a matching table is
-//! always one fully contiguous chunk, and no table is ever visited twice.
+//! Resolution walks [`Tables`] directly instead of archetypes. Several archetypes can share one
+//! table when they differ only in sparse-set components, and an archetype's entities are not
+//! necessarily contiguous within a shared table. Matching tables avoids that: every row of a
+//! table has every one of its columns, so a matching table is always one fully contiguous chunk,
+//! and no table is visited twice.
 //!
-//! # Leaving out what is switched off
+//! # Skipping what is disabled
 //!
-//! A Bevy query leaves out an entity carrying a disabling component - `Disabled`, or the engine's
-//! `DisabledByParent` - unless it mentions that component itself (bevy_ecs 0.20.1,
+//! A Bevy query skips an entity carrying a disabling component (`Disabled`, or the engine's
+//! `DisabledByParent`) unless it names that component itself (bevy_ecs 0.20.1,
 //! `src/entity_disabling.rs:36-44`). Resolution does the same, from the same list
 //! (`DefaultQueryFilters::disabling_ids`, `:221`), so a C# system and a Bevy one agree on what is
-//! switched off: a table carrying one is passed over unless a term or a filter names it. The
-//! disabling components here are table components, which is what lets a table answer for all its
-//! rows; one stored as a sparse set would not be seen this way.
+//! disabled: a table carrying one is skipped unless a term or a filter names it. The disabling
+//! components here are table components, which lets a table answer for all its rows; one stored
+//! as a sparse set would not be seen this way.
 //!
 //! [`Tables`]: bevy_ecs::storage::Tables
 

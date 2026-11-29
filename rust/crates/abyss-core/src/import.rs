@@ -1,52 +1,45 @@
 //! What a file says about how it should be read.
 //!
-//! # The difference between a file and what the engine makes of it
+//! # A property of the file
 //!
-//! A glTF file records its geometry with +Z forward, which is not the direction this engine calls
-//! forward. A PNG holds bytes that are either a color somebody chose or a number a shader reads,
-//! and nothing in the file says which. A texture is sampled smoothly or in blocks. **None of those
-//! is a property of the renderer and none is a property of the caller - each is a property of the
-//! file**, and the answer is the same every time that file is loaded: by a game, by an editor, or
-//! by a scene somebody opens two years from now.
-//!
-//! So it belongs beside the file, where every load finds it, and that is why this exists.
+//! A glTF file records geometry with +Z forward, which is not the engine's forward. A PNG holds
+//! bytes that are either a chosen color or a number a shader reads, and nothing in the file says
+//! which. A texture is sampled smoothly or in blocks. Each of these is a property of the file, not
+//! of the renderer or the caller, and the answer is the same every time the file is loaded, by a
+//! game, an editor, or a scene opened years later. So it is kept beside the file, where every load
+//! finds it.
 //!
 //! # What is here and what is upstream
 //!
-//! **An image's half is upstream's.** Bevy's image loader already takes settings -
-//! `ImageLoaderSettings` (bevy_image 0.20.1, `src/image_loader.rs:134`) - and a load can override
-//! them without any of the asset-processor machinery this engine does not enable:
-//! `asset_server.load_builder().with_settings(..)` (bevy_asset 0.20.1, `src/server/mod.rs:1737`).
-//! A model's half is the engine's own importer's ([`crate::model`]), since a model is read from its
-//! import and never from its source.
+//! An image's half is upstream's. Bevy's image loader takes settings, `ImageLoaderSettings`
+//! (bevy_image 0.20.1, `src/image_loader.rs:134`), and a load can override them without the asset
+//! processor the engine does not enable: `asset_server.load_builder().with_settings(..)`
+//! (bevy_asset 0.20.1, `src/server/mod.rs:1737`). A model's half is the engine's own importer's
+//! ([`crate::model`]), since a model is read from its import and never from its source.
 //!
-//! What this module is, then, is **a name for each setting that survives the crossing**. Bevy's
-//! settings types are `#[repr(Rust)]`, hold `Option`s and strings, and are built to be serialized
-//! by serde; none of that can be a struct C# writes. [`ImportSettings`] is twenty-four numbers with
-//! explicit discriminants or plain counts, in the same shape and for the same reason as
+//! What this module adds is a name for each setting that can cross the FFI. Bevy's settings types
+//! are `#[repr(Rust)]`, hold `Option`s and strings, and are built for serde; none of that can be a
+//! struct C# writes. [`ImportSettings`] is twenty-four numbers, explicit discriminants or plain
+//! counts, in the same shape and for the same reason as
 //! [`MaterialSpec`](crate::asset::MaterialSpec).
 //!
 //! # Nothing said is the defaults
 //!
-//! Every setting has a zero that means **the file did not say**. A model's import is made with the
-//! defaults - its axes as the file has them, its scale as the file has it,
-//! the index size its vertex count needs, its own normals and tangents, each made where it has
-//! none - written in [`ImportSettings::model`], once. For an image, nothing said is the defaults
-//! every texture nobody configured is imported with -
-//! mipmaps, a box filter, no larger than 2048, bilinear and tiling - so a project gets mipmaps
-//! without anybody visiting each file. They are written in [`ImportSettings::image`], once.
+//! Every setting has a zero meaning the file did not say. A model's defaults (its axes and scale
+//! as the file has them, the index size its vertex count needs, its own normals and tangents, each
+//! computed where it has none) are written once, in [`ImportSettings::model`]. An image's defaults
+//! are what every unconfigured texture is imported with (mipmaps, a box filter, at most 2048,
+//! bilinear and tiling), so a project gets mipmaps without anyone visiting each file; they are
+//! written once, in [`ImportSettings::image`].
 //!
-//! # A file decides once
+//! # One answer per file
 //!
-//! Bevy deduplicates a load by path: a second load of a file that is already loading returns the
-//! first handle, and the second set of settings is never applied (bevy_asset 0.20.1,
-//! `src/server/mod.rs:1787`). That would be a trap for settings passed per call - two callers, two
-//! answers, and whichever ran first wins silently.
-//!
-//! It is not a trap for settings that belong to the file, because there is only ever one answer to
-//! find. `models/x.gltf#Mesh0/Primitive0` and `models/x.gltf#Mesh1/Primitive0` are two loads of
-//! one file and both read the same sidecar. **The shape of the feature is what puts the hazard out
-//! of reach**, which is a better outcome than detecting it.
+//! Bevy deduplicates a load by path: a second load of a file already loading returns the first
+//! handle, and its settings are never applied (bevy_asset 0.20.1, `src/server/mod.rs:1787`). For
+//! settings passed per call that would be a trap: two callers, two answers, and whichever ran
+//! first wins silently. Settings that belong to the file have only one answer:
+//! `models/x.gltf#Mesh0/Primitive0` and `models/x.gltf#Mesh1/Primitive0` are two loads of one file
+//! and read the same sidecar.
 
 use bevy_image::{
     ImageAddressMode, ImageFilterMode, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor,
@@ -191,8 +184,8 @@ pub enum ImportCompression {
     /// [`NormalQuality`](Self::NormalQuality) picks: its block formats are all one size. On a
     /// phone's, ASTC 8x8.
     LowQuality = 2,
-    /// BC1 for color, BC3 for color with alpha, BC5 for a normal map, BC4 for a single channel. On a
-    /// phone's GPU ASTC 6x6, or 4x4 for a normal map, a sprite, and a texture filtered by the
+    /// BC1 for color, BC3 for color with alpha, BC5 for a normal map, BC4 for a single channel. On
+    /// a phone's GPU ASTC 6x6, or 4x4 for a normal map, a sprite, and a texture filtered by the
     /// nearest texel, whose sizes are kept.
     NormalQuality = 3,
     /// BC7 for color, with alpha or without: the same memory as BC3, and nearer the picture. On a
@@ -344,22 +337,17 @@ pub enum ImportTangents {
 
 /// How one file should be read, as twenty-four numbers.
 ///
-/// # Why numbers rather than a settings type
-///
-/// The same reason [`MaterialSpec`](crate::asset::MaterialSpec) is numbers: this has to be a value
+/// Numbers for the same reason as [`MaterialSpec`](crate::asset::MaterialSpec): this is a value
 /// C# writes and the FFI copies, and Bevy's own settings types are `#[repr(Rust)]` with `Option`s
-/// and strings in them. Each field is a `u32` with an enum of explicit discriminants or a plain
-/// count behind it, so what crosses the boundary is a contract this engine wrote down rather than
-/// a layout a Bevy upgrade could renumber.
+/// and strings. Each field is a `u32` behind an enum of explicit discriminants or a plain count,
+/// so what crosses is a contract the engine wrote down, not a layout a Bevy upgrade could
+/// renumber.
 ///
-/// # Zero means nothing was said
-///
-/// [`ImportSettings::default`] is all zeros and is the value for a file nobody has configured.
-/// [`says_nothing`](Self::says_nothing) is true of it. For a model that is an import with the
-/// defaults, which [`model`](Self::model) fills in; for an image it is the defaults every texture nobody configured is imported with - a
-/// mipmap chain, made with a box filter, no larger than 2048, filtered bilinearly, tiling and
-/// compressed at normal quality - which [`image`](Self::image) fills in, so a project nobody
-/// configured gets them everywhere.
+/// [`ImportSettings::default`] is all zeros, the value for an unconfigured file, and
+/// [`says_nothing`](Self::says_nothing) is true of it. For a model that means the defaults
+/// [`model`](Self::model) fills in; for an image, the defaults every unconfigured texture gets (a
+/// mipmap chain made with a box filter, at most 2048, bilinear, tiling and compressed at normal
+/// quality), which [`image`](Self::image) fills in.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ImportSettings {
@@ -392,8 +380,8 @@ pub struct ImportSettings {
     /// An [`ImportNormals`]; models only.
     pub normals: u32,
     /// The Smoothing Angle normals are calculated with, in whole degrees and one more than the
-    /// angle - 1 for 0 degrees, 181 for 180 degrees - so that zero can mean nothing said, which is 60 degrees; models
-    /// only.
+    /// angle - 1 for 0 degrees, 181 for 180 degrees - so that zero can mean nothing said, which is
+    /// 60 degrees; models only.
     pub smoothing_angle: u32,
     /// An [`ImportTangents`]; models only.
     pub tangents: u32,
@@ -828,7 +816,8 @@ fn on_or_off(value: u32, field: &str) -> AbyssResult<bool> {
 mod tests {
     use super::*;
 
-    /// The value a file nobody configured has: no model setting, and the import's defaults for an image.
+    /// The value a file nobody configured has: no model setting, and the import's defaults for an
+    /// image.
     #[test]
     fn nothing_said_is_the_import_s_defaults_for_an_image() {
         let settings = ImportSettings::default();
@@ -849,8 +838,8 @@ mod tests {
         assert_eq!(image.compression, ImportCompression::NormalQuality);
     }
 
-    /// A model nobody configured is imported with the defaults: the file's scale and axes,
-    /// the index size each mesh needs, its own normals and tangents, and 60 degrees where normals are
+    /// A model nobody configured is imported with the defaults: the file's scale and axes, the
+    /// index size each mesh needs, its own normals and tangents, and 60 degrees where normals are
     /// calculated.
     #[test]
     fn nothing_said_is_the_defaults_for_a_model() {

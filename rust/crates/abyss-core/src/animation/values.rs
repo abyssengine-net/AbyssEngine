@@ -1,33 +1,34 @@
-//! A curve's value written into one of Bevy's values, or a plugin's, on what the curve writes on -
-//! a number, a color's part, a length of Bevy's UI or an angle - found through reflection by the
+//! A curve's value written into one of Bevy's values, or a plugin's, on what the curve writes to
+//! (a number, a color channel, a Bevy UI length or an angle), found through reflection by the
 //! names after the component's: `UiTransform.translation.x`, `BackgroundColor.a`, `Node.width`.
 //!
 //! # What a name finds
 //!
-//! The component by its name, as a condition finds one ([`super::fields`]), then a field a name at
-//! a time - a struct's by its name, a tuple struct's by its number - down to one of:
+//! The component by its name, as a condition finds one ([`super::fields`]), then a field per name
+//! (a struct's by name, a tuple struct's by index) down to one of:
 //!
-//! - **a number**, written as its kind holds it: a whole number rounded, a flag on from a half;
-//! - **a `Color`**, of which the last name says the part - `r`, `g`, `b` or `a`, in sRGB from 0 to
-//!   1, as CSS writes a color - the others kept as they are;
-//! - **a `Val`**, a length of Bevy's UI, written in the curve's unit (bevy_ui 0.20.1,
+//! - **a number**, written as its type holds it: an integer rounded, a flag on from one half;
+//! - **a `Color`**, whose channel the last name gives (`r`, `g`, `b` or `a`, in sRGB from 0 to 1,
+//!   as CSS writes a color), the others kept as they are;
+//! - **a `Val`**, a Bevy UI length, written in the curve's unit (bevy_ui 0.20.1,
 //!   `src/geometry.rs:32-40`);
-//! - **a `Rot2`**, an angle, in degrees, as an element's `UiTransform` turns it;
-//! - **a `Quat`**, a rotation, written whole as a clip's turns make it ([`super::rotation`]): a
-//!   `Transform`'s is keyed by its angles, `Transform.rotation.x`, `.y` and `.z`, which name no
-//!   place of their own, or as orientations, and never by a quaternion's parts.
+//! - **a `Rot2`**, an angle in degrees, as an element's `UiTransform` rotates it;
+//! - **a `Quat`**, a rotation, written whole as a clip's rotation keys make it
+//!   ([`super::rotation`]): a `Transform`'s is keyed by its angles, `Transform.rotation.x`, `.y`
+//!   and `.z`, which name no field of their own, or as quaternions, and never by a quaternion's
+//!   components.
 //!
-//! A component that is one value in a tuple struct is gone into without naming its `0`:
-//! `BackgroundColor.a`, `TextColor.r`. And an element's `BorderColor`, four colors a side each, is
-//! one color by a part alone - `BorderColor.a` - each side given it, as CSS's `border-color` gives
-//! one to all four (bevy_ui 0.20.1, `src/ui_node.rs:2603-2608`).
+//! A component that is a single-field tuple struct is entered without naming its `0`:
+//! `BackgroundColor.a`, `TextColor.r`. And an element's `BorderColor`, one color per side, takes
+//! one color by a channel alone (`BorderColor.a`), given to every side, as CSS's `border-color`
+//! gives one to all four (bevy_ui 0.20.1, `src/ui_node.rs:2603-2608`).
 //!
-//! # What it goes back to
+//! # What it reverts to
 //!
-//! What a curve wrote over is kept ([`super::CurvesHeld`]): the value there as it first wrote, and
-//! again whenever something else has written it since - a stylesheet's state or its transition, a
-//! game's code - so it is always what would be there without the clip. As no clip writes it any
-//! more, that is put back, unless something else wrote it after the clip did.
+//! The value a curve wrote over is kept ([`super::CurvesHeld`]): the value there when it first
+//! wrote, and again whenever something else has written it since (a stylesheet state or
+//! transition, game code), so it is always what would be there without the clip. Once no clip
+//! writes it, that value is restored, unless something else wrote it after the clip did.
 
 use core::any::TypeId;
 
@@ -231,8 +232,8 @@ pub(crate) fn find(world: &World, field: &str) -> Result<Place, String> {
 /// What a curve writing `field` would start from on `entity`, as a number and the unit of a length:
 /// what is shown - the copy a UI document's canvas draws for an element of the draft, where it has
 /// one, as its sheets style it - a color's part in sRGB, an angle in degrees, and a length the
-/// layout works out read as what it was laid out at, a width or a height in pixels and anything else
-/// none. Nothing where it carries no such component.
+/// layout works out read as what it was laid out at, a width or a height in pixels and anything
+/// else none. Nothing where it carries no such component.
 ///
 /// # Errors
 ///

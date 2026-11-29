@@ -1,18 +1,18 @@
-//! A UI element hidden by a stylesheet as its transition ends, as a browser hides one. CSS's
-//! `visibility` does not move between its values; while it is transitioned it is `visible` the
-//! whole way where either end is (CSS Transitions Level 1, 3.1, "visibility"), and the end's after.
-//! So a panel closing plays its transition out before it is hidden, and takes no more clicks
-//! (bevy_ui 0.20.1, `src/picking_backend.rs:185-192`), the web's own recipe:
+//! A UI element hidden by a stylesheet when its transition ends, as a browser hides one. CSS's
+//! `visibility` does not interpolate; while transitioned it is `visible` the whole way where
+//! either end is (CSS Transitions Level 1, 3.1, "visibility"), and the end value after. So a
+//! closing panel plays its transition out before it is hidden and stops taking clicks (bevy_ui
+//! 0.20.1, `src/picking_backend.rs:185-192`), the web's own recipe:
 //!
 //! ```css
 //! .panel { visibility: hidden; opacity: 0; transition: opacity 0.2s, visibility 0.2s; }
 //! .panel.open { visibility: visible; opacity: 1; }
 //! ```
 //!
-//! bevy_flair transitions a property only where its value's type says how
-//! (`ReflectAnimatable`; bevy_flair_style 0.8.1, `src/components/properties.rs:108-135`), which
-//! Bevy's `Visibility` has not, so a transition of it was dropped. The engine gives it one that
-//! steps as CSS's does, between `@keyframes` too.
+//! bevy_flair transitions a property only where its value's type says how (`ReflectAnimatable`;
+//! bevy_flair_style 0.8.1, `src/components/properties.rs:108-135`), which Bevy's `Visibility` does
+//! not, so a transition of it would be dropped. The engine gives it one that steps as CSS's does,
+//! in `@keyframes` too.
 
 use std::any::TypeId;
 use std::sync::Arc;

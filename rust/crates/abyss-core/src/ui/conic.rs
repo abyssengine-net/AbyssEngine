@@ -1,20 +1,20 @@
-//! A conic gradient's angles as a sheet writes them, past half a turn too.
+//! A conic gradient's angles as a sheet writes them, past 180 degrees too.
 //!
-//! bevy_flair reads each angle of a `conic-gradient()` as a turn and keeps the turn's angle
-//! (bevy_flair_css_parser 0.8.1, `src/reflect/gradient.rs:210-223`, `:334-343`, `:532-537`), which
-//! is never more than half a turn either way: a stop at `270deg` was at -90 degrees, before where the
-//! gradient starts, and one at `360deg` at 0, so a ring filled three quarters round was filled a
-//! quarter. So the engine has flair read each gradient a sheet writes, then reads a conic one's
-//! angles again from what the sheet wrote, `from` and each stop's, and puts them in it as written
-//! ([`gradient`]).
+//! bevy_flair reads each angle of a `conic-gradient()` as a rotation and keeps the rotation's
+//! angle (bevy_flair_css_parser 0.8.1, `src/reflect/gradient.rs:210-223`, `:334-343`,
+//! `:532-537`), which is never more than 180 degrees either way: a stop at `270deg` landed at -90
+//! degrees, before the gradient's start, and one at `360deg` at 0, so a ring filled three quarters
+//! around was filled a quarter. So the engine has flair read each gradient a sheet writes, then
+//! rereads a conic one's angles (`from` and each stop's) from what the sheet wrote and sets them
+//! as written ([`gradient`]).
 //!
-//! The properties that are gradients alone, `-bevy-background-gradient` and `border-image`, are
-//! read so by the engine's reading of them, given flair in place of its own ([`install`]).
-//! `background` and `background-image` flair reads in code of its own, which nothing else can
-//! reach (`src/shorthand.rs:677-720`); so a declaration of either that may hold a conic gradient or
-//! an image is named, as the asset server reads its sheet, as the engine's twin of it ([`twin`],
-//! used by [`super::logical::physical`]), read as flair reads it with each gradient read so and its
-//! image named as the engine reads it (`super::sheet_image`).
+//! The properties that are only gradients, `-bevy-background-gradient` and `border-image`, are
+//! read this way by the engine's own readers of them, given to flair in place of its own
+//! ([`install`]). Flair reads `background` and `background-image` in its own code, which nothing
+//! else can reach (`src/shorthand.rs:677-720`); so a declaration of either that may hold a conic
+//! gradient or an image is renamed, as the asset server reads its sheet, to the engine's twin of
+//! it ([`twin`], used by [`super::logical::physical`]), read as flair reads it but with each
+//! gradient read this way and its image named as the engine reads it (`super::sheet_image`).
 
 use bevy_ecs::reflect::AppTypeRegistry;
 use bevy_flair::core::{PropertyValue, ReflectValue};

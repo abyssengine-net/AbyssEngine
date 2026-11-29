@@ -1,65 +1,62 @@
-//! A game's shaders compiled ahead, one variant at a time, so that a built game ships no WGSL of
+//! A game's shaders compiled ahead of time, one variant at a time, so a built game ships no WGSL of
 //! its own.
 //!
 //! # A variant
 //!
-//! Bevy does not compile a material's shader once. It composes it as each pipeline is made, from
-//! the shader's text and the switches - shader defs - that the mesh, the camera, the lights and the
-//! pass ask for (bevy_pbr 0.20.1, `src/render/mesh.rs:3390`, `MeshPipeline::specialize`), and each
-//! set of switches is a program of its own. A [`Variant`] is one such set, as a material's main
-//! pass asks for it.
-//!
-//! # Collected as they are drawn
-//!
-//! Which sets a game will ask for is not a list the engine can write: it is Bevy's to decide, from
-//! what is drawn and how. So every set a draw asks a game's shader for is written down
-//! ([`DrawnVariants`]) as the material's pipeline is made - [`ShaderVariants::pick`], from
-//! `crate::shading`'s `specialize` - for the editor to take, keep in its cache and compile.
+//! Bevy does not compile a material's shader once: it composes it as each pipeline is made, from
+//! the shader's text and the switches (shader defs) the mesh, camera, lights and pass request
+//! (bevy_pbr 0.20.1, `src/render/mesh.rs:3390`, `MeshPipeline::specialize`), and each set of
+//! switches is its own program. A [`Variant`] is one such set, as a material's main pass requests
+//! it. Which sets a game will need is Bevy's decision as it draws, so every set a draw requests
+//! from a game shader is recorded ([`DrawnVariants`]) as the material's pipeline is made
+//! ([`ShaderVariants::pick`], from `crate::shading`'s `specialize`), for the editor to collect,
+//! keep in its cache and compile.
 //!
 //! # Compiled as the renderer would compose them
 //!
 //! A [`Compiler`] is Bevy's own `ShaderCache` (bevy_shader 0.19.1, `src/shader_cache.rs:121-143`,
-//! `:192-330`) given every shader of Bevy's library the world holds, every file in the game's
-//! `shaders` folder, and the switch Bevy's renderer gives every shader it composes,
-//! `AVAILABLE_STORAGE_BUFFER_BINDINGS` (bevy_render 0.19.1, `src/render_resource/pipeline_cache.rs:248-251`,
-//! `:729-731`); so what it composes is what the renderer would. Its module loader is its own: it
-//! validates the composed module against the device's capabilities, as wgpu would, and writes
-//! SPIR-V rather than handing the module to wgpu.
+//! `:192-330`) given every Bevy library shader the world holds, every file in the game's `shaders`
+//! folder, and the switch Bevy's renderer gives every shader it composes,
+//! `AVAILABLE_STORAGE_BUFFER_BINDINGS` (bevy_render 0.19.1,
+//! `src/render_resource/pipeline_cache.rs:248-251`, `:729-731`), so it composes what the renderer
+//! would. Its module loader is its own: it validates the composed module against the device's
+//! capabilities, as wgpu would, and writes SPIR-V instead of passing the module to wgpu.
 //!
-//! **The SPIR-V carries no names.** naga writes a name only with its `DEBUG` flag, varyings' too
-//! (naga 29.0.4, `src/back/spv/writer.rs:2878-2885`), and the flags here are those wgpu's Vulkan
-//! backend writes with but that one (wgpu-hal 29.0.4, `src/vulkan/adapter.rs:2621-2636`).
-//! **Its coordinates are WGSL's**: wgpu reads SPIR-V it is handed without adjusting them
-//! (wgpu 29.0.4, `src/backend/wgpu_core.rs:1047-1052`), and its Vulkan backend writes none in.
+//! The SPIR-V carries no names: naga writes names only with its `DEBUG` flag, varyings' too (naga
+//! 29.0.4, `src/back/spv/writer.rs:2878-2885`), and the flags here are those wgpu's Vulkan backend
+//! uses except that one (wgpu-hal 29.0.4, `src/vulkan/adapter.rs:2621-2636`). Its coordinates are
+//! WGSL's: wgpu reads SPIR-V it is given without adjusting them (wgpu 29.0.4,
+//! `src/backend/wgpu_core.rs:1047-1052`), and its Vulkan backend writes none in.
 //!
 //! # Drawn from the compiled ones
 //!
-//! While compiled variants are used ([`CompiledVariants`]), a draw that asks a shader for a variant
-//! is given the SPIR-V compiled for it, which wgpu reads on any backend (bevy_render 0.19.1,
-//! `src/render_resource/pipeline_cache.rs:117-131`). One nobody compiled draws magenta, as the
-//! placeholder of the pipeline it is drawn in does - a mesh's [`super::PLACEHOLDER`], a UI element's
-//! [`super::UI_PLACEHOLDER`] - and is said once in the log, as `shader`, with how it differs from
-//! the nearest that was compiled.
+//! While compiled variants are in use ([`CompiledVariants`]), a draw requesting a variant gets the
+//! SPIR-V compiled for it, which wgpu reads on any backend (bevy_render 0.19.1,
+//! `src/render_resource/pipeline_cache.rs:117-131`). An uncompiled one draws magenta, like its
+//! pipeline's placeholder (a mesh's [`super::PLACEHOLDER`], a UI element's
+//! [`super::UI_PLACEHOLDER`]), and is logged once under `shader` with how it differs from the
+//! nearest compiled variant.
 //!
-//! **What depends on the GPU.** A few of Bevy's switches follow what the device can do - binding
-//! arrays, how many storage buffers a stage may bind - so a variant collected on one GPU is the one
-//! that GPU asks for. A game built for others will need theirs compiled too.
+//! A few of Bevy's switches depend on the device (binding arrays, how many storage buffers a stage
+//! may bind), so a variant collected on one GPU is that GPU's; a game built for other GPUs needs
+//! theirs compiled too.
 //!
 //! # For a browser
 //!
-//! A game built for the web is drawn on WebGL2, which the editor never draws on, so none of its
-//! variants is collected there. But what WebGL2 asks for differs from what a native GPU asks for
-//! by rule, every WebGL2 the same ([`Variant::for_target`]): Bevy's renderer is built for it with
-//! its `webgl` feature and reads its limits, which are the same on every browser for what makes a
-//! switch. So each variant collected is turned into WebGL2's and compiled as Bevy's renderer
-//! composes there ([`Device::webgl2`]).
+//! A web game is drawn on WebGL2, which the editor never draws on, so none of its variants is
+//! collected. But WebGL2's switches differ from a native GPU's by rule, the same on every WebGL2
+//! ([`Variant::for_target`]): Bevy's renderer is built for it with its `webgl` feature and reads
+//! its limits, which are the same in every browser for what decides a switch. So each collected
+//! variant is converted to WebGL2's and compiled as Bevy's renderer composes there
+//! ([`Device::webgl2`]).
 //!
-//! **Not as SPIR-V.** naga writes each uniform buffer's struct into SPIR-V inside a struct of its
-//! own, as SPIR-V has a buffer be a struct marked a block (naga 29.0.4, `src/back/spv/writer.rs`,
-//! `global_needs_wrapper`), and reading it back for WebGL2 keeps that: Bevy's lights, four structs
-//! deep, are five then, past what WebGL2's GLSL allows. So a variant for WebGL2 is WGSL naga writes
-//! of the composed module - every import in it and every switch decided, no comment, and no name
-//! but its entry points' ([`nameless`]) - which wgpu reads back without the extra struct.
+//! Not as SPIR-V, though: naga wraps each uniform buffer's struct in a struct of its own in SPIR-V,
+//! since SPIR-V requires a buffer to be a struct marked as a block (naga 29.0.4,
+//! `src/back/spv/writer.rs`, `global_needs_wrapper`), and reading it back for WebGL2 keeps the
+//! wrapper, so Bevy's lights, four structs deep, become five, beyond what WebGL2's GLSL allows. So
+//! a WebGL2 variant is WGSL that naga writes from the composed module (all imports inlined, all
+//! switches decided, no comments, and no names except entry points; [`nameless`]), which wgpu reads
+//! back without the extra struct.
 
 #[cfg(test)]
 mod tests;
@@ -140,32 +137,32 @@ impl Variant {
         Self(self.0.iter().filter(|def| !switches.contains(&name(def))).cloned().collect())
     }
 
-    /// The variants `target` asks a shader for where the GPU this one was collected on asked for
-    /// this: itself, for that GPU; for WebGL2, what Bevy's renderer asks for in a browser instead
-    /// (bevy_pbr 0.20.1, `src/render/mesh.rs` and `src/prepass/mod.rs`):
+    /// The variants `target` requests from a shader where the GPU this was collected on requested
+    /// this one: itself, for that GPU; for WebGL2, what Bevy's renderer requests in a browser
+    /// instead (bevy_pbr 0.20.1, `src/render/mesh.rs` and `src/prepass/mod.rs`):
     ///
-    /// - `WEBGL2`, as its `webgl` feature says (`mesh.rs:3620-3621`, `prepass/mod.rs:447-448`);
-    /// - `SKINS_USE_UNIFORM_BUFFERS`, there being no storage buffers (`mesh.rs:3340-3342`);
-    /// - `METADATA_USE_UNIFORM_BUFFERS`, nor for what Bevy keeps of each mesh to unpack its
-    ///   corners, in a main pass and a prepass alike (`mesh.rs:3502-3504`,
-    ///   `prepass/mod.rs:591-593`; bevy_render 0.20.1, `src/lib.rs:625-627`);
-    /// - in a main pass, `PER_OBJECT_BUFFER_BATCH_SIZE`, the meshes of a draw in a uniform buffer
-    ///   (`mesh.rs:3748-3753`): as many as fit in 4 KB, the most WebGL2 is given
-    ///   (bevy_render 0.20.1, `src/render_resource/batched_uniform_buffer.rs:25-31`, `:52-58`);
-    /// - none of what needs binding arrays, irradiance volumes or clustered decals
+    /// - `WEBGL2`, from its `webgl` feature (`mesh.rs:3620-3621`, `prepass/mod.rs:447-448`);
+    /// - `SKINS_USE_UNIFORM_BUFFERS`, as there are no storage buffers (`mesh.rs:3340-3342`);
+    /// - `METADATA_USE_UNIFORM_BUFFERS`, likewise for the per-mesh data used to unpack vertices, in
+    ///   main passes and prepasses alike (`mesh.rs:3502-3504`, `prepass/mod.rs:591-593`;
+    ///   bevy_render 0.20.1, `src/lib.rs:625-627`);
+    /// - in a main pass, `PER_OBJECT_BUFFER_BATCH_SIZE`, a draw's meshes in a uniform buffer
+    ///   (`mesh.rs:3748-3753`): as many as fit in 4 KB, WebGL2's limit (bevy_render 0.20.1,
+    ///   `src/render_resource/batched_uniform_buffer.rs:25-31`, `:52-58`);
+    /// - nothing that needs binding arrays, irradiance volumes or clustered decals
     ///   (`mesh.rs:3728-3742`, `prepass/mod.rs:578-580`);
-    /// - and of a prepass seen orthographically, a shadow's among them, the depth clip WebGL2 has not
-    ///   emulated (`prepass/mod.rs:429-430`, `:482-483`), where the light asked for it: which the
-    ///   switches this one has do not say, so both are given.
+    /// - and for an orthographic prepass, shadows included, the depth clip emulation WebGL2 lacks
+    ///   (`prepass/mod.rs:429-430`, `:482-483`), where the light requested it; this variant's
+    ///   switches do not say, so both are given.
     ///
-    /// For WebGPU, what a browser's asks for (bevy_pbr 0.20.1, `src/render/mesh.rs`, built with its
-    /// `webgpu` feature): the same, but none of what needs binding arrays, irradiance volumes or
-    /// clustered decals, which WebGPU has none of.
+    /// For WebGPU, what a browser requests (bevy_pbr 0.20.1, `src/render/mesh.rs`, built with its
+    /// `webgpu` feature): the same, minus what needs binding arrays, irradiance volumes or
+    /// clustered decals, which WebGPU lacks.
     ///
-    /// For a desktop, itself, and what a GPU with no binding arrays asks for instead: itself
-    /// without [`BINDING_ARRAYS`] (`src/light_probe/mod.rs:775-796`), its irradiance volumes kept,
-    /// as Bevy keeps them on every GPU but a browser's (`irradiance_volume.rs:161`). For a phone,
-    /// those two and each without `MULTISAMPLED` too: a phone's cameras draw with no MSAA unless
+    /// For a desktop, itself plus what a GPU without binding arrays requests instead: itself
+    /// without [`BINDING_ARRAYS`] (`src/light_probe/mod.rs:775-796`), keeping irradiance volumes,
+    /// as Bevy does on every GPU but a browser's (`irradiance_volume.rs:161`). For a phone, those
+    /// two and each without `MULTISAMPLED` too, since a phone's cameras draw without MSAA unless
     /// the game says so, where the editor's draw with Bevy's four samples (see
     /// `crate::render::camera_msaa`).
     pub fn for_target(&self, target: Target) -> Vec<Variant> {
@@ -211,9 +208,9 @@ impl Variant {
     }
 }
 
-/// The switches a native GPU's variant has only where the GPU has binding arrays, which Bevy turns on
-/// together (bevy_pbr 0.20.1, `src/render/mesh.rs:3728-3742`; `src/decal/clustered.rs:575-584`): a
-/// GPU without, the iOS Simulator's for one, asks for a variant with none of them, its irradiance
+/// The switches a native GPU's variant has only where the GPU has binding arrays, which Bevy turns
+/// on together (bevy_pbr 0.20.1, `src/render/mesh.rs:3728-3742`; `src/decal/clustered.rs:575-584`):
+/// a GPU without, the iOS Simulator's for one, asks for a variant with none of them, its irradiance
 /// volumes kept. See [`Variant::for_target`].
 const BINDING_ARRAYS: [&str; 4] = [
     "MULTIPLE_LIGHT_PROBES_IN_ARRAY",
@@ -297,14 +294,14 @@ const SOFT_SHADOW_BRANCH: &str = "if ((*light).soft_shadow_size > 0.0) {";
 /// `if (false)`;
 /// none for any other module, or for one whose text no longer asks as [`SOFT_SHADOW_BRANCH`] says.
 ///
-/// For WebGL2. Chrome on Windows draws WebGL through Direct3D 11, whose shader compiler takes seconds
-/// over each pipeline of Bevy's lighting the first time a browser draws it, the game frozen until it
-/// has, and lights' shadows are most of that: soft shadows' sampling as much again as the rest of
-/// it, inlined into every loop over lights. None is ever soft here, as a light has a soft shadow
-/// only with Bevy's `experimental_pbr_pcss` (bevy_light 0.20.1, `src/directional_light.rs:115-116`,
-/// `src/point_light.rs:93-94`, `src/spot_light.rs:87-88`), which the engine leaves off; and the
-/// compiler drops an `if (false)` whole, the soft shadows' functions with it. A pipeline of Bevy's
-/// surface compiled there in 4.4 s, and in 2.4 s so.
+/// For WebGL2. Chrome on Windows draws WebGL through Direct3D 11, whose shader compiler takes
+/// seconds over each pipeline of Bevy's lighting the first time a browser draws it, the game frozen
+/// until it has, and lights' shadows are most of that: soft shadows' sampling as much again as the
+/// rest of it, inlined into every loop over lights. None is ever soft here, as a light has a soft
+/// shadow only with Bevy's `experimental_pbr_pcss` (bevy_light 0.20.1,
+/// `src/directional_light.rs:115-116`, `src/point_light.rs:93-94`, `src/spot_light.rs:87-88`),
+/// which the engine leaves off; and the compiler drops an `if (false)` whole, the soft shadows'
+/// functions with it. A pipeline of Bevy's surface compiled there in 4.4 s, and in 2.4 s so.
 pub(crate) fn without_soft_shadows(import_path: &str, source: &Source) -> Option<String> {
     let (Source::Wesl(text) | Source::Wgsl(text)) = source else {
         return None;
@@ -318,7 +315,8 @@ pub(crate) fn without_soft_shadows(import_path: &str, source: &Source) -> Option
 #[repr(u32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Target {
-    /// A desktop's GPU, as a game built for Windows, macOS or Linux is drawn, and as the editor draws.
+    /// A desktop's GPU, as a game built for Windows, macOS or Linux is drawn, and as the editor
+    /// draws.
     Native = 0,
     /// WebGL2, in a browser, as a game built for the web is drawn where the browser has no WebGPU.
     WebGl2 = 1,
@@ -458,8 +456,8 @@ impl CompiledVariants {
         self.shaders.is_empty()
     }
 
-    /// The shader a draw asking for `variant` runs: its compiled one, or `fallback` - the placeholder
-    /// of the pipeline it is drawn in - said in the log the first time.
+    /// The shader a draw asking for `variant` runs: its compiled one, or `fallback` - the
+    /// placeholder of the pipeline it is drawn in - said in the log the first time.
     fn get(&self, variant: &Variant, fallback: &Handle<Shader>) -> Handle<Shader> {
         if let Some(shader) = self.shaders.get(variant) {
             return shader.clone();
@@ -652,8 +650,9 @@ impl Device {
 
     /// The switches Bevy's renderer gives every shader it composes on this device: on WebGL2 those
     /// its `webgl` feature adds, and on any the storage buffers a stage may bind, with whether they
-    /// are 3 or more and 6 or more, as WESL's switches are on or off; the simulator's is for a target
-    /// the engine has none of (bevy_render 0.20.1, `src/render_resource/pipeline_cache.rs:247-273`).
+    /// are 3 or more and 6 or more, as WESL's switches are on or off; the simulator's is for a
+    /// target the engine has none of (bevy_render 0.20.1,
+    /// `src/render_resource/pipeline_cache.rs:247-273`).
     fn switches(&self) -> Vec<ShaderDefVal> {
         let mut switches = Vec::new();
         if self.webgl2 {
@@ -821,8 +820,8 @@ impl Compiler {
     /// # Errors
     ///
     /// [`AbyssError::InvalidShader`] for a path that names no file in the folder, and for one that
-    /// does not compose, does not validate or cannot be written - on one line, saying in which file,
-    /// and where in it for a mistake found as it composes.
+    /// does not compose, does not validate or cannot be written - on one line, saying in which
+    /// file, and where in it for a mistake found as it composes.
     pub fn compile(&mut self, path: &str, variant: &Variant) -> AbyssResult<Vec<u8>> {
         let id = self.file(path)?.id;
 
@@ -995,7 +994,8 @@ pub(crate) fn compiled_shader(bytes: Vec<u8>, path: String) -> Shader {
     Shader::from_wgsl(String::from_utf8_lossy(&bytes).into_owned(), path)
 }
 
-/// What WESL says of a mistake as a shader composes, on one line: `glow.wgsl:31:20 - what is wrong`.
+/// What WESL says of a mistake as a shader composes, on one line: `glow.wgsl:31:20 - what is
+/// wrong`.
 ///
 /// It writes a report of several lines, the first `error: what is wrong`, at times after where in
 /// the text it is, `chars 323..324: `, and a later one `--> glow.wgsl:31:20`; one without both

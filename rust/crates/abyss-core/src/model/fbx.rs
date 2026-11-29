@@ -1,46 +1,47 @@
-//! An FBX or an OBJ file read by ufbx (`ufbx` 0.11.5, binding ufbx 0.23.1): its meshes, its nodes,
-//! materials and textures, and the images an FBX carries, handed to the import as a glTF's are; see
-//! [`super::source`].
+//! An FBX or OBJ file read by ufbx (`ufbx` 0.11.5, binding ufbx 0.23.1): its meshes, nodes,
+//! materials and textures, and the images an FBX embeds, handed to the import as a glTF's are;
+//! see [`super::source`].
 //!
-//! **In glTF's terms**, which ufbx converts the file into as it reads it: meters, +Y up and +Z the
+//! **In glTF's terms**, which ufbx converts the file into as it reads: meters, +Y up and +Z the
 //! model's front, right-handed (`target_axes`, `target_unit_meters`), the units scaled in the
-//! geometry itself (`SpaceConversion::ModifyGeometry`), and a node's geometric transform - a pivot
-//! an FBX keeps apart from its node's - baked into the mesh it draws
-//! (`GeometryTransformHandling::ModifyGeometry`). ufbx turns the axes by a rotation above the
-//! file's top nodes (`ufbx.h:3630-3638`); that turn is taken into every node and every mesh here
-//! instead ([`Turn`]), so a model authored +Z up, as Blender and 3ds Max author one, is upright
-//! with no node turned to make it so. An OBJ says neither its axes nor its units, so it is read as
-//! already in glTF's terms. A texture coordinate's V is turned over, an FBX's and an OBJ's starting
-//! at the image's foot where a glTF's starts at its head.
+//! geometry itself (`SpaceConversion::ModifyGeometry`), and a node's geometric transform (a pivot
+//! an FBX keeps separate from its node's) baked into the mesh it draws
+//! (`GeometryTransformHandling::ModifyGeometry`). ufbx converts the axes with a rotation above
+//! the file's top nodes (`ufbx.h:3630-3638`); here that rotation is applied to every node and mesh
+//! instead ([`Turn`]), so a model authored +Z up, as Blender and 3ds Max author them, is upright
+//! with no node rotated to make it so. An OBJ gives neither its axes nor its units, so it is read
+//! as already in glTF's terms. A texture coordinate's V is flipped, since FBX and OBJ start at the
+//! image's bottom where glTF starts at its top.
 //!
-//! **Labeled as a glTF's parts are**: each mesh's part of each of its materials a primitive,
-//! `Mesh0/Primitive0` by the mesh's place in the file and the material's place on the mesh, its
-//! faces made triangles; a material `Material0` and a texture `Texture0` by their places.
+//! **Labeled as a glTF's parts are**: each mesh's part per material is a primitive,
+//! `Mesh0/Primitive0` by the mesh's index in the file and the material's index on the mesh, its
+//! faces triangulated; a material is `Material0` and a texture `Texture0`, by index.
 //!
-//! **A material as ufbx makes it physically based** - from an FBX's Lambert or Phong, its
-//! shininess a roughness, and from an OBJ's `.mtl`, its `d` an opacity and its `bump` or `norm` a
+//! **A material as ufbx makes it physically based**: from an FBX's Lambert or Phong, with its
+//! shininess as roughness, and from an OBJ's `.mtl`, with `d` as opacity and `bump` or `norm` as a
 //! normal map (ufbx 0.23.1, `ufbx.c:19488-19519` and `:19819-19838`): its base color and the
-//! texture it is multiplied by, its roughness and metalness, its normal map, its light and its
-//! occlusion. A material whose opacity is below one lets what is behind it through.
+//! texture it multiplies, its roughness and metalness, its normal map, its emission and its
+//! occlusion. A material with opacity below one lets what is behind it through.
 //!
-//! **A texture in a file of its own is found** where the file says it is, relative to the model,
-//! where it says it was on the machine that exported it, or by its name beside the model; one the
-//! file carries inside it is imported as a glTF's is.
+//! **A separate texture file is found** where the file says it is, relative to the model, where
+//! it was on the exporting machine, or by its name beside the model; an embedded one is imported
+//! as a glTF's is.
 //!
-//! **A skin as a glTF's**: each skin deformer a skin, a joint for each of its clusters - the bone
-//! it bends by, bound by the cluster's `geometry_to_bone`, from the mesh as it is drawn to the bone
-//! at its bind, which is what a glTF's inverse bind matrix is - and each vertex held by its four
-//! strongest bones, by how much each holds it, the four making a whole. A vertex no bone holds
-//! moves with the node drawing its mesh, as ufbx's own skinning moves one (`ufbx.c:31981-31987`),
-//! by a joint more: that node, bound where it is. A bone that holds no vertex has no cluster, so it
-//! is made a joint of the first skin whose bones share its topmost bone, bound where it stands: a
-//! skeleton's root a clip moves, and a bone something is held by, are its joints as a glTF's are.
+//! **A skin as a glTF's**: each skin deformer is a skin, with a joint per cluster (the bone it
+//! bends by, bound by the cluster's `geometry_to_bone`, from the mesh as drawn to the bone at bind
+//! time, which is what a glTF inverse bind matrix is), and each vertex weighted to its four
+//! strongest bones, the four normalized to sum to one. A vertex no bone holds moves with the node
+//! drawing its mesh, as ufbx's own skinning moves it (`ufbx.c:31981-31987`), by one more joint:
+//! that node, bound where it is. A bone that holds no vertex has no cluster, so it becomes a joint
+//! of the first skin whose bones share its topmost bone, bound where it stands: a skeleton's root
+//! that a clip moves, and a bone something is attached to, are joints as in a glTF.
 //!
-//! **A clip as a glTF's**: each animation stack a clip, named as the file names it or `Animation0`
-//! by its place, baked by ufbx into keys a straight line apart (`ufbx::bake_anim`) - 30 a second
-//! where the file's curves bend, its own keys where they are straight already or that close
-//! together - starting at zero; each key what the node's transform is at it, turned as the nodes
-//! are. A blend shape's weight a clip moves is counted and left out, as a glTF's morph target's is.
+//! **A clip as a glTF's**: each animation stack is a clip, named as the file names it or
+//! `Animation0` by index, baked by ufbx into linearly interpolated keys (`ufbx::bake_anim`), 30 a
+//! second where the file's curves bend and its own keys where they are already straight or that
+//! close together, starting at zero; each key is the node's transform at that time, rotated as
+//! the nodes are. A blend channel's Deform Percent that a clip animates becomes a channel of the
+//! node's weights, as a glTF's morph target weights do ([`super::animation`]).
 
 use std::path::{Component, Path, PathBuf};
 

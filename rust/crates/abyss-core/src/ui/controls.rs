@@ -1,38 +1,39 @@
-//! A document's controls besides its buttons: a toggle, a slider, a scroll view and a text field -
-//! Bevy's own, from `bevy_ui_widgets` and `bevy_text` - each heard by the document's class as it
-//! changes.
+//! A document's controls besides its buttons: a toggle, a slider, a scroll view and a text field
+//! (Bevy's own, from `bevy_ui_widgets` and `bevy_text`), each reported to the document's class
+//! as it changes.
 //!
 //! # Bevy's, changing themselves
 //!
-//! Bevy's controls say what they would change to and leave the change to the program (bevy_ui_widgets
-//! 0.19.1, `src/lib.rs:13-19`): a checkbox pressed says `ValueChange<bool>`, a slider dragged
-//! `ValueChange<f32>`. Each has an observer of Bevy's that makes the change itself
-//! (`src/checkbox.rs:274-280`, `src/slider.rs:717-721`), which the engine adds, so a toggle toggles
-//! and a slider slides; and it hears the same changes, for the document's class:
+//! Bevy's controls report what they would change to and leave the change to the program
+//! (bevy_ui_widgets 0.19.1, `src/lib.rs:13-19`): a pressed checkbox sends `ValueChange<bool>`, a
+//! dragged slider `ValueChange<f32>`. Each has a Bevy observer that applies the change
+//! (`src/checkbox.rs:274-280`, `src/slider.rs:717-721`), which the engine adds, so a toggle
+//! toggles and a slider slides; and the engine reports the same changes to the document's class:
 //!
-//! - a toggle - Bevy's `Checkbox`, `Checked` while it is on - says [`ui_event_kind::TOGGLED`] with
-//!   one or zero;
-//! - a slider - `Slider`, its `SliderValue`, `SliderRange` and `SliderStep`, a `SliderThumb` under
-//!   it - says [`ui_event_kind::CHANGED`] with its value at every step as it is dragged, and
-//!   [`ui_event_kind::CHANGE_ENDED`] once more as it is let go of, or for a key. A press on its
-//!   track puts the thumb where it was pressed, and a drag goes on from there: the engine starts a
-//!   slider's `track_click` at `Snap`, where Bevy's starts at `Drag`, which moves the thumb by how
-//!   far the pointer goes from wherever it was pressed (`src/slider.rs:60-71`);
-//! - a text field - a [`UiTextField`], which the engine gives Bevy's `EditableText` as the document
-//!   is shown - says [`ui_event_kind::TEXT_CHANGED`] as its text changes, and is submitted by the
-//!   UI map's Submit (`crate::ui::navigation`). Its caret is drawn in its text's color, which Bevy
-//!   draws only for a field given a `TextCursorStyle` (bevy_text 0.19.1, `src/cursor.rs:8-37`), and
-//!   in a dark gray of its own; and its text is all picked as a key or a gamepad gives it focus, or
-//!   a click that drags out nothing, so what is typed replaces it (`src/text_input.rs:399-436`);
-//! - a scroll view is Bevy's `ScrollArea` over a node whose overflow scrolls: the wheel scrolls it
-//!   (`src/scrollarea.rs:21-49`), and what is moved to inside it is scrolled into view.
+//! - a toggle (Bevy's `Checkbox`, `Checked` while on) sends [`ui_event_kind::TOGGLED`] with one
+//!   or zero;
+//! - a slider (`Slider`, with its `SliderValue`, `SliderRange` and `SliderStep`, and a
+//!   `SliderThumb` under it) sends [`ui_event_kind::CHANGED`] with its value at every step while
+//!   dragged, and [`ui_event_kind::CHANGE_ENDED`] once more when released, or for a key. A press
+//!   on its track moves the thumb there, and a drag continues from there: the engine starts a
+//!   slider's `track_click` at `Snap`, where Bevy's default `Drag` moves the thumb by how far the
+//!   pointer goes from wherever it was pressed (`src/slider.rs:60-71`);
+//! - a text field (a [`UiTextField`], which the engine gives Bevy's `EditableText` when the
+//!   document is shown) sends [`ui_event_kind::TEXT_CHANGED`] as its text changes, and is
+//!   submitted by the UI map's Submit (`crate::ui::navigation`). Its caret is drawn in its text's
+//!   color, where Bevy draws one only for a field with a `TextCursorStyle` (bevy_text 0.19.1,
+//!   `src/cursor.rs:8-37`), and in its own dark gray; its whole text is selected when a key or a
+//!   gamepad focuses it, or a click selects nothing, so typing replaces it
+//!   (`src/text_input.rs:399-436`);
+//! - a scroll view is Bevy's `ScrollArea` over a node whose overflow scrolls: the wheel scrolls
+//!   it (`src/scrollarea.rs:21-49`), and focus moved inside it is scrolled into view.
 //!
 //! # The thumb, placed
 //!
-//! Bevy's slider leaves where its thumb is drawn to the program (`src/slider.rs:85-91`): the
-//! engine puts it at the value's place along what holds it, `left` from zero to a hundred per
-//! cent - or `bottom`, for a slider that stands up - so a thumb in a rail as long as the track less
-//! the thumb's own width moves with the value, as Bevy's own example has it.
+//! Bevy's slider leaves positioning its thumb to the program (`src/slider.rs:85-91`): the engine
+//! sets it at the value's fraction along its parent, as `left` from 0 to 100 percent (or
+//! `bottom`, for a vertical slider), so a thumb in a rail as long as the track minus the thumb's
+//! own width moves with the value, as in Bevy's own example.
 //!
 //! [`ui_event_kind::TOGGLED`]: super::document::ui_event_kind::TOGGLED
 //! [`ui_event_kind::CHANGED`]: super::document::ui_event_kind::CHANGED
@@ -159,7 +160,8 @@ pub(crate) fn prepare(world: &mut World, parts: &[Entity]) {
             let caret =
                 caret_of(world.get::<TextColor>(part).map_or(Color::WHITE, |color| color.0));
             world.entity_mut(part).insert((
-                // What Bevy hands what is typed to (bevy_ui_widgets 0.20.1, `src/text_input.rs:114-130`).
+                // What Bevy hands what is typed to (bevy_ui_widgets 0.20.1,
+                // `src/text_input.rs:114-130`).
                 bevy_ui_widgets::TextInput,
                 editable,
                 HeardText(field.value),

@@ -1,19 +1,19 @@
-//! Two of Bevy's components a C# system reads where no field table can describe them: an entity's
-//! children, a list Bevy keeps (`Children(Vec<Entity>)`), and its name (`Name`, a string).
+//! Two Bevy components a C# system reads that no field table can describe: an entity's children,
+//! a list Bevy keeps (`Children(Vec<Entity>)`), and its name (`Name`, a string).
 //!
 //! # Read where Bevy keeps them
 //!
 //! A field table is numbers at byte offsets ([`crate::reflect`]), and neither is: a `Vec` and a
-//! string hold where their contents are, laid out as Rust lays them out, which is no contract. So
-//! C# is not given their layout; a column of either holds each value where Bevy stores it, and
+//! string hold pointers to their contents, laid out as Rust lays them out, which is no contract.
+//! So C# is not given their layout; a column of either holds each value where Bevy stores it, and
 //! these read one from a pointer to it, through the type itself. They take no world, so a system
-//! reads them on whichever thread runs it, as a list's header is grown with none
+//! reads them on whichever thread runs it, as a list's header is grown without one
 //! ([`crate::list::ListHeader::reserve`]).
 //!
-//! **Read, never written.** Children change only as their `ChildOf` does, through commands that
-//! keep the hierarchy whole, and a name through a command too
+//! Read, never written. Children change only as their `ChildOf` does, through commands that keep
+//! the hierarchy consistent, and a name through a command too
 //! ([`crate::command::CommandKind::SetName`]): writing either in place would skip the hooks Bevy
-//! keeps them by.
+//! maintains them with.
 
 use bevy_ecs::entity::Entity;
 use bevy_ecs::hierarchy::Children;
@@ -125,7 +125,8 @@ mod tests {
         // A buffer cut short of the name, past whose end lie bytes no UTF-8 reads: refused for
         // its length, before any of them is read.
         let cut = said(named, &[b'A', 0xFF, 0xFF]);
-        // SAFETY: the buffer is shorter than the length says, which pass 1 refuses before reading it.
+        // SAFETY: the buffer is shorter than the length says, which pass 1 refuses before reading
+        // it.
         let short = unsafe { apply(&mut world, &one, cut.as_ptr(), 17) };
         assert!(matches!(short, Err(AbyssError::CommandOutOfBounds { .. })));
         assert_eq!(world.entity_name(named.to_bits()).unwrap(), None);

@@ -548,8 +548,9 @@ pub unsafe extern "C" fn abyss_entities_put_back(
 }
 
 /// Writes what is kept under `token` into `out`, as JSON: the components whose values could not be
-/// kept, by name, and every component the entities carried, by id - `{"unkept":[],"components":[3]}`.
-/// See `abyss_core::snapshot::Taken::report_json`. Two calls, as for [`abyss_component_choices`].
+/// kept, by name, and every component the entities carried, by id -
+/// `{"unkept":[],"components":[3]}`. See `abyss_core::snapshot::Taken::report_json`. Two calls, as
+/// for [`abyss_component_choices`].
 ///
 /// # Safety
 ///
@@ -1055,16 +1056,16 @@ pub unsafe extern "C" fn abyss_resource_has(
 
 /// Fetches pointers to several resources at once, taking the borrows the terms declare.
 ///
-/// Batched because a system resolves every resource it declared in one go, and a call per
-/// resource per frame would reintroduce exactly the per-item boundary cost the engine exists to
-/// avoid. Each pointer is valid until the world changes shape.
+/// Batched because a system resolves every resource it declared at once, and a call per resource
+/// per frame would bring back the per-item boundary cost the engine is designed to avoid. Each
+/// pointer is valid until the world changes shape.
 ///
-/// Terms rather than bare ids because a borrow has to know whether it is shared or exclusive.
-/// That is the same information the system already declared to [`abyss_system_register`], so the
-/// caller is restating what it has rather than inventing anything.
+/// Terms rather than bare ids because a borrow must know whether it is shared or exclusive. The
+/// system already declared that to [`abyss_system_register`], so the caller restates what it has
+/// rather than inventing anything.
 ///
 /// Call [`abyss_resource_release`] with the same terms when finished. A conflicting borrow fails
-/// the call and takes nothing, so a caller that handles the error does not have to unwind.
+/// the call and takes nothing, so a caller that handles the error has nothing to unwind.
 ///
 /// # Safety
 ///

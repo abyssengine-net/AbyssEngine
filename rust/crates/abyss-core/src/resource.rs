@@ -2,29 +2,29 @@
 //!
 //! # How Bevy stores them, and why it matters here
 //!
-//! In Bevy 0.19 a resource is a component on a hidden entity - `World::register_resource` is
-//! literally `register_component`, and `insert_resource_by_id` spawns an entity to hold the value
-//! (bevy_ecs 0.19.1, `src/world/mod.rs:655` and `:3054`). Resources and components therefore share
-//! one `ComponentId` space.
+//! In Bevy a resource is a component on a hidden entity: registering a resource is
+//! `register_component`, and `insert_resource_by_id` spawns an entity to hold the value
+//! (bevy_ecs 0.20.1, `src/world/mod.rs:327-328` and `:3080`). Resources and components therefore
+//! share one `ComponentId` space.
 //!
-//! That has three consequences the engine has to handle rather than inherit:
+//! That has three consequences the engine handles rather than inherits:
 //!
-//! 1. **An id registered as a resource must not be usable as a query term**, and vice versa.
-//!    Nothing in Bevy stops it, and the failure would be a query silently matching the hidden
-//!    entity that holds a resource. [`crate::world::AbyssWorld`] records which ids are resources
-//!    and rejects the crossover.
-//! 2. **Resources inflate the entity count**, because each one really is an entity. The reported
-//!    count subtracts them, so a game developer sees the number they meant.
-//! 3. **Resource access still needs its own place in the access set.** Bevy keeps resource reads
-//!    and writes in bitsets separate from component ones, so two systems sharing a `ComponentId` -
-//!    one using it as a component, one as a resource - do not conflict spuriously.
+//! 1. An id registered as a resource must not be usable as a query term, and vice versa. Nothing
+//!    in Bevy stops it, and the failure would be a query silently matching a resource's hidden
+//!    entity. [`crate::world::AbyssWorld`] records which ids are resources and rejects the
+//!    crossover.
+//! 2. Resources inflate the entity count, since each really is an entity. The reported count
+//!    subtracts them, so a game developer sees the number they meant.
+//! 3. Resource access still needs its own place in the access set. Bevy keeps resource reads and
+//!    writes in bitsets separate from component ones, so two systems sharing a `ComponentId`, one
+//!    using it as a component and one as a resource, do not conflict spuriously.
 //!
 //! # Pointer validity
 //!
-//! A resource pointer is subject to the same rule as a chunk pointer: it is valid until the world
-//! changes shape. Inserting a *different* resource is safe, because each lands on its own entity,
-//! but removing and re-inserting one is not. Resource pointers are therefore fetched per system
-//! run rather than cached, and the world's version counter covers them.
+//! A resource pointer follows the same rule as a chunk pointer: it is valid until the world
+//! changes shape. Inserting a different resource is safe, since each lands on its own entity, but
+//! removing and reinserting one is not. So resource pointers are fetched per system run rather
+//! than cached, and the world's version counter covers them.
 
 use crate::chunk::Access;
 

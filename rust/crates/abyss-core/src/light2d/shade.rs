@@ -1,22 +1,22 @@
-//! What a light reaches past what casts shadows: the polygon round it no caster's edge hides, and
-//! whether a line from it to a point is crossed by one.
+//! What a light reaches past shadow casters: the polygon around it that no caster's edge hides,
+//! and whether a line from it to a point crosses one.
 //!
 //! # Which edges cast
 //!
-//! A caster is edges with what it is made of on their left ([`Edge`]), as a Tilemap's outline is
-//! (`crate::tilemap::outline_of`), or a line met from both sides, as its one-way tiles' tops are.
-//! An edge casts a shadow only from the far side of its caster as the light sees it - where the
-//! light is on its left, behind it - so the faces turned to a light are lit, and so is the caster
-//! itself, and the shadow begins where the light leaves it. A line met from both sides always casts.
+//! A caster is edges with its solid on their left ([`Edge`]), like a Tilemap's outline
+//! (`crate::tilemap::outline_of`), or a line hit from both sides, like its one-way tiles' tops. An
+//! edge casts a shadow only from its caster's far side as the light sees it (where the light is
+//! on its left, behind it), so the faces toward a light are lit, and so is the caster itself, and
+//! the shadow begins where the light leaves it. A line hit from both sides always casts.
 //!
 //! # The polygon
 //!
-//! A ray goes out from the light at every corner of every edge it might meet, and either side of
-//! each a hair round ([`TURN`]), and at [`RAYS`] steps all the way round between them for the edge
-//! of its reach. Each stops at the nearest edge it meets, or at the reach; joined in the order they
-//! go round, where they stop is the polygon, each of its triangles with the light at a corner. The
-//! two rays round a corner are what turn the polygon past it: one stops on the edge, the other goes
-//! on past it, so a shadow's side is the line from the light through the corner.
+//! A ray goes out from the light at every corner of every edge it might hit, plus one a hair to
+//! each side ([`TURN`]), and at [`RAYS`] steps all the way around between them for the edge of
+//! its range. Each stops at the nearest edge it hits, or at the range; joined in angular order,
+//! where they stop is the polygon, each of its triangles with the light at a corner. The two rays
+//! beside a corner are what bend the polygon past it: one stops on the edge, the other goes on
+//! past it, so a shadow's side is the line from the light through the corner.
 
 use bevy_math::Vec2;
 

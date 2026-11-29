@@ -1,48 +1,47 @@
 //! Native system bodies: engine work written in Rust, scheduled alongside C# systems.
 //!
-//! # Why the engine needs these at all
+//! # Why
 //!
-//! Not everything a frame does belongs in a script. Transform propagation, physics, culling -
-//! these are engine work: they run every frame for every game, they are performance-critical, and
-//! nobody wants to write them in gameplay code. They should be Rust.
+//! Not everything a frame does belongs in a script. Transform propagation, physics and culling are
+//! engine work: they run every frame for every game, they are performance-critical, and nobody
+//! wants to write them in gameplay code. They should be Rust.
 //!
-//! But they cannot be a *separate* schedule that runs before or after the C# one. A game's frame
-//! is one dependency graph, not two: a script that reads a transform has to be ordered against
-//! whatever computed it, and a script that writes velocity has to be ordered against whatever
-//! integrates it. Two schedules would either serialize against each other wholesale - losing the
-//! parallelism the conflict analysis exists to find - or need a second, separate rule for deciding
-//! what may overlap, which is the thing this engine most wanted to avoid.
+//! But they cannot be a separate schedule that runs before or after the C# one. A game's frame is
+//! one dependency graph: a script that reads a transform must be ordered against whatever
+//! computed it, and one that writes velocity against whatever integrates it. Two schedules would
+//! either serialize against each other wholesale, losing the parallelism the conflict analysis
+//! exists to find, or need a second rule for what may overlap, which the engine most wanted to
+//! avoid.
 //!
-//! So a native system is an ordinary member of the same schedule. It declares access the same way,
-//! goes into the same [`SystemRegistry`](crate::system::SystemRegistry), and is judged by the same
-//! `FilteredAccess` comparison. The C# scheduler does not treat it specially; it only calls a
+//! So a native system is an ordinary member of the same schedule. It declares access the same
+//! way, goes into the same [`SystemRegistry`](crate::system::SystemRegistry), and is judged by the
+//! same `FilteredAccess` comparison. The C# scheduler does not treat it specially; it only calls a
 //! different kind of body.
 //!
 //! # A body is a pure function over chunks
 //!
-//! A native body receives exactly what a C# system receives - the chunks its query resolved to,
-//! the frame's delta time - and nothing else. It gets no world handle, and that restriction is
-//! doing real work:
+//! A native body receives exactly what a C# system receives (the chunks its query resolved to and
+//! the frame's delta time) and nothing else. It gets no world handle, and that restriction
+//! matters:
 //!
-//! - **It makes native bodies trivially parallel.** The scheduler serializes entry into the native
-//!   world because the borrow ledger is shared mutable state. If a body held the world it would
-//!   have to hold that lock for its whole duration, and a native system could never overlap
-//!   anything. Taking only chunks means a body touches no shared state at all, so it runs outside
-//!   the lock like a C# body does.
-//! - **It keeps one rule for aliasing.** A body writing through a chunk pointer is doing exactly
-//!   what a C# body does, so the conflict graph's guarantee covers both without a second argument.
+//! - It makes native bodies trivially parallel. The scheduler serializes entry into the native
+//!   world because the borrow ledger is shared mutable state. A body holding the world would hold
+//!   that lock for its whole run, and a native system could never overlap anything. Taking only
+//!   chunks, a body touches no shared state, so it runs outside the lock like a C# body.
+//! - It keeps one rule for aliasing. A body writing through a chunk pointer does exactly what a
+//!   C# body does, so the conflict graph's guarantee covers both without a second argument.
 //!
-//! Hosting a real `bevy_ecs` system - one with `Query`/`Res` parameters, which does need the
-//! world - is [`AbyssWorld::register_bevy_system`](crate::AbyssWorld::register_bevy_system).
-//! That path exists for future Bevy plugins and takes its access declaration from Bevy itself.
+//! Hosting a real `bevy_ecs` system, with `Query`/`Res` parameters, which does need the world, is
+//! [`AbyssWorld::register_bevy_system`](crate::AbyssWorld::register_bevy_system); it takes its
+//! access declaration from Bevy itself.
 //!
 //! # Why the registry is global
 //!
 //! Bodies are code, not world state: the same `integrate` serves every world in the process. A
-//! per-world registry would also have to be read while a body runs, and a body runs concurrently
-//! with other systems mutating that world - a shared borrow aliasing an exclusive one, which is
-//! unsound however carefully it is written. A process-global registry sidesteps that: the body
-//! pointer is copied out under a read lock and the lock is dropped before the body is called.
+//! per-world registry would have to be read while a body runs, concurrently with other systems
+//! mutating that world: a shared borrow aliasing an exclusive one, unsound however carefully it is
+//! written. With a process-global registry the body pointer is copied out under a read lock, and
+//! the lock is dropped before the body is called.
 
 use std::sync::{LazyLock, RwLock};
 

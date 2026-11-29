@@ -153,28 +153,28 @@ pub(crate) unsafe fn setup_from(
     Ok(abyss_core::WorldSetup { window, assets, rendering, audio: has(ABYSS_SETUP_AUDIO) })
 }
 
-/// Creates a world with what `setup` names, and then the game's plugins, writing its handle to
+/// Creates a world with what `setup` names, then the game's plugins, writing its handle to
 /// `out_world`. A null `setup` is a world with none of them: no window, no assets, no renderer.
 ///
 /// # Why everything is named here
 ///
-/// Because a game's plugins are installed last, and find what is there, as a Bevy game's plugins
-/// find `DefaultPlugins`; see `abyss_core::WorldSetup`. Nothing adds a window, the asset server or
-/// the renderer to a world afterwards.
+/// A game's plugins are installed last and find what is there, as a Bevy game's plugins find
+/// `DefaultPlugins`; see `abyss_core::WorldSetup`. Nothing adds a window, the asset server or the
+/// renderer to a world afterwards.
 ///
 /// # A window hands the loop to the platform
 ///
-/// `winit` builds its event loop as the window is set up and claims the app's runner, so
-/// afterwards [`abyss_app_run`] is the only way to advance the app at all - [`abyss_bevy_update`]
-/// would run Bevy's schedules without ever pumping the platform's message queue, and the window
-/// would open and then stop responding. `winit` expects that on the process's main thread on every
-/// desktop platform, and panics otherwise, which here is a failure with the reason in its message;
-/// a managed host must make a world with a window from its own main thread.
+/// `winit` builds its event loop when the window is set up and claims the app's runner, so from
+/// then on [`abyss_app_run`] is the only way to advance the app: [`abyss_bevy_update`] would run
+/// Bevy's schedules without pumping the platform's message queue, and the window would stop
+/// responding. `winit` requires the process's main thread on every desktop platform and panics
+/// otherwise, which here is a failure with the reason in its message; a managed host must create
+/// a world with a window from its main thread.
 ///
-/// # The renderer's first few frames may not run
+/// # The renderer's first frames may not run
 ///
-/// The GPU device is built asynchronously, so [`abyss_bevy_update`] writes zero to `out_ran` until
-/// it is ready. Under [`abyss_app_run`] the runner waits and the host never sees it.
+/// The GPU device is created asynchronously, so [`abyss_bevy_update`] writes zero to `out_ran`
+/// until it is ready. Under [`abyss_app_run`] the runner waits and the host never sees it.
 ///
 /// # Errors
 ///
@@ -278,21 +278,16 @@ pub unsafe extern "C" fn abyss_world_tick(world: *mut AbyssWorldHandle) -> i32 {
 
 /// Runs one frame of Bevy's own schedule, writing whether it ran to `out_ran`.
 ///
-/// # What this does and does not run
+/// This advances Bevy's schedules (everything a Bevy plugin installs) and none of the managed
+/// ones. A host that wants both runs its own systems and calls this, in whatever order it likes,
+/// since a frame is the host's to define.
 ///
-/// This advances **Bevy's** schedules - everything a Bevy plugin installs - and nothing of the
-/// managed one. A host that wants both runs its own systems and calls this, in whichever order it
-/// wants them; the engine takes no view, because a frame is the host's to define.
+/// Every outstanding chunk pointer is stale afterwards: a plugin's systems may spawn, despawn or
+/// move entities between tables, so the world's version is stamped unconditionally.
 ///
-/// Every outstanding chunk pointer is stale afterwards. A plugin's systems may spawn, despawn or
-/// move entities between tables, and asking which would be guessing, so the world's version is
-/// stamped unconditionally.
-///
-/// # `out_ran`
-///
-/// Zero means a plugin is still initializing and no frame ran - the renderer's device is
-/// asynchronous, and running a frame against a half-built app would be worse than skipping one.
-/// It is not a failure: try again next frame.
+/// `out_ran` is zero when a plugin is still initializing and no frame ran: the renderer's device
+/// is created asynchronously, and running a frame against a half-built app would be worse than
+/// skipping one. It is not a failure; try again next frame.
 ///
 /// # Safety
 ///
@@ -588,9 +583,9 @@ pub unsafe extern "C" fn abyss_icon_ios_png(
     })
 }
 
-/// The icon [`abyss_icon_ios_png`] makes as a home screen shows it, cut by its rounded shape, as its
-/// pixels, `size` by `size`, four bytes each, to `out`, which must hold all of them: what the editor
-/// shows it with.
+/// The icon [`abyss_icon_ios_png`] makes as a home screen shows it, cut by its rounded shape, as
+/// its pixels, `size` by `size`, four bytes each, to `out`, which must hold all of them: what the
+/// editor shows it with.
 ///
 /// # Safety
 ///

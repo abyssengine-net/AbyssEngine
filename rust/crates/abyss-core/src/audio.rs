@@ -1,66 +1,66 @@
-//! Sound: the clips a game plays from its code, where each is heard from, and the listener.
+//! Sound: the clips a game plays from code, where each is heard from, and the listener.
 //!
 //! # Kira plays it
 //!
-//! The engine plays sound through Kira, which mixes sounds on tracks and hands what they make to
-//! the platform's output through cpal. A world made with sound ([`install`]) opens the platform's
-//! output device. One made without, or on a machine with no device, plays to Kira's mock backend
-//! instead, which the engine moves on by each frame's time: everything a game does with sound
-//! works the same, and nothing is heard. Tests play sound that way. In the editor the platform's
-//! output is played to by a stream of the editor's own ([`output`]), which a video recorded at a
-//! steady rate takes from the platform to make the sound a frame of the game's at a time, and what
-//! the game's track makes is copied for a video as it is made ([`tap`]); see `crate::record`.
+//! The engine plays sound through Kira, which mixes sounds on tracks and sends the result to the
+//! platform's output through cpal. A world made with sound ([`install`]) opens the output device.
+//! One made without, or on a machine with no device, plays to Kira's mock backend, which the
+//! engine advances by each frame's time: everything works the same and nothing is heard, which is
+//! how tests play sound. In the editor the output is played through a stream of the editor's own
+//! ([`output`]), so a video recorded at a steady rate can take the sound one game frame at a time,
+//! and the game track's output is copied for the video as it is made ([`tap`]); see
+//! `crate::record`.
 //!
 //! # A clip
 //!
-//! An [`AudioClip`] is a file of the project's (WAV, OGG Vorbis, MP3 or FLAC) or its entry in a
-//! pack, kept as its Load Type says ([`AudioLoadType`]): decoded whole as it loads, kept as the
-//! file's bytes and decoded as it plays, or read from the file or the pack as it plays. A clip is
-//! loaded and held as any other asset is; see [`crate::asset`].
+//! An [`AudioClip`] is a project file (WAV, OGG Vorbis, MP3 or FLAC) or its pack entry, kept as
+//! its Load Type says ([`AudioLoadType`]): decoded whole on load, kept as the file's bytes and
+//! decoded while playing, or streamed from the file or pack while playing. It is loaded and held
+//! like any other asset; see [`crate::asset`].
 //!
-//! **In a browser every clip is decoded whole**, whatever its Load Type says. Kira reads a clip as
-//! it plays on a thread of its own, and has no streaming on the web, where a game has one thread
-//! (kira 0.12.5, `src/sound.rs:23-24`, `streaming` declared only off `wasm32`).
+//! In a browser every clip is decoded whole, whatever its Load Type: Kira streams on a thread of
+//! its own and has no streaming on the web, where a game has one thread (kira 0.12.5,
+//! `src/sound.rs:23-24`, `streaming` declared only off `wasm32`).
 //!
 //! # A sound
 //!
-//! A sound is asked for through [`AudioRequests`]: from C# through the engine's API, from a
-//! game's Rust systems through [`GameAudio`]. It is given its [`Sound`] at once, which names it
-//! from then on: stopped, paused and resumed, faded, its volume and pitch changed, or asked
-//! whether it still plays. It starts at the first frame its clip has landed by, so one asked for
-//! while its clip loads starts once it has.
+//! A sound is requested through [`AudioRequests`]: from C# through the engine's API, from a game's
+//! Rust systems through [`GameAudio`]. It gets its [`Sound`] at once, which names it from then on:
+//! to stop, pause, resume or fade it, change its volume and pitch, or ask whether it still plays.
+//! It starts on the first frame its clip has loaded by, so one requested while its clip loads
+//! starts once it has.
 //!
-//! Played on its own it is a 2D sound, heard the same wherever the listener is. Played at a place
-//! in the world, or on an entity, following it as it moves and stopping if the entity goes, it is
-//! a 3D sound: it pans by which side of the listener it is on, and its volume falls with its
-//! distance from the listener by its rolloff ([`Rolloff`]), from the whole of it within its
-//! minimum distance. How much of that it does is its spatial blend, from none, a 2D sound, to all
-//! of it. Kira's own falloff fades in decibels along a curve; the engine works out the rolloff
-//! itself each frame and gives Kira only the panning.
+//! Played on its own it is a 2D sound, heard the same wherever the listener is. Played at a point
+//! in the world, or on an entity (following it as it moves, stopping if it is despawned), it is a
+//! 3D sound: it pans by which side of the listener it is on, and its volume falls with distance
+//! by its rolloff ([`Rolloff`]), at full volume within its minimum distance. Its spatial blend
+//! says how much of that applies, from none (2D) to all. Kira's own falloff fades in decibels
+//! along a curve, so the engine computes the rolloff itself each frame and gives Kira only the
+//! panning.
 //!
 //! # The listener
 //!
-//! Sound is heard from the first entity with an [`AudioListener`], and where a game has none, from
-//! its first camera, the way it sees: what is to its right is heard on the right.
+//! Sound is heard from the first entity with an [`AudioListener`], or, where a game has none, from
+//! its first camera: what is to its right is heard on the right.
 //!
 //! # An Audio Source
 //!
-//! An entity with an [`AudioSource`] plays the clip it names from where it is: as play starts, or as
-//! it is spawned while the game plays, where it says Play On Awake, and whenever it is asked
-//! ([`AudioRequests::play_source`]). Its clip is named by its file's identity, which a scene keeps
-//! however the file is moved, and loaded by the engine as it is first played. What it says is read
-//! again as it changes, so a sound of it playing is made louder, higher, looped or panned at once.
-//! A source with no clip plays nothing.
+//! An entity with an [`AudioSource`] plays its clip from where it is: when play starts, or when it
+//! is spawned during play, if Play On Awake is set, and whenever asked
+//! ([`AudioRequests::play_source`]). Its clip is named by its file's id, which a scene keeps
+//! however the file moves, and loaded when first played. Its settings are reread when they
+//! change, so a playing sound becomes louder, higher, looped or panned at once. A source with no
+//! clip plays nothing.
 //!
 //! # Mute
 //!
-//! Every sound a game plays can be muted together ([`AudioRequests::set_muted`]), and is heard again
-//! where it is in it as the mute is lifted: the editor's Mute Audio.
+//! Every sound a game plays can be muted together ([`AudioRequests::set_muted`]), and is heard
+//! again from where it now is when the mute is lifted: the editor's Mute Audio.
 //!
 //! # Play, pause and stop
 //!
-//! In the editor, a game's sounds are paused while its play is paused and resumed with it, and
-//! every one of them is stopped when its play stops, as everything else it made is put back.
+//! In the editor, a game's sounds pause and resume with its play, and all of them stop when play
+//! stops, as everything else it changed is restored.
 
 use std::io::Cursor;
 #[cfg(not(target_arch = "wasm32"))]
@@ -766,8 +766,8 @@ impl AudioRequests {
         requested.unknown.insert(file);
     }
 
-    /// The identities sounds were asked for by that are not loaded yet, taken: for the world to find
-    /// and load.
+    /// The identities sounds were asked for by that are not loaded yet, taken: for the world to
+    /// find and load.
     pub(crate) fn take_wanted(&self) -> Vec<[u8; 16]> {
         self.lock().wanted.drain().collect()
     }
@@ -822,8 +822,8 @@ impl AudioRequests {
         }
     }
 
-    /// The clip a sound plays, where it is asked for; a path or an identity that is not is asked for
-    /// again.
+    /// The clip a sound plays, where it is asked for; a path or an identity that is not is asked
+    /// for again.
     fn clip(&self, clip: &ClipRef) -> Found {
         match clip {
             ClipRef::Handle(handle) => Found::Asked(handle.id()),
@@ -911,8 +911,8 @@ struct Playing {
     /// Whether a time scale of zero holds it: it follows the time scale, and the game's time
     /// stands still.
     held_by_time: bool,
-    /// The share of it its track lets through: one for a 2D sound, and for a 3D one what its rolloff
-    /// and spatial blend made it at the last frame.
+    /// The share of it its track lets through: one for a 2D sound, and for a 3D one what its
+    /// rolloff and spatial blend made it at the last frame.
     gain: f32,
 }
 
@@ -1808,14 +1808,14 @@ impl GameAudio<'_> {
         self.requests.sound_of(entity)
     }
 
-    /// The bus of the mix called `name`, for a sound's [`PlayOptions::bus`]; none for a bus there is
-    /// not.
+    /// The bus of the mix called `name`, for a sound's [`PlayOptions::bus`]; none for a bus there
+    /// is not.
     pub fn bus(&self, name: &str) -> Option<u64> {
         self.requests.bus_named(name)
     }
 
-    /// Turns the bus called `name` to `volume` decibels, until play ends; a bus there is not is said in
-    /// the log.
+    /// Turns the bus called `name` to `volume` decibels, until play ends; a bus there is not is
+    /// said in the log.
     pub fn set_bus_volume(&self, name: &str, volume: f32) {
         self.change_bus(name, bus::BusChange::Volume(volume));
     }
@@ -1826,14 +1826,14 @@ impl GameAudio<'_> {
         self.set_bus_volume(name, bus::linear_to_decibels(linear));
     }
 
-    /// Mutes the bus called `name`, or lifts its mute, until play ends; a bus there is not is said in
-    /// the log.
+    /// Mutes the bus called `name`, or lifts its mute, until play ends; a bus there is not is said
+    /// in the log.
     pub fn set_bus_mute(&self, name: &str, mute: bool) {
         self.change_bus(name, bus::BusChange::Mute(mute));
     }
 
-    /// Bypasses the effects of the bus called `name`, each turned dry, or lifts it, until play ends;
-    /// a bus there is not is said in the log.
+    /// Bypasses the effects of the bus called `name`, each turned dry, or lifts it, until play
+    /// ends; a bus there is not is said in the log.
     pub fn set_bus_bypass(&self, name: &str, bypass: bool) {
         self.change_bus(name, bus::BusChange::Bypass(bypass));
     }
@@ -1846,8 +1846,8 @@ impl GameAudio<'_> {
 
     /// Turns the setting `value` of the effect `index` of the bus called `name` to `amount`, in the
     /// setting's own unit and kept to its range, over `fade` seconds, until play ends: a Low Pass's
-    /// cutoff lowered as the camera goes under water. A bus or an effect there is not, a setting its
-    /// kind has not, and a delay's time, which Kira takes as the track is made, are said in the
+    /// cutoff lowered as the camera goes under water. A bus or an effect there is not, a setting
+    /// its kind has not, and a delay's time, which Kira takes as the track is made, are said in the
     /// log.
     pub fn set_bus_effect(
         &self,

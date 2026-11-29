@@ -37,17 +37,15 @@ pub unsafe extern "C" fn abyss_render_set_active(world: *mut AbyssWorldHandle, a
     })
 }
 
-/// Writes a description of the GPU the renderer is running on into `out`.
+/// Writes a description of the GPU the renderer runs on into `out`.
 ///
-/// Writes the number of bytes it wanted to `out_written`, including the trailing NUL; a `capacity`
-/// too small is not an error, so a caller may ask with a null buffer first. An empty string means
-/// the device is not built yet.
-///
-/// # Why this exists
+/// Writes the number of bytes it needed to `out_written`, including the trailing NUL; a
+/// `capacity` too small is not an error, so a caller may ask with a null buffer first. An empty
+/// string means the device is not created yet.
 ///
 /// A cleared window is weak evidence: a renderer that failed to get a device, one on a software
 /// fallback, and one on the machine's real GPU all look alike from outside. Naming the adapter
-/// turns "it seems to work" into something checkable.
+/// makes "it seems to work" checkable.
 ///
 /// # Safety
 ///
@@ -204,8 +202,8 @@ pub unsafe extern "C" fn abyss_camera_set_projection(
     })
 }
 
-/// Fogs a camera of the game's as `fog` says - `camera` an entity with a projection - or clears it of
-/// fog where `fog` is null; see `abyss_core::render::set_fog`.
+/// Fogs a camera of the game's as `fog` says - `camera` an entity with a projection - or clears it
+/// of fog where `fog` is null; see `abyss_core::render::set_fog`.
 ///
 /// # Safety
 ///
@@ -501,9 +499,9 @@ pub unsafe extern "C" fn abyss_camera_sky(
     })
 }
 
-/// Gives a camera of the game's the skybox `sky` says - `camera` an entity with a projection, `sky`'s
-/// image a cubemap `abyss_asset_load_cubemap` gave - or takes its skybox away where `sky` is null;
-/// see `abyss_core::skybox::set_skybox`.
+/// Gives a camera of the game's the skybox `sky` says - `camera` an entity with a projection,
+/// `sky`'s image a cubemap `abyss_asset_load_cubemap` gave - or takes its skybox away where `sky`
+/// is null; see `abyss_core::skybox::set_skybox`.
 ///
 /// # Safety
 ///

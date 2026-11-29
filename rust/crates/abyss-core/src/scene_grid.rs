@@ -1,24 +1,23 @@
-//! The editor's Scene panel's grid: lines across the ground a unit apart, every tenth stronger,
-//! fading out with distance, which what stands on the ground hides.
+//! The editor's Scene panel grid: lines across the ground a unit apart, every tenth stronger,
+//! fading out with distance, hidden by whatever stands on the ground.
 //!
-//! # In the world, seen by the Scene panel's camera alone
+//! # In the world, seen only by the Scene panel's camera
 //!
-//! Drawn over the panel's picture, as its handles and markers are, it would show through what
-//! stands on it. So it is a mesh of lines, a `LineList`, in the world: depth-tested as anything is,
-//! unlit, blended, on a render layer of its own ([`SCENE_GRID_LAYER`]) that the engine's camera - the
-//! Scene panel's - is given to see beside the scene's, and no game's camera does. It is made the
-//! first time an editor asks for it ([`set_scene_grid`]), so a game never has one; it casts no shadow
-//! and draws no wireframe, and picking and a rectangle dragged out pass it by, as a mesh of no
-//! triangles.
+//! Drawn over the panel's image, like its handles and markers, it would show through what stands
+//! on it. So it is a mesh of lines, a `LineList`, in the world: depth-tested like anything else,
+//! unlit, blended, on its own render layer ([`SCENE_GRID_LAYER`]) that the engine's camera (the
+//! Scene panel's) sees beside the scene's, and no game camera does. It is created the first time
+//! an editor asks for it ([`set_scene_grid`]), so a game never has one; it casts no shadow and
+//! draws no wireframe, and picking and rectangle selection skip it, as a mesh without triangles.
 //!
 //! # Under the camera, at the camera's scale
 //!
-//! One mesh, a hundred units of lines each way of where it is put, each line in pieces that fade
-//! toward its ends ([`grid_mesh`]), made once. Each frame [`follow`] puts it under the camera,
-//! snapped to its stronger lines' spacing so every line stays where the world's units are, and
-//! scaled by how far the camera is from the ground: lines a tenth apart close to it, then a unit,
-//! ten and a hundred (see [`spacing`]). On the ground, the XZ plane, or upright on the XY plane in
-//! the panel's 2D view.
+//! One mesh, a hundred units of lines each way from its position, each line in segments that fade
+//! toward its ends ([`grid_mesh`]), built once. Each frame [`follow`] moves it under the camera,
+//! snapped to its stronger lines' spacing so every line stays on the world's units, and scaled by
+//! the camera's distance from the ground: lines a tenth apart close to it, then one, ten and a
+//! hundred units (see [`spacing`]). On the ground, the XZ plane, or upright on the XY plane in the
+//! panel's 2D view.
 
 use bevy_asset::{Assets, RenderAssetUsages};
 use bevy_camera::Projection;
@@ -37,7 +36,8 @@ use crate::engine::EngineOwned;
 use crate::render::EngineCamera;
 
 /// The render layer the grid is on, which the engine's camera sees and no other: after the
-/// interface's (1), the editor's paint (2) and the model preview's (3), before a window's first (16).
+/// interface's (1), the editor's paint (2) and the model preview's (3), before a window's first
+/// (16).
 pub const SCENE_GRID_LAYER: usize = 4;
 
 /// How many lines out from the middle the mesh reaches each way, at its spacing.
@@ -46,9 +46,9 @@ const REACH: i32 = 100;
 /// How many pieces a line is drawn in, for its color to fade toward its ends.
 const PIECES: i32 = 40;
 
-/// How far the grid is lifted off its plane toward the camera, in its spacings: over a surface lying
-/// on the plane, as the ground at zero does, rather than through it. Not a depth bias, which the
-/// GPU refuses for lines ("Depth bias is not compatible with non-triangle topology", wgpu).
+/// How far the grid is lifted off its plane toward the camera, in its spacings: over a surface
+/// lying on the plane, as the ground at zero does, rather than through it. Not a depth bias, which
+/// the GPU refuses for lines ("Depth bias is not compatible with non-triangle topology", wgpu).
 const LIFT: f32 = 0.002;
 
 /// The lines' gray, and how much of it shows of a line and of every tenth, at the middle.
@@ -72,8 +72,8 @@ pub struct SceneGrid {
 pub struct SceneGridLines;
 
 /// Has the Scene panel's grid drawn, or not, upright on the XY plane for its 2D view or on the
-/// ground; made the first time it is asked for. Writes nothing where nothing changes, so asking every
-/// frame costs nothing. Nothing in a world with no renderer.
+/// ground; made the first time it is asked for. Writes nothing where nothing changes, so asking
+/// every frame costs nothing. Nothing in a world with no renderer.
 pub fn set_scene_grid(world: &mut World, shown: bool, upright: bool) {
     let Some(camera) = world.get_resource::<EngineCamera>().map(|camera| camera.entity) else {
         return;

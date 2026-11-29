@@ -1,60 +1,47 @@
 //! Handing the frame loop to Bevy, and getting it back one frame at a time.
 //!
-//! # Why the loop has to move at all
+//! Once a window exists, `bevy_winit` installs a runner that takes the thread and never gives it
+//! back (on some platforms `App::run` is documented never to return), since a window belongs to an
+//! event loop that wants to be outermost. So the host's frame becomes a callback: Bevy runs the
+//! loop and calls out once per frame to do what a host-driven loop does, in the same order, with
+//! the same world.
 //!
-//! Until now the host drove: C# called `Run(dt)` when it wanted a frame, and Bevy's own schedule
-//! advanced only when asked. That stops working the moment a window exists. `bevy_winit` installs
-//! a runner that takes the thread and never gives it back - on some platforms `App::run` is
-//! documented never to return at all - because a window belongs to an event loop and an event
-//! loop wants to be the outermost thing in the process.
+//! # Reentrancy
 //!
-//! So the host's frame becomes a **callback**: Bevy runs the loop, and once per frame it calls out
-//! to whatever the host wants to do: what a host-driven loop does, in the same order, with the same
-//! world.
-//!
-//! # The hard part is not the callback, it is reentrancy
-//!
-//! The callback fires from inside a Bevy system, which means Bevy has just handed that system a
-//! `&mut World`. The callback then calls into C#, and the first thing C# does is reach back
-//! through the FFI - for the same world, through the same handle. Two live `&mut` to one world is
-//! undefined behavior, and it is undefined behavior that would work perfectly in testing.
-//!
-//! The rule that makes it sound is that **nothing holds a Rust reference while the host runs**:
+//! The callback fires from inside a Bevy system that Bevy has just given a `&mut World`, and calls
+//! into C#, which immediately reaches back through the FFI for the same world through the same
+//! handle. Two live `&mut` to one world is undefined behavior that would work perfectly in
+//! testing. It is sound because nothing holds a Rust reference while the host runs:
 //!
 //! 1. Bevy gives an exclusive system `&mut World`.
-//! 2. The system parks a pointer to that world in [`AbyssWorld`] - a transient borrow, ending on
-//!    the same line.
-//! 3. The system calls the host. No reference to the world or to the engine is alive. C# may
-//!    re-enter as freely as it does from its own loop, and every FFI call takes its borrow,
-//!    finishes, and releases it.
-//! 4. The system clears the parked pointer, again transiently, and only then is Bevy's `&mut
-//!    World` used again.
+//! 2. The system parks a pointer to that world in [`AbyssWorld`], a transient borrow ending on the
+//!    same line.
+//! 3. The system calls the host with no reference to the world or the engine alive. C# may
+//!    re-enter as freely as from its own loop, and every FFI call takes its borrow, finishes, and
+//!    releases it.
+//! 4. The system clears the parked pointer, again transiently, and only then is Bevy's
+//!    `&mut World` used again.
 //!
-//! The `&mut World` from step 1 is dormant for the whole of step 3, which is what makes the parked
-//! pointer legitimate rather than an alias. That obligation lives in [`with_lent_world`] and
-//! nowhere else, so it is one function's correctness rather than a rule anybody has to remember.
+//! The `&mut World` from step 1 is dormant throughout step 3, which makes the parked pointer
+//! legitimate rather than an alias. That obligation lives only in [`with_lent_world`], so it is
+//! one function's correctness rather than a rule to remember.
 //!
 //! # Running is terminal
 //!
-//! `App::run` moves the app into the runner and never returns it - after the loop ends there is no
-//! app and no world, by Bevy's design rather than by choice here. The world handle therefore
-//! reports [`AbyssError::AppExited`](crate::error::AbyssError::AppExited) for everything
-//! afterwards, and can only be destroyed. Pretending otherwise would mean handing back a handle
-//! whose contents had been dropped.
+//! `App::run` moves the app into the runner and never returns it, so after the loop there is no
+//! app and no world, by Bevy's design. The world handle then reports
+//! [`AbyssError::AppExited`](crate::error::AbyssError::AppExited) for everything and can only be
+//! destroyed.
 //!
-//! # In a browser it starts and returns
+//! In a browser the page cannot be held: the browser calls it for each frame and gets its thread
+//! back between them. So Bevy's runner starts the window's loop on the browser's frames and returns
+//! at once (bevy_winit 0.20.1, `src/state.rs:1043-1045`), and [`run`] returns zero with it, the
+//! world alive and its loop running, the host called back each frame as elsewhere. Only the page
+//! closing ends it.
 //!
-//! A page cannot be held: the browser calls it for each frame it draws and gets its thread back
-//! between them. So Bevy's runner there starts the window's loop on the browser's frames and
-//! returns at once (bevy_winit 0.20.1, `src/state.rs:1043-1045`), and [`run`] returns with it, zero,
-//! the world alive and its loop running, the host called back from each frame as anywhere else.
-//! Nothing comes back when it ends but the page's closing.
-//!
-//! # Which thread the host is called on
-//!
-//! The thread that called [`run`]. Bevy runs exclusive systems on the thread driving the schedule,
-//! and the runner drives it on the thread it was started from, so a host with thread affinity -
-//! which is most UI code - does not have to arrange anything.
+//! The host is called on the thread that called [`run`]: Bevy runs exclusive systems on the thread
+//! driving the schedule, and the runner drives it from the thread it started on, so a host with
+//! thread affinity, as most UI code is, needs no arrangements.
 
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::time::Duration;
@@ -116,39 +103,31 @@ pub unsafe fn with_lent_world<R>(
 
 /// Hands the frame loop to Bevy, calling `frame` once per frame until it or Bevy asks to stop.
 ///
-/// `frame` receives the frame's time - the game's clock, and the real seconds since the previous
-/// frame (see [`FrameTime`]) - and returns `true` to request that the loop end. It is called from
-/// inside Bevy's `Update` schedule, so anything a plugin does in `PostUpdate` or later -
-/// propagation, rendering - sees this frame's writes.
+/// `frame` receives the frame's time (the game's clock and the real seconds since the previous
+/// frame; see [`FrameTime`]) and returns `true` to end the loop. It is called inside Bevy's
+/// `Update` schedule, so anything a plugin does in `PostUpdate` or later (propagation, rendering)
+/// sees this frame's writes. `fixed`, if given, is called once per fixed-clock step, from inside
+/// `FixedUpdate`, which Bevy runs before `Update` once for each step the game's clock advanced; it
+/// receives the step as its time and returns `true` to end the loop, like `frame`.
 ///
-/// `fixed`, if there is one, is called once for each of the fixed clock's steps, from inside
-/// `FixedUpdate`, which Bevy runs before `Update` as many times as the game's clock has moved on by
-/// a step since the last; it is given the step as its time, and returns `true` to request that the
-/// loop end as `frame` does.
+/// Every loop has a clock: a world without Bevy's (no window, nothing drawn) gets one when its loop
+/// starts, with the project's Time settings it was given applied ([`crate::time::apply`]).
 ///
-/// **Every loop has a clock.** A world with none of Bevy's - no window, nothing drawn - is given
-/// one as its loop starts, and the project's Time settings it was given are put on it
-/// ([`crate::time::apply`]).
-///
-/// Returns the process exit code Bevy settled on: `0` for a clean exit, otherwise whatever an
-/// `AppExit::Error` carried.
-///
-/// # This does not return until the loop ends
-///
-/// And when it does, the world is gone: see the module docs. The handle is good for destroying and
-/// nothing else. In a browser it returns zero as soon as the loop has started, and the world goes
-/// on; see the module docs.
+/// Returns the process exit code Bevy chose: `0` for a clean exit, otherwise what an
+/// `AppExit::Error` carried. It does not return until the loop ends, and then the world is gone
+/// (see the module docs), so the handle is good only for destroying. In a browser it returns zero
+/// as soon as the loop starts, and the world lives on.
 ///
 /// # Errors
 ///
-/// [`AbyssError::AppIsDriving`](crate::AbyssError::AppIsDriving) if a loop is already running, or [`AbyssError::AppExited`](crate::AbyssError::AppExited) if one
-/// has already finished. Neither is recoverable, which is why they are reported rather than
-/// asserted.
+/// [`AbyssError::AppIsDriving`](crate::AbyssError::AppIsDriving) if a loop is already running, or
+/// [`AbyssError::AppExited`](crate::AbyssError::AppExited) if one has finished. Neither is
+/// recoverable, which is why they are reported rather than asserted.
 ///
 /// # Safety
 ///
-/// As [`with_lent_world`]: `this` must be live for the whole call, which is the whole life of the
-/// loop, and no Rust reference to it may be held across it.
+/// As [`with_lent_world`]: `this` must be live for the whole call, which is the loop's whole life,
+/// and no Rust reference to it may be held across it.
 pub unsafe fn run(
     this: *mut AbyssWorld,
     mut frame: impl FnMut(&FrameTime) -> bool + Send + Sync + 'static,
@@ -298,23 +277,15 @@ mod tests {
     use crate::component::ComponentSpec;
     use crate::error::AbyssError;
 
-    /// Drives a world with Bevy's headless runner, which is the same arrangement `bevy_winit`
-    /// produces without needing a window: a runner owns the loop and the host is a callback.
+    /// Drives a world with Bevy's headless runner, the same arrangement `bevy_winit` produces
+    /// without a window: a runner owns the loop and the host is a callback.
     ///
-    /// Everything about reentrancy that matters is identical either way, so it is tested here,
-    /// where it can run in a test suite on any machine and under Miri.
-    ///
-    /// # Why this takes a pointer and not `&mut AbyssWorld`
-    ///
-    /// Because taking a reference is the mistake. A `&mut AbyssWorld` held across the loop is
-    /// exactly the aliasing [`run`] forbids - the callback reaches the same world through a
-    /// pointer, and the outer reference invalidates it. Miri catches it, and caught it here: the
-    /// first version of this helper took `&mut AbyssWorld` and every test using the world from
-    /// inside its frame failed under Miri while passing perfectly in an ordinary run.
-    ///
-    /// So a caller derives **one** raw pointer with `&raw mut` and uses that everywhere. The FFI
-    /// does the same thing for the same reason, projecting straight off the handle pointer rather
-    /// than through a reference.
+    /// Everything about reentrancy is identical either way, so it is tested here, where it runs in
+    /// a test suite on any machine and under Miri. It takes a pointer, not `&mut AbyssWorld`,
+    /// because a `&mut AbyssWorld` held across the loop is exactly the aliasing [`run`] forbids:
+    /// the callback reaches the same world through a pointer, and the outer reference invalidates
+    /// it, which Miri catches while an ordinary run passes. So a caller derives one raw pointer
+    /// with `&raw mut` and uses it everywhere, as the FFI projects straight off the handle pointer.
     ///
     /// # Safety
     ///
@@ -391,10 +362,10 @@ mod tests {
         assert!(measured.load(Ordering::SeqCst) > 0, "every delta was zero");
     }
 
-    /// A loop that draws nothing is given a clock, and the project's Time settings on it: a frame is
-    /// given the game's time and the real time apart, and the fixed host is called once a step with
-    /// the step, as many times as the game's clock has moved on by one - at half speed, half as
-    /// many.
+    /// A loop that draws nothing is given a clock, and the project's Time settings on it: a frame
+    /// is given the game's time and the real time apart, and the fixed host is called once a step
+    /// with the step, as many times as the game's clock has moved on by one - at half speed, half
+    /// as many.
     #[test]
     fn a_loop_takes_fixed_steps_on_the_game_s_clock() {
         use std::sync::Mutex;

@@ -1,44 +1,45 @@
-//! Sprite sheets: an image cut into slices, each a rectangle of it with a name, a pivot and a
-//! border, which any sprite draws by the slice's identity.
+//! Sprite sheets: an image cut into slices, each a named rectangle with a pivot and a border,
+//! which any sprite draws by the slice's id.
 //!
 //! # Bevy's atlas, made from the project's slices
 //!
-//! Bevy draws a part of an image through a sprite's `TextureAtlas`: a layout of rectangles, and
-//! which of them it shows (bevy_image 0.19.1, `src/texture_atlas.rs:104-110` and `:214-219`), its
-//! size, bounds and picture all taken from that rectangle (bevy_sprite 0.19.1, `src/lib.rs`,
-//! `calculate_bounds_2d`). The project keeps its slices in each image's sidecar; the editor gives
-//! them to the world ([`use_sheet`]), and a built game reads them from its pack beside the image,
-//! and the world makes one `TextureAtlasLayout` for each image, its rectangles in the order the
-//! slices are listed.
+//! Bevy draws part of an image through a sprite's `TextureAtlas`: a layout of rectangles and the
+//! index of the one shown (bevy_image 0.19.1, `src/texture_atlas.rs:104-110` and `:214-219`), the
+//! sprite's size, bounds and image all taken from that rectangle (bevy_sprite 0.19.1,
+//! `src/lib.rs`, `calculate_bounds_2d`). The project keeps its slices in each image's sidecar; the
+//! editor gives them to the world ([`use_sheet`]), a built game reads them from its pack beside
+//! the image, and the world makes one `TextureAtlasLayout` per image, its rectangles in the
+//! slices' order.
 //!
-//! # A slice is found by its identity
+//! # A slice is found by its id
 //!
-//! A sprite's image is a choice ([`crate::sprite::IMAGE_CHOICE`]), and a slice is one more part of
-//! it: `"slice"`, the slice's identity, sixteen hexadecimal digits. A scene keeps that, so a slice
-//! renamed, the image cut again or its slices put in another order leaves every sprite on its
-//! slice: as the slices change, each sprite drawing one is moved to where its slice now is in the
-//! layout. A slice taken away leaves its sprites drawing the whole image, and the log says so,
-//! once. A sprite asked for a slice of an image whose slices the world has not been given yet waits
-//! for them, and says the slice it waits for when it is written down.
+//! A sprite's image is a choice ([`crate::sprite::IMAGE_CHOICE`]), and the slice is one more part
+//! of it: `"slice"`, the slice's id, sixteen hex digits. A scene saves that, so renaming a slice,
+//! recutting the image or reordering its slices keeps every sprite on its slice: when the slices
+//! change, each sprite drawing one is moved to its slice's new index in the layout. A removed
+//! slice leaves its sprites drawing the whole image, and the log says so once. A sprite given a
+//! slice of an image whose slices the world does not have yet waits for them, and still saves the
+//! slice it waits for.
 //!
-//! # Its pivot and its border are the slice's
+//! # The slice's pivot and border
 //!
-//! Each frame of a sheet keeps its own pivot, so a sprite drawing a slice is placed by it: its
-//! `Anchor` is the slice's, and set again whenever the sprite or the slices change. A sprite drawn
-//! Sliced takes the slice's border as its slicer's.
+//! Each frame of a sheet has its own pivot, so a sprite drawing a slice is placed by it: its
+//! `Anchor` is the slice's, set again whenever the sprite or the slices change. A Sliced sprite
+//! uses the slice's border for its slicer.
 //!
 //! # In the image's pixels, fitted to its import
 //!
-//! A slice is kept in the source image's pixels, from its top left corner. An import can be smaller
-//! than its source - its Max Size, or a compressed image grown to a multiple of four - so the layout
-//! is fitted to the image as it is loaded, each rectangle and border scaled by as much as the image
-//! was, as soon as a sprite drawing it shows it is loaded.
+//! A slice is kept in the source image's pixels, from its top left corner. An import can differ
+//! in size from its source (its Max Size, or a compressed image grown to a multiple of four), so
+//! the layout is fitted to the loaded image, each rectangle and border scaled as the image was, as
+//! soon as a sprite drawing it shows it has loaded.
 //!
 //! # Islands
 //!
-//! [`islands`] finds the rectangles round each island of pixels that are not clear, for the editor
-//! to cut an image automatically: eight-way neighbors one island, islands whose rectangles overlap
-//! one, and none smaller than a few pixels each way kept, in rows from the top, each from the left.
+//! [`islands`] finds the bounding rectangle of each island of non-transparent pixels, for the
+//! editor to slice an image automatically: eight-way neighbors are one island, islands whose
+//! rectangles overlap are merged, and any smaller than a few pixels each way is dropped. They come
+//! in rows from the top, each row from the left.
 
 use bevy_asset::{AssetId, Assets, Handle};
 use bevy_ecs::prelude::*;
@@ -137,23 +138,24 @@ fn default_smoothing() -> f32 {
 }
 
 impl Sheet {
-    /// The slices `json` describes, as the editor writes them into an image's sidecar:
-    /// `{"size": [w, h], "slices": [{"id": "...", "name": "...", "rect": [x, y, w, h], "pivot": [x, y],
+    /// The slices `json` describes, as the editor writes them into an image's sidecar: `{"size":
+    /// [w, h], "slices": [{"id": "...", "name": "...", "rect": [x, y, w, h], "pivot": [x, y],
     /// "border": [l, t, r, b], "collision": "oneWay", "shape": {"traced": {"smoothing": 1}}}],
-    /// "pixelsPerUnit": 100}` - a slice's collision `"solid"`, `"none"` or `"oneWay"`, solid where
-    /// it says none, and its shape `"full"`, traced or drawn ([`ShapeFile`]), full where it says
-    /// none, a drawn corner past the slice taken to its side - an image of the Sprite type not cut its
-    /// Pixels Per Unit alone, and its size where that is known; a part left out says what is left
-    /// out, but slices with no size.
+    /// "pixelsPerUnit": 100}`.
+    ///
+    /// A slice's collision is `"solid"`, `"none"` or `"oneWay"`, solid when missing, and its shape
+    /// `"full"`, traced or drawn ([`ShapeFile`]), full when missing, with a drawn corner outside
+    /// the slice moved to its edge. An image of the Sprite type that is not cut has only its Pixels
+    /// Per Unit and, where known, its size. A missing part means none, but slices need a size.
     ///
     /// # Errors
     ///
-    /// [`AbyssError::InvalidSpriteSheet`] for text that is not one, saying why: a size of nothing,
-    /// slices with no size, pixels per unit at or below zero, a slice of nothing or reaching past
-    /// the image, two of one identity, an identity that is not sixteen hexadecimal digits or is
-    /// zero, a pivot that is not a number, a border below zero or wider than its slice, a smoothing
-    /// not a number at or above zero, or a drawn shape of fewer than three corners or a corner not
-    /// a number.
+    /// [`AbyssError::InvalidSpriteSheet`] for text that is not a sheet, saying why: an empty size,
+    /// slices without a size, pixels per unit at or below zero, an empty slice or one reaching past
+    /// the image, two slices with one id, an id that is not sixteen hex digits or is zero, a pivot
+    /// that is not a number, a border below zero or wider than its slice, a smoothing that is not a
+    /// number at or above zero, or a drawn shape with fewer than three corners or a corner that is
+    /// not a number.
     pub fn parse(json: &str) -> AbyssResult<Self> {
         let invalid = |why: String| AbyssError::InvalidSpriteSheet(why);
         let file: SheetFile = serde_json::from_str(json)
@@ -267,10 +269,10 @@ impl Sheet {
         Ok(Self { size, slices, pixels_per_unit })
     }
 
-    /// How many world units one pixel of the image is, each way, as it is loaded at `loaded` pixels:
-    /// a pixel of the source is one over its Pixels Per Unit, and an import made smaller than its
-    /// source - its Max Size - counts each of its pixels as the source's it stands for, so the
-    /// sprite is drawn at the size it would be anyway.
+    /// How many world units one pixel of the image is, each way, as it is loaded at `loaded`
+    /// pixels: a pixel of the source is one over its Pixels Per Unit, and an import made smaller
+    /// than its source - its Max Size - counts each of its pixels as the source's it stands for, so
+    /// the sprite is drawn at the size it would be anyway.
     pub fn units_per_pixel(&self, loaded: Vec2) -> Vec2 {
         let shrunk = if self.size == UVec2::ZERO || loaded.cmple(Vec2::ZERO).any() {
             Vec2::ONE
@@ -301,8 +303,8 @@ impl Sheet {
         }
     }
 
-    /// How much an image of `fitted` pixels is of the source, each way: all of it where the source's
-    /// size is not known.
+    /// How much an image of `fitted` pixels is of the source, each way: all of it where the
+    /// source's size is not known.
     pub fn scale(&self, fitted: UVec2) -> Vec2 {
         if self.size == UVec2::ZERO {
             return Vec2::ONE;
@@ -345,7 +347,8 @@ pub struct SpriteSheets {
     /// The path of each image a sprite has been given from a file, by the image: what finds its
     /// sheet for a sprite drawing it whole, which has no layout to find it by.
     image_paths: HashMap<AssetId<Image>, String>,
-    /// How many of each of the engine's own images' pixels make a unit: its shapes, one unit across.
+    /// How many of each of the engine's own images' pixels make a unit: its shapes, one unit
+    /// across.
     made: HashMap<AssetId<Image>, f32>,
 }
 
@@ -567,8 +570,8 @@ pub fn use_sheet(world: &mut World, path: &str, json: Option<&str>) -> AbyssResu
 }
 
 /// Has `entity`'s sprite show the slice of identity `slice` of the image at `path`, or the whole
-/// image with none: as a sprite's image choice says ([`crate::sprite::choose_image`]). A slice of an
-/// image whose slices the world does not have yet is waited for; one its image does not have is
+/// image with none: as a sprite's image choice says ([`crate::sprite::choose_image`]). A slice of
+/// an image whose slices the world does not have yet is waited for; one its image does not have is
 /// said in the log, and the whole image drawn.
 pub(crate) fn show(world: &mut World, entity: Entity, path: &str, slice: Option<u64>) {
     if !world.contains_resource::<SpriteSheets>() {
@@ -767,8 +770,8 @@ fn fit_layouts(
     }
 }
 
-/// Keeps each sprite drawing a slice placed by the slice's pivot, and a Sliced one by its border, as
-/// the sprite changes, and every one as the slices do.
+/// Keeps each sprite drawing a slice placed by the slice's pivot, and a Sliced one by its border,
+/// as the sprite changes, and every one as the slices do.
 fn follow_slices(mut sprites: Query<(&mut Sprite, &mut Anchor)>, sheets: Res<SpriteSheets>) {
     let every = sheets.is_changed();
     for (mut sprite, mut anchor) in &mut sprites {

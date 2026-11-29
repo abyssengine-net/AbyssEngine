@@ -1,102 +1,80 @@
 //! Field tables for components this repository did not write.
 //!
-//! # The half of the problem `describe_layout!` does not solve
+//! [`crate::layout`] sets the contract (a component reports where its fields are and C# reads them
+//! there, so a `#[repr(Rust)]` layout is never guessed), but not where the table comes from for a
+//! type nobody here can edit: a [`crate::describe_layout!`] is written in this repository, and a
+//! third-party plugin's components have none. Asking every plugin author for one is no answer, nor
+//! is a `#[repr(C)]` twin of each.
 //!
-//! [`crate::layout`] establishes the contract: a component reports where its fields are and C#
-//! reads them there, so a `#[repr(Rust)]` layout never has to be guessed. What it does not
-//! establish is where the table comes from for a type nobody here can edit: a
-//! [`crate::describe_layout!`] is written in this repository, and a third-party plugin's components
-//! have none. Asking every plugin author for one is no answer, nor is a `#[repr(C)]` twin of each.
-//!
-//! `bevy_reflect` closes it. A Bevy plugin's components already derive `Reflect` - the ecosystem
-//! expects it, because that is what makes a type inspectable and serializable - so the field names
-//! are already there. The offsets are not, but they can be *recovered*: take a value, ask
-//! reflection for a reference to each field, and subtract the value's address from the field's.
-//!
-//! That works because a derived `Struct::field_at` hands back a reference to the field in place.
-//! Bevy 0.19.1 generates the body from `FieldAccessors`, whose `fields_ref` is documented as "the
+//! `bevy_reflect` solves it. Bevy plugin components already derive `Reflect`, as the ecosystem
+//! expects, so the field names are there. The offsets are not, but can be recovered: take a value,
+//! ask reflection for a reference to each field, and subtract the value's address from the field's.
+//! That works because a derived `Struct::field_at` returns a reference to the field in place: Bevy
+//! 0.19.1 generates the body from `FieldAccessors`, whose `fields_ref` is documented as "the
 //! referenced field accessors, such as `&self.foo`"
 //! (`bevy_reflect_derive-0.19.1/src/struct_utility.rs:11`, consumed at
 //! `bevy_reflect_derive-0.19.1/src/impls/structs.rs:97`). A reference to a copy would make every
-//! offset here nonsense, so this is the invariant the module rests on and the reason it is written
-//! down rather than assumed.
+//! offset here nonsense, so this invariant is written down, not assumed.
 //!
-//! # Nothing downstream changes
+//! Nothing downstream changes: the engine's contract is the table, not how it is produced, so a
+//! component registered through here reaches C# by exactly the same path as one with a hand-written
+//! `describe_layout!`, with no new FFI entry point, managed type or branch.
 //!
-//! The engine's contract was deliberately drawn at the *table*, not at how a table is produced, and
-//! this is the payoff: a component registered through here reaches C# down the identical path as
-//! one with a hand-written `describe_layout!`. No new FFI entry point, no new managed type, no
-//! branch anywhere asking which kind it is.
+//! # What a table describes
 //!
-//! # A table describes what it can describe
+//! A field whose type is not one of [`FieldKind`]'s primitives is left out, not reported with a
+//! kind that would misread it: a `Handle<Mesh>`, a `String` or an enum is not a number at a byte
+//! offset. `Entity` is the exception, described as `FieldKind::Entity` so a C# system can read a
+//! parent, and never written; a component holding one still counts as partly described, since no
+//! scene keeps the number. So tables can be partial, which is useful: an inspector showing a
+//! material's four floats and skipping its texture handle is right, where refusing the material
+//! entirely would not be. Enums are kept another way, whole and by name, through [`crate::choice`].
+//! Fields marked `#[reflect(ignore)]` are absent too, since Bevy's derive skips them.
 //!
-//! A field whose type is not one of [`FieldKind`]'s primitives is **left out** rather than
-//! reported with a kind that would misread it. A `Handle<Mesh>`, a `String`, an enum: none of those
-//! is a number at a byte offset, and there is nothing honest to say about them through this
-//! interface. An `Entity` is the one exception, described as `FieldKind::Entity` so a C# system can
-//! read a parent, and never written; a component holding one still counts as partly described, as
-//! no scene keeps the number. So a table can be partial, and a partial table is the useful outcome -
-//! an inspector showing the four floats of a material and skipping its texture handle is right,
-//! where refusing to describe the material at all would not be. An enum is the one of those kept
-//! another way, whole and by name, through [`crate::choice`].
+//! A type marked `#[reflect(opaque)]` offers no fields, though it may hold a plain number a person
+//! sets. The few Bevy ones a scene and an inspector need are measured here instead, each public
+//! field with `offset_of!`, where a derived accessor would have pointed: a 3D camera's `Exposure`,
+//! its EV100 (bevy_camera 0.20.1, `src/camera.rs:230-236`).
 //!
-//! Fields a type marked `#[reflect(ignore)]` are absent for the same reason one level up: Bevy's
-//! derive skips them, so reflection never offers them here.
+//! Building a table needs an instance, since offsets come from addresses. [`fields_of`] requires
+//! `Default` for that, which the `offset_of!` path does not, which is why the engine's own plain
+//! components still use `offset_of!`. [`registered_fields`] usually borrows a value an entity
+//! already holds, and needs a default only to describe a component nothing has yet. Tables are
+//! built once per type and interned, so the walk happens at registration, never in a frame.
 //!
-//! # What reflection cannot see into
+//! # Components found through Bevy's registry
 //!
-//! A type marked `#[reflect(opaque)]` offers no fields at all, though it may hold a plain number a
-//! person sets. The few of Bevy's that a scene and an inspector need are measured here instead,
-//! each public field by `offset_of!`, which is where a derived accessor would have pointed: a 3D
-//! camera's `Exposure`, its EV100 (bevy_camera 0.20.1, `src/camera.rs:230-236`).
+//! [`fields_of`] is generic, so something must name the type, and an engine list of names is
+//! exactly what plugin components are never on. The world's `AppTypeRegistry` holds every type
+//! deriving `Reflect`, filled at startup by Bevy's automatic registration (bevy_app 0.20.1,
+//! `src/app.rs:115-119`), so a component id is enough: its `TypeId` finds a registration, which can
+//! produce a value to measure. [`registered_fields`] asks for a value in the order that runs the
+//! least third-party code:
 //!
-//! # What it costs
+//! - One already stored, borrowed in place through the registration's `ReflectFromPtr`. An
+//!   inspector asks only about components some entity has, so this is the normal case, needs no
+//!   `Default`, and constructs nothing.
+//! - Otherwise the type's default, if it registered one with `#[reflect(Default)]`, so a component
+//!   can be described by name before anything has it.
+//! - Or, for `ChildOf`, a parent of `Entity::PLACEHOLDER`: Bevy registers it with `FromWorld` and
+//!   no `Default` (bevy_ecs 0.19.1, `src/hierarchy.rs:98,121-126`), and a system reading parents is
+//!   built before any entity has one.
 //!
-//! Building a table needs an **instance**, because offsets are recovered from addresses and there
-//! is no address without a value. [`fields_of`] requires `Default` for that reason, which the
-//! `offset_of!` path does not, and that is why the engine's own plain components still use it.
-//! [`registered_fields`] mostly does not need one - it borrows a value some entity already holds -
-//! and needs a default only to describe a component nothing carries yet.
+//! A stored value and a default describe the same table, since a table is about the type: a field
+//! that is an enum or a list is left out whichever variant or length the value has. Names work the
+//! same way: [`component_named`] finds a registration by Bevy's short name, or by full type path
+//! when two types share a short name, and accepts only types the ecosystem marks as components
+//! (`#[reflect(Component)]`, which Bevy's scene tooling uses), not resources, which in Bevy 0.19
+//! also register as components (`ReflectResource::insert_dependencies`, bevy_ecs 0.19.1,
+//! `src/reflect/resource.rs:38-40`).
 //!
-//! Tables are built once per type and interned, so the walk happens at registration and never in a
-//! frame.
+//! # Bounded by the component
 //!
-//! # Every component Bevy's registry knows, with nobody naming it
-//!
-//! [`fields_of`] is generic, so somebody has to name the type - and a list of names in the engine
-//! is exactly what a plugin's components are never on. The registry is how that list goes away.
-//! The world's `AppTypeRegistry` holds every type that derives `Reflect`, filled at startup by
-//! Bevy's own automatic registration (bevy_app 0.20.1, `src/app.rs:115-119`), so a component id
-//! is enough: its `TypeId` finds a registration, and the registration can produce a value to
-//! measure. That is [`registered_fields`], and it asks for a value in the order that runs the
-//! least of somebody else's code:
-//!
-//! - **One already stored**, borrowed where it sits through the registration's `ReflectFromPtr`.
-//!   An inspector only ever asks about a component some entity carries, so this is the ordinary
-//!   case, it needs no `Default` at all, and it constructs nothing.
-//! - **Otherwise the type's default**, if it registered one with `#[reflect(Default)]` - which is
-//!   how a component can be described by name before anything carries it.
-//! - **Or, for `ChildOf`, a parent of `Entity::PLACEHOLDER`**: Bevy registers it with `FromWorld`
-//!   and no `Default` (bevy_ecs 0.19.1, `src/hierarchy.rs:98,121-126`), and a system that reads
-//!   parents is built before any entity has one.
-//!
-//! A value borrowed from storage and a default describe the same table, because a table is about
-//! the type rather than the value: a field that is an enum or a list is left out whichever variant
-//! or length this one happens to have.
-//!
-//! A name works the same way. [`component_named`] finds a registration by the short name Bevy
-//! gives it, or by the full type path when two types share a short one, and it takes only what
-//! the ecosystem marks as a component - `#[reflect(Component)]`, which is what Bevy's own scene
-//! tooling goes by - and not a resource, which in Bevy 0.19 registers as a component too
-//! (`ReflectResource::insert_dependencies`, bevy_ecs 0.19.1, `src/reflect/resource.rs:38-40`).
-//!
-//! # A table is bounded by the component it describes
-//!
-//! A derived accessor hands back a reference into the value, which is the invariant above. A
-//! hand-written `Reflect` is not bound by it, and one that answered with a field living behind a
-//! pointer would produce an "offset" that is the distance to the heap. Every table is therefore
-//! cut to the fields that end inside the component, because a table is what the write gate in
-//! [`crate::inspect`] trusts: a field outside the row would be a write outside the row.
+//! A derived accessor returns a reference into the value, the invariant above. A hand-written
+//! `Reflect` is not bound by it, and one returning a field behind a pointer would produce an
+//! "offset" that is the distance to the heap. So every table is cut to the fields that end inside
+//! the component, since the write gate in [`crate::inspect`] trusts the table, and a field outside
+//! the row would be a write outside the row.
 
 use core::any::TypeId;
 use core::ffi::CStr;
@@ -383,7 +361,8 @@ pub fn type_named(world: &World, name: &str) -> Option<TypeId> {
     registration_named(&registry, name).map(TypeRegistration::type_id)
 }
 
-/// The short name, then the full type path, then the type [`PREFERRED`] says for a shared short name.
+/// The short name, then the full type path, then the type [`PREFERRED`] says for a shared short
+/// name.
 fn registration_named<'a>(
     registry: &'a bevy_reflect::TypeRegistry,
     name: &str,
@@ -567,8 +546,8 @@ fn walk(
     out: &mut Vec<ReflectedField>,
     left: &mut Vec<String>,
 ) -> bool {
-    // A struct or a tuple says what is left out of its fields, field by field; anything else is kept
-    // or left out whole, by its own path.
+    // A struct or a tuple says what is left out of its fields, field by field; anything else is
+    // kept or left out whole, by its own path.
     let kept = match value.reflect_ref() {
         ReflectRef::Struct(structure) => {
             let mut complete = true;
@@ -699,7 +678,8 @@ fn scalar_kind(value: &dyn PartialReflect) -> Option<FieldKind> {
         id if id == TypeId::of::<i16>() => FieldKind::I16,
         id if id == TypeId::of::<u16>() => FieldKind::U16,
         id if id == TypeId::of::<bool>() => FieldKind::Bool,
-        // Read by C# as the number it knows an entity by, and never written; see `FieldKind::Entity`.
+        // Read by C# as the number it knows an entity by, and never written; see
+        // `FieldKind::Entity`.
         id if id == TypeId::of::<Entity>() => FieldKind::Entity,
         // The pointer-sized pair is one of the fixed widths under another name, and which one is
         // the target's: a camera's `order` is an `isize`, and without these it went unsaved.
@@ -883,9 +863,9 @@ mod tests {
         assert!(!complete);
     }
 
-    /// `ChildOf` is measured before anything holds one, from a placeholder parent: Bevy registers it
-    /// with `FromWorld` and no `Default`, and what reads parents is built before any entity has one.
-    /// Asked of `measured` rather than of the table, which is cached for the whole process.
+    /// `ChildOf` is measured before anything holds one, from a placeholder parent: Bevy registers
+    /// it with `FromWorld` and no `Default`, and what reads parents is built before any entity has
+    /// one. Asked of `measured` rather than of the table, which is cached for the whole process.
     #[test]
     fn a_parent_is_measured_with_none_stored() {
         let mut world = crate::world::AbyssWorld::new();

@@ -3,20 +3,20 @@
 
 use super::*;
 
-/// Reports everything typed for the game since the last call to this function: nothing in an editor
-/// while its Game panel does not have the keyboard; see `abyss_core::world::AbyssWorld::read_text`.
+/// Reports everything typed for the game since the last call: nothing in an editor while its
+/// Game panel does not have the keyboard; see `abyss_core::world::AbyssWorld::read_text`.
 /// [`abyss_input_text_window`] is what an editor's own fields are typed into.
 ///
 /// On success `out_characters` points at `out_count` Unicode scalar values owned by the world and
-/// valid until the next call to this function or the world's destruction.
+/// valid until the next call or the world's destruction.
 ///
-/// **This is not the snapshot and does not overlap with it.** A shortcut asks
-/// [`abyss_input_read`] whether Control and S are down; a text field asks this what was typed.
-/// Neither can answer the other's question - see `abyss_core::input::TextStream` for why typing
-/// needs an order and what is deliberately left out of it.
+/// This is not the snapshot and does not overlap it. A shortcut asks [`abyss_input_read`] whether
+/// Control and S are down; a text field asks this what was typed. Neither can answer the other's
+/// question; see `abyss_core::input::TextStream` for why typing needs an order and what is left
+/// out of it on purpose.
 ///
-/// **Every character is reported exactly once.** The stream keeps a position rather than a buffer,
-/// so calling this twice in a frame returns nothing the second time rather than everything twice.
+/// Every character is reported exactly once: the stream keeps a position rather than a buffer, so
+/// a second call in a frame returns nothing rather than everything twice.
 ///
 /// # Safety
 ///
@@ -161,8 +161,8 @@ pub unsafe extern "C" fn abyss_input_file_drops(
     })
 }
 
-/// Writes the keyboard and mouse state, as the game has them, into `out_state`: in an editor, nothing
-/// of them while its Game panel does not have them, the cursor in the game's picture; see
+/// Writes the keyboard and mouse state, as the game has them, into `out_state`: in an editor,
+/// nothing of them while its Game panel does not have them, the cursor in the game's picture; see
 /// `abyss_core::input::capture_for_game`. [`abyss_input_read_window`] is the window's own.
 ///
 /// One crossing for every question a frame will ask: the snapshot is a `#[repr(C)]` struct of

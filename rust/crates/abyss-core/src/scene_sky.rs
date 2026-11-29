@@ -1,34 +1,34 @@
-//! The editor's Scene panel's sky and fog: what the game's camera draws in the air, its [`Sky`] or
-//! its skybox and its distance and volumetric fog, drawn in what the Scene panel's camera sees too
-//! while the panel's Sky switch is on.
+//! The editor's Scene panel sky and fog: what the game's camera draws in the air (its [`Sky`] or
+//! skybox, and its distance and volumetric fog), drawn in the Scene panel's view too while the
+//! panel's Sky switch is on.
 //!
 //! # The game's camera
 //!
-//! Of the game's 3D cameras drawing a sky or fog - switched on, and not one of the engine's
-//! ([`EngineOwned`]) - the one drawn first: the lowest `order`, as Bevy draws them, then the one
-//! made first. Its sky is the one behind the rest.
+//! Of the game's active 3D cameras that draw a sky or fog, excluding the engine's own
+//! ([`EngineOwned`]), the one drawn first: the lowest `order`, as Bevy orders them, then the one
+//! created first. Its sky is the one behind the rest.
 //!
 //! # Copied onto the engine's camera
 //!
-//! Its `Sky`, Bevy's skybox and environment map light, which [`crate::skybox`] made from its
-//! Skybox, and Bevy's `DistanceFog` and `VolumetricFog` are copied onto the engine's camera in each
-//! frame they differ from what that camera has, and taken off while the switch is off or no camera
-//! draws one: a sky or fog changed in the Inspector, or by a game playing, shows in the Scene panel
-//! in the same frame, and so does the light the sky gives, unless the panel's own lighting is
-//! switched off (`crate::scene_lighting`). A fog volume is drawn by every camera with volumetric
-//! fog, so the Scene panel draws the game's fog volumes too.
-//! The engine's Skybox, which a scene keeps, is never put on the engine's camera, which is in no
-//! scene.
+//! Its `Sky`, Bevy's skybox and environment map light (which [`crate::skybox`] made from its
+//! Skybox), and Bevy's `DistanceFog` and `VolumetricFog` are copied onto the engine's camera each
+//! frame they differ from what that camera has, and removed while the switch is off or no camera
+//! draws one. So a sky or fog changed in the Inspector, or by a playing game, shows in the Scene
+//! panel the same frame, and so does the sky's light, unless the panel's own lighting is off
+//! (`crate::scene_lighting`). A fog volume is drawn by every camera with volumetric fog, so the
+//! Scene panel draws the game's fog volumes too. The engine's Skybox component, which a scene
+//! saves, is never put on the engine's camera, which is in no scene.
 //!
 //! # Not in an orthographic view
 //!
-//! Bevy's skybox finds which way each pixel looks from its place on the near plane (bevy_core_pipeline
-//! 0.20.1, `src/skybox/skybox.wesl:20-37`), which is a way from the eye only under a perspective; an
-//! orthographic camera would see a ring round the middle of the view. So the Scene panel's
-//! orthographic views leave the skybox out. A [`Sky`] is drawn in them as a perspective camera of
-//! 90 degrees would see it (see [`crate::sky`]), and the sky's light lights them as any view, by
-//! the way each surface faces. They leave the fog out too: an orthographic view stands far off what
-//! it shows, and fog thickens with the distance from the camera, so it would hide all of it.
+//! Bevy's skybox computes each pixel's view direction from its position on the near plane
+//! (bevy_core_pipeline 0.20.1, `src/skybox/skybox.wesl:20-37`), which points away from the eye
+//! only under perspective; an orthographic camera would see a ring around the middle of the view.
+//! So the Scene panel's orthographic views leave the skybox out. A [`Sky`] is drawn in them as a
+//! 90-degree perspective camera would see it (see [`crate::sky`]), and the sky's light lights them
+//! like any view, by the direction each surface faces. They leave the fog out too: an
+//! orthographic view stands far from what it shows, and fog thickens with distance from the
+//! camera, so it would hide everything.
 
 use bevy_camera::{Camera, Camera3d, Projection};
 use bevy_ecs::prelude::*;

@@ -1,32 +1,32 @@
-//! A game's interface: Bevy's own UI, given what Bevy leaves to a game.
+//! A game's UI: Bevy's own UI, plus what Bevy leaves to a game.
 //!
 //! # Bevy's, not the engine's
 //!
 //! An element is an entity with a `Node`, laid out by Taffy (flexbox, grid and block), its text
-//! shaped by parley, drawn by a UI pass in the camera that draws it, and picked by Bevy's UI picking
-//! backend (bevy_ui 0.20.1, `src/lib.rs:146-204`; bevy_ui_render 0.19.1, `src/lib.rs:201-285`). The
-//! unstyled controls of `bevy_ui_widgets` - a button is a `Button` that sends `Activate` - are what
-//! is pressed (bevy_ui_widgets 0.20.1, `src/button.rs:24-58`). So an element is drawn, laid out and
-//! hit as anything Bevy draws is, and what the engine adds sits on top: which camera a game's
-//! document is drawn by, the pointer that reaches it, the font it starts in and how big it is drawn.
+//! shaped by parley, drawn by a UI pass in the camera that draws it, and picked by Bevy's UI
+//! picking backend (bevy_ui 0.20.1, `src/lib.rs:146-204`; bevy_ui_render 0.19.1,
+//! `src/lib.rs:201-285`). The unstyled controls of `bevy_ui_widgets` (a button is a `Button` that
+//! sends `Activate`) are what is pressed (bevy_ui_widgets 0.20.1, `src/button.rs:24-58`). So an
+//! element is drawn, laid out and hit like anything Bevy draws, and the engine adds on top: which
+//! camera draws a game's document, the pointer that reaches it, its default font and its scale.
 //!
 //! # The pointer is the engine's
 //!
-//! Bevy's own mouse pointer reads the window's input as it comes (bevy_picking 0.20.1,
-//! `src/input.rs:116-200`), so in the editor every click on a panel would be the game's. It is left
-//! out, and the engine feeds a pointer of its own instead ([`pointer`](mod@pointer)), from what the input gate
-//! says the game has: the cursor in the game's picture while the game has the mouse, on the target
-//! the camera drawing the interface draws to - the Game panel's image in the editor, the window in a
-//! game on its own. The same path serves both.
+//! Bevy's own mouse pointer reads the window's input directly (bevy_picking 0.20.1,
+//! `src/input.rs:116-200`), so in the editor every click on a panel would be the game's. It is
+//! left out, and the engine feeds its own pointer instead ([`pointer`](mod@pointer)) from what
+//! the input gate says the game has: the cursor in the game's image while the game has the mouse,
+//! on the target the UI camera draws to (the Game panel's image in the editor, the window in a
+//! standalone game). The same path serves both.
 //!
 //! # Roboto, until a game names its own
 //!
-//! Bevy's text draws in the font at the default asset id where an element names none (bevy_text
-//! 0.19.1, `src/text.rs:342-346`), which its `default_font` feature fills with a subset of Fira Mono
-//! (`src/lib.rs:80-82`, `:141-147`). The engine fills it with Roboto instead, the editor's own font,
-//! from `assets/fonts/Roboto`: a variable font, so every weight from thin to black, over Latin,
-//! Greek and Cyrillic. It is compiled into the engine, so it travels with every game, and its license
-//! with it (`CREDITS.md`).
+//! Bevy's text uses the font at the default asset id where an element names none (bevy_text
+//! 0.19.1, `src/text.rs:342-346`), which its `default_font` feature fills with a subset of Fira
+//! Mono (`src/lib.rs:80-82`, `:141-147`). The engine fills it with Roboto instead, the editor's
+//! own font, from `assets/fonts/Roboto`: a variable font, so every weight from thin to black,
+//! covering Latin, Greek and Cyrillic. It is compiled into the engine, so it ships with every
+//! game, and its license with it (`CREDITS.md`).
 
 use bevy_app::App;
 use bevy_asset::{AssetId, Assets};
@@ -81,12 +81,13 @@ pub use template::TemplateRoot;
 pub(crate) const DEFAULT_FONT: &[u8] =
     include_bytes!("../../../../assets/fonts/Roboto/Roboto-VariableFont_wdth,wght.ttf");
 
-/// The family name Roboto registers itself under, which the generic sans-serif family is pointed at.
+/// The family name Roboto registers itself under, which the generic sans-serif family is pointed
+/// at.
 pub(crate) const DEFAULT_FONT_FAMILY: &str = "Roboto";
 
-/// Adds Bevy's UI to a world with assets: layout, text, picking from the engine's pointer, focus and
-/// the unstyled controls. A world with no renderer lays its interface out and hits it as a drawn one
-/// does, which is what makes it testable without a window.
+/// Adds Bevy's UI to a world with assets: layout, text, picking from the engine's pointer, focus
+/// and the unstyled controls. A world with no renderer lays its interface out and hits it as a
+/// drawn one does, which is what makes it testable without a window.
 pub(crate) fn install(app: &mut App) {
     use bevy_reflect::std_traits::ReflectDefault;
 
@@ -96,9 +97,9 @@ pub(crate) fn install(app: &mut App) {
         return;
     }
 
-    // What the interface's focus reads - buttons held, keys and wheels as they come (bevy_ui 0.19.1,
-    // `src/focus.rs:150-160`; bevy_input_focus 0.20.1, `src/lib.rs:340-362`) - which every world the
-    // engine makes has already, and an app made by hand may not.
+    // What the interface's focus reads - buttons held, keys and wheels as they come (bevy_ui
+    // 0.19.1, `src/focus.rs:150-160`; bevy_input_focus 0.20.1, `src/lib.rs:340-362`) - which every
+    // world the engine makes has already, and an app made by hand may not.
     if !app.is_plugin_added::<bevy_input::InputPlugin>() {
         app.add_plugins(bevy_input::InputPlugin);
     }
@@ -159,9 +160,10 @@ pub(crate) fn install(app: &mut App) {
     app.add_plugins(bevy_flair::FlairPlugin);
     // What flair keeps of an element it styles brought with its type, however the element's
     // components come: flair types widgets that bring no Node, as Bevy's Button does not
-    // (bevy_flair_style 0.9.0, `src/lib.rs:354-365`; bevy_ui_widgets 0.20.1, `src/button.rs:27-31`),
-    // and the type's hook refuses an element without it (`src/components.rs:383-398`) - which a
-    // button added before its Node is, as the engine's probe of what a load gives adds them.
+    // (bevy_flair_style 0.9.0, `src/lib.rs:354-365`; bevy_ui_widgets 0.20.1,
+    // `src/button.rs:27-31`), and the type's hook refuses an element without it
+    // (`src/components.rs:383-398`) - which a button added before its Node is, as the engine's
+    // probe of what a load gives adds them.
     let _ = app.try_register_required_components::<
         bevy_flair::style::components::TypeName,
         bevy_flair::style::components::StyleData,
@@ -187,8 +189,8 @@ pub(crate) fn install(app: &mut App) {
     app.add_observer(style::finish_transition);
 
     // A button has a default (bevy_ui_widgets 0.20.1, `src/button.rs:27`) that its reflection does
-    // not say it has (`:27-28`), so it could be neither added from the inspector nor made again by a
-    // load, which starts a component from its default.
+    // not say it has (`:27-28`), so it could be neither added from the inspector nor made again by
+    // a load, which starts a component from its default.
     app.register_type_data::<bevy_ui_widgets::Button, ReflectDefault>();
 
     default_font(app);
@@ -232,8 +234,8 @@ pub(crate) fn install(app: &mut App) {
         bevy_input_focus::InputFocusSystems::Dispatch.run_if(pointer::game_has_keyboard),
     );
     // A panel engaged let go of before a modal document holds the game, so it finds the maps as the
-    // game had them; one engaged by Submit after Bevy hands the keys to what has focus, so the Enter
-    // that engages it presses nothing on it too (see [`panel`]).
+    // game had them; one engaged by Submit after Bevy hands the keys to what has focus, so the
+    // Enter that engages it presses nothing on it too (see [`panel`]).
     app.add_systems(
         bevy_app::PreUpdate,
         (
@@ -255,23 +257,23 @@ pub(crate) fn install(app: &mut App) {
         bevy_app::PostUpdate,
         (
             document::adopt,
-            // After what else moves what is drawn before the interface is laid out: it makes cameras
-            // and surfaces, and takes the world to do it. The sprites' frame preview follows the
-            // editor's model preview, so this comes after both.
+            // After what else moves what is drawn before the interface is laid out: it makes
+            // cameras and surfaces, and takes the world to do it. The sprites' frame preview
+            // follows the editor's model preview, so this comes after both.
             panel::make.after(crate::sprite::preview::follow),
             document::place,
             pointer::scale,
         )
             .chain()
             .after(bevy_camera::CameraUpdateSystems)
-            // After what animates it, Bevy's clips and the engine's curves and frames, as Bevy prepares its
-            // own interface after its animation (bevy_ui 0.20.1, `src/lib.rs:161`).
+            // After what animates it, Bevy's clips and the engine's curves and frames, as Bevy
+            // prepares its own interface after its animation (bevy_ui 0.20.1, `src/lib.rs:161`).
             .after(crate::animation::AnimatorsSettled)
             .before(bevy_ui::UiSystems::Prepare),
     );
     // Each document's sheet made of its own and the theme once it is shown, before flair styles it;
-    // a document being edited copied to its canvas before that, as it changes, and the copy shown in
-    // place of the last once flair has styled it.
+    // a document being edited copied to its canvas before that, as it changes, and the copy shown
+    // in place of the last once flair has styled it.
     app.add_systems(
         bevy_app::PostUpdate,
         (style::mark_touch, style::apply_classes, style::compose)
@@ -314,8 +316,8 @@ pub(crate) fn install(app: &mut App) {
     app.add_systems(
         bevy_app::PostUpdate,
         mirror::follow
-            // On what the frame has made of it: animated, its documents placed, its sliders' thumbs,
-            // the canvas's copies.
+            // On what the frame has made of it: animated, its documents placed, its sliders'
+            // thumbs, the canvas's copies.
             .after(crate::animation::AnimatorsSettled)
             .after(pointer::scale)
             .after(controls::place_thumbs)

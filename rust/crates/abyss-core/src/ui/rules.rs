@@ -1,25 +1,26 @@
-//! What a document's stylesheets set on an element: each of its fields a rule sets, with the rule
-//! that sets it - its sheet, its selector and the line it begins on - and the value it gives, for
-//! the editor's inspector to mark.
+//! What a document's stylesheets set on an element: each field a rule sets, with the rule that
+//! sets it (its sheet, its selector and the line it begins on) and the value it gives, for the
+//! editor's Inspector to mark.
 //!
-//! # Asked of flair, then of the sheet's text
+//! # From flair, then from the sheet's text
 //!
-//! bevy_flair keeps, for each element it styles, the blocks of rules that match it in the order
-//! they apply (`StyleActiveBlocks`; bevy_flair_style 0.8.1, `src/components.rs:37-53`), and what a
-//! block sets is read by resolving it alone (`src/style_block.rs:116-161`): the last block setting a
-//! property is what sets it. A block read from a sheet's file is an asset labeled with its place
-//! among the file's blocks, `ui/theme.css#[3]` (`src/builder.rs:681-695`), and flair keeps neither
-//! its selector nor where it was written (bevy_flair_css_parser 0.8.1, `src/parser.rs:396-401`).
+//! bevy_flair keeps, for each element it styles, the rule blocks that match it in the order they
+//! apply (`StyleActiveBlocks`; bevy_flair_style 0.8.1, `src/components.rs:37-53`), and what a
+//! block sets is read by resolving it alone (`src/style_block.rs:116-161`): the last block
+//! setting a property is what sets it. A block read from a sheet file is an asset labeled with
+//! its index among the file's blocks, `ui/theme.css#[3]` (`src/builder.rs:681-695`), and flair
+//! keeps neither its selector nor where it was written (bevy_flair_css_parser 0.8.1,
+//! `src/parser.rs:396-401`).
 //!
-//! So the file is read again here, with the CSS parser flair reads it with, and its blocks counted
-//! as flair counts them: a rule's own declarations a block, a rule nested in it a block of its own
-//! and the declarations after that another (`src/internal_loader.rs:122-171`); a rule whose
-//! selector flair refuses, none; `@media` and `@layer` the rules in them; and a block that sets
-//! nothing flair knows taken out (bevy_flair_style 0.8.1, `src/builder.rs:590-600`). A rule found
-//! so is named only where it declares the property: one counted otherwise names its sheet alone,
-//! never another rule.
+//! So the file is read again here, with the CSS parser flair uses, and its blocks counted as
+//! flair counts them: a rule's own declarations are a block, a rule nested in it a block of its
+//! own, and the declarations after that another (`src/internal_loader.rs:122-171`); a rule whose
+//! selector flair rejects, none; `@media` and `@layer`, the rules in them; and a block that sets
+//! nothing flair knows is dropped (bevy_flair_style 0.8.1, `src/builder.rs:590-600`). A rule
+//! found this way is named only where it declares the property: one counted otherwise names only
+//! its sheet, never another rule.
 //!
-//! What has no file - the element's own values, kept beneath every rule (`super::style`) - is no
+//! What has no file (the element's own values, kept beneath every rule; `super::style`) is no
 //! rule, and is left out.
 
 use std::collections::HashMap;
@@ -86,8 +87,8 @@ pub fn of(world: &World, element: Entity, text_of: &dyn Fn(&str) -> Option<Strin
     };
     let vars = Vars { world, element };
 
-    // The last block of a file's setting a property is the rule that sets it; one of no file's after
-    // it - the element's inline style, the last flair applies - sets it over that rule.
+    // The last block of a file's setting a property is the rule that sets it; one of no file's
+    // after it - the element's inline style, the last flair applies - sets it over that rule.
     let mut setting = properties.create_property_map(None::<(AssetId<StyleBlock>, PropertyValue)>);
     let mut over = properties.create_property_map(false);
     for block in active {
@@ -299,8 +300,8 @@ pub fn json(ruled: &[Ruled]) -> String {
 
 /// Where flair read a block from: the sheet, by its path as the engine names it - under the assets,
 /// or a package's after its id - and its place among the sheet's blocks, from the label flair gives
-/// it, `ui/theme.css#[3]` (bevy_flair_style 0.8.1, `src/builder.rs:681-695`). None for a block of no
-/// file's, or of a sheet it imports.
+/// it, `ui/theme.css#[3]` (bevy_flair_style 0.8.1, `src/builder.rs:681-695`). None for a block of
+/// no file's, or of a sheet it imports.
 fn placed(server: &AssetServer, block: AssetId<StyleBlock>) -> Option<(String, usize)> {
     let path = server.get_path(block)?;
     let index = path
@@ -459,10 +460,10 @@ fn written_origin(origin: &bevy_ui::UiPosition) -> String {
     if across == "center" && down == "center" { across } else { format!("{across} {down}") }
 }
 
-/// Bevy's interface and text types as a sheet writes them, where flair reads them so - `0 0`, `0deg`,
-/// `padding-box 0`, `400`, `normal`, `2 / span 3` - and as CSS says them where it does not: `none`
-/// for no shadow, gradient, image or tracks, `auto` for a grid item placed by the grid, the font
-/// compiled into the engine by its name. None for any other.
+/// Bevy's interface and text types as a sheet writes them, where flair reads them so - `0 0`,
+/// `0deg`, `padding-box 0`, `400`, `normal`, `2 / span 3` - and as CSS says them where it does not:
+/// `none` for no shadow, gradient, image or tracks, `auto` for a grid item placed by the grid, the
+/// font compiled into the engine by its name. None for any other.
 fn written_bevy(value: &dyn PartialReflect) -> Option<String> {
     use bevy_math::{Rot2, Vec2};
     use bevy_text::{FontFeatures, FontSource, FontVariations, FontWeight, FontWidth};

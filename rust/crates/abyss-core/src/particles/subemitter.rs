@@ -1,32 +1,33 @@
-//! Sub-emitters: an emitter that plays at what another's particles do.
+//! Sub-emitters: an emitter that plays on events of another's particles.
 //!
-//! # A child, firing at its parent's particles
+//! # A child, firing on its parent's particles
 //!
 //! An emitter with a Sub Emitter module ([`ParticleSubEmitter`]) is a sub-emitter of the nearest
-//! emitter above it in the hierarchy, its parent, and never plays of its own accord: not as play
-//! starts, nor as a game plays it. Each time one of its parent's particles does what its Trigger
-//! says, it fires, as often as its Emit Probability says, and the firing plays a cycle of it from its
-//! start, its shape where the particle is, turned and sized as its own entity is:
+//! emitter above it in the hierarchy, its parent, and never plays on its own: not when play
+//! starts, nor when a game plays it. Each time one of its parent's particles does what its
+//! Trigger says, it fires, as often as its Emit Probability says, and each firing plays one cycle
+//! of it from its start, its shape at the particle, rotated and scaled as its own entity is:
 //!
-//! - **Birth**: as a particle is sent out, a cycle that goes where it goes for as long as it lives,
-//!   sending out as the sub-emitter's Emission says over time and over distance - a firework's trail.
-//!   It loops as the sub-emitter's Looping says, and ends as the particle goes.
-//! - **Collision**: as a particle meets something, one cycle where it met it - a splash.
-//! - **Death**: as a particle's life ends, one cycle where it ended - a burst of sparks.
+//! - **Birth**: when a particle is emitted, a cycle that follows it for as long as it lives,
+//!   emitting as the sub-emitter's Emission says over time and over distance, like a firework's
+//!   trail. It loops as the sub-emitter's Looping says, and ends when the particle dies.
+//! - **Collision**: when a particle hits something, one cycle where it hit, like a splash.
+//! - **Death**: when a particle's life ends, one cycle where it ended, like a burst of sparks.
 //!
-//! A cycle at a collision or a death plays once whatever Looping says; most are a burst at its start.
+//! A cycle on a collision or a death plays once whatever Looping says; most are a burst at the
+//! start.
 //!
-//! # What a sub-emitter's particles take from the one that fired it
+//! # What a sub-emitter's particles inherit from the one that fired it
 //!
-//! Its velocity, times Inherit Velocity, added to their own; and where ticked, its color and its size
-//! multiplying theirs as they start, its lifetime multiplying theirs, its turn added to theirs. Each
-//! as the particle was as it fired them - for Birth, as it is as each is sent out.
+//! Its velocity, times Inherit Velocity, added to their own; and where ticked, its color and size
+//! multiplying theirs at the start, its lifetime multiplying theirs, and its rotation added to
+//! theirs. Each as the particle was when it fired them; for Birth, as it is when each is emitted.
 //!
 //! # In step with its parent
 //!
-//! An emitter's particles are moved before those of the sub-emitters under it, so a firing plays in
-//! the frame its particle fired it. A sub-emitter of a sub-emitter fires at its particles as they do
-//! the same.
+//! An emitter's particles are moved before those of the sub-emitters under it, so a firing plays
+//! in the frame its particle fired it. A sub-emitter of a sub-emitter fires on its particles the
+//! same way.
 
 use bevy_math::{Affine3A, Vec3, Vec4};
 use bevy_reflect::Reflect;

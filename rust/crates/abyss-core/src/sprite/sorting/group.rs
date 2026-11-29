@@ -1,26 +1,26 @@
-//! Sprites drawn together: a [`SortingGroup`] on an entity has everything under it - its own sprite
-//! too - sort among the rest as one, by the group's layer and order, at the group's place along the
-//! axis; inside, they sort among themselves as sprites always do.
+//! Sprites drawn together: a [`SortingGroup`] on an entity makes everything under it, its own
+//! sprite included, sort among the rest as one, by the group's layer and order, at the group's
+//! position along the axis; inside, they sort among themselves as sprites always do.
 //!
 //! # A key of keys
 //!
-//! Where a sprite comes is then a [`DrawOrder`]: the key of each group it is drawn in, outermost
-//! first, then its own, compared level by level. A sprite in no group has its own key alone, so it
-//! sorts against a group as one sprite against another; two sprites of one group are told apart by
-//! what comes after the group's level. Two groups with the same key are kept apart by which they
-//! are, so neither's sprites come between the other's. Groups nest to any depth, and one marked
-//! [`SortingGroup::sort_at_root`] leaves out the groups above it, sorting among everything at the
-//! top as if it had no parent.
+//! A sprite's place is then a [`DrawOrder`]: the key of each group it is drawn in, outermost
+//! first, then its own, compared level by level. A sprite in no group has only its own key, so it
+//! sorts against a group as one sprite against another; two sprites of one group are told apart
+//! by what follows the group's level. Two groups with the same key are kept apart by identity, so
+//! neither's sprites come between the other's. Groups nest to any depth, and one marked
+//! [`SortingGroup::sort_at_root`] ignores the groups above it, sorting among everything at the top
+//! level as if it had no parent.
 //!
-//! # Worked out as the hierarchy changes
+//! # Recomputed as the hierarchy changes
 //!
-//! Which groups each sprite is drawn in is kept in [`GroupMembers`], worked out again only on a
-//! frame that reparents something, adds, changes or takes away a group, or adds a sprite - not
-//! every frame. A sprite taken away goes with its parent or its own group, which a rebuild sees;
-//! one with neither, a stand-in, leaves an entry nothing reads until the next. The groups' keys,
-//! which move as they move, are taken each frame with the sprites' own. A stand-in drawing a frame
-//! of another sprite for the editor (`crate::sprite::preview`) is drawn in that sprite's groups, and
-//! a copy of a repeated Parallax 2D layer's sprite (`crate::parallax`) in its original's.
+//! Which groups each sprite is drawn in is kept in [`GroupMembers`], recomputed only on a frame
+//! that reparents something, adds, changes or removes a group, or adds a sprite, not every frame.
+//! A removed sprite goes with its parent or its own group, which a rebuild sees; one with neither,
+//! a stand-in, leaves an entry nothing reads until the next. The groups' keys, which change as
+//! they move, are read each frame with the sprites' own. A stand-in drawing a frame of another
+//! sprite for the editor (`crate::sprite::preview`) is drawn in that sprite's groups, and a copy
+//! of a repeated Parallax 2D layer's sprite (`crate::parallax`) in its original's.
 
 use std::cmp::Ordering;
 

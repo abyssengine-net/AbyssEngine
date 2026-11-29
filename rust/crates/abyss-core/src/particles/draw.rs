@@ -1,61 +1,62 @@
-//! Drawing particles: an emitter's particles one mesh, made again each frame they are out, on an
-//! entity of the engine's own that stands where the emitter is. See the module above.
+//! Drawing particles: an emitter's particles as one mesh, rebuilt each frame they are alive, on an
+//! engine-owned entity at the emitter's position. See the parent module.
 //!
-//! # Facing whoever looks, in 3D
+//! # Facing the camera, in 3D
 //!
-//! A particle is a square whose middle is where the particle is and whose corners are said apart
-//! from it, as how far right and up of the middle each is ([`CORNER`]). The engine's particle shader
-//! puts them right and up as the camera drawing it sees right and up, so the same mesh faces the
-//! Scene panel's camera and the game's at once; the CPU never needs to know which camera looks.
+//! A particle is a square centered on the particle, whose corners are given as offsets right and
+//! up from the center ([`CORNER`]). The engine's particle shader applies them along the right and
+//! up of the camera drawing it, so the same mesh faces the Scene panel's camera and the game's at
+//! once, and the CPU never needs to know which camera looks.
 //!
-//! # Drawn out, lying flat, standing upright
+//! # Stretched, horizontal, vertical
 //!
-//! The shader turns each square as the emitter's [`ParticleRenderMode`] says, read from each corner
-//! ([`DRAWING`]) so every material draws it the same. Stretched, it is drawn along the way the
-//! particle goes as the camera sees it ([`MOVING`], in the world's space), as wide as it is and as
-//! long as its size times the length scale and its speed times the speed scale, about its middle;
-//! not turned on its face. Horizontal, it lies in the world's XZ plane facing up; vertical, it stands
-//! upright, turned toward the camera about the up axis only. Each is turned on its face as a billboard
-//! is, but the stretched. Where each corner goes is one WGSL function, `abyss::particle::place`
-//! ([`PLACING_SHADER`]), every particle shader imports; how a textured one blends its color, laid
-//! over, added or solid, another, `abyss::particle_blending::blended` ([`BLENDING_SHADER`]).
+//! The shader orients each square as the emitter's [`ParticleRenderMode`] says, read from each
+//! corner ([`DRAWING`]) so every material draws it the same. Stretched, it is drawn along the
+//! particle's motion as the camera sees it ([`MOVING`], in world space), as wide as its size and
+//! as long as its size times the length scale plus its speed times the speed scale, about its
+//! center, and not rotated on its face. Horizontal, it lies in the world's XZ plane facing up;
+//! vertical, it stands upright, turned toward the camera about the up axis only. All but the
+//! stretched one rotate on their face like a billboard. Placing each corner is one WGSL function,
+//! `abyss::particle::place` ([`PLACING_SHADER`]), which every particle shader imports; blending a
+//! textured one's color (alpha, additive or opaque) is another,
+//! `abyss::particle_blending::blended` ([`BLENDING_SHADER`]).
 //!
 //! # Or a material file
 //!
-//! In 3D an emitter's [`EmitterMaterial`] says how its particles look instead of its texture and
-//! blending. One of Bevy's own surface is drawn as an [`ExtendedMaterial`] of a copy of it with
-//! [`ParticleExtension`], whose vertex stage is the particles' ([`LIT_PARTICLE_SHADER`]): placed as
-//! above, facing the camera for its light, and handing Bevy's surface what a mesh does, so it is lit
-//! or not, textured and blended as the material says. One running a game's shader is a copy of it
-//! marked as a particle's ([`ShaderMaterial::particle`]), the same vertex stage before the game's
-//! fragment shader, blended premultiplied unless its material says otherwise (Mask cuts it out). Either copy is made again as the file changes, so editing
-//! it shows at once.
+//! In 3D an emitter's [`EmitterMaterial`] sets its particles' look instead of its texture and
+//! blending. A Bevy standard material is drawn as an [`ExtendedMaterial`] of a copy of it with
+//! [`ParticleExtension`], whose vertex stage is the particles' ([`LIT_PARTICLE_SHADER`]): placed
+//! as above, facing the camera for lighting, and giving Bevy's fragment stage what a mesh does, so
+//! it is lit or unlit, textured and blended as the material says. A material running a game's
+//! shader is a copy marked as a particle's ([`ShaderMaterial::particle`]): the same vertex stage
+//! before the game's fragment shader, blended premultiplied unless its material says otherwise
+//! (Mask cuts it out). Either copy is rebuilt when the file changes, so an edit shows at once.
 //!
 //! # Or as a mesh
 //!
-//! Rendered as a Mesh, each particle is its emitter's mesh, copied into the frame's mesh on the CPU:
-//! sized along X, Y and Z as it is, turned about all three - Z, then X, then Y, as a transform's
-//! angles are - and placed where it is, its normals turned with it; it has no corners to be said
-//! apart, so the shader places each of its points where it is (`abyss::particle::place` with none),
-//! and a material lights it by its normals (`VERTEX_NORMALS`, which only a mesh brings).
+//! Rendered as a Mesh, each particle is a copy of its emitter's mesh in the frame's mesh, made on
+//! the CPU: scaled along X, Y and Z by its size, rotated about all three (Z, then X, then Y, like
+//! a transform's angles), and placed at its position, its normals rotated with it. It has no
+//! corner offsets, so the shader places each vertex where it is (`abyss::particle::place` with
+//! none), and a material lights it by its normals (`VERTEX_NORMALS`, which only a mesh brings).
 //!
 //! # A texture, or one tile of it
 //!
-//! Each square shows the emitter's texture, or, with a sheet ([`ParticleSheet`]), the tile its
-//! particle is at, by its UVs: the texture is one, the tiles a grid over it.
+//! Each square shows the emitter's texture or, with a sheet ([`ParticleSheet`]), its particle's
+//! current tile, by UVs: the texture is one image, the tiles a grid over it.
 //!
 //! # Flat, among sprites
 //!
-//! An emitter drawn flat is a 2D mesh a 2D camera draws among sprites: its squares are laid in the XY
-//! plane, as a sprite is, and turned there, or drawn out along the way each goes there. The entity
-//! its mesh is on carries the emitter's sorting layer and order (`SortingOrder`), so the 2D camera
-//! draws it among sprites by them as it draws a sprite ([`crate::sprite`]'s sorting).
+//! An emitter drawn flat is a 2D mesh a 2D camera draws among sprites: its squares lie in the XY
+//! plane, like a sprite, rotated there or stretched along each particle's motion. Its mesh's
+//! entity carries the emitter's sorting layer and order (`SortingOrder`), so the 2D camera sorts
+//! it among sprites like a sprite ([`crate::sprite`]'s sorting).
 //!
 //! # Not the scene's
 //!
-//! The entity a mesh is on is the engine's, with no parent and in no scene, so no scene saves it and
-//! no Stop or Duplicate touches it. It stands where its emitter is, which is where the renderer sorts
-//! it among what else is see-through, and is shown as the emitter is, and on its layers.
+//! The mesh's entity is the engine's, with no parent and in no scene, so no scene saves it and no
+//! Stop or Duplicate touches it. It stands at its emitter's position, which is where the renderer
+//! sorts it among other transparent things, and is visible when the emitter is, on its layers.
 
 use bevy_app::{App, PostUpdate};
 use bevy_asset::{Asset, Assets, Handle, RenderAssetUsages};
@@ -95,22 +96,23 @@ use crate::prepare::GamesOrPrepared;
 use crate::shading::ShaderMaterial;
 use crate::sprite::SortingOrder;
 
-/// Where a particle's corner is from its middle: how far right and how far up, as the camera drawing
-/// it sees right and up, in units.
+/// Where a particle's corner is from its middle: how far right and how far up, as the camera
+/// drawing it sees right and up, in units.
 pub const CORNER: MeshVertexAttribute =
     MeshVertexAttribute::new("Particle_Corner", 1_946_211_532, VertexFormat::Float32x2);
 
-/// How fast a particle goes and which way, in the world's space, in units a second: what a stretched
-/// one is drawn along.
+/// How fast a particle goes and which way, in the world's space, in units a second: what a
+/// stretched one is drawn along.
 pub const MOVING: MeshVertexAttribute =
     MeshVertexAttribute::new("Particle_Moving", 1_946_211_533, VertexFormat::Float32x3);
 
-/// How a particle is drawn, at each of its corners: its render mode's number in x, its speed scale in
-/// y and its length scale in z.
+/// How a particle is drawn, at each of its corners: its render mode's number in x, its speed scale
+/// in y and its length scale in z.
 pub const DRAWING: MeshVertexAttribute =
     MeshVertexAttribute::new("Particle_Drawing", 1_946_211_534, VertexFormat::Float32x4);
 
-/// The picture a particle is drawn with: white, opaque at its middle and fading to nothing at its rim.
+/// The picture a particle is drawn with: white, opaque at its middle and fading to nothing at its
+/// rim.
 pub const SOFT_DOT: Handle<Image> =
     bevy_asset::uuid_handle!("6f1c9a3e-2b84-4d57-9e0a-7c3b5d1f8e42");
 
@@ -124,8 +126,8 @@ pub const PLACING_SHADER: Handle<Shader> =
 const PLACING_SHADER_SOURCE: &str = "import bevy_pbr::render::mesh_view_bindings::view;
 
 // Where a particle's corner is in the world, and the way its square faces; and whether it is a
-// ribbon's point placed at the middle of a corner, across the middle of its texture whatever its own
-// place across it says, amid 1.
+// ribbon's point placed at the middle of a corner, across the middle of its texture whatever its
+// own place across it says, amid 1.
 struct Placed {
     position: vec3<f32>,
     facing: vec3<f32>,
@@ -320,8 +322,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 ";
 
 /// The vertex stage of particles drawn with a material file: each square placed by
-/// `abyss::particle::place`, facing the camera for its light, handing the material's fragment shader
-/// what a mesh's vertex stage hands it (`bevy_pbr::forward_io::VertexOutput`).
+/// `abyss::particle::place`, facing the camera for its light, handing the material's fragment
+/// shader what a mesh's vertex stage hands it (`bevy_pbr::forward_io::VertexOutput`).
 pub const LIT_PARTICLE_SHADER: Handle<Shader> =
     bevy_asset::uuid_handle!("9a3c5e7f-2d41-4b68-8c0e-6f1d3b5a7c92");
 
@@ -510,11 +512,12 @@ impl MaterialExtension for ParticleExtension {
     }
 }
 
-/// A material of Bevy's own surface drawing particles: a copy of the file's, with their vertex stage.
+/// A material of Bevy's own surface drawing particles: a copy of the file's, with their vertex
+/// stage.
 pub type StandardParticleMaterial = ExtendedMaterial<StandardMaterial, ParticleExtension>;
 
-/// How particles drawn flat look: as [`ParticleMaterial`], through a 2D camera, which reads only how
-/// they are blended; their squares are turned and stretched as their mesh is made.
+/// How particles drawn flat look: as [`ParticleMaterial`], through a 2D camera, which reads only
+/// how they are blended; their squares are turned and stretched as their mesh is made.
 #[derive(Asset, AsBindGroup, TypePath, Clone, Debug)]
 pub struct FlatParticleMaterial {
     /// The picture each particle is.
@@ -720,7 +723,8 @@ impl bevy_app::Plugin for ParticleShaders {
     }
 }
 
-/// [`SOFT_DOT`]'s pixels: white, its opacity falling from its middle to its rim along a smooth curve.
+/// [`SOFT_DOT`]'s pixels: white, its opacity falling from its middle to its rim along a smooth
+/// curve.
 fn soft_dot() -> Image {
     let size = SOFT_DOT_SIZE;
     let middle = (size as f32 - 1.0) / 2.0;
@@ -745,8 +749,8 @@ fn soft_dot() -> Image {
     image
 }
 
-/// What drawing an emitter reads of it: what it says, where it is, whether it is shown, and on which
-/// layers.
+/// What drawing an emitter reads of it: what it says, where it is, whether it is shown, and on
+/// which layers.
 type Emitted = (
     &'static ParticleEmitter,
     &'static GlobalTransform,
@@ -793,8 +797,8 @@ type Lined = (
 
 /// Makes each emitter's mesh again from its particles where it stands, and with a Trails module its
 /// trails' on a mesh of their own, shown as it is; makes what draws an emitter that has none, and
-/// takes away what drew one that is gone. And each Trail's ribbon, on a mesh of its own, the same way;
-/// and each Line's, made again only as the Line or its entity changes.
+/// takes away what drew one that is gone. And each Trail's ribbon, on a mesh of its own, the same
+/// way; and each Line's, made again only as the Line or its entity changes.
 #[allow(clippy::too_many_arguments)]
 fn draw(
     mut commands: Commands,
@@ -832,8 +836,8 @@ fn draw(
         keep
     });
 
-    // What drew an emitter with no run any more, or one now drawn the other way, goes; and what drew
-    // its trails, as it has none.
+    // What drew an emitter with no run any more, or one now drawn the other way, goes; and what
+    // drew its trails, as it has none.
     surfaces.retain(|emitter, surface| {
         let keep = runs.get(*emitter).is_some()
             && emitters.get(*emitter).is_ok_and(|(drawn, ..)| drawn.flat == surface.flat);
@@ -1041,12 +1045,13 @@ impl Drawn {
 }
 
 /// Keeps what draws one of an entity's meshes - an emitter's particles' or its trails', a Trail's
-/// ribbon - among `surfaces`, by its `entity`: made with the first mesh `build` makes, never before;
-/// drawn with `look`, its picture and its material file, and blended and sorted as `drawn` says and on
-/// the layers it is on, each as it changes; and shown this frame with the mesh `build` makes now,
-/// where it stands at `seen.0` and is shown, `seen.1`, on its layers, `seen.2` - or hidden where it
-/// makes none. Made only as `making` says: every frame, or as what it draws changes, the mesh it has
-/// kept meanwhile, and handed over hidden too, as nothing makes it again to show.
+/// ribbon - among `surfaces`, by its `entity`: made with the first mesh `build` makes, never
+/// before; drawn with `look`, its picture and its material file, and blended and sorted as `drawn`
+/// says and on the layers it is on, each as it changes; and shown this frame with the mesh `build`
+/// makes now, where it stands at `seen.0` and is shown, `seen.1`, on its layers, `seen.2` - or
+/// hidden where it makes none. Made only as `making` says: every frame, or as what it draws
+/// changes, the mesh it has kept meanwhile, and handed over hidden too, as nothing makes it again
+/// to show.
 #[allow(clippy::too_many_arguments)]
 fn keep(
     keeping: &mut Keeping,
@@ -1197,8 +1202,8 @@ impl MaterialFiles<'_, '_> {
         }
     }
 
-    /// Draws `surface` with what `material` names: its texture's material for none, else a copy of the
-    /// file's, made where it names another and made again where the file changed.
+    /// Draws `surface` with what `material` names: its texture's material for none, else a copy of
+    /// the file's, made where it names another and made again where the file changed.
     fn look(
         &mut self,
         commands: &mut Commands,
@@ -1287,8 +1292,8 @@ fn sorting_of(emitter: &ParticleEmitter) -> SortingOrder {
 }
 
 /// Makes the engine's entity one of `of`'s meshes is drawn on - an emitter's particles' or its
-/// trails', a Trail's ribbon, as `drawn` says - at `at`, where `of` is: the mesh, `first`, made
-/// of its first particles or ribbons, and its material with `picture`, drawn flat or in 3D; hidden for
+/// trails', a Trail's ribbon, as `drawn` says - at `at`, where `of` is: the mesh, `first`, made of
+/// its first particles or ribbons, and its material with `picture`, drawn flat or in 3D; hidden for
 /// the frame it is made in. A ribbon is a trail's among sprites, under the particles it ties with.
 fn make(
     keeping: &mut Keeping,
@@ -1522,10 +1527,10 @@ fn world_turn(particle: &Particle, space: ParticleSpace, world_from_local: &Affi
     }
 }
 
-/// The mesh of particles drawn as `source`: a copy of it for each particle, sized, turned and placed
-/// where the particle is, from where the mesh stands, its normals turned with it, its UVs those of
-/// the particle's tile where there is a sheet, and the particle's color at every point; or none
-/// for a source with no points read yet.
+/// The mesh of particles drawn as `source`: a copy of it for each particle, sized, turned and
+/// placed where the particle is, from where the mesh stands, its normals turned with it, its UVs
+/// those of the particle's tile where there is a sheet, and the particle's color at every point; or
+/// none for a source with no points read yet.
 fn mesh_particles(
     particles: &[Particle],
     emitter: &ParticleEmitter,
@@ -1676,8 +1681,8 @@ mod tests {
     }
 
     /// A sheet's tiles are gone through over a particle's life: a whole sheet a row at a time from
-    /// the top left; a single row its own row; a random row one picked by the particle's roll; from the
-    /// tile it starts on, as many times as its cycles say. A particle's square shows its tile.
+    /// the top left; a single row its own row; a random row one picked by the particle's roll; from
+    /// the tile it starts on, as many times as its cycles say. A particle's square shows its tile.
     #[test]
     fn a_sheets_tiles_are_gone_through_over_a_life() {
         let whole = ParticleSheet::default();
@@ -1764,9 +1769,9 @@ mod tests {
     }
 
     /// Drawn flat and stretched, a particle that goes is as wide as its size across its way and as
-    /// long as its size times the length scale and its speed times the speed scale along it; one that
-    /// stands still, or a billboard, is its square turned on its face. In 3D its square is left
-    /// unturned for the shader to stretch, and its way given in the world's space.
+    /// long as its size times the length scale and its speed times the speed scale along it; one
+    /// that stands still, or a billboard, is its square turned on its face. In 3D its square is
+    /// left unturned for the shader to stretch, and its way given in the world's space.
     #[test]
     fn a_stretched_particle_is_drawn_along_its_way() {
         let emitter = ParticleEmitter {
@@ -1839,8 +1844,8 @@ mod tests {
         assert!(turned[0].abs_diff_eq(Vec2::new(1.0, -1.0), 1e-5), "{:?}", turned[0]);
     }
 
-    /// Particles in the emitter's space are drawn where it puts them, from where the mesh stands, and
-    /// in the world's where they are; four corners and six indices each.
+    /// Particles in the emitter's space are drawn where it puts them, from where the mesh stands,
+    /// and in the world's where they are; four corners and six indices each.
     #[test]
     fn a_mesh_has_a_square_for_each_particle_where_it_is() {
         let particle = Particle {
@@ -2031,11 +2036,12 @@ mod tests {
     }
 
     /// Each particle mesh is made before Bevy says which meshes changed, so the renderer takes each
-    /// one in the frame it is made, and never one it has taken: told of one a frame late, it would be
-    /// handed the one it had already taken - its data gone to the render world - as the emitter
+    /// one in the frame it is made, and never one it has taken: told of one a frame late, it would
+    /// be handed the one it had already taken - its data gone to the render world - as the emitter
     /// stopped making them, at Stop and as Flat was switched, and say "has already been extracted"
-    /// (bevy_asset 0.19.1, `src/lib.rs:660-666`; bevy_render 0.20.1, `src/render_asset.rs:346-362`).
-    /// The renderer is played here as it takes meshes, from Bevy's own events.
+    /// (bevy_asset 0.19.1, `src/lib.rs:660-666`; bevy_render 0.20.1,
+    /// `src/render_asset.rs:346-362`). The renderer is played here as it takes meshes, from Bevy's
+    /// own events.
     #[test]
     fn the_renderer_takes_each_particle_mesh_once_as_it_is_made() {
         use bevy_asset::{AssetApp, AssetEvent};
@@ -2231,9 +2237,9 @@ mod tests {
         assert_eq!(pictures(&mut world).len(), 1, "the particles' alone");
     }
 
-    /// A Trail's ribbon is drawn on a mesh of its own once its entity has moved, with its soft streak,
-    /// blended as it says; drawn flat, among sprites by its layer and order as a trail is; and it goes
-    /// with its Trail.
+    /// A Trail's ribbon is drawn on a mesh of its own once its entity has moved, with its soft
+    /// streak, blended as it says; drawn flat, among sprites by its layer and order as a trail is;
+    /// and it goes with its Trail.
     #[test]
     fn a_trail_is_drawn_on_a_mesh_of_its_own_as_its_entity_moves() {
         use crate::particles::trails::SOFT_STREAK;
@@ -2296,8 +2302,8 @@ mod tests {
     }
 
     /// A Line is drawn on a mesh of its own, solid white, made as it first is and again only as its
-    /// points or its entity change, never while both are still; drawn flat by its order; and it goes
-    /// with its Line.
+    /// points or its entity change, never while both are still; drawn flat by its order; and it
+    /// goes with its Line.
     #[test]
     fn a_line_is_drawn_on_a_mesh_of_its_own_made_again_only_as_it_changes() {
         use crate::line::Line;

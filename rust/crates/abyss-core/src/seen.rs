@@ -1,29 +1,31 @@
-//! What the Scene panel shows inside a rectangle of it: every entity seen there.
+//! What the Scene panel shows inside a rectangle of it: every entity visible there.
 //!
 //! # What it is for
 //!
-//! A rectangle dragged out in the editor's Scene panel picks what it shows of the scene. An entity
-//! is seen in it where a pixel the rectangle covers shows that entity, nearer than anything else
-//! drawn there; a part of one is enough. What is hidden behind something else is not seen, so the
-//! rectangle picks what the view shows, as a click picks the topmost of what is under the pointer.
+//! A rectangle dragged out in the editor's Scene panel selects what it shows of the scene. An
+//! entity is visible in it where a pixel the rectangle covers shows that entity, nearer than
+//! anything else drawn there; part of one is enough. What is hidden behind something else is not
+//! visible, so the rectangle selects what the view shows, as a click selects the topmost thing
+//! under the pointer.
 //!
 //! # What it tests
 //!
 //! What a click can hit, by the same rules (see [`crate::pick`]): every entity with a mesh the
-//! engine's camera draws, and only the sides of its faces its material draws. Each is laid onto a
-//! picture of the rectangle's pixels by the triangles the screen sees, as the outline lays what is
-//! picked onto one (see [`crate::gizmo`]), and keeps, at each pixel whose middle it covers, whatever
+//! engine's camera draws, and only the face sides its material draws. Each is rasterized into a
+//! buffer of the rectangle's pixels by its screen-space triangles, as the outline rasterizes the
+//! selection (see [`crate::gizmo`]), and keeps, at each pixel whose center it covers, whatever
 //! is nearest: a depth buffer, as a renderer keeps one. The depth kept is its inverse, which is
-//! linear across a triangle on the screen, where depth itself is not, or for an orthographic camera
+//! linear across a triangle on screen where depth itself is not, or for an orthographic camera
 //! the depth itself, which is (see [`View::nearness`]).
 //!
-//! A sprite is seen where what shows of it is (see [`crate::sprite::world_triangles`]), and over
-//! whatever 3D is there, as it is drawn over all of it; of two sprites, the one drawn over the other
-//! is seen, by its sorting layer, its order and the project's axis (see [`crate::pick`]). So sprites
-//! are laid onto the picture after the meshes, in the order they are drawn, each over what is there.
+//! A sprite is visible where its visible part is (see [`crate::sprite::world_triangles`]), and
+//! over whatever 3D is there, as it is drawn over all of it; of two sprites, the one drawn over
+//! the other is visible, by its sorting layer, its order and the project's axis (see
+//! [`crate::pick`]). So sprites are rasterized after the meshes, in draw order, each over what is
+//! there.
 //!
-//! Only the rectangle's own pixels are pictured, so asking is as costly as the rectangle is large,
-//! and as the meshes are many; the editor asks again whenever the rectangle changes.
+//! Only the rectangle's own pixels are rasterized, so a query costs as much as the rectangle is
+//! large and the meshes are many; the editor queries again whenever the rectangle changes.
 
 use bevy_asset::Assets;
 use bevy_camera::visibility::RenderLayers;

@@ -168,17 +168,16 @@ pub unsafe extern "C" fn abyss_sprite_preview_end(
     })
 }
 
-/// Gives an entity a name, or takes its name away when `name` is null.
+/// Gives an entity a name, or removes its name when `name` is null.
 ///
-/// # Why a name is not a component write
+/// A name is not a component write: every other piece of per-entity data crosses this boundary
+/// as bytes at an offset, but a name is a `String`, which owns a heap allocation and has a
+/// destructor, so copying one into a table row would make two owners of one buffer. That is the
+/// same problem `Handle<Mesh>` has, with the same answer: the engine owns the value, and the
+/// boundary carries the text.
 ///
-/// Every other piece of per-entity data crosses this boundary as bytes at an offset. A name is a
-/// `String`: it owns a heap allocation and has a destructor, so copying one into a table row
-/// would produce two owners of one buffer - the same problem `Handle<Mesh>` has, with the same
-/// answer. The engine owns the value; the boundary carries the text.
-///
-/// `out_found` receives zero when the entity has died, which is the rule every call naming an
-/// entity somebody found already follows.
+/// `out_found` receives zero when the entity has died, the rule every call naming an entity
+/// someone found already follows.
 ///
 /// # Safety
 ///
@@ -208,19 +207,18 @@ pub unsafe extern "C" fn abyss_entity_set_name(
     })
 }
 
-/// Puts an entity somewhere else in the hierarchy: under `parent`, or among the entities with no
-/// parent for zero, before its sibling `before`, or last for zero. With `keep_world` not zero it
-/// keeps where it is in the world, its transform worked out against its new parent's; see
-/// `abyss_core::order`.
+/// Moves an entity elsewhere in the hierarchy: under `parent`, or to the root for zero, before
+/// its sibling `before`, or last for zero. With `keep_world` not zero it keeps its place in the
+/// world, its transform recomputed against its new parent's; see `abyss_core::order`.
 ///
-/// Where it was goes to `out_parent` and `out_before`, zero for none, which is what puts it back.
+/// Its previous place goes to `out_parent` and `out_before`, zero for none, which is what moves
+/// it back.
 ///
-/// Returns [`AbyssError::InvalidPlacement`] for a place it cannot go - under itself or anything
-/// under it, before itself or an entity that is not a sibling there, or the engine's own - and
-/// [`AbyssError::EntityNotFound`] for an entity, a parent or a sibling that is not there. Nothing
-/// moves then.
+/// Returns [`AbyssError::InvalidPlacement`] for a place it cannot go (under itself or a
+/// descendant, before itself or an entity that is not a sibling there, or the engine's own) and
+/// [`AbyssError::EntityNotFound`] for a missing entity, parent or sibling. Nothing moves then.
 ///
-/// Structural: every chunk pointer is stale after.
+/// Structural: every chunk pointer is stale afterwards.
 ///
 /// # Safety
 ///

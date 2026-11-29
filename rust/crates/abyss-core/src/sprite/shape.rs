@@ -1,41 +1,41 @@
-//! What shows of a sprite: where a ray meets one and whether it shows there, and its shape as
-//! triangles, whose edges are the outline round it - worked out from its image's alpha, so a sprite
-//! is picked, outlined and seen by a rectangle by what shows of it.
+//! What shows of a sprite: where a ray meets one and whether it is visible there, and its shape as
+//! triangles whose edges are its outline, computed from its image's alpha, so a sprite is picked,
+//! outlined and rectangle-selected by its visible part.
 //!
 //! # What shows
 //!
-//! A texel shows where its alpha is above a tenth, as Bevy's own sprite picking has it by default
-//! (bevy_sprite 0.20.1, `src/picking_backend.rs:71` and `:265`). A sprite's image is drawn once
-//! across its rectangle - its rectangle of the image, or its cell of an atlas, stretched to the
-//! size it is given - mirrored as it is flipped, as Bevy maps a point of a sprite to a texel of its
-//! image (`src/sprite.rs:85-150`, `compute_pixel_space_point`).
+//! A texel shows where its alpha is above a tenth, Bevy's own sprite picking default (bevy_sprite
+//! 0.20.1, `src/picking_backend.rs:71` and `:265`). A sprite's image is drawn once across its
+//! rectangle (its rectangle of the image, or its atlas cell, stretched to its size), mirrored as
+//! it is flipped, as Bevy maps a point on a sprite to a texel (`src/sprite.rs:85-150`,
+//! `compute_pixel_space_point`).
 //!
-//! The image's alpha is read once, from its first level - decoded from its blocks where it is
-//! compressed, as an imported image is ([`crate::texture::alpha_of`]) - and kept, with the shapes
-//! traced from it, until the image changes ([`SpriteAlpha`]).
+//! The image's alpha is read once, from its first level (decoded from its blocks where
+//! compressed, as an imported image is; [`crate::texture::alpha_of`]), and kept with the shapes
+//! traced from it until the image changes ([`SpriteAlpha`]).
 //!
 //! # Its shape
 //!
-//! The outline and a rectangle dragged out go by triangles, as they go by a mesh's. A sprite's are
-//! the shape of what shows of it, traced by marching squares ([`march`]) - the square's case of W.
-//! E. Lorensen and H. E. Cline's marching cubes ("Marching Cubes: A High Resolution 3D Surface
-//! Construction Algorithm", *Computer Graphics* 21(4), 1987), written from the paper - over a grid
-//! of its rectangle at most [`CELLS`] cells a side, the alpha at each corner of a cell taken
-//! between the four texels round it. Each side of a cell between a corner that shows and one that
-//! does not is crossed where the alpha reaches a tenth along it, and what shows of the cell is a
-//! convex piece, cut into triangles from its first corner. Each triangle says which of its sides is
-//! on the edge of the shape: from a crossing to a crossing, or along the sprite's own edge, and
-//! never a side two cells share. Where the two corners across a cell from each other show and the
-//! other two do not, the alpha in the cell's middle decides whether they are joined. A row's cells
-//! that show whole, one after another, are one rectangle, so an image that shows whole is two
-//! triangles a row.
+//! The outline and rectangle selection use triangles, as for a mesh. A sprite's triangles are the
+//! shape of its visible part, traced by marching squares ([`march`]), the square case of W. E.
+//! Lorensen and H. E. Cline's marching cubes ("Marching Cubes: A High Resolution 3D Surface
+//! Construction Algorithm", *Computer Graphics* 21(4), 1987), written from the paper, over a grid
+//! of its rectangle at most [`CELLS`] cells a side, the alpha at each cell corner interpolated
+//! between the four texels around it. Each cell side between a visible corner and an invisible one
+//! is crossed where the alpha reaches a tenth along it, and the visible part of the cell is a
+//! convex piece, fanned into triangles from its first corner. Each triangle says which of its
+//! sides lie on the shape's edge: from crossing to crossing, or along the sprite's own edge, and
+//! never a side two cells share. Where two diagonally opposite corners of a cell show and the
+//! other two do not, the alpha at the cell's center decides whether they are joined. A row's
+//! consecutive fully visible cells form one rectangle, so a fully opaque image is two triangles
+//! per row.
 //!
 //! # Drawn whole, its rectangle
 //!
 //! A sprite drawn Sliced, Tiled or Scaled draws its image other than once across its rectangle,
 //! which Bevy's own mapping does not follow either (`src/sprite.rs:141`), so its shape is its
-//! rectangle; and so is one whose image is not read yet, or not one that can be read, as Bevy's
-//! picking takes a sprite with no image to show everywhere (`src/picking_backend.rs:241-245`).
+//! rectangle; and so is one whose image is not loaded yet or cannot be read, as Bevy's picking
+//! treats a sprite without an image as visible everywhere (`src/picking_backend.rs:241-245`).
 
 use std::sync::{Arc, Mutex};
 

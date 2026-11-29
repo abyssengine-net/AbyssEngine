@@ -1,35 +1,34 @@
-//! The platform's output, as the editor plays sound to it: a stream of cpal's that Kira's renderer
-//! fills as the platform asks, and that a video the editor records can take from the platform, so
-//! the engine fills the renderer itself a frame of the game's at a time.
+//! The platform's output as the editor plays sound to it: a cpal stream that Kira's renderer
+//! fills as the platform asks, and that a video the editor records can take from the platform,
+//! so the engine fills the renderer itself one game frame at a time.
 //!
 //! # Why the editor's own
 //!
 //! Kira's own cpal backend hands its renderer to the stream it opens and keeps it there (kira
-//! 0.12.5, `src/backend/cpal/desktop.rs:140-158`): nothing else can fill it. A video recorded at a
-//! steady rate steps the game's clock by a picture's time each frame, however long the frame takes,
-//! and its sound has to be made at the same pace - a frame's time of it at every frame - or the
-//! two part. So the editor plays to this instead, which keeps the renderer where both can reach it
-//! ([`DeviceOutput::render`]) and, while it is stepped, plays what the engine made, a little behind.
-//! Kira's
-//! [`Backend`] and [`Renderer`] are public for this, as its mock backend uses them
-//! (`src/backend/mock.rs`). A game on its own plays to Kira's backend, unchanged.
+//! 0.12.5, `src/backend/cpal/desktop.rs:140-158`), so nothing else can fill it. A video recorded
+//! at a steady rate advances the game's clock by one frame's time each frame, however long the
+//! frame takes, and its sound must be made at the same pace, one frame's worth each frame, or the
+//! two drift apart. So the editor plays to this instead, which keeps the renderer where both can
+//! reach it ([`DeviceOutput::render`]) and, while stepped, plays what the engine made, slightly
+//! behind. Kira's [`Backend`] and [`Renderer`] are public for this, as its mock backend uses them
+//! (`src/backend/mock.rs`). A standalone game plays to Kira's backend, unchanged.
 //!
 //! # The stream
 //!
-//! Opened on the platform's default output, in the format and at the rate it says, on a thread of
-//! its own that keeps it, since a stream is not to be moved between threads on every platform.
-//! Every half second the thread looks again: a stream that failed, or a default output that is
-//! another device now - headphones plugged in - is opened again there, the renderer told of a new
-//! rate. With no output at all, it waits for one, playing nothing.
+//! Opened on the platform's default output, in the format and at the rate it gives, on a
+//! dedicated thread that owns it, since a stream may not be moved between threads on every
+//! platform. Every half second the thread checks again: a stream that failed, or a default output
+//! that is now another device (headphones plugged in), is reopened there, and the renderer told of
+//! any new rate. With no output at all, it waits for one, playing nothing.
 //!
 //! # Stepped, and heard
 //!
-//! What the engine makes while it steps the renderer is queued for the stream to play
-//! ([`play_ahead`]): it starts once a twentieth of a second is queued, so the engine making a frame's
-//! worth at each frame keeps it fed, and where it runs dry - the machine behind, the game played
-//! slower than its clock - it plays silence and waits for a twentieth again rather than crackling.
-//! Where more than a quarter of a second is queued, the engine having run ahead, what is older than a
-//! twentieth is let go of, so what is heard stays that near to what is drawn.
+//! What the engine renders while stepping is queued for the stream to play ([`play_ahead`]): it
+//! starts once a twentieth of a second is queued, so the engine rendering a frame's worth each
+//! frame keeps it fed, and where it runs dry (the machine falling behind, the game played slower
+//! than its clock) it plays silence and waits for a twentieth again instead of crackling. Where
+//! more than a quarter of a second is queued, the engine having run ahead, everything older than a
+//! twentieth is dropped, so what is heard stays that close to what is drawn.
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
@@ -132,7 +131,8 @@ impl Drop for DeviceOutput {
 
 impl DeviceOutput {
     /// Has the engine fill the renderer, what it makes played a little behind where `heard` and
-    /// silence played otherwise; or the platform again. What was queued and not played is let go of.
+    /// silence played otherwise; or the platform again. What was queued and not played is let go
+    /// of.
     pub(crate) fn set_stepped(&self, stepped: bool, heard: bool) {
         self.shared.heard.store(stepped && heard, Ordering::Release);
         self.shared.stepped.store(stepped, Ordering::Release);
@@ -301,10 +301,10 @@ fn stream<T: SizedSample + FromSample<f32>>(
         .map_err(|error| error.to_string())
 }
 
-/// Plays what the engine made from `queue` into `out`, `channels` a frame, at `rate`, as the module's
-/// notes say: nothing until a twentieth of a second is queued (`primed` says whether it was), the
-/// oldest let go of past a quarter of a second, and silence where it runs dry, waiting to be primed
-/// again. One channel is both made into one; more than two have the rest silent.
+/// Plays what the engine made from `queue` into `out`, `channels` a frame, at `rate`, as the
+/// module's notes say: nothing until a twentieth of a second is queued (`primed` says whether it
+/// was), the oldest let go of past a quarter of a second, and silence where it runs dry, waiting to
+/// be primed again. One channel is both made into one; more than two have the rest silent.
 pub(super) fn play_ahead(
     queue: &mut Consumer<[f32; 2]>,
     primed: &mut bool,

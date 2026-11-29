@@ -1,38 +1,38 @@
-//! The game's mix: its buses, as the project's `settings/audio.json` lays them out - Master, and
-//! each other a bus that sends to Master or to a bus before it - each a track of Kira's that the
-//! sounds played on it, and the buses that send to it, are mixed through.
+//! The game's mix: its buses, as the project's `settings/audio.json` lays them out (Master, and
+//! others each sending to Master or to an earlier bus), each a Kira track that the sounds played
+//! on it, and the buses sending to it, are mixed through.
 //!
-//! # Buses by their identity
+//! # Buses by id
 //!
-//! A bus is known by a number the editor gives it, Master's zero, which stays with it as it is
-//! renamed; an Audio Source's Output holds it, and a sound is played on it by it
-//! ([`super::PlayOptions::bus`]). A game's code names a bus by its name, which is looked up here
-//! ([`BusLayout::named`]). A sound asked to play on a bus the layout does not have plays on Master.
+//! A bus is known by a number the editor gives it, Master's being zero, which stays with it when
+//! it is renamed; an Audio Source's Output holds it, and a sound is played on a bus by it
+//! ([`super::PlayOptions::bus`]). Game code names a bus by its name, which is looked up here
+//! ([`BusLayout::named`]). A sound requested on a bus the layout lacks plays on Master.
 //!
 //! # Volume, mute and solo
 //!
-//! A bus's fader is decibels, from -80 to +6; Kira hears anything at or below -60 as silence. A bus
-//! muted is silent, and while any bus is soloed, every bus that is not soloed, not on the way from
-//! a soloed one to Master, and not sending to a soloed one is silent too.
+//! A bus's fader is in decibels, from -80 to +6; Kira treats anything at or below -60 as silence.
+//! A muted bus is silent, and while any bus is soloed, every bus that is not soloed, not on the
+//! path from a soloed one to Master, and not sending to a soloed one is silent too.
 //!
 //! # What a game changes
 //!
-//! A game's code may change a bus's volume and mute as it plays ([`super::GameAudio`]): the mix as
-//! it is then is the project's with what the game changed, which play's end puts back. A volume is
-//! given in decibels, or as a share of the whole from zero to one, which
-//! [`linear_to_decibels`] and [`decibels_to_linear`] turn between.
+//! Game code can change a bus's volume and mute during play ([`super::GameAudio`]): the mix is
+//! then the project's plus the game's changes, which the end of play undoes. A volume is given in
+//! decibels or as a linear fraction from zero to one, which [`linear_to_decibels`] and
+//! [`decibels_to_linear`] convert between.
 //!
 //! # Effects
 //!
-//! A bus runs its effects in order before its fader ([`super::effect`]); one ticked off, or every
-//! one of a bus whose effects are bypassed, is turned dry. A game's code changes an effect's
-//! setting, ticks it, and bypasses a bus until play ends, as it changes a volume.
+//! A bus runs its effects in order before its fader ([`super::effect`]); a disabled one, or every
+//! one of a bypassed bus, is set fully dry. Game code changes an effect's settings, enables it, and
+//! bypasses a bus until play ends, as it changes a volume.
 //!
 //! # Meters
 //!
-//! Each track measures the loudest sample of each channel that passes through it, after its
-//! effects and before its fader; what the editor's meters show is that times the fader's gain,
-//! which is what leaves it.
+//! Each track measures the peak sample of each channel passing through it, after its effects and
+//! before its fader; the editor's meters show that times the fader's gain, which is what leaves
+//! it.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -161,8 +161,8 @@ impl BusLayout {
     /// # Errors
     ///
     /// [`AbyssError::InvalidAudio`] for text that is not one, saying why: Master not first, two
-    /// buses of one identity or one name, a bus with no name, one sending to a bus not before it, or
-    /// a volume that is no number.
+    /// buses of one identity or one name, a bus with no name, one sending to a bus not before it,
+    /// or a volume that is no number.
     pub fn parse(json: &str) -> AbyssResult<Self> {
         let written: Written = serde_json::from_str(json)
             .map_err(|why| AbyssError::InvalidAudio(format!("the mix cannot be read: {why}")))?;
@@ -263,8 +263,8 @@ impl BusLayout {
             && Self { buses: self.buses[..before.buses.len()].to_vec() }.same_shape(before)
     }
 
-    /// Whether the bus `id` is heard: not muted, and, while any bus is soloed, soloed itself, on the
-    /// way from a soloed one to Master, or sending to a soloed one.
+    /// Whether the bus `id` is heard: not muted, and, while any bus is soloed, soloed itself, on
+    /// the way from a soloed one to Master, or sending to a soloed one.
     pub fn heard(&self, id: u64) -> bool {
         let Some(bus) = self.buses.iter().find(|bus| bus.id == id) else {
             return false;
@@ -296,8 +296,8 @@ impl BusLayout {
         })
     }
 
-    /// What the bus `id`'s track is turned to: its fader, kept from -80 to +6, or silence where it is
-    /// not heard.
+    /// What the bus `id`'s track is turned to: its fader, kept from -80 to +6, or silence where it
+    /// is not heard.
     pub fn volume(&self, id: u64) -> f32 {
         match self.buses.iter().find(|bus| bus.id == id) {
             Some(bus) if self.heard(id) => bus.volume.clamp(LEAST_VOLUME, MOST_VOLUME),
@@ -306,7 +306,8 @@ impl BusLayout {
     }
 
     /// Changes the bus `id`'s volume, in decibels, as a game's code asks, kept from -80 to +6, so
-    /// minus infinity silences it; nothing for a bus there is not, or for a volume that is no number.
+    /// minus infinity silences it; nothing for a bus there is not, or for a volume that is no
+    /// number.
     pub fn set_volume(&mut self, id: u64, volume: f32) {
         if let Some(bus) = self.buses.iter_mut().find(|bus| bus.id == id)
             && !volume.is_nan()
@@ -315,7 +316,8 @@ impl BusLayout {
         }
     }
 
-    /// Mutes the bus `id`, or lifts its mute, as a game's code asks; nothing for a bus there is not.
+    /// Mutes the bus `id`, or lifts its mute, as a game's code asks; nothing for a bus there is
+    /// not.
     pub fn set_mute(&mut self, id: u64, mute: bool) {
         if let Some(bus) = self.buses.iter_mut().find(|bus| bus.id == id) {
             bus.mute = mute;
@@ -447,8 +449,8 @@ impl Mix {
     }
 
     /// Plays the project's `layout` from now on, what the game changed forgotten: its tracks turned
-    /// where it has the buses it had, each sending where it did; new ones made for buses added after
-    /// them; and every one made again otherwise, which the caller stops every sound for, Kira
+    /// where it has the buses it had, each sending where it did; new ones made for buses added
+    /// after them; and every one made again otherwise, which the caller stops every sound for, Kira
     /// dropping a track's sounds without saying they stopped. Says whether they were made again.
     pub(crate) fn use_layout(
         &mut self,

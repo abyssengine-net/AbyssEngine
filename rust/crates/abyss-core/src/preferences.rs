@@ -1,32 +1,32 @@
-//! A player's own data: what a game keeps for whoever plays it - their settings, the keys they
-//! rebound, later their saves - in a folder of theirs, and the one place in the engine that knows
-//! where that folder is and how a file is put there.
+//! A player's own data: what a game keeps for whoever plays it (their settings, rebound keys,
+//! later their saves) in a folder of theirs, and the one place in the engine that knows where
+//! that folder is and how a file is written there.
 //!
 //! # One place, for every platform
 //!
-//! A game asks for a file by its name - `input.json`, `graphics.json`, `replays/level1.bin` - and
-//! [`PlayerFolder`] says where that is: on Windows `%LOCALAPPDATA%\Company\Product`, on macOS
+//! A game asks for a file by name (`input.json`, `graphics.json`, `replays/level1.bin`), and
+//! [`PlayerFolder`] says where it is: on Windows `%LOCALAPPDATA%\Company\Product`, on macOS
 //! `~/Library/Application Support/Company/Product`, elsewhere `$XDG_DATA_HOME/Company/Product`
-//! (`~/.local/share` where that says nothing) - see [`folder_for`]. A platform that keeps a
-//! player's data some other way, a browser's storage or a console's, is one more way of being this,
-//! and nothing that keeps a file changes.
+//! (`~/.local/share` where that is unset); see [`folder_for`]. A platform that stores a player's
+//! data another way, a browser's storage or a console's, is one more implementation of this, and
+//! nothing that saves a file changes.
 //!
-//! An editor keeps what a game it plays saves apart from what the built game does, in the
+//! An editor keeps what a game it plays saves apart from what the built game saves, in the
 //! project's own folder ([`PlayerFolder::use_folder`]), so trying a Controls screen in the editor
 //! changes nothing a player of the built game has.
 //!
 //! # A file is never half written
 //!
-//! A file is written beside itself and moved over the old one once it is whole
-//! ([`PlayerFolder::write`]), so a game that stops while it saves leaves what was there before
-//! rather than something of each. Moving over a file replaces it on every platform the standard
-//! library runs on (`std::fs::rename`).
+//! A file is written beside itself and moved over the old one once complete
+//! ([`PlayerFolder::write`]), so a game that stops while saving leaves the previous file rather
+//! than a mix of both. Moving over a file replaces it on every platform the standard library runs
+//! on (`std::fs::rename`).
 //!
 //! # What a name may be
 //!
-//! A path under the folder, its parts joined by `/`: never absolute, never `..`, and no part a name
-//! a file cannot have on any platform. So a game's name for a file is the same everywhere, and none
-//! reaches out of the folder.
+//! A path under the folder, its parts joined by `/`: never absolute, never `..`, and no part a
+//! name a file cannot have on some platform. So a game's file name is the same everywhere, and
+//! none reaches outside the folder.
 
 use std::path::{Path, PathBuf};
 

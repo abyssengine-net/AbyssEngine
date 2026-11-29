@@ -1,36 +1,35 @@
-//! Videos of the game the editor records: what the Game view draws, frame by frame, and the game's
-//! sound, written by the platform's own encoders.
+//! Videos of the game the editor records: what the Game view draws, frame by frame, and the
+//! game's sound, written by the platform's own encoders.
 //!
 //! # What is written
 //!
-//! An MP4 holding H.264 pictures and AAC sound, which every player, browser and site takes, each
-//! encoded by the platform's own encoder ([`VideoWriter`]), H.264's patents licensed with the
-//! platform. On Windows, Media Foundation's, on the GPU where it has one; its functions are loaded
-//! as a video is made rather than imported, so an engine on a Windows without them - its N
-//! editions, short of the Media Feature Pack - still loads, and says so when a video is asked for.
-//! On macOS, AVFoundation's asset writer's. On Linux, GStreamer's, loaded the same way: an MP4
-//! where the system has an H.264 and an AAC encoder, and otherwise a WebM of VP9 pictures and Opus
-//! sound, which every browser, VLC and most sites take, its patents none; see `gst`.
+//! An MP4 of H.264 video and AAC sound, which every player, browser and site accepts, each encoded
+//! by the platform's own encoder ([`VideoWriter`]), with H.264's patents licensed through the
+//! platform. On Windows, Media Foundation's, on the GPU where there is one; its functions are
+//! loaded when a video is made rather than imported, so an engine on a Windows without them (the
+//! N editions, without the Media Feature Pack) still loads, and says so when a video is requested.
+//! On macOS, AVFoundation's asset writer. On Linux, GStreamer's, loaded the same way: an MP4 where
+//! the system has an H.264 and an AAC encoder, and otherwise a WebM of VP9 video and Opus sound,
+//! which every browser, VLC and most sites accept, with no patents; see `gst`.
 //!
-//! # Pictures as video keeps them
+//! # Frames as video stores them
 //!
-//! What a camera draws is RGB, and H.264 keeps brightness at every pixel and color at every other
-//! pixel each way (4:2:0), black at 16 and white at 235 ([`nv12`]). In whose numbers is a choice
-//! of the video's size ([`VideoSpec::matrix`]). Windows' encoders do not write it into the file,
-//! whatever their streams' types or their codec settings say: on the processor a stream says
-//! nothing of its signal at any size, and on an NVIDIA GPU, BT.709's from 720 rows up alone. So a
-//! player takes them from the size - BT.709's, HD video's, from 720 rows up, and BT.601's below, as
-//! Windows' own decoder took a small video to be - and the colors are kept in whichever it will
-//! take. macOS's encoder writes what it is told, and is told the same, so a video is the same made
-//! on either. A side of an odd length cannot be halved, so a video is always an even
-//! number of pixels each way; Windows' encoder on the processor refused 48 by 30 and took 64 by 46,
-//! where its GPU's took 40 by 30.
+//! A camera draws RGB, and H.264 stores brightness at every pixel and color at every other pixel
+//! each way (4:2:0), with black at 16 and white at 235 ([`nv12`]). Which coefficients is a choice
+//! made by the video's size ([`VideoSpec::matrix`]). Windows' encoders do not write it into the
+//! file, whatever their stream types or codec settings say: on the CPU a stream states nothing of
+//! its signal at any size, and on an NVIDIA GPU, BT.709 from 720 rows up only. So a player infers
+//! it from the size (BT.709, HD video's, from 720 rows up, and BT.601 below, as Windows' own
+//! decoder treated a small video), and the colors are converted with whichever it will assume.
+//! macOS's encoder writes what it is told, and is told the same, so a video is identical made on
+//! either. A side of odd length cannot be halved, so a video is always an even number of pixels
+//! each way.
 //!
 //! # Its sound
 //!
-//! Two channels at 44.1 or 48 kHz, sixteen bits a sample, which is what the platform's AAC encoder
-//! takes ([`SOUND_RATES`]); each picture and each run of sound is given its time by how many came
-//! before it, so the two stay together however unevenly they arrive.
+//! Two channels at 44.1 or 48 kHz, 16 bits per sample, which is what the platform's AAC encoder
+//! takes ([`SOUND_RATES`]); each frame and each run of sound gets its timestamp from how many came
+//! before it, so the two stay in sync however unevenly they arrive.
 
 #[cfg(target_os = "macos")]
 mod avfoundation;
@@ -111,8 +110,8 @@ impl VideoSpec {
         Ok(())
     }
 
-    /// The numbers its colors are kept in: BT.709's from 720 rows up, BT.601's below, which a player
-    /// takes a video that does not say to be in by its size.
+    /// The numbers its colors are kept in: BT.709's from 720 rows up, BT.601's below, which a
+    /// player takes a video that does not say to be in by its size.
     pub fn matrix(&self) -> Matrix {
         if self.height >= 720 { Matrix::Bt709 } else { Matrix::Bt601 }
     }

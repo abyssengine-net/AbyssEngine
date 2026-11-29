@@ -1,48 +1,49 @@
 //! A document shown in the world: a [`UiPanel`] on an entity draws the document its [`UiDocument`]
-//! names on a quad, or flat for a 2D camera, a number of world units across, and the engine's
-//! pointer uses it where the cursor's ray meets it.
+//! names on a quad (or flat, for a 2D camera) a given number of world units across, and the
+//! engine's pointer uses it where the cursor's ray meets it.
 //!
-//! # Drawn into a picture
+//! # Drawn into a texture
 //!
-//! A panel's document is drawn by a camera of its own, the engine's, into a picture - as Bevy draws
-//! an interface onto a texture (bevy 0.19.1, `examples/ui/render_ui_to_texture.rs`) - and the picture
-//! is what the quad shows. The camera draws nothing of the world: it looks at a render layer
-//! nothing else is on ([`PANEL_RENDER_LAYER`]), and an interface is drawn by the camera its root
-//! names whatever its layers. The document is laid out for the reference resolution, as one on the
-//! screen is, over a picture `size x pixels_per_unit` pixels big: Pixels Per Unit sets how sharp it
-//! is up close, not how big its elements are on it.
+//! A panel's document is drawn by its own engine camera into a texture, as Bevy draws UI onto a
+//! texture (bevy 0.19.1, `examples/ui/render_ui_to_texture.rs`), and the quad shows the texture.
+//! The camera draws nothing of the world: it looks at a render layer nothing else is on
+//! ([`PANEL_RENDER_LAYER`]), and UI is drawn by the camera its root names, whatever its layers.
+//! The document is laid out for the reference resolution, as one on screen is, over a texture
+//! `size x pixels_per_unit` pixels big: Pixels Per Unit sets how sharp it is up close, not how
+//! big its elements are.
 //!
 //! # With mipmaps
 //!
-//! Text far away fades rather than shimmering because the picture has mipmaps, made again each
-//! frame it is drawn. A camera cannot draw into a texture of more than one level (a render
-//! attachment is one mip of one layer), so it draws into one of its own, which is copied into the
-//! picture's first level once it is drawn, and Bevy's downsampler makes the rest from it (bevy_core
-//! _pipeline 0.19.1, `src/mip_generation/mod.rs:133-160`) - each panel in a phase of its own, in its
-//! own camera's turn, after the camera has drawn and before any later camera draws the world.
-//! Where the device cannot run the downsampler, the picture keeps its first level alone.
+//! Distant text fades instead of shimmering because the texture has mipmaps, regenerated each
+//! frame it is drawn. A camera cannot draw into a texture with more than one level (a render
+//! attachment is one mip of one layer), so it draws into a separate one, which is copied into the
+//! texture's first level once drawn, and Bevy's downsampler makes the rest from it
+//! (bevy_core_pipeline 0.19.1, `src/mip_generation/mod.rs:133-160`): each panel in its own phase,
+//! in its camera's turn, after the camera has drawn and before any later camera draws the world.
+//! Where the device cannot run the downsampler, the texture keeps only its first level.
 //!
 //! # Behind what is in front of it
 //!
-//! The quad is drawn with the world, so what stands in front of it hides it; Always On Top draws it
-//! whatever is in front, by a depth test that always passes. Its colors are premultiplied, as the
-//! interface leaves them in a picture cleared to nothing, and it is drawn unlit.
+//! The quad is drawn with the world, so what is in front of it hides it; Always On Top draws it
+//! regardless, with a depth test that always passes. Its colors are premultiplied, as UI leaves
+//! them in a texture cleared to transparent, and it is drawn unlit.
 //!
 //! # The pointer
 //!
-//! Where the cursor's ray, from the camera drawing the screen, meets a panel's front - the nearest
-//! panel, and before anything drawn in front of it unless it is Always On Top - and no element of
-//! a document on the screen that shows anything is under the cursor, the engine's pointer is put on
-//! the panel's picture instead of the screen ([`route`]): so it is hovered, clicked, dragged and
-//! scrolled on as anything on the screen is, by Bevy's own picking, with the same pointer, whose
-//! hover a sheet's `:hover` reads. While a button is held the pointer stays where it was pressed: a
-//! slider dragged off the panel's edge keeps following the cursor across the panel's plane.
+//! Where the cursor's ray, from the camera drawing the screen, meets a panel's front (the nearest
+//! panel, and before anything drawn in front of it unless it is Always On Top), and no visible
+//! element of a screen document is under the cursor, the engine's pointer is moved onto the
+//! panel's texture instead of the screen ([`route`]). So it is hovered, clicked, dragged and
+//! scrolled like anything on screen, by Bevy's own picking, with the same pointer, whose hover a
+//! sheet's `:hover` reads. While a button is held the pointer stays on the panel it was pressed
+//! on: a slider dragged off the panel's edge keeps following the cursor across the panel's plane.
 //!
 //! # Keys and a gamepad
 //!
-//! Nothing on a panel is given focus as it is shown, nor by a direction from nothing, nor by Tab:
-//! a player engages the panel in front - by Submit, or by the game's code - and keys and a gamepad
-//! move round it, the game held, until Cancel lets go of it ([`engage`](fn@engage)).
+//! Nothing on a panel gets focus when it is shown, from a direction with nothing focused, or from
+//! Tab: a player engages the panel in front (by Submit, or by game code), and keys and a gamepad
+//! navigate it, with the game's other input maps off, until Cancel releases it
+//! ([`engage`](fn@engage)).
 
 use bevy_asset::{Asset, Assets, Handle, RenderAssetUsages};
 use bevy_camera::visibility::{InheritedVisibility, RenderLayers, Visibility};
@@ -190,7 +191,8 @@ pub struct PanelSurface {
 }
 
 /// The two triangles a flat panel's surface draws, in the world, its front counter-clockwise seen
-/// from its +Z: the panel's rectangle, where the surface is. None for what is no surface of a panel.
+/// from its +Z: the panel's rectangle, where the surface is. None for what is no surface of a
+/// panel.
 #[cfg(feature = "editor")]
 pub(crate) fn flat_triangles(world: &World, surface: Entity) -> Option<[[Vec3; 3]; 2]> {
     let panel = world.get::<PanelSurface>(surface)?.panel;
@@ -636,9 +638,9 @@ fn met(world: &mut World, origin: Vec3, direction: Vec3, kept: Option<Entity>) -
     best
 }
 
-/// Whether something drawn stands on a ray from `origin` before what is `distance` along it: another
-/// panel facing the ray too, as `crate::pick` hits a panel's surface from the front alone; the
-/// panel's own surface, as far along as the panel, is not before it.
+/// Whether something drawn stands on a ray from `origin` before what is `distance` along it:
+/// another panel facing the ray too, as `crate::pick` hits a panel's surface from the front alone;
+/// the panel's own surface, as far along as the panel, is not before it.
 fn blocked(world: &mut World, origin: Vec3, direction: Vec3, distance: f32) -> bool {
     crate::pick::cast_ray(world, origin, direction).iter().any(|hit| hit.distance < distance - 1e-3)
 }

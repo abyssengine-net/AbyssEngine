@@ -2,29 +2,29 @@
 //!
 //! # The page's disk
 //!
-//! A browser gives a page no files. A game built for the web is a page that fetches its files -
-//! its packs, its settings - before it starts, and answers the game's reads of them from memory:
-//! the calls of WASI's first version (`wasi_snapshot_preview1`), which the C library the game's C#
-//! is compiled against makes for every file it opens. The game's own C# reads its settings that
-//! way; this is the engine's half, for what it reads by path itself, a pack.
+//! A browser gives a page no files. A web build is a page that fetches its files (its packs, its
+//! settings) before it starts, and answers the game's reads of them from memory: the calls of
+//! WASI's first version (`wasi_snapshot_preview1`), which the C library the game's C# is compiled
+//! against makes for every file it opens. The game's own C# reads its settings that way; this is
+//! the engine's half, for what it reads by path itself, a pack.
 //!
-//! The directory the page answers for is the first WASI hands a program, number 3, which is the
+//! The directory the page answers for is the first WASI gives a program, number 3, which is the
 //! whole of the page's disk: `/`. A path is opened relative to it, without its leading slash, as
 //! WASI opens every path relative to a directory it was given.
 //!
 //! # What it keeps
 //!
-//! A player's data - their settings, their saves - is kept in `/data` on the page's disk
-//! ([`DATA`]): the page reads what is there from the browser's own storage before the game starts,
-//! and keeps each file written there as it is written. The engine writes it as it writes a file on
-//! a disk ([`File::create`], [`rename`] and the rest, the standard library's `std::fs` by name),
-//! as the game's C# does through its C library.
+//! A player's data (their settings, their saves) is kept in `/data` on the page's disk ([`DATA`]):
+//! the page loads what is there from the browser's own storage before the game starts, and saves
+//! each file written there as it is written. The engine writes it as it writes a file on a disk
+//! ([`File::create`], [`rename`] and the rest, the standard library's `std::fs` by name), as the
+//! game's C# does through its C library.
 //!
 //! # The log
 //!
-//! What the engine logs goes to the page's console ([`Console`]), as a game's output in a terminal
-//! goes there: an error and a warning as the console's own, so they stand out as they do in a
-//! terminal; without the time, which the console puts on every line itself.
+//! What the engine logs goes to the page's console ([`Console`]), as a game's output goes to a
+//! terminal: errors and warnings as the console's own, so they stand out as in a terminal; without
+//! the time, which the console adds to every line itself.
 
 use std::io;
 use std::path::Path;

@@ -1,47 +1,49 @@
-//! A Pixel Perfect Camera: a 2D camera drawing pixel art at the art's own size and showing it
-//! enlarged, so every pixel of every sprite and tile is the same size on the screen and nothing is
+//! A Pixel Perfect Camera: a 2D camera that draws pixel art at the art's own size and shows it
+//! enlarged, so every pixel of every sprite and tile is the same size on screen and nothing is
 //! half a pixel off.
 //!
 //! # Drawn small
 //!
-//! A camera with a [`PixelPerfectCamera`] draws into a picture of its own as many pixels across as
-//! the art's pixels it shows - its Reference Resolution - and one more each way, which the gliding
-//! below takes from ([`PixelCameras`]). Where a camera draws is its `RenderTarget`, which a scene
-//! does not keep (`crate::computed`), so nothing the person set is written; where it drew before is
-//! kept, and given back as the component goes. It draws with one sample, whatever its MSAA says,
-//! which is left as the person set it and a scene keeps it: four would soften the edges of what is
-//! turned within the art's pixels. The renderer is told so where it is told how the camera draws
-//! ([`OneSample`]), after Bevy has handed it the camera's MSAA. What it shows is set as its projection's area each
-//! frame, after Bevy has worked the projection out from what the person set (bevy_render 0.20.1,
-//! `src/camera.rs:432-436`): a pixel of the picture an art pixel, its Pixels Per Unit to a unit,
-//! and the picture's pixels on the art's grid in the world wherever the camera is. The area is a
-//! value Bevy computes and a scene leaves out too, and is written without marking the projection
-//! changed, so Bevy works nothing out again for it; its frustum follows, as Bevy's own does, from
-//! the area ([`snap`]).
+//! A camera with a [`PixelPerfectCamera`] draws into its own texture as many pixels across as the
+//! art pixels it shows (its Reference Resolution), plus one each way for the gliding below
+//! ([`PixelCameras`]). Where a camera draws is its `RenderTarget`, which a scene does not save
+//! (`crate::computed`), so nothing the person set is overwritten; the previous target is kept and
+//! restored when the component is removed. It draws with one sample whatever its MSAA says, which
+//! is left as the person set it and saved: four samples would soften the edges of what is rotated
+//! within the art's pixels. The renderer is told so where it learns how the camera draws
+//! ([`OneSample`]), after Bevy has given it the camera's MSAA.
+//!
+//! What it shows is set as its projection's area each frame, after Bevy has computed the
+//! projection from what the person set (bevy_render 0.20.1, `src/camera.rs:432-436`): one texture
+//! pixel per art pixel, its Pixels Per Unit per unit, and the texture's pixels on the art's grid
+//! in the world wherever the camera is. The area is also a value Bevy computes and a scene leaves
+//! out, and is written without marking the projection changed, so Bevy recomputes nothing for it;
+//! its frustum follows from the area, as Bevy's own does ([`snap`]).
 //!
 //! # Shown large
 //!
-//! An engine camera of its own ([`PixelPresenter`]) draws the picture where the camera drew - the
-//! window, or the editor's Game view - clearing it dark, on a quad of its own render layer
-//! ([`PIXEL_RENDER_LAYER`]) over the rectangle the shown art pixels fill ([`fitted`]). Enlarged by
-//! the largest whole number that fits ([`PixelFit::Bars`]); or by that, with more of the level shown
-//! in the room left ([`PixelFit::MoreOfTheLevel`]); or as large as fits at any size
-//! ([`PixelFit::Stretch`]). A window smaller than the picture shrinks it to fit. The quad shows the
-//! part of the picture the camera's view is, from a pixel in: gliding, moved by the part of an art
-//! pixel the camera is between, to the nearest pixel of the screen, so the camera moves smoothly
-//! while everything it shows is on the art's grid; not gliding, the camera is shown where it is to
-//! the whole art pixel. Not a camera's viewport, whose clear Bevy confines to it, leaving the bars
-//! what the target held before.
+//! An engine camera of its own ([`PixelPresenter`]) draws the texture where the camera drew (the
+//! window, or the editor's Game view), clearing it dark, on a quad on its own render layer
+//! ([`PIXEL_RENDER_LAYER`]) over the rectangle the shown art pixels fill ([`fitted`]). It is
+//! enlarged by the largest whole number that fits ([`PixelFit::Bars`]); or by that, showing more
+//! of the level in the remaining room ([`PixelFit::MoreOfTheLevel`]); or as large as fits at any
+//! scale ([`PixelFit::Stretch`]). A window smaller than the texture shrinks it to fit. The quad
+//! shows the part of the texture that is the camera's view, from one pixel in: when gliding,
+//! offset by the fraction of an art pixel the camera is between, rounded to the nearest screen
+//! pixel, so the camera moves smoothly while everything it shows stays on the art's grid; when not
+//! gliding, the camera is shown at its position rounded to the whole art pixel. A camera viewport
+//! is not used, since Bevy confines its clear to the viewport and would leave the bars holding the
+//! previous frame.
 //!
-//! # The interface over it
+//! # The UI over it
 //!
-//! A UI document the camera would draw is drawn by its presenter instead (`crate::ui::document`), at
-//! the screen's own pixels, laid out over the whole of where it is shown.
+//! A UI document the camera would draw is drawn by its presenter instead (`crate::ui::document`),
+//! at the screen's own pixels, laid out over the whole area it is shown in.
 //!
 //! # A point on the screen
 //!
-//! [`screen_to_world`] and [`world_to_screen`] go through the enlargement, for any camera, so a
-//! game's code finds what is under the pointer whether its camera draws small or not.
+//! [`screen_to_world`] and [`world_to_screen`] account for the enlargement, for any camera, so
+//! game code finds what is under the pointer whether its camera draws small or not.
 
 use bevy_app::{App, PostUpdate};
 use bevy_asset::{AssetEventSystems, Assets, Handle, RenderAssetUsages};
@@ -173,8 +175,8 @@ pub fn view_area(at: Vec2, per_unit: f32, shown: UVec2) -> (Rect, Vec2) {
     (Rect::from_corners(low, low + pictured / per_unit), between)
 }
 
-/// On what the renderer draws a Pixel Perfect Camera as: it draws with one sample, whatever its MSAA
-/// says ([`one_sample`]).
+/// On what the renderer draws a Pixel Perfect Camera as: it draws with one sample, whatever its
+/// MSAA says ([`one_sample`]).
 #[derive(Component, Clone, Copy, Debug, Default)]
 pub struct OneSample;
 
@@ -291,8 +293,8 @@ fn extract_one_sample(
     }
 }
 
-/// Draws what is marked [`OneSample`] with one sample: after Bevy has given the renderer the camera's
-/// MSAA, and before anything works out what its pipelines need (bevy_sprite_render 0.19.1
+/// Draws what is marked [`OneSample`] with one sample: after Bevy has given the renderer the
+/// camera's MSAA, and before anything works out what its pipelines need (bevy_sprite_render 0.19.1
 /// `src/mesh2d/mesh.rs:103`, in `PrepareAssets`) or its pictures are made.
 pub fn one_sample(mut views: Query<&mut Msaa, With<OneSample>>) {
     for mut msaa in &mut views {
@@ -514,9 +516,10 @@ fn present(world: &mut World) {
 }
 
 /// Sets what each Pixel Perfect Camera shows, where it is now: its projection's area and its
-/// projection, its picture's pixels on the art's grid; and has its quad show the part of the picture
-/// its view is, moved by the part of an art pixel it is between where it glides. After Bevy has
-/// worked its cameras out and everything has moved, before the frusta are; see the module's notes.
+/// projection, its picture's pixels on the art's grid; and has its quad show the part of the
+/// picture its view is, moved by the part of an art pixel it is between where it glides. After Bevy
+/// has worked its cameras out and everything has moved, before the frusta are; see the module's
+/// notes.
 #[allow(clippy::type_complexity, reason = "the cameras and the quads, apart, read at once")]
 fn snap(
     mut kept: ResMut<PixelCameras>,

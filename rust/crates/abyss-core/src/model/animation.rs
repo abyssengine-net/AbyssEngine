@@ -2,37 +2,38 @@
 //!
 //! # Read as Bevy's glTF loader reads them
 //!
-//! Each animation of the file a clip, named as the file names it - `Animation0` where it names
-//! none, as the loader labels one (bevy_gltf 0.20.1, `src/label.rs:43-44`) - each channel a curve
-//! of its node's translation, rotation or scale, interpolated as the channel says: the curves the
-//! loader makes of them (`src/loader/mod.rs:316-557`). And each skin its joints and their inverse
-//! bind matrices, an identity for each where the file gives none (`src/loader/mod.rs:917-939`).
+//! Each animation in the file becomes a clip, named as the file names it (`Animation0` where it
+//! names none, as the loader labels one; bevy_gltf 0.20.1, `src/label.rs:43-44`), and each
+//! channel a curve of its node's translation, rotation or scale, interpolated as the channel
+//! says: the curves the loader makes (`src/loader/mod.rs:316-557`). Each skin becomes its joints
+//! and their inverse bind matrices, an identity for each where the file gives none
+//! (`src/loader/mod.rs:917-939`).
 //!
-//! # Turned and scaled with the model
+//! # Rotated and scaled with the model
 //!
-//! The import turns a model's nodes, rather than its root, and scales their translations by the
-//! Scale Factor ([`super::scene`]). A curve is a node's transform over time, so it is turned and
-//! scaled as one: a translation `(-x, y, -z)` times the scale, a rotation `(-x, y, -z, w)`, a
-//! cubic curve's tangents with the values they belong to. An inverse bind matrix takes a vertex
-//! from the mesh's space into its joint's, and both are turned and scaled, so it becomes
-//! `S C M C S^-1`: the half turn about Y on both sides, the scale on the left and its inverse on the
-//! right.
+//! The import rotates a model's nodes, not its root, and scales their translations by the Scale
+//! Factor ([`super::scene`]). A curve is a node's transform over time, so it is rotated and scaled
+//! the same way: a translation becomes `(-x, y, -z)` times the scale, a rotation `(-x, y, -z, w)`,
+//! and a cubic curve's tangents follow their values. An inverse bind matrix takes a vertex from
+//! the mesh's space into its joint's, and both are rotated and scaled, so it becomes
+//! `S C M C S^-1`: the 180-degree rotation about Y on both sides, the scale on the left and its
+//! inverse on the right.
 //!
-//! **A channel of a mesh's blend shapes' weights** - glTF's morph target weights, an FBX blend
-//! channel's Deform Percent - is a curve of the node's weights, every shape's a key, played as
+//! A channel of a mesh's blend shape weights (glTF's morph target weights, an FBX blend channel's
+//! Deform Percent) is a curve of the node's weights, one value per shape in each key, played as
 //! Bevy's loader plays one (`src/loader/mod.rs:508-546`): into the node's `MorphWeights`, which
-//! the engine keeps to its list of them ([`crate::shapes`]). Neither turned nor scaled; and left
-//! out, counted, where Import Blend Shapes is off.
+//! the engine keeps matched to its list of shapes ([`crate::shapes`]). It is neither rotated nor
+//! scaled, and is left out (and counted) where Import Blend Shapes is off.
 //!
 //! # A target is a path of names
 //!
 //! A clip names what it moves by the names of the nodes from the model's root down to it, and a
-//! skin its joints the same way, as Bevy's loader does (`src/loader/mod.rs:276-286` and
-//! `:1544-1560`). The root is the entity its prefab's `Animator` is on ([`crate::animation`]), so a
-//! path starts below it: below the file's one node at its top, where the prefab makes that node
-//! its root, and with that node's name where it keeps a root of its own above the file's - as
-//! Preserve Hierarchy says. So a clip in one file plays on a model in another whose nodes are
-//! named alike: a rig, and the clips exported beside it a file each.
+//! skin names its joints the same way, as Bevy's loader does (`src/loader/mod.rs:276-286` and
+//! `:1544-1560`). The root is the entity its prefab's `Animator` is on ([`crate::animation`]), so
+//! a path starts below it: below the file's single top node where the prefab makes that node its
+//! root, and with that node's name where the prefab keeps its own root above it, as Preserve
+//! Hierarchy says. So a clip in one file plays on a model in another whose nodes have the same
+//! names: a rig, and its clips exported beside it one file each.
 //!
 //! # Layout
 //!
@@ -185,8 +186,8 @@ pub struct ClipCurve {
     pub keys: Vec<CurveKey>,
 }
 
-/// One key of a curve: a time in seconds, the value there, how the curve goes on to the next, and the
-/// slopes it comes in and goes out at where they are set.
+/// One key of a curve: a time in seconds, the value there, how the curve goes on to the next, and
+/// the slopes it comes in and goes out at where they are set.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CurveKey {
     /// Seconds from the clip's start.
@@ -215,9 +216,10 @@ impl CurveKey {
         Self { time, value, ease, slope_in: None, slope_out: None }
     }
 
-    /// `{"time": seconds, "value": number, "ease": name, "in": slope, "out": slope, "broken": flag}`:
-    /// a time of zero or more and a finite value; the ease, a [`KeyEase`]'s name, the slopes, finite
-    /// numbers, and whether an editor moves the two apart, each where it is said. Anything else none.
+    /// `{"time": seconds, "value": number, "ease": name, "in": slope, "out": slope, "broken":
+    /// flag}`: a time of zero or more and a finite value; the ease, a [`KeyEase`]'s name, the
+    /// slopes, finite numbers, and whether an editor moves the two apart, each where it is said.
+    /// Anything else none.
     pub(crate) fn parse(said: &serde_json::Value) -> Option<Self> {
         let object = said.as_object()?;
         if object
@@ -259,7 +261,8 @@ pub enum KeyEase {
     /// As its curve says: smooth where the curve is, straight where it is not.
     #[default]
     Curve,
-    /// A cubic to the next key, its slope at each of the two the slope between the keys either side.
+    /// A cubic to the next key, its slope at each of the two the slope between the keys either
+    /// side.
     Smooth,
     /// A straight line to the next key.
     Linear,
@@ -378,10 +381,10 @@ impl LengthUnit {
 
 impl ClipCurve {
     /// `{"path": "Panel/Title", "field": "Component.Field", "unit": "%", "smooth": bool, "keys":
-    /// [{"time": seconds, "value": number}, ..]}`: a field with a dot in it, and at least one key, as
-    /// [`CurveKey::parse`] reads one; the path, names with a `/` between them and none empty, and the
-    /// unit, one [`LengthUnit`] names, where they are said. Anything else none. The keys are put in
-    /// the order of their times.
+    /// [{"time": seconds, "value": number}, ..]}`: a field with a dot in it, and at least one key,
+    /// as [`CurveKey::parse`] reads one; the path, names with a `/` between them and none empty,
+    /// and the unit, one [`LengthUnit`] names, where they are said. Anything else none. The keys
+    /// are put in the order of their times.
     pub(crate) fn parse(value: &serde_json::Value) -> Option<Self> {
         let field = value.get("field")?.as_str()?;
         let smooth = match value.get("smooth") {
@@ -419,8 +422,8 @@ impl ClipCurve {
         key.ease.or(self.smooth)
     }
 
-    /// The slope the curve has at key `at` where none is set: the slope between the keys either side
-    /// of it - at an end, the slope to its one neighbor; nothing for a curve of one key.
+    /// The slope the curve has at key `at` where none is set: the slope between the keys either
+    /// side of it - at an end, the slope to its one neighbor; nothing for a curve of one key.
     #[must_use]
     pub fn auto_slope(&self, at: usize) -> f32 {
         let keys = &self.keys;
@@ -433,8 +436,8 @@ impl ClipCurve {
 
     /// The curve's value at `time`: its first key's before it and its last's after it, and between
     /// two keys as the first of them goes on ([`Self::ease_of`]): its value held, a straight line,
-    /// or a cubic through them, leaving the first at its slope out and coming into the second at its
-    /// slope in - each where it is set, its [`Self::auto_slope`] where not.
+    /// or a cubic through them, leaving the first at its slope out and coming into the second at
+    /// its slope in - each where it is set, its [`Self::auto_slope`] where not.
     #[must_use]
     pub fn sample(&self, time: f32) -> f32 {
         let keys = &self.keys;
@@ -486,10 +489,10 @@ pub struct ClipEvent {
 
 impl AnimationImport {
     /// What the editor sends: `{"import": false}` to leave the clips out, `"loop": [names]`,
-    /// `"events": {clip: [{"time": seconds, "type": name, "fields": {..}}]}` and
-    /// `"curves": {clip: [{"field": "Component.Field", "smooth": bool, "keys": [{"time": seconds, "value": number}]}]}`
-    /// and `"markers": {clip: [{"time": seconds, "name": name}]}`; nothing at all for the defaults,
-    /// every clip imported to play once, with no events, curves or markers.
+    /// `"events": {clip: [{"time": seconds, "type": name, "fields": {..}}]}` and `"curves": {clip:
+    /// [{"field": "Component.Field", "smooth": bool, "keys": [{"time": seconds, "value":
+    /// number}]}]}` and `"markers": {clip: [{"time": seconds, "name": name}]}`; nothing at all for
+    /// the defaults, every clip imported to play once, with no events, curves or markers.
     ///
     /// # Errors
     ///
@@ -690,9 +693,9 @@ impl ClipEvent {
 /// A model's skins and clips.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct AnimationFile {
-    /// The name of the one node at the file's top, where it was folded into the model's root: what a
-    /// channel of no path, the root's, moved in the file, by which it lands on a bone of that name
-    /// in a model whose top was kept ([`fit`]). None where the hierarchy was kept.
+    /// The name of the one node at the file's top, where it was folded into the model's root: what
+    /// a channel of no path, the root's, moved in the file, by which it lands on a bone of that
+    /// name in a model whose top was kept ([`fit`]). None where the hierarchy was kept.
     pub top: Option<String>,
     /// Its skins, in the file's order.
     pub skins: Vec<Skin>,
@@ -1034,8 +1037,9 @@ pub(crate) fn assemble(
 }
 
 /// How many frames a second a take's keys say it was made at: one over the shortest time between
-/// two of a channel's keys, rounded, up to 240, where they are ten a second or more, as a take baked
-/// at its frames has them; 30 for a take keyed by hand, its keys further apart, or of no such keys.
+/// two of a channel's keys, rounded, up to 240, where they are ten a second or more, as a take
+/// baked at its frames has them; 30 for a take keyed by hand, its keys further apart, or of no such
+/// keys.
 #[cfg(feature = "editor")]
 fn rate_of_keys(channels: &[Channel]) -> f32 {
     let shortest = channels
@@ -1073,8 +1077,9 @@ fn finish_clip(
     }
 }
 
-/// A channel's keys, tangents with them, turned as its node is where it is a camera's (`turn`, on the
-/// right of each rotation) or a child of one (`back`, on the left of each rotation and translation).
+/// A channel's keys, tangents with them, turned as its node is where it is a camera's (`turn`, on
+/// the right of each rotation) or a child of one (`back`, on the left of each rotation and
+/// translation).
 #[cfg(feature = "editor")]
 fn turn_keys(values: &mut [f32], property: Property, turn: Option<&Quat>, back: Option<&Quat>) {
     match property {
@@ -1160,8 +1165,8 @@ pub fn target_id(path: &[String]) -> AnimationTargetId {
 /// away; else the bone of its name, where the skeleton has only one bone and the clip only one
 /// channel of that name. So a clip of a file whose lone top node was folded into the model,
 /// `Dino_Center/Spine1`, moves a model of the same skeleton whose top was kept,
-/// `Root/Dino_Center/Spine1`, and the other way about, and a skeleton under a top named otherwise is
-/// found by its bones' names. The model's root, a path of no names, lands on a root of none.
+/// `Root/Dino_Center/Spine1`, and the other way about, and a skeleton under a top named otherwise
+/// is found by its bones' names. The model's root, a path of no names, lands on a root of none.
 ///
 /// Returns, for each of `paths`, the bone it lands on by its place in `rig`; none where it lands
 /// nowhere - no bone of its name, or none decided: two bones named alike whose paths are not the
@@ -1231,8 +1236,9 @@ impl Clip {
 
     /// The clip as an additive layer lays it on: each channel's movement away from its own first
     /// key - a translation's and a scale's less the first's, a rotation turned back by the first's
-    /// from the side Bevy adds one on (bevy_animation 0.20.1, `src/animatable.rs:182-195`) - so that
-    /// laid over its own first frame it is itself. Its events, curves and markers are as they were.
+    /// from the side Bevy adds one on (bevy_animation 0.20.1, `src/animatable.rs:182-195`) - so
+    /// that laid over its own first frame it is itself. Its events, curves and markers are as they
+    /// were.
     pub fn relative(&self) -> Clip {
         let mut relative = self.clone();
         for channel in &mut relative.channels {

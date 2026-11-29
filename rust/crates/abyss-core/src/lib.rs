@@ -3,47 +3,46 @@
 //! The AbyssEngine core: a thin layer over [Bevy ECS](https://bevyengine.org) that exposes
 //! component storage as contiguous memory a scripting language can write through directly.
 //!
-//! This crate contains no FFI. It is ordinary, testable Rust, and the C ABI lives in
-//! `abyss-ffi` next door. That split keeps the interesting logic - chunk resolution, pointer
-//! validity, dynamic component registration - reachable from `cargo test` without going through
-//! a dynamic library boundary.
+//! This crate has no FFI. It is ordinary, testable Rust, and the C ABI lives in `abyss-ffi` next
+//! door, so the core logic (chunk resolution, pointer validity, dynamic component registration)
+//! is reachable from `cargo test` without a dynamic library boundary.
 //!
 //! ## The idea in one paragraph
 //!
 //! Gameplay code written in C# should not pay an FFI call per entity. Instead, a query is
-//! resolved once per frame into a small set of [`Chunk`]s, each of which is a base pointer per
-//! component plus a row count. C# turns those into `Span<T>` and runs a native loop. For a world
-//! of 500,000 identically shaped entities that is a single boundary crossing per frame.
+//! resolved once per frame into a few [`Chunk`]s, each a base pointer per component plus a row
+//! count. C# turns those into `Span<T>` and runs a native loop. For a world of 500,000
+//! identically shaped entities that is one boundary crossing per frame.
 //!
 //! ## Component contract
 //!
-//! Components declared through [`ComponentSpec`] are plain data: blittable, no heap ownership, no
-//! destructor. Rust never runs a drop for them. See [`component`] for why that matters.
+//! Components declared through [`ComponentSpec`] are plain data: blittable, with no heap
+//! ownership and no destructor. Rust never runs a drop for them. See [`component`] for why that
+//! matters.
 //!
 //! ## Pointer validity
 //!
-//! Chunk pointers are invalidated by any structural change to the world. [`AbyssWorld`] tracks a
-//! version counter and [`Query`] refuses to hand out stale chunks. See [`world`] for the
-//! reasoning.
+//! Any structural change to the world invalidates chunk pointers. [`AbyssWorld`] keeps a version
+//! counter, and [`Query`] refuses to hand out stale chunks. See [`world`] for the reasoning.
 //!
 //! ## What only the editor does
 //!
-//! The `editor` feature, on by default, is what the editor alone does: importing a model, a texture
-//! or a sound (`model`, `texture`, `audio::import`), the trash (`recycle`), a game's icon made for
-//! its executable (`icon`), the asset preview (`preview`) and the Scene panel's tools (`gizmo`,
+//! The `editor` feature, on by default, covers what only the editor does: importing a model, a
+//! texture or a sound (`model`, `texture`, `audio::import`), the trash (`recycle`), a game's
+//! executable icon (`icon`), the asset preview (`preview`) and the Scene panel's tools (`gizmo`,
 //! `seen`, `scene_grid`, `scene_lighting`, `scene_sky`, `scene_draw`, `scene_drawing`). A game's
-//! executable is built without it (see `abyss-player`), so it carries none of that, nor the crates
-//! it is done with; what a game plays, the imports its pack holds, is read the same either way.
-//! Picking stays, as the panels a game places in its world see by it what is in front of them; so
-//! does what the handles read and write of a placement (`handle`), by which a prefab's instance is
-//! put where it is asked to be; and so do Bevy's gizmos, which a game's systems draw with whoever
-//! shows them.
+//! executable is built without it (see `abyss-player`), so it carries none of that, nor the
+//! crates it uses; what a game plays, the imports its pack holds, is read the same either way.
+//! Picking stays, since the panels a game places in its world use it to see what is in front of
+//! them; so does what the placement handles read and write (`handle`), which puts a prefab
+//! instance where it is asked to be; and so do Bevy's gizmos, which a game's systems draw with
+//! whoever shows them.
 
 #![deny(unsafe_op_in_unsafe_fn)]
 #![warn(missing_docs, clippy::undocumented_unsafe_blocks)]
 
-/// The engine's version: one number for its Rust and its C#, which says the same; what a project the
-/// editor opens is stamped with.
+/// The engine's version: one number for its Rust and its C#, which says the same; what a project
+/// the editor opens is stamped with.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod active;

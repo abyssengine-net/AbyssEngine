@@ -1,27 +1,27 @@
 //! The platform's trash, which a file or folder deleted in the editor goes to.
 //!
-//! **The trash, not a delete.** What the editor deletes is moved to the system's trash. A texture
-//! deleted by a slip of the Delete key is then in the Recycle Bin, where the platform's own file
-//! manager puts it back, rather than gone.
+//! **The trash, not a delete.** What the editor deletes is moved to the system's trash, so a
+//! texture deleted by a slip of the Delete key is in the Recycle Bin, where the platform's own
+//! file manager can restore it, rather than gone.
 //!
 //! **Through the `trash` crate**, which does it the way each platform's file manager does:
 //!
 //! - **Windows:** the shell's `IFileOperation`, allowed to undo and showing nothing of its own but
-//!   the warning that something is about to be deleted for good (trash 5.2.9,
-//!   `src/windows.rs:95-97`). A drive with no Recycle Bin is what gets that warning; answered no,
-//!   nothing is deleted and this says so.
+//!   the warning that something is about to be deleted permanently (trash 5.2.9,
+//!   `src/windows.rs:95-97`). A drive with no Recycle Bin gets that warning; answered no, nothing
+//!   is deleted and this reports it.
 //! - **macOS:** `NSFileManager`'s `trashItemAtURL`, rather than the crate's default of asking
 //!   Finder to do it, which first asks the person for permission to control Finder
 //!   (`src/macos/mod.rs:22-43`).
 //! - **Linux and the BSDs:** the freedesktop.org trash, which the crate writes itself
 //!   (`src/freedesktop.rs`).
 //!
-//! **On a thread of its own, for as long as it takes.** On Windows the crate starts COM on the
-//! calling thread as a single-threaded apartment, and panics if the thread already joined the
-//! multi-threaded one (`src/windows.rs:317-346`). A .NET thread-pool thread has, and whether the
-//! thread a caller is on has is not something this can know; a thread made for the call has done
-//! nothing yet, so the crate's start of COM is the first, and it is ended when the thread is. The
-//! caller waits for it, so a folder of thousands of files holds the caller as long as the platform
+//! **On a dedicated thread, for as long as it takes.** On Windows the crate initializes COM on
+//! the calling thread as a single-threaded apartment, and panics if the thread has already joined
+//! the multithreaded one (`src/windows.rs:317-346`). A .NET thread-pool thread has, and this
+//! cannot know whether the caller's thread has; a thread created for the call has done nothing
+//! yet, so the crate's COM initialization is the first, and it ends with the thread. The caller
+//! waits for it, so a folder of thousands of files blocks the caller as long as the platform
 //! takes over them.
 
 use std::path::Path;

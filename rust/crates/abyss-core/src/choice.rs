@@ -1,102 +1,90 @@
-//! The enums a component holds, which no field table can: found through the type, and read and
-//! written through reflection, as a whole value or as the part of one a scene writes.
+//! The enums a component holds, which no field table can describe: found through the type, and
+//! read and written through reflection, as a whole value or as the part a scene writes.
 //!
-//! # Why not the table
-//!
-//! A field table is numbers at byte offsets, recovered from a value ([`crate::reflect`]), and an
-//! enum has neither: where its discriminant lives is the compiler's business, and a variant's fields
-//! sit wherever it puts them, so an offset measured from one value is wrong once another variant is
-//! picked. `Visibility`, a light's color (over color spaces) and a camera's projection are enums.
-//!
-//! # A value by name
-//!
-//! Reflection reads and sets a variant by name without knowing the layout, and Bevy's reflection
-//! can write a whole value out and read it back in (`bevy_reflect::serde`). So an enum is kept
-//! whole: its value is JSON as Bevy's reflection writes it - `"Hidden"`, or
-//! `{"Srgba":{"red":1.0,"green":0.5,"blue":0.2,"alpha":1.0}}` - and a write deserializes that
-//! against the enum's own type and applies it where the enum is. That is how a scene keeps one and
-//! how the inspector edits one, and nothing about the layout crosses the boundary.
+//! A field table is numbers at byte offsets recovered from a value ([`crate::reflect`]), and an
+//! enum has neither: its discriminant's location is the compiler's choice, and a variant's fields
+//! sit wherever it puts them, so an offset measured from one value is wrong once another variant
+//! is chosen. `Visibility`, a light's color (over color spaces) and a camera's projection are
+//! enums. Reflection reads and sets a variant by name without knowing the layout, and Bevy's
+//! reflection serializes whole values (`bevy_reflect::serde`), so an enum is kept whole as JSON in
+//! Bevy's reflection format (`"Hidden"`, or
+//! `{"Srgba":{"red":1.0,"green":0.5,"blue":0.2,"alpha":1.0}}`), and a write deserializes it
+//! against the enum's type and applies it in place. Scenes keep enums and the Inspector edits them
+//! this way, and no layout crosses the boundary.
 //!
 //! # Which enums
 //!
-//! Found through the component's type rather than a value, so a component says the same thing
-//! whichever variant it holds: the component itself if it is an enum (`Visibility`, at the path
-//! `""`), and every enum reached through its structs and tuples, at the dotted path the field table
-//! would give it (`color`). An enum inside an enum is part of the outer one's value.
+//! They are found through the component's type, not a value, so the answer is the same whichever
+//! variant it holds: the component itself if it is an enum (`Visibility`, at path `""`), and every
+//! enum reached through its structs and tuples, at the dotted path the field table would give
+//! (`color`). An enum inside an enum is part of the outer one's value.
 //!
-//! **And a list of enums, kept whole as one is**: a UI element's gradients are one,
-//! `BackgroundGradient(Vec<Gradient>)` (bevy_ui 0.20.1, `src/gradients.rs:544`), and a list is
-//! neither numbers at offsets nor one variant of anything. A choice with no variants, as text is,
-//! read and written as the list Bevy's reflection writes, given whole: a list written over a longer
-//! one is the shorter one. **So is a list of points** - a Line's (`crate::line`), each written
-//! `[x, y, z]` - **and a grid's tracks**, a UI element's rows and columns (`Node`'s
-//! `grid_template_rows` and the rest, lists of `GridTrack` or `RepeatedGridTrack`, bevy_ui 0.20.1,
-//! `src/ui_node.rs`), which a document keeps as it keeps the rest of the element. A list of anything
-//! else (a shadow's styles) is not one.
+//! Lists of enums are kept whole the same way: a UI element's gradients are one,
+//! `BackgroundGradient(Vec<Gradient>)` (bevy_ui 0.20.1, `src/gradients.rs:544`). Such a choice has
+//! no variants, as for text, and is read and written as the list Bevy's reflection writes, given
+//! whole, so a shorter list written over a longer one replaces it. So are lists of points (a
+//! Line's, `crate::line`, each `[x, y, z]`) and a grid's tracks (`Node`'s `grid_template_rows` and
+//! the rest, lists of `GridTrack` or `RepeatedGridTrack`, bevy_ui 0.20.1, `src/ui_node.rs`), which
+//! a document keeps like the rest of the element. Other lists (a shadow's styles) are not.
 //!
-//! **Not one that can hold an entity.** An entity's id means nothing in another world, so a scene
-//! that kept `Some(Entity)` would point at whatever has that number after a load - Bevy's own
-//! scenes map entities for exactly this reason, and this does not.
-//!
-//! **Nor one that cannot be written down, in any of its variants** ([`writable`]): an asset handle
-//! is an enum whose strong variant holds an `Arc` with no serialized form.
+//! Excluded are enums that can hold an entity, since an entity id means nothing in another world
+//! and a scene keeping `Some(Entity)` would point at whatever has that number after a load (Bevy's
+//! own scenes map entities for exactly this reason, and this does not); and enums with any variant
+//! that cannot be serialized ([`writable`]), such as an asset handle, whose strong variant holds
+//! an `Arc` with no serialized form.
 //!
 //! # Each variant's starting value
 //!
-//! Choosing a variant needs a value of it, and the one given is what its fields' types make by
-//! default, as `#[reflect(Default)]` says - `Srgba`'s own for `Color::Srgba`.
+//! Choosing a variant needs a value of it: its fields' type defaults, as `#[reflect(Default)]`
+//! says (`Srgba`'s own for `Color::Srgba`), or a number's `@VariantDefault` (`crate::hint`) where
+//! zero would be useless (a Particle Emitter's sphere one unit across, not a point no particle
+//! leaves), cast to the field's number type; on any other field it is logged and the field starts
+//! at its type's default. A type without a default is made by its `FromWorld`, where
+//! `#[reflect(FromWorld)]` says it has one, as Bevy makes a value from reflection: from `Default`
+//! if it can, else from `FromWorld` (bevy_ecs 0.20.1, `src/reflect/mod.rs:92-153`). An orthographic
+//! projection is one: Bevy gives it no default, since 2D and 3D cameras start differently, and its
+//! `FromWorld` gives the 3D one's (bevy_camera 0.20.1, `src/projection.rs:579`, `:760-764` and
+//! `:766-791`).
 //!
-//! **Or what a number in it says it starts as**, with `@VariantDefault` (`crate::hint`), where its
-//! type's nought would start the variant as nobody wants it: a Particle Emitter's sphere a unit
-//! across, not a point no particle leaves. Cast to the field's own kind of number; on a field
-//! holding anything else it is said in the log, and the field starts from its type's default.
-//!
-//! **A type with no default is made by its `FromWorld`**, where `#[reflect(FromWorld)]` says it
-//! has one, as Bevy makes a value from reflection: from `Default` if it can, and from `FromWorld`
-//! if not (bevy_ecs 0.20.1, `src/reflect/mod.rs:92-153`). An orthographic projection is one: Bevy
-//! gives it no default, since a 2D camera's and a 3D one's start apart, and its `FromWorld` gives
-//! the 3D one's (bevy_camera 0.20.1, `src/projection.rs:579`, `:760-764` and `:766-791`).
-//!
-//! It is made in a world of its own, empty, and not in the one being described: describing a
-//! component must not change a world, and a starting value is kept for every world. So a
-//! `FromWorld` that needs what a world holds panics there and is caught, and its variant cannot be
-//! started, as one with a field whose type has neither says by having no value.
-//!
-//! **Made the first time it is asked for** ([`Variant::value`]), and by a load only for a variant
-//! it chooses that the scene gives in part ([`write`](fn@write)): a scene writes a variant with no starting
-//! value whole ([`difference`]), and a whole value is applied as it is. A game's executable is built
-//! to abort on a panic, where nothing is caught, so a load there never runs a `FromWorld` that
-//! panics in an empty world; a scene saved while a game runs asks for every variant's, as the
-//! editor's inspector does (`choices_json`), and such a `FromWorld` ends the game there.
+//! It is made in an empty world of its own, not the one described, since describing a component
+//! must not change a world and the value is kept for every world. A `FromWorld` that needs world
+//! contents panics there and is caught, and its variant cannot be started, like one with a field
+//! type that has neither. It is made on first request ([`Variant::value`]), and by a load only for
+//! a chosen variant the scene gives partially ([`write`](fn@write)): a scene writes a variant
+//! without a starting value whole ([`difference`]), and a whole value is applied as is. A game's
+//! executable aborts on panic, where nothing is caught, so a load there never runs a `FromWorld`
+//! that panics in an empty world; a scene saved while a game runs asks for every variant's, as the
+//! editor's Inspector does (`choices_json`), and such a `FromWorld` ends the game there.
 //!
 //! # What a scene writes of one
 //!
-//! A scene leaves out what a load gives as it is, a field of an enum's variant included: a camera
-//! whose field of view alone changed writes `{"Perspective":{"fov":0.5}}`, and not its planes
-//! beside it ([`difference`]). Nor what Bevy works out inside the variant, a camera's aspect ratio
-//! among it ([`crate::computed::computed_fields`]), which a load has Bevy work out again: a camera
-//! whose aspect ratio alone changed writes nothing of its projection. A write takes a part as it
-//! takes any value, since Bevy's reflection reads a struct that leaves fields out (bevy_reflect
-//! 0.19.1, `src/serde/de/struct_utils.rs:104-130`): a variant the enum already holds keeps what the
-//! value leaves out, as Bevy's reflection applies one (bevy_reflect_derive 0.20.1,
-//! `src/impls/enums.rs:198-217`, and `src/impls/structs.rs:152-158`), and another variant starts
-//! from its starting value, as choosing it does, before the value is applied onto it ([`write`](fn@write)).
-//! So what a scene leaves out of a variant it chose holds its default.
+//! A scene omits what a load gives anyway, including a variant's fields: a camera whose field of
+//! view alone changed writes `{"Perspective":{"fov":0.5}}`, not its planes ([`difference`]). It
+//! also omits what Bevy computes inside the variant, such as a camera's aspect ratio
+//! ([`crate::computed::computed_fields`]), which Bevy recomputes after a load, so a camera whose
+//! aspect ratio alone changed writes nothing of its projection. A write accepts a partial value
+//! like any other, since Bevy's reflection reads a struct with omitted fields (bevy_reflect 0.19.1,
+//! `src/serde/de/struct_utils.rs:104-130`): a variant the enum already holds keeps the omitted
+//! values, as Bevy's reflection applies one (bevy_reflect_derive 0.20.1,
+//! `src/impls/enums.rs:198-217` and `src/impls/structs.rs:152-158`), and another variant starts
+//! from its starting value before the value is applied ([`write`](fn@write)). So what a scene omits
+//! from a variant it chose holds its default.
 //!
-//! **But a struct with a default inside the variant takes it.** Bevy's deserializer turns what it
-//! reads into the type it is wherever the type can be made from reflection (bevy_reflect 0.20.1,
-//! `src/serde/de/deserializer.rs:521-526`), and a struct with a default is made as that default
-//! with the fields read put on it (bevy_reflect_derive 0.20.1, `src/from_reflect.rs:166-176`). So
-//! `{"Perspective":{"fov":0.5}}` gives a projection what `PerspectiveProjection::default()` holds
-//! of the rest, not what it held. A load starts a camera's projection as that default, so a scene
-//! comes back as it was saved; one given such a part anywhere else loses the rest.
+//! A struct with a default inside the variant, though, takes that default: Bevy's deserializer
+//! converts what it reads into the concrete type wherever the type can be made from reflection
+//! (bevy_reflect 0.20.1, `src/serde/de/deserializer.rs:521-526`), and a struct with a default is
+//! made as that default with the read fields applied (bevy_reflect_derive 0.20.1,
+//! `src/from_reflect.rs:166-176`). So `{"Perspective":{"fov":0.5}}` gives a projection
+//! `PerspectiveProjection::default()`'s other values, not its previous ones. A load starts a
+//! camera's projection at that default, so a scene comes back as saved; a partial value applied
+//! anywhere else loses the rest.
 //!
-//! **Down through structs and variants, and no further.** A struct reflection reads a field at a
-//! time is written a field at a time, and so is a variant's; a number, a list, a map, a tuple and a
-//! type with serialization of its own (`Vec3`, `Rect`) are written whole where they differ, since
-//! each is read whole. So is a light's color: each of Bevy's color spaces has serialization of
-//! its own (bevy_color 0.20.1, `src/srgba.rs:25-29`), which refuses a color naming one channel.
-//! So is an `Option`, which Bevy writes without its variant's name.
+//! The diff goes down through structs and variants and no further. A struct reflection reads field
+//! by field is written field by field, and so is a variant; a number, list, map, tuple, or type
+//! with its own serialization (`Vec3`, `Rect`) is written whole when it differs, since each is
+//! read whole. So is a light's color, since each Bevy color space has its own serialization
+//! (bevy_color 0.20.1, `src/srgba.rs:25-29`) that refuses a single channel, and an `Option`, which
+//! Bevy writes without its variant name.
 
 use core::any::TypeId;
 use std::collections::HashMap;
@@ -255,7 +243,8 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
             type_id: TypeId::of::<bevy_asset::Handle<bevy_mesh::Mesh>>(),
             variants: Vec::new(),
         });
-        // And its trails' texture and material, kept as its own are; see `crate::particles::trails`.
+        // And its trails' texture and material, kept as its own are; see
+        // `crate::particles::trails`.
         choices.push(Choice {
             path: crate::particles::trails::TRAIL_TEXTURE_CHOICE.to_owned(),
             type_id: TypeId::of::<bevy_asset::Handle<bevy_image::Image>>(),
@@ -324,7 +313,8 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
         });
     }
 
-    // A document's stylesheets, which the engine keeps as it keeps an image; see `crate::ui::style`.
+    // A document's stylesheets, which the engine keeps as it keeps an image; see
+    // `crate::ui::style`.
     if type_id == TypeId::of::<crate::ui::UiStyleSheets>() {
         choices.push(Choice {
             path: crate::ui::style::SHEETS_CHOICE.to_owned(),
@@ -339,7 +329,7 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
 /// The value of every enum an entity's component holds, as `(path, JSON)`, in the order
 /// [`choices_of`] lists them.
 ///
-/// A value reflection cannot write out - one holding an asset handle, which has no serialized form -
+/// A value reflection cannot write out (one holding an asset handle, which has no serialized form)
 /// is left out rather than reported as something else; a sprite's image, which the engine keeps
 /// itself, is read by the world that knows its file (`crate::world::AbyssWorld::read_choices`).
 ///
@@ -385,23 +375,21 @@ pub fn read(
     Ok(values)
 }
 
-/// Sets the enum at `path` in an entity's component to `json`, a value as Bevy's reflection writes
-/// one - another variant, or the same one holding other values.
+/// Sets the enum at `path` in an entity's component to `json`, a value in Bevy's reflection format:
+/// another variant, or the same one with other values.
 ///
-/// Read against the enum's own type and applied where it is, so the component is marked changed
-/// the way any write through Bevy is, and whatever watches it - visibility propagation, for
-/// `Visibility` - sees it.
-///
-/// **A value may leave fields out**, as a scene writes one (see the module docs): the variant the
-/// enum holds keeps what it held of them, but for a struct with a default inside it, which takes
-/// that default, and another starts from its starting value, so what the value leaves out of it
-/// holds its default. A variant with no starting value has to be given whole.
+/// It is deserialized against the enum's type and applied in place, so the component is marked
+/// changed as by any write through Bevy, and whatever watches it (visibility propagation, for
+/// `Visibility`) sees it. A value may omit fields, as a scene writes it (see the module docs): the
+/// current variant keeps its values for them, except for a struct with a default inside it, which
+/// takes that default, and another variant starts from its starting value, so omitted fields hold
+/// their defaults. A variant without a starting value must be given whole.
 ///
 /// # Errors
 ///
 /// [`AbyssError::ChoiceNotFound`] for a path [`choices_of`] does not list,
 /// [`AbyssError::InvalidChoice`] for JSON that is not a value of the enum, and the entity errors
-/// [`read`] has.
+/// of [`read`].
 pub fn write(
     world: &mut World,
     entity: Entity,
@@ -971,13 +959,13 @@ pub fn keeps_every_enum(info: &'static TypeInfo, registry: &TypeRegistry) -> boo
     all.iter().all(|(path, found)| represented(info, path) || kept(found, registry))
 }
 
-/// Whether a field, or one inside it, is kept another way than as a choice of its own: one the world
-/// keeps itself, by the path [`kept_choices`] gives it, as a sprite's image and a Skybox's cubemap
-/// are; a sprite's texture atlas, which waits for sprite sheets; a UI element's material, kept as the
-/// file it is under another path; and a text's font, its features and its variations, which an
-/// element's stylesheet gives it (`font-family`, `font-feature-settings`, `font-variation-settings`)
-/// and a load gives again, and nothing in the editor sets otherwise. See `crate::sprite`,
-/// `crate::ui::material` and `crate::ui::style`.
+/// Whether a field, or one inside it, is kept another way than as a choice of its own: one the
+/// world keeps itself, by the path [`kept_choices`] gives it, as a sprite's image and a Skybox's
+/// cubemap are; a sprite's texture atlas, which waits for sprite sheets; a UI element's material,
+/// kept as the file it is under another path; and a text's font, its features and its variations,
+/// which an element's stylesheet gives it (`font-family`, `font-feature-settings`,
+/// `font-variation-settings`) and a load gives again, and nothing in the editor sets otherwise. See
+/// `crate::sprite`, `crate::ui::material` and `crate::ui::style`.
 pub(crate) fn represented(info: &TypeInfo, path: &str) -> bool {
     let id = info.type_id();
     let under = |field: &str| {
@@ -995,10 +983,10 @@ pub(crate) fn represented(info: &TypeInfo, path: &str) -> bool {
 }
 
 /// Whether a choice is one the world keeps itself rather than reflection: a sprite's image, a UI
-/// element's and a particle emitter's texture, an element's and an emitter's material and an emitter's
-/// mesh, which name files, and a document's stylesheets, which name files; see `crate::sprite`,
-/// `crate::particles::texture`, `crate::particles::material`, `crate::particles::mesh`,
-/// `crate::ui::material` and `crate::ui::style`.
+/// element's and a particle emitter's texture, an element's and an emitter's material and an
+/// emitter's mesh, which name files, and a document's stylesheets, which name files; see
+/// `crate::sprite`, `crate::particles::texture`, `crate::particles::material`,
+/// `crate::particles::mesh`, `crate::ui::material` and `crate::ui::style`.
 pub(crate) fn kept_by_the_world(choice: &Choice) -> bool {
     choice.type_id == TypeId::of::<bevy_asset::Handle<bevy_image::Image>>()
         || choice.type_id == TypeId::of::<crate::particles::EmitterMaterial>()
@@ -1024,8 +1012,8 @@ fn find(
     out.extend(all.into_iter().filter(|(_, found)| kept(found, registry)));
 }
 
-/// Whether a list is a choice of its own, kept whole: one of enums, of points, or of a grid's tracks;
-/// see the module docs. [`crate::reflect`] counts one as kept rather than left out.
+/// Whether a list is a choice of its own, kept whole: one of enums, of points, or of a grid's
+/// tracks; see the module docs. [`crate::reflect`] counts one as kept rather than left out.
 pub(crate) fn kept_whole(list: &bevy_reflect::list::ListInfo) -> bool {
     matches!(list.item_info(), Some(TypeInfo::Enum(_)))
         || list.item_ty().is::<bevy_math::Vec3>()
@@ -1315,8 +1303,8 @@ mod tests {
         Holding(Secret),
     }
 
-    /// A paint of layers, as `BackgroundGradient` is one: a list of an enum, a list of an enum holding
-    /// a list, as a gradient holds its stops, and a list of a struct.
+    /// A paint of layers, as `BackgroundGradient` is one: a list of an enum, a list of an enum
+    /// holding a list, as a gradient holds its stops, and a list of a struct.
     #[derive(Component, Reflect, Debug, Clone, Default, PartialEq)]
     #[reflect(Component, Default)]
     struct Coat {
@@ -1365,8 +1353,8 @@ mod tests {
         }
     }
 
-    /// Points and a scale, as a curve is keys: named apart from the engine's Line, which a scene finds
-    /// by its short name.
+    /// Points and a scale, as a curve is keys: named apart from the engine's Line, which a scene
+    /// finds by its short name.
     #[derive(Reflect, Debug, Clone, Default, PartialEq)]
     #[reflect(Default)]
     struct Plot {
@@ -1484,12 +1472,13 @@ mod tests {
     }
 
     thread_local! {
-        /// How often a film's `FromWorld` has run on this thread, each test being a thread of its own.
+        /// How often a film's `FromWorld` has run on this thread, each test being a thread of its
+        /// own.
         static FILMS_MADE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     }
 
-    /// What a projector holds, an enum no other test describes, so its variants' starting values are
-    /// made by the test that asks for them.
+    /// What a projector holds, an enum no other test describes, so its variants' starting values
+    /// are made by the test that asks for them.
     #[derive(Reflect, Debug, Clone, Copy, Default, PartialEq)]
     #[reflect(Default)]
     enum Reel {
@@ -1544,8 +1533,8 @@ mod tests {
         world
     }
 
-    /// What a scene writes of `held` where a load gives `given` - checked to come back, written onto
-    /// what the load gives, as the whole value written there does.
+    /// What a scene writes of `held` where a load gives `given` - checked to come back, written
+    /// onto what the load gives, as the whole value written there does.
     fn written_of(held: Shot, given: Shot) -> Option<String> {
         let mut world = world();
         let stage = id::<Stage>(&mut world);
@@ -1841,10 +1830,10 @@ mod tests {
         );
     }
 
-    /// A load makes no starting value it does not need: describing a component's enums makes none, and
-    /// a value of another variant given whole is applied as it is. So a game's executable, built to
-    /// abort on a panic, never runs a `FromWorld` that panics in an empty world, a film's, to load a
-    /// scene, which writes such a variant whole.
+    /// A load makes no starting value it does not need: describing a component's enums makes none,
+    /// and a value of another variant given whole is applied as it is. So a game's executable,
+    /// built to abort on a panic, never runs a `FromWorld` that panics in an empty world, a film's,
+    /// to load a scene, which writes such a variant whole.
     #[test]
     fn a_load_makes_no_starting_value_it_does_not_need() {
         let mut world = world();
@@ -1862,10 +1851,10 @@ mod tests {
         assert_eq!(FILMS_MADE.with(std::cell::Cell::get), 0);
     }
 
-    /// A number in a variant that says what it starts as with `@VariantDefault` starts so, as its own
-    /// kind of number, in a struct variant and a tuple one; one that says nothing starts from its
-    /// type's default, and so does one holding no number, whatever it says. A scene writing some
-    /// of the variant has the rest start so too.
+    /// A number in a variant that says what it starts as with `@VariantDefault` starts so, as its
+    /// own kind of number, in a struct variant and a tuple one; one that says nothing starts from
+    /// its type's default, and so does one holding no number, whatever it says. A scene writing
+    /// some of the variant has the rest start so too.
     #[test]
     fn a_variant_starts_from_what_its_numbers_say() {
         use crate::hint::VariantDefault;
@@ -2161,7 +2150,8 @@ mod tests {
     }
 
     /// An enum whose variant holds a list, written with fewer in it, holds fewer: the list given is
-    /// the list, inside the variant as at the top; and down through a tuple, and with a field left out.
+    /// the list, inside the variant as at the top; and down through a tuple, and with a field left
+    /// out.
     #[test]
     fn a_list_inside_a_variant_written_shorter_is_shorter() {
         let mut world = world();

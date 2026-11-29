@@ -1,20 +1,20 @@
-//! Interface a game builds in code mirrored as a document is, where the game asks: a [`UiMirror`]
-//! on a node it spawned mirrors that node and everything under it while the game is shown right to
-//! left, and gives each back as it is no longer.
+//! UI a game builds in code mirrored like a document, where the game asks: a [`UiMirror`] on a
+//! node it spawned mirrors that node and everything under it while the game is shown right to
+//! left, and restores each when it no longer is.
 //!
 //! A document's elements are mirrored in the sheet the engine composes for it (`super::style`);
-//! nodes a game spawns itself have no sheet of the engine's, and Bevy's `direction` is not inherited
-//! (bevy_ui 0.20.1, `src/ui_node.rs:636-639`), so each node is mirrored where it is: laid out right
-//! to left, its sides changing places - its left and right, margins and paddings - and its text
-//! aligned left aligned right. What it draws, its borders and rounded corners, stays as drawn, as a
-//! document's element's does. Nothing is mirrored for a game that does not ask, which may have laid
-//! a node out left to right on purpose.
+//! nodes a game spawns itself have no engine sheet, and Bevy's `direction` is not inherited
+//! (bevy_ui 0.20.1, `src/ui_node.rs:636-639`), so each node is mirrored in place: laid out right
+//! to left, its sides swapped (its left and right, margins and paddings), and left-aligned text
+//! aligned right. What it draws, its borders and rounded corners, stays as drawn, like a document
+//! element's. Nothing is mirrored for a game that does not ask, since it may have laid a node out
+//! left to right on purpose.
 //!
-//! Each node mirrored keeps what it held before and what it was given ([`Mirrored`]), so as the
-//! language reads left to right again a value is given back only where it is still what mirroring
-//! gave it: one the game's code set since stays as the code set it, as a value code sets on a
-//! document's element does. A node under a mirrored one that is a document's, or a document's top,
-//! is left to its document.
+//! Each mirrored node keeps what it held before and what it was given ([`Mirrored`]), so when the
+//! language reads left to right again a value is restored only where it is still what mirroring
+//! gave it: one game code set since stays as set, like a value code sets on a document's element.
+//! A node under a mirrored one that belongs to a document, or is a document's top, is left to its
+//! document.
 
 use bevy_ecs::prelude::*;
 use bevy_reflect::{Reflect, std_traits::ReflectDefault};

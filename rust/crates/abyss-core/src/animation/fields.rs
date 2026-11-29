@@ -2,17 +2,17 @@
 //!
 //! # Where a name is found
 //!
-//! A component declared from C# first, by the name it was declared with and the field table it
-//! carries - what [`super::CurveTargets`] keeps for curves to write - and then a component with a
-//! Rust type, by its short type name or its full path, and the field table reflection measures of
-//! it ([`crate::reflect::registered_fields`]). A field inside a struct goes on with more names:
-//! `Transform.translation.y`. Only a single value is read, not a field that is a list of them.
+//! A C#-declared component first, by its declared name and the field table it carries (what
+//! [`super::CurveTargets`] keeps for curves to write), then a component with a Rust type, by its
+//! short type name or full path, and the field table reflection measures for it
+//! ([`crate::reflect::registered_fields`]). A field inside a struct continues with more names:
+//! `Transform.translation.y`. Only a single value is read, not a field that is a list.
 //!
 //! # Where a value is read
 //!
-//! On the animator first, and then up through its parents, the nearest that carries the component:
-//! a character's own components are often on the entity above the model it is an instance of. One
-//! no entity there carries cannot be read, and the condition naming it does not hold.
+//! On the animator first, then up through its parents, from the nearest that carries the
+//! component: a character's own components are often on the entity above the model instance. One
+//! that no entity there carries cannot be read, and the condition naming it does not hold.
 
 use bevy_ecs::component::ComponentId;
 use bevy_ecs::entity::Entity;

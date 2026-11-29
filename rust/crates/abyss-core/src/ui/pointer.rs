@@ -1,41 +1,40 @@
-//! The pointer the interface is picked with, fed from what the game has of the mouse; the focus let
-//! go of when the game has no keyboard; and how big the interface is drawn.
+//! The pointer the UI is picked with, fed from the game's mouse input; focus released when the
+//! game has no keyboard; and how large the UI is drawn.
 //!
 //! # One pointer, the game's
 //!
-//! Bevy's own input for its mouse pointer is left out (`crate::ui`): it reads the window as it
-//! comes, so every click on the editor would be the game's. The engine feeds the pointer itself:
-//! moved to where the cursor is in the game's picture, pressed and let go as the game's mouse
-//! buttons are, and scrolled by its wheel - all as the input gate lets them through, so a click on
-//! an editor panel never reaches the game's buttons and the click that gave the Game panel its
-//! focus is held back as the game's keys are (`crate::input::actions`). Its target is what the
-//! game's cameras draw to: the Game panel's image in the editor, the primary window in a game on
-//! its own. The position is in that target's logical pixels, which is what the UI picking backend
-//! expects and multiplies by the camera's scale itself (bevy_ui 0.20.1,
-//! `src/picking_backend.rs:131-132`).
+//! Bevy's own mouse pointer input is left out (`crate::ui`): it reads the window directly, so
+//! every click on the editor would be the game's. The engine feeds the pointer itself: moved to
+//! the cursor's position in the game's image, pressed and released as the game's mouse buttons
+//! are, and scrolled by its wheel, all as the input gate lets them through, so a click on an
+//! editor panel never reaches the game's buttons and the click that focused the Game panel is held
+//! back like the game's keys (`crate::input::actions`). Its target is what the game's cameras draw
+//! to: the Game panel's image in the editor, the primary window in a standalone game. The position
+//! is in that target's logical pixels, which the UI picking backend expects and scales by the
+//! camera's scale itself (bevy_ui 0.20.1, `src/picking_backend.rs:131-132`).
 //!
 //! It is Bevy's mouse pointer, `PointerId::Mouse`, which that input would have spawned
-//! (bevy_picking 0.20.1, `src/input.rs:98`, `:116-117`): what Bevy works out for the mouse alone -
-//! whether an element is hovered, which a sheet's `:hover` reads (`src/hover.rs:470`) - is worked
-//! out for the game's pointer.
+//! (bevy_picking 0.20.1, `src/input.rs:98`, `:116-117`), so what Bevy computes only for the
+//! mouse (whether an element is hovered, which a sheet's `:hover` reads; `src/hover.rs:470`) is
+//! computed for the game's pointer.
 //!
 //! # The left button, over a document
 //!
-//! Bevy's controls are pressed by any button of the mouse: a button clicks and a toggle turns for
-//! a right click as for a left one (bevy_ui_widgets 0.20.1, `src/button.rs:60-100`,
-//! `src/checkbox.rs:67-83`). A player expects only the left to press one, so the right and middle
-//! buttons are not fed while the pointer is over a shown document's element, as Bevy last found it
-//! (bevy_picking 0.20.1, `src/hover.rs:64`) - neither their press nor its letting go. Over the
-//! game's world they are, for what a game picks there.
+//! Bevy's controls are pressed by any mouse button: a button clicks and a toggle flips on a right
+//! click as on a left one (bevy_ui_widgets 0.20.1, `src/button.rs:60-100`,
+//! `src/checkbox.rs:67-83`). Players expect only the left button to press them, so the right and
+//! middle buttons are not fed while the pointer is over a shown document's element, as Bevy last
+//! found it (bevy_picking 0.20.1, `src/hover.rs:64`), neither press nor release. Over the game's
+//! world they are, for what a game picks there.
 //!
 //! # A reference resolution
 //!
-//! A game's interface is laid out for a reference resolution - 1920 by 1080 unless the project says
-//! otherwise - and drawn bigger or smaller with the screen, so a menu takes the same share of a
-//! 720p screen as of a 4K one. Between matching the width and matching the height the scale is
-//! blended on a logarithmic scale, as such scalers blend it: half-way between doubling and halving
-//! is unchanged. It is Bevy's `UiScale`, which every root's scale is multiplied by (bevy_ui 0.20.1,
-//! `src/update.rs:61`), worked out from the size of what the first shown document's camera draws.
+//! A game's UI is laid out for a reference resolution (1920 by 1080 unless the project says
+//! otherwise) and scaled with the screen, so a menu takes the same share of a 720p screen as of a
+//! 4K one. Between matching the width and matching the height the scale is blended
+//! logarithmically, as such scalers do: halfway between doubling and halving is unchanged. It is
+//! Bevy's `UiScale`, which every root's scale is multiplied by (bevy_ui 0.20.1,
+//! `src/update.rs:61`), computed from the size of what the first shown document's camera draws.
 
 use bevy_camera::{Camera, NormalizedRenderTarget, RenderTarget};
 use bevy_ecs::prelude::*;
@@ -131,9 +130,9 @@ pub(crate) fn feed(
             inputs.write(PointerInput::new(POINTER, location(now), PointerAction::Move { delta }));
         }
         (Some(was), None) => {
-            // Out of the picture, a finger lifted, or the mouse no longer the game's: let go of what
-            // it held there, and put it nowhere, so what it was over is no longer hovered. A cancel
-            // alone empties what it is over for its frame only (bevy_picking 0.20.1,
+            // Out of the picture, a finger lifted, or the mouse no longer the game's: let go of
+            // what it held there, and put it nowhere, so what it was over is no longer hovered. A
+            // cancel alone empties what it is over for its frame only (bevy_picking 0.20.1,
             // `src/hover.rs:230-244`); the frames after, it would be found where it was left.
             release(&mut inputs, location(was), fed.held & !fed.kept_back, 0);
             fed.held = 0;

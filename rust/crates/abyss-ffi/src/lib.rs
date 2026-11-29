@@ -1,8 +1,7 @@
 //! # abyss-ffi
 //!
-//! The C ABI for AbyssEngine. This crate contains no engine logic; everything interesting lives
-//! in `abyss-core`, where it can be tested as ordinary Rust. The job here is narrow and
-//! defensive:
+//! The C ABI for AbyssEngine. This crate has no engine logic; that lives in `abyss-core`, where it
+//! can be tested as ordinary Rust. The job here is narrow and defensive:
 //!
 //! - hand out and take back opaque handles,
 //! - validate every pointer and string that crosses the boundary,
@@ -13,40 +12,40 @@
 //!
 //! Every function returns an `i32`: [`ABYSS_OK`] (zero) on success, a negative code otherwise.
 //! Out-parameters are written only on success. After a non-zero return,
-//! [`abyss_last_error_message`] yields a human-readable description on the same thread.
+//! [`abyss_last_error_message`] gives a readable description on the same thread.
 //!
-//! Handles are not thread-safe: a world and everything derived from it is used from one thread
-//! at a time.
+//! Handles are not thread-safe: a world and everything derived from it is used from one thread at
+//! a time.
 //!
 //! ## Poisoning
 //!
-//! If a panic is caught, the world it happened in is marked poisoned and every later call on it
-//! fails at once: an engine invariant broke, and handing out raw pointers into a world of unknown
-//! state must not happen. The only valid response is to destroy the world.
+//! A caught panic marks the world it happened in as poisoned, and every later call on it fails at
+//! once: an engine invariant broke, and handing out raw pointers into a world in an unknown state
+//! must not happen. The only valid response is to destroy the world.
 //!
 //! The call that panicked fails with [`AbyssError::Panic`], and every later one with
-//! [`AbyssError::Poisoned`], which carries what the panic said and where it was raised.
-//! [`abyss_world_destroy`] still works. The world is the one the call had reached when it
-//! panicked; a call that panicked before reaching one poisons nothing. A call made from the frame
-//! callback that poisons the world ends [`abyss_app_run`] after that frame.
+//! [`AbyssError::Poisoned`], which carries the panic's message and location.
+//! [`abyss_world_destroy`] still works. The poisoned world is the one the call had reached; a call
+//! that panicked before reaching one poisons nothing. A frame callback call that poisons the world
+//! ends [`abyss_app_run`] after that frame.
 //!
 //! A panic in a game's own systems never gets here; the engine catches it where the game's
 //! schedules run (`abyss_core::game`, *A panic*).
 //!
 //! ## A game's own library
 //!
-//! This crate is also what a game with Rust plugins builds on. Its crate is a `cdylib` that
-//! depends on this one and names its plugins with [`plugin!`]; every entry point here is exported
-//! from the game's library as it is from this one, and C# loads that library in its place. See
-//! `abyss_core::game` for why it is one library and not two.
+//! A game with Rust plugins builds on this crate: its crate is a `cdylib` that depends on this one
+//! and names its plugins with [`plugin!`]; every entry point here is exported from the game's
+//! library too, and C# loads that library instead. See `abyss_core::game` for why it is one
+//! library and not two.
 //!
 //! ## What only the editor calls
 //!
-//! An entry point only the editor calls - an importer, a preview, the trash, a game's icon made for
-//! its executable, the Scene panel's grid, draw modes, outlines and marks - is marked
-//! `#[editor_only]`. With the `editor` feature, on by default, it is as it is written; a game's
-//! executable is built without it, and there the entry point is still exported, since the engine's
-//! C# names it, and fails with [`AbyssError::NotInBuiltGame`]. See `abyss-macros`.
+//! An entry point only the editor calls (an importer, a preview, the trash, a game's executable
+//! icon, the Scene panel's grid, draw modes, outlines and marks) is marked `#[editor_only]`. With
+//! the `editor` feature, on by default, it is as written; a game's executable is built without
+//! it, where the entry point is still exported, since the engine's C# names it, and fails with
+//! [`AbyssError::NotInBuiltGame`]. See `abyss-macros`.
 
 #![deny(unsafe_op_in_unsafe_fn)]
 #![warn(missing_docs, clippy::undocumented_unsafe_blocks)]
@@ -78,12 +77,12 @@ pub use abyss_core::plugin;
 /// `abyss_core::implied`.
 pub use abyss_core::implied::ReflectSerializeAllFields;
 
-/// What a field of a game's component says about itself, as attributes say it of one declared
-/// from C#: `#[reflect(@Range(0.0, 10.0))]`, `#[reflect(@Tooltip("..."))]`,
+/// What a field of a game's component says about itself, as attributes say it of one declared from
+/// C#: `#[reflect(@Range(0.0, 10.0))]`, `#[reflect(@Tooltip("..."))]`,
 /// `#[reflect(@HideInInspector)]` and `#[reflect(@FormerlySerializedAs("distance"))]`, the last of
 /// which can be on the component too, for what it was called; and on a field holding Bevy's
-/// `Color`, `#[reflect(@ColorUsage(false, true))]` for one picked with no alpha and as HDR; and on a
-/// `u64` holding an entity's bits, 0 for none, `#[reflect(@EntitySlot)]` for a slot an entity is
+/// `Color`, `#[reflect(@ColorUsage(false, true))]` for one picked with no alpha and as HDR; and on
+/// a `u64` holding an entity's bits, 0 for none, `#[reflect(@EntitySlot)]` for a slot an entity is
 /// dragged onto, which a scene keeps. See `abyss_core::hint`.
 pub use abyss_core::hint::{
     AssetRef, ColorUsage, EntitySlot, FormerlySerializedAs, HideInInspector, Range, Tooltip,
@@ -95,8 +94,8 @@ pub use abyss_core::hint::{
 /// which says how a game draws with Bevy's `Gizmos` for the editor.
 pub use abyss_core::game_gizmos::EditorSelection;
 
-/// Particles, for a game's Rust systems: `particles: GameParticles` plays, stops and emits an emitter
-/// and is asked how it is. See `abyss_core::particles`.
+/// Particles, for a game's Rust systems: `particles: GameParticles` plays, stops and emits an
+/// emitter and is asked how it is. See `abyss_core::particles`.
 pub use abyss_core::particles::{
     GameParticles, ParticleBlending, ParticleBurst, ParticleColor, ParticleEmitter, ParticleNumber,
     ParticleShape, ParticleSpace, ParticleState,
@@ -190,7 +189,8 @@ pub struct AbyssWorldHandle {
     /// Flat backing store the `components` pointers in `conflicts` point into. Filled completely
     /// before any pointer into it is taken, because pushing may reallocate.
     conflict_components: Vec<u32>,
-    /// The UI documents wanted, from the most recent [`abyss_ui_wanted`], kept alive for the caller.
+    /// The UI documents wanted, from the most recent [`abyss_ui_wanted`], kept alive for the
+    /// caller.
     ui_wanted: Vec<abyss_core::ui::UiWanted>,
     /// A shown document's entities, from the most recent [`abyss_ui_parts`], kept alive for the
     /// caller.
@@ -545,8 +545,8 @@ unsafe fn write_some<T: Copy>(
     unsafe { write_out(out_total, rows.len() as u32, name) }
 }
 
-/// Copies `text` into `out` as null-terminated UTF-8 if it fits in `capacity`, and always writes the
-/// bytes it needs to `out_written` - the two-call shape every call handing out text has.
+/// Copies `text` into `out` as null-terminated UTF-8 if it fits in `capacity`, and always writes
+/// the bytes it needs to `out_written` - the two-call shape every call handing out text has.
 ///
 /// # Safety
 ///

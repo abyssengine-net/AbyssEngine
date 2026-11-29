@@ -1,26 +1,27 @@
-//! Keys and a gamepad on a panel in the world: the panel in front engaged, focus in it, and let go.
+//! Keys and a gamepad on a panel in the world: engaging the panel in front, focus within it, and
+//! releasing it.
 //!
 //! # The panel in front
 //!
-//! The panel the middle of the screen looks at, from the camera drawing the screen; or, where it
-//! looks at none, the panel seen whose middle is drawn nearest the middle of the screen - facing the
-//! camera, and not behind something drawn in front of it unless it is on top of all. So in a game
-//! seen through the player's eyes it is the one looked at, and in one seen over the player's
-//! shoulder the one before them.
+//! The panel the center of the screen points at, from the camera drawing the screen; or, where it
+//! points at none, the visible panel whose center is drawn nearest the screen's center, facing
+//! the camera and not behind something drawn in front of it unless it is always on top. So in a
+//! first-person game it is the one looked at, and in a third-person game the one in front of the
+//! player.
 //!
 //! # Engaged
 //!
-//! Submit with nothing focused engages the panel in front, and a game engages one from its code, as
-//! a player uses a terminal they walked up to: its first element is given focus - the one ticked
-//! Focus First, or else its first that can have it - the UI map is on and the game's others off, so
-//! the player stands still while they use it, and a direction or Tab moves focus round that panel
-//! alone, as a modal document holds a menu on the screen. Cancel lets go of it, its document hearing
-//! Cancel as its own, focus given back to what had it before, and the maps put back. A modal
-//! document shown, the panel or its document going or hidden, or focus given to an element of
-//! another document - a click on the screen, or the game's code - lets go of it too.
+//! Submit with nothing focused engages the panel in front, and a game can engage one from code,
+//! as a player uses a terminal they walked up to: its first element gets focus (the one with
+//! Focus First ticked, or else its first focusable one), the UI map is on and the game's others
+//! off, so the player stands still while using it, and a direction or Tab moves focus within that
+//! panel only, as a modal document holds a screen menu. Cancel releases it: its document receives
+//! Cancel as its own, focus returns to what had it before, and the maps are restored. A modal
+//! document shown, the panel or its document removed or hidden, or focus given to another
+//! document's element (a click on the screen, or game code) releases it too.
 //!
-//! The mouse needs none of it: a click on a panel's element gives that element focus as a click on
-//! the screen's does, and the game's maps are left as they are.
+//! The mouse needs none of this: a click on a panel's element focuses it as a click on a screen
+//! element does, and the game's maps are left as they are.
 
 use bevy_camera::visibility::InheritedVisibility;
 use bevy_ecs::prelude::*;
@@ -186,8 +187,8 @@ pub fn release(world: &mut World) -> bool {
 
 /// Lets go of the panel engaged where it can be engaged no more: a modal document shown, the panel
 /// or its document gone or hidden, or focus given to an element of another document. Before a modal
-/// document holds the game, so it finds the maps as the game had them. Where the game's actions were
-/// put in use again, holds the game again.
+/// document holds the game, so it finds the maps as the game had them. Where the game's actions
+/// were put in use again, holds the game again.
 pub(crate) fn let_go(world: &mut World) {
     let Some(engagement) =
         world.get_resource::<PanelEngaged>().and_then(|engaged| engaged.0.clone())
@@ -221,8 +222,8 @@ pub(crate) fn let_go(world: &mut World) {
 }
 
 /// Engages the panel in front as the UI map's Submit is pressed with nothing focused, and lets go
-/// of the one engaged as its Cancel is, which its document hears as its own Cancel. After Bevy hands
-/// the keys to what has focus, so the Enter that engages a panel presses nothing on it too.
+/// of the one engaged as its Cancel is, which its document hears as its own Cancel. After Bevy
+/// hands the keys to what has focus, so the Enter that engages a panel presses nothing on it too.
 pub(crate) fn engage_by_keys(world: &mut World) {
     let Some((submit, cancel)) = world.get_resource_mut::<InputActions>().map(|mut actions| {
         (

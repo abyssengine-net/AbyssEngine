@@ -1,33 +1,33 @@
-//! Texts: strings a component declared from C# holds by a handle, the engine keeping the string.
+//! Texts: strings a C#-declared component holds by handle, with the engine keeping the string.
 //!
 //! # Why a handle
 //!
-//! A component declared from C# is plain data, its bytes copied as they are by spawns, commands,
-//! scenes and snapshots (see [`crate::component`]). A string is not plain data, and a C# string is
-//! the garbage collector's. So a text field holds a [`handle`](TextHandle), eight bytes, and the
-//! engine keeps the text. A text never changes once made, so a handle copied into a second
-//! component, which a plain assignment in C# does, shares a text both can read and neither can
-//! change: setting a component's text is making another and putting its handle there.
+//! A C#-declared component is plain data, its bytes copied as they are by spawns, commands,
+//! scenes and snapshots (see [`crate::component`]). A string is not plain data, and a C# string
+//! belongs to the garbage collector. So a text field holds a [`handle`](TextHandle), eight bytes,
+//! and the engine keeps the text. A text never changes once created, so a handle copied into a
+//! second component, as a plain C# assignment does, shares a text both can read and neither can
+//! change: setting a component's text creates another and stores its handle.
 //!
 //! # How long a text lives
 //!
-//! While a component, a list's item or a kept copy of either holds its handle, and through the
-//! round of the sweep it was made in. At a frame's edge ([`crate::world::AbyssWorld::tick`]) the
-//! engine looks through every field its field tables say holds a text, and lets go of each text
-//! nothing holds that was made before the last sweep: a text made this frame and put in a component
-//! by a command applied as the frame ends is held by then. A handle kept anywhere else, a C#
-//! field or a static, is not held, and reads as gone once its text is let go of.
+//! While a component, a list item or a kept copy of either holds its handle, and through the
+//! sweep round it was created in. At a frame boundary ([`crate::world::AbyssWorld::tick`]) the
+//! engine scans every field its field tables say holds a text, and releases each text nothing
+//! holds that was created before the last sweep: a text created this frame and put in a component
+//! by a command applied at the end of the frame is held by then. A handle kept anywhere else, a C#
+//! field or a static, does not hold its text, and reads as gone once the text is released.
 //!
-//! What the engine keeps of a component apart from the world - Play's snapshot, a component taken
-//! off for an undo, entities taken or kept for a delete, a duplicate or a paste - [`Pinned`]s the
-//! texts it holds until it is dropped, so what is put back reads them.
+//! What the engine keeps of a component outside the world (Play's snapshot, a component removed
+//! for an undo, entities kept for a delete, a duplicate or a paste) [`Pinned`]s the texts it holds
+//! until it is dropped, so whatever is restored can read them.
 //!
 //! # A handle never names another text
 //!
-//! A handle is a slot and its generation. A slot let go of and made again is a generation on, so
-//! an old handle to it reads as gone rather than as the text made there since. Zero is no text, a
-//! component's start where nothing gives it one, and reads as empty. Equal texts share a handle:
-//! making one that is held already gives that one's.
+//! A handle is a slot and its generation. A slot released and reused is a generation later, so an
+//! old handle to it reads as gone rather than as the newer text. Zero is no text, a component's
+//! initial value where nothing sets one, and reads as empty. Equal texts share a handle: creating
+//! one already held returns that one's handle.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -162,7 +162,8 @@ impl Store {
         self.made >= MADE_BEFORE_SWEEP || self.frames >= FRAMES_BEFORE_SWEEP
     }
 
-    /// Lets go of every text not in `held`, not pinned, and made before this round; starts the next.
+    /// Lets go of every text not in `held`, not pinned, and made before this round; starts the
+    /// next.
     fn sweep(&mut self, held: &std::collections::HashSet<TextHandle>) -> usize {
         let mut let_go = 0;
         for (at, slot) in self.slots.iter_mut().enumerate() {
@@ -190,7 +191,8 @@ impl Store {
         let_go
     }
 
-    /// How many sweeps have let go of a text: a handle read before the last of them may be gone now.
+    /// How many sweeps have let go of a text: a handle read before the last of them may be gone
+    /// now.
     pub fn swept(&self) -> u64 {
         self.swept
     }

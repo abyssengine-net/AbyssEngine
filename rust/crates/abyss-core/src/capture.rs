@@ -1,22 +1,23 @@
-//! A screenshot of the game as an editor's Game view draws it: saved as a PNG or a JPEG, put on
-//! the clipboard, or both. Only the editor takes them, so a game's executable is built without it.
+//! A screenshot of the game as an editor's Game view draws it: saved as a PNG or a JPEG, copied
+//! to the clipboard, or both. Only the editor takes them, so a game's executable is built without
+//! it.
 //!
 //! **At the Game view's own size** a screenshot is a copy of the image the panel shows
-//! ([`crate::render::GameView`]), as the frame after it was asked for leaves it.
+//! ([`crate::render::GameView`]), as the frame after the request leaves it.
 //!
-//! **At a size of its own, or supersampled,** the game's cameras draw into an image of its own
-//! instead, for [`SETTLE_FRAMES`] frames before the picture is taken, so a game's interface is laid
-//! out and its text set for that size first; the panel shows its last frame meanwhile, as nothing
-//! draws into it. Supersampled `n` times, that image is `n` times as wide and as high at `n` times
-//! the scale, so the game is laid out and framed as it is at the size asked for - a camera's
-//! projection is worked out from its logical size (bevy_render 0.20.1, `src/camera.rs:428-432`) -
-//! and drawn with `n` by `n` pixels for each of the picture's, which are averaged in linear light
-//! as it is scaled down. The camera's own anti-aliasing is kept: the picture is the game's.
+//! **At a custom size, or supersampled,** the game's cameras draw into a separate image instead,
+//! for [`SETTLE_FRAMES`] frames before the capture, so a game's UI is laid out and its text set
+//! for that size first; the panel shows its last frame meanwhile, as nothing draws into it.
+//! Supersampled `n` times, that image is `n` times as wide and high at `n` times the scale, so the
+//! game is laid out and framed as at the requested size (a camera's projection is computed from
+//! its logical size; bevy_render 0.20.1, `src/camera.rs:428-432`) and drawn with `n` by `n`
+//! pixels per output pixel, averaged in linear light when scaled down. The camera's own
+//! anti-aliasing is kept: the image is the game's.
 //!
 //! **Taken by Bevy's `Screenshot`** (bevy_render 0.19.1, `src/view/window/screenshot.rs`), which
-//! copies an image to the CPU a frame or two after it is drawn. Scaling it down, writing the PNG
-//! and setting the clipboard are done on a thread of their own, and [`take_finished`] says which
-//! screenshots have been, and whether each was kept; why one was not is in the log.
+//! copies an image to the CPU a frame or two after it is drawn. Downscaling, writing the PNG and
+//! setting the clipboard run on a dedicated thread, and [`take_finished`] reports which
+//! screenshots are done and whether each was saved; why one was not is in the log.
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -463,7 +464,8 @@ mod tests {
         let block = [0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255];
         let (one, size) = scaled_down(&block, UVec2::new(2, 2), 2);
         assert_eq!(size, UVec2::ONE);
-        // Half the light is 188 in sRGB; averaging the sRGB values would give 128, an edge too dark.
+        // Half the light is 188 in sRGB; averaging the sRGB values would give 128, an edge too
+        // dark.
         assert_eq!(&one, &[188, 188, 188, 255]);
     }
 
@@ -585,7 +587,8 @@ mod tests {
             );
         }
 
-        // Taken of its own image the frame after, and the panel's drawn into again the frame after that.
+        // Taken of its own image the frame after, and the panel's drawn into again the frame after
+        // that.
         advance(&mut world);
         assert_eq!(world.query::<&Screenshot>().iter(&world).count(), 1);
         assert!(world.resource::<GameView>().captured().is_some());

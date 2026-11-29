@@ -1,26 +1,25 @@
 //! The platform's clipboard, which what the editor copies goes to and what it pastes comes from.
 //!
-//! **Bevy's crate for it**, `bevy_clipboard`, over `arboard`: the clipboard Windows, macOS and X11
-//! each keep, read and written as text. So a number copied in the inspector pastes into a text
-//! editor, and a line of a stack trace copied in a browser pastes into a name.
+//! **Bevy's crate for it**, `bevy_clipboard`, over `arboard`: the clipboard Windows, macOS and
+//! X11 each keep, read and written as text. So a number copied in the Inspector pastes into a text
+//! editor, and a stack trace line copied in a browser pastes into a name.
 //!
-//! **One for the whole process, not one for each world.** Bevy keeps its clipboard as a resource and
+//! **One for the whole process, not one per world.** Bevy keeps its clipboard as a resource and
 //! warns against duplicating it between worlds, since two used at once can deadlock on Windows
-//! (bevy_clipboard 0.20.1, `src/lib.rs:181-189`); the engine makes an app for every world, so a
-//! resource in each would be two as soon as there are two worlds. One is kept here, behind a lock,
-//! and made the first time something asks.
+//! (bevy_clipboard 0.20.1, `src/lib.rs:181-189`); the engine makes an app per world, so a
+//! resource in each would be two as soon as there are two worlds. One is kept here, behind a
+//! lock, and created on first use.
 //!
-//! **Let go of at the end.** On X11 what is copied stays with the program that copied it, which
-//! answers whoever pastes it; `arboard` hands it to the desktop's clipboard manager only when its
+//! **Released at the end.** On X11 copied content stays with the program that copied it, which
+//! serves whoever pastes it; `arboard` hands it to the desktop's clipboard manager only when its
 //! clipboard is dropped (arboard 3.6.1, `src/platform/linux/x11.rs:1082-1099`). A static is never
-//! dropped, so [`release`] is what the end of the program calls, or what it copied last goes with
-//! it.
+//! dropped, so the program calls [`release`] at exit, or what it copied last goes with it.
 //!
-//! **Text, and an editor's screenshot.** Anything else on the clipboard, an image, reads as no
-//! text, which is what `bevy_clipboard` says a read of content that is not what was asked for comes
-//! to (`src/lib.rs:68-72`). A screenshot the editor copies goes there as a picture
-//! ([`set_image`], with `bevy_clipboard`'s `image`, which a game is built without), so it pastes
-//! into a chat or an image editor; see `crate::capture`.
+//! **Text, and an editor's screenshot.** Anything else on the clipboard, such as an image, reads
+//! as no text, which is what `bevy_clipboard` says a read of content of another kind returns
+//! (`src/lib.rs:68-72`). A screenshot the editor copies goes there as an image ([`set_image`],
+//! with `bevy_clipboard`'s `image` feature, which a game is built without), so it pastes into a
+//! chat or an image editor; see `crate::capture`.
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -35,8 +34,8 @@ static CLIPBOARD: Mutex<Option<Clipboard>> = Mutex::new(None);
 ///
 /// # Errors
 ///
-/// [`AbyssError::ClipboardRefused`], saying why, when the platform would not let it be read: another
-/// program has it open, or there is no clipboard to reach, as with no X server.
+/// [`AbyssError::ClipboardRefused`], saying why, when the platform would not let it be read:
+/// another program has it open, or there is no clipboard to reach, as with no X server.
 pub fn text() -> AbyssResult<Option<String>> {
     let mut held = lock();
     let read = held.get_or_insert_with(Clipboard::default).fetch_text().poll_result();

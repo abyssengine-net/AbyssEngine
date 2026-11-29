@@ -2,29 +2,29 @@
 //!
 //! # Two modes
 //!
-//! With a Trails module ([`ParticleTrails`]) an emitter's particles are drawn with ribbons too:
+//! With a Trails module ([`ParticleTrails`]) an emitter's particles are also drawn with ribbons:
 //!
-//! - **Particle**: each particle, as many as Ratio says, leaves a trail of where it has been - a
-//!   point every Minimum Vertex Distance it goes, each lasting Lifetime of its particle's life - that
-//!   goes with it as it dies, or, without Die with Particles, fades out as its points do.
-//! - **Ribbon**: one ribbon through the emitter's particles from the newest to the oldest, or as many
-//!   as Ribbon Count says, each particle on one of them in turn.
+//! - **Particle**: each particle, as many as Ratio says, leaves a trail of where it has been (a
+//!   point every Minimum Vertex Distance it moves, each lasting Lifetime of its particle's life)
+//!   that dies with it, or, without Die with Particles, fades out as its points expire.
+//! - **Ribbon**: one ribbon through the emitter's particles from newest to oldest, or as many as
+//!   Ribbon Count says, each particle on one of them in turn.
 //!
 //! # How a ribbon looks
 //!
-//! Its head is the particle, or the ribbon's newest; along it to its tail Width over Trail and Color
+//! Its head is the particle, or the ribbon's newest; from head to tail Width over Trail and Color
 //! over Trail go from their start to their end. Its width is that times its particle's size where
-//! Size affects Width; its color that times Color over Lifetime, read at the particle's life, and
-//! times the particle's color where Inherit Particle Color. Its texture lies along it as Texture Mode
-//! says: stretched from its head to its tail, or tiled, once every Tile Length units.
+//! Size affects Width; its color is that times Color over Lifetime, read at the particle's age,
+//! and times the particle's color where Inherit Particle Color is set. Its texture runs along it
+//! as Texture Mode says: stretched from head to tail, or tiled once every Tile Length units.
 //!
-//! # Its own picture
+//! # Its own look
 //!
-//! A trail is drawn with its own texture, a soft streak until it is given one, and in 3D its own
-//! material, each kept among the emitter's choices as its texture and material are
+//! A trail is drawn with its own texture, a soft streak until one is set, and in 3D its own
+//! material, each kept among the emitter's choices like its texture and material
 //! ([`TRAIL_TEXTURE_CHOICE`], [`TRAIL_MATERIAL_CHOICE`]); either may be Same as Particles, the
-//! emitter's own. In 3D the particle shader turns each ribbon to face the camera about the way it
-//! goes, as a stretched particle is turned; flat, it lies in the XY plane.
+//! emitter's own. In 3D the particle shader turns each ribbon around its direction to face the
+//! camera, as a stretched particle is turned; flat, it lies in the XY plane.
 
 use std::collections::VecDeque;
 
@@ -105,7 +105,8 @@ pub struct ParticleTrails {
     /// Particle: how far a particle goes before its trail has another point, in units.
     #[reflect(@Tooltip("Particle: how far a particle goes before its trail has another point, in units: less is smoother and costs more."))]
     pub minimum_vertex_distance: f32,
-    /// Particle: whether a trail goes as its particle dies, rather than fading out as its points do.
+    /// Particle: whether a trail goes as its particle dies, rather than fading out as its points
+    /// do.
     #[reflect(@Tooltip("Particle: a trail goes as its particle dies, rather than fading out as its points do."))]
     pub die_with_particles: bool,
     /// Ribbon: how many ribbons the particles are on, each on one in turn.
@@ -120,7 +121,8 @@ pub struct ParticleTrails {
     /// Whether a trail is as wide as its particle, times Width over Trail.
     #[reflect(@Tooltip("A trail is as wide as its particle, times Width over Trail."))]
     pub size_affects_width: bool,
-    /// Particle: whether a trail's points last longer on a bigger particle, its Lifetime times its size.
+    /// Particle: whether a trail's points last longer on a bigger particle, its Lifetime times its
+    /// size.
     #[reflect(@Tooltip("Particle: a trail's points last longer on a bigger particle, its Lifetime times the particle's size."))]
     pub size_affects_lifetime: bool,
     /// Whether a trail is its particle's color, times its own.
@@ -135,8 +137,8 @@ pub struct ParticleTrails {
 }
 
 impl Default for ParticleTrails {
-    /// Behind every particle, a point every fifth of a unit lasting a quarter of its particle's life,
-    /// as wide as it is and its color, the texture stretched along it.
+    /// Behind every particle, a point every fifth of a unit lasting a quarter of its particle's
+    /// life, as wide as it is and its color, the texture stretched along it.
     fn default() -> Self {
         Self {
             mode: TrailMode::Particle,
@@ -194,8 +196,8 @@ pub fn texture_of(emitter: &ParticleEmitter) -> Handle<Image> {
     }
 }
 
-/// [`SOFT_STREAK`]'s pixels: white, its opacity falling from the middle across it to each edge along
-/// a smooth curve, the same all along it.
+/// [`SOFT_STREAK`]'s pixels: white, its opacity falling from the middle across it to each edge
+/// along a smooth curve, the same all along it.
 pub fn soft_streak() -> Image {
     let (along, across) = SOFT_STREAK_SIZE;
     let middle = (across as f32 - 1.0) / 2.0;
@@ -220,7 +222,8 @@ pub fn soft_streak() -> Image {
     image
 }
 
-// ---- Kept among the emitter's choices -------------------------------------------------------------
+// ---- Kept among the emitter's choices
+// -------------------------------------------------------------
 
 /// What a choice of Same as Particles is written as.
 fn same() -> serde_json::Value {
@@ -298,8 +301,8 @@ pub(crate) fn choose_trail_texture(
 }
 
 /// The material an emitter's trails are drawn with, as a scene keeps it: `null` for none,
-/// `{"same":true}` for the particles', and a file by its path and identity. `None` for an entity with
-/// no emitter, and for a material no file was read for.
+/// `{"same":true}` for the particles', and a file by its path and identity. `None` for an entity
+/// with no emitter, and for a material no file was read for.
 pub(crate) fn trail_material_choice(
     world: &World,
     registry: &AssetRegistry,
@@ -320,8 +323,8 @@ pub(crate) fn trail_material_choice(
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidChoice`] for JSON naming no material that way, what reading the file refuses,
-/// [`AbyssError::EntityNotFound`] for an entity that is gone, and
+/// [`AbyssError::InvalidChoice`] for JSON naming no material that way, what reading the file
+/// refuses, [`AbyssError::EntityNotFound`] for an entity that is gone, and
 /// [`AbyssError::ComponentNotPresent`] for one with no emitter.
 pub(crate) fn choose_trail_material(
     world: &mut World,
@@ -369,7 +372,8 @@ fn emitter_mut(
     })
 }
 
-// ---- Behind each particle ---------------------------------------------------------------------------
+// ---- Behind each particle
+// ---------------------------------------------------------------------------
 
 /// A point of a trail: where its particle was, in its emitter's space, and when, in its run's time.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -380,8 +384,8 @@ pub struct TrailPoint {
     pub born: f32,
 }
 
-/// A trail behind one particle: where it has been, the oldest first, and the particle as it was last
-/// seen, which its head is while it lives.
+/// A trail behind one particle: where it has been, the oldest first, and the particle as it was
+/// last seen, which its head is while it lives.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Trail {
     /// Its particle, by its id.
@@ -491,7 +495,8 @@ pub fn follow(
     *trails = kept;
 }
 
-// ---- Drawn --------------------------------------------------------------------------------------------
+// ---- Drawn
+// --------------------------------------------------------------------------------------------
 
 /// A point of a ribbon as it is drawn: where, in the world, how wide and its color.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -505,7 +510,8 @@ pub struct RibbonPoint {
 }
 
 /// What a trail's look is `t` of the way from its head to its tail, for its particle `life` of the
-/// way through its life, as wide as `width` and of `color`, its numbers between two picked by `roll`.
+/// way through its life, as wide as `width` and of `color`, its numbers between two picked by
+/// `roll`.
 fn look(
     settings: &ParticleTrails,
     t: f32,
@@ -546,10 +552,10 @@ pub(crate) fn along(points: &[Vec3]) -> Vec<f32> {
     gone.into_iter().map(|distance| distance / total).collect()
 }
 
-/// The ribbons `settings` draws for a run's particles and trails, each from its head to its tail, in
-/// the world, their particles in `space` where `world_from_local` says: one a trail with its head
-/// first, or one through the particles on it from the newest to the oldest. None with fewer than two
-/// points.
+/// The ribbons `settings` draws for a run's particles and trails, each from its head to its tail,
+/// in the world, their particles in `space` where `world_from_local` says: one a trail with its
+/// head first, or one through the particles on it from the newest to the oldest. None with fewer
+/// than two points.
 pub fn ribbons(
     settings: &ParticleTrails,
     particles: &[Particle],
@@ -650,7 +656,8 @@ pub enum RibbonAlignment {
     /// Toward the camera drawing it, across the way it goes as the camera sees it.
     #[default]
     View,
-    /// Lying in its entity's XZ plane, facing its +Y, as a Particle Plane does: a car's on the road.
+    /// Lying in its entity's XZ plane, facing its +Y, as a Particle Plane does: a car's on the
+    /// road.
     Local,
 }
 
@@ -673,11 +680,11 @@ pub const LYING_RIBBON_DRAWING: f32 = 6.0;
 
 /// What a point of a rounded corner is in the drawing the particle shader reads, its ribbon facing
 /// the camera: its outer side turned, in the plane facing the camera, from across the way of the
-/// piece before it - the way it goes - toward across the way of the piece after, the drawing's other
-/// three numbers, as far round as its corner's y says; its inner side as [`inner_corner`] says, each
-/// way as long as its piece has to give. So the corner is round however it is looked at, which no
-/// way turned in 3D between the two makes it (seen edge on, such a turn is all in one step), and
-/// nothing of it is drawn twice but where its pieces cross.
+/// piece before it - the way it goes - toward across the way of the piece after, the drawing's
+/// other three numbers, as far round as its corner's y says; its inner side as [`inner_corner`]
+/// says, each way as long as its piece has to give. So the corner is round however it is looked at,
+/// which no way turned in 3D between the two makes it (seen edge on, such a turn is all in one
+/// step), and nothing of it is drawn twice but where its pieces cross.
 pub const ROUNDED_RIBBON_DRAWING: f32 = 7.0;
 
 /// Where each of a ribbon's points is along it for its texture: from 0 at its head to 1 at its tail
@@ -720,7 +727,8 @@ pub struct RibbonShape {
 const MOST_ROUNDING: u32 = 64;
 
 /// The way a ribbon goes at each of its points: from the next toward the one before, as its head
-/// leads; at its ends, along its first and last pieces, or, `closed`, across the corner it closes on.
+/// leads; at its ends, along its first and last pieces, or, `closed`, across the corner it closes
+/// on.
 fn ways(points: &[RibbonPoint], closed: bool) -> Vec<Vec3> {
     let last = points.len() - 1;
     (0..points.len())
@@ -744,8 +752,9 @@ fn turned(from: Vec3, to: Vec3, t: f32) -> Vec3 {
 }
 
 /// The way from `from` to `to` turned `t` of the way round from one to the other, the short way, in
-/// the plane `up` stands out of, where a ribbon flat or lying in it turns its sides: its corner round
-/// however far its points stand out of the plane. Turned in 3D where either stands straight out of it.
+/// the plane `up` stands out of, where a ribbon flat or lying in it turns its sides: its corner
+/// round however far its points stand out of the plane. Turned in 3D where either stands straight
+/// out of it.
 fn turned_in(from: Vec3, to: Vec3, up: Vec3, t: f32) -> Vec3 {
     let lying = |way: Vec3| way.reject_from_normalized(up).try_normalize();
     let (Some(from_lying), Some(to_lying)) = (lying(from), lying(to)) else {
@@ -761,10 +770,10 @@ fn turned_in(from: Vec3, to: Vec3, up: Vec3, t: f32) -> Vec3 {
 /// half width; and which side is inner: its right, 1, or its left, -1, as [`turned_in`] turns it.
 /// The first pair's is on the piece before's inner edge, the last's on the piece after's: where the
 /// two edges meet, or, where that is further along than the piece has to give (`reach`, before and
-/// after, as the plane sees it), that far along. The pairs between have theirs at the corner itself,
-/// whose outer sides fan round it. So each piece keeps its whole width up to the corner, and nothing
-/// of the corner is drawn twice but where the pieces cross each other. The particle shader's mode 7
-/// finds the same, facing the camera.
+/// after, as the plane sees it), that far along. The pairs between have theirs at the corner
+/// itself, whose outer sides fan round it. So each piece keeps its whole width up to the corner,
+/// and nothing of the corner is drawn twice but where the pieces cross each other. The particle
+/// shader's mode 7 finds the same, facing the camera.
 fn inner_corner(
     before: Vec3,
     after: Vec3,
@@ -836,9 +845,9 @@ struct Ribboning {
 }
 
 impl Ribboning {
-    /// A point of the mesh at `point`, said apart from it by `corner` - right of the way it goes, and
-    /// along it toward its head - for the shader to place in 3D as `drawing` says, or placed so flat;
-    /// its index.
+    /// A point of the mesh at `point`, said apart from it by `corner` - right of the way it goes,
+    /// and along it toward its head - for the shader to place in 3D as `drawing` says, or placed so
+    /// flat; its index.
     fn vertex(
         &mut self,
         point: &RibbonPoint,
@@ -921,15 +930,15 @@ impl Ribboning {
         }
     }
 
-    /// The two triangles between the pair at `a` and the next at `b`, the ribbon's left side then its
-    /// right, toward its tail.
+    /// The two triangles between the pair at `a` and the next at `b`, the ribbon's left side then
+    /// its right, toward its tail.
     fn piece(&mut self, a: u32, b: u32, either: bool) {
         self.triangle([a, b + 1, a + 1], either);
         self.triangle([a, b, b + 1], either);
     }
 
-    /// A half disc rounding the ribbon's end at `point`, `way` its way there: ahead of it at its head,
-    /// behind it at its tail, `count` points between its two sides.
+    /// A half disc rounding the ribbon's end at `point`, `way` its way there: ahead of it at its
+    /// head, behind it at its tail, `count` points between its two sides.
     fn cap(&mut self, point: &RibbonPoint, way: Vec3, u: f32, count: u32, head: bool) {
         let half = point.width / 2.0;
         let drawing = self.drawing;
@@ -950,18 +959,18 @@ impl Ribboning {
 }
 
 /// The mesh of `ribbons`, from where the mesh stands at `at`, facing as `facing` says, its texture
-/// lying along it as `texture` says and its corners and ends as `shape` says: two points for each of
-/// a ribbon's, one either side, and two triangles between each two. In 3D both are where the point is,
-/// their sides said apart for the particle shader to turn across the way it goes, as the camera sees
-/// it or in the plane it lies in; flat, laid in the XY plane across it.
+/// lying along it as `texture` says and its corners and ends as `shape` says: two points for each
+/// of a ribbon's, one either side, and two triangles between each two. In 3D both are where the
+/// point is, their sides said apart for the particle shader to turn across the way it goes, as the
+/// camera sees it or in the plane it lies in; flat, laid in the XY plane across it.
 ///
 /// A corner rounded has more pairs where it is, their outer sides turning from across the piece
 /// before it to across the piece after, in the plane they turn in - facing the camera, the shader
 /// turns them - which fill the gap between the two pieces' outer sides; their inner sides, and the
 /// pieces', all where the pieces' inner edges meet, so nothing of it is drawn twice, which a ribbon
-/// seen through would show. There both ways round, as which side is outer is the camera's to say. An
-/// end rounded is a half disc of points said apart along the way it goes too. A ribbon closed has its
-/// first point again at its end, its corner's first pair, and no ends.
+/// seen through would show. There both ways round, as which side is outer is the camera's to say.
+/// An end rounded is a half disc of points said apart along the way it goes too. A ribbon closed
+/// has its first point again at its end, its corner's first pair, and no ends.
 pub fn ribbon_mesh(
     ribbons: &[Vec<RibbonPoint>],
     at: Vec3,
@@ -1045,7 +1054,8 @@ pub fn ribbon_mesh(
                     })
                     .collect()
             } else if closed && at == last && corners > 0 {
-                // Its first point again, where the corner it closes on begins: that one's first pair.
+                // Its first point again, where the corner it closes on begins: that one's first
+                // pair.
                 let (before, after, reach) = corner_at(0);
                 vec![Across::Round { before, after, t: 0.0, reach }]
             } else {

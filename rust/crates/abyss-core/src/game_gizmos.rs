@@ -1,40 +1,39 @@
-//! What a game's Rust draws for whoever edits it: Bevy's gizmos, and what is picked.
+//! What a game's Rust draws for whoever edits it: Bevy's gizmos, and the selection.
 //!
 //! # Bevy's gizmos, drawn by the editor
 //!
-//! A game's Rust draws lines, circles, spheres and boxes the way any Bevy code does, with the
-//! `Gizmos` system parameter (bevy_gizmos 0.20.1, MIT OR Apache-2.0, `src/gizmos.rs:143-153`): the
-//! engine installs Bevy's `GizmoPlugin` in every world that has assets, as Bevy's `DefaultPlugins`
-//! do, so a game's plugin uses it and does not add it. What a frame's systems draw is collected in
-//! Bevy's storage and handed on, in the frame's `Last`, as an asset holding the lines
-//! (`src/lib.rs:289-320`); Bevy's renderer would draw that asset into every camera, and is not
-//! installed. The editor draws it instead, over its Scene panel, as it draws the shapes of what is
-//! picked: [`segments`] gives it the lines, each with its colors and the width its group draws at
-//! (`src/config.rs:208-232` and `:268-270`), and a group switched off gives none.
+//! A game's Rust draws lines, circles, spheres and boxes as any Bevy code does, with the `Gizmos`
+//! system parameter (bevy_gizmos 0.20.1, MIT OR Apache-2.0, `src/gizmos.rs:143-153`): the engine
+//! installs Bevy's `GizmoPlugin` in every world that has assets, as Bevy's `DefaultPlugins` do, so
+//! a game's plugin uses it without adding it. What a frame's systems draw is collected in Bevy's
+//! storage and handed on in the frame's `Last` as an asset holding the lines
+//! (`src/lib.rs:289-320`); Bevy's renderer for that asset, which would draw it into every camera,
+//! is not installed. The editor draws it instead, over its Scene panel, as it draws the selection's
+//! shapes: [`segments`] gives it the lines, each with its colors and its group's line width
+//! (`src/config.rs:208-232` and `:268-270`), and a disabled group gives none.
 //!
-//! So a game's gizmos are for the editor: they show in the Scene panel and not in the Game panel nor
-//! in a game on its own, where nothing draws them. The game's C# draws the same way, from its
-//! systems, with the engine's `Gizmos` (`Abyss.Core.Gizmos`), and the editor draws those lines after
-//! these.
+//! So a game's gizmos are for the editor: they show in the Scene panel, not in the Game panel nor
+//! in a standalone game, where nothing draws them. The game's C# draws the same way from its
+//! systems, with the engine's `Gizmos` (`Abyss.Core.Gizmos`), and the editor draws those lines
+//! after these.
 //!
-//! **When they are drawn is when the systems that draw them run.** A game's systems run while it
-//! plays, and those of a plugin named `#[execute_always]` while it is edited too (see
-//! [`crate::game`]); so what should show while a level is laid out is drawn from such a plugin.
-//! While the game is paused none of its systems run, so what it drew last is kept and shown, rather
-//! than nothing.
+//! They are drawn when the systems that draw them run. A game's systems run during play, and
+//! those of a plugin marked `#[execute_always]` while editing too (see [`crate::game`]); so what
+//! should show while a level is laid out is drawn from such a plugin. While the game is paused
+//! none of its systems run, so what it drew last is kept and shown, rather than nothing.
 //!
-//! **A world without assets** - a test, a server - has no asset server to register Bevy's asset
-//! type with, so not Bevy's plugin either. It is given the storage alone and the collection the
-//! asset goes in, which is all `Gizmos` and the handing on need, so a game's system that draws runs
-//! there as anywhere else, and what it drew is kept the same way.
+//! A world without assets (a test, a server) has no asset server to register Bevy's asset type
+//! with, so no Bevy plugin either. It gets only the storage and the collection the asset goes in,
+//! which is all `Gizmos` and the handing on need, so a game's drawing system runs there as
+//! anywhere else, and what it drew is kept the same way.
 //!
-//! # What is picked
+//! # The selection
 //!
-//! Something drawn only for what is picked - how far a picked light reaches, where a picked enemy is
-//! headed - needs to know what is. [`EditorSelection`] says: the entities the editor has picked, a
-//! resource like any other, read by the system that draws. The editor sets it every frame its Scene
-//! panel is drawn ([`select`]), and the game's C# reads the same as `World.Selection`; in a game on
-//! its own nothing is ever picked.
+//! Something drawn only for the selection (how far a selected light reaches, where a selected
+//! enemy is headed) needs to know what is selected. [`EditorSelection`] says: the entities the
+//! editor has selected, an ordinary resource, read by the drawing system. The editor sets it every
+//! frame its Scene panel is drawn ([`select`]), and the game's C# reads the same as
+//! `World.Selection`; in a standalone game nothing is ever selected.
 
 use bevy_app::{App, Last};
 use bevy_asset::{AssetServer, Assets};
@@ -70,8 +69,8 @@ pub struct GizmoSegment {
     pub width: f32,
 }
 
-/// The entities the editor has picked, for a game's systems to draw more for; empty in a game on its
-/// own.
+/// The entities the editor has picked, for a game's systems to draw more for; empty in a game on
+/// its own.
 ///
 /// See the module's *What is picked*. A system reads it as any resource:
 /// `selection: Res<EditorSelection>`.
@@ -137,8 +136,8 @@ fn keep(
             continue;
         };
 
-        // Switched off by the time its lines are handed on, it draws none, as Bevy's renderer reads it
-        // when it takes them (bevy_gizmos_render 0.19.1, `src/lib.rs:152-159`).
+        // Switched off by the time its lines are handed on, it draws none, as Bevy's renderer reads
+        // it when it takes them (bevy_gizmos_render 0.19.1, `src/lib.rs:152-159`).
         if let Some(asset) = assets.get(handle).filter(|_| config.enabled) {
             lines(asset.buffer(), config.line.width, &mut drawn.0);
         }

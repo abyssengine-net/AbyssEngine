@@ -1,22 +1,22 @@
 //! Native baselines for the C# benchmark.
 //!
-//! The C# benchmark's number is meaningless on its own: what matters is whether running gameplay
-//! logic in C# over Bevy's storage costs about the same as running it in Rust.
-//! So this binary measures the identical workload two ways:
+//! The C# benchmark's number means nothing alone: what matters is whether running gameplay logic
+//! in C# over Bevy's storage costs about the same as running it in Rust. So this binary measures
+//! the identical workload two ways:
 //!
-//! 1. **Native Bevy** - an ordinary `Query<(&mut Position, &Velocity)>` system over statically
+//! 1. **Native Bevy**: an ordinary `Query<(&mut Position, &Velocity)>` system over statically
 //!    typed Rust components. This is the ceiling: what the engine would cost with no scripting
-//!    layer at all.
-//! 2. **Rust via chunks** - the same arithmetic, but reached through `abyss-core`'s dynamically
-//!    registered components and chunk resolution. Comparing this against (1) isolates the cost of
-//!    the chunk abstraction itself, separately from the cost of crossing into another language.
+//!    layer.
+//! 2. **Rust via chunks**: the same arithmetic, reached through `abyss-core`'s dynamically
+//!    registered components and chunk resolution. Comparing this with (1) isolates the cost of
+//!    the chunk abstraction, separately from the cost of crossing into another language.
 //!
 //! `Abyss.Bench` then runs (3), the same loop in C#. Read together:
 //!
 //! - (2) vs (1) is the price of type erasure and chunk resolution.
 //! - (3) vs (2) is the price of C#.
 //!
-//! Run with `cargo run --release -p abyss-bench`. Numbers from a debug build are meaningless.
+//! Run with `cargo run --release -p abyss-bench`. Numbers from a debug build mean nothing.
 
 use std::time::Instant;
 
@@ -225,8 +225,8 @@ fn verify_chunks(query: &mut Query, world: &mut AbyssWorld) {
 
 /// A component with more fields than anything the engine declares, to show how recovery scales.
 ///
-/// Sixteen describable fields across four nested vectors is roughly what a material or a camera looks
-/// like, and is deliberately wider than [`abyss_core::engine::ReflectProbe`].
+/// Sixteen describable fields across four nested vectors is roughly what a material or a camera
+/// looks like, and is deliberately wider than [`abyss_core::engine::ReflectProbe`].
 #[derive(bevy_reflect::Reflect, Default)]
 #[allow(dead_code)]
 struct WideComponent {
@@ -320,7 +320,8 @@ fn bench_bevy_frame() {
     println!("{:<44} {per:>10.3} us", "update_bevy(), nothing installed");
 }
 
-/// What showing a scene costs in the frame it is shown, and hiding it in the frame an unload starts.
+/// What showing a scene costs in the frame it is shown, and hiding it in the frame an unload
+/// starts.
 ///
 /// Everything in a loading scene carries the loader's marker, kept in the tables as `Disabled` is,
 /// so showing it moves each of its entities to another table once: a row copied for every entity,

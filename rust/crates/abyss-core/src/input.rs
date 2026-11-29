@@ -1,52 +1,23 @@
 //! Keyboard and mouse state, as one flat snapshot a frame reads once.
 //!
-//! # Why a snapshot rather than an API
+//! Bevy holds input as `ButtonInput<KeyCode>` (a pair of `HashSet`s), a few resources and the
+//! primary window, none of which can cross a C ABI, and asking per question would put an FFI call
+//! on every `if (input.IsDown(Key.W))`. So the engine flattens it into [`InputState`], a
+//! `#[repr(C)]` struct of bitsets and floats filled once and read by C# as ordinary fields: one
+//! crossing per frame for every question, like everything else here.
 //!
-//! Bevy holds input as `ButtonInput<KeyCode>` - a pair of `HashSet`s - plus a handful of
-//! resources and the primary window. None of that can cross a C ABI, and asking across the
-//! boundary per question would put an FFI call on `if (input.IsDown(Key.W))`, which is the
-//! per-item cost this engine exists to avoid.
+//! `KeyCode` is Bevy's, `#[non_exhaustive]`, with discriminants nobody promises to keep, so a
+//! bitset indexed by them would be an ABI a Bevy upgrade could silently renumber. [`Key`] is the
+//! engine's own, with explicit discriminants that are part of its ABI, and the mapping is a match
+//! this repository owns and rechecks on every Bevy upgrade.
 //!
-//! So the engine flattens all of it into [`InputState`]: a `#[repr(C)]` struct of bitsets and
-//! floats, filled once and read by C# as ordinary fields. A frame pays **one** crossing for
-//! every question it will ask, which is the same shape as everything else here - cross once,
-//! then work in your own language.
-//!
-//! # Why the engine declares its own key enum
-//!
-//! `KeyCode` is Bevy's, `#[non_exhaustive]`, and its discriminants are not a contract anybody has
-//! promised to keep. A bitset indexed by them would be an ABI that a Bevy upgrade could silently
-//! renumber, and the failure would be every key in a game meaning a different key.
-//!
-//! [`Key`] is the engine's own, with explicit discriminants that are part of its ABI. Mapping one
-//! to the other is a match this repository owns and a Bevy upgrade re-checks, which is the same
-//! arrangement every other upstream invariant here has.
-//!
-//! # Text is a stream, and it is next door
-//!
-//! Typing is not a state snapshot. It has an order, it repeats, and a dead key or an input method
-//! can produce a character with no key press at all - so "which keys are down" loses exactly the
-//! part a text field needs. [`TextStream`] is the other mechanism: the characters that were typed,
-//! in the order they were typed, read once and advanced past.
-//!
-//! The two are read together and answer different questions. A shortcut asks the snapshot whether
-//! Control and S are down; a name field asks the stream what was typed. Neither can answer the
-//! other's question, which is why there are two of them rather than one bigger struct.
-//!
-//! # So is a file dragged in from the desktop
-//!
-//! [`FileDropStream`] is the third: files dragged over a window and let go of there, in order,
-//! each once. An editor copies them into its project.
-//!
-//! # Actions are next door too
-//!
-//! What a game reads is mostly not a key but an action - Jump, Move - bound to keys, buttons and
-//! gamepads alike: see [`actions`]. Gamepads are read there and only there.
-//!
-//! # What it does not carry
-//!
-//! **Gamepads and touch.** Gamepads are read as actions; `bevy_input` has touch and nothing has
-//! asked for it yet.
+//! Three streams sit beside the snapshot. Typing has an order, repeats, and can produce characters
+//! with no key press (dead keys, input methods), so [`TextStream`] reports the characters typed, in
+//! order, each once; a shortcut asks the snapshot whether Ctrl and S are down, a name field asks
+//! the stream what was typed. [`FileDropStream`] reports files dragged onto a window, in order,
+//! each once, which an editor copies into its project. Most of what a game reads is an action
+//! (Jump, Move) bound to keys, buttons and gamepads alike; see [`actions`], the only place
+//! gamepads are read. Touch is not carried: `bevy_input` has it, and nothing needs it yet.
 
 use bevy_ecs::world::World;
 
@@ -61,9 +32,10 @@ macro_rules! keys {
         ///
         /// # The discriminants are the ABI
         ///
-        /// They are dense from zero because they index a bitset, and they are written out rather than
-        /// derived because C# has the same list. **Appending is the only safe change**: renumbering an
-        /// existing key would make an old build and a new one disagree about what a player pressed.
+        /// They are dense from zero because they index a bitset, and they are written out rather
+        /// than derived because C# has the same list. **Appending is the only safe change**:
+        /// renumbering an existing key would make an old build and a new one disagree about what a
+        /// player pressed.
         #[repr(u32)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
         #[allow(missing_docs, reason = "a hundred key names document themselves")]
@@ -82,15 +54,15 @@ macro_rules! keys {
                 }
             }
 
-            /// The engine's key a Bevy `KeyCode` corresponds to, or `None` for one the engine does not
-            /// name.
+            /// The engine's key a Bevy `KeyCode` corresponds to, or `None` for one the engine does
+            /// not name.
             ///
             /// # Why unnamed keys are dropped rather than assigned
             ///
-            /// `KeyCode` has around 190 variants, most of them media keys, international layout keys and
-            /// F13 upwards. Naming all of them would be a larger ABI to keep stable for the sake of keys
-            /// no caller has asked for. A key that is not named is simply not reported - which is the
-            /// same outcome as a keyboard that does not have it.
+            /// `KeyCode` has around 190 variants, most of them media keys, international layout
+            /// keys and F13 upwards. Naming all of them would be a larger ABI to keep stable for
+            /// the sake of keys no caller has asked for. A key that is not named is simply not
+            /// reported - which is the same outcome as a keyboard that does not have it.
             pub fn from_bevy(code: bevy_input::keyboard::KeyCode) -> Option<Self> {
                 use bevy_input::keyboard::KeyCode as B;
 
@@ -100,8 +72,8 @@ macro_rules! keys {
                 })
             }
 
-            /// The Bevy `KeyCode` this key is: the other way from [`from_bevy`](Self::from_bevy), which is
-            /// what a key written into the world as though it was pressed is written as.
+            /// The Bevy `KeyCode` this key is: the other way from [`from_bevy`](Self::from_bevy),
+            /// which is what a key written into the world as though it was pressed is written as.
             pub fn to_bevy(self) -> bevy_input::keyboard::KeyCode {
                 use bevy_input::keyboard::KeyCode as B;
 
@@ -420,10 +392,10 @@ pub fn capture(world: &mut World) -> InputState {
 }
 
 /// [`capture`], as the game has the keyboard and the mouse: a game on its own all of them, its
-/// cursor in its window, so the same; a game an editor plays in its Game panel only while that panel
-/// has them, as the [`actions::InputGate`] says, and nothing of them otherwise - not the keys typed
-/// into the editor's fields - its cursor where it is over the game's picture, in the game's logical
-/// pixels, read from the window the picture is in.
+/// cursor in its window, so the same; a game an editor plays in its Game panel only while that
+/// panel has them, as the [`actions::InputGate`] says, and nothing of them otherwise - not the keys
+/// typed into the editor's fields - its cursor where it is over the game's picture, in the game's
+/// logical pixels, read from the window the picture is in.
 pub fn capture_for_game(world: &mut World) -> InputState {
     let gate = world
         .get_resource::<actions::InputActions>()
@@ -488,55 +460,42 @@ fn mouse_bits<'a>(buttons: impl Iterator<Item = &'a bevy_input::mouse::MouseButt
     bits
 }
 
-/// The characters somebody typed, in the order they typed them.
+/// The characters someone typed, in the order typed.
 ///
 /// # Why this is not part of [`InputState`]
 ///
-/// A snapshot answers "what is true now"; typing is a sequence of things that happened. Two
-/// characters typed between one frame and the next are two characters, and a struct of bitsets can
-/// only say that a key is down. The distinction is not academic: at sixty frames a second a fast
-/// typist regularly produces two characters in one frame, and a text field built on the snapshot
-/// silently drops the second.
+/// A snapshot says what is true now; typing is a sequence of events. Two characters typed
+/// between frames are two characters, and a bitset can only say a key is down; at sixty frames
+/// a second a fast typist often produces two characters in a frame, and a text field built on the
+/// snapshot would drop the second.
 ///
-/// # A cursor rather than a per-frame buffer
+/// The stream holds a position in Bevy's message buffer and advances past what it hands out, so
+/// each character is reported exactly once however often it is read, and a reader that skips a
+/// frame gets both frames' characters next time. That has a limit: Bevy double-buffers messages
+/// and drops what nobody read within two frames, so a reader idle for three frames loses
+/// characters. Reading once a frame, as a frame loop does, never hits it.
 ///
-/// The stream holds a position in Bevy's message buffer and advances past what it has handed out,
-/// so every character is reported exactly once no matter how often it is read. A reader that skips
-/// a frame therefore gets both frames' characters on the next call rather than losing one.
+/// # Control characters are left out
 ///
-/// **That is not unlimited.** Bevy double-buffers messages and drops what nobody read within two
-/// frames, so a reader that stops for three frames loses characters. Reading once a frame - which
-/// is what a frame loop does - never sees that edge.
+/// Enter, Tab and Backspace come through the key path in [`InputState`], where a text field must
+/// handle them anyway, since they move a cursor or delete. A platform that also reports them as
+/// text (Windows reports Enter as `\r`) would otherwise make a field insert a newline when Enter
+/// confirms it. So this carries what can be inserted, and the key path what can be done.
 ///
-/// # Control characters are left out, deliberately
+/// # A shortcut's letter is left out too
 ///
-/// Enter, Tab and Backspace arrive through the key path in [`InputState`], where a text field has
-/// to handle them anyway: they move a cursor and delete things rather than inserting anything. A
-/// platform that also reports them as text - Windows reports Enter as `\r` - would then have a
-/// field insert a newline into a name every time somebody pressed Enter to confirm it.
+/// Windows reports a character for Ctrl+A as well as the keys (the layout's letter, `ф` on a
+/// Russian keyboard), and as text it would replace the focused field's selection. So a character
+/// that arrives while Ctrl or Super is held, and Alt is not, is not text. Alt is excepted because
+/// Windows reports AltGr as Ctrl and Alt together, and AltGr is how half of Europe types `@`, `€`
+/// and `ł`.
 ///
-/// So this carries what can be *inserted*, and the key path carries what can be *done*. Nothing is
-/// lost, because a caller that wants to know whether Enter was pressed is already asking the
-/// snapshot.
-///
-/// # A shortcut's letter is left out, for the same reason
-///
-/// Windows reports a character for Ctrl+A as well as the keys - the layout's letter, `ф` on a
-/// Russian keyboard - and a shortcut is something to *do*. Reported as text, it went into
-/// whatever field had focus: Ctrl+A selected a search box's contents and its own letter replaced
-/// them.
-///
-/// So a character that arrives while Ctrl or the Super key is held, and Alt is not, is not text.
-/// Alt is the exception because Windows reports AltGr as Ctrl and Alt together, and AltGr is how
-/// half of Europe types `@`, `€` and `ł`.
-///
-/// **What was held is judged from the messages, in order, rather than from the snapshot**, which
-/// is the whole reason it is decided here. The snapshot says what is held at the end of a frame,
-/// and a shortcut typed quickly enough - or by a machine - goes down and comes up inside one; the
-/// only record of whether Ctrl was down when the letter was typed is the order of the messages.
-/// Anything that could leave that record wrong across frames - focus going elsewhere with Ctrl
-/// held, whose release is then never seen - is corrected at the end of every read from what Bevy
-/// says is held, which it clears when focus is lost (bevy_input 0.20.1, `src/keyboard.rs:199`).
+/// What was held is judged from the messages in order, not from the snapshot, which says only
+/// what is held at the frame's end; a quick or scripted shortcut goes down and up within one
+/// frame, so only the message order records whether Ctrl was down when the letter was typed.
+/// Whatever could leave that record wrong across frames (focus leaving with Ctrl held, its
+/// release never seen) is corrected after every read from what Bevy says is held, which it clears
+/// when focus is lost (bevy_input 0.20.1, `src/keyboard.rs:199`).
 #[derive(Default)]
 pub struct TextStream {
     cursor: bevy_ecs::message::MessageCursor<bevy_input::keyboard::KeyboardInput>,
@@ -656,23 +615,17 @@ pub struct KeyEvent {
     pub down: u32,
 }
 
-/// The keys that went down and came up since the last read, in the order they did.
+/// The keys that went down and up since the last read, in order.
 ///
-/// # Why the snapshot is not enough
+/// [`InputState`] says which keys changed during a frame, not in what order. Ctrl+A followed by a
+/// capital X is Ctrl down, A down, A up, Ctrl up, Shift down, which "Ctrl, A and Shift changed"
+/// cannot tell from Ctrl+Shift+A, so at a script's typing speed select-all would be lost. Bevy's
+/// keyboard messages are in order, so the order is kept, not reconstructed, with the same cursor
+/// arrangement as [`TextStream`]: every event exactly once, however often it is read.
 ///
-/// [`InputState`] says which keys moved during a frame, not in what order. Ctrl+A then a capital X
-/// is Ctrl down, A down, A up, Ctrl up, Shift down, which "Ctrl, A and Shift moved" cannot tell from
-/// Ctrl+Shift+A; at a script's typing speed, select-all would be lost.
-///
-/// The messages Bevy's keyboard path writes are in order, so the order is not reconstructed here;
-/// it is kept. Same cursor arrangement as [`TextStream`]: every event exactly once, however often
-/// it is read.
-///
-/// # What is left out
-///
-/// A key the engine does not name (see [`Key::from_bevy`]), and a repeat. A held key repeating is
-/// not a key going down again, and every reader that wants repeats - a text field, a list being
-/// scrolled - times them itself from how long the key has been down.
+/// Left out are keys the engine does not name (see [`Key::from_bevy`]) and repeats: a held key
+/// repeating is not a key going down again, and readers that want repeats (a text field, a
+/// scrolling list) time them from how long the key has been down.
 #[derive(Default)]
 pub struct KeyStream {
     cursor: bevy_ecs::message::MessageCursor<bevy_input::keyboard::KeyboardInput>,
@@ -752,25 +705,19 @@ pub struct FileDrop {
     pub reserved: u32,
 }
 
-/// The files dragged in from the desktop since the last read, in the order the platform said so.
+/// The files dragged in from the desktop since the last read, in the order the system reported.
 ///
-/// # What the platform says, and what it does not
+/// winit reports a drag as one `HoveredFile` per file when it enters a window, then one
+/// `DroppedFile` per file on release, or one `HoveredFileCanceled` when it leaves; Bevy forwards
+/// them as [`bevy_window::FileDragAndDrop`] messages (bevy_winit 0.20.1, `src/state.rs:388-398`).
+/// None says where over the window: on Windows, winit's drop target receives the pointer and
+/// ignores it (winit 0.30.13, `src/platform_impl/windows/drop_handler.rs:83`, `:109` and `:137`).
+/// So a reader knows which files are coming, not what they were dropped on.
 ///
-/// winit reports a drag as one `HoveredFile` for each file when it comes over a window, then one
-/// `DroppedFile` for each when it is let go of, or one `HoveredFileCanceled` when it leaves; Bevy
-/// hands them on as [`bevy_window::FileDragAndDrop`] messages (bevy_winit 0.20.1,
-/// `src/state.rs:388-398`). **None of them says where over the window**: on Windows, winit's drop
-/// target is given the pointer and leaves it unread (winit 0.30.13,
-/// `src/platform_impl/windows/drop_handler.rs:83`, `:109` and `:137`). So a reader knows that a
-/// file is coming and which, and not what it was let go of over.
-///
-/// # A path that is not Unicode is left out
-///
-/// A path crosses to C# as UTF-8, and a Windows path can hold what UTF-8 cannot: a lone half of a
-/// surrogate pair, which a program can put in a file name and nobody can type. Written lossily it
-/// would name a file that does not exist, so it is left out, with a warning naming what it could.
-///
-/// Same cursor arrangement as [`TextStream`]: every message exactly once, however often it is read.
+/// A path that is not valid Unicode is skipped: paths cross to C# as UTF-8, and a Windows path
+/// can hold a lone surrogate, which a program can put in a file name and nobody can type. Written
+/// lossily it would name a nonexistent file, so it is skipped with a warning naming what it can.
+/// Same cursor arrangement as [`TextStream`]: every message exactly once, however often read.
 #[derive(Default)]
 pub struct FileDropStream {
     cursor: bevy_ecs::message::MessageCursor<bevy_window::FileDragAndDrop>,

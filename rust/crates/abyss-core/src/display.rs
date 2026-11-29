@@ -1,80 +1,75 @@
-//! What a game says of how it is shown as it plays - its window across the screen or in a frame,
-//! waiting for the display or not, and no more frames a second than it asks for - and how many
-//! frames a second it is drawing: what a settings screen offers and a debug screen shows.
+//! How a game is displayed while it plays (fullscreen or windowed, vsync or not, a frame rate cap)
+//! and how many frames a second it draws: what a settings screen offers and a debug overlay shows.
 //!
-//! # The main window, changed as Bevy changes one
+//! # The main window
 //!
-//! Its mode, its size and its present mode are fields of the primary [`Window`], which Bevy's winit
-//! side applies whenever they change (bevy_winit 0.20.1, `src/system.rs`, `changed_windows`):
-//! borderless across the screen it is on, as a Player's Borderless Fullscreen opens it, the screen
-//! its own at one of the screen's video modes ([`screen_modes`]), or framed at a size; and
-//! presented as the display refreshes, or as soon as a frame is ready. While Windows sizes a window
-//! it waits for nothing ([`crate::window`]'s `moving`), and a present mode asked for meanwhile is
-//! what it is given back after.
+//! Its mode, size and present mode are fields of the primary [`Window`], which Bevy's winit side
+//! applies whenever they change (bevy_winit 0.20.1, `src/system.rs`, `changed_windows`):
+//! borderless across its screen (as Player's Borderless Fullscreen opens it), exclusive at one of
+//! the screen's video modes ([`screen_modes`]), or windowed at a size; presented in step with the
+//! display's refresh, or as soon as a frame is ready. While Windows resizes a window it waits for
+//! nothing (`crate::window`'s `moving`), and a present mode requested meanwhile is applied after.
 //!
 //! # Screens
 //!
 //! The screens are Bevy's monitors, the primary first, then the rest from left to right
-//! ([`screens`]): a game names one by its place there, and is shown across it, or its window moved
-//! to its middle. Two moves take winit two steps, the second told a frame after the first, once
-//! `Last` has passed and bevy_winit has told winit the first (`move_on`):
+//! ([`screens`]); a game names one by its position there, and is shown across it, or its window
+//! moved to its middle. Two moves take winit two steps, the second sent a frame after the first,
+//! once `Last` has passed and bevy_winit has applied the first (`move_on`):
 //!
-//! - Exclusive on one screen to exclusive on another: winit puts a screen's resolution back only as
-//!   a window leaves exclusive fullscreen, and to exclusive on another screen it changes that
-//!   screen's alone (winit 0.30.13, `src/platform_impl/windows/window.rs:723-760`), which would
-//!   leave the first at the resolution the game had it at. So the window goes borderless across the
-//!   new screen first, which puts every screen back.
-//! - Across a screen to framed on it: winit gives the window back the place it had before, which
-//!   may be on another screen, and the size it had, which Bevy hears of only after. So it is
+//! - Exclusive on one screen to exclusive on another: winit restores a screen's resolution only
+//!   when a window leaves exclusive fullscreen, and moving to exclusive on another screen changes
+//!   only that one's (winit 0.30.13, `src/platform_impl/windows/window.rs:723-760`), which would
+//!   leave the first at the game's resolution. So the window goes borderless on the new screen
+//!   first, which restores every screen.
+//! - Across a screen to windowed on it: winit restores the window's previous position, which may
+//!   be on another screen, and its previous size, which Bevy learns only afterward. So it is
 //!   centered the frame after, at that size.
 //!
-//! Until the first step has reached winit, a second call is told from the mode before it, so a
-//! settings screen that sets the screen, the resolution and the mode in one frame moves once.
+//! Until the first step has reached winit, another call is computed from the earlier mode, so a
+//! settings screen that sets screen, resolution and mode in one frame moves once.
 //!
-//! # A cap on the frames
+//! # A frame rate cap
 //!
-//! Bevy draws as fast as the display lets it, or as fast as it can where it waits for nothing. A cap
-//! holds the main thread at the end of each frame, in `Last`, until a frame's share of a second has
-//! passed since the last one was due: asleep for most of it and spinning for the last stretch, as a
-//! sleep wakes late by as much as a millisecond. A frame that came late is not made up for: the next
-//! is due a share after it, so a stall is not followed by a burst.
-//!
-//! In a browser there is no cap: the page is drawn as often as the browser draws it, and its one
-//! thread can be neither put to sleep nor held.
+//! Bevy draws as fast as the display allows, or as fast as it can without vsync. A cap holds the
+//! main thread at the end of each frame, in `Last`, until the frame's share of a second has passed
+//! since the previous one was due: asleep for most of it and spinning for the last stretch, since
+//! a sleep can wake up to a millisecond late. A late frame is not made up for: the next is due a
+//! share after it, so a stall is not followed by a burst. In a browser there is no cap, since the
+//! page is drawn as often as the browser draws it and its one thread can be neither slept nor
+//! held.
 //!
 //! # Refresh rates
 //!
-//! The rates the display the game is on refreshes at, which a settings screen offers its caps
-//! among ([`refresh_rates`]). On a desktop they are its monitor's video modes at the resolution it
-//! shows, as winit reads them; on Android, where winit reads none (winit 0.30, its Android
-//! `MonitorHandle` says 60 of every display), they are the rates the game's activity reads through
-//! JNI (`display/android.rs`), the one shown now, and 60, which a phone may refresh at and list an
-//! app none of (`EVERY_PHONE`).
+//! The rates of the game's display, among which a settings screen offers caps ([`refresh_rates`]).
+//! On a desktop they are its monitor's video modes at the current resolution, as winit reads them;
+//! on Android, where winit reads none (winit 0.30's Android `MonitorHandle` reports 60 for every
+//! display), they are the rates the game's activity reads through JNI (`display/android.rs`), the
+//! current one, and 60, which a phone may use even when it lists it to no app (`EVERY_PHONE`).
 //!
-//! A cap at one of a phone's rates asks its display for that rate, by the window's preferred
-//! refresh rate, which reaches a rate the phone lists no app; so 60 frames a second are shown at 60
-//! rather than drawn against a refresh of 90, each second frame shown twice. A cap no rate is asks
-//! for the lowest whole multiple of it there is, and none for no cap, the phone's own choice. A
-//! desktop's display is the player's to set, and is asked nothing.
+//! A cap matching one of a phone's rates asks its display for that rate through the window's
+//! preferred refresh rate, which reaches rates the phone lists to no app, so 60 frames a second
+//! show at 60 instead of against a 90 Hz refresh with every second frame shown twice. A cap that is
+//! not a rate asks for its lowest whole multiple, and no cap leaves the choice to the phone. A
+//! desktop display's rate is the player's to set, and is never changed.
 //!
-//! Where the display refreshes at the cap and the game waits for it, the cap holds each frame for
-//! a little less than its share, and the display paces the frames: a cap a hair slower than the
-//! display, as two clocks are, would leave it a refresh with nothing new now and then.
+//! When the display refreshes at the cap and the game uses vsync, the cap holds each frame a little
+//! less than its share and the display paces the frames, since a cap a hair slower than the
+//! display, as two clocks drift, would sometimes leave a refresh with nothing new.
 //!
 //! # The safe area
 //!
-//! The part of the screen nothing covers, as how far in from each edge it starts ([`SafeArea`]):
-//! on an iPhone the notch or the camera's island, the rounded corners and the home bar are outside
-//! it, and a game's window, which fills the whole screen, is drawn under them. winit says it on iOS
-//! alone, as its window's inner rectangle within its outer one (winit 0.30.13,
-//! `src/platform_impl/ios/window.rs:158-204`, the window's `safeAreaInsets`), read every frame, as
-//! it changes when the phone is turned and winit says nothing of it. On Android the game's activity
-//! tells it, the camera's cutout over the game drawn round it, and the system bars where they are
-//! shown (`AbyssActivity.abyssSafeArea`, `android`); in a browser the page, as its CSS's
-//! `env(safe-area-inset-*)` says it over the game's canvas (`abyss-web.js`, `abyssSafeArea`).
-//! Everywhere else it is none. A document's stylesheets read it as variables, in the document's
-//! own pixels as its reference resolution scales them ([`SafeArea::in_interface`],
-//! `crate::ui::style`).
+//! The part of the screen nothing covers, as insets from each edge ([`SafeArea`]): on an iPhone the
+//! notch or camera island, the rounded corners and the home bar are outside it, while the game's
+//! fullscreen window is drawn under them. winit reports it only on iOS, as the window's inner
+//! rectangle within its outer one (winit 0.30.13, `src/platform_impl/ios/window.rs:158-204`, from
+//! `safeAreaInsets`), read every frame, since it changes when the phone rotates without winit
+//! saying so. On Android the game's activity reports it (the camera cutout the game is drawn
+//! around, and the system bars where shown; `AbyssActivity.abyssSafeArea`, `android`), and in a
+//! browser the page does, from its CSS `env(safe-area-inset-*)` over the game's canvas
+//! (`abyss-web.js`, `abyssSafeArea`). Elsewhere it is empty. A document's stylesheets read it as
+//! variables, in the document's own pixels as its reference resolution scales them
+//! ([`SafeArea::in_interface`], `crate::ui::style`).
 
 use std::time::Duration;
 
@@ -242,7 +237,8 @@ pub struct RefreshRates {
     pub now: f32,
 }
 
-/// How many frames a second are drawn: counted over half a second at a time, by the clock on the wall.
+/// How many frames a second are drawn: counted over half a second at a time, by the clock on the
+/// wall.
 #[derive(Resource, Default, Debug)]
 pub(crate) struct FrameRate {
     last: Option<Instant>,
@@ -390,9 +386,9 @@ mod page {
     }
 }
 
-/// The safe area of the main window, from winit's window: on the main thread, as an exclusive system
-/// runs, where Bevy keeps winit's windows (bevy_winit 0.20.1, `WINIT_WINDOWS`). Changed only where it
-/// moved, so what reads it hears a change alone.
+/// The safe area of the main window, from winit's window: on the main thread, as an exclusive
+/// system runs, where Bevy keeps winit's windows (bevy_winit 0.20.1, `WINIT_WINDOWS`). Changed only
+/// where it moved, so what reads it hears a change alone.
 #[cfg(target_os = "ios")]
 fn measure_safe_area(world: &mut World) {
     let Some(primary) = world
@@ -991,10 +987,10 @@ mod tests {
     }
 
     /// The safe area from winit's two rectangles, in logical pixels: an iPhone 16e on its side,
-    /// 2532 by 1170 at 3, its notch's side and the other kept clear by 47 points and its home bar by
-    /// 21; upright, its notch's 47 at the top and its home bar's 34 at the bottom; and in a scaled
-    /// interface's pixels. A desktop's are the same rectangle, none; and a world that never measured
-    /// says none.
+    /// 2532 by 1170 at 3, its notch's side and the other kept clear by 47 points and its home bar
+    /// by 21; upright, its notch's 47 at the top and its home bar's 34 at the bottom; and in a
+    /// scaled interface's pixels. A desktop's are the same rectangle, none; and a world that never
+    /// measured says none.
     #[test]
     fn the_safe_area_is_how_far_in_the_part_nothing_covers_starts() {
         let sideways = SafeArea::between(((0, 0), (2532, 1170)), ((141, 0), (2250, 1107)), 3.0);
@@ -1003,8 +999,8 @@ mod tests {
         let upright = SafeArea::between(((0, 0), (1170, 2532)), ((0, 141), (1170, 2289)), 3.0);
         assert_eq!(upright, SafeArea { top: 47.0, right: 0.0, bottom: 34.0, left: 0.0 });
 
-        // In an interface laid out for 1080 pixels high, drawn on the 390 points of the phone on its
-        // side, as many of its pixels as pad by those points.
+        // In an interface laid out for 1080 pixels high, drawn on the 390 points of the phone on
+        // its side, as many of its pixels as pad by those points.
         let drawn = sideways.in_interface(390.0 / 1080.0);
         assert!((drawn.left - 47.0 * 1080.0 / 390.0).abs() < 1e-3 && drawn.top == 0.0);
         assert_eq!(sideways.in_interface(0.0), sideways);
@@ -1033,9 +1029,9 @@ mod tests {
         );
     }
 
-    /// Told, the main window is shown as it says - borderless across the screen it is on, or framed;
-    /// waiting for the display or not - and the frames capped; read back as told, and a cap of
-    /// none taken off.
+    /// Told, the main window is shown as it says - borderless across the screen it is on, or
+    /// framed; waiting for the display or not - and the frames capped; read back as told, and a cap
+    /// of none taken off.
     #[test]
     fn the_main_window_is_shown_as_it_is_told() {
         let (mut world, window) = world_with_a_window();
@@ -1209,7 +1205,8 @@ mod tests {
         assert_eq!(settings_of(&mut world), told(display_mode::WINDOWED, 1, 144));
     }
 
-    /// The records C# reads and writes are the size its own are (`DisplayTests` in Abyss.Core.Tests).
+    /// The records C# reads and writes are the size its own are (`DisplayTests` in
+    /// Abyss.Core.Tests).
     #[test]
     fn the_records_are_the_size_c_sharp_reads() {
         assert_eq!(
@@ -1227,8 +1224,8 @@ mod tests {
     }
 
     /// Three screens: the primary at the desktop's origin as [`monitor`] is, one of 2560 by 1440 to
-    /// its left, its one mode of 1920 by 1080 at 60, and one as the primary is to its right; spawned
-    /// right, primary, left, so their order is the sort's. As `[primary, left, right]`.
+    /// its left, its one mode of 1920 by 1080 at 60, and one as the primary is to its right;
+    /// spawned right, primary, left, so their order is the sort's. As `[primary, left, right]`.
     fn three_screens(world: &mut World) -> [Entity; 3] {
         let named = |name: &str, x: i32, monitor: Monitor| Monitor {
             name: Some(name.to_string()),
@@ -1276,8 +1273,8 @@ mod tests {
 
     /// A screen chosen takes the game: framed, the window moved to its middle, once, so the player
     /// may drag it elsewhere after, and not where it is on that screen already; borderless across
-    /// it; exclusive at one of its own modes, which its resolutions are as soon as it is chosen; and
-    /// read back by its number. A screen there is none of is refused, nothing changed.
+    /// it; exclusive at one of its own modes, which its resolutions are as soon as it is chosen;
+    /// and read back by its number. A screen there is none of is refused, nothing changed.
     #[test]
     fn a_screen_chosen_takes_the_game() {
         let (mut world, window) = world_with_a_window();
@@ -1330,8 +1327,8 @@ mod tests {
 
     /// Exclusive on one screen to exclusive on another goes borderless across the other first, as
     /// winit puts every screen's resolution back for that, and exclusive there once a frame has
-    /// passed; a call in that frame is told from the mode before, so a settings screen that sets the
-    /// screen and then the resolution moves once. On the screen it is on, exclusive is at once.
+    /// passed; a call in that frame is told from the mode before, so a settings screen that sets
+    /// the screen and then the resolution moves once. On the screen it is on, exclusive is at once.
     #[test]
     fn exclusive_moves_to_another_screen_from_borderless_there() {
         let (mut world, window) = world_with_a_window();
@@ -1415,7 +1412,8 @@ mod tests {
     }
 
     /// The rates are those of the monitor the main window is on, or of the primary monitor before
-    /// it is on one: at the resolution it shows, highest first, each once; and none with no monitor.
+    /// it is on one: at the resolution it shows, highest first, each once; and none with no
+    /// monitor.
     #[test]
     fn the_rates_are_of_the_monitor_the_window_is_on() {
         let (mut world, window) = world_with_a_window();
@@ -1468,8 +1466,8 @@ mod tests {
         assert_eq!(rate_for(0, &rates), None);
     }
 
-    /// While Windows sizes the window, which waits for nothing meanwhile, a present mode asked for is
-    /// what it is given back after, and read back as asked.
+    /// While Windows sizes the window, which waits for nothing meanwhile, a present mode asked for
+    /// is what it is given back after, and read back as asked.
     #[cfg(target_os = "windows")]
     #[test]
     fn a_present_mode_asked_for_while_sized_is_given_back_after() {

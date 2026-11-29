@@ -1,22 +1,22 @@
-//! A blend space's mix: how much of what is drawn each of its clips is, by where one value or two
-//! fall among the points its clips are placed at.
+//! A blend space's blend: how much each of its clips contributes, by where one value or two fall
+//! among the points its clips are placed at.
 //!
 //! # On a line
 //!
-//! The points are in the order of where they are. A value between two is shared between them, more
-//! of the nearer; one before the first point is all the first's, and one past the last all the
-//! last's. Of points at one place, the first in the list is the one played.
+//! The points are sorted by position. A value between two is shared between them, more to the
+//! nearer; one before the first point is all the first's, and one past the last all the last's.
+//! Of points at one position, the first in the list is played.
 //!
 //! # On a plane
 //!
-//! The points are joined into triangles - the Delaunay triangulation, which of the ways to join them
-//! makes the fewest thin triangles - and a value inside one is shared between its three corners by
-//! how near it is to each (its barycentric coordinates). A value outside them all is moved to the
-//! nearest place on their edges and shared between that edge's two ends. Points all on one line
-//! make no triangles, and are mixed as on a line, along it.
+//! The points are joined into triangles (the Delaunay triangulation, which of all ways to join
+//! them makes the fewest thin triangles), and a value inside one is shared between its three
+//! corners by how near it is to each (its barycentric coordinates). A value outside them all is
+//! moved to the nearest point on their edges and shared between that edge's two ends. Points all
+//! on one line make no triangles, and are blended as on a line, along it.
 //!
 //! The triangles are found by adding the points one at a time and joining each to the corners of
-//! the triangles whose circles it falls in, as Bowyer and Watson each described it (A. Bowyer,
+//! the triangles whose circumcircles contain it, as Bowyer and Watson each described (A. Bowyer,
 //! *Computing Dirichlet tessellations*, and D. F. Watson, *Computing the n-dimensional Delaunay
 //! tessellation*, both The Computer Journal 24(2), 1981).
 
@@ -91,9 +91,9 @@ pub fn triangles(points: &[[f32; 2]]) -> Vec<[usize; 3]> {
             .into_iter()
             .partition(|&[a, b, c]| in_circle(corners[a], corners[b], corners[c], at));
         made = kept;
-        // The edges round the hole the triangles it falls in leave: those only one of them has, each
-        // turning anticlockwise round its triangle, so the point, inside the hole, is on its left
-        // and the triangle it makes with it turns anticlockwise too.
+        // The edges round the hole the triangles it falls in leave: those only one of them has,
+        // each turning anticlockwise round its triangle, so the point, inside the hole, is on its
+        // left and the triangle it makes with it turns anticlockwise too.
         let edges: Vec<[usize; 2]> =
             inside.iter().flat_map(|&[a, b, c]| [[a, b], [b, c], [c, a]]).collect();
         for &[a, b] in &edges {

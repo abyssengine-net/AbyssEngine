@@ -1,74 +1,58 @@
 //! A development-time borrow checker for component columns and resource values.
 //!
-//! # Why this exists
+//! Chunk pointers give a scripting language write access to Bevy's storage with nothing between it
+//! and the memory. The version stamp in [`crate::world`] catches pointers used after a structural
+//! change, but not aliasing: two queries can both resolve `Position` for writing and hold live,
+//! overlapping `Span`s at once, a silent logic bug single-threaded and a data race once systems run
+//! in parallel. Static analysis cannot close this alone, since hot-reloaded assemblies and plugins
+//! are invisible to a whole-program check, and the ad-hoc query API can be called from code no
+//! source generator saw. So a runtime ledger tracks outstanding borrows, and a conflicting one is
+//! an error naming the component instead of corruption.
 //!
-//! Chunk pointers hand a scripting language write access to Bevy's storage with nothing standing
-//! between it and the memory. The version stamp in [`crate::world`] catches pointers used after a
-//! structural change, but it says nothing about *aliasing*: two queries can both resolve
-//! `Position` for writing and hold live, overlapping `Span`s at the same time. Single-threaded
-//! that is a silent logic bug; once systems run in parallel it is a data race.
+//! # Keyed by column, not component
 //!
-//! Static analysis cannot close this on its own. Hot-reloaded assemblies and plugins are not
-//! visible to a whole-program compile-time check, and the ad-hoc query API can always be called
-//! from code a source generator never saw. So there is a runtime ledger of outstanding borrows,
-//! and taking a conflicting one is an error naming the component rather than corruption.
+//! Borrows are keyed by `(table, component)`, since a chunk hands out a span over one table's
+//! column. Keying by component alone would make the ledger stricter than the static analysis it
+//! backs: two systems writing `Position` over provably disjoint entities are compatible and may run
+//! in parallel. The two answer different questions:
 //!
-//! # A column, not a component
+//! * The static analysis asks whether two systems could alias, from their declarations alone, and
+//!   must be conservative, since it runs before the world exists.
+//! * The ledger asks whether two live borrows do alias, and can be exact, since the tables exist.
 //!
-//! Borrows are keyed by `(table, component)`, because that is what a chunk actually hands out: a
-//! span over one table's column. Keying by component alone made the ledger *stricter than the
-//! static analysis it backs up* - two systems writing `Position` over provably disjoint entities
-//! are compatible, may run in parallel, and were then rejected by the checker the moment they
-//! really did. A development tool that breaks the feature it is guarding is worse than no tool.
+//! So the ledger conflicts only when two queries share a table, which means a conflict can appear
+//! once the world gains entities of a shape both queries match: a clean run is evidence about the
+//! shapes the world held, not proof about every shape it could hold.
 //!
-//! The two checks are answering different questions, and it is worth being precise about which:
+//! Using a table id in a durable key relies on ids being stable, which they are: `Tables` only
+//! pushes, assigning `TableId::from_usize(tables.len() - 1)`, and offers no removal, and
+//! `Tables::clear` empties each table in place, keeping the `Vec` (bevy_ecs 0.19.1,
+//! `src/storage/table/mod.rs:698` and `:711`). So a borrow outstanding across a structural change
+//! still names the table it was taken against.
 //!
-//! * The **static analysis** asks whether two systems *could* alias, from their declarations
-//!   alone. It has to be conservative, because it runs before the world exists.
-//! * The **ledger** asks whether two live borrows *do* alias, and it can be exact, because by
-//!   then the tables are right there.
+//! # Resources in a separate space
 //!
-//! So the ledger conflicts only when two queries share a table. A consequence worth knowing: a
-//! conflict can appear as the world gains entities of a shape both queries match. That is not a
-//! flaw in the check - the aliasing genuinely was not there before - but it does mean a clean run
-//! is evidence about the shapes the world actually held, not a proof about every shape it could.
+//! Resources get the same ledger in a separate space, without the table dimension, since a
+//! resource is a singleton. The separation matters: in Bevy 0.19 a resource is a component on a
+//! hidden entity, so resources and components share one `ComponentId` pool (bevy_ecs 0.19.1,
+//! `src/world/mod.rs:655`), and a single ledger keyed by id would make a component and an unrelated
+//! resource that happen to share an id conflict, a failure a game developer could not act on. Bevy
+//! does the same one level up: `FilteredAccessSet` keeps resource reads and writes in their own
+//! bitsets, which is why [`crate::chunk::access_of`] adds resource access to the set rather than
+//! the inner `FilteredAccess`, and the ledger mirrors that shape, so the runtime and static checks
+//! agree on what "the same thing" means.
 //!
-//! Using a table id as half of a durable key relies on ids being stable, and they are: `Tables`
-//! only ever pushes, assigning `TableId::from_usize(tables.len() - 1)`, and offers no removal at
-//! all - `Tables::clear` empties each table in place and leaves the `Vec` itself intact
-//! (bevy_ecs 0.19.1, `src/storage/table/mod.rs:698` and `:711`). A borrow left outstanding across
-//! a structural change therefore still names the table it was taken against.
+//! # Cost and scope
 //!
-//! # Two spaces, not one
+//! Acquiring is one counter update per column a query resolved, the same order as resolution
+//! itself, which visits every column for its base pointer; never per entity or row. It is off by
+//! default, since a release frame loop should do only what it must and the schedule checker has
+//! already validated the systems statically; enable it in development builds.
 //!
-//! Resources get the same treatment, in a *separate* space, and without the table dimension -
-//! a resource is a singleton, so there is nothing to subdivide. The separation is not tidiness:
-//! in Bevy 0.19 a resource is a component on a hidden entity, so resources and components are
-//! numbered out of one `ComponentId` pool (bevy_ecs 0.19.1, `src/world/mod.rs:655`). A single
-//! ledger keyed by id would therefore make a component and an unrelated resource that happen to
-//! share an id conflict with each other - a failure with no cause a game developer could act on.
-//!
-//! Bevy solves the same problem the same way one level up: `FilteredAccessSet` keeps resource
-//! reads and writes in bitsets of their own, which is why [`crate::chunk::access_of`] adds
-//! resource access to the set rather than to the inner `FilteredAccess`. The ledger mirrors that
-//! shape, so the runtime check and the static analysis agree about what "the same thing" means.
-//!
-//! # Cost, and why it is opt-in
-//!
-//! Acquiring is a counter update per column a query resolved to - the same order as resolution
-//! itself, which visits every one of those columns to find its base pointer. It is still not per
-//! entity and not per row. It is nonetheless disabled by default, because the release-build frame
-//! loop should do nothing it does not strictly need, and because by then the systems that matter
-//! have been validated statically by the schedule checker. Enable it in development builds, where
-//! the cost is irrelevant and the diagnostic is worth a great deal.
-//!
-//! # Scope
-//!
-//! A borrow is released explicitly. The intended discipline is that borrows are scoped to a
-//! *system run*, acquired before the system body and released after, which is exactly the
-//! granularity the scheduler needs anyway - one concept serving both jobs. Code using the raw
-//! query or resource API is responsible for releasing its own borrows; failing to do so shows up
-//! as a conflicting-borrow error on the next acquire rather than as a leak.
+//! A borrow is released explicitly. Borrows are meant to be scoped to a system run, acquired before
+//! the body and released after, the granularity the scheduler needs anyway. Code using the raw
+//! query or resource API releases its own borrows; failing to shows up as a conflict on the next
+//! acquire rather than as a leak.
 
 use crate::chunk::{Access, QueryTerm};
 use crate::error::{AbyssError, AbyssResult};

@@ -2,26 +2,25 @@
 //!
 //! # A layer, and a camera's mask of them
 //!
-//! An entity is on one of a project's 32 layers ([`EntityLayer`]), Default unless it says
-//! otherwise, which Project Settings' Layers page names; a camera draws the layers its
-//! [`CullingMask`] has, every one unless it says otherwise. What a layer means beyond that - which
-//! collide in Physics 2D, which a ray meets - is for what reads it.
+//! An entity is on one of a project's 32 layers ([`EntityLayer`]), Default unless set otherwise,
+//! which Project Settings' Layers page names; a camera draws the layers in its [`CullingMask`],
+//! all of them unless set otherwise. What a layer means beyond that (which collide in Physics 2D,
+//! which a ray hits) is up to what reads it.
 //!
 //! # Drawn by Bevy's render layers, past the engine's own
 //!
-//! Each is Bevy's `RenderLayers`, which the engine works out from them every frame one changes,
-//! and for anything that has none yet - what a scene loaded in the background brought, shown:
-//! Default is Bevy's layer 0, where an entity with no layers is; layer `n` of the others is Bevy's
-//! `FIRST_RENDER_LAYER + n`, clear of the layers the engine draws its own on - 2 to 6, and 16 up
-//! for the editor's windows (`crate::paint`, `crate::preview`, `crate::scene_grid`,
-//! `crate::ui`). So a scene keeps its entities' layers and its cameras' masks, and leaves the
+//! Each maps to Bevy's `RenderLayers`, which the engine computes every frame one changes, and for
+//! anything that has none yet (what a scene loaded in the background brought, once shown):
+//! Default is Bevy's layer 0, where an entity without layers is; layer `n` of the others is Bevy's
+//! `FIRST_RENDER_LAYER + n`, clear of the layers the engine draws its own things on (2 to 6, and
+//! 16 up for the editor's windows; `crate::paint`, `crate::preview`, `crate::scene_grid`,
+//! `crate::ui`). So a scene saves its entities' layers and its cameras' masks, and leaves the
 //! render layers out ([`crate::computed`]).
 //!
-//! **What sees every layer**: the engine's camera - the editor's Scene panel, which picks,
-//! outlines and moves what it draws - the engine's light, and every light of a game's that has no
-//! render layers of its own: Bevy lights only what a light's layers share with the camera's
-//! (bevy_pbr 0.19.1, `src/render/light.rs:1677-1690`), and a camera drawing no Default would
-//! otherwise be dark.
+//! What sees every layer: the engine's camera (the editor's Scene panel, which picks, outlines and
+//! moves what it draws), the engine's light, and every game light without render layers of its
+//! own: Bevy lights only what a light's layers share with the camera's (bevy_pbr 0.19.1,
+//! `src/render/light.rs:1677-1690`), and a camera not drawing Default would otherwise be dark.
 
 use bevy_app::{App, PostUpdate};
 use bevy_camera::Camera;
@@ -244,8 +243,8 @@ mod tests {
     }
 
     /// What a scene brings while it loads, left out of every query until it is shown - a camera, an
-    /// entity on a layer, a light - is drawn as its layer and mask say once it is shown, however many
-    /// frames went by while it loaded.
+    /// entity on a layer, a light - is drawn as its layer and mask say once it is shown, however
+    /// many frames went by while it loaded.
     #[test]
     fn a_scene_loaded_in_the_background_is_drawn_as_its_layers_say() {
         let mut world = AbyssWorld::new();

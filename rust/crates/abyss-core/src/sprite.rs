@@ -1,71 +1,70 @@
-//! 2D: Bevy's sprites, drawn by a 2D camera - a game's, and one the engine keeps beside the Scene
-//! panel's - and the white shapes a sprite can be made with before there is art for it.
+//! 2D: Bevy's sprites, drawn by a 2D camera (a game's, and one the engine keeps beside the Scene
+//! panel's), and the white shapes a sprite can be made with before there is art for it.
 //!
 //! # Bevy's own
 //!
-//! A sprite is Bevy's: an entity carrying `Sprite` (bevy_sprite 0.20.1, `src/sprite.rs:17`) and its
-//! pivot, `Anchor` (`:257`), which `Sprite` requires. Bevy draws sprites batched, and only through a
-//! 2D camera: its renderer queues them into the 2D pipeline's `Transparent2d` phase
-//! (bevy_sprite_render 0.20.1, `src/render/mod.rs:421-505`), which a view has only when its camera
-//! is a `Camera2d` (bevy_core_pipeline 0.20.1, `src/core_2d/mod.rs:396`). So a game shows its
-//! sprites through a 2D camera of its own, and what it draws in 2D lies over what it draws in 3D.
+//! A sprite is an entity carrying Bevy's `Sprite` (bevy_sprite 0.20.1, `src/sprite.rs:17`) and the
+//! `Anchor` it requires (`:257`). Bevy draws sprites batched, and only through a 2D camera: they
+//! are queued into the `Transparent2d` phase (bevy_sprite_render 0.20.1,
+//! `src/render/mod.rs:421-505`), which a view has only when its camera is a `Camera2d`
+//! (bevy_core_pipeline 0.20.1, `src/core_2d/mod.rs:396`). So a game shows its sprites through a 2D
+//! camera of its own, and what it draws in 2D lies over what it draws in 3D.
 //!
-//! [`install`] adds Bevy's `SpritePlugin` to every world with assets: it works out a sprite's bounds
-//! and needs no GPU, so a world with no renderer holds, copies and saves sprites as one that draws
-//! does. [`install_rendering`] adds the renderer's half, and [`spawn_camera`] the Scene panel's 2D
-//! camera.
+//! [`install`] adds Bevy's `SpritePlugin` to every world with assets: it computes a sprite's
+//! bounds and needs no GPU, so a world without a renderer holds, copies and saves sprites like one
+//! that draws. [`install_rendering`] adds the renderer's half, and [`spawn_camera`] the Scene
+//! panel's 2D camera.
 //!
 //! # The Scene panel's 2D camera
 //!
-//! The engine's own camera, which the Scene panel draws through, is 3D
-//! ([`crate::render::EngineCamera`]), so beside it the engine keeps a 2D one, [`EngineCamera2d`],
-//! drawing after it into the same picture and clearing none of it. [`follow`] makes it the 3D one's
-//! twin at every frame - where it is, how it projects, where it draws, what it sees and whether it
-//! draws - so everything that moves, aims, confines or switches off the engine's camera does the
-//! same to this one, and nothing new crosses the boundary for it.
+//! The Scene panel's camera is 3D ([`crate::render::EngineCamera`]), so the engine keeps a 2D one
+//! beside it, [`EngineCamera2d`], drawing after it into the same target and clearing nothing.
+//! [`follow`] copies the 3D camera to it every frame (position, projection, viewport, render
+//! layers and whether it is active), so whatever moves, aims, confines or turns off the engine's
+//! camera does the same to this one, and nothing new crosses the boundary for it.
 //!
-//! It projects in perspective as readily as orthographically: Bevy's sprite shader places a sprite by
-//! the view's whole projection (bevy_sprite_render 0.19.1, `src/render/sprite.wgsl:46`) and sorts
-//! sprites by their Z (`src/render/mod.rs:587`), assuming neither. So the Scene panel's 3D view shows
-//! a scene's sprites as its 2D view does.
+//! Perspective works as well as orthographic: Bevy's sprite shader places a sprite with the view's
+//! whole projection (bevy_sprite_render 0.19.1, `src/render/sprite.wgsl:46`) and sorts sprites by
+//! Z (`src/render/mod.rs:587`), assuming neither. So the Scene panel's 3D view shows a scene's
+//! sprites as its 2D view does.
 //!
 //! # Its image, kept as a choice
 //!
-//! A sprite's image is a handle, which bytes from the editor cannot make and Bevy's reflection
-//! cannot write down. So the engine keeps it itself, as one more of the component's choices
+//! A sprite's image is a handle, which bytes from the editor cannot create and Bevy's reflection
+//! cannot serialize. So the engine keeps it as one more of the component's choices
 //! ([`crate::choice`]), at [`IMAGE_CHOICE`]: `null` for none, `{"shape":"Circle"}` for one of the
-//! engine's shapes, and `{"image":"sprites/hero.png","guid":"..."}` for a file - found by its
-//! identity first, through the asset index, and by its path where the index does not know it, as a
-//! material file's images are. A scene keeps it, an instance overrides it, a copy carries it and the
-//! inspector changes it as it does any enum, written whole ([`image_choice`], [`choose_image`]).
-//! A file cut into slices names the slice it shows as well, `"slice"`, by its identity ([`sheet`]).
+//! engine's shapes, and `{"image":"sprites/hero.png","guid":"..."}` for a file, found by its id
+//! through the asset index first and by its path where the index does not know it, as a material
+//! file's images are. A scene saves it, an instance overrides it, a copy carries it, and the
+//! Inspector changes it like any enum, written whole ([`image_choice`], [`choose_image`]). A file
+//! cut into slices also names the slice it shows, `"slice"`, by its id ([`sheet`]).
 //!
 //! # Its order among cameras
 //!
-//! Its order is 1: after the engine's 3D camera (0), and before the in-game interface's (2) and the
-//! editor's own (3), so a sprite is drawn over the scene and under every panel. Being the engine's, it
-//! is never sent to the Game view ([`crate::render::GameView`]), and it stands aside when the 3D one
-//! does, by following it.
+//! Its order is 1: after the engine's 3D camera (0) and before the in-game UI's (2) and the
+//! editor's own (3), so a sprite draws over the scene and under every panel. Being the engine's,
+//! it is never sent to the Game view ([`crate::render::GameView`]), and it turns off when the 3D
+//! one does, by following it.
 //!
 //! # Five shapes
 //!
 //! A Square, a Circle, a Capsule, a Triangle and a Hexagon ([`Shape`]): white, so a sprite's Color
-//! tints them, 128 pixels across - a pixel a unit, as Bevy's 2D camera shows them - their edges
-//! softened over a pixel. A scene names one as it names one of the engine's meshes, by its type, and
-//! any world with assets makes it the first time it is asked for
-//! ([`crate::asset::AssetRegistry::shape_image`]), so a built game draws the same square the editor
-//! did.
+//! tints them, 128 pixels across (a pixel per unit, as Bevy's 2D camera shows them), with edges
+//! softened over a pixel. A scene names one by its type, as it names one of the engine's meshes,
+//! and any world with assets makes it the first time it is asked for
+//! ([`crate::asset::AssetRegistry::shape_image`]), so a built game draws the same square the
+//! editor did.
 //!
 //! # Sliced and Tiled at the image's own size
 //!
-//! Bevy draws a Sliced or Tiled sprite through a material it makes from the sprite, which measures
-//! the corners and tiles against the image in pixels and the sprite in world units
-//! (bevy_sprite_render 0.20.1, `src/sprite_mesh/sprite_mesh_material.rs:239-290`), as though a pixel
-//! were a unit. So a sliced sprite's corners grew as it was stretched, up to a unit a pixel, and a
-//! tile was a hundred times the image. [`scale_slices`] gives each such material the sprite's
-//! values in world units, over its pixels per unit, where the sprite keeps them as given: Max Corner
-//! Scale 1 keeps the corners at most the size they are in the image, and a stretch of 1 tiles at the
-//! image's own size.
+//! Bevy draws a Sliced or Tiled sprite through a material made from the sprite, which measures the
+//! corners and tiles against the image in pixels and the sprite in world units
+//! (bevy_sprite_render 0.20.1, `src/sprite_mesh/sprite_mesh_material.rs:239-290`), as though a
+//! pixel were a unit. Left alone, a sliced sprite's corners grow as it is stretched, up to a unit
+//! per pixel, and a tile is a hundred times the image. [`scale_slices`] gives each such material
+//! the sprite's values in world units, divided by its pixels per unit, while the sprite keeps them
+//! as given: Max Corner Scale 1 keeps the corners at most their size in the image, and a stretch
+//! of 1 tiles at the image's own size.
 
 use bevy_app::App;
 use bevy_camera::visibility::RenderLayers;
@@ -106,8 +105,8 @@ pub const PIXELS_PER_UNIT: f32 = 100.0;
 
 /// The size a sprite is given, in world units, or none for the size its image gives it: its pixels
 /// over its Pixels Per Unit. What a scene keeps and the inspector's Size edits; Bevy's
-/// `Sprite::custom_size`, which it draws by, is the engine's to work out from it ([`size_sprites`]),
-/// as Bevy would otherwise draw an image a unit a pixel.
+/// `Sprite::custom_size`, which it draws by, is the engine's to work out from it
+/// ([`size_sprites`]), as Bevy would otherwise draw an image a unit a pixel.
 #[derive(Component, Reflect, Clone, Copy, Debug, Default, PartialEq)]
 #[reflect(Component, Default, Debug, PartialEq)]
 pub struct SpriteSize {
@@ -115,8 +114,8 @@ pub struct SpriteSize {
     pub size: Option<Vec2>,
 }
 
-/// The Scene panel's 2D camera, which draws a scene's sprites over what the engine's 3D camera drew;
-/// see the module's notes.
+/// The Scene panel's 2D camera, which draws a scene's sprites over what the engine's 3D camera
+/// drew; see the module's notes.
 #[derive(Resource, Debug, Clone, Copy)]
 pub struct EngineCamera2d {
     /// The camera [`install_rendering`] spawned.
@@ -131,8 +130,8 @@ pub(crate) fn install(app: &mut App) {
     }
 
     // A nine-sliced sprite's slicer has a default (bevy_sprite 0.19.1,
-    // `src/texture_slice/slicer.rs:284-293`) that its reflection does not say it has (`:13-14`), so a
-    // sprite could not be made Sliced from the inspector's Draw Mode, which starts a variant from
+    // `src/texture_slice/slicer.rs:284-293`) that its reflection does not say it has (`:13-14`), so
+    // a sprite could not be made Sliced from the inspector's Draw Mode, which starts a variant from
     // its fields' defaults (`crate::choice`).
     app.register_type_data::<bevy_sprite::TextureSlicer, ReflectDefault>();
 
@@ -163,9 +162,10 @@ pub(crate) fn install(app: &mut App) {
                 .after(preview::follow)
                 .after(crate::ui::panel::make)
                 .before(bevy_camera::visibility::VisibilitySystems::CalculateBounds)
-                // After the interface is laid out, whose systems take the world as this does; and before
-                // the assets' events, as Bevy makes a sprite's mesh material from it (bevy_sprite_render
-                // 0.20.1, `src/sprite_mesh/mod.rs:47-55`) in an order of its own with this one.
+                // After the interface is laid out, whose systems take the world as this does; and
+                // before the assets' events, as Bevy makes a sprite's mesh material from it
+                // (bevy_sprite_render 0.20.1, `src/sprite_mesh/mod.rs:47-55`) in an order of its
+                // own with this one.
                 .before(bevy_asset::AssetEventSystems)
                 .after(bevy_ui::UiSystems::Layout),
         );
@@ -176,8 +176,8 @@ pub(crate) fn install(app: &mut App) {
 }
 
 /// Adds Bevy's sprite renderer to a world that draws: before the render world is taken out of the
-/// app, as everything that adds to it is; the camera comes once the engine's 3D camera is there, from
-/// [`spawn_camera`].
+/// app, as everything that adds to it is; the camera comes once the engine's 3D camera is there,
+/// from [`spawn_camera`].
 pub(crate) fn install_rendering(app: &mut App) {
     install(app);
     app.add_plugins(bevy_sprite_render::SpriteRenderPlugin);
@@ -285,8 +285,8 @@ pub(crate) fn spawn_camera(world: &mut World, twin: Entity) -> Entity {
     camera
 }
 
-/// A camera as [`follow`] keeps the twin to it: what it draws, where it is, how it projects, where it
-/// draws to, what it sees, and whether it draws volumetric fog.
+/// A camera as [`follow`] keeps the twin to it: what it draws, where it is, how it projects, where
+/// it draws to, what it sees, and whether it draws volumetric fog.
 type Twinned<'a> = (
     &'a mut Camera,
     &'a mut Transform,
@@ -364,8 +364,8 @@ pub(crate) fn is_sprite(world: &World, component: ComponentId) -> bool {
 }
 
 /// The image an entity's sprite draws, as a scene keeps it: `null` for none, the engine's shape by
-/// its name, or the file it was read from, by its path and the identity the asset index knows it by,
-/// and the slice of it it shows, by the slice's, or waits to show. `None` for an entity with no
+/// its name, or the file it was read from, by its path and the identity the asset index knows it
+/// by, and the slice of it it shows, by the slice's, or waits to show. `None` for an entity with no
 /// sprite, and for an image the engine neither made nor read from a file, which nothing could find
 /// again.
 pub(crate) fn image_choice(
@@ -411,9 +411,9 @@ pub(crate) fn same_image(world: &World, entity: Entity, other: Entity) -> bool {
 }
 
 /// An image as a scene keeps it, a sprite's and a UI element's alike: `null` for none - `none`, the
-/// handle that draws nothing there - the engine's shape by its name, or the file it was read from, by
-/// its path and the identity the asset index knows it by. `None` for an image the engine neither made
-/// nor read from a file, which nothing could find again.
+/// handle that draws nothing there - the engine's shape by its name, or the file it was read from,
+/// by its path and the identity the asset index knows it by. `None` for an image the engine neither
+/// made nor read from a file, which nothing could find again.
 pub(crate) fn image_written(
     registry: &crate::asset::AssetRegistry,
     handle: &bevy_asset::Handle<Image>,
@@ -436,8 +436,8 @@ pub(crate) fn image_written(
 }
 
 /// The image `value` names, as [`image_written`] writes one, made or read: its id - [`NO_ASSET`]
-/// for none - and, for a file, its path. A file is found by its identity where the asset index knows
-/// it, and by its path where it does not.
+/// for none - and, for a file, its path. A file is found by its identity where the asset index
+/// knows it, and by its path where it does not.
 ///
 /// [`NO_ASSET`]: crate::asset::NO_ASSET
 ///
@@ -484,8 +484,8 @@ pub(crate) fn image_named(
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidChoice`](crate::AbyssError::InvalidChoice) for JSON naming no image that way, and what reading the file or
-/// giving the entity its image refuses.
+/// [`AbyssError::InvalidChoice`](crate::AbyssError::InvalidChoice) for JSON naming no image that
+/// way, and what reading the file or giving the entity its image refuses.
 pub(crate) fn choose_image(
     world: &mut World,
     registry: &mut crate::asset::AssetRegistry,
@@ -693,7 +693,8 @@ impl Shape {
         }
     }
 
-    /// Its pixels, 8-bit RGBA row by row from the top left: white, as opaque as the shape covers each.
+    /// Its pixels, 8-bit RGBA row by row from the top left: white, as opaque as the shape covers
+    /// each.
     pub fn pixels(self) -> Vec<u8> {
         let (width, height) = self.size();
         let mut pixels = Vec::with_capacity((width * height * 4) as usize);

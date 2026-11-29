@@ -1,9 +1,9 @@
-//! The meshes the engine makes itself - six 3D objects - which a scene finds by name in any world
+//! The meshes the engine makes itself, six 3D objects, which a scene finds by name in any world
 //! with assets.
 //!
 //! # What this makes
 //!
-//! A Cube, a Sphere, a Capsule, a Cylinder, a Plane and a Quad, each named as its type:
+//! A Cube, a Sphere, a Capsule, a Cylinder, a Plane and a Quad, each named by its type:
 //!
 //! - a cube with six sides, each 1 x 1 units;
 //! - a sphere one unit across, a radius of 0.5;
@@ -12,22 +12,22 @@
 //! - a plane, a square with edges ten units long, divided into 200 triangles, flat on X and Z;
 //! - a quad, a square with edges one unit long, divided into two triangles, flat on X and Y.
 //!
-//! Each is made here at those sizes with Bevy's own mesh builders (bevy_mesh 0.19.1,
+//! Each is made at those sizes with Bevy's own mesh builders (bevy_mesh 0.19.1,
 //! `src/primitives/dim3/*.rs` and `src/primitives/dim2.rs`), so the vertices, normals and texture
-//! coordinates are Bevy's. The plane is split nine times each way, which is ten squares a side and
-//! two hundred triangles; the sphere is Bevy's UV sphere, whose texture wraps around it and pinches
-//! at the poles. The quad faces +Z, towards a camera looking along -Z at it, which is how a camera
-//! looks at things in this engine's world.
+//! coordinates are Bevy's. The plane is subdivided nine times each way: ten squares a side and two
+//! hundred triangles. The sphere is Bevy's UV sphere, whose texture wraps around it and pinches at
+//! the poles. The quad faces +Z, toward a camera looking along -Z, the engine's default view
+//! direction.
 //!
 //! # Why the engine's, and found by name
 //!
-//! A mesh somebody generated can be referred to from outside its world only by a name
+//! A generated mesh can be referred to from outside its world only by name
 //! ([`crate::asset::AssetRegistry::name_mesh`]), and a scene saved in the editor is opened by a
-//! built game whose world nobody gave a cube. So the engine answers for these six names itself: the
-//! first time a world is asked for one ([`crate::world::AbyssWorld::mesh_by_name`]) it makes it,
-//! names it and keeps it, and every cube in that world is drawn with that one mesh. The names are
-//! the engine's, and naming another mesh with one of them is refused, so a scene that names one
-//! always means the engine's.
+//! built game whose world nobody gave a cube. So the engine answers for these six names itself:
+//! the first time a world is asked for one ([`crate::world::AbyssWorld::mesh_by_name`]) it makes
+//! it, names it and keeps it, and every cube in that world is drawn with that one mesh. The names
+//! are reserved, and naming another mesh with one is refused, so a scene naming one always means
+//! the engine's.
 
 use bevy_mesh::{Mesh, MeshBuilder, Meshable};
 use bevy_shape::{Capsule3d, Cuboid, Cylinder, Plane3d, Rectangle, Sphere};

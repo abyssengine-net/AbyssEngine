@@ -1,37 +1,35 @@
-//! Normals calculated by a smoothing angle: smooth across an edge whose two faces meet flatter than
+//! Normals computed by a smoothing angle: smooth across an edge whose two faces meet flatter than
 //! the angle, sharp across one that does not.
 //!
 //! # Why the engine's own
 //!
-//! Bevy calculates a normal for each vertex as the file shares it: averaged over the faces that
-//! share it, or one face's own where nothing does (bevy_mesh 0.20.1, `src/mesh.rs:1696-1810`).
-//! Whether two faces are smoothed together is then the exporter's choice, made by whether it
-//! shared a vertex between them - and a cube exported with its corners shared comes out round.
-//! Decided by the angle instead, an edge is smooth where
-//! its faces meet flatter than the angle, however the file shared its vertices. CREDITS.md cites
-//! where the rule and its weighting come from.
+//! Bevy computes a normal per vertex as the file shares vertices: averaged over the faces sharing
+//! it, or one face's own where none does (bevy_mesh 0.20.1, `src/mesh.rs:1696-1810`). Whether two
+//! faces are smoothed together is then the exporter's choice, made by whether it shared a vertex
+//! between them, and a cube exported with shared corners comes out round. Decided by the angle
+//! instead, an edge is smooth where its faces meet flatter than the angle, however the file
+//! shared its vertices. CREDITS.md cites where the rule and its weighting come from.
 //!
 //! # How
 //!
-//! 1. Each triangle's own normal, and how much each of its corners counts: the triangle's area
-//!    times the corner's angle, so that neither a sliver nor a fan of many small triangles counts
-//!    for more than it covers.
-//! 2. Corners grouped by where they are, whichever vertex the file gave each, so that two faces
-//!    meeting at a seam the file split for its texture are smoothed together if they meet flat
-//!    enough.
-//! 3. Each corner's normal: the weighted sum of the faces at its place whose own normal is within
-//!    the angle of its face's.
-//! 4. A vertex for each of the file's vertices and each different normal its corners were given:
-//!    one where every corner agrees, more where an edge was sharp. Nothing the file had is merged.
+//! 1. Each triangle's own normal, and each corner's weight: the triangle's area times the
+//!    corner's angle, so neither a sliver nor a fan of many small triangles counts for more than
+//!    it covers.
+//! 2. Corners grouped by position, whichever vertex the file gave each, so two faces meeting at a
+//!    seam the file split for its texture are smoothed together if they meet flat enough.
+//! 3. Each corner's normal: the weighted sum of the faces at its position whose own normal is
+//!    within the angle of its face's.
+//! 4. A vertex for each of the file's vertices and each distinct normal its corners got: one
+//!    where every corner agrees, more where an edge was sharp. Nothing the file had is merged.
 //!
 //! # A blend shape's normals
 //!
-//! A shape turns each normal by as much as the mesh's normals, calculated so, turn between the
-//! mesh as it is and the mesh as the shape moves it ([`shapes`]): the same corners grouped at the
-//! same places, smoothed across the same edges, as the mesh's own were decided, so that a seam the
-//! mesh is smooth across stays smooth as the shape moves it, and a sharp edge sharp. Only each face's
-//! own normal and how much its corners count follow the shape. Taken as a change, it is added to
-//! whatever normal the mesh has - the file's, or calculated here.
+//! A shape rotates each normal by as much as the mesh's normals, computed this way, rotate between
+//! the base mesh and the mesh as the shape deforms it ([`shapes`]): the same corners grouped at
+//! the same positions and smoothed across the same edges as the mesh's own were, so a seam the
+//! mesh is smooth across stays smooth as the shape deforms it, and a sharp edge stays sharp. Only
+//! each face's own normal and its corners' weights follow the shape. As a delta, it is added to
+//! whatever normal the mesh has, the file's or one computed here.
 
 use bevy_math::Vec3;
 use bevy_mesh::{Indices, Mesh, VertexAttributeValues};
@@ -162,7 +160,8 @@ fn smoothed(positions: &[Vec3], corners: &[u32], faces: &[Vec3], angle: u32) -> 
         places.entry(place).or_default().push(at as u32);
     }
 
-    // A hair of tolerance so that faces exactly at the angle, or coplanar at 0 degrees, are smoothed.
+    // A hair of tolerance so that faces exactly at the angle, or coplanar at 0 degrees, are
+    // smoothed.
     let flattest = (angle as f32).to_radians().cos() - 1e-5;
     let mut smoothed = vec![Vec::new(); corners.len()];
     for at_place in places.values() {

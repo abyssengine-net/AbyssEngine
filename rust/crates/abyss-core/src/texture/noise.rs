@@ -1,18 +1,18 @@
-//! A noise texture: a `.noise` file of settings the editor makes, whose texels its import makes
-//! from them - flat, or a 3D texture where its Texture Shape says so - and then imports as any
-//! image is.
+//! A noise texture: a `.noise` file of settings the editor creates, whose import generates its
+//! texels from them (flat, or a 3D texture where its Texture Shape says so) and then imports them
+//! like any image.
 //!
 //! # Seamless
 //!
-//! Every kind is made on a lattice that wraps: each axis holds a whole number of cells across the
-//! texture, and the cell past the last is the first. So the texture's last texel runs on into its
-//! first, and a texture repeated, or a fog volume's density scrolled through its box, shows no
-//! seam. Each octave's lattice is the one before it times the lacunarity, a whole number too.
+//! Every kind is generated on a wrapping lattice: each axis holds a whole number of cells across
+//! the texture, and the cell past the last is the first. So the texture's last texel continues
+//! into its first, and a tiled texture, or a fog volume's density scrolled through its box, shows
+//! no seam. Each octave's lattice is the previous one times the lacunarity, also a whole number.
 //!
-//! # Only in the editor
+//! # Editor only
 //!
-//! A game is given the import, never the file: the noise is made once, as the import is, and a built
-//! game carries no code to make it.
+//! A game gets the import, never the file: the noise is generated once, on import, and a built
+//! game carries no code to generate it.
 
 #[cfg(test)]
 mod tests;
@@ -91,7 +91,8 @@ pub struct Noise {
     pub depth: u32,
     /// Which of the noise of this kind it is.
     pub seed: u32,
-    /// How many cells of its first octave fit across its longest side; across every side of a 3D one.
+    /// How many cells of its first octave fit across its longest side; across every side of a 3D
+    /// one.
     pub frequency: u32,
     /// How its octaves add up.
     pub fractal: Fractal,
@@ -269,9 +270,9 @@ impl Noise {
     }
 }
 
-/// Steps 2 to 5 of [`import`](super::import) for a noise file: its texels made as its settings say -
-/// a 3D texture as deep as it says, where its Texture Shape is 3D - then imported as an image of
-/// them is, a flat one given its mipmaps and compressed as any other.
+/// Steps 2 to 5 of [`import`](super::import) for a noise file: its texels made as its settings
+/// say - a 3D texture as deep as it says, where its Texture Shape is 3D - then imported as an image
+/// of them is, a flat one given its mipmaps and compressed as any other.
 ///
 /// # Errors
 ///

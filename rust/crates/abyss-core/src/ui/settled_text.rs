@@ -1,16 +1,17 @@
-//! Text given a width is as tall as it is wrapped at that width, however it is asked.
+//! Text with a given width is as tall as it wraps at that width, however it is measured.
 //!
 //! Bevy measures a text element for Taffy by the space it is offered: offered a width, the text
-//! wrapped there; offered its least or its most, the height of its text broken at every word, or
+//! wrapped there; offered its minimum or maximum, the height of its text broken at every word, or
 //! never broken (bevy_ui 0.19.1, `src/widget/text.rs:212-241`). It does so even where the
-//! element's width is already settled, given by its style: asked its least, a label 296 pixels wide
-//! says it is as tall as its words stacked. And Taffy keeps what a node measured once its width is
-//! known, whatever it was offered (taffy 0.10.1, `src/tree/cache.rs:131-143`), so a row as wide as
-//! its content, which asks its children their least, can lay such a label out a word a line tall,
-//! its text drawn at the top of it. Whether it does depends on whether the label's width comes out
-//! a whole number of pixels, so a menu that is right in a window goes wrong in fullscreen.
+//! element's width is already fixed by its style: asked its minimum, a 296-pixel-wide label
+//! reports being as tall as its words stacked. And Taffy keeps what a node measured once its
+//! width is known, whatever it was offered (taffy 0.10.1, `src/tree/cache.rs:131-143`), so a row
+//! as wide as its content, which asks its children their minimum, can lay such a label out one
+//! word per line tall, its text drawn at the top. Whether it does depends on whether the label's
+//! width comes out a whole number of pixels, so a menu that is right in a window goes wrong in
+//! fullscreen.
 //!
-//! A text whose style gives it a width, or a least width, is measured by the engine instead
+//! A text whose style gives it a width, or a minimum width, is measured by the engine instead
 //! ([`SettledText`]): Bevy's own measure, told the width is the space it is offered, laying out a
 //! copy of the text as Bevy shaped it. Every other text is measured as Bevy measures it.
 
@@ -89,8 +90,8 @@ pub(crate) fn measure(
     mut commands: Commands,
 ) {
     for (entity, node, layout, block, mut content, settled) in &mut texts {
-        // Bevy measures what never wraps as a size fixed by its text, which no width changes; a text
-        // made so is measured again, as any change to its layout makes it.
+        // Bevy measures what never wraps as a size fixed by its text, which no width changes; a
+        // text made so is measured again, as any change to its layout makes it.
         let wanted = layout.linebreak != LineBreak::NoWrap && settles(node);
         // Bevy's measure made again, as the text, its font or its scale changed.
         let measured = content.is_changed();

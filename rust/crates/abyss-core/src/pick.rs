@@ -1,72 +1,66 @@
 //! What a ray through the Scene panel passes through: each mesh and sprite it hits, topmost first.
 //!
-//! # What it is for
+//! A click in the Scene panel selects what is under the pointer. The editor computes the ray from
+//! its camera's position and projection and asks this which drawn meshes and sprites it passes
+//! through; which one a click selects is the editor's rule, cycling through them on repeated clicks
+//! at one spot.
 //!
-//! A click in the editor's Scene panel picks what is under the pointer. The editor works out the
-//! ray itself, from where its camera is and how it projects, and asks this which drawn meshes and
-//! sprites the ray passes through; which of them a click picks is the editor's rule, which goes
-//! through all of them on clicks at one spot.
+//! # What is tested
 //!
-//! # What it tests
+//! Every entity with a mesh the engine's camera draws: visible, on a render layer that camera sees,
+//! and not disabled, itself or by an ancestor, which queries exclude anyway (see
+//! [`crate::active`]). The editor's own interface is on layers of its own and never hit. Visibility
+//! is computed from [`Visibility`] by Bevy's rule (hidden hides an entity and its inheriting
+//! descendants, visible shows one whatever is above it, and inherited with nothing above is
+//! visible; bevy_camera 0.19.1, `src/visibility/mod.rs:70-96`), not read from
+//! [`bevy_camera::visibility::InheritedVisibility`], which the renderer computes: a world without a
+//! renderer never computes it, and a click in the frame something was hidden would find it stale. A
+//! mesh is tested in the entity's own space, first against its bounding box (Bevy's [`Aabb`], or
+//! one computed from the mesh in a world without a renderer) and then triangle by triangle.
 //!
-//! Every entity with a mesh that the engine's camera draws: shown; on a render layer that camera
-//! sees; and not switched off, itself or by what it is under, which a query leaves out by itself
-//! (see [`crate::active`]). The editor's own interface is drawn on layers of its own, and is never
-//! hit.
+//! A sprite is hit where it shows: where the ray meets its plane, if its image is visible there,
+//! from either side, since Bevy draws sprites from both (see [`crate::sprite::shows_at`]). So a
+//! click on the transparent corners of a round sprite passes through to what is behind it.
 //!
-//! **Shown is worked out from [`Visibility`], by Bevy's rule**: hidden hides an entity and
-//! everything under it that inherits, visible shows one whatever is above it, and one that inherits
-//! with nothing above it is shown (bevy_camera 0.19.1, `src/visibility/mod.rs:70-96`). Not read from
-//! [`bevy_camera::visibility::InheritedVisibility`], which says the same once the renderer has
-//! worked it out: a world without a renderer never does, and a click in the frame something was
-//! hidden in would find it not yet worked out. A mesh is tested in the entity's own space, first against its bounding box - Bevy's
-//! [`Aabb`], or one worked out from the mesh in a world without a renderer to fill it in - and then
-//! triangle by triangle.
+//! # Order
 //!
-//! **A sprite is hit where it shows**: where the ray meets its plane, if its image shows there,
-//! from either side, as Bevy draws a sprite from either (see [`crate::sprite::shows_at`]). So a
-//! click on the clear corners of a round sprite's image passes through to what is behind it.
+//! What is drawn over the rest comes first. Sprites are drawn after everything 3D, by their own
+//! camera that clears nothing and keeps its own depth (see [`crate::sprite`]), so a sprite shows
+//! over a mesh nearer the camera and comes before every mesh. Among sprites, the one drawn on top
+//! comes first (by sorting groups, sorting layer, order in layer and the project's axis, as the
+//! engine orders Bevy's drawing; see [`crate::sprite::draw_order`]), then the nearer of two drawn
+//! in one place. Meshes come nearest first.
 //!
-//! **What is drawn over the rest comes first.** Sprites are drawn after everything 3D, by a camera
-//! of their own that clears nothing and keeps a depth of its own (see [`crate::sprite`]), so a
-//! sprite shows over a mesh nearer the camera than it, and comes before every mesh. Among sprites,
-//! the one drawn over the others comes first - by the sorting groups it is in, its sorting layer,
-//! its order in it, and the project's axis, as the engine puts Bevy's order (see
-//! [`crate::sprite::draw_order`]) - and the nearer of two drawn in one place. Meshes come nearest
-//! first.
+//! # Special cases
 //!
-//! **A Tilemap is hit where it has a tile** (`crate::tilemap`): each square of its tiles is a mesh on
-//! an entity of the engine's, which the hierarchy leaves out, and a ray meeting one is reported as
-//! the Tilemap, once, wherever it meets it. It comes among the sprites by the Tilemap's sorting
-//! layer and order, as it is drawn; shown or not as the Tilemap is.
+//! A Tilemap is hit where it has a tile (`crate::tilemap`): each tile square is a mesh on an engine
+//! entity the hierarchy hides, and a ray meeting one reports the Tilemap, once, wherever it hits.
+//! It sorts among the sprites by the Tilemap's sorting layer and order, as drawn, and is visible or
+//! not with the Tilemap.
 //!
-//! **A panel in the world is hit as itself** (`crate::ui::panel`): the engine's surface showing its
-//! picture, which the hierarchy leaves out, is reported as the panel it shows - a quad from the front
-//! alone, which is all it draws, and a flat one, drawn among the sprites through a 2D camera, where
-//! the ray meets its rectangle, by its Z. So a click picks the panel, and a game's ray meets it.
+//! A world-space UI panel is hit as itself (`crate::ui::panel`): the engine's surface showing its
+//! image, which the hierarchy hides, reports the panel. A quad is hit only from the front, all it
+//! draws, and a flat one, drawn among the sprites by a 2D camera, where the ray meets its
+//! rectangle, by its Z. So a click selects the panel, and a game's ray meets it.
 //!
-//! **A skinned mesh is tested where its joints have bent it**, in the world, as Bevy draws it: each
-//! vertex moved by its joints as they are now (see [`skinned`]), the box round what that makes the
-//! first test. So a character in a pose is picked where it stands, not where it was bound.
+//! A skinned mesh is tested where its joints have bent it, in world space, as Bevy draws it: each
+//! vertex moved by its joints' current pose (see [`skinned`]), with the box around the result as
+//! the first test. So a posed character is selected where it stands, not where it was bound.
 //!
-//! **What can be hit is what is drawn.** A face its material does not draw is passed through: the
-//! back of a surface, as Bevy's [`StandardMaterial`] draws only the front by default (bevy_pbr
-//! 0.19.1, `src/pbr_material.rs:664` and `:926`), unless it is double-sided. Which side is the front
-//! is the winding the screen sees, counter-clockwise, wgpu's default, which no pipeline of Bevy's
-//! 0.19.1 sets otherwise; a mirroring transform turns a mesh inside out on screen, since the sign of
-//! its determinant reaches only the shader (bevy_pbr 0.20.1, `src/render/mesh.rs:757-759` and
-//! `:754-755`), so its other side is what is hit. A mesh drawn with another kind of material is hit
-//! from either side. A mesh whose vertices were let go of on the CPU side, or that is not made of
-//! triangles, is passed over.
+//! Only what is drawn can be hit. A face its material does not draw is passed through: the back of
+//! a surface, since Bevy's [`StandardMaterial`] draws only the front by default (bevy_pbr 0.19.1,
+//! `src/pbr_material.rs:664` and `:926`), unless double-sided. The front is the winding the screen
+//! sees, counter-clockwise, wgpu's default, which no Bevy 0.19.1 pipeline overrides; a mirroring
+//! transform turns a mesh inside out on screen, since its determinant's sign reaches only the
+//! shader (bevy_pbr 0.20.1, `src/render/mesh.rs:757-759` and `:754-755`), so its other side is hit.
+//! A mesh drawn with another material type is hit from either side. A mesh whose vertices were
+//! released on the CPU side, or that is not made of triangles, is skipped.
 //!
 //! The triangle test is Möller and Trumbore's (T. Möller and B. Trumbore, "Fast, Minimum Storage
 //! Ray/Triangle Intersection", *Journal of Graphics Tools* 2(1), 1997), written from the paper.
 //!
-//! # Why not Bevy's picking
-//!
-//! Bevy's picking is not among what the engine installs (see [`crate::render`]). What the Scene panel
-//! asks is one ray, when it is clicked, and the editor has the ray already; this is that question
-//! and nothing else.
+//! Bevy's picking is not installed (see [`crate::render`]): the Scene panel asks one question, one
+//! ray when clicked, and the editor already has the ray.
 
 use bevy_asset::Assets;
 use bevy_camera::primitives::{Aabb, MeshAabb};
@@ -459,7 +453,8 @@ fn posed_triangles<'a>(
     Some(Box::new(each))
 }
 
-/// A mesh's triangles, or none for a mesh that is not made of them or whose vertices cannot be read.
+/// A mesh's triangles, or none for a mesh that is not made of them or whose vertices cannot be
+/// read.
 pub(crate) fn triangles(mesh: &Mesh) -> Option<Box<dyn Iterator<Item = [Vec3; 3]> + '_>> {
     // Asked by the fallible accessors throughout: the others panic on a mesh whose data went to the
     // renderer alone.
@@ -725,9 +720,9 @@ mod tests {
         assert_eq!(hit(&mut world, Vec3::new(0.0, 0.0, -5.0), Vec3::Z).len(), 1);
     }
 
-    /// Nothing is hit that is not drawn: hidden, itself or by what it is under and inherits from,
-    /// disabled, or on a layer the engine's camera does not see - the editor's own interface's, say -
-    /// though a mesh on that layer and the scene's is, and so is one shown whatever is above it.
+    /// Nothing is hit that is not drawn: hidden, itself or by an ancestor it inherits from,
+    /// disabled, or only on a layer the engine's camera does not see (the editor's own UI's, say).
+    /// A mesh on that layer and the scene's is hit, and so is one visible whatever is above it.
     #[test]
     fn what_is_not_drawn_is_not_hit() {
         let mut world = world();
@@ -957,9 +952,9 @@ mod tests {
     }
 
     /// A Tilemap is hit where it has a tile, as itself rather than its square's entity, once
-    /// however many of its squares a ray meets, and among the sprites by its sorting layer and order:
-    /// over a sprite of a lower order and under one of a higher; passed through where it has no tile,
-    /// and while it is hidden.
+    /// however many of its squares a ray meets, and among the sprites by its sorting layer and
+    /// order: over a sprite of a lower order and under one of a higher; passed through where it has
+    /// no tile, and while it is hidden.
     #[test]
     fn a_tilemap_is_hit_where_it_has_a_tile_among_the_sprites() {
         use crate::sprite::SortingOrder;

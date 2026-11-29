@@ -1,18 +1,18 @@
-//! A web page a game opens: in the system's browser on a desktop, and in a new tab where the game
-//! plays in a browser - an About screen's link to a site, a store page, a survey.
+//! A web page a game opens: in the system's browser on desktop, and in a new tab where the game
+//! plays in a browser, such as an About screen's link to a site, a store page or a survey.
 //!
-//! **Web pages only.** A link is opened only where it is `http` or `https`, names a site, and holds
-//! no space or control character, so a game cannot start another program through one, as a `file:`
-//! link or a scheme a program registered would.
+//! **Web pages only.** A link is opened only where it is `http` or `https`, names a host, and has
+//! no space or control character, so a game cannot start another program through one, as a
+//! `file:` link or a scheme a program registered would.
 //!
-//! **Handed on, not waited for.** What opens it is the platform's:
-//! - Windows: `ShellExecuteW` with the `open` verb, on a thread of its own, since starting a browser
-//!   can take longer than a frame; one it fails to open is said in the log.
-//! - macOS: `open`, and elsewhere on Unix `xdg-open`, each the desktop's way to open a link with
-//!   the browser the person picked.
-//! - A browser: the page's `abyssOpenLink`, which opens a new tab, and where the browser refuses a
-//!   tab no click or key asked for, opens it on the player's next click or key, which a page is
-//!   always let do (`dotnet/build/player-web/page/abyss-web.js`).
+//! **Handed off, not waited for.** The platform opens it:
+//! - Windows: `ShellExecuteW` with the `open` verb, on a dedicated thread, since starting a browser
+//!   can take longer than a frame; a failure is logged.
+//! - macOS: `open`, and elsewhere on Unix `xdg-open`, each the desktop's way to open a link in the
+//!   browser the person chose.
+//! - A browser: the page's `abyssOpenLink`, which opens a new tab, and where the browser blocks a
+//!   tab no click or key requested, opens it on the player's next click or key, which a page is
+//!   always allowed (`dotnet/build/player-web/page/abyss-web.js`).
 
 use crate::error::{AbyssError, AbyssResult};
 

@@ -1,43 +1,44 @@
-//! Moving between a document's elements by keys and a gamepad, pressing them, and modal documents.
+//! Moving between a document's elements with keys and a gamepad, pressing them, and modal
+//! documents.
 //!
 //! # The UI map moves focus
 //!
-//! Bevy moves focus by Tab and by directions worked out from where elements are drawn
+//! Bevy moves focus by Tab and by directions computed from where elements are drawn
 //! (bevy_input_focus 0.19.1, `src/tab_navigation.rs`; bevy_ui 0.20.1,
-//! `src/auto_directional_navigation.rs:107-232`), and lets a focused control hear its own keys -
-//! Enter and Space press a button, the arrows move a slider - but reads no gamepad, and moves focus
-//! by no arrow (bevy_input_focus 0.20.1, `src/lib.rs:342-360`). The engine moves it by the Input
-//! System's UI map instead (`crate::input::actions`): its Navigate goes to the element in that
-//! direction - or the one an element names for it ([`UiNavigation`]) - Submit presses what has
-//! focus, and Cancel is heard by a modal document. So a gamepad's stick and South button work a
-//! menu as the arrows and Enter do, and rebinding the map rebinds the menus. What a control hears
-//! of the keyboard itself it keeps: Enter on a button, the arrows on a slider and every key on a
-//! text field go to the control, not to Navigate and Submit too. And while a text field has focus,
-//! the keyboard is the UI map's alone, so what is typed into it is none of the game's other maps'
+//! `src/auto_directional_navigation.rs:107-232`), and lets a focused control handle its own keys
+//! (Enter and Space press a button, the arrows move a slider), but reads no gamepad and moves
+//! focus by no arrow key (bevy_input_focus 0.20.1, `src/lib.rs:342-360`). The engine moves it
+//! with the Input System's UI map instead (`crate::input::actions`): Navigate goes to the element
+//! in that direction, or the one an element names for it ([`UiNavigation`]); Submit presses what
+//! has focus; and Cancel goes to a modal document. So a gamepad's stick and South button work a
+//! menu like the arrows and Enter, and rebinding the map rebinds the menus. Keys a control handles
+//! itself stay with it: Enter on a button, the arrows on a slider and every key on a text field go
+//! to the control, not also to Navigate and Submit. While a text field has focus, the keyboard
+//! belongs to the UI map alone, so typing into it reaches none of the game's other maps
 //! ([`give_keys_to_field`]).
 //!
 //! # Modal
 //!
-//! A document whose UI Document is ticked Modal holds what is under it while it is the topmost
-//! modal one: focus stays inside it, as Bevy's modal tab group keeps Tab (`src/tab_navigation.rs:
-//! 266-293`), and its arrows and stick do too; what is under it cannot be picked; the UI map is on,
-//! and the game's other maps are off until it goes, so the game does not jump behind its pause
-//! menu; and the UI map's Cancel is heard as the document's. Bevy's modal group keeps neither a
-//! click nor a direction in, and directions ignore what is drawn above what
-//! (`src/auto_directional_navigation.rs:53-78`), which is why the engine holds the rest.
+//! A document whose UI Document has Modal ticked holds what is under it while it is the topmost
+//! modal one: focus stays inside it, as Bevy's modal tab group keeps Tab
+//! (`src/tab_navigation.rs:266-293`), and so do its arrows and stick; what is under it cannot be
+//! picked; the UI map is on and the game's other maps are off until it goes, so the game does not
+//! move behind its pause menu; and the UI map's Cancel goes to the document. Bevy's modal group
+//! keeps neither clicks nor directions in, and directions ignore what is drawn above what
+//! (`src/auto_directional_navigation.rs:53-78`), which is why the engine handles the rest.
 //!
 //! # Focus first
 //!
-//! A modal document, and one with an element ticked [`UiFocusFirst`], gives focus to that element,
-//! or its first that can have it, as it is shown; so a gamepad presses it at once. The ring shows
-//! where a gamepad was used last, as `:focus-visible` has it, where it showed as the document came -
-//! a menu opened from a menu by its keys - and once a key or a stick moves focus.
+//! A modal document, and one with an element ticked [`UiFocusFirst`], focuses that element, or
+//! its first focusable one, when shown, so a gamepad can press it at once. The focus ring shows
+//! where a gamepad was used last, as `:focus-visible` defines it: when it showed as the document
+//! appeared (a menu opened from a menu by keys), and once a key or a stick moves focus.
 //!
 //! # A panel in the world
 //!
-//! A document on a panel takes no focus as it is shown, and a direction or Tab from nothing goes to
-//! the screen's; a panel engaged holds keys and a gamepad as a modal document does, round its own
-//! elements, until it is let go of (`super::panel`).
+//! A document on a panel takes no focus when shown, and a direction or Tab with nothing focused
+//! goes to the screen's documents; an engaged panel holds keys and a gamepad like a modal
+//! document, within its own elements, until it is released (`super::panel`).
 //!
 //! [`UiNavigation`]: super::controls::UiNavigation
 //! [`UiFocusFirst`]: super::controls::UiFocusFirst
@@ -720,11 +721,11 @@ pub(crate) fn drive(
     }
 
     // With the UI map off - a document that is not modal, in a game that does not turn the map on -
-    // Navigate, Submit and Cancel are never heard, but Tab still gives a dropdown focus, which would
-    // then hear nothing. So it hears its own keys, as a list on a web page does: the arrows step its
-    // pick, Enter or Space opens it, and in its list Up and Down move, Enter or Space picks and
-    // Escape closes it as it was; an arrow held goes on, as the map's directions do. With the map on
-    // its keys are the map's, above.
+    // Navigate, Submit and Cancel are never heard, but Tab still gives a dropdown focus, which
+    // would then hear nothing. So it hears its own keys, as a list on a web page does: the arrows
+    // step its pick, Enter or Space opens it, and in its list Up and Down move, Enter or Space
+    // picks and Escape closes it as it was; an arrow held goes on, as the map's directions do. With
+    // the map on its keys are the map's, above.
     if !map_on && let Some((element, kind)) = focused {
         let confirmed =
             pressed(KeyCode::Enter) || pressed(KeyCode::NumpadEnter) || pressed(KeyCode::Space);
@@ -749,8 +750,8 @@ pub(crate) fn drive(
     }
 }
 
-/// An element a direction can go to, as the navigator weighs it: where it is drawn, by which camera,
-/// whether it is seen, and what clips it.
+/// An element a direction can go to, as the navigator weighs it: where it is drawn, by which
+/// camera, whether it is seen, and what clips it.
 type Area = (
     Entity,
     &'static ComputedUiTargetCamera,
@@ -760,8 +761,8 @@ type Area = (
     Option<&'static CalculatedClip>,
 );
 
-/// What [`navigate_from`] reads of the elements around: each one a direction can go to, what each is
-/// under, and which of those clip what is in them.
+/// What [`navigate_from`] reads of the elements around: each one a direction can go to, what each
+/// is under, and which of those clip what is in them.
 type Around<'a, 'w, 's> = (
     &'a Query<'w, 's, Area, With<AutoDirectionalNavigation>>,
     &'a Query<'w, 's, &'static ChildOf>,
@@ -771,11 +772,11 @@ type Around<'a, 'w, 's> = (
 /// Moves focus from `from` in `direction`: to where the element names, or else to the element in
 /// that direction where they are drawn, weighed as Bevy's navigator weighs them (bevy_ui 0.20.1,
 /// `src/auto_directional_navigation.rs:161-261`) - but not to one scrolled wholly out of sight in a
-/// scroll view `from` is not in. Bevy weighs such an element where it is scrolled to, so Up from just
-/// above a list scrolled down went to an item hidden above the list's top, and the person trying it
-/// found focus somewhere they could not see. Inside the scroll view it is weighed, and first, so a
-/// direction goes on to the next item, which is then scrolled to, and leaves the view only where none
-/// is that way.
+/// scroll view `from` is not in. Bevy weighs such an element where it is scrolled to, so Up from
+/// just above a list scrolled down went to an item hidden above the list's top, and the person
+/// trying it found focus somewhere they could not see. Inside the scroll view it is weighed, and
+/// first, so a direction goes on to the next item, which is then scrolled to, and leaves the view
+/// only where none is that way.
 fn navigate_from(
     navigator: &mut AutoDirectionalNavigator,
     from: Entity,

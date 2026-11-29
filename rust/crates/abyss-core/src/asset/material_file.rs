@@ -1,5 +1,5 @@
-//! A material as a file of its own: a `.mat` in a game's assets, which says what shader the
-//! material runs and what its values are.
+//! A material as a file of its own: a `.mat` in a game's assets, naming the shader the material
+//! runs and its values.
 //!
 //! # What the file says
 //!
@@ -20,21 +20,21 @@
 //! }
 //! ```
 //!
-//! `shader` is `standard` - Bevy's own surface, described by a [`MaterialSpec`] - or a file in the
-//! game's `shaders` folder, `shaders/glow.wgsl`. `values` are by the names the shader gives them,
-//! which for `standard` are the names of a spec's fields, and `textures` are images by their paths
-//! under the asset root. What the file does not say starts as the shader says it starts.
+//! `shader` is `standard` (Bevy's standard material, described by a [`MaterialSpec`]) or a file in
+//! the game's `shaders` folder, `shaders/glow.wgsl`. `values` are by the names the shader gives
+//! them, which for `standard` are a spec's field names, and `textures` are images by their paths
+//! under the asset root. What the file does not give starts as the shader's default.
 //!
-//! **A file named by its path is also named by its identity**, under `ids`: each texture slot's
-//! image by the slot's name, and the shader under `shader`. Read, an identity the engine's
-//! [`AssetIndex`] knows wins over the path beside it, so an image or a shader moved or renamed is
-//! still found; the path is what a person reads, and what is used where the identity is not known.
-//! Version 1 had no `ids`, and is read as a file naming everything by its path.
+//! A file named by path is also named by id, under `ids`: each texture slot's image by the slot's
+//! name, and the shader under `shader`. On reading, an id the engine's [`AssetIndex`] knows wins
+//! over the path beside it, so a moved or renamed image or shader is still found; the path is for
+//! people to read, and is used where the id is not known. A file without `ids` names everything by
+//! path.
 //!
-//! **What the file says that its shader does not take is kept**, and written back as it was: a
-//! material switched from one shader to another and back keeps the values the first one took,
-//! as a script's fields survive a build that renames them. Only a value the shader takes and the
-//! file gives in the wrong shape is refused.
+//! Values the file gives that its shader does not take are kept and written back unchanged: a
+//! material switched from one shader to another and back keeps the first one's values, as a
+//! script's fields survive a build that renames them. Only a value the shader takes and the file
+//! gives in the wrong shape is refused.
 
 use bevy_platform::collections::HashMap;
 use serde_json::{Map, Number, Value};
@@ -414,8 +414,8 @@ impl MaterialFile {
         }
     }
 
-    /// Whether a game's shader's material is drawn from both sides, as `double_sided` says, as Bevy's
-    /// own surface's does; one side where it says nothing.
+    /// Whether a game's shader's material is drawn from both sides, as `double_sided` says, as
+    /// Bevy's own surface's does; one side where it says nothing.
     ///
     /// # Errors
     ///
@@ -430,8 +430,8 @@ impl MaterialFile {
         }
     }
 
-    /// Says whether a game's shader's material is drawn from both sides. One side, which a file that
-    /// says nothing means, is written as nothing, as opaque is.
+    /// Says whether a game's shader's material is drawn from both sides. One side, which a file
+    /// that says nothing means, is written as nothing, as opaque is.
     pub fn set_shader_double_sided(&mut self, on: bool) {
         if on {
             self.set_value("double_sided", Value::Bool(true));

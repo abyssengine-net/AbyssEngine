@@ -1,47 +1,35 @@
 //! Rendering: a GPU device, a render graph, a camera, and meshes to draw with it.
 //!
-//! # What this installs and what it does not
+//! Enough of Bevy's renderer is installed to draw a lit 3D scene: an asset server, a wgpu
+//! device, the core render graph, the PBR pipeline, a camera and a light; a game supplies meshes
+//! and materials through [`crate::asset`]. Bevy's sprites are installed too, drawn through a 2D
+//! camera beside the Scene panel's 3D one (see [`crate::sprite`]), as are Bevy's post-processing
+//! effects, each a camera component (see [`crate::post`]), and the engine's own sky (see
+//! [`crate::sky`]). Bevy's gizmos are installed for a game to draw with, but the editor draws
+//! them; see [`crate::game_gizmos`]. Bevy's glTF loader is not installed: a model is read from
+//! its import in the project's cache, whatever its file type, never from its source; see
+//! [`crate::model`] and `crate::asset::AssetRegistry::load_mesh`.
 //!
-//! Enough of Bevy's renderer to draw a lit 3D scene: an asset server, a wgpu device, the core
-//! render graph, the PBR pipeline, a camera and a light. What a game supplies is meshes and
-//! materials, which reach it through [`crate::asset`].
+//! [`enable_assets`] installs the asset server and asset types without the renderer, since a
+//! dedicated server wants meshes for collision without a GPU, and tests want meshes with
+//! neither. Rendering enables assets itself when they are missing.
 //!
-//! Bevy's sprites are installed too, drawn through a 2D camera, the Scene panel's one beside its 3D
-//! camera; see [`crate::sprite`]. So are Bevy's post-processing effects, each a component on a
-//! camera (see [`crate::post`]), and the engine's own sky (see [`crate::sky`]). Bevy's gizmos are
-//! installed for a game to draw with, but drawn by the editor; see [`crate::game_gizmos`].
-//!
-//! Bevy's glTF loader is not installed: a model is read by its import in the project's cache,
-//! whatever kind of file it is, and never from its source. See [`crate::model`] and
-//! `crate::asset::AssetRegistry::load_mesh`.
-//!
-//! # Assets are separable, and separated
-//!
-//! [`enable_assets`] installs the asset server and the asset types without any of the renderer: a
-//! dedicated server wants meshes for collision with no GPU, and tests want meshes with neither.
-//! Rendering turns assets on for itself when they are not already there.
-//!
-//! # The device is built asynchronously, and that is visible
-//!
-//! `RenderPlugin` asks wgpu for an adapter and a device on a task pool, and reports
+//! `RenderPlugin` requests a wgpu adapter and device on a task pool and reports
 //! `PluginsState::Adding` until they arrive. Bevy's runner waits; a host driving frames itself
-//! gets `false` from [`crate::world::AbyssWorld::update_bevy`] and should try again next frame.
+//! gets `false` from [`crate::world::AbyssWorld::update_bevy`] and should retry next frame.
 //!
-//! # Why a light
+//! The engine adds a light because a lit material in an unlit scene is black, which on a dark
+//! background looks like nothing was drawn; it steps aside once the world has a directional
+//! light of its own (see [`EngineLight`]).
 //!
-//! A lit material in an unlit scene is black, and a black mesh on a dark background looks like one
-//! never drawn. The engine's light stands aside once the world has a directional light of its own;
-//! see [`EngineLight`].
+//! # The `tonemapping_luts` feature is required
 //!
-//! # A feature that is not optional: `tonemapping_luts`
-//!
-//! `Camera3d` requires a `Tonemapping` component, whose default is `TonyMcMapface`, and that
-//! method reads a lookup table shipped behind `bevy_core_pipeline`'s `tonemapping_luts` feature.
-//! Without the feature the table falls back to a **one-pixel magenta texture**
-//! (bevy_core_pipeline 0.20.1, `src/tonemapping/mod.rs:417`), so every tone-mapped pixel is
-//! magenta while the clear color, not tone-mapped, stays right; frame times and visibility counts
-//! all look fine. The feature is enabled deliberately and costs `ktx2` and `zstd`; a Bevy upgrade
-//! re-verifies it like any other cited invariant.
+//! `Camera3d` requires `Tonemapping`, whose default `TonyMcMapface` reads a lookup table behind
+//! `bevy_core_pipeline`'s `tonemapping_luts` feature. Without the feature the table falls back to
+//! a one-pixel magenta texture (bevy_core_pipeline 0.20.1, `src/tonemapping/mod.rs:417`), so
+//! every tone-mapped pixel is magenta while the untone-mapped clear color stays right, and frame
+//! times and visibility counts all look fine. The feature costs `ktx2` and `zstd`; recheck it on
+//! every Bevy upgrade like any other cited invariant.
 
 use bevy_app::App;
 use bevy_asset::AssetApp;
@@ -55,8 +43,8 @@ use bevy_transform::components::Transform;
 ///
 /// Safe to call more than once, and called for you by [`enable_rendering`]. Assets are not a
 /// rendering concept: a physics or navigation system wants mesh data with no pixels, and a headless
-/// world holding meshes is what makes the asset boundary testable. It costs an `AssetServer` and the
-/// asset collections.
+/// world holding meshes is what makes the asset boundary testable. It costs an `AssetServer` and
+/// the asset collections.
 pub fn enable_assets(app: &mut App, root: Option<&str>) {
     if app.is_plugin_added::<bevy_asset::AssetPlugin>() {
         return;
@@ -110,16 +98,17 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     //
     // `ImagePlugin` only **preregisters** `ImageLoader` (bevy_image 0.20.1, `src/image.rs:258`),
     // reserving the extensions so the server waits for the real loader; that registration is in
-    // `bevy_render`'s texture plugin (bevy_render 0.20.1, `src/texture/mod.rs:59`), which a headless
-    // world lacks, so without the loader below a `.png` sits in `Loading` for ever, silently.
+    // `bevy_render`'s texture plugin (bevy_render 0.20.1, `src/texture/mod.rs:59`), which a
+    // headless world lacks, so without the loader below a `.png` sits in `Loading` for ever,
+    // silently.
     //
-    // Registered with no compressed formats, as no decoding feature is enabled here: an image is bytes
-    // until something uploads it, so this half needs no GPU.
+    // Registered with no compressed formats, as no decoding feature is enabled here: an image is
+    // bytes until something uploads it, so this half needs no GPU.
     //
-    // **Only when the renderer will not register its own**, which it does when it finishes: two loaders
-    // for one extension make Bevy warn at every start (bevy_asset 0.20.1,
-    // `src/server/loaders.rs:45-66`) and resolve to the last (`:248-252`), the renderer's. Whether it
-    // will is known only once every plugin is in, so this waits for `finish` too.
+    // **Only when the renderer will not register its own**, which it does when it finishes: two
+    // loaders for one extension make Bevy warn at every start (bevy_asset 0.20.1,
+    // `src/server/loaders.rs:45-66`) and resolve to the last (`:248-252`), the renderer's. Whether
+    // it will is known only once every plugin is in, so this waits for `finish` too.
     if !app.is_plugin_added::<bevy_image::ImagePlugin>() {
         app.add_plugins(bevy_image::ImagePlugin::default());
         app.add_plugins(HeadlessImageLoader);
@@ -162,7 +151,8 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     crate::prepare::install(app);
     // And Trails, which a world with no renderer leaves as a drawn one does; see `crate::trail`.
     crate::trail::install(app);
-    // And Lines, which a world with no renderer holds and saves as a drawn one does; see `crate::line`.
+    // And Lines, which a world with no renderer holds and saves as a drawn one does; see
+    // `crate::line`.
     crate::line::install(app);
     // And Tilemaps, which a world with no renderer holds and saves as a drawn one does; see
     // `crate::tilemap`.
@@ -176,8 +166,8 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     // And Parallax 2D, which a world with no renderer holds and saves as a drawn one does; see
     // `crate::parallax`.
     crate::parallax::install(app);
-    // And Camera Follow 2D and Camera Bounds 2D, which a world with no renderer holds and saves as a
-    // drawn one does; see `crate::camera_follow`.
+    // And Camera Follow 2D and Camera Bounds 2D, which a world with no renderer holds and saves as
+    // a drawn one does; see `crate::camera_follow`.
     crate::camera_follow::install(app);
     // Bevy's UI, which a world with no renderer lays out and hits as a drawn one does; see
     // `crate::ui`.
@@ -213,9 +203,9 @@ pub struct RenderSpec {
     pub camera_msaa: Option<Msaa>,
     /// Whether there is a GPU to draw on. Without one, Bevy's renderer is built as it is with one -
     /// its shader library loaded, its assets' types registered - and nothing is drawn, as Bevy's
-    /// renderer runs with no backend (bevy_render 0.20.1, `src/settings.rs:269-272`, `src/lib.rs:393-404`);
-    /// and it needs no window. For a game built on a computer with no GPU, whose shaders are
-    /// compiled against that library.
+    /// renderer runs with no backend (bevy_render 0.20.1, `src/settings.rs:269-272`,
+    /// `src/lib.rs:393-404`); and it needs no window. For a game built on a computer with no GPU,
+    /// whose shaders are compiled against that library.
     pub gpu: bool,
 }
 
@@ -228,25 +218,26 @@ impl Default for RenderSpec {
     }
 }
 
-/// Gives every 2D and 3D camera that says no MSAA of its own `msaa`, in place of Bevy's four samples.
+/// Gives every 2D and 3D camera without an MSAA setting of its own `msaa`, instead of Bevy's
+/// four samples.
 ///
-/// # Why a phone draws without it
+/// # Why phones draw without it
 ///
-/// Bevy draws a camera's picture in several passes (opaque, transparent, then the interface), and
-/// with MSAA each pass after the first loads every sample from memory and stores it again
-/// (bevy_render 0.20.1, `src/texture/texture_attachment.rs:40-56`: `LoadOp::Load`, `StoreOp::Store`
-/// on the multisampled texture). A desktop GPU does not notice; a phone's tiled GPU pays for every
-/// byte out of its tile memory, at 2340 by 1080 and four samples some 90 MB a pass, and that can
-/// halve a game's frame rate. Mobile GPUs draw MSAA cheaply only where samples resolve in the tile
-/// and are never stored, which Bevy's passes do not allow.
+/// Bevy draws a camera's image in several passes (opaque, transparent, then UI), and with MSAA
+/// each pass after the first loads every sample from memory and stores it again (bevy_render
+/// 0.20.1, `src/texture/texture_attachment.rs:40-56`: `LoadOp::Load`, `StoreOp::Store` on the
+/// multisampled texture). A desktop GPU barely notices; a phone's tiled GPU pays for every byte
+/// leaving tile memory, some 90 MB a pass at 2340 by 1080 and four samples, which can halve a
+/// game's frame rate. Mobile GPUs draw MSAA cheaply only when samples resolve in the tile and are
+/// never stored, which Bevy's passes do not allow.
 ///
-/// # A camera's own is kept
+/// # A camera's own setting is kept
 ///
-/// It is a requirement of `Camera2d` and `Camera3d`, which Bevy gives before the one `Camera`
-/// has (bevy_render 0.20.1, `src/camera.rs:66`), a requirement of a requirement coming after one
-/// that is direct (bevy_ecs 0.19.1, `src/component/required.rs`): a camera given an `Msaa` of
-/// its own keeps it. A scene writes a camera's `Msaa` only where it is not what a load would give
-/// it in the editor (`crate::implied`), so one left at four samples there takes this.
+/// `Msaa` is a requirement of `Camera2d` and `Camera3d`, which Bevy applies before `Camera`'s
+/// (bevy_render 0.20.1, `src/camera.rs:66`), since indirect requirements come after direct ones
+/// (bevy_ecs 0.19.1, `src/component/required.rs`), so a camera given its own `Msaa` keeps it. A
+/// scene writes a camera's `Msaa` only when it differs from what a load gives in the editor
+/// (`crate::implied`), so one left at four samples there takes this value.
 pub fn camera_msaa(app: &mut App, msaa: Msaa) {
     // A requirement is made by a function, which holds nothing: one for each.
     let made: fn() -> Msaa = match msaa {
@@ -382,8 +373,8 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // What a camera draws after its scene, Bevy's bloom, depth of field and the rest; see
     // `crate::post`.
     crate::post::install_rendering(app);
-    // Volumetric fog drawn with the engine's shader, and taken off in a build for WebGL2, which Bevy
-    // draws none in; see `crate::volumetric`.
+    // Volumetric fog drawn with the engine's shader, and taken off in a build for WebGL2, which
+    // Bevy draws none in; see `crate::volumetric`.
     crate::volumetric::install_rendering(app);
     // A camera's sky, behind everything it sees; see `crate::sky`.
     crate::sky::install_rendering(app);
@@ -404,8 +395,8 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // `src/pipelined_rendering.rs:111-135`). After every plugin that adds to the render world,
     // which it takes out of the app when the app is cleaned up (`:117-137`); what adds to the
     // render world does so as it is built or finished, before that. Not in a browser, where a game
-    // has one thread and Bevy has no such plugin (`src/lib.rs:68-69`, declared only off `wasm32`): there
-    // a frame is drawn after its game world has run.
+    // has one thread and Bevy has no such plugin (`src/lib.rs:68-69`, declared only off `wasm32`):
+    // there a frame is drawn after its game world has run.
     #[cfg(not(target_arch = "wasm32"))]
     app.add_plugins(bevy_render::pipelined_rendering::PipelinedRenderingPlugin);
     // In a browser a directional light casts shadows nearer; see [`BROWSER_SHADOW_REACH`].
@@ -540,25 +531,18 @@ pub fn adapter_description(world: &bevy_ecs::world::World) -> Option<String> {
 
 /// Confines the engine's camera to a rectangle of the window, or `None` to fill it.
 ///
-/// # Why an editor needs this
-///
-/// An editor draws its interface over the game's frame, and the scene should appear **in** the space
-/// the panels leave, not cropped behind them.
-///
-/// # Physical pixels, deliberately
-///
-/// The rectangle is where the camera writes into the surface, measured in real pixels. The caller
-/// knows the scale it laid out with and converts once; converting here as well is the classic
-/// viewport right at one display setting only.
-///
-/// Only the engine's camera is moved; the interface's cameras draw over the whole window.
+/// An editor draws its interface over the game's frame, and the scene should appear in the space
+/// the panels leave, not cropped behind them. The rectangle is in physical pixels, where the
+/// camera writes into the surface: the caller knows the scale it laid out with and converts
+/// once, since converting here too gives a viewport right at only one display scale. Only the
+/// engine's camera moves; the interface's cameras draw over the whole window.
 ///
 /// # Errors
 ///
 /// [`AbyssError::NoRenderer`](crate::AbyssError::NoRenderer) if rendering was never enabled, and
-/// [`AbyssError::InvalidPaintFrame`](crate::AbyssError::InvalidPaintFrame) for a rectangle with no pixels in it - a zero-sized viewport
-/// makes `wgpu` refuse the render pass, which surfaces as a panic from inside the driver rather
-/// than as anything a caller could act on.
+/// [`AbyssError::InvalidPaintFrame`](crate::AbyssError::InvalidPaintFrame) for an empty
+/// rectangle, since a zero-sized viewport makes `wgpu` refuse the render pass with a panic from
+/// inside the driver.
 pub fn set_viewport(
     world: &mut bevy_ecs::world::World,
     camera: bevy_ecs::entity::Entity,
@@ -588,18 +572,14 @@ pub fn set_viewport(
 
 /// Points the engine's camera at a window: the primary for `None`, or one opened beside it.
 ///
-/// # Why the projection is marked changed
-///
-/// **Bevy does not notice a camera's target changing.** `camera_system` recomputes what it knows
-/// about the target - its size, its scale - when a window is created or resized, when the viewport
-/// changes size, or when the projection changes (bevy_render 0.20.1, `src/camera.rs:354`), and a
-/// changed `RenderTarget` is none of those. A camera moved to a window of a different size would go
-/// on clamping its viewport to the old one, and a Scene panel dragged to a smaller monitor would
-/// draw into a corner of itself.
-///
-/// So the projection is touched, which is the cheapest of those triggers and one that recomputes
-/// nothing else. Moving to the window the camera is already in is a no-op, so a caller that says
-/// where the scene is every frame costs nothing.
+/// Bevy does not notice a camera's target changing: `camera_system` recomputes what it knows
+/// about the target (size, scale) when a window is created or resized, the viewport changes
+/// size, or the projection changes (bevy_render 0.20.1, `src/camera.rs:354`), and a changed
+/// `RenderTarget` is none of those. A camera moved to a window of another size would keep
+/// clamping its viewport to the old one, so a Scene panel dragged to a smaller monitor would draw
+/// into a corner of itself. So the projection is marked changed, the cheapest trigger and one
+/// that recomputes nothing else. Pointing at the camera's current window does nothing, so a
+/// caller may set it every frame.
 ///
 /// # Errors
 ///
@@ -784,9 +764,9 @@ pub fn projection_of(
 /// How far a camera sees through the air: Bevy's `DistanceFog` on it, as a game asks for it.
 /// `#[repr(C)]`, 52 bytes, mirrored in C#.
 ///
-/// Colors are sRGB with alpha, as a person picks them; `sun_color` is the glow the fog takes toward a
-/// directional light, none for a clear one, `sun_exponent` how tight it is. `falloff` 0 is linear from
-/// `start` to `end`, 1 exponential and 2 exponential squared by `density`.
+/// Colors are sRGB with alpha, as a person picks them; `sun_color` is the glow the fog takes toward
+/// a directional light, none for a clear one, `sun_exponent` how tight it is. `falloff` 0 is linear
+/// from `start` to `end`, 1 exponential and 2 exponential squared by `density`.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct CameraFog {
@@ -811,9 +791,9 @@ pub struct CameraFog {
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidFog`] for an entity that is no camera, or a fog that fogs nothing: a falloff
-/// there is none of, a linear one whose end is not past its start or starts behind the camera, a
-/// density not more than nothing, or a number that is not one.
+/// [`AbyssError::InvalidFog`] for an entity that is no camera, or a fog that fogs nothing: a
+/// falloff there is none of, a linear one whose end is not past its start or starts behind the
+/// camera, a density not more than nothing, or a number that is not one.
 ///
 /// [`AbyssError::InvalidFog`]: crate::error::AbyssError::InvalidFog
 pub fn set_fog(
@@ -884,8 +864,8 @@ pub fn set_fog(
     Ok(())
 }
 
-/// How a camera is fogged, as [`set_fog`] takes it; none where it is not, or where its fog falls off
-/// in a way these numbers cannot say.
+/// How a camera is fogged, as [`set_fog`] takes it; none where it is not, or where its fog falls
+/// off in a way these numbers cannot say.
 ///
 /// # Errors
 ///
@@ -969,13 +949,14 @@ pub fn target(
     }
 }
 
-/// How far a directional light's shadows reach in a browser, in meters from the camera, in one cascade.
+/// How far a directional light's shadows reach in a browser, in meters from the camera, in one
+/// cascade.
 ///
 /// WebGL2 gives a light one shadow cascade where a desktop has four (bevy_light 0.20.1,
-/// `src/cascade.rs:142-157`), and Bevy's one reaches as far as its four, 150 m: spread over one map,
-/// a texel covers enough ground to step every shadow's edge, and every mesh in reach is drawn into
-/// it, dear on a browser's one thread. Nearer, the map is sharper and fewer draw into it; past it
-/// nothing casts a shadow. WebGPU keeps this reach too, for the same cost.
+/// `src/cascade.rs:142-157`), and Bevy's one reaches as far as its four, 150 m: spread over one
+/// map, a texel covers enough ground to step every shadow's edge, and every mesh in reach is drawn
+/// into it, dear on a browser's one thread. Nearer, the map is sharper and fewer draw into it; past
+/// it nothing casts a shadow. WebGPU keeps this reach too, for the same cost.
 pub const BROWSER_SHADOW_REACH: f32 = 64.0;
 
 /// Gives each directional light made in a browser one cascade reaching [`BROWSER_SHADOW_REACH`].
@@ -1000,22 +981,16 @@ fn shadows_near_in_a_browser(
 
 /// The engine's own camera, and whether whoever shows the world wants it drawn.
 ///
-/// # It stands aside for a game's own
+/// A game without cameras of its own is drawn through this one, which is why the engine spawns
+/// it (see [`enable_rendering`]). A game that brings one (in its scene, such as a *Main
+/// Camera*) would otherwise have two cameras drawing into one window in an order Bevy can only
+/// guess, so this one draws only where no game camera does: [`stand_aside`] disables it while
+/// a non-engine camera is active and aimed at the same target, and re-enables it when none is.
+/// An editor draws its Scene view through it and the game's cameras into a Game view of their
+/// own ([`GameView`]), so there the two never meet.
 ///
-/// A game with no opinion about cameras is drawn through this one, which is why the engine spawns
-/// it (see [`enable_rendering`]). A game with an opinion brings a camera of its own - in its scene,
-/// such as a *Main Camera* - and then two cameras draw into one window, in an order Bevy can only
-/// guess at. So **this one draws only where no camera of the game's does**: [`stand_aside`]
-/// switches it off while a camera that is not the engine's is active and pointed at the same place,
-/// and back on when none is. A game never has to know it was there.
-///
-/// An editor draws its Scene view through it and the game's cameras into a Game view of their own
-/// ([`GameView`]), so there the two never meet and it never stands aside.
-///
-/// # And its host can switch it off
-///
-/// `shown` is the host's: an editor whose Scene panel is closed switches it off, and the rule above
-/// can only keep it off, never turn it on against that. See
+/// `shown` belongs to the host: an editor whose Scene panel is closed sets it off, and the rule
+/// above can only keep it off, never turn it on against that. See
 /// [`crate::world::AbyssWorld::set_camera_active`].
 #[derive(bevy_ecs::resource::Resource, Debug, Clone, Copy)]
 pub struct EngineCamera {
@@ -1025,34 +1000,27 @@ pub struct EngineCamera {
     pub shown: bool,
 }
 
-/// The directional light [`enable_rendering`] spawned, which lights a world with none of its own.
+/// The directional light [`enable_rendering`] spawned, which lights a world that has none.
 ///
-/// # A light nobody has to put there, until somebody does
+/// Without a light a lit material draws black (see the module docs), so the renderer brings
+/// one; once a scene brings its own, two suns would light it twice as brightly. So
+/// [`light_aside`] hides the engine's light while any non-engine directional light is in the
+/// world, and shows it again when none is. It is in every world that renders, the game's
+/// included, since a game drawn black looks broken.
 ///
-/// Without a light a lit material draws black (see the module docs), so the renderer brings one;
-/// and once a scene brings its own, two suns light it twice as brightly as either would. So
-/// [`light_aside`] hides the engine's while any directional light that is not the engine's is in
-/// the world, and shows it again when none is.
-///
-/// # And a game plays with it too
-///
-/// It is in every world that renders, the game's included, for the reason it exists: a game with
-/// no light drawn black is a game that looks broken.
-///
-/// # Hidden, as anything else is
-///
-/// Its [`bevy_camera::visibility::Visibility`], which Bevy asks of a directional light before
-/// it extracts one (bevy_pbr 0.20.1, `src/render/light.rs:757-765`). A light switched off, as
-/// the editor's inspector switches an entity off, does not count: "Disabled entities do not show up
-/// in queries unless the query explicitly mentions them" (bevy_ecs 0.20.1,
-/// `src/entity_disabling.rs:1`). One somebody hid still does.
+/// It is hidden through its [`bevy_camera::visibility::Visibility`], which Bevy checks before
+/// extracting a directional light (bevy_pbr 0.20.1, `src/render/light.rs:757-765`). A disabled
+/// light, as the editor's Inspector disables an entity, does not count: "Disabled entities do
+/// not show up in queries unless the query explicitly mentions them" (bevy_ecs 0.20.1,
+/// `src/entity_disabling.rs:1`). A hidden one still does.
 #[derive(bevy_ecs::resource::Resource, Debug, Clone, Copy)]
 pub struct EngineLight {
     /// The light [`enable_rendering`] spawned.
     pub entity: bevy_ecs::entity::Entity,
 }
 
-/// Hides the engine's light while the world has a directional light of its own; see [`EngineLight`].
+/// Hides the engine's light while the world has a directional light of its own; see
+/// [`EngineLight`].
 ///
 /// Before visibility is propagated, so the frame it changes in is the frame that draws it.
 fn light_aside(
@@ -1085,27 +1053,21 @@ fn light_aside(
 ///
 /// # Why a texture
 ///
-/// The Game view shows what the game's own cameras draw, as the built game would look, in a panel
-/// beside a Scene view with its own camera. The Scene view here is a rectangle of a window the
-/// engine's camera is confined to, which works because that camera is the editor's to confine. The
-/// game's cameras are not: confining one means writing its `Camera::viewport`, which a scene keeps
-/// and a game may have set itself. So the game is drawn whole into an image, as a game drawing into
-/// a window of that size would be, and the panel shows the image. Where a camera draws is its own
-/// component, `RenderTarget`, which a scene does not keep (see `crate::computed`), so nothing of
-/// the game's is written but that.
-///
-/// # Every camera but the engine's
+/// The Game view shows what the game's cameras draw, as the built game would look, beside a
+/// Scene view with its own camera. The Scene view is a window rectangle the engine's camera is
+/// confined to, which works because that camera is the editor's. The game's cameras are not:
+/// confining one means writing its `Camera::viewport`, which a scene keeps and a game may set.
+/// So the game is drawn whole into an image, as a game drawing into a window of that size would
+/// be, and the panel shows the image. A camera's target is its own component, `RenderTarget`,
+/// which a scene does not keep (see `crate::computed`), so nothing else of the game's is written.
 ///
 /// [`route_game_cameras`] points every camera not marked [`crate::engine::EngineOwned`] at the
-/// image, at every frame, before Bevy works out what each camera's target is. That catches a camera
-/// a scene brought, one a game spawned while it plays, and one Stop put back, with nothing having
-/// to tell the editor any of them exist.
+/// image every frame, before Bevy resolves camera targets. That catches cameras a scene brought,
+/// a game spawned during play, or Stop restored, without anyone telling the editor.
 ///
-/// # A screenshot's own image
-///
-/// While a screenshot at a size of its own is taken, the cameras draw into its image instead
-/// ([`GameView::capture`]), which the panel does not show: the panel's image keeps the last frame
-/// drawn into it until they come back. See `crate::capture`.
+/// While a screenshot at its own size is taken, the cameras draw into its image instead
+/// ([`GameView::capture`]), which the panel does not show; the panel's image keeps its last frame
+/// until they come back. See `crate::capture`.
 #[derive(bevy_ecs::resource::Resource, Debug, Clone, Default)]
 pub struct GameView {
     target: Option<bevy_camera::ImageRenderTarget>,
@@ -1130,8 +1092,8 @@ impl GameView {
         self.capture.as_ref().or(self.target.as_ref())
     }
 
-    /// Has the game's cameras draw into a screenshot's own image from the next frame on, or into the
-    /// panel's again where `capture` is `None`.
+    /// Has the game's cameras draw into a screenshot's own image from the next frame on, or into
+    /// the panel's again where `capture` is `None`.
     pub fn capture(&mut self, capture: Option<bevy_camera::ImageRenderTarget>) {
         self.capture = capture;
     }
@@ -1269,8 +1231,8 @@ pub fn show_game_in(
 ///
 /// `ViewVisibility` is **the renderer's own answer**: Bevy's `check_visibility` sets it in
 /// `PostUpdate` for every entity that passed frustum culling for some view, and only those are
-/// submitted, so this is as close to "did you draw this" as the main world gets without reading
-/// a pixel. Zero with entities in the world means a camera or a transform problem, not an asset one.
+/// submitted, so this is as close to "did you draw this" as the main world gets without reading a
+/// pixel. Zero with entities in the world means a camera or a transform problem, not an asset one.
 ///
 /// Only entities with a `Mesh3d` are counted, so a camera and a light do not add two, and the
 /// editor's painted meshes are excluded as they are no part of the scene.
@@ -1296,7 +1258,8 @@ pub const BEVY_VERSION: &str = "0.20.1";
 /// made its renderer (bevy_render 0.20.1, `src/settings.rs:197`).
 pub fn about(world: &bevy_ecs::world::World) -> String {
     let adapter = world.get_resource::<bevy_render::renderer::RenderAdapterInfo>();
-    // wgpu's own names for its backends (wgpu-types 30.0.2, `src/backend.rs:67`), as people know them.
+    // wgpu's own names for its backends (wgpu-types 30.0.2, `src/backend.rs:67`), as people know
+    // them.
     let backend = adapter.map(|adapter| {
         match adapter.backend.to_str() {
             "vulkan" => "Vulkan",

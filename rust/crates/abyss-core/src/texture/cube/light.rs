@@ -1,32 +1,33 @@
-//! The light a sky gives what it surrounds, made from its six faces as it is imported: the two cube
+//! The light a sky gives what it surrounds, made from its six faces on import: the two cube
 //! textures Bevy's `EnvironmentMapLight` lights a scene with, filtered as Bevy's own filter makes
 //! them on the GPU (bevy_pbr 0.20.1, `src/light_probe/generate.rs`), here on the CPU so a game
-//! needs no compute shader to have them, a browser's WebGL2 included.
+//! needs no compute shader to have them, browsers' WebGL2 included.
 //!
 //! # Diffuse
 //!
-//! A cube [`DIFFUSE_SIZE`] texels a face, as Bevy's is (`generate.rs:952`). Each texel is the sky's
-//! light round its direction, each part weighted by how squarely it falls, over pi: the cosine-weighted
-//! average Bevy's filter takes (`src/light_probe/environment_filter.wesl:146-180`), which its
-//! shader multiplies by a surface's color (`src/light_probe/environment_map.wesl:259-264`). Summed
-//! over every texel of the sky brought down to [`DIFFUSE_SOURCE`] a face, each by the solid angle it
-//! covers: exact for that sky, with no samples to be noisy.
+//! A cube of [`DIFFUSE_SIZE`] texels a face, like Bevy's (`generate.rs:952`). Each texel is the
+//! sky's light around its direction, each part weighted by the cosine of its angle, over pi: the
+//! cosine-weighted average Bevy's filter takes
+//! (`src/light_probe/environment_filter.wesl:146-180`), which its shader multiplies by a
+//! surface's color (`src/light_probe/environment_map.wesl:259-264`). Summed over every texel of
+//! the sky downsampled to [`DIFFUSE_SOURCE`] a face, each by the solid angle it covers: exact for
+//! that sky, with no samples to be noisy.
 //!
 //! # Specular
 //!
-//! A cube as large as the sky's faces, no larger than [`SPECULAR_LARGEST`], mipmapped down to one
+//! A cube as large as the sky's faces, at most [`SPECULAR_LARGEST`], mipmapped down to one
 //! texel. Its level `i` of `n` is the sky as a surface of perceptual roughness `i / (n - 1)`
-//! reflects it, as Bevy's shader picks the level (`environment_map.wesl:242`) and its filter makes
-//! it (`generate.rs:614-617`): level 0 the sky itself, each other the GGX lobe of its roughness
-//! round the texel's direction, the view along it. The lobe is importance-sampled as many times as
-//! Bevy's filter samples it, each sample read from the sky's box-filtered levels at the one its
-//! share of the lobe's solid angle calls for, so few samples blur as many would (Křivánek and
-//! Colbert, "Real-time Shading with Filtered Importance Sampling", 2008).
+//! reflects it, as Bevy's shader picks the level (`environment_map.wesl:242`) and its filter
+//! makes it (`generate.rs:614-617`): level 0 the sky itself, each other the GGX lobe of its
+//! roughness around the texel's direction, viewed along it. The lobe is importance-sampled as
+//! many times as Bevy's filter samples it, each sample read from the sky's box-filtered mip level
+//! its share of the lobe's solid angle calls for, so few samples blur as many would (Křivánek
+//! and Colbert, "Real-time Shading with Filtered Importance Sampling", 2008).
 //!
 //! # No seams
 //!
-//! A sample is blended from the four texel centers round it, and one past a face's edge is read on
-//! the face it falls on, so no seam shows down a rough reflection.
+//! A sample is bilinearly filtered from the four texel centers around it, and one past a face's
+//! edge is read on the face it falls on, so no seam shows in a rough reflection.
 
 use std::f32::consts::PI;
 

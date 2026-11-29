@@ -1,5 +1,5 @@
-//! A clip as a file of its own: an `.anim` in a game's assets, which holds one clip - a sprite's
-//! frames, and the events, curves and sync markers a model's clip has.
+//! A clip as a file of its own: an `.anim` in a game's assets holding one clip (a sprite's frames,
+//! and the events, curves and sync markers a model's clip has).
 //!
 //! # What the file says
 //!
@@ -38,39 +38,41 @@
 //! }
 //! ```
 //!
-//! **A curve's key** is a time and a value, and where it says them, how the curve goes on to the
-//! next key - `smooth`, `linear` or `constant` - and the slopes it comes in and goes out at, `in`
-//! and `out`, in the value's units a second; a slope not said is the one between the keys either
-//! side. `broken` says an editor moves the two apart.
+//! A curve's key is a time and a value and, optionally, how the curve continues to the next key
+//! (`ease`: `smooth`, `linear` or `constant`) and its incoming and outgoing slopes, `in` and
+//! `out`, in the value's units per second; a missing slope is the one between the neighboring keys.
+//! `broken` says an editor moves the two slopes separately.
 //!
-//! **A turn is keyed as angles or as orientations** ([`super::rotation`]): curves of
+//! A rotation is keyed as angles or as quaternions ([`super::rotation`]): curves of
 //! `Transform.rotation.x`, `.y` and `.z` in degrees, or `orientations`, each key a time and a
-//! quaternion, `x`, `y`, `z` and `w`.
+//! quaternion `[x, y, z, w]`.
 //!
-//! **A frame is shown until the next**, and the last for one sample: `samples` is how many there
-//! are to a second, which the editor places frames by. A clip is as long as what is on it reaches -
-//! its last frame and a sample, its curves' last keys, its events and markers - and a sample at
-//! least. Where `loop` is not said, it plays once, as a model's clip does.
+//! A frame shows until the next one, and the last for one sample; `samples` is samples per
+//! second, the grid the editor places frames on. A clip lasts until the last thing on it (its last
+//! frame plus a sample, its curves' last keys, its events and markers), and at least one sample.
+//! Without `loop` it plays once, as a model's clip does.
 //!
-//! **A frame names its image** by its path and, under `guid`, by its identity, which wins over the
-//! path where the engine's [`AssetIndex`] knows it, so an image moved or renamed is still found;
-//! and of an image cut into slices, the slice by its identity, as a scene names the slice a sprite
-//! draws ([`crate::sprite::sheet`]). A frame naming no slice shows the whole image.
+//! A frame names its image by path and by id (`guid`), and the id wins where the engine's
+//! [`AssetIndex`] knows it, so a moved or renamed image is still found. For an image cut into
+//! slices it also names the slice by id, as a scene names the slice a sprite draws
+//! ([`crate::sprite::sheet`]); a frame naming no slice shows the whole image.
 //!
-//! **What its frames change** is the `Sprite` of the animator playing it ([`super::frames`]). Its
-//! events, curves and sync markers are a model's clip's ([`crate::model::animation`]): a clip file
-//! plays wherever a model's clip does, and a controller's state names it by its path and identity.
+//! Its frames change the `Sprite` of the animator playing it ([`super::frames`]). Its events,
+//! curves and sync markers are those of a model's clip ([`crate::model::animation`]): a clip file
+//! plays wherever a model's clip does, and a controller's state names it by path and id.
 //!
 //! # Packed
 //!
-//! A built game reads its pack entry rather than its JSON ([`pack`]): `ABYCLIP\0`, a version, the
-//! samples, the clip laid out as a model's clip is ([`crate::model::animation`]'s *Layout*), then
-//! how many frames, and each one's time, its image's path where it is now, and its slice - a `u32`
-//! saying whether it names one, then the slice's identity, a `u64` - then how many tracks of
-//! orientations, and each one's path as a curve's is laid out, its field as a string, empty for a
-//! transform's rotation, whether it is smooth (`u32`), how
-//! many keys, and each key's time and quaternion, five `f32`s, and how it goes on (`u32`, as a
-//! curve's key) - every number little-endian.
+//! A built game reads the clip's pack entry instead of its JSON ([`pack`]), every number
+//! little-endian:
+//!
+//! - `ABYCLIP\0`, a version and the samples;
+//! - the clip, laid out as a model's clip is ([`crate::model::animation`]'s *Layout*);
+//! - the frame count, then per frame its time, its image's current path, and its slice: a `u32`
+//!   saying whether it names one, then the slice's id as a `u64`;
+//! - the orientation track count, then per track its path (laid out as a curve's), its field as a
+//!   string (empty for a transform's rotation), whether it is smooth (`u32`), its key count, and
+//!   per key its time and quaternion (five `f32`s) and how it continues (`u32`, as a curve's key).
 
 use bevy_math::Quat;
 
@@ -99,7 +101,8 @@ pub const MOST_SAMPLES: f32 = 1000.0;
 /// What a clip file's pack entry starts with.
 const MAGIC: &[u8; 8] = b"ABYCLIP\0";
 
-/// The version of a clip file's pack entry this build writes and reads; an entry of any other is refused.
+/// The version of a clip file's pack entry this build writes and reads; an entry of any other is
+/// refused.
 const PACKED_VERSION: u32 = 1;
 
 /// One frame of a clip: the image a sprite shows from a time on, and the slice of it.
@@ -148,8 +151,8 @@ impl Default for ClipFile {
     }
 }
 
-/// Whether `path` names a clip file, by its extension, and not a model's clip: `models/fox.glb#Walk`
-/// names one of a model's.
+/// Whether `path` names a clip file, by its extension, and not a model's clip:
+/// `models/fox.glb#Walk` names one of a model's.
 pub fn is_clip_file(path: &str) -> bool {
     !path.contains('#')
         && path

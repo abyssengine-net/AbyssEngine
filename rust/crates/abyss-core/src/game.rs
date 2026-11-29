@@ -2,132 +2,115 @@
 //!
 //! # How a game brings one
 //!
-//! A game that needs Rust - a system too hot for C#, a crate from Bevy's ecosystem, a component
-//! with a handle in it - writes a Bevy [`Plugin`](bevy_app::Plugin) in a crate of its own. That
-//! crate is a library that depends on `abyss-ffi`, linked by the game's build into the engine's own
-//! library, and names its plugin once:
+//! A game that needs Rust (a system too hot for C#, a crate from Bevy's ecosystem, a component
+//! holding a handle) writes a Bevy [`Plugin`](bevy_app::Plugin) in its own crate, a library that
+//! depends on `abyss-ffi` and that the game's build links into the engine's library, and names
+//! its plugin once:
 //!
 //! ```ignore
 //! abyss_ffi::plugin!(OrbitPlugin);
 //! ```
 //!
-//! The library it builds is the engine *and* the game: every `abyss_*` entry point comes along
-//! from `abyss-ffi`, so C# loads it in place of the engine's own library and nothing else about
-//! the boundary changes. Every world the engine makes then has the plugin installed - last, after
-//! the window, assets and renderer the world was made with, as a Bevy game's plugins come after
-//! `DefaultPlugins` (see [`WorldSetup`](crate::WorldSetup)). What it registers is reached as any of
-//! Bevy's components are: by name, described, added, written and kept in a scene.
+//! The resulting library is the engine and the game: every `abyss_*` entry point comes from
+//! `abyss-ffi`, so C# loads it instead of the engine's own and nothing else changes. Every world
+//! then has the plugin installed last, after its window, assets and renderer, as a Bevy game's
+//! plugins come after `DefaultPlugins` (see [`WorldSetup`](crate::WorldSetup)). What it
+//! registers is reached like any Bevy component: by name, described, added, written and kept in
+//! a scene.
 //!
-//! # Why one library, and not a plugin loaded beside the engine
+//! # One library, not a plugin loaded beside the engine
 //!
-//! Loading a second Rust library at run time is what Bevy's own `bevy_dynamic_plugin` did, and
-//! Bevy withdrew it as unsound: "Rust does not have a stable ABI and may produce incompatible
-//! libraries across Rust versions, or even subsequent compilations" (bevy_dynamic_plugin 0.14.2,
+//! Bevy's own `bevy_dynamic_plugin` loaded a second Rust library at run time, and Bevy withdrew
+//! it as unsound: "Rust does not have a stable ABI and may produce incompatible libraries across
+//! Rust versions, or even subsequent compilations" (bevy_dynamic_plugin 0.14.2,
 //! `src/lib.rs:12-24`, its last version). A plugin passes Rust types (an `App`, a `World`) across
 //! that line, and a second library would carry a second copy of every Bevy static, component
-//! registrations included. Linked into one library: one compiler, one Bevy, one set of type ids.
-//! The cost is that a game with a Rust plugin builds its native library itself.
+//! registrations included. Linked into one library there is one compiler, one Bevy and one set
+//! of type ids; the cost is that a game with a Rust plugin builds its own native library.
 //!
-//! # Why a list filled at link time
-//!
-//! The engine cannot call the game's code (the game depends on the engine), and a library has no
-//! `main`. So each [`plugin!`](crate::plugin!) leaves an entry in a list the linker assembles:
-//! `inventory`, as `bevy_reflect` fills Bevy's type registry under `reflect_auto_register`, on the
-//! same platforms (inventory 0.3.24, `src/lib.rs:534-565`: `.init_array` on Linux and the BSDs,
-//! `__mod_init_func` on macOS, `.CRT$XCU` on Windows). Nothing has to run first.
+//! The engine cannot call the game's code (the game depends on the engine), and a library has
+//! no `main`, so each [`plugin!`](crate::plugin!) adds an entry to a list the linker assembles:
+//! `inventory`, as `bevy_reflect` fills Bevy's type registry under `reflect_auto_register`, on
+//! the same platforms (inventory 0.3.24, `src/lib.rs:534-565`: `.init_array` on Linux and the
+//! BSDs, `__mod_init_func` on macOS, `.CRT$XCU` on Windows). Nothing has to run first.
 //!
 //! # Playing, and not
 //!
-//! An editor has the game open without playing it: the game's entities are there to be edited,
-//! and nothing of the game's moves them. **So what a game's plugins put in Bevy's own schedules is
-//! kept out of them**, in schedules of the game's, run straight after the engine's schedule of the
-//! same name only while [`GamePlay`] says the game is playing. A game on its own always plays; an
-//! editor holds it in [`GameMode::Editing`] from before its first frame and plays it at Play.
+//! An editor has the game open without playing it, so what a game's plugins put in Bevy's
+//! schedules goes into schedules of the game's, run right after the engine's schedule of the
+//! same name, and only while [`GamePlay`] says the game is playing. A standalone game always
+//! plays; an editor holds it in [`GameMode::Editing`] from before its first frame and plays it
+//! at Play. Bevy has no run condition for a whole schedule, a plugin adds its systems itself,
+//! and the engine cannot skip `Update` while editing since its own frame and Bevy's run there
+//! (see `crate::app`). So while the plugins are installed, the schedules Bevy runs by name (every
+//! label in `MainScheduleOrder` and `FixedMainScheduleOrder`, and the startup ones) are taken out
+//! of the world, the plugins fill fresh ones with the same names, and those become the game's;
+//! the engine's are then put back.
 //!
-//! Kept out, not switched off with a run condition: a plugin adds its systems itself, and Bevy has
-//! no condition for a whole schedule. Nor can the engine skip `Update` while editing, as its own
-//! frame and Bevy's run there (see `crate::app`). So while the plugins are installed, the schedules
-//! Bevy runs by name (every label in `MainScheduleOrder` and `FixedMainScheduleOrder`, and the
-//! startup ones) are taken out of the world, what the plugins add lands in fresh ones of the same
-//! names, and those are the game's. The engine's go back where they were.
+//! The game's startup schedules run once before its first frame: at the first frame for a
+//! standalone game, and at every Play in an editor, since [`restart`] makes the next frame the
+//! game's first again. Bevy runs its own startup schedules the same way (bevy_app 0.20.1,
+//! `src/main_schedule.rs:290-305`).
 //!
-//! The game's startup schedules run once, before the first of its frames - at the first frame for
-//! a game on its own, and at every Play in an editor, since [`restart`] makes the next frame the
-//! game runs its first again. Bevy runs its own startup schedules the same way, once, before the
-//! first frame's (bevy_app 0.20.1, `src/main_schedule.rs:290-305`).
-//!
-//! **What it cannot keep out**: a schedule a plugin adds and runs itself (inserting its own label
-//! into `MainScheduleOrder`) runs whether the game plays or not; a game system ordered against one
-//! of the engine's (`.after(TransformSystems::Propagate)`) is ordered against nothing, the game's
-//! `PostUpdate` running after all of the engine's. And what one of Bevy's plugins adds when a
-//! game's plugin adds it is the game's: a plugin the world was not made with (Bevy's UI, its
-//! states, a gizmo group of the game's) runs only while the game plays, unless added from a plugin
-//! that always runs.
+//! This cannot catch a schedule a plugin adds and runs itself (inserting its own label into
+//! `MainScheduleOrder`), which runs whether the game plays or not; and a game system ordered
+//! against an engine one (`.after(TransformSystems::Propagate)`) is ordered against nothing, the
+//! game's `PostUpdate` running after all of the engine's. A Bevy plugin a game plugin adds, and
+//! the world was not made with (Bevy's UI, its states, a game gizmo group), belongs to the game
+//! and runs only during play, unless added from a plugin that always runs.
 //!
 //! # What always runs
 //!
-//! Some of a game is for the editor as much as for playing - something placed from numbers the
-//! inspector edits, a trajectory drawn for whoever lays out a level. A plugin named
-//! `plugin!(#[execute_always] Placing)` runs while the game is edited as well as while it plays,
-//! on every frame the editor draws.
-//!
-//! Its schedules are kept apart from the rest of the game's the same way the game's are kept from
-//! the engine's, and each runs just before the game's schedule of the same name. Its startup runs
-//! once, before the first frame the world has, and not again at every Play: what it made while the
-//! game was edited is still there when the game plays. **Pause holds it too**, since a paused game
-//! is a game in Play mode, held whole, and a step is one frame of all of it. What it changes while
-//! the game is edited stays changed, and what it changes during Play is put back at Stop with
-//! everything else.
+//! Some of a game serves the editor too: something placed from numbers the Inspector edits, a
+//! trajectory drawn for a level designer. A plugin named `plugin!(#[execute_always] Placing)`
+//! runs during editing as well as play, every frame the editor draws. Its schedules are kept
+//! apart from the game's in the same way, each running just before the game's schedule of the
+//! same name. Its startup runs once, before the world's first frame, not at every Play, so what
+//! it made during editing is still there at Play. Pause holds it too, since a paused game is
+//! held whole, and a step is one frame of all of it. Its changes during editing stay; its
+//! changes during Play are undone at Stop with everything else.
 //!
 //! # The game's clock
 //!
-//! Bevy's clock (`Time`, read in `Update` and after, and `Time<Fixed>`, which `FixedUpdate` runs on)
-//! is the game's. An editor's world has run it since the editor opened, so **it starts again from
-//! zero at every Play** ([`restart`]): a game's time counts from its start. Its speed and the most
-//! one frame may move it are kept.
-//!
-//! **Pause holds it**, and a step moves it on by one frame. So a step is a whole frame of the
-//! engine's, begun before Bevy moves the clock on
-//! ([`AbyssWorld::step_game`](crate::world::AbyssWorld::step_game)). While the game is edited the
-//! clock runs, for what always runs. `Time<Real>`, the real time since the engine started, is left
-//! alone.
+//! Bevy's clock (`Time`, read in `Update` and later, and `Time<Fixed>`, which `FixedUpdate` runs
+//! on) is the game's. An editor's world has run it since the editor opened, so it restarts from
+//! zero at every Play ([`restart`]), keeping its speed and maximum step. Pause holds it, and a
+//! step advances one frame, so a step is a whole engine frame begun before Bevy advances the
+//! clock ([`AbyssWorld::step_game`](crate::world::AbyssWorld::step_game)). During editing the
+//! clock runs, for what always runs. `Time<Real>` is left alone.
 //!
 //! # A panic
 //!
-//! **In the editor.** A game's executable is built to abort on a panic (dotnet/build/player*/
-//! Cargo.toml.in), where nothing unwinds and so nothing here catches: the engine's hook writes what
-//! the panic said, where and its stack to the log (`crate::caught`), and the game ends. The editor's
-//! library unwinds, and what follows is what it does with a game being edited there.
+//! A game's executable aborts on panic (dotnet/build/player*/Cargo.toml.in), so nothing unwinds
+//! and nothing here catches: the engine's hook logs the message, location and stack
+//! (`crate::caught`), and the game ends. The editor's library unwinds, and the rest of this is
+//! what happens to a game being edited.
 //!
-//! A system of the game's that panics is reported in the log, and the frame goes on, as it does
-//! for a C# system that throws (`Schedule.RunSystem`). Each of the game's schedules runs inside a
-//! `catch_unwind`, so a panic goes no further than its schedule; otherwise it would end the loop
-//! Bevy runs frames in (see `crate::app`), and a panic in what always runs would keep the game from
-//! opening in the editor at all.
+//! A game system that panics is logged and the frame goes on, as for a C# system that throws
+//! (`Schedule.RunSystem`). Each game schedule runs inside `catch_unwind`, so a panic goes no
+//! further; otherwise it would end the loop Bevy runs frames in (see `crate::app`), and a panic
+//! in what always runs would keep the game from opening in the editor at all.
 //!
-//! **How much of that schedule it takes with it is the executor's to say.** The engine's Bevy runs
-//! a schedule's systems several at once - its `bevy_ecs` is built with `multi_threaded`, so the
-//! default executor is the multi-threaded one (bevy_ecs 0.19.1, `src/schedule/executor/mod.rs:
-//! 45-66`) - and that one goes on starting the schedule's other systems and hands the panic on
-//! once they are done (`multi_threaded.rs:323-349` and `:305-309`), so only the system that
-//! panicked misses the frame, as only a C# system that throws does. The single-threaded executor,
-//! which a game can choose for a schedule, stops at a panic, so the systems after it in the
-//! schedule wait for the next frame (`single_threaded.rs:151-154`). Catching each system on its own
-//! is not open to the engine: a schedule's systems are Bevy's to reach (`src/schedule/node.rs:
-//! 36-42`), and so is what an executor would need to run them (`executor/mod.rs:74-107`).
+//! How much of the schedule it takes down is the executor's choice. The engine's `bevy_ecs` is
+//! built with `multi_threaded`, so the default executor is the multi-threaded one (bevy_ecs
+//! 0.19.1, `src/schedule/executor/mod.rs:45-66`), which keeps starting the schedule's other
+//! systems and rethrows once they finish (`multi_threaded.rs:323-349` and `:305-309`), so only
+//! the panicking system misses the frame. The single-threaded executor, which a game can choose
+//! for a schedule, stops at the panic, so later systems wait a frame
+//! (`single_threaded.rs:151-154`). Catching each system separately is not possible: a schedule's
+//! systems are Bevy's to reach (`src/schedule/node.rs:36-42`), as is what an executor needs to
+//! run them (`executor/mod.rs:74-107`).
 //!
-//! The system that panicked runs again next frame, and panics again for as long as whatever made
-//! it panic is still there: Bevy counts a system as having run only once it returns
-//! (`src/system/function_system.rs:696-698`), so a `Changed` filter goes on matching what it was
-//! looking at. So the log says it once in full, with where it was raised, and after that once for
-//! every hundred frames in a row. A plugin that panics while it is installed is reported the same
-//! way, and the world is made without the rest of that plugin.
+//! The panicking system runs again next frame and panics again while its cause remains, since
+//! Bevy counts a system as run only once it returns (`src/system/function_system.rs:696-698`),
+//! so a `Changed` filter keeps matching. The log reports it once in full, with its location,
+//! then once every hundred consecutive frames. A plugin that panics while installing is
+//! reported the same way, and the world is made without the rest of that plugin.
 //!
-//! **What it does not reach**: a system in a schedule the game runs itself, or in the render
-//! world, still ends the loop; and a hook or an observer of the game's set off by something the
-//! engine is asked to do rather than by one of the game's systems (a component's `on_add`, when the
-//! inspector adds it) panics inside the engine's own call, which poisons the world (`abyss_ffi`,
-//! *Poisoning*).
+//! Not covered: a system in a schedule the game runs itself, or in the render world, still ends
+//! the loop; and a game hook or observer triggered by an engine call rather than a game system
+//! (a component's `on_add` when the Inspector adds it) panics inside that engine call, which
+//! poisons the world (`abyss_ffi`, *Poisoning*).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Once;
@@ -158,24 +141,23 @@ pub struct GamePlugin {
 
 inventory::collect!(GamePlugin);
 
-/// Names a plugin to be installed into every world the engine makes.
+/// Names a plugin to install into every world the engine makes.
 ///
-/// The argument is an expression evaluated once per world, so each world gets a plugin of its
-/// own: a unit struct, a struct with settings, or a tuple of plugins that have to be added in a
-/// particular order. Plugins named by separate calls are installed in no particular order, which
-/// is what a tuple is for.
+/// The argument is an expression evaluated once per world, so each world gets its own plugin:
+/// a unit struct, a struct with settings, or a tuple of plugins that must be added in order.
+/// Plugins named by separate calls are installed in no particular order, which is what a tuple
+/// is for.
 ///
-/// **It is installed last, as a Bevy game's plugins come after `DefaultPlugins`**, so what it asks of
-/// the app (whether one of Bevy's plugins is there, whether there is a renderer) is answered by the
-/// world's window, assets and renderer (see [`WorldSetup`](crate::WorldSetup)). Ask before adding
-/// one of Bevy's: one the world has is refused, as Bevy refuses any plugin added twice (bevy_app
-/// 0.19.1, `src/app.rs:541-545`), logged, and that plugin's installation ends there (see
-/// [`install_one`]); a headless world has no clock until a plugin adds it. What one of Bevy's
-/// plugins adds to Bevy's schedules when a game's plugin adds it is the game's, like the rest.
+/// It is installed last, as a Bevy game's plugins come after `DefaultPlugins`, so what it asks
+/// of the app (whether a Bevy plugin is there, whether there is a renderer) is answered by the
+/// world's window, assets and renderer (see [`WorldSetup`](crate::WorldSetup)). Check before
+/// adding a Bevy plugin: one the world already has is refused, as Bevy refuses any plugin added
+/// twice (bevy_app 0.19.1, `src/app.rs:541-545`), logged, and that plugin's installation stops
+/// there (see [`install_one`]); a headless world has no clock until a plugin adds it. What a Bevy
+/// plugin adds to Bevy's schedules when a game plugin adds it belongs to the game, like the rest.
 ///
-/// Its systems run only while the game is playing; see the module's *Playing, and not*. Named with
-/// `#[execute_always]` in front, its systems run while the game is edited too; see *What always
-/// runs*.
+/// Its systems run only during play; see the module's *Playing, and not*. Prefixed with
+/// `#[execute_always]`, its systems run during editing too; see *What always runs*.
 ///
 /// ```ignore
 /// abyss_ffi::plugin!(OrbitPlugin);
@@ -258,7 +240,8 @@ pub struct GamePlay {
     stepping: Stepping,
 }
 
-/// Where a step of a paused game is; see [`AbyssWorld::step_game`](crate::world::AbyssWorld::step_game).
+/// Where a step of a paused game is; see
+/// [`AbyssWorld::step_game`](crate::world::AbyssWorld::step_game).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum Stepping {
     /// No step asked for.

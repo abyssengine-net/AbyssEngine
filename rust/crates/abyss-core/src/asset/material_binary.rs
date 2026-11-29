@@ -3,11 +3,10 @@
 //!
 //! # Why a second form
 //!
-//! A `.mat` is the material's source: text a person reads, diffs and edits, saved as it is
-//! edited, its images and shader named by path as well as identity. What a built game reads is
-//! made from it when the pack is written, as a text resource is made binary when a game is
-//! exported: numbers as the engine keeps them, every reference an identity and nothing else, and a
-//! game shader's values as the block the GPU is given.
+//! A `.mat` is the material's source: text a person reads, diffs and edits, saved as edited, its
+//! images and shader named by path as well as id. What a built game reads is compiled from it
+//! when the pack is written: numbers as the engine keeps them, every reference an id and nothing
+//! else, and a game shader's values as the block the GPU is given.
 //!
 //! # Layout
 //!
@@ -21,15 +20,15 @@
 //! | | A game's shader's values, 20 bytes each: where its name is and how long, its offset in the block, its kind and how many numbers |
 //! | | The names, UTF-8 |
 //!
-//! **A reference is a slot's name and an identity**: `base_color` and an image's, for Bevy's own
-//! surface; a texture's name in the shader and an image's, and [`SHADER_ID`] and the shader's, for
-//! a game's.
+//! A reference is a slot's name and an id: `base_color` and an image's id for Bevy's standard
+//! material; a texture's name in the shader and an image's id, and [`SHADER_ID`] and the shader's
+//! id, for a game's shader.
 //!
-//! **A game's shader's values are its block as the GPU takes it, with its layout beside it.** The
-//! block is copied in whole when the shader is the one it was packed with, which its layout's
-//! fingerprint says; a shader changed since - a later pack's, say - takes each value whose name,
-//! kind and size it still has, as a material does when its shader is saved again
-//! ([`ShaderMaterial::carried`]), and the rest start as the shader says.
+//! A game shader's values are its block as the GPU takes it, with its layout beside it. The block
+//! is copied whole when the shader is the one it was packed with, which its layout's fingerprint
+//! tells; a shader changed since (a later pack's, say) takes each value whose name, kind and size
+//! it still has, as a material does when its shader is saved again ([`ShaderMaterial::carried`]),
+//! and the rest start at the shader's defaults.
 
 use super::index::{AssetIndex, FileId};
 use super::material_file::{MaterialFile, SHADER_ID, STANDARD_TEXTURES};
@@ -110,8 +109,8 @@ pub fn fingerprint(layout: &ShaderLayout) -> [u8; 16] {
 }
 
 /// The `.abymat` a material file at `path` packs into: every image and its shader by the identity
-/// `index` gives it, and a game's shader's values laid out as `layout` - the shader's, as it is now -
-/// says.
+/// `index` gives it, and a game's shader's values laid out as `layout` - the shader's, as it is
+/// now - says.
 ///
 /// # Errors
 ///

@@ -1,33 +1,35 @@
 //! Fields that move particles: a Particle Force Field on an entity pushes, pulls, spins and slows
-//! the particles inside it of every emitter whose External Forces module counts its layer.
+//! the particles inside it for every emitter whose External Forces module includes its layer.
 //!
 //! # Its shape
 //!
-//! A sphere about its entity, the upper half of one, a cylinder standing along its Y, or a box, in
-//! its entity's space, moved, turned and scaled with it. It acts between its Start Range and its End
-//! Range from its middle - a sphere's or a hemisphere's radius; a cylinder's from its axis, within
-//! its Length; a box's half size, the furthest of the three axes - and on nothing nearer or further.
+//! A sphere around its entity, a hemisphere (the upper half of one), a cylinder along its Y, or a
+//! box, in its entity's space, moved, rotated and scaled with it. It acts between its Start Range
+//! and End Range from its center (a sphere's or hemisphere's radius; a cylinder's distance from
+//! its axis, within its Length; a box's half size, the largest of the three axes), and on nothing
+//! nearer or further.
 //!
 //! # What it does
 //!
-//! Each a [`ParticleNumber`] read along each particle's life, times the emitter's Multiplier:
-//! - **Direction**: a push along its X, Y and Z, in units a second each second, turned with it.
-//! - **Gravity**: a pull toward its middle - toward its axis, in a cylinder - or, negative, a push
+//! Each effect is a [`ParticleNumber`] read over each particle's life, times the emitter's
+//! Multiplier:
+//! - **Direction**: a push along its X, Y and Z, in units per second per second, rotated with it.
+//! - **Gravity**: a pull toward its center (its axis, in a cylinder) or, if negative, a push
 //!   away; its Focus, from 0 to 1, pulls toward the surface that far out instead, so particles
 //!   settle on a shell.
-//! - **Rotation**: a swirl about its Y: each particle's way round brought toward Speed, in units a
-//!   second, as fast as Attraction says, from 0, not at all, to 1, at once; Randomness tilts each
-//!   particle's axis its own way, up to that share of a quarter turn.
-//! - **Drag**: speed lost, Strength of it each second, times the particle's size and its speed where
-//!   it says so.
+//! - **Rotation**: a swirl around its Y: each particle's tangential speed is brought toward
+//!   Speed, in units per second, as fast as Attraction says, from 0 (not at all) to 1 (at once);
+//!   Randomness tilts each particle's axis its own way, by up to that fraction of 90 degrees.
+//! - **Drag**: speed lost, Strength of it per second, scaled by the particle's size and speed
+//!   where it says so.
 //!
-//! Felt in the world's space, whatever the emitter's. A particle drawn flat is moved in its XY
-//! plane: no push along Z, and its swirl about Z, the way a 2D camera looks.
+//! Applied in world space, whatever the emitter's space. A particle drawn flat is moved in its XY
+//! plane: no push along Z, and its swirl around Z, the way a 2D camera looks.
 //!
 //! # What it costs
 //!
-//! Nothing a frame of its own. Only an emitter with External Forces looks for fields: once a frame
-//! they are gathered with where each is, and each of its particles tests each field's reach.
+//! Nothing per frame by itself. Only an emitter with External Forces looks for fields: once a
+//! frame they are gathered with their transforms, and each particle tests each field's range.
 
 use bevy_ecs::prelude::*;
 use bevy_math::{Affine3A, Quat, Vec3};

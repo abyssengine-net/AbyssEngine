@@ -1,42 +1,34 @@
 //! Looking at a world: what entities exist, what they carry, and what is inside it.
 //!
-//! # Why this is a different shape from everything else here
-//!
 //! The frame-loop boundaries are bulk: a query resolves once for half a million rows, a command
-//! buffer carries ten thousand spawns, a frame of interface crosses as one array. **Cross once,
-//! then work in your own language.**
-//!
-//! An inspector looks at **one** entity, a handful of components and a few dozen fields a frame,
-//! and asks what a query never does: which components, what they are called, where their fields
-//! are. So this is the per-item path, deliberately: a dozen crossings a frame is nothing next to
-//! drawing the panel.
+//! buffer carries ten thousand spawns, a frame of interface crosses as one array. An inspector
+//! looks at one entity, a few components and a few dozen fields a frame, and asks what a query
+//! never does: which components, what they are called, where their fields are. So this is the
+//! per-item path on purpose; a dozen crossings a frame is nothing next to drawing the panel.
 //!
 //! # Reading is bytes; writing is not
 //!
-//! Reading copies a component's bytes out in one crossing and lets the caller decode the fields it
-//! was told about. That is safe for anything: bytes are bytes.
-//!
-//! Writing is where it gets sharp, because **not every component is plain data**. `Mesh3d` holds a
-//! reference-counted handle; `Children` holds a `Vec`; an `Entity` is a niche-optimized integer
-//! where not every bit pattern is a valid value. Writing arbitrary bytes over any of those is
-//! undefined behavior reached from a text box. So a write is accepted in exactly two cases:
+//! Reading copies a component's bytes out in one crossing for the caller to decode the fields it
+//! was told about, which is safe for anything. Writing is not, because not every component is
+//! plain data: `Mesh3d` holds a reference-counted handle, `Children` a `Vec`, and an `Entity` is a
+//! niche-optimized integer where not every bit pattern is valid, so writing arbitrary bytes over
+//! them is undefined behavior reachable from a text box. A write is accepted in exactly two cases:
 //!
 //! - the component was registered through [`crate::ComponentSpec`], whose contract is already
-//!   "blittable, no heap ownership, no destructor" - every bit pattern is valid by construction;
-//! - or the write lies entirely inside a field the engine **described**, and a described field is
-//!   one of eight primitive kinds where every bit pattern is a valid value - an entity, described
-//!   so C# can read one (`FieldKind::Entity`), is the one field kind never written.
+//!   "blittable, no heap ownership, no destructor", so every bit pattern is valid;
+//! - or the write lies entirely inside a field the engine described, one of eight primitive kinds
+//!   where every bit pattern is valid; an entity, described so C# can read one
+//!   (`FieldKind::Entity`), is the one field kind never written.
 //!
-//! Everything else is refused. That is a narrower rule than "the component has no destructor",
-//! and narrower on purpose: no destructor is not the same as no invariants.
+//! Everything else is refused. That is narrower than "has no destructor" on purpose: no destructor
+//! does not mean no invariants.
 //!
-//! # Names are behind a Bevy feature, and it is not optional here
+//! # Names need a Bevy feature
 //!
 //! `ComponentInfo::name` returns a `DebugName`, which holds nothing unless `bevy_ecs`'s `debug`
-//! feature is on - every component is then literally called
-//! `<Enable the debug feature to see the name>` (bevy_utils 0.20.1, `src/debug_info.rs:11`). An
-//! inspector whose whole job is naming things cannot run without it, so the engine enables it. It
-//! also improves every panic and every conflict report, which is what it was added for upstream.
+//! feature is on; otherwise every component is called `<Enable the debug feature to see the name>`
+//! (bevy_utils 0.20.1, `src/debug_info.rs:11`). An inspector cannot work without names, so the
+//! engine enables it, which also improves every panic and conflict report.
 
 use bevy_ecs::component::ComponentId;
 use bevy_ecs::entity::Entity;
@@ -48,9 +40,9 @@ use crate::layout::{FieldDescriptor, FieldKind};
 
 /// One entity, as a list of them crosses the boundary.
 ///
-/// `#[repr(C)]`, 48 bytes. The index is carried, not derived, as **Bevy does not promise a structure
-/// for `Entity::to_bits`** (bevy_ecs 0.20.1, `src/entity/mod.rs:564`); the index is what a person
-/// recognizes an entity by.
+/// `#[repr(C)]`, 48 bytes. The index is carried, not derived, as **Bevy does not promise a
+/// structure for `Entity::to_bits`** (bevy_ecs 0.20.1, `src/entity/mod.rs:564`); the index is what
+/// a person recognizes an entity by.
 ///
 /// The parent, flags and archetype are here, not in calls of their own, as a tree panel needs them
 /// for **every** row; they cost a few bytes a row in a call already walking the world. See
@@ -65,7 +57,8 @@ pub struct EntityRow {
     /// Zero is not a valid entity - a generation of zero never occurs - so it can mean "no
     /// parent" without a flag of its own.
     pub parent: u64,
-    /// The opaque id of the scene this entity is in, or zero when it is in none; see [`crate::scene`].
+    /// The opaque id of the scene this entity is in, or zero when it is in none; see
+    /// [`crate::scene`].
     ///
     /// Here for the reason the parent is: a panel that lists entities under their scenes needs the
     /// scene of every row.
@@ -92,43 +85,42 @@ const _: () = assert!(core::mem::size_of::<EntityRow>() == 48);
 
 /// This entity exists to hold something that is not a thing in the world.
 ///
-/// # A rule rather than a guess
+/// A Bevy world holds far more entities than a game put in it (four hundred cubes among rows
+/// called `CachedExtractRenderAssetSystemState`), and a heuristic for which to hide (a name
+/// pattern, a component count) would one day hide a game's own. Upstream marks them, which makes
+/// this exact:
 ///
-/// A Bevy world holds far more entities than a game put in it (four hundred cubes among rows called
-/// `CachedExtractRenderAssetSystemState`), and a heuristic for which to hide (a name pattern, a
-/// component count) would one day hide a game's own. Upstream marks them, which makes this exact:
-///
-/// - `IsResource` is on every entity that exists to hold a resource, put there by Bevy's own hook
-///   (bevy_ecs 0.20.1, `src/resource.rs:120`). **Resources are components on entities in Bevy
-///   0.19**, which is where almost all of the surprise count comes from.
-/// - `SystemIdMarker` is on every entity that exists to hold a registered one-shot system
+/// - `IsResource` is on every entity that holds a resource, added by Bevy's own hook (bevy_ecs
+///   0.20.1, `src/resource.rs:120`); resources are components on entities in Bevy, which accounts
+///   for most of the surprising count.
+/// - `SystemIdMarker` is on every entity that holds a registered one-shot system
 ///   (`src/system/system_registry.rs:67`).
-/// - `Observer` is on every entity that exists to hold an observer
+/// - `Observer` is on every entity that holds an observer
 ///   (`src/observer/distributed_storage.rs:207`).
 ///
-/// Three more stand for machinery, not things in the world:
+/// Three more mark machinery rather than things in the world:
 ///
-/// - `Window` and `Monitor`, upstream's marks for an operating-system window and a display
-///   (bevy_window 0.20.1, `src/window.rs:164` and `src/monitor.rs:32`). The editor's own window is
-///   one, with editable fields; listed beside the scene, it would be a checkbox from hiding itself.
-/// - [`crate::engine::EngineOwned`] is this engine's own mark, on the cameras and surfaces it
-///   spawns to draw an interface and the camera an editor's Scene view looks through. See it for
-///   why the light it spawns does not carry it.
+/// - `Window` and `Monitor`, upstream's markers for a system window and a display (bevy_window
+///   0.20.1, `src/window.rs:164` and `src/monitor.rs:32`). The editor's own window is one, with
+///   editable fields; listed beside the scene, it would be a checkbox away from hiding itself.
+/// - [`crate::engine::EngineOwned`], the engine's own marker, on the cameras and surfaces it spawns
+///   to draw an interface and the camera an editor's Scene view looks through. See it for why the
+///   light it spawns has it too.
 ///
-/// **Nothing is removed from the count**: a page still reports every entity and the total still
-/// counts them all, so a panel that hides some of them can say how many it is hiding.
+/// Nothing is removed from the count: a page still reports every entity and the total counts them
+/// all, so a panel that hides some can say how many.
 pub const ENTITY_IS_ENGINE: u32 = 1 << 0;
 
 /// This entity is a scene: it stands for everything in one, rather than being a thing in the world
 /// itself. See [`crate::scene`].
 pub const ENTITY_IS_SCENE: u32 = 1 << 1;
 
-/// This entity is in a scene that is loading or unloading, and left out of every query until the scene
-/// is shown. See [`crate::scene::Loading`].
+/// This entity is in a scene that is loading or unloading, and left out of every query until the
+/// scene is shown. See [`crate::scene::Loading`].
 pub const ENTITY_IS_LOADING: u32 = 1 << 2;
 
-/// This entity is part of a UI document shown, which is not the scene's: a hierarchy leaves it out, as it
-/// leaves out a scene's heading. See [`crate::ui::document`].
+/// This entity is part of a UI document shown, which is not the scene's: a hierarchy leaves it out,
+/// as it leaves out a scene's heading. See [`crate::ui::document`].
 pub const ENTITY_IS_UI: u32 = 1 << 3;
 
 /// This entity is an element of a UI document being edited: left out of every query, and shown by a
@@ -188,8 +180,8 @@ pub const COMPONENT_IS_LIST: u32 = 1 << 7;
 ///
 /// Bevy iterates in archetype order, which changes whenever an entity gains or loses a component,
 /// so the list would reorder under the reader. Sorted by index it is stable, at the cost of walking
-/// and sorting every entity: **not a per-frame call on a large world**, as Bevy keeps no index in id
-/// order.
+/// and sorting every entity: **not a per-frame call on a large world**, as Bevy keeps no index in
+/// id order.
 ///
 /// # Everything is still reported
 ///
@@ -285,32 +277,26 @@ pub fn components_of(world: &World, entity: Entity) -> AbyssResult<Vec<u32>> {
     Ok(components)
 }
 
-/// The components every entity in one archetype carries, by id, in the same order as
-/// [`components_of`]; `None` if the number names no archetype this world has built.
+/// The components every entity in one archetype has, by id, in the order [`components_of`] uses;
+/// `None` if the number names no archetype this world has built.
 ///
-/// # What this is for
-///
-/// Finding an entity by what it carries. Asking [`components_of`] once per row would put a
-/// crossing on every entity in a list, every capture - the per-item cost this boundary is shaped
-/// to avoid. But Bevy has already done the grouping: an archetype **is** a set of components, and
-/// every entity with the same set is in the same one. So a row names its archetype for free (see
+/// For finding entities by what they carry: asking [`components_of`] per row would put a crossing
+/// on every listed entity on every capture. But an archetype is a set of components, and every
+/// entity with the same set is in the same one, so a row names its archetype for free (see
 /// [`EntityRow::archetype`]) and a caller asks this once per archetype, of which a world has tens
 /// where it has thousands of entities.
 ///
-/// # Why the answer can be kept
+/// Two upstream facts, both in bevy_ecs 0.20.1, make the answer permanent for the world's life,
+/// so a caller may ask once:
 ///
-/// Two upstream facts, both in bevy_ecs 0.20.1, make the answer permanent for the world's
-/// lifetime, so a caller may ask once and never again:
-///
-/// - **Archetypes are never removed.** They live in a `Vec` that is only ever pushed to
-///   (`src/archetype.rs:932`), and the number is the index into it (`src/archetype.rs:118`). Even
+/// - Archetypes are never removed: they live in a `Vec` that is only pushed to
+///   (`src/archetype.rs:932`), the number being the index (`src/archetype.rs:118`); even
 ///   `World::clear_entities` empties them rather than dropping them (`src/archetype.rs:948`).
-/// - **An archetype's components never change.** They are an `ImmutableSparseSet`
-///   (`src/archetype.rs:388`); an entity that gains a component moves to a different archetype
-///   rather than changing the one it is in.
+/// - An archetype's components never change: they are an `ImmutableSparseSet`
+///   (`src/archetype.rs:388`), and an entity gaining a component moves to another archetype.
 ///
-/// The number means nothing in another world, which is upstream's own caveat on `ArchetypeId`
-/// (`src/archetype.rs:75`) and the reason it never goes near a file.
+/// The number means nothing in another world, as upstream notes on `ArchetypeId`
+/// (`src/archetype.rs:75`), so it never goes into a file.
 pub fn archetype_components(world: &World, archetype: u32) -> Option<Vec<u32>> {
     let found =
         world.archetypes().get(bevy_ecs::archetype::ArchetypeId::new(archetype as usize))?;
@@ -419,20 +405,17 @@ pub fn check_write(
 ///
 /// The caller must have gone through [`check_write`]; this does the mechanics.
 ///
-/// # A component that cannot be changed where it is
-///
-/// Bevy lets a component say it is never changed in place, only replaced, so that what watches it
-/// hears every change through its hooks (bevy_ecs 0.20.1, `src/component/mod.rs:698-711`) - a
-/// slider's value is one (bevy_ui_widgets 0.19.1, `src/slider.rs:116-121`). A load and an
-/// inspector write a field at a time all the same, so such a component is copied, the copy
-/// written, and the copy put in its place, as Bevy's own `insert` would put a new value. Only one
-/// that owns nothing a copy would share: one whose value has no drop to run. Another is refused.
+/// A component can declare that it is never changed in place, only replaced, so that its hooks
+/// hear every change (bevy_ecs 0.20.1, `src/component/mod.rs:698-711`); a slider's value is one
+/// (bevy_ui_widgets 0.19.1, `src/slider.rs:116-121`). Loads and the Inspector still write a field
+/// at a time, so such a component is copied, the copy written, and the copy inserted in its place,
+/// as Bevy's own `insert` would. This is allowed only for components whose values have no drop to
+/// run, so the copy shares nothing; others are refused.
 ///
 /// # Errors
 ///
 /// [`AbyssError::EntityNotFound`] or [`AbyssError::ComponentNotPresent`];
-/// [`AbyssError::ComponentNotWritable`] for a component that cannot be changed in place and owns
-/// what it holds.
+/// [`AbyssError::ComponentNotWritable`] for an immutable component that owns its contents.
 pub fn write_component(
     world: &mut World,
     entity: Entity,

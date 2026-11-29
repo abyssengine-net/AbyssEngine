@@ -1,32 +1,33 @@
-//! What Physics 2D meets a Tilemap's tiles by and what casts their shadows: an outline round the
-//! tiles met, each tile filling the shape its slice says, joined across the tiles.
+//! The outline Physics 2D collides with a Tilemap's tiles by, and that casts their shadows: an
+//! outline around the solid tiles, each tile filling the shape its slice gives, joined across
+//! tiles.
 //!
 //! # A slice's shape
 //!
-//! A tile fills its whole cell ([`TileShape::Full`]), what of its slice's art shows
+//! A tile fills its whole cell ([`TileShape::Full`]), the visible part of its slice's art
 //! ([`TileShape::Traced`]), or shapes drawn on the slice by hand ([`TileShape::Drawn`]), kept with
-//! the slice in its image's sidecar. What shows is each pixel of the slice whose alpha is above a
-//! tenth, as a sprite is picked by what shows of it (`crate::sprite::shape`), outlined along the
-//! sides of its pixels, holes and all ([`SliceShape::traced`]). Each run of that outline between
-//! two places it meets the slice's sides is then straightened wherever no corner of it is further
-//! than the smoothing from a straight line between them - the algorithm of D. H. Douglas and T. K.
-//! Peucker ("Algorithms for the reduction of the number of points required to represent a
-//! digitized line or its caricature", *The Canadian Cartographer* 10(2), 1973), written from the
-//! paper - so a slope drawn as steps of a pixel is met as a slope, and where the outline meets the
-//! slice's sides stays where it is, to meet its neighbors'.
+//! the slice in its image's sidecar. The visible part is each pixel of the slice whose alpha is
+//! above a tenth, as a sprite is picked by its visible part (`crate::sprite::shape`), outlined
+//! along its pixels' sides, holes included ([`SliceShape::traced`]). Each run of that outline
+//! between two points where it meets the slice's sides is then simplified wherever no corner of
+//! it is further than the smoothing from a straight line between them, the algorithm of D. H.
+//! Douglas and T. K. Peucker ("Algorithms for the reduction of the number of points required to
+//! represent a digitized line or its caricature", *The Canadian Cartographer* 10(2), 1973),
+//! written from the paper, so a slope drawn as one-pixel steps collides as a slope, and the points
+//! where the outline meets the slice's sides stay put, to meet its neighbors'.
 //!
 //! # Joined
 //!
 //! Each tile's shape is placed in its cell, mirrored as the tile is flipped, its corners on a grid
-//! fine enough to hold every pixel of every slice shaped, at half a pixel ([`shaped_outline_of`]).
-//! A line along a side of a cell is cut wherever another corner is on that side, two pieces running
-//! opposite ways between the same corners - two tiles' sides where they touch - are taken out, and
-//! what is left is joined into loops, the solid on each line's left, so a column of thin walls is
-//! one tall line with no seam for what slides along it to catch on. Where two loops touch at a
-//! corner, the sharpest turn left keeps each to its own.
+//! fine enough to hold every pixel of every shaped slice, at half a pixel ([`shaped_outline_of`]).
+//! A line along a cell side is cut wherever another corner lies on that side, pairs of pieces
+//! running opposite ways between the same corners (two tiles' sides where they touch) are
+//! removed, and what remains is joined into loops with the solid on each line's left, so a column
+//! of thin walls is one tall line with no seam for a sliding body to catch on. Where two loops
+//! touch at a corner, the sharpest left turn keeps each to its own.
 //!
-//! A one-way tile is met along the top of its shape: each line of it facing up that no other tile
-//! met covers, joined where one ends as the next begins.
+//! A one-way tile collides along the top of its shape: each upward-facing line of it not covered
+//! by another solid tile, joined where one ends as the next begins.
 
 use bevy_math::{I64Vec2, IVec2, URect, UVec2, Vec2};
 use bevy_platform::collections::{HashMap, HashSet};
@@ -50,7 +51,8 @@ pub enum TileShape {
     Full,
     /// What of the slice's art shows, its stair steps straightened up to `smoothing` pixels.
     Traced {
-        /// How far from a straight line a corner may be, in the slice's pixels, and be straightened.
+        /// How far from a straight line a corner may be, in the slice's pixels, and be
+        /// straightened.
         smoothing: f32,
     },
     /// Shapes drawn on the slice, each filled: their corners in the slice's pixels, from its top
@@ -145,7 +147,8 @@ impl SliceShape {
 /// the slice's pixels from its top left corner down - anticlockwise round what shows as the picture
 /// is seen, clockwise round a hole - read from `pixels`, four bytes a pixel a row at a time from
 /// the top. `sizes` is the picture's width and height and its source's, which the picture may be
-/// smaller than; `rect` the slice's x, y, width and height in the source's pixels from its top left.
+/// smaller than; `rect` the slice's x, y, width and height in the source's pixels from its top
+/// left.
 ///
 /// # Errors
 ///

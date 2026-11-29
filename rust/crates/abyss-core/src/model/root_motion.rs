@@ -1,34 +1,33 @@
-//! A clip's root motion, taken out of it as its model is imported: what the clip's root bone does,
-//! split into the travel and the turning the animator's entity is to be given
-//! ([`crate::animation::root`]) and the rest, which the bone keeps.
+//! A clip's root motion, extracted when its model is imported: what the clip's root bone does,
+//! split into the travel and rotation to give the animator's entity ([`crate::animation::root`])
+//! and the rest, which the bone keeps.
 //!
 //! # The root bone
 //!
-//! The bone whose motion it is is named in the model's import settings, by its path; where they
-//! name none, it is the skeleton's top bone: the node nearest the model's root that a clip carries
-//! from place to place and is a joint of its skins or above one, or with none such the joint
-//! nearest the root; for a file of clips alone, with no skin, the nodes its clips move stand for
-//! the joints. The node a file's top was folded into the model's root as can be it, as a file of
-//! clips alone with its hips at the top has it: its clips' channel of that node lands on the bone
-//! of that name in the model they are played on, and the entity is moved there; see
-//! [`crate::animation::root`].
+//! The bone is named in the model's import settings, by its path; where they name none, it is the
+//! skeleton's top bone: the node nearest the model's root that a clip moves around and that is a
+//! joint of its skins or above one, or, with none such, the joint nearest the root; for a
+//! clips-only file with no skin, the nodes its clips move stand in for the joints. The node a
+//! file's top was folded into the model's root as can be it, as in a clips-only file with its
+//! hips at the top: its clips' channel for that node binds to the bone of that name in the model
+//! they are played on, and the entity is moved there; see [`crate::animation::root`].
 //!
-//! # What is taken out
+//! # What is extracted
 //!
-//! The bone is followed through the clip in the animator's space - it and every node above it, as
-//! the clip moves them or as they stand - at each of their keys and sixty times a second besides.
-//! From where it is and how it is turned at each moment, against its first frame:
+//! The bone is followed through the clip in the animator's space (it and every node above it, as
+//! the clip moves them or as they stand) at each of their keys and sixty times a second besides.
+//! From its position and rotation at each moment, relative to its first frame:
 //!
-//! - **Moves** takes its travel along the ground, across X and Z;
+//! - **Moves** extracts its travel along the ground, across X and Z;
 //! - **Height** its rising and falling, along Y;
-//! - **Turns** its turning about the up axis: the part about Y of how it has turned since its
-//!   first frame, its twist, which leaves its leaning and rolling in the clip.
+//! - **Turns** its rotation about the up axis: the Y part of how it has rotated since its first
+//!   frame, its twist, which leaves its pitch and roll in the clip.
 //!
-//! What is taken is a frame moving with the bone - `F(t)`, the travel, then the turning - and
-//! the bone keeps what is left of it in that frame, `F(t)^-1 * bone(t)`, so the entity moved by
-//! `F` and the bone posed by what is left of it are where the clip had the bone, exactly. The bone's
-//! translation and rotation are written again as keys at each of those moments, straight between
-//! them; its scale is left as it was.
+//! What is extracted is a frame moving with the bone, `F(t)` (the travel, then the rotation), and
+//! the bone keeps the remainder in that frame, `F(t)^-1 * bone(t)`, so the entity moved by `F`
+//! and the bone posed by the remainder put the bone exactly where the clip had it. The bone's
+//! translation and rotation are rewritten as linear keys at each of those moments; its scale is
+//! left as it was.
 
 use bevy_math::{Affine3A, Quat, Vec3, Vec4};
 use bevy_platform::collections::HashMap;

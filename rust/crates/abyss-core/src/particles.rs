@@ -1,63 +1,64 @@
 //! Particles: a Particle Emitter on an entity sends out particles, each living a while, moving and
-//! drawn as a small picture facing whoever looks at it - fire, smoke, sparks, dust.
+//! drawn as a small camera-facing image: fire, smoke, sparks, dust.
 //!
-//! # Simulated here, on the CPU
+//! # Simulated on the CPU
 //!
-//! Each emitter's particles are numbers the engine moves every frame ([`simulate`]): tens of
-//! thousands at most, which a frame's CPU time affords and which a game's code can read and steer.
-//! Millions on the GPU would be a component of its own.
+//! Each emitter's particles are numbers the engine updates every frame ([`simulate`]): tens of
+//! thousands at most, which a frame's CPU time affords and which game code can read and steer.
+//! Millions on the GPU would be a separate component.
 //!
-//! # What an emitter says, and what it does
+//! # Settings and state
 //!
-//! [`ParticleEmitter`] is what a person sets and a scene saves: how long it emits and whether it
-//! loops, what each particle starts as, how many come out and from where, and how they are drawn. A
-//! number a particle starts with is a [`ParticleNumber`] - one, or one picked between two - and a
+//! [`ParticleEmitter`] holds what a person sets and a scene saves: how long it emits and whether
+//! it loops, what each particle starts as, how many come out and from where, and how they are
+//! drawn. A starting number is a [`ParticleNumber`] (a constant, or random between two) and a
 //! color a [`ParticleColor`].
 //!
-//! What it does lives elsewhere: the particles and how far through its cycle it is are kept on an
-//! entity of the engine's own beside it ([`simulate::ParticleRun`]), which no scene saves, no Stop
-//! puts back and no Duplicate copies. An emitter with none is given one; one whose emitter is gone,
-//! or switched off, goes with its particles.
+//! The running state (the particles and the position in the cycle) is kept on an engine-owned
+//! entity beside it ([`simulate::ParticleRun`]), which no scene saves, no Stop restores and no
+//! Duplicate copies. An emitter without one gets one; one whose emitter is gone or disabled is
+//! despawned with its particles.
 //!
 //! # When it plays
 //!
-//! While the game plays: as play starts, an emitter that plays on awake starts, as does one spawned
-//! while the game plays; and every particle goes as play stops. A game's code plays, stops and emits
-//! from C# (`world.Particles`) and from Rust ([`GameParticles`]), asking through
-//! [`ParticleRequests`], which the engine acts on once a frame.
+//! During play: an emitter with Play On Awake starts when play starts or when it is spawned, and
+//! every particle is cleared when play stops. Game code plays, stops and emits from C#
+//! (`world.Particles`) and from Rust ([`GameParticles`]) through [`ParticleRequests`], which the
+//! engine handles once a frame.
 //!
-//! **While the game is edited, the editor plays what is picked** ([`ParticlePreview`]): the
-//! emitters on the entities picked and on every entity under them, each from its start whatever its
-//! Play On Awake says, so an effect made of several emitters plays together; held while the editor
-//! pauses them, started again as it asks and as the picks change. Nothing a game asks is done then,
-//! and the runs are the editor's alone: every one goes as play starts, and as it stops. A
-//! sub-emitter picked plays its whole effect, from the emitter at its top.
+//! While editing, the editor plays the selection ([`ParticlePreview`]): the emitters on the
+//! selected entities and everything under them, each from its start whatever its Play On Awake,
+//! so an effect made of several emitters plays together; held while the editor pauses them, and
+//! restarted when it asks and when the selection changes. Game requests are ignored then, and the
+//! preview runs are the editor's alone: all are cleared when play starts and when it stops. A
+//! selected sub-emitter plays its whole effect, from the top emitter.
 //!
 //! # Sub-emitters
 //!
-//! An emitter with a Sub Emitter module, under another, plays at what the other's particles do -
-//! as each is sent out, meets something or dies - and never of its own accord ([`subemitter`]).
+//! An emitter with a Sub Emitter module, under another, plays on events of the other's particles
+//! (birth, collision or death) and never on its own ([`subemitter`]).
 //!
 //! # Trails
 //!
-//! With a Trails module an emitter's particles leave ribbons behind them, or have one drawn through
-//! them, with a texture and a material of their own ([`trails`]).
+//! With a Trails module an emitter's particles leave ribbons behind them, or have one drawn
+//! through them, with their own texture and material ([`trails`]).
 //!
 //! # Force fields
 //!
 //! With an External Forces module an emitter's particles are pushed, pulled, swirled and slowed by
-//! the Particle Force Fields they pass through, on the layers its Influenced By counts ([`field`]).
+//! the Particle Force Fields they pass through, on the layers its Influenced By includes
+//! ([`field`]).
 //!
-//! # Drawn as one mesh an emitter
+//! # One mesh per emitter
 //!
-//! Its particles are one mesh, made again each frame they move ([`draw`]): in 3D a square each,
-//! turned to face the camera drawing it by the engine's particle shader, so the Scene panel and the
-//! Game view each see them face on; flat, among sprites, by a 2D camera, by its sorting layer and
-//! order as a sprite is. Each square shows the emitter's texture ([`texture`]) - a soft white dot
-//! until it is given one - or one tile of it at a time ([`ParticleSheet`]), and is drawn as its
-//! [`ParticleRenderMode`] says: facing the camera, drawn out along the way it goes, lying flat, or
-//! standing upright. In 3D a material file may say how they look instead ([`material`]): lit or not
-//! as Bevy's own surface draws a mesh, or by a game's shader.
+//! Its particles are one mesh, rebuilt each frame they move ([`draw`]). In 3D each is a square
+//! that the engine's particle shader turns to face the camera drawing it, so the Scene panel and
+//! the Game view both see them face on; drawn flat, they are drawn among sprites by a 2D camera, by
+//! sorting layer and order like a sprite. Each square shows the emitter's texture ([`texture`]), a
+//! soft white dot until one is set, or one tile of it at a time ([`ParticleSheet`]), and is drawn
+//! as its [`ParticleRenderMode`] says: camera-facing, stretched along its motion, horizontal, or
+//! vertical. In 3D a material file can set the look instead ([`material`]): lit or unlit like
+//! Bevy's standard material, or by a game's shader.
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -178,7 +179,8 @@ impl Default for ParticleColor {
 
 impl ParticleColor {
     /// The color `t` of the way along - through a cycle, or a particle's life, from zero to one -
-    /// in linear light, for a particle whose `roll`, from zero to one, says where between two it is.
+    /// in linear light, for a particle whose `roll`, from zero to one, says where between two it
+    /// is.
     pub fn at(&self, t: f32, roll: f32) -> bevy_color::LinearRgba {
         use bevy_color::Mix;
         match self {
@@ -250,8 +252,8 @@ impl ParticleGradient {
     }
 }
 
-/// A way along each axis, each a [`ParticleNumber`], in a space: what Velocity over Lifetime adds to a
-/// particle's speed, and Force over Lifetime to how it speeds up.
+/// A way along each axis, each a [`ParticleNumber`], in a space: what Velocity over Lifetime adds
+/// to a particle's speed, and Force over Lifetime to how it speeds up.
 #[derive(Debug, Clone, PartialEq, Default, Reflect)]
 #[reflect(Default, Clone)]
 pub struct ParticleAxes {
@@ -439,9 +441,9 @@ pub struct ParticleRotation3d {
     pub y: ParticleNumber,
 }
 
-/// A material file an emitter's particles are drawn with in 3D, in place of its texture and blending:
-/// none, one of Bevy's own surface, or one running a game's shader. Kept by the world as one of the
-/// emitter's choices; see [`material`].
+/// A material file an emitter's particles are drawn with in 3D, in place of its texture and
+/// blending: none, one of Bevy's own surface, or one running a game's shader. Kept by the world as
+/// one of the emitter's choices; see [`material`].
 #[derive(Debug, Clone, PartialEq, Default, Reflect)]
 #[reflect(Default, Clone)]
 pub enum EmitterMaterial {
@@ -460,8 +462,8 @@ pub enum EmitterMaterial {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Reflect)]
 #[reflect(Default, Clone)]
 pub enum ParticleSheetTime {
-    /// Over a particle's life, as its Frame over Time and Cycles say: a particle living twice as long
-    /// goes through them half as fast.
+    /// Over a particle's life, as its Frame over Time and Cycles say: a particle living twice as
+    /// long goes through them half as fast.
     #[default]
     Lifetime = 0,
     /// At so many frames a second from its birth, round and round, however long it lives.
@@ -542,8 +544,8 @@ impl Default for ParticleSheet {
 }
 
 impl ParticleSheet {
-    /// The tile a particle shows `life` of the way through its life, `age` seconds after it was born,
-    /// for its `roll`: its column and its row, from the top left. A sheet of no tiles is one.
+    /// The tile a particle shows `life` of the way through its life, `age` seconds after it was
+    /// born, for its `roll`: its column and its row, from the top left. A sheet of no tiles is one.
     pub fn tile(&self, life: f32, age: f32, roll: f32) -> (u32, u32) {
         let across = self.tiles_x.max(1);
         let down = self.tiles_y.max(1);
@@ -563,7 +565,8 @@ impl ParticleSheet {
             ParticleSheetAnimation::WholeSheet => (frame % across, frame / across),
             ParticleSheetAnimation::SingleRow => (frame, self.row.min(down - 1)),
             ParticleSheetAnimation::RandomRow => {
-                // A row of its own, from its roll stirred, so it is not the roll its numbers were picked by.
+                // A row of its own, from its roll stirred, so it is not the roll its numbers were
+                // picked by.
                 let stirred = (roll * 7919.0).fract();
                 (frame, ((stirred * down as f32) as u32).min(down - 1))
             }
@@ -727,8 +730,8 @@ pub struct ParticleEmitter {
     /// Whether it is drawn flat, among sprites by a 2D camera, rather than in 3D facing the camera.
     #[reflect(@Tooltip("Drawn among sprites by a 2D camera, rather than in 3D facing the camera."))]
     pub flat: bool,
-    /// The picture each particle is drawn with: [`draw::SOFT_DOT`] until it is given one. Kept by the
-    /// world as a sprite's image is, as one of the emitter's choices; see [`texture`].
+    /// The picture each particle is drawn with: [`draw::SOFT_DOT`] until it is given one. Kept by
+    /// the world as a sprite's image is, as one of the emitter's choices; see [`texture`].
     pub texture: bevy_asset::Handle<bevy_image::Image>,
     /// The mesh each particle is drawn as, rendered as a Mesh: none until it is given one. Kept by
     /// the world as one of the emitter's choices; see [`mesh`].
@@ -736,12 +739,12 @@ pub struct ParticleEmitter {
     /// Texture Sheet Animation: the texture cut into tiles, a particle showing one at a time.
     #[reflect(@Tooltip("Cuts the texture into tiles, each particle showing one at a time: frame by frame, or a picture of its own."))]
     pub texture_sheet: Option<ParticleSheet>,
-    /// A material file its particles are drawn with in 3D, in place of its texture and blending; see
-    /// [`material`].
+    /// A material file its particles are drawn with in 3D, in place of its texture and blending;
+    /// see [`material`].
     pub material: EmitterMaterial,
     /// The picture its trails are drawn with: [`trails::SOFT_STREAK`] until it is given one, or
-    /// [`trails::SAME_AS_PARTICLES`] for its own texture. Kept by the world as one of its choices; see
-    /// [`trails`].
+    /// [`trails::SAME_AS_PARTICLES`] for its own texture. Kept by the world as one of its choices;
+    /// see [`trails`].
     pub trail_texture: bevy_asset::Handle<bevy_image::Image>,
     /// A material file its trails are drawn with in 3D, the particles', or none, their texture then
     /// saying. Kept by the world as one of its choices; see [`trails`].
@@ -752,7 +755,8 @@ pub struct ParticleEmitter {
     /// Stretched: how much longer a particle is drawn for each unit a second it goes.
     #[reflect(@Tooltip("Stretched: how much longer it is drawn for each unit a second it goes."))]
     pub speed_scale: f32,
-    /// Stretched: how long a particle is drawn for its size, standing still: 1 as long as it is wide.
+    /// Stretched: how long a particle is drawn for its size, standing still: 1 as long as it is
+    /// wide.
     #[reflect(@Tooltip("Stretched: how long it is for its size, standing still: 1 as long as it is wide."))]
     pub length_scale: f32,
     /// Flat: its sorting layer, by the identity the project's list gives it, as a sprite's is.
@@ -868,8 +872,8 @@ impl ParticleRequests {
         self.lock().asked.push((entity, request));
     }
 
-    /// How the emitter on `entity` was as of the last frame; none and not playing for one the engine
-    /// has not moved.
+    /// How the emitter on `entity` was as of the last frame; none and not playing for one the
+    /// engine has not moved.
     pub fn state_of(&self, entity: Entity) -> ParticleState {
         self.lock().states.get(&entity).copied().unwrap_or_default()
     }

@@ -3,42 +3,42 @@
 //! # Why
 //!
 //! A pipeline, what the GPU draws one kind of thing with, is compiled the first time something
-//! needing it is drawn. On Windows, Linux and Android Bevy compiles one off the frame, and the
-//! thing shows a frame or two late; on macOS and in a browser it compiles on the frame, which waits
-//! (bevy_render 0.20.1, `src/render_resource/pipeline_cache.rs:1058-1090`). Chrome on Windows
-//! draws WebGL through Direct3D 11, whose compiler can take seconds over one pipeline of Bevy's lit
-//! surface, so a game freezes the first time it draws something new. A browser keeps what it
-//! compiled, so it is the first visit that freezes, which is a new player's first look at the game.
+//! that needs it is drawn. On Windows, Linux and Android Bevy compiles it off the frame, and the
+//! thing shows a frame or two late; on macOS and in a browser it compiles on the frame, which
+//! waits (bevy_render 0.20.1, `src/render_resource/pipeline_cache.rs:1058-1090`). Chrome on
+//! Windows draws WebGL through Direct3D 11, whose compiler can take seconds over one pipeline of
+//! Bevy's lit material, so a game freezes the first time it draws something new. A browser caches
+//! what it compiled, so it is the first visit that freezes: a new player's first look at the game.
 //!
-//! What decides a pipeline includes how the camera draws, its fog among it, so a batch prepared
-//! before the game sets its cameras up is compiled for cameras it will not draw with.
+//! A pipeline depends on how the camera draws, fog included, so a batch prepared before the game
+//! sets up its cameras compiles for cameras it will not draw with.
 //!
-//! So a game names what it will draw, meshes with their materials and instances of prefabs, while
-//! it loads ([`begin`]), and is told when every pipeline that took is compiled ([`done`]).
+//! So a game names what it will draw (meshes with their materials, and prefab instances) while it
+//! loads ([`begin`]), and is told when every pipeline they need is compiled ([`done`]).
 //!
 //! # Drawn where nobody sees it
 //!
-//! Each camera drawing now is copied ([`PrepareCamera`]): a camera of the game's, or the engine's
-//! where the game has none. A copy holds what decides which pipelines Bevy draws through a camera
-//! with ([`copy_camera`]), its projection, MSAA, HDR, tone mapping, fog, shadow filtering and
-//! prepasses, and none of what the game put on it; so what it draws compiles the very pipelines the
-//! camera will. The copies draw into a picture nothing shows, and they alone see
-//! [`PREPARE_RENDER_LAYER`], which what is prepared is put on, in front of the first copy. They and
-//! it are the engine's ([`crate::engine::EngineOwned`]), so no hierarchy lists them, no snapshot
-//! keeps them and an editor's Game view leaves them where they are.
+//! Each camera currently drawing is copied ([`PrepareCamera`]): one of the game's, or the
+//! engine's where the game has none. A copy holds what decides which pipelines Bevy draws with
+//! through a camera ([`copy_camera`]): its projection, MSAA, HDR, tone mapping, fog, shadow
+//! filtering and prepasses, and none of what the game put on it; so what it draws compiles exactly
+//! the pipelines the camera will. The copies draw into a texture nothing shows, and only they see
+//! [`PREPARE_RENDER_LAYER`], which what is prepared is put on, in front of the first copy. All of
+//! it is the engine's ([`crate::engine::EngineOwned`]), so no hierarchy lists it, no snapshot
+//! keeps it, and an editor's Game view leaves it alone.
 //!
-//! A prefab's particles are drawn only while there are some, so each emitter of an instance sends a
-//! few out ([`PARTICLES`]). A game's lights light the project's layers alone (`crate::layer`), so
-//! what is prepared casts no shadow: a shadow's pipeline is a small one, compiled in milliseconds.
+//! A prefab's particles are drawn only while there are some, so each emitter of an instance emits
+//! a few ([`PARTICLES`]). A game's lights light only the project's layers (`crate::layer`), so
+//! what is prepared casts no shadow; a shadow pipeline is small and compiles in milliseconds.
 //!
 //! # Done
 //!
-//! A batch is done once the renderer has made no new pipeline and compiled none for [`FRAMES`]
-//! frames running ([`Compiling`]), and the material file each of its emitters names is read: what
-//! is drawn waits for what it needs, a particle whose material file is still being read is drawn
-//! with another until it is, and each draws with a pipeline of its own. Or once it has been
-//! prepared for [`MOST_FRAMES`], whatever is still missing. Then it is despawned, and the copies
-//! with the last batch.
+//! A batch is done once the renderer has created and compiled no new pipeline for [`FRAMES`]
+//! frames in a row ([`Compiling`]) and the material file each of its emitters names has loaded:
+//! what is drawn waits for what it needs, a particle whose material file is still loading is drawn
+//! with another until it loads, and each draws with its own pipeline. Or once it has been prepared
+//! for [`MOST_FRAMES`], whatever is still missing. Then it is despawned, and the copies with the
+//! last batch.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -61,8 +61,8 @@ use crate::error::{AbyssError, AbyssResult};
 /// engine's own (2 to 6) and below the first torn-off window's (16).
 pub const PREPARE_RENDER_LAYER: usize = 7;
 
-/// How many frames running a batch waits through with no pipeline made or compiling: one to be seen,
-/// one for its material to reach the GPU, one to be drawn, and one to spare.
+/// How many frames running a batch waits through with no pipeline made or compiling: one to be
+/// seen, one for its material to reach the GPU, one to be drawn, and one to spare.
 pub const FRAMES: u32 = 4;
 
 /// The most frames a batch is prepared for, whatever it waits for, so one whose file is never read
@@ -78,9 +78,9 @@ const AHEAD: f32 = 4.0;
 /// The width and height of the picture the copies draw into.
 const PICTURE: u32 = 64;
 
-/// What is prepared, while it is. It is the engine's too ([`EngineOwned`]), which keeps it out of the
-/// hierarchy, snapshots and the game's layers; what moves and draws the game's own and leaves the
-/// engine's alone, particles, takes what carries this as the game's ([`GamesOrPrepared`]).
+/// What is prepared, while it is. It is the engine's too ([`EngineOwned`]), which keeps it out of
+/// the hierarchy, snapshots and the game's layers; what moves and draws the game's own and leaves
+/// the engine's alone, particles, takes what carries this as the game's ([`GamesOrPrepared`]).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Prepared;
 

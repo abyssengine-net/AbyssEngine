@@ -5,8 +5,8 @@
 //!
 //! A component declared from C# says it with attributes - `[Range]`, `[Tooltip]`,
 //! `[HideInInspector]` and `[FormerlySerializedAs]` (`Abyss.Core.FieldHint`). A Rust component says
-//! it with attributes of the same names, written as Bevy's custom attributes, which reflection keeps
-//! with the field they are on (bevy_reflect 0.20.1, `src/attributes.rs:12-37`):
+//! it with attributes of the same names, written as Bevy's custom attributes, which reflection
+//! keeps with the field they are on (bevy_reflect 0.20.1, `src/attributes.rs:12-37`):
 //!
 //! ```
 //! use abyss_core::hint::{FormerlySerializedAs, HideInInspector, Range, Tooltip};
@@ -28,79 +28,58 @@
 //!
 //! A game's plugin reaches them from `abyss_ffi`.
 //!
-//! # A color
+//! # More attributes
 //!
-//! One more is `ColorUsage(alpha, hdr)`, on a field holding Bevy's `Color`: whether the picker
-//! shows its alpha, and whether it is an HDR color, picked with an intensity that takes its light
-//! past 1. An emission's color is `#[reflect(@ColorUsage(false, true))]`. A C# component
-//! holds no color yet, so it has no twin there; on a field holding anything but a `Color` it is
-//! said in the log and left out.
+//! - `ColorUsage(alpha, hdr)`, on a field holding Bevy's `Color`: whether the picker shows alpha,
+//!   and whether it is HDR, picked with an intensity that takes it past 1. An emission color is
+//!   `#[reflect(@ColorUsage(false, true))]`. C# components hold no colors yet, so it has no C#
+//!   twin.
+//! - `AssetRef(kind)`, on a field of two `u64`s holding a file's identity (its first and last eight
+//!   bytes): the Inspector shows a slot that accepts files of that kind, and a scene writes the
+//!   file with its path beside its identity, like a C# `PrefabRef` field.
+//!   `#[reflect(@AssetRef("audio"))]` names a sound clip, `"prefab"` a prefab or model,
+//!   `"controller"` an animator controller, and `"ui"` a UI document.
+//! - `EntitySlot`, on a `u64` field holding an entity's bits (`Entity::to_bits`), 0 for none, like
+//!   a C# `EntityRef` field: the Inspector shows a slot that accepts an entity dragged from the
+//!   hierarchy or picked from a list, a scene writes it by its scene identity, and the editor
+//!   repoints it when the entity is recreated. Read it with `Entity::try_from_bits`, which maps 0
+//!   to none.
+//! - `VariantDefault(n)`, on a number inside an enum variant: its starting value when the variant
+//!   is chosen, in the Inspector or by a scene that writes only part of it, where the type's
+//!   default would be wrong. A sphere's radius is `#[reflect(@VariantDefault(1.0))]`, so a chosen
+//!   sphere is a unit across, not a point. A C# field starts at its initializer, and a struct's
+//!   fields at its `Default`, so neither needs it (see [`crate::choice`]).
 //!
-//! # A file a field names
+//! On a field of the wrong type, each is logged and ignored.
 //!
-//! One more is `AssetRef(kind)`, on a field of two `u64`s holding a file's identity, its first eight
-//! bytes and its last: the inspector shows it as a slot a file of that kind is dropped on, and a
-//! scene writes the file it names, its path beside its identity, as a C# `PrefabRef` field's is.
-//! `#[reflect(@AssetRef("audio"))]` names a sound clip, `"prefab"` a prefab or a model,
-//! `"controller"` an animator controller, and `"ui"` a UI document; on a field holding anything
-//! else, or naming another kind, it is said in the log and left out.
+//! # Read like a C# field's
 //!
-//! # An entity a field names
-//!
-//! One more is `EntitySlot`, on a `u64` field holding an entity's bits (`Entity::to_bits`), 0 for
-//! none, as a C# `EntityRef` field holds one: the inspector shows it as a slot an entity is dragged
-//! onto from the hierarchy or picked from a list, a scene writes the entity it names by its
-//! identity in the scene, and the editor points it at an entity made again where the one it named
-//! was, as it does a C# one's. `#[reflect(@EntitySlot)]`; on a field holding anything else it is
-//! said in the log and left out. Read it with `Entity::try_from_bits`, which takes 0 for none.
-//!
-//! # What a variant starts as
-//!
-//! One more is `VariantDefault(n)`, on a number inside one of an enum's variants: what it starts as
-//! when the variant is chosen, in the inspector or by a scene that writes only some of it, where its
-//! type's default would start the variant as nobody wants it. A sphere's radius is
-//! `#[reflect(@VariantDefault(1.0))]`, so a sphere picked is a unit across and not a point. A C#
-//! field starts as its initializer says, so it has no twin there. A struct's fields start as its
-//! `Default` says, so on one of those it does nothing; on a variant's field holding anything but a
-//! number it is said in the log and left out (see [`crate::choice`]).
-//!
-//! # Read where a C# field's are
-//!
-//! The engine says them (`hints_of`), and the C# side keeps them as the hints a C# attribute makes,
-//! so everything that reads a C# field's reads a Rust field's by the same rule:
-//!
-//! - **The inspector.** A number with a range is a slider that stays inside it, a tooltip shows when
-//!   the pointer rests on the field's name, and a hidden field is left out of the Normal view and
-//!   shown in Debug.
-//! - **A scene.** A game's Rust is loaded once, when the editor starts, so no build of a Rust
-//!   component meets another inside one editor: the only place an old name turns up is a scene or a
-//!   prefab written before the rename, and it is read there by the rule a C# field's old name is - a
-//!   name the component still has comes first, and an old one counts only where the file does not
-//!   name the field it became as well.
-//!
-//! # A field inside a struct, and a field holding an enum
+//! The engine reports them (`hints_of`), and the C# side keeps them as a C# attribute's hints, so
+//! everything reading a C# field's hints reads a Rust field's the same way. In the Inspector, a
+//! ranged number is a slider kept inside the range, a tooltip shows when hovering the field's name,
+//! and a hidden field is left out of the Normal view but shown in Debug. In scenes: a game's Rust
+//! loads once, when the editor starts, so two builds of a Rust component never meet in one editor,
+//! and an old name appears only in a scene or prefab written before the rename, where it is read by
+//! the C# rule: a name the component still has wins, and an old one counts only when the file does
+//! not also name its successor.
 //!
 //! A struct inside a component is flattened into dotted names (`crate::reflect`), and an attribute
-//! can be on either level. Hidden on the component's `center` hides everything inside it; a tooltip
-//! there is the row's. An old name on `center` renames everything inside, and one on the struct's
-//! `x` renames that one part, under the struct's name as it is now - `center.left` is now
-//! `center.x`. That is the shape a C# component's hints have, so one rule reads both. A field
-//! holding an enum can have a tooltip, be hidden and have had another name; its path is where
-//! `crate::choice` finds the enum.
+//! can be on either level. Hiding the component's `center` hides everything inside it, and a
+//! tooltip there is the row's. An old name on `center` renames everything inside, and one on the
+//! struct's `x` renames that part under the struct's current name (`center.left` is now
+//! `center.x`), the same shape as a C# component's hints. A field holding an enum can have a
+//! tooltip, be hidden and have an old name; its path is where `crate::choice` finds the enum.
 //!
-//! # Checked as the C# side checks them
-//!
-//! A C# component's hints are checked when it is registered, and one that cannot be right is
-//! refused there. A Rust type's attributes are only read here, at run time, so one that cannot be
-//! right is said in the log and left out, for the same reasons: a range on anything but a number,
-//! one whose ends are not two numbers with the smaller first, or one on a whole-number field with no
-//! whole number inside it; and an old name that is no name - empty, or beginning or ending with a
-//! dot.
+//! A C# component's hints are checked at registration, and invalid ones refused there. A Rust
+//! type's attributes are read only here, at run time, so invalid ones are logged and ignored, for
+//! the same reasons: a range on a non-number, one whose ends are not two numbers in ascending
+//! order, or one on an integer field with no integer inside it; and an old name that is empty or
+//! starts or ends with a dot.
 //!
 //! # A component renamed
 //!
-//! On the type rather than on a field, `@FormerlySerializedAs` says what the component itself was
-//! called, as a C# component says it with `[FormerlySerializedAs]` on its struct:
+//! On the type rather than a field, `@FormerlySerializedAs` gives the component's former name, as a
+//! C# component does with `[FormerlySerializedAs]` on its struct:
 //!
 //! ```
 //! # use abyss_core::hint::FormerlySerializedAs;
@@ -113,18 +92,18 @@
 //! }
 //! ```
 //!
-//! A scene names a component by its name, so a scene or a prefab written before the rename names
-//! one nothing is called now. It is found by the name it had ([`formerly_named`]), by the rule a
-//! field's old name is found: a name a component has now comes first.
+//! Scenes name components by name, so a scene or prefab written before the rename names a component
+//! nothing is called now. It is found by its former name ([`formerly_named`]), by the same rule as
+//! a field's: a current name wins.
 //!
-//! # One of each a field
+//! # One of each per field
 //!
-//! Bevy keeps one custom attribute of each type on a field: "Attributes are stored by their
+//! Bevy keeps one custom attribute of each type per field: "Attributes are stored by their
 //! [`TypeId`]. Because of this, there can only be one attribute per type"
 //! (`src/attributes.rs:15-16`), and a second "will overwrite any existing attribute of the same
-//! type" (`:46`). One range, one tooltip and one mark are all a field needs. An old name is the one
-//! case where a C# field can say several: a Rust field says one, and of two `@FormerlySerializedAs`
-//! on one field only the last is kept. A field renamed a second time names the name its files hold,
+//! type" (`:46`). A field needs only one range, tooltip and marker. An old name is the one case
+//! where a C# field can give several: a Rust field gives one, and of two `@FormerlySerializedAs` on
+//! a field only the last is kept. A field renamed a second time names the name its files hold,
 //! which is the one before this rename once every scene and prefab has been saved again.
 
 use core::any::TypeId;

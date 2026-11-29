@@ -2,49 +2,48 @@
 //!
 //! # An id is 64 bits, its kind in the top byte
 //!
-//! **Ids are never given out twice.** A game that copies a material for every projectile it fires
-//! goes through ids at the rate it fires, and an id given out again would let a number a script
-//! kept from before quietly name somebody else's surface. With the serial in the low 56 bits a
-//! world would have to make a million assets a second for two thousand years to run out, so the
-//! counter simply counts and nothing has to be recycled, generation-stamped or checked.
+//! Ids are never reused. A game that copies a material for every projectile it fires uses ids at
+//! its fire rate, and a reused id would let a number a script kept from before silently name
+//! someone else's material. With the serial in the low 56 bits a world would have to create a
+//! million assets a second for two thousand years to run out, so the counter just counts and
+//! nothing needs recycling, generation stamps or checks.
 //!
-//! **The kind is in the top byte**, so a caller holding a number cannot pass a mesh where a
-//! texture goes and have it quietly work. A kind
-//! starts at one, so **zero is never an id**, and is what an empty texture slot holds - a zeroed
-//! [`MaterialSpec`](super::MaterialSpec) names no textures, rather than naming the first mesh.
+//! The kind is in the top byte, so a caller cannot pass a mesh id where a texture goes and have it
+//! silently work. Kinds start at one, so zero is never an id, and is what an empty texture slot
+//! holds: a zeroed [`MaterialSpec`](super::MaterialSpec) names no textures rather than the first
+//! mesh.
 //!
 //! # Released, and then gone
 //!
-//! **Each load is a hold, counted.** Two loads of one path give one id, and the world keeps it
-//! until both have been released: a level that loads a mesh and a script that loads the same one
-//! each let go of their own, and neither takes the other's away. [`Held::hold`] is a second load,
-//! [`Held::release`] gives one back, and the id is let go of when the last is.
+//! Each load is a counted hold. Two loads of one path give one id, and the world keeps it until
+//! both are released: a level and a script that load the same mesh each release their own, and
+//! neither takes the other's away. [`Held::hold`] is a second load, [`Held::release`] gives one
+//! back, and the id is released with the last.
 //!
-//! The registry's handle is what keeps an id meaning something, and [`Held::release`] is the
-//! world letting go of it - **not** the asset going. Bevy counts strong handles: an entity drawn
-//! with a material holds one, a material using an image holds one, and the asset stays while any
-//! of them does. So releasing a material a cube is drawn with leaves the cube as it was, and the
-//! surface goes when the cube does. That is the same rule a Bevy game lives by, and the one a
-//! level streamed out needs: the level lets go of what it loaded, and what something else still
-//! uses stays.
+//! The registry's handle is what keeps an id valid, and [`Held::release`] is the world letting
+//! go of it, not the asset being freed. Bevy counts strong handles: an entity drawn with a
+//! material holds one, a material using an image holds one, and the asset stays while any does.
+//! So releasing the material a cube is drawn with leaves the cube as it was, and the material
+//! goes when the cube does. That is the rule a Bevy game lives by, and the one a streamed-out
+//! level needs: the level releases what it loaded, and what something else still uses stays.
 //!
-//! **The id follows the asset rather than the release.** While anything holds what a released id
-//! names, the id still names it, and everything a caller can do with an id still works - which is
-//! what lets an inspector show the surface of an entity whose script already let go of it. Once
-//! nothing does, [`Held::retire`] drops the registry's handle and the id is refused from then on,
-//! with an error saying it was released rather than that it never existed.
+//! The id follows the asset, not the release. While anything holds what a released id names, the
+//! id still names it and everything a caller can do with an id still works, which lets the
+//! Inspector show the material of an entity whose script already released it. Once nothing does,
+//! [`Held::retire`] drops the registry's handle and the id is refused from then on, with an error
+//! saying it was released rather than that it never existed.
 //!
-//! **Whether anything else holds it is read off the handle itself.** A strong handle is an `Arc`
-//! (bevy_asset 0.19.1, `src/handle.rs:134-141`), and every handle the engine hands to a component
-//! is a clone of the registry's, so a count of one means the registry's is the last. The asset is
-//! dropped by Bevy when that last one goes (`src/handle.rs:96-103` sends the drop, and
+//! Whether anything else holds it is read from the handle itself. A strong handle is an `Arc`
+//! (bevy_asset 0.19.1, `src/handle.rs:134-141`), and every handle the engine gives a component is
+//! a clone of the registry's, so a count of one means the registry's is the last. Bevy drops the
+//! asset when that last one goes (`src/handle.rs:96-103` sends the drop, and
 //! `src/assets.rs:573-590` removes the asset).
 //!
-//! **The handle is dropped at a frame's edge, not at the release.** A script that copies a
-//! material, records the copy going onto an entity and releases it in the same breath is the
-//! ordinary case, and the command that puts it on the entity has not run yet; dropping the handle
-//! at once would free the surface a moment before the entity took it. [`Held::retire`] runs when a
-//! frame is ticked over, after every command buffer has been applied.
+//! The handle is dropped at a frame boundary, not at the release. A script that copies a
+//! material, records a command putting the copy on an entity and releases it at once is the
+//! ordinary case, and that command has not run yet; dropping the handle at once would free the
+//! material just before the entity took it. [`Held::retire`] runs when a frame ends, after every
+//! command buffer has been applied.
 
 use std::sync::Arc;
 

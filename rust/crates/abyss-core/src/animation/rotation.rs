@@ -1,32 +1,34 @@
-//! A clip's turns of an object: keyed as angles or as orientations, and played as quaternions alone.
+//! A clip's rotations of an object: keyed as angles or as quaternions, and played as quaternions
+//! only.
 //!
-//! # Two ways to key a turn
+//! # Two ways to key a rotation
 //!
 //! **Angles**, the default: up to three curves, `Transform.rotation.x`, `.y` and `.z`, in degrees,
-//! the numbers the inspector shows: a turn about Z, then about X, then about Y, each about the
-//! world's axes, which as a product is `Ry * Rx * Rz`, glam's `EulerRot::YXZ`. Each goes from key to
-//! key as any curve does, so keys of 0 and 720 spin twice, and an axis can be keyed alone: one no
-//! curve keys is the turn underneath's, as its angles say ([`to_degrees`]).
+//! the numbers the Inspector shows: a rotation about Z, then X, then Y, each about the world's
+//! axes, which as a product is `Ry * Rx * Rz`, glam's `EulerRot::YXZ`. Each interpolates from key
+//! to key like any curve, so keys of 0 and 720 spin twice, and an axis can be keyed alone: one no
+//! curve keys keeps the underlying rotation's angle ([`to_degrees`]).
 //!
-//! **Orientations** ([`ClipOrientation`]): keys that are each a whole rotation, a quaternion, gone
-//! between the shortest way. For a pose a free turn made, which angles would wobble between, and
-//! for what is kept as quaternions already. A clip file lists them apart from its curves; where a
-//! clip has both for one object, its orientations are what it plays.
+//! **Quaternions** ([`ClipOrientation`]): keys that are each a whole rotation, interpolated the
+//! shortest way. For a pose from a free rotation, which angles would wobble between, and for what
+//! is already stored as quaternions. A clip file lists them separately from its curves; where a
+//! clip has both for one object, it plays its quaternions.
 //!
 //! # Played as quaternions
 //!
-//! Each frame a clip's angles at its time are made one rotation, and from then on a turn is a
-//! quaternion: the clips an animator plays are mixed as rotations, each by how much of what is
-//! drawn it is ([`blend`]), so a fade from one turn to another takes the shortest way, however
-//! either was keyed. A key held - `constant` - is its rotation exactly until the next key.
+//! Each frame a clip's angles at its time become one rotation, and from then on a rotation is a
+//! quaternion: the clips an animator plays are blended as rotations, each by its weight
+//! ([`blend`]), so a fade from one rotation to another takes the shortest way, however either was
+//! keyed. A held (`constant`) key is its rotation exactly until the next key.
 //!
-//! # A game's turn
+//! # A game's rotation
 //!
-//! A C# component's `Quaternion` field is a turn as a transform's rotation is, where the game says
-//! it is one ([`super::CurveTargets`]): its angles are curves of its own `X`, `Y` and `Z`, in
-//! degrees, `Acme.Game.Gait.Aim.Y`, and never its four numbers one by one; its orientations are a
-//! track that says its field, `"field": "Acme.Game.Gait.Aim"`. An axis no curve keys is the turn's
-//! as the clip found it, and the turn is left as the clip leaves it, as a game's field is.
+//! A C# component's `Quaternion` field is a rotation like a transform's, where the game says it is
+//! one ([`super::CurveTargets`]): its angles are curves of its own `X`, `Y` and `Z`, in degrees
+//! (`Acme.Game.Gait.Aim.Y`), never its four components one by one; its quaternions are a track
+//! naming its field, `"field": "Acme.Game.Gait.Aim"`. An axis no curve keys keeps the rotation's
+//! angle as the clip found it, and the rotation is left as the clip leaves it, like a game's
+//! field.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -141,10 +143,10 @@ pub struct OrientationKey {
 
 impl ClipOrientation {
     /// `{"path": "Lid", "field": "Acme.Game.Gait.Aim", "smooth": bool, "keys": [{"time": seconds,
-    /// "rotation": [x, y, z, w], "ease": name}]}`: at least one key, each a time of zero or more and a
-    /// quaternion that is not nothing, made of unit length, and how it goes on where it says, a
-    /// [`KeyEase`]'s name; the path as a curve's is said, and the field, a game's turn, where it says
-    /// one. Anything else none. The keys are put in the order of their times.
+    /// "rotation": [x, y, z, w], "ease": name}]}`: at least one key, each a time of zero or more
+    /// and a quaternion that is not nothing, made of unit length, and how it goes on where it says,
+    /// a [`KeyEase`]'s name; the path as a curve's is said, and the field, a game's turn, where it
+    /// says one. Anything else none. The keys are put in the order of their times.
     pub(crate) fn parse(value: &serde_json::Value) -> Option<Self> {
         let smooth = match value.get("smooth") {
             None => false,
@@ -198,9 +200,9 @@ impl ClipOrientation {
     }
 
     /// The rotation at `time`: its first key's before it and its last's after it, and between two
-    /// keys as the first of them goes on ([`Self::ease_of`]): its rotation held exactly, the shortest
-    /// way at an even pace, or smooth, a cubic through the keys either side as a curve's is, made of
-    /// unit length.
+    /// keys as the first of them goes on ([`Self::ease_of`]): its rotation held exactly, the
+    /// shortest way at an even pace, or smooth, a cubic through the keys either side as a curve's
+    /// is, made of unit length.
     #[must_use]
     pub fn sample(&self, time: f32) -> Quat {
         let keys = &self.keys;

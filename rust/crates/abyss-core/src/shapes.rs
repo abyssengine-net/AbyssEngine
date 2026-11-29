@@ -1,52 +1,52 @@
-//! Blend shapes: the shapes a model's mesh can be drawn as besides its own - glTF's morph targets,
-//! Blender's shape keys - and how much of each it is drawn with, its weight, 0 none and 1 whole.
+//! Blend shapes: the shapes a model's mesh can be drawn as besides its own (glTF's morph targets,
+//! Blender's shape keys), and how much of each is applied, its weight, 0 for none and 1 for all.
 //!
 //! # A list, and Bevy's weights after it
 //!
-//! A node of a model whose mesh has shapes carries the engine's list [`LIST`], an item a weight,
+//! A model node whose mesh has shapes carries the engine's list [`LIST`], one weight per item,
 //! declared from C# (`BlendShapeWeight` in `Abyss.Core`) so that the Inspector shows it, a scene
-//! saves it and an instance of a prefab overrides one weight of it as it does an item of any list.
-//! Bevy draws a mesh by weights of its own instead: `MorphWeights` on the node, and on each entity
-//! drawing its mesh a `MeshMorphWeights` naming the node (bevy_mesh 0.20.1, `src/morph.rs:81-130`),
-//! as its glTF loader gives them (bevy_gltf 0.20.1, `src/loader/mod.rs:1702` and `:1896`). So:
+//! saves it, and a prefab instance overrides one weight of it like an item of any list. Bevy draws
+//! a mesh by its own weights instead: `MorphWeights` on the node, and on each entity drawing its
+//! mesh a `MeshMorphWeights` naming the node (bevy_mesh 0.20.1, `src/morph.rs:81-130`), as its
+//! glTF loader sets them (bevy_gltf 0.20.1, `src/loader/mod.rs:1702` and `:1896`). So:
 //!
-//! - [`link`] gives a node carrying the list Bevy's weights, and every entity drawing its mesh - the
-//!   node itself, and each child drawing a part of it - the reference to them;
-//! - [`push`], before Bevy's animation, copies a list changed since it last ran - by a script, the
-//!   Inspector, an undo - into the weights;
-//! - and [`pull`], after it, copies the weights a clip played back into the list, unmarked, so that
-//!   what a script and the Inspector read is what is drawn.
+//! - [`link`] gives a node carrying the list Bevy's weights, and every entity drawing its mesh
+//!   (the node itself, and each child drawing part of it) the reference to them;
+//! - [`push`], before Bevy's animation, copies a list changed since it last ran (by a script, the
+//!   Inspector, an undo) into the weights;
+//! - [`pull`], after it, copies the weights a clip played back into the list, without marking it
+//!   changed, so that what a script and the Inspector read is what is drawn.
 //!
-//! A clip so wins over a script for the shapes it plays, as it does for the transforms it moves.
+//! So a clip wins over a script for the shapes it plays, as it does for the transforms it moves.
 //!
-//! # A clip of one's own
+//! # Curves on weights
 //!
-//! A curve of a clip file or of a model's clip whose field is `BlendShapes.Smile` sets the weight
-//! of the shape called `Smile` on the mesh of the node its path names, as the clip plays
-//! ([`write_curve`]): into the list, as a script would, after Bevy's animation, so that [`push`],
-//! after the curves, draws it the same frame. The Animation window shows a clip's weights at its
-//! playhead ([`pose`]) in Bevy's weights alone, the lists left as a scene saves them, until it
-//! lets go ([`end_pose`]).
+//! A curve of a clip file or a model's clip whose field is `BlendShapes.Smile` sets the weight of
+//! the shape `Smile` on the mesh of the node its path names, as the clip plays ([`write_curve`]):
+//! into the list, as a script would, after Bevy's animation, so that [`push`], after the curves,
+//! draws it the same frame. The Animation window shows a clip's weights at its playhead
+//! ([`pose`]) in Bevy's weights only, leaving the lists as a scene saves them, until it releases
+//! the pose ([`end_pose`]).
 //!
-//! # A shape of in-betweens
+//! # In-betweens
 //!
-//! A shape of an FBX file can be reached through shapes between, its in-betweens: frames at
-//! weights of their own, -1 among them, the mesh itself at 0. Its weight goes straight from each
-//! frame to the next, and on past the last, as ufbx works it out (ufbx 0.11.5,
-//! `ufbx/ufbx.c:23302-23345`). Bevy adds its targets, each by its weight, and nothing more, so
-//! such a shape is drawn by a target for each step from one frame to the next - out from 0 on
-//! each side - each the change between the two; and the list still holds one weight for it,
-//! which [`Targets::spread`] makes the targets' and [`Targets::gather`] makes again of them. Each
-//! such target is named by its shape, [`FRAME`] and the weight of the frame it reaches:
-//! `Smile\u{1f}-1`. A shape of one frame at 1, any other, is named by its name alone.
+//! An FBX shape can pass through intermediate shapes, its in-betweens: frames at their own
+//! weights, which may be negative, with the base mesh at 0. Its weight interpolates linearly from
+//! each frame to the next, and extrapolates past the last, as ufbx computes it (ufbx 0.11.5,
+//! `ufbx/ufbx.c:23302-23345`). Bevy only adds its targets, each by its weight, so such a shape is
+//! drawn by one target per step between frames (outward from 0 on each side), each the
+//! difference between the two; the list still holds one weight for the shape, which
+//! [`Targets::spread`] turns into the targets' weights and [`Targets::gather`] turns back. Each
+//! such target is named by its shape, [`FRAME`] and its frame's weight: `Smile\u{1f}-1`. Any
+//! other shape (one frame, at 1) is named by its name alone.
 //!
 //! # Found by name
 //!
-//! A shape is named by its mesh, and the list holds only weights: [`find`] looks a name up in the
-//! names the mesh of a node carrying the list has, at the place a key says first
-//! (`Addresses.Face.BlendShapes.Smile`), so that a key used every frame looks nothing up, and by
-//! the name where the place holds another; and does so at and under the entity it is given, so a
-//! model's root sets the shape on every mesh of it that has one of that name.
+//! A shape is named by its mesh, and the list holds only weights: [`find`] looks a name up among
+//! the shape names of the mesh of a node carrying the list, first at the index a key gives
+//! (`Addresses.Face.BlendShapes.Smile`), so a key used every frame looks nothing up, and by name
+//! where that index holds another shape. It searches the given entity and its descendants, so a
+//! model's root sets the shape on every mesh of it that has one by that name.
 
 use bevy_asset::Assets;
 use bevy_ecs::change_detection::DetectChangesMut;
@@ -62,8 +62,8 @@ use bevy_mesh::{Mesh, Mesh3d};
 use crate::error::{AbyssError, AbyssResult};
 use crate::world::entity_of;
 
-/// The name of the engine's list of a node's blend shapes' weights, and what a curve's field setting
-/// one starts with: `BlendShapes.Smile`.
+/// The name of the engine's list of a node's blend shapes' weights, and what a curve's field
+/// setting one starts with: `BlendShapes.Smile`.
 pub const LIST: &str = "BlendShapes";
 
 /// The shape a curve's field names: `Smile` of `BlendShapes.Smile`; none for a field of anything
@@ -243,9 +243,9 @@ impl<'a> Targets<'a> {
     }
 
     /// [`Self::gather`], but each shape's weight in `held`, the list's, where `drawn` is still what
-    /// that weight spreads to: so a list a clip did not play is kept to the bit, where a weight made
-    /// again of its targets could come back a step of a `f32` off it, and an instance an override of
-    /// its prefab.
+    /// that weight spreads to: so a list a clip did not play is kept to the bit, where a weight
+    /// made again of its targets could come back a step of a `f32` off it, and an instance an
+    /// override of its prefab.
     pub fn gather_onto(self, drawn: &[f32], held: &[f32]) -> Vec<f32> {
         let gathered = self.gather(drawn);
         let mut spread = vec![0.0; self.0.len()];

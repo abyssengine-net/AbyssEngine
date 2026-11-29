@@ -1,22 +1,22 @@
 //! The images a stylesheet names, read as the engine reads an image: by its import, in a built
-//! game too, and a localized image as the language has it.
+//! game too, and a localized image in the current language.
 //!
-//! bevy_flair has Bevy's asset server read each image a sheet's `url()` names, by its path, as the
+//! bevy_flair has Bevy's asset server read each image a sheet's `url()` names, by path, when the
 //! sheet is read (bevy_flair_style 0.8.1, `src/placeholder.rs:135-146`), and Bevy's own loader
-//! reads that file as it is. A built game has no such file: its pack holds an image as its import
-//! (`crate::pack::image_entry`), which that loader does not read, so a sheet's images showed in
-//! the editor and not in the game. And a localized image, a `.localized` file, is an image to no
-//! loader of Bevy's.
+//! reads that file as is. A built game has no such file: its pack holds an image as its import
+//! (`crate::pack::image_entry`), which that loader does not read, so a sheet's images would show
+//! in the editor and not in the game. And a localized image, a `.localized` file, is an image to
+//! none of Bevy's loaders.
 //!
-//! So each image a sheet names is named as an image of the engine's, its path with [`SUFFIX`] after
-//! it, `ui/panel.png.sheet-image`, where flair reads it: `-bevy-image` by the engine's reader of a
-//! `Handle<Image>`, given flair in place of its own ([`install`]), and `background` and
+//! So each image a sheet names is renamed as an engine image, its path followed by [`SUFFIX`],
+//! `ui/panel.png.sheet-image`, where flair reads it: `-bevy-image` by the engine's own
+//! `Handle<Image>` reader, given to flair in place of its own ([`install`]), and `background` and
 //! `background-image` by the engine's twins of them (`super::conic`). The engine's readers read
 //! such a path as nothing (`crate::pack::reader`, `crate::packages`), and [`SheetImageLoader`]
 //! reads the image it names as the engine reads one: its import in the project's cache, as the
-//! editor said it ([`imported`]), or in a pack mounted; else its source, as Bevy reads one. A
-//! localized image is the file it shows now, read again as the language changes ([`shown_again`])
-//! or as the file it shows is imported again.
+//! editor gave it ([`imported`]), or in a mounted pack; else its source, as Bevy reads one. A
+//! localized image is the file it currently shows, reread when the language changes
+//! ([`shown_again`]) or that file is reimported.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};

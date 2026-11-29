@@ -1,32 +1,30 @@
-//! Sound clips: a file of the project's, or its entry in a pack, read on Bevy's IO threads into the
-//! clip its id names, kept as its Load Type says; see [`crate::audio`].
+//! Sound clips: a project file, or its pack entry, read on Bevy's IO threads into the clip its id
+//! names, kept as its Load Type says; see [`crate::audio`].
 //!
 //! # Where a clip is read from
 //!
-//! A pack mounted that has the path is read first, as every asset is, the settings the clip was
-//! packed with at its head; a clip packed to be streamed is read from where it is in the pack as it
-//! plays. Otherwise the project's file is read, with the settings the editor said of it
-//! ([`AssetRegistry::use_audio_settings`]), which its import settings hold, or none.
+//! A mounted pack that has the path is read first, as for every asset, with the settings the clip
+//! was packed with at its head; a clip packed for streaming is read in place in the pack while it
+//! plays. Otherwise the project's file is read, with the settings the editor gave for it
+//! ([`AssetRegistry::use_audio_settings`]) from its import settings, or none.
 //!
 //! # Its import in its place
 //!
-//! A clip the editor imported - compressed as Vorbis, ADPCM or PCM, its sample rate lowered, mixed
-//! to mono; see [`crate::audio::import`] - is read from its import, in the project's cache, in
-//! place of its file: what the editor says of it ([`AssetRegistry::use_imported_audio`]), which a
-//! game played from its folders says too. A clip loaded already is read again from it, into the
-//! same id.
+//! A clip the editor imported (compressed as Vorbis, ADPCM or PCM, its sample rate lowered, mixed
+//! to mono; see [`crate::audio::import`]) is read from its import in the project's cache instead
+//! of its file, as the editor says ([`AssetRegistry::use_imported_audio`]), and as a game played
+//! from its folders says too. A clip already loaded is reread from it into the same id.
 //!
-//! # Found by its identity
+//! # Found by id
 //!
-//! A source names its clip by its file's identity ([`crate::audio::AudioSource`]), which the
-//! engine's index of the project's files, or of a pack's, finds the path of; it is loaded as one
-//! asked for by its path is. An identity no file has is said in the log, and the sound of it given
-//! up.
+//! A source names its clip by its file's id ([`crate::audio::AudioSource`]), whose path the
+//! engine's index of the project's or a pack's files gives; it is then loaded like one requested
+//! by path. An id no file has is logged, and the sound is dropped.
 //!
-//! # Read again as its settings change
+//! # Reread when its settings change
 //!
-//! A clip whose settings change while it is loaded is read again into the same id, so a sound of
-//! it played after plays it as it is now; a sound playing on goes on as it began.
+//! A clip whose settings change while loaded is reread into the same id, so a sound played from it
+//! afterwards plays it as it now is; a sound already playing continues as it began.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -193,10 +191,10 @@ impl AssetRegistry {
         }
     }
 
-    /// Lands each clip read: its asset filled in, or, for one that could not be, said in the log and
-    /// made a clip of nothing, so the sounds waiting for it give up. Then loads each clip a sound was
-    /// asked for by its path or its file's identity, and forgets the path of each let go of. Called
-    /// at each tick.
+    /// Lands each clip read: its asset filled in, or, for one that could not be, said in the log
+    /// and made a clip of nothing, so the sounds waiting for it give up. Then loads each clip a
+    /// sound was asked for by its path or its file's identity, and forgets the path of each let go
+    /// of. Called at each tick.
     pub(super) fn settle_audio(&mut self, world: &mut World) {
         let mut read = Vec::new();
         for (&id, task) in &mut self.reading_audio {

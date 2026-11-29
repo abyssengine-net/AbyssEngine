@@ -1,27 +1,25 @@
-//! A bus's effects: Kira's, run in the order the bus lists them before its fader - Reverb, Low
-//! Pass, High Pass, EQ, Delay, Compressor and Distortion - each with its settings, which change as
-//! a sound plays.
+//! A bus's effects: Kira's, run in the bus's order before its fader (Reverb, Low Pass, High Pass,
+//! EQ, Delay, Compressor and Distortion), each with settings that can change while a sound plays.
 //!
 //! # One table of settings
 //!
-//! Every kind of effect has a list of settings ([`EffectKind::fields`]): what each is called, what
-//! it is in `settings/audio.json`, the least and the most it goes, where a new effect starts, its
-//! unit, and whether a slider moves through it as a logarithm, as a frequency and a time do. The
-//! editor draws an effect's settings from it, and checks a mix by it, through
-//! `abyss_audio_effects`, so it is the one place a setting is described.
+//! Every effect kind has a list of settings ([`EffectKind::fields`]): each one's display name, its
+//! key in `settings/audio.json`, its minimum and maximum, a new effect's value, its unit, and
+//! whether a slider moves through it logarithmically, as for a frequency or a time. The editor
+//! draws an effect's settings from it and validates a mix by it, through `abyss_audio_effects`,
+//! so it is the one place a setting is described.
 //!
-//! # Off, and bypassed
+//! # Disabled, and bypassed
 //!
-//! Kira has no switch on an effect, so an effect ticked off, or on a bus whose effects are
-//! bypassed, is turned dry: its Mix zero, or an EQ's gains zero decibels. That is heard at once
-//! and stops nothing. Kira takes a track's effects when the track is made, and a delay's length
-//! with them, so an effect added, taken away or moved, or a Delay's Time changed, makes the mix's
-//! tracks again.
+//! Kira has no switch on an effect, so a disabled effect, or one on a bypassed bus, is set fully
+//! dry: its Mix zero, or an EQ's gains zero decibels. That is heard at once and stops nothing.
+//! Kira takes a track's effects when the track is created, a delay's length with them, so an
+//! effect added, removed or moved, or a Delay's Time changed, rebuilds the mix's tracks.
 //!
 //! # EQ
 //!
-//! Three of Kira's one-band filters: a low shelf, a bell and a high shelf, each with its gain and
-//! its frequency, and the bell its width.
+//! Three of Kira's single-band filters: a low shelf, a bell and a high shelf, each with its gain
+//! and frequency, and the bell its width.
 
 use std::time::Duration;
 
@@ -382,8 +380,8 @@ impl BusEffect {
     ///
     /// # Errors
     ///
-    /// What is wrong with it, for the mix's refusal: no kind or one there is not, a setting its kind
-    /// has not, or one that is no number of the range, or no choice there is.
+    /// What is wrong with it, for the mix's refusal: no kind or one there is not, a setting its
+    /// kind has not, or one that is no number of the range, or no choice there is.
     pub fn from_json(object: &serde_json::Map<String, serde_json::Value>) -> Result<Self, String> {
         let kind = match object.get("kind") {
             Some(serde_json::Value::String(key)) => {

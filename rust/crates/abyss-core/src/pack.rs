@@ -1,14 +1,14 @@
-//! A game's assets as a built game reads them: `game.abypack`, one file of every asset the game
-//! uses in the engine's own forms, in place of the project's folder.
+//! A game's assets as a built game reads them: `game.abypack`, one file holding every asset the
+//! game uses in the engine's own formats, in place of the project's folder.
 //!
 //! # What an entry is
 //!
-//! An asset's identity and a part number, its kind, and its bytes: an image's KTX2 import, a
-//! model's meshes and the image of its prefab, a packed material, a compiled shader variant, a
-//! scene's image. Its path is beside it, so a game that asks for `textures/stone.png` finds it in a
-//! build as it does in the editor, and the identities of what it needs, so what loads it can load
-//! them first. Each entry's bytes are compressed with LZ4 where that makes them smaller, and kept as
-//! they are where it does not or for a sound clip, and start on a 64-byte boundary.
+//! An asset's id and a part number, its kind, and its bytes: an image's KTX2 import, a model's
+//! meshes and its prefab's image, a packed material, a compiled shader variant, a scene's image.
+//! Its path is stored with it, so a game that asks for `textures/stone.png` finds it in a build as
+//! in the editor, and so are the ids of what it needs, so a loader can load those first. Each
+//! entry's bytes are compressed with LZ4 where that makes them smaller, stored as is where it does
+//! not or for a sound clip, and start on a 64-byte boundary.
 //!
 //! # Layout
 //!
@@ -22,25 +22,25 @@
 //! | | The dependencies, sixteen bytes each: an identity |
 //! | | The names: where each starts in their bytes and how long it is, then the bytes |
 //!
-//! A table sorted by identity is what finds an entry without reading the pack: a binary search of a
-//! few dozen bytes a step. **One pack is mounted over another**, a later one's entry for an
-//! identity winning, which is how a patch or a game's additions ship; see [`Packs`].
+//! The table sorted by id finds an entry without reading the pack: a binary search of a few dozen
+//! bytes a step. One pack can be mounted over another, a later one's entry for an id winning,
+//! which is how a patch or a game's additions ship; see [`Packs`].
 //!
 //! # What each kind holds
 //!
-//! - **An image**: the settings it was imported with, 64 bytes as [`ImportSettings`] lays them out -
-//!   its color space and how it is sampled, which its KTX2 does not say - then its KTX2.
-//! - **A model's meshes**: its `.abymesh`, named by the model's path; a texture it carries is an
-//!   image of its own, named `models/x.gltf#Texture0`.
-//! - **A material**: its `.abymat`, named by its `.mat`'s path.
-//! - **A game's shader**: part 0 its layout ([`layout_entry`]), named `shaders/x.wgsl`; each other
+//! - An image: the settings it was imported with, 64 bytes laid out as [`ImportSettings`] (its
+//!   color space and sampling, which its KTX2 does not say), then its KTX2.
+//! - A model's meshes: its `.abymesh`, named by the model's path; an embedded texture is an image
+//!   of its own, named `models/x.gltf#Texture0`.
+//! - A material: its `.abymat`, named by its `.mat`'s path.
+//! - A game's shader: part 0 is its layout ([`layout_entry`]), named `shaders/x.wgsl`; every other
 //!   part a compiled variant, its switches and then its SPIR-V ([`variant_entry`]). No WGSL.
-//! - **A scene or a prefab**: its column image, named by its file's path.
-//! - **A sound clip**: the settings it is played with, 16 bytes as [`crate::audio::AudioSettings`]
-//!   lays them out, then its file's own bytes, WAV, OGG Vorbis, MP3 or FLAC as it was given; never
-//!   compressed, so a clip that is streamed is read from where it is ([`audio_entry`]).
-//! - **The build's settings**: what the game is called, its window, and the scenes in it, the first
-//!   of which a built game opens - `settings/build.json`, as the project keeps it.
+//! - A scene or a prefab: its column image, named by its file's path.
+//! - A sound clip: the settings it plays with, 16 bytes laid out as
+//!   [`crate::audio::AudioSettings`], then the file's own bytes (WAV, OGG Vorbis, MP3 or FLAC as
+//!   given), never compressed, so a streamed clip is read in place ([`audio_entry`]).
+//! - The build's settings: the game's name, its window, and its scenes, the first of which a built
+//!   game opens: `settings/build.json`, as the project keeps it.
 
 use std::sync::Arc;
 
@@ -249,9 +249,9 @@ pub enum EntryKind {
     /// textures, JSON - named its path and [`MODEL_DESCRIPTION`]: what a load of one of its own
     /// materials reads, as it reads the cache's.
     ModelDescription = 15,
-    /// A data asset declared in a game's or a package's code: its struct's bytes and the field table
-    /// they were written by, read by C# (`World.Data`), which maps them by name where the struct has
-    /// changed since.
+    /// A data asset declared in a game's or a package's code: its struct's bytes and the field
+    /// table they were written by, read by C# (`World.Data`), which maps them by name where the
+    /// struct has changed since.
     DataAsset = 16,
     /// What a package worked out of a model's meshes as the editor imported it - a Mesh Collider
     /// 3D's shapes, saved as Jolt saves them - named after the model's path, `#Baked/` and the
@@ -264,8 +264,8 @@ pub enum EntryKind {
     /// read by C# (`World.ReadFile`) and handed to the package as it was written.
     File = 19,
     /// One language's strings of every string table, in the form
-    /// [`crate::localization::Strings::read`] reads, named `strings/` and the language's code: read by
-    /// C#, which hands them to the game's localization.
+    /// [`crate::localization::Strings::read`] reads, named `strings/` and the language's code: read
+    /// by C#, which hands them to the game's localization.
     Strings = 20,
     /// A localized asset's file as it is, JSON naming its default and a file for each language with
     /// one of its own, by their paths: read through Bevy's asset server for a font, and by the
@@ -378,8 +378,8 @@ impl PackWriter {
     ///
     /// # Errors
     ///
-    /// [`AbyssError::InvalidPack`] for an identity and part added already, or where the bytes cannot
-    /// be written.
+    /// [`AbyssError::InvalidPack`] for an identity and part added already, or where the bytes
+    /// cannot be written.
     pub fn add(
         &mut self,
         id: FileId,

@@ -32,7 +32,8 @@ pub unsafe extern "C" fn abyss_world_entities(
         let handle = unsafe { world_mut(world) }?;
 
         let mut empty: [abyss_core::inspect::EntityRow; 0] = [];
-        // A null buffer takes the borrowed-empty path, which is how a caller asks only for the total.
+        // A null buffer takes the borrowed-empty path, which is how a caller asks only for the
+        // total.
         let buffer: &mut [abyss_core::inspect::EntityRow] = if out_ids.is_null() || capacity == 0 {
             &mut empty
         } else {
@@ -101,24 +102,24 @@ pub unsafe extern "C" fn abyss_component_requires(
     })
 }
 
-/// Writes to `out_given` what a load would give each of `asked` by itself, were the entity built
-/// from `roots` the way a load builds it: what a scene need not write down. See
+/// Writes to `out_given` what a load would give each of `asked` on its own if the entity were
+/// built from `roots` as a load builds it: what a scene does not need to write. See
 /// `abyss_core::implied`.
 ///
-/// For each of `asked`, in order: one byte saying whether the load brings the component at all,
-/// then one for each field of its table ([`abyss_component_fields`], in its order) and one for each
-/// enum it holds ([`abyss_component_choices`], in its order) - 1 where the entity holds what the
-/// load gives it, 0 otherwise. `out_total` says how many bytes that is, and at most `capacity` are
-/// written: the caller, which knows both lists, sizes the buffer exactly and checks the total.
+/// For each of `asked`, in order: one byte for whether the load brings the component at all, then
+/// one per field of its table ([`abyss_component_fields`], in order) and one per enum it holds
+/// ([`abyss_component_choices`], in order), each 1 where the entity holds what the load gives and
+/// 0 otherwise. `out_total` gets the byte count, and at most `capacity` bytes are written; the
+/// caller, knowing both lists, sizes the buffer exactly and checks the total.
 ///
-/// Into `out_differences`, as JSON: an array with an object for each of `asked`, from the path of
-/// each enum that differs to what a scene writes of it, its variant with only the fields the load
-/// does not give (`abyss_core::choice::difference`) - `[{"":{"Perspective":{"fov":0.5}}}]`.
-/// An enum not in it is written whole. Written as [`abyss_component_choices`] writes, if it fits
-/// in `differences_capacity`, and the bytes it needs always go to `out_differences_written`; a
-/// caller whose buffer was too small asks again.
+/// Into `out_differences`, as JSON: an array with an object per entry of `asked`, mapping the path
+/// of each differing enum to what a scene writes of it, its variant with only the fields the load
+/// does not give (`abyss_core::choice::difference`), such as
+/// `[{"":{"Perspective":{"fov":0.5}}}]`. An enum not listed is written whole. It is written as
+/// [`abyss_component_choices`] writes, if it fits in `differences_capacity`, and the bytes needed
+/// always go to `out_differences_written`, so a caller with too small a buffer asks again.
 ///
-/// Structural: an entity is spawned and taken away to ask, so every chunk pointer is stale after.
+/// Structural: an entity is spawned and despawned to ask, so every chunk pointer is stale after.
 ///
 /// # Safety
 ///
@@ -492,15 +493,13 @@ pub unsafe extern "C" fn abyss_entity_component_read(
 
 /// Writes `len` bytes into one entity's component at `offset`, and publishes the change.
 ///
-/// **Refused unless the engine can vouch for the bytes**: the component must either have been
-/// registered through the component API - whose contract is already plain data - or the write must
-/// lie entirely inside a field the engine described, where every bit pattern is a valid value.
-/// Anything else reports `ComponentNotWritable`, because a component with a handle, a `Vec` or a
-/// niche-optimized integer in it is not bytes, and writing over one is undefined behavior reached
-/// from a text box.
-///
-/// The change is published through Bevy's change detection, so a transform edited here propagates
-/// exactly as one written by a system does.
+/// Refused unless the engine can vouch for the bytes: the component must have been registered
+/// through the component API, whose contract is already plain data, or the write must lie entirely
+/// inside a field the engine described, where every bit pattern is valid. Otherwise it reports
+/// `ComponentNotWritable`, since a component holding a handle, a `Vec` or a niche-optimized
+/// integer is not bytes, and writing over it is undefined behavior reachable from a text box. The
+/// change goes through Bevy's change detection, so a transform edited here propagates as if a
+/// system wrote it.
 ///
 /// # Safety
 ///
@@ -547,50 +546,35 @@ pub type AbyssFrameCallback =
 
 /// Hands the frame loop to Bevy, calling `frame` once per frame until it or Bevy asks to stop.
 ///
-/// # Why a host would give up its loop
+/// A window requires it: `bevy_winit` installs a runner that takes the thread and does not return
+/// it, and everything Bevy draws lives inside that loop, so the host's frame becomes a call it
+/// receives instead of one it makes, with the same world and the same order of work. The world is
+/// usable from inside `frame` through this same handle, as from a host-driven loop; see
+/// `abyss_core::app` for why nothing holds a Rust borrow across the callback, which makes the
+/// reentrancy sound.
 ///
-/// Because a window is not optional about it. `bevy_winit` installs a runner that takes the thread
-/// and does not return it, which is what an event loop is; everything Bevy draws lives inside
-/// that. So the host's frame stops being a call it makes and becomes a call it receives, with the
-/// same world and the same order of work inside it.
-///
-/// **The world is usable from inside `frame`**, through this same handle, exactly as it is from a
-/// host-driven loop. That is the whole point and it is not free - see `abyss_core::app` for why
-/// nothing holds a Rust borrow across the callback, which is what makes the reentrancy sound
-/// rather than lucky.
-///
-/// # This does not return until the loop ends, and then the world is gone
-///
-/// `App::run` moves the app into the runner and never gives it back, so once this returns the
-/// world no longer exists. Every other call on the handle then reports `AppExited` (-29), and
-/// [`abyss_world_destroy`] is the only thing left to do with it. That is Bevy's contract for a
-/// windowed app rather than a decision made here.
-///
-/// # The callback runs on this thread
-///
-/// Bevy runs exclusive systems on the thread driving the schedule, which is the thread that called
-/// this. A host with thread affinity does not have to arrange anything.
-///
-/// # A panic ends it
+/// It does not return until the loop ends, and then the world is gone: `App::run` moves the app
+/// into the runner and never returns it, so afterward every other call on the handle reports
+/// `AppExited` (-29), and only [`abyss_world_destroy`] remains. That is Bevy's contract for a
+/// windowed app. The callback runs on this thread, since Bevy runs exclusive systems on the thread
+/// driving the schedule, so a host with thread affinity needs no arrangements.
 ///
 /// A panic in Bevy's frames unwinds out of this call, which fails with [`AbyssError::Panic`] and
 /// poisons the world (see *Poisoning*). A panic in a call the host makes from the callback poisons
 /// it too: the loop ends after that frame, whatever the callback returned, and this returns
-/// [`AbyssError::Poisoned`] saying what the panic was.
+/// [`AbyssError::Poisoned`] with the panic's message.
 ///
-/// # Fixed steps
-///
-/// `fixed`, which may be null, is called once for each step of the fixed clock, from inside
-/// Bevy's `FixedUpdate`, before that frame's `frame`; its time's `delta` is the step. Every loop
-/// has a clock: one that draws nothing is given Bevy's as it starts (see `abyss_core::app::run`).
+/// `fixed`, which may be null, is called once per fixed-clock step from inside Bevy's
+/// `FixedUpdate`, before that frame's `frame`, with the step as its time's `delta`. Every loop has
+/// a clock: one that draws nothing is given Bevy's when it starts (see `abyss_core::app::run`).
 ///
 /// # Safety
 ///
 /// * See [`abyss_world_create`].
-/// * `frame`, and `fixed` if it is given, must be valid function pointers for the whole life of
-///   the loop, and `user_data` must stay valid for the same period. None of them is copied.
+/// * `frame`, and `fixed` if given, must be valid function pointers for the loop's whole life, and
+///   `user_data` must stay valid as long. None of them is copied.
 /// * The callbacks must not unwind into Rust. A managed host must catch its own exceptions and
-///   report them by returning, which is what the C# binding does.
+///   report them by returning, as the C# binding does.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_app_run(
     world: *mut AbyssWorldHandle,

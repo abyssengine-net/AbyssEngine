@@ -1,44 +1,43 @@
-//! Where an entity is among its siblings, and putting it somewhere else.
+//! Where an entity is among its siblings, and moving it elsewhere.
 //!
 //! # The hierarchy, on Bevy's
 //!
 //! The hierarchy is arranged by dragging: an entity dragged onto another becomes its child, and
-//! one dragged up or down is put in another place among its siblings. An entity moved keeps where
-//! it is in the world: its transform is worked out afresh against its new parent's, so that its
-//! position, rotation and scale in the world stay as they were.
+//! one dragged up or down moves among its siblings. A moved entity keeps its place in the world:
+//! its transform is recomputed against its new parent's, so its world position, rotation and
+//! scale stay as they were.
 //!
 //! Bevy has both halves for a child. Its parent's [`Children`] is an ordered list, and
-//! `insert_child` puts an entity at a place in it, moving one already there
-//! (bevy_ecs 0.20.1, `src/hierarchy.rs:298-300`, and `src/relationship/related_methods.rs:87-122`);
-//! and `set_parent_in_place` keeps what Bevy draws an entity at by working out its transform
-//! against its new parent's (bevy_transform 0.20.1, `src/commands.rs:46-66`), with
-//! `GlobalTransform::reparented_to` (`src/components/global_transform.rs:185-193`). [`place`] does
-//! the same sum, from the transforms themselves rather than from what Bevy last propagated, so two
-//! moves in one frame are each worked out from where the other left the entity.
+//! `insert_child` puts an entity at an index in it, moving one already there (bevy_ecs 0.20.1,
+//! `src/hierarchy.rs:298-300`, and `src/relationship/related_methods.rs:87-122`); and
+//! `set_parent_in_place` keeps an entity's world transform by recomputing its transform against
+//! its new parent's (bevy_transform 0.20.1, `src/commands.rs:46-66`), with
+//! `GlobalTransform::reparented_to` (`src/components/global_transform.rs:185-193`). [`place`]
+//! does the same math from the transforms themselves rather than from what Bevy last propagated,
+//! so two moves in one frame each start from where the other left the entity.
 //!
 //! # A move there and back is no move
 //!
-//! A transform is single precision, and the sum is not exact in it: done in single precision, as
-//! `reparented_to` does it, through an inverse and a decomposition, it gave a scale of 1 back as
-//! 0.99999976 after five moves out from under a turned parent and back. So [`place`] does it in
-//! double precision, from unit rotations, which gives the nearest single-precision answer there is -
-//! a scale of 1 under a turned parent of scale 1 is 1. That is not enough for a move back, which
-//! starts from where the first move left the entity, rounded to single precision; so while an
-//! entity stays where it is in the world, each parent it has been under gives it back the transform
-//! it had there, and a move among its own siblings leaves its transform alone.
+//! A transform is single precision, and the math is not exact in it: done in single precision,
+//! as `reparented_to` does it, through an inverse and a decomposition, it returned a scale of 1 as
+//! 0.99999976 after five moves out from under a rotated parent and back. So [`place`] works in
+//! double precision, from unit rotations, which gives the nearest single-precision result: a
+//! scale of 1 under a rotated parent of scale 1 stays 1. That is not enough for a move back,
+//! which starts from where the first move left the entity, rounded to single precision; so while
+//! an entity keeps its place in the world, each parent it has been under gives it back the
+//! transform it had there, and a move among its own siblings leaves its transform alone.
 //!
 //! # What Bevy has no order for
 //!
 //! An entity with no parent is in no list, so nothing says which of two comes first; Bevy lists
-//! entities in whatever order its tables hold them, which changes as components come and go. They
-//! are arranged by dragging as a parent's children are, so the engine keeps an order for them:
-//! [`RootOrder`], on every entity with no parent that has been put in its place - by a move, or
-//! by a load, which puts a scene's in the order its file lists them ([`order_roots`]). One that has
-//! none comes after every one that has, by index, which is the order they were made in unless an
-//! index was used twice. Like the order of a parent's children, it is what the file's own order
-//! says, so a scene does not write it: it is the engine's to keep, and marked as what Bevy or a
-//! plugin works out ([`crate::computed`]), which is what leaves it out of a scene and of the
-//! inspector's normal view.
+//! entities in table order, which changes as components come and go. Root entities are arranged
+//! by dragging like a parent's children, so the engine keeps an order for them: [`RootOrder`], on
+//! every root entity that has been placed, by a move or by a load, which places a scene's roots in
+//! its file's order ([`order_roots`]). One without it comes after every one with it, by index,
+//! which is creation order unless an index was reused. Like the order of a parent's children, it
+//! follows the file's own order, so a scene does not save it: the engine keeps it, and it is
+//! marked as computed ([`crate::computed`]), which leaves it out of a scene and of the Inspector's
+//! normal view.
 //!
 //! The engine's own entities have no order and are never moved: they are nobody's to arrange.
 
