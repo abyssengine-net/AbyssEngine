@@ -882,12 +882,11 @@ public sealed class EditorViewModel : ObservableObject
     /// <summary>Raised when a string table is opened in the Localization window, for its panel to be brought forward.</summary>
     public event Action? LocalizationShown;
 
-    /// <summary>Each model's clip names as its import last said them, by the model's path, with when that was written.</summary>
-    private readonly Dictionary<string, (DateTime Written, IReadOnlyList<string> Names)> _clipNames = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, (DateTime Written, IReadOnlyList<MeshChoice> Meshes)> _meshNames = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Each model's bones as its import last listed them, by the model's path, with when the import was written.</summary>
-    private readonly Dictionary<string, (DateTime Written, IReadOnlyList<MaskBone> Bones)> _modelBones = new(StringComparer.OrdinalIgnoreCase);
+    // Each model's clip names, meshes and bones by the model's path, with the import description they
+    // were made of; see MadeOf.
+    private readonly Dictionary<string, (ModelDescription From, IReadOnlyList<string> Made)> _clipNames = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (ModelDescription From, IReadOnlyList<MeshChoice> Made)> _meshNames = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (ModelDescription From, IReadOnlyList<MaskBone> Made)> _modelBones = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The model a model's inspector shows a picture of; see <see cref="ModelPreview"/>.</summary>
     public ModelPreview Preview { get; }
@@ -5704,52 +5703,42 @@ public sealed class EditorViewModel : ObservableObject
     /// A model's meshes as the Mesh slot offers them, a primitive each, by what its import found
     /// in it; null for one not imported yet. Read again only when its import is.
     /// </summary>
-    private IReadOnlyList<MeshChoice>? MeshesOf(string model)
+    private IReadOnlyList<MeshChoice>? MeshesOf(string model) => Models.IsImporting(model) ? null : MadeOf(_meshNames, model, described =>
     {
-        if (Models.ArtifactOf(model) is not { } artifact || Models.IsImporting(model))
+        string stem = Path.GetFileNameWithoutExtension(model);
+        var meshes = new List<MeshChoice>();
+        foreach (ModelMesh mesh in described.Meshes)
         {
-            return null;
-        }
-
-        DateTime written;
-        try
-        {
-            written = File.GetLastWriteTimeUtc(ModelImporter.DescriptionOf(artifact));
-        }
-        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return null;
-        }
-
-        if (_meshNames.TryGetValue(model, out (DateTime Written, IReadOnlyList<MeshChoice> Meshes) known) && known.Written == written)
-        {
-            return known.Meshes;
-        }
-
-        try
-        {
-            string stem = Path.GetFileNameWithoutExtension(model);
-            var meshes = new List<MeshChoice>();
-            ModelDescription described = ModelDescription.Read(ModelImporter.DescriptionOf(artifact));
-            for (int at = 0; at < described.Meshes.Count; at++)
+            foreach (ModelPrimitive primitive in mesh.Primitives)
             {
-                ModelMesh mesh = described.Meshes[at];
-                foreach (ModelPrimitive primitive in mesh.Primitives)
-                {
-                    // A mesh of several primitives names each by its material too, as the entities
-                    // the model's prefab makes for them are named.
-                    string name = mesh.Primitives.Count > 1 ? primitive.Name : mesh.Name ?? primitive.Name;
-                    meshes.Add(new MeshChoice($"{model}#{primitive.Label}", $"{stem} › {name}"));
-                }
+                // A mesh of several primitives names each by its material too, as the entities
+                // the model's prefab makes for them are named.
+                string name = mesh.Primitives.Count > 1 ? primitive.Name : mesh.Name ?? primitive.Name;
+                meshes.Add(new MeshChoice($"{model}#{primitive.Label}", $"{stem} › {name}"));
             }
-
-            _meshNames[model] = (written, meshes);
-            return meshes;
         }
-        catch (Exception unread) when (unread is AbyssException or IOException or InvalidDataException or System.Text.Json.JsonException)
+
+        return meshes;
+    });
+
+    /// <summary>
+    /// What <paramref name="make"/> makes of a model's import description, kept in <paramref name="made"/>
+    /// until the description is read again; null where the model has none yet.
+    /// </summary>
+    private IReadOnlyList<T>? MadeOf<T>(Dictionary<string, (ModelDescription From, IReadOnlyList<T> Made)> made, string model, Func<ModelDescription, IReadOnlyList<T>> make)
+    {
+        if (Models.DescriptionOf(model) is not { } described)
         {
             return null;
         }
+
+        if (!made.TryGetValue(model, out (ModelDescription From, IReadOnlyList<T> Made) known) || !ReferenceEquals(known.From, described))
+        {
+            known = (described, make(described));
+            made[model] = known;
+        }
+
+        return known.Made;
     }
 
     /// <summary>
@@ -5925,38 +5914,14 @@ public sealed class EditorViewModel : ObservableObject
         var choices = new List<ClipChoice>();
         foreach (string model in Project.ModelFiles)
         {
-            if (Models.ArtifactOf(model) is not { } artifact || Models.IsImporting(model))
+            if (Models.IsImporting(model) || MadeOf(_clipNames, model, described => [.. described.Clips.Select(clip => clip.Name)]) is not { } names)
             {
                 continue;
-            }
-
-            DateTime written;
-            try
-            {
-                written = File.GetLastWriteTimeUtc(ModelImporter.DescriptionOf(artifact));
-            }
-            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException)
-            {
-                continue;
-            }
-
-            if (!_clipNames.TryGetValue(model, out (DateTime Written, IReadOnlyList<string> Names) known) || known.Written != written)
-            {
-                try
-                {
-                    IReadOnlyList<string> names = [.. Abyss.Core.Scenes.ModelDescription.Read(ModelImporter.DescriptionOf(artifact)).Clips.Select(clip => clip.Name)];
-                    known = (written, names);
-                    _clipNames[model] = known;
-                }
-                catch (Exception unread) when (unread is AbyssException or IOException or InvalidDataException or System.Text.Json.JsonException)
-                {
-                    continue;
-                }
             }
 
             AssetGuid id = Project.Database.IdOf(model);
             string forModel = Project.Database.ClipsOf(model).Skeleton is { Known: true } skeleton && Project.Database.PathOf(skeleton) is { } other ? other : model;
-            choices.AddRange(known.Names.Select(name => new ClipChoice($"{model}#{name}", id, name) { For = forModel }));
+            choices.AddRange(names.Select(name => new ClipChoice($"{model}#{name}", id, name) { For = forModel }));
         }
 
         choices.AddRange(Project.AnimationClips.Select(clip => new ClipChoice(clip, Project.Database.IdOf(clip), System.IO.Path.GetFileNameWithoutExtension(clip))));
@@ -5971,49 +5936,28 @@ public sealed class EditorViewModel : ObservableObject
     /// A model's bones - every node of it - in its tree's order, each followed by those under it, as
     /// its import found them; none for a model not imported yet. Read again only when its import is.
     /// </summary>
-    private IReadOnlyList<MaskBone> ModelBones(string model)
+    private IReadOnlyList<MaskBone> ModelBones(string model) => MadeOf(_modelBones, model, described =>
     {
-        if (Models.ArtifactOf(model) is not { } artifact)
+        var bones = new List<MaskBone>();
+        void Walk(int node, int depth)
         {
-            return [];
-        }
-
-        try
-        {
-            string described = ModelImporter.DescriptionOf(artifact);
-            DateTime written = File.GetLastWriteTimeUtc(described);
-            if (_modelBones.TryGetValue(model, out (DateTime Written, IReadOnlyList<MaskBone> Bones) known) && known.Written == written)
+            int at = bones.Count;
+            bones.Add(new MaskBone(described.Nodes[node].Name, depth, at + 1));
+            foreach (int child in described.Nodes[node].Children)
             {
-                return known.Bones;
+                Walk(child, depth + 1);
             }
 
-            Abyss.Core.Scenes.ModelDescription read = Abyss.Core.Scenes.ModelDescription.Read(described);
-            var bones = new List<MaskBone>();
-            void Walk(int node, int depth)
-            {
-                int at = bones.Count;
-                bones.Add(new MaskBone(read.Nodes[node].Name, depth, at + 1));
-                foreach (int child in read.Nodes[node].Children)
-                {
-                    Walk(child, depth + 1);
-                }
-
-                bones[at] = bones[at] with { End = bones.Count };
-            }
-
-            foreach (int root in read.Roots)
-            {
-                Walk(root, 0);
-            }
-
-            _modelBones[model] = (written, bones);
-            return bones;
+            bones[at] = bones[at] with { End = bones.Count };
         }
-        catch (Exception unread) when (unread is AbyssException or IOException or InvalidDataException or System.Text.Json.JsonException or UnauthorizedAccessException or ArgumentException)
+
+        foreach (int root in described.Roots)
         {
-            return [];
+            Walk(root, 0);
         }
-    }
+
+        return bones;
+    }) ?? [];
 
     /// <summary>Writes a material file and reads it again. Engine thread.</summary>
     private bool Reread(World world, string path, string text)

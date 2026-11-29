@@ -53,6 +53,7 @@ public sealed class ModelImports
     private readonly HashSet<string> _used = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _versions = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _problems = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (DateTime Written, ModelDescription Read)> _descriptions = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Task> _running = [];
 
     /// <summary>Each model's latest import, which the next of it waits for; held under the lock on <see cref="_running"/>.</summary>
@@ -305,7 +306,7 @@ public sealed class ModelImports
     public CachedModel? Imported(string path) =>
         _database.IdOf(path) is { Known: true } id ? Cache.Of(id) : null;
 
-    /// <summary>What a model's import says of it - its nodes, their paths, its clips - or null where it has none yet or it cannot be read.</summary>
+    /// <summary>What a model's import says of it - its nodes, their paths, its clips - or null where it has none yet or it cannot be read; read again only once its file is written again.</summary>
     public ModelDescription? DescriptionOf(string path)
     {
         if (ArtifactOf(path) is not { } artifact)
@@ -313,11 +314,20 @@ public sealed class ModelImports
             return null;
         }
 
+        string file = ModelImporter.DescriptionOf(artifact);
         try
         {
-            return ModelDescription.Read(ModelImporter.DescriptionOf(artifact));
+            DateTime written = File.GetLastWriteTimeUtc(file);
+            if (_descriptions.TryGetValue(path, out (DateTime Written, ModelDescription Read) known) && known.Written == written)
+            {
+                return known.Read;
+            }
+
+            ModelDescription read = ModelDescription.Read(file);
+            _descriptions[path] = (written, read);
+            return read;
         }
-        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or AbyssException)
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException or System.Text.Json.JsonException or AbyssException)
         {
             return null;
         }

@@ -671,6 +671,23 @@ public sealed class ModelImportTests : IDisposable
         Assert.False(editor.Models.Busy, "current as it is");
     }
 
+    /// <summary>A model's import description is read once, and again only after its file is written again.</summary>
+    [Fact]
+    public void AModelsDescriptionIsReadAgainOnlyOnceItsFileIsWritten()
+    {
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        Landed(editor);
+        ModelDescription first = Assert.IsType<ModelDescription>(editor.Models.DescriptionOf(Pyramid));
+        Assert.Same(first, editor.Models.DescriptionOf(Pyramid));
+
+        string described = ModelImporter.DescriptionOf(editor.Models.ArtifactOf(Pyramid)!);
+        File.SetLastWriteTimeUtc(described, File.GetLastWriteTimeUtc(described).AddSeconds(1));
+        ModelDescription again = Assert.IsType<ModelDescription>(editor.Models.DescriptionOf(Pyramid));
+        Assert.NotSame(first, again);
+        Assert.Equal(first.Meshes.Count, again.Meshes.Count);
+    }
+
     /// <summary>
     /// An import whose description is gone is made again rather than kept, since its prefab is
     /// made of the description.
