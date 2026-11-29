@@ -661,18 +661,9 @@ pub unsafe fn apply(
                     }
                 }
 
-                // Taken out for the whole command and put back on the error path too, for the
-                // reason the material's arm below says.
-                let registry = world.take_asset_registry();
-                let given = crate::asset::attach_meshes(
-                    world.bevy_world_mut(),
-                    &registry,
-                    &entities,
-                    &meshes,
-                    &materials,
-                );
-                world.restore_asset_registry(registry);
-                outcome.added += given?;
+                outcome.added += world.with_registry(|bevy, registry| {
+                    crate::asset::attach_meshes(bevy, registry, &entities, &meshes, &materials)
+                })?;
             }
             CommandKind::PlayClip => {
                 // The clip ids, the plays, the layers and the priorities follow the entity block,
@@ -743,45 +734,23 @@ pub unsafe fn apply(
                 let assets: &[u64] =
                     unsafe { core::slice::from_raw_parts(ids.as_ptr().add(count), count) };
 
-                // The registry is read while the world is mutated, which `world` will not allow
-                // through one borrow. Taking it out for the whole command keeps them disjoint,
-                // and it goes back unconditionally - including on the error path below, so a bad
-                // asset id does not cost the caller every asset it ever created.
-                let registry = world.take_asset_registry();
-                let mut attached = 0;
-                let mut failure = None;
+                outcome.added += world.with_registry(|bevy, registry| {
+                    let mut attached = 0;
+                    for (i, &packed) in ids.iter().enumerate() {
+                        let Some(entity) = Entity::try_from_bits(packed) else {
+                            continue;
+                        };
 
-                for (i, &packed) in ids.iter().enumerate() {
-                    let Some(entity) = Entity::try_from_bits(packed) else {
-                        continue;
-                    };
-
-                    // An unknown asset id is the caller's mistake rather than a dead entity, so
-                    // unlike a missing entity it is an error. Pass 1 could not have caught it: it
-                    // validates shapes, and this needs the registry.
-                    let attached_one = crate::asset::attach_material(
-                        world.bevy_world_mut(),
-                        &registry,
-                        entity,
-                        assets[i],
-                    );
-
-                    match attached_one {
-                        Ok(true) => attached += 1,
-                        Ok(false) => {}
-                        Err(error) => {
-                            failure = Some(error);
-                            break;
+                        // An unknown asset id is the caller's mistake rather than a dead entity, so
+                        // unlike a missing entity it is an error. Pass 1 could not have caught it:
+                        // it validates shapes, and this needs the registry.
+                        if crate::asset::attach_material(bevy, registry, entity, assets[i])? {
+                            attached += 1;
                         }
                     }
-                }
 
-                world.restore_asset_registry(registry);
-                outcome.added += attached;
-
-                if let Some(error) = failure {
-                    return Err(error);
-                }
+                    Ok(attached)
+                })?;
             }
             CommandKind::SetScene => {
                 // The scene block follows the entity block, both `count` long.

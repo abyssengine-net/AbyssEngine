@@ -1022,15 +1022,14 @@ impl crate::world::AbyssWorld {
     pub fn restore(&mut self, snapshot: &mut Snapshot) -> AbyssResult<Restored> {
         let restored = snapshot.restore(self.try_bevy_world_mut()?)?.clone();
 
-        let mut registry = self.take_asset_registry();
-        if let Some(holds) = &snapshot.assets {
-            registry.restore_holds(holds);
-        }
-        // A material file that became another material since is drawn as it is now.
-        if let Ok(world) = self.try_bevy_world_mut() {
+        self.with_registry(|world, registry| {
+            if let Some(holds) = &snapshot.assets {
+                registry.restore_holds(holds);
+            }
+            // A material file that became another material since is drawn as it is now.
             registry.follow_replaced(world);
-        }
-        self.restore_asset_registry(registry);
+            Ok(())
+        })?;
 
         // Entities came and went and components with them, so every chunk pointer is stale.
         self.invalidate();

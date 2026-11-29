@@ -674,16 +674,9 @@ fn a_mesh_changes_alone_and_is_read_without_a_material() {
     assert_eq!(world.mesh_carried(entity), None);
 
     let give = |world: &mut AbyssWorld, mesh: u64, material: u64| {
-        let registry = world.take_asset_registry();
-        let given = super::attach_meshes(
-            world.bevy_world_mut(),
-            &registry,
-            &[entity],
-            &[mesh],
-            &[material],
-        );
-        world.restore_asset_registry(registry);
-        given
+        world.with_registry(|bevy, registry| {
+            super::attach_meshes(bevy, registry, &[entity], &[mesh], &[material])
+        })
     };
     assert_eq!(give(&mut world, cube, NO_ASSET).unwrap(), 1);
     assert_eq!(world.mesh_carried(entity), Some(cube));

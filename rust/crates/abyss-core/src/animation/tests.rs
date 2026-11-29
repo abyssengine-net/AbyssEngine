@@ -1045,22 +1045,19 @@ fn a_skinned_mesh_with_no_animator_above_it_is_drawn_still() {
     let material = world.create_material(&crate::asset::MaterialSpec::default()).unwrap();
     let drawn = world.bevy_world_mut().spawn((Name::new("Cube"), Transform::default())).id();
     let give = |world: &mut AbyssWorld, mesh: u64, material: u64| {
-        let registry = world.take_asset_registry();
-        crate::asset::attach_meshes(
-            world.bevy_world_mut(),
-            &registry,
-            &[drawn],
-            &[mesh],
-            &[material],
-        )
-        .unwrap();
-        world.restore_asset_registry(registry);
+        world
+            .with_registry(|bevy, registry| {
+                crate::asset::attach_meshes(bevy, registry, &[drawn], &[mesh], &[material])
+            })
+            .unwrap();
     };
     // Its skin known first, from another entity drawn with it, so giving it marks the cube at once.
     let known = world.bevy_world_mut().spawn(Transform::default()).id();
-    let registry = world.take_asset_registry();
-    crate::asset::attach_mesh(world.bevy_world_mut(), &registry, known, mesh, material).unwrap();
-    world.restore_asset_registry(registry);
+    world
+        .with_registry(|bevy, registry| {
+            crate::asset::attach_mesh(bevy, registry, known, mesh, material)
+        })
+        .unwrap();
     until(&mut world, |world| world.bevy_world().get::<SkinPending>(known).is_some());
 
     give(&mut world, cube, material);
@@ -1133,9 +1130,11 @@ fn a_skinned_mesh_is_bound_to_its_joints_under_its_animator() {
 
     let mesh = world.load_mesh("models/fox.glb#Mesh0/Primitive0").unwrap();
     let material = world.create_material(&crate::asset::MaterialSpec::default()).unwrap();
-    let registry = world.take_asset_registry();
-    crate::asset::attach_mesh(world.bevy_world_mut(), &registry, drawn, mesh, material).unwrap();
-    world.restore_asset_registry(registry);
+    world
+        .with_registry(|bevy, registry| {
+            crate::asset::attach_mesh(bevy, registry, drawn, mesh, material)
+        })
+        .unwrap();
 
     until(&mut world, |world| world.bevy_world().get::<SkinPending>(drawn).is_some());
     for _ in 0..3 {
@@ -1178,9 +1177,11 @@ fn a_skinned_mesh_is_bound_to_its_joints_under_its_animator() {
 
     // Given its mesh again, it waits to be bound again, drawn still, its joints' bounds gone.
     let fox = world.load_mesh("models/fox.glb#Mesh0/Primitive0").unwrap();
-    let registry = world.take_asset_registry();
-    crate::asset::attach_mesh(world.bevy_world_mut(), &registry, drawn, fox, material).unwrap();
-    world.restore_asset_registry(registry);
+    world
+        .with_registry(|bevy, registry| {
+            crate::asset::attach_mesh(bevy, registry, drawn, fox, material)
+        })
+        .unwrap();
     assert_still(&world, drawn, "given its mesh again");
     until(&mut world, |world| world.bevy_world().get::<SkinPending>(drawn).is_none());
 
@@ -1192,16 +1193,19 @@ fn a_skinned_mesh_is_bound_to_its_joints_under_its_animator() {
         colors: None,
         indices: &[0, 1, 2],
     });
-    let registry = world.take_asset_registry();
-    crate::asset::attach_mesh(world.bevy_world_mut(), &registry, drawn, other.unwrap(), material)
+    world
+        .with_registry(|bevy, registry| {
+            crate::asset::attach_mesh(bevy, registry, drawn, other.unwrap(), material)
+        })
         .unwrap();
-    world.restore_asset_registry(registry);
     assert!(world.bevy_world().get::<SkinnedMesh>(drawn).is_none());
 
     let fox = world.load_mesh("models/fox.glb#Mesh0/Primitive0").unwrap();
-    let registry = world.take_asset_registry();
-    crate::asset::attach_mesh(world.bevy_world_mut(), &registry, drawn, fox, material).unwrap();
-    world.restore_asset_registry(registry);
+    world
+        .with_registry(|bevy, registry| {
+            crate::asset::attach_mesh(bevy, registry, drawn, fox, material)
+        })
+        .unwrap();
     assert!(world.bevy_world().get::<SkinPending>(drawn).is_some(), "marked as it is given");
     frame(&mut world);
     assert_eq!(

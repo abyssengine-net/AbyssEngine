@@ -1535,10 +1535,12 @@ fn a_clips_relative_copy_is_loaded_once_and_let_go_of_with_it() {
         true,
     );
     let open = door.clip("Open");
-    let mut registry = door.world.take_asset_registry();
-    let first = registry.relative_clip(door.world.bevy_world_mut(), open);
-    let again = registry.relative_clip(door.world.bevy_world_mut(), open);
-    door.world.restore_asset_registry(registry);
+    let (first, again) = door
+        .world
+        .with_registry(|world, registry| {
+            Ok((registry.relative_clip(world, open), registry.relative_clip(world, open)))
+        })
+        .unwrap();
     let (first, again) = (first.unwrap(), again.unwrap());
     assert_eq!(first, again, "once");
     assert_ne!(first, open);

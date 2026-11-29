@@ -3989,20 +3989,13 @@ impl AbyssWorld {
     ///
     /// As [`crate::asset::AssetRegistry::missing_material`].
     pub fn missing_material(&mut self, path: &str) -> AbyssResult<u64> {
-        let mut registry = self.take_asset_registry();
-        let result =
-            self.try_bevy_world_mut().and_then(|world| registry.missing_material(world, path));
-        self.restore_asset_registry(registry);
-        result
+        self.with_registry(|world, registry| registry.missing_material(world, path))
     }
 
     /// What was read from a material file deleted, or a folder of them, drawn as missing; see
     /// [`crate::asset::AssetRegistry::mark_missing`].
     pub fn mark_materials_missing(&mut self, path: &str) -> u32 {
-        let mut registry = self.take_asset_registry();
-        let count = self.try_bevy_world_mut().map_or(0, |world| registry.mark_missing(world, path));
-        self.restore_asset_registry(registry);
-        count
+        self.with_registry(|world, registry| Ok(registry.mark_missing(world, path))).unwrap_or(0)
     }
 
     /// What was loaded from a file or folder renamed or moved, known by where it is now; see
@@ -4403,29 +4396,11 @@ impl AbyssWorld {
         &self.asset_registry
     }
 
-    /// Lends the registry out so it can be read while the world is being mutated.
-    ///
-    /// The same shape as [`register_system`](Self::register_system)'s treatment of the system
-    /// registry, and for the same reason: two disjoint borrows the borrow checker cannot see
-    /// through `self`. Every caller must put it back with
-    /// [`restore_asset_registry`](Self::restore_asset_registry), including on an error path -
-    /// a world whose registry was left empty would have lost every asset id the caller holds.
-    pub(crate) fn take_asset_registry(&mut self) -> crate::asset::AssetRegistry {
-        core::mem::take(&mut self.asset_registry)
-    }
-
-    /// Puts the registry back. The other half of [`take_asset_registry`](Self::take_asset_registry).
-    pub(crate) fn restore_asset_registry(&mut self, registry: crate::asset::AssetRegistry) {
-        self.asset_registry = registry;
-    }
-
     /// [`crate::asset::AssetRegistry::follow_replaced`], after values were put back onto entities.
     pub(crate) fn follow_replaced_materials(&mut self) {
-        let mut registry = self.take_asset_registry();
-        if let Ok(world) = self.try_bevy_world_mut() {
-            registry.follow_replaced(world);
+        if let Ok(world) = hosted_world_mut(&mut self.hosted) {
+            self.asset_registry.follow_replaced(world);
         }
-        self.restore_asset_registry(registry);
     }
 
     /// Starts preparing what a game will draw: each mesh of `draws` with its material, and the
@@ -4447,15 +4422,9 @@ impl AbyssWorld {
         let world = self.try_bevy_world_mut()?;
         let drawn: Vec<Entity> =
             draws.iter().map(|_| world.spawn(crate::engine::EngineOwned).id()).collect();
-        let registry = self.take_asset_registry();
-        let given = crate::asset::attach_meshes(
-            self.bevy_world_mut(),
-            &registry,
-            &drawn,
-            &meshes,
-            &materials,
-        );
-        self.restore_asset_registry(registry);
+        let given = self.with_registry(|world, registry| {
+            crate::asset::attach_meshes(world, registry, &drawn, &meshes, &materials)
+        });
 
         let begun =
             given.and_then(|_| crate::prepare::begin(self.bevy_world_mut(), drawn.clone(), &roots));
@@ -6640,7 +6609,7 @@ impl AbyssWorld {
 
     /// Runs `work` with the Bevy world and the asset registry, each borrowed on its own; an
     /// unreachable world as [`try_bevy_world_mut`](Self::try_bevy_world_mut) says.
-    fn with_registry<T>(
+    pub(crate) fn with_registry<T>(
         &mut self,
         work: impl FnOnce(&mut World, &mut crate::asset::AssetRegistry) -> AbyssResult<T>,
     ) -> AbyssResult<T> {
