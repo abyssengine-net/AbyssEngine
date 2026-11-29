@@ -1907,65 +1907,40 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>Why no material can be made in the open folder, or null where one can.</summary>
     /// <remarks>Only under the assets, which is where the engine loads a material from.</remarks>
-    public string? WhyNoMaterial => _home.Length == 0
-        ? "No project is open, and a material is made in its assets"
-        : !TakesMaterials(_open)
-            ? $"A material is made in the {_assets} folder"
-            : null;
+    public string? WhyNoMaterial => WhyNotInAssets("a material");
 
     /// <summary>Why no noise texture can be made in the open folder, or null where one can: as for a material, in the assets.</summary>
-    public string? WhyNoNoise => _home.Length == 0
-        ? "No project is open, and a noise texture is made in its assets"
-        : !TakesMaterials(_open)
-            ? $"A noise texture is made in the {_assets} folder"
-            : null;
+    public string? WhyNoNoise => WhyNotInAssets("a noise texture");
 
     /// <summary>Why no animator controller can be made in the open folder, or null where one can.</summary>
     /// <remarks>Only under the assets, which is where an Animator's controller is read from.</remarks>
-    public string? WhyNoController => _home.Length == 0
-        ? "No project is open, and an animator controller is made in its assets"
-        : !TakesMaterials(_open)
-            ? $"An animator controller is made in the {_assets} folder"
-            : null;
+    public string? WhyNoController => WhyNotInAssets("an animator controller");
 
     /// <summary>Why no UI document can be made in the open folder, or null where one can.</summary>
     /// <remarks>Only under the assets, which is where a UI Document's document is read from.</remarks>
-    public string? WhyNoUiDocument => _home.Length == 0
-        ? "No project is open, and a UI document is made in its assets"
-        : !TakesMaterials(_open)
-            ? $"A UI document is made in the {_assets} folder"
-            : null;
+    public string? WhyNoUiDocument => WhyNotInAssets("a UI document");
 
     /// <summary>Why no string table can be made in the open folder, or null where one can.</summary>
     /// <remarks>Only under the assets, which is where a game's strings are read from.</remarks>
-    public string? WhyNoStringTable => _home.Length == 0
-        ? "No project is open, and a string table is made in its assets"
-        : !TakesMaterials(_open)
-            ? $"A string table is made in the {_assets} folder"
-            : null;
+    public string? WhyNoStringTable => WhyNotInAssets("a string table");
 
     /// <summary>Why no stylesheet can be made in the open folder, or null where one can.</summary>
     /// <remarks>Only under the assets, which is where a document's stylesheets are read from.</remarks>
-    public string? WhyNoStyleSheet => _home.Length == 0
-        ? "No project is open, and a stylesheet is made in its assets"
-        : !TakesMaterials(_open)
-            ? $"A stylesheet is made in the {_assets} folder"
-            : null;
+    public string? WhyNoStyleSheet => WhyNotInAssets("a stylesheet");
 
     /// <summary>Why no clip file can be made in the open folder, or null where one can.</summary>
     /// <remarks>Only under the assets, which is where a clip is read from.</remarks>
-    public string? WhyNoAnimationClip => _home.Length == 0
-        ? "No project is open, and an animation clip is made in its assets"
-        : !TakesMaterials(_open)
-            ? $"An animation clip is made in the {_assets} folder"
-            : null;
+    public string? WhyNoAnimationClip => WhyNotInAssets("an animation clip");
 
     /// <summary>Why no scene can be made in the open folder, or null where one can.</summary>
     /// <remarks>Only under the assets, which is where a scene is opened and built from.</remarks>
-    public string? WhyNoScene => _home.Length == 0
-        ? "No project is open, and a scene is made in its assets"
-        : !TakesScenes(_open)
-            ? $"A scene is made in the {_assets} folder"
+    public string? WhyNoScene => WhyNotInAssets("a scene");
+
+    /// <summary>Why <paramref name="what"/> cannot be made in the open folder, or null where it can: only under the assets of an open project.</summary>
+    private string? WhyNotInAssets(string what) => _home.Length == 0
+        ? $"No project is open, and {what} is made in its assets"
+        : !TakesMaterials(_open)
+            ? $"{char.ToUpperInvariant(what[0])}{what[1..]} is made in the {_assets} folder"
             : null;
 
     /// <summary>Whether a scene can be made in <paramref name="folder"/>: it is under the assets.</summary>
@@ -2062,7 +2037,7 @@ public sealed class ProjectViewModel : ObservableObject
     /// Material slot offers.
     /// </summary>
     public IReadOnlyList<string> Materials =>
-        [.. _entries.Where(entry => entry.IsMaterial && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.IsMaterial);
 
     /// <summary>
     /// Every material file under the assets running a UI element's shader, by its path there, in
@@ -2120,14 +2095,14 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>Every sound clip under the assets, by its path there, in order: what a build packs as one.</summary>
     public IReadOnlyList<string> AudioClips =>
-        [.. _entries.Where(entry => entry.IsAudio && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.IsAudio);
 
     /// <summary>
     /// Every image under the assets, by its path there, in order: what a material file's texture
     /// slots offer.
     /// </summary>
     public IReadOnlyList<string> Images =>
-        [.. _entries.Where(entry => entry.Flavor == AssetFlavor.Image && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.Flavor == AssetFlavor.Image);
 
     /// <summary>
     /// Every image under the assets but those imported as a Cubemap or as a 3D texture, in order: what a
@@ -2158,7 +2133,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>Every localized asset of a kind under the assets, by its path there, in order: what a slot of that kind offers beside the files of it.</summary>
     public IReadOnlyList<string> LocalizedOf(LocalizedKind kind) =>
-        [.. _entries.Where(entry => entry.IsLocalized && entry.Localizes == kind && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.IsLocalized && entry.Localizes == kind);
 
     /// <summary>What the localized asset at <paramref name="path"/> under the assets is, by its default's kind; null for a path that is no localized asset, or one whose default is none of them.</summary>
     public LocalizedKind? LocalizedKindOf(string path)
@@ -2172,15 +2147,15 @@ public sealed class ProjectViewModel : ObservableObject
     /// prefab offers.
     /// </summary>
     public IReadOnlyList<string> Prefabs =>
-        [.. _entries.Where(entry => entry.Flavor is AssetFlavor.Prefab or AssetFlavor.Model && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.Flavor is AssetFlavor.Prefab or AssetFlavor.Model);
 
     /// <summary>Every scene under the assets, by its path there, in order: what a field naming a scene offers.</summary>
     public IReadOnlyList<string> Scenes =>
-        [.. _entries.Where(entry => entry.IsScene && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.IsScene);
 
     /// <summary>Every animator controller under the assets, by its path there, in order: what an Animator's Controller slot offers.</summary>
     public IReadOnlyList<string> Controllers =>
-        [.. _entries.Where(entry => entry.IsController && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.IsController);
 
     /// <summary>The file last left with import settings not applied, and what was picked to show it; see <see cref="Return"/>.</summary>
     private (InspectedFileViewModel File, List<ProjectItemViewModel> Picks)? _left;
@@ -2301,11 +2276,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>Why no data asset can be made in the open folder, or null where one can.</summary>
     /// <remarks>Only under the assets, which is where a game reads one from.</remarks>
-    public string? WhyNoDataAsset => _home.Length == 0
-        ? "No project is open, and a data asset is made in its assets"
-        : !TakesMaterials(_open)
-            ? $"A data asset is made in the {_assets} folder"
-            : null;
+    public string? WhyNoDataAsset => WhyNotInAssets("a data asset");
 
     /// <summary>
     /// Makes a data asset of <paramref name="type"/> in the open folder, what one starts as, called
@@ -2338,7 +2309,7 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>Every UI document under the assets, by its path there, in order: what a UI Document's Document slot offers.</summary>
     public IReadOnlyList<string> UiDocuments =>
-        [.. _entries.Where(entry => entry.IsUiDocument && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.IsUiDocument);
 
     /// <summary>Every string table under the game's own assets, by its path there, in order: what the Localization window lists, and a pack holds each language of.</summary>
     public IReadOnlyList<string> StringTables =>
@@ -2346,19 +2317,23 @@ public sealed class ProjectViewModel : ObservableObject
 
     /// <summary>Every stylesheet under the assets, by its path there, in order: what a document's Style Sheets and the project's theme offer, and what a pack holds.</summary>
     public IReadOnlyList<string> StyleSheets =>
-        [.. _entries.Where(entry => entry.IsStyleSheet && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.IsStyleSheet);
 
     /// <summary>Every font under the assets, by its path there, in order: what a pack holds where a stylesheet names it.</summary>
     public IReadOnlyList<string> Fonts =>
-        [.. _entries.Where(entry => entry.IsFont && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.IsFont);
 
     /// <summary>Every clip file under the assets, by its path there, in order: what a controller's state can play beside a model's clips.</summary>
     public IReadOnlyList<string> AnimationClips =>
-        [.. _entries.Where(entry => entry.IsAnimationClip && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.IsAnimationClip);
 
     /// <summary>Every model under the assets, by its path there, in order: what is imported into the cache.</summary>
     public IReadOnlyList<string> ModelFiles =>
-        [.. _entries.Where(entry => entry.Flavor == AssetFlavor.Model && entry.AssetPath is not null).Select(entry => entry.AssetPath!).Order(GameFirst)];
+        AssetsWhere(entry => entry.Flavor == AssetFlavor.Model);
+
+    /// <summary>Every file under the assets that <paramref name="kind"/> takes, by its path there, the game's before its packages'.</summary>
+    private IReadOnlyList<string> AssetsWhere(Func<AssetEntryViewModel, bool> kind) =>
+        [.. _entries.Where(entry => entry.AssetPath is not null && kind(entry)).Select(entry => entry.AssetPath!).Order(GameFirst)];
 
     /// <summary>
     /// Every shader in the game's shaders, by its path in that folder, then each package's after its
@@ -2709,29 +2684,12 @@ public sealed class ProjectViewModel : ObservableObject
     /// see while it is named. The name typed renames the file, and a file renamed renames the
     /// component it is named after, in the game's code and its scenes, which is the editor's to do.
     /// </remarks>
-    public FileChange? NewScript()
+    public FileChange? NewScript() => Scripts is not { } scripts ? null : MakeInOpen(WhyNoScript, "script", () =>
     {
-        if (WhyNoScript is not null || Scripts is not { } scripts)
-        {
-            return null;
-        }
-
-        Search = string.Empty;
-
         string space = NamespaceOf(_open.Path);
         string? why = AssetFiles.MakeScript(_home, _open.Path, ScriptsFolderOf(_open.Path), name => scripts.Text(space, name), out string made);
-        string said = why is null
-            ? $"made the script {Where(made)}"
-            : $"no script was made in {Where(_open.Path)}: {why}";
-
-        FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
-        if (change.Done)
-        {
-            BeginRename(Picked);
-        }
-
-        return change;
-    }
+        return (why, made);
+    });
 
     /// <summary>
     /// Makes a shader in the open folder, picks it, and starts typing its name, as the Create menu's
@@ -2743,44 +2701,20 @@ public sealed class ProjectViewModel : ObservableObject
     /// <see cref="ShaderTemplates.Ui"/>.
     /// </param>
     /// <returns>What happened, or null where no shader can be made; see <see cref="WhyNoShader"/>.</returns>
-    public FileChange? NewShader(ShaderTemplate template)
-    {
-        if (WhyNoShader is not null)
+    public FileChange? NewShader(ShaderTemplate template) => MakeInOpen(WhyNoShader, "shader", () => Write(
+        template switch
         {
-            return null;
-        }
-
-        Search = string.Empty;
-
-        string? why = AssetFiles.MakeFile(
-            _home,
-            _open.Path,
-            template switch
-            {
-                ShaderTemplate.Lit => AssetFiles.NewLitShaderName,
-                ShaderTemplate.Ui => AssetFiles.NewUiShaderName,
-                _ => AssetFiles.NewUnlitShaderName,
-            },
-            ShaderFiles.Extension,
-            template switch
-            {
-                ShaderTemplate.Lit => ShaderTemplates.Lit,
-                ShaderTemplate.Ui => ShaderTemplates.Ui,
-                _ => ShaderTemplates.Unlit,
-            },
-            out string made);
-        string said = why is null
-            ? $"made the shader {Where(made)}"
-            : $"no shader was made in {Where(_open.Path)}: {why}";
-
-        FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
-        if (change.Done)
+            ShaderTemplate.Lit => AssetFiles.NewLitShaderName,
+            ShaderTemplate.Ui => AssetFiles.NewUiShaderName,
+            _ => AssetFiles.NewUnlitShaderName,
+        },
+        ShaderFiles.Extension,
+        template switch
         {
-            BeginRename(Picked);
-        }
-
-        return change;
-    }
+            ShaderTemplate.Lit => ShaderTemplates.Lit,
+            ShaderTemplate.Ui => ShaderTemplates.Ui,
+            _ => ShaderTemplates.Unlit,
+        }));
 
     /// <summary>
     /// Makes a scene in the open folder, picks it, and starts typing its name, as the Create menu's
@@ -2788,34 +2722,8 @@ public sealed class ProjectViewModel : ObservableObject
     /// </summary>
     /// <returns>What happened, or null where no scene can be made; see <see cref="WhyNoScene"/>.</returns>
     /// <remarks>It is made, not opened: the scene that is open stays open, as a material made stays where it is.</remarks>
-    public FileChange? NewScene()
-    {
-        if (WhyNoScene is not null)
-        {
-            return null;
-        }
-
-        Search = string.Empty;
-
-        string? why = AssetFiles.MakeFile(
-            _home,
-            _open.Path,
-            AssetFiles.NewSceneName,
-            Abyss.Core.Scenes.SceneFile.SceneExtension,
-            Abyss.Core.Scenes.SceneJson.ToJson(NewEntity.NewScene()),
-            out string made);
-        string said = why is null
-            ? $"made the scene {Where(made)}"
-            : $"no scene was made in {Where(_open.Path)}: {why}";
-
-        FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
-        if (change.Done)
-        {
-            BeginRename(Picked);
-        }
-
-        return change;
-    }
+    public FileChange? NewScene() => MakeInOpen(WhyNoScene, "scene", () =>
+        Write(AssetFiles.NewSceneName, Abyss.Core.Scenes.SceneFile.SceneExtension, Abyss.Core.Scenes.SceneJson.ToJson(NewEntity.NewScene())));
 
     /// <summary>
     /// Makes a material in the open folder, picks it, and starts typing its name, as the Create
@@ -2823,34 +2731,8 @@ public sealed class ProjectViewModel : ObservableObject
     /// the inspector.
     /// </summary>
     /// <returns>What happened, or null where no material can be made; see <see cref="WhyNoMaterial"/>.</returns>
-    public FileChange? NewMaterial()
-    {
-        if (WhyNoMaterial is not null)
-        {
-            return null;
-        }
-
-        Search = string.Empty;
-
-        string? why = AssetFiles.MakeFile(
-            _home,
-            _open.Path,
-            AssetFiles.NewMaterialName,
-            Abyss.Core.MaterialFiles.Extension,
-            Abyss.Core.MaterialFiles.New,
-            out string made);
-        string said = why is null
-            ? $"made the material {Where(made)}"
-            : $"no material was made in {Where(_open.Path)}: {why}";
-
-        FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
-        if (change.Done)
-        {
-            BeginRename(Picked);
-        }
-
-        return change;
-    }
+    public FileChange? NewMaterial() => MakeInOpen(WhyNoMaterial, "material", () =>
+        Write(AssetFiles.NewMaterialName, Abyss.Core.MaterialFiles.Extension, Abyss.Core.MaterialFiles.New));
 
     /// <summary>
     /// Makes a noise texture in the open folder, picks it, and starts typing its name, as the Create
@@ -2858,25 +2740,9 @@ public sealed class ProjectViewModel : ObservableObject
     /// texels are; its Texture Shape makes it 3D.
     /// </summary>
     /// <returns>What happened, or null where none can be made; see <see cref="WhyNoNoise"/>.</returns>
-    public FileChange? NewNoise()
+    public FileChange? NewNoise() => MakeInOpen(WhyNoNoise, "noise texture", () =>
     {
-        if (WhyNoNoise is not null)
-        {
-            return null;
-        }
-
-        Search = string.Empty;
-
-        string? why = AssetFiles.MakeFile(
-            _home,
-            _open.Path,
-            AssetFiles.NewNoiseName,
-            NoiseFile.Extension,
-            NoiseFile.New,
-            out string made);
-        string said = why is null
-            ? $"made the noise texture {Where(made)}"
-            : $"no noise texture was made in {Where(_open.Path)}: {why}";
+        (string? why, string made) = Write(AssetFiles.NewNoiseName, NoiseFile.Extension, NoiseFile.New);
 
         // One channel before the project reads it again, which imports it.
         if (why is null && AssetPathOf(made) is { } asset)
@@ -2885,75 +2751,24 @@ public sealed class ProjectViewModel : ObservableObject
             _database.Set(asset, _database.SettingsOf(asset) with { TextureType = ImportTextureType.SingleChannel });
         }
 
-        FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
-        if (change.Done)
-        {
-            BeginRename(Picked);
-        }
-
-        return change;
-    }
+        return (why, made);
+    });
 
     /// <summary>
     /// Makes an animator controller in the open folder, picks it, and starts typing its name, as the
     /// Create menu's Animator Controller does: one layer, Base, with no states yet.
     /// </summary>
     /// <returns>What happened, or null where none can be made; see <see cref="WhyNoController"/>.</returns>
-    public FileChange? NewController()
-    {
-        if (WhyNoController is not null)
-        {
-            return null;
-        }
-
-        Search = string.Empty;
-
-        string? why = AssetFiles.MakeFile(
-            _home,
-            _open.Path,
-            AssetFiles.NewControllerName,
-            ControllerFiles.Extension,
-            ControllerFiles.New,
-            out string made);
-        string said = why is null
-            ? $"made the animator controller {Where(made)}"
-            : $"no animator controller was made in {Where(_open.Path)}: {why}";
-
-        FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
-        if (change.Done)
-        {
-            BeginRename(Picked);
-        }
-
-        return change;
-    }
+    public FileChange? NewController() => MakeInOpen(WhyNoController, "animator controller", () =>
+        Write(AssetFiles.NewControllerName, ControllerFiles.Extension, ControllerFiles.New));
 
     /// <summary>
     /// Makes a stylesheet in the open folder, picks it, and starts typing its name, as the Create
     /// menu's Style Sheet does: a rule for each kind of thing a sheet says, to change.
     /// </summary>
     /// <returns>What happened, or null where none can be made; see <see cref="WhyNoStyleSheet"/>.</returns>
-    public FileChange? NewStyleSheet()
-    {
-        if (WhyNoStyleSheet is not null)
-        {
-            return null;
-        }
-
-        Search = string.Empty;
-        string? why = AssetFiles.MakeFile(_home, _open.Path, AssetFiles.NewStyleSheetName, StyleSheetFiles.Extension, StyleSheetFiles.New(), out string made);
-        string said = why is null
-            ? $"made the stylesheet {Where(made)}"
-            : $"no stylesheet was made in {Where(_open.Path)}: {why}";
-
-        FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
-        if (change.Done)
-        {
-            BeginRename(Picked);
-        }
-
-        return change;
-    }
+    public FileChange? NewStyleSheet() => MakeInOpen(WhyNoStyleSheet, "stylesheet", () =>
+        Write(AssetFiles.NewStyleSheetName, StyleSheetFiles.Extension, StyleSheetFiles.New()));
 
     /// <summary>
     /// Makes a localized asset beside the image, the sound or the font <paramref name="entry"/> is,
@@ -2994,27 +2809,8 @@ public sealed class ProjectViewModel : ObservableObject
     /// menu's String Table does: no entries yet, to add in the Localization window.
     /// </summary>
     /// <returns>What happened, or null where none can be made; see <see cref="WhyNoStringTable"/>.</returns>
-    public FileChange? NewStringTable()
-    {
-        if (WhyNoStringTable is not null)
-        {
-            return null;
-        }
-
-        Search = string.Empty;
-        string? why = AssetFiles.MakeFile(_home, _open.Path, AssetFiles.NewStringTableName, StringTable.Extension, StringTable.New(), out string made);
-        string said = why is null
-            ? $"made the string table {Where(made)}"
-            : $"no string table was made in {Where(_open.Path)}: {why}";
-
-        FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
-        if (change.Done)
-        {
-            BeginRename(Picked);
-        }
-
-        return change;
-    }
+    public FileChange? NewStringTable() => MakeInOpen(WhyNoStringTable, "string table", () =>
+        Write(AssetFiles.NewStringTableName, StringTable.Extension, StringTable.New()));
 
     /// <summary>
     /// Makes a UI document in the open folder, picks it, and starts typing its name, as the Create
@@ -3023,22 +2819,12 @@ public sealed class ProjectViewModel : ObservableObject
     /// beside it holding its look, which goes with it as it is renamed.
     /// </summary>
     /// <returns>What happened, or null where none can be made; see <see cref="WhyNoUiDocument"/>.</returns>
-    public FileChange? NewUiDocument()
+    public FileChange? NewUiDocument() => MakeInOpen(WhyNoUiDocument, "UI document", () =>
     {
-        if (WhyNoUiDocument is not null)
-        {
-            return null;
-        }
-
-        Search = string.Empty;
-
-        string? why = AssetFiles.MakeFile(
-            _home,
-            _open.Path,
+        (string? why, string made) = Write(
             AssetFiles.NewUiDocumentName,
             UiDocumentFiles.Extension,
-            UiDocumentFiles.New(AssetFiles.NewUiDocumentName + UiDocumentFiles.Extension),
-            out string made);
+            UiDocumentFiles.New(AssetFiles.NewUiDocumentName + UiDocumentFiles.Extension));
 
         // Numbered where the folder has one of that name already, and its class with it; and its
         // look in a sheet of its name beside it, which it names.
@@ -3048,9 +2834,36 @@ public sealed class ProjectViewModel : ObservableObject
             Restyle(made);
         }
 
+        return (why, made);
+    });
+
+    /// <summary>
+    /// Makes a clip file in the open folder, picks it, and starts typing its name, as the Create
+    /// menu's Animation Clip does: nothing on it yet, twelve samples a second, looping.
+    /// </summary>
+    /// <returns>What happened, or null where none can be made; see <see cref="WhyNoAnimationClip"/>.</returns>
+    public FileChange? NewAnimationClip() => MakeInOpen(WhyNoAnimationClip, "animation clip", () =>
+        Write(AssetFiles.NewAnimationClipName, AnimationClipFiles.Extension, AnimationClipFiles.New));
+
+    /// <summary>
+    /// Makes a file in the open folder, picks it and starts typing its name, as the Create menu's items do;
+    /// null where <paramref name="whyNot"/> says none can be made there.
+    /// </summary>
+    /// <param name="whyNot">Why none can be made in the open folder, or null.</param>
+    /// <param name="what">What it is, as the log says it: "material".</param>
+    /// <param name="make">Writes it: why it could not be, or null, and where it was made.</param>
+    private FileChange? MakeInOpen(string? whyNot, string what, Func<(string? Why, string Made)> make)
+    {
+        if (whyNot is not null)
+        {
+            return null;
+        }
+
+        Search = string.Empty;
+        (string? why, string made) = make();
         string said = why is null
-            ? $"made the UI document {Where(made)}"
-            : $"no UI document was made in {Where(_open.Path)}: {why}";
+            ? $"made the {what} {Where(made)}"
+            : $"no {what} was made in {Where(_open.Path)}: {why}";
 
         FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
         if (change.Done)
@@ -3061,38 +2874,11 @@ public sealed class ProjectViewModel : ObservableObject
         return change;
     }
 
-    /// <summary>
-    /// Makes a clip file in the open folder, picks it, and starts typing its name, as the Create
-    /// menu's Animation Clip does: nothing on it yet, twelve samples a second, looping.
-    /// </summary>
-    /// <returns>What happened, or null where none can be made; see <see cref="WhyNoAnimationClip"/>.</returns>
-    public FileChange? NewAnimationClip()
+    /// <summary>Writes <paramref name="text"/> to a file in the open folder named <paramref name="name"/>, numbered where that is taken.</summary>
+    private (string? Why, string Made) Write(string name, string extension, string text)
     {
-        if (WhyNoAnimationClip is not null)
-        {
-            return null;
-        }
-
-        Search = string.Empty;
-
-        string? why = AssetFiles.MakeFile(
-            _home,
-            _open.Path,
-            AssetFiles.NewAnimationClipName,
-            AnimationClipFiles.Extension,
-            AnimationClipFiles.New,
-            out string made);
-        string said = why is null
-            ? $"made the animation clip {Where(made)}"
-            : $"no animation clip was made in {Where(_open.Path)}: {why}";
-
-        FileChange change = Finish(new FileChange(FileChangeKind.Made, _open.Path, made, said, why is null), made);
-        if (change.Done)
-        {
-            BeginRename(Picked);
-        }
-
-        return change;
+        string? why = AssetFiles.MakeFile(_home, _open.Path, name, extension, text, out string made);
+        return (why, made);
     }
 
     /// <summary>
