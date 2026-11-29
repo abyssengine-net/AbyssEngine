@@ -1296,11 +1296,17 @@ pub const BEVY_VERSION: &str = "0.20.1";
 /// made its renderer (bevy_render 0.19.1, `src/settings.rs:197`).
 pub fn about(world: &bevy_ecs::world::World) -> String {
     let adapter = world.get_resource::<bevy_render::renderer::RenderAdapterInfo>();
-    let backend = adapter.map(|adapter| match format!("{:?}", adapter.backend).as_str() {
-        "Dx12" => "DirectX 12".to_string(),
-        "Gl" => "OpenGL".to_string(),
-        "BrowserWebGpu" => "WebGPU".to_string(),
-        other => other.to_string(),
+    // wgpu's own names for its backends (wgpu-types 30.0.2, `src/backend.rs:67`), as people know them.
+    let backend = adapter.map(|adapter| {
+        match adapter.backend.to_str() {
+            "vulkan" => "Vulkan",
+            "metal" => "Metal",
+            "dx12" => "DirectX 12",
+            "gl" => "OpenGL",
+            "webgpu" => "WebGPU",
+            other => other,
+        }
+        .to_string()
     });
 
     serde_json::json!({

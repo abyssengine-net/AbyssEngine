@@ -3304,9 +3304,9 @@ impl AbyssWorld {
 
     /// The providers of particle colliders registered, as JSON: an array of `{"id", "name",
     /// "flat"}`, in the order they were.
-    pub fn particle_colliders_json(&mut self) -> String {
+    pub fn particle_colliders_json(&self) -> String {
         let listed: Vec<serde_json::Value> = self
-            .try_bevy_world_mut()
+            .try_bevy_world()
             .ok()
             .and_then(|world| world.get_resource::<crate::particles::colliders::ParticleColliders>())
             .map(|colliders| {
@@ -3329,8 +3329,9 @@ impl AbyssWorld {
     /// # Errors
     ///
     /// [`AbyssError::MalformedEntityId`] for bits no entity has.
-    pub fn sub_emitters_json(&mut self, entity: u64) -> AbyssResult<String> {
+    pub fn sub_emitters_json(&self, entity: u64) -> AbyssResult<String> {
         use crate::particles::ParticleEmitter;
+        use bevy_reflect::enums::Enum;
 
         /// Each emitter under `at`, down to the first on each way, that is a sub-emitter.
         fn gather(world: &bevy_ecs::world::World, at: Entity, found: &mut Vec<serde_json::Value>) {
@@ -3340,8 +3341,9 @@ impl AbyssWorld {
             for &child in children.iter() {
                 match world.get::<ParticleEmitter>(child) {
                     Some(emitter) => {
+                        // By its variant's name, as a scene file says it.
                         if let Some(sub) = &emitter.sub_emitter {
-                            let trigger = format!("{:?}", sub.trigger);
+                            let trigger = sub.trigger.variant_name();
                             found.push(serde_json::json!({ "entity": child.to_bits(), "trigger": trigger }));
                         }
                     }
@@ -3352,7 +3354,7 @@ impl AbyssWorld {
 
         let target = entity_of(entity)?;
         let mut found = Vec::new();
-        if let Ok(world) = self.try_bevy_world_mut()
+        if let Ok(world) = self.try_bevy_world()
             && world.get::<ParticleEmitter>(target).is_some()
         {
             gather(world, target, &mut found);
