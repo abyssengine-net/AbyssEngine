@@ -32,11 +32,11 @@ pub unsafe extern "C" fn abyss_world_entities(
         let handle = unsafe { world_mut(world) }?;
 
         let mut empty: [abyss_core::inspect::EntityRow; 0] = [];
-        // SAFETY: forwarded to the caller's obligation on `out_ids`. A null buffer takes the
-        // borrowed-empty path, which is how a caller asks only for the total.
+        // A null buffer takes the borrowed-empty path, which is how a caller asks only for the total.
         let buffer: &mut [abyss_core::inspect::EntityRow] = if out_ids.is_null() || capacity == 0 {
             &mut empty
         } else {
+            // SAFETY: forwarded to the caller's obligation on `out_ids`.
             unsafe { slice::from_raw_parts_mut(out_ids, capacity as usize) }
         };
 
@@ -522,10 +522,14 @@ pub unsafe extern "C" fn abyss_entity_component_write(
             return Err(AbyssError::NullArgument("bytes"));
         }
 
-        // SAFETY: forwarded to the caller's obligation on `bytes`. The empty case takes the
-        // borrowed-empty path, because `from_raw_parts` rejects null even for a zero length.
-        let payload: &[u8] =
-            if len == 0 { &[] } else { unsafe { slice::from_raw_parts(bytes, len as usize) } };
+        // The empty case takes the borrowed-empty path, because `from_raw_parts` rejects null even
+        // for a zero length.
+        let payload: &[u8] = if len == 0 {
+            &[]
+        } else {
+            // SAFETY: forwarded to the caller's obligation on `bytes`.
+            unsafe { slice::from_raw_parts(bytes, len as usize) }
+        };
 
         handle.world.write_component(entity, component, offset, payload)
     })
@@ -612,15 +616,19 @@ pub unsafe extern "C" fn abyss_app_run(
         // Reached, as `world_mut` would record it: a panic in Bevy's frames poisons it.
         IN_USE.set(world);
 
-        // The pointer, not a reference: `abyss_core::app::run` must be free to let the host
-        // re-enter this handle, and a `&mut AbyssWorldHandle` held across the loop would alias
-        // every borrow the host's own FFI calls take.
+        // SAFETY: the caller guarantees a live handle, not null as checked above. The pointer, not
+        // a reference: `abyss_core::app::run` must be free to let the host re-enter this handle,
+        // and a `&mut AbyssWorldHandle` held across the loop would alias every borrow the host's
+        // own FFI calls take.
         let engine = unsafe { &raw mut (*world).world };
 
         // `user_data` is a bare pointer and so neither `Send` nor `Sync`; the callback is invoked
         // only on the thread driving the schedule, which is this one.
         let host = HostFrame { frame, user_data, world };
         let step = fixed.map(|fixed| HostFrame { frame: fixed, user_data, world });
+        // SAFETY: as `app::run` asks, the caller keeps the handle live for the whole loop, and
+        // nothing holds a reference to it across the loop: `engine` is a pointer, and the
+        // callbacks read the handle through `world` only between the host's calls.
         let exit = unsafe {
             abyss_core::app::run(
                 engine,

@@ -49,7 +49,7 @@
 //! C# names it, and fails with [`AbyssError::NotInBuiltGame`]. See `abyss-macros`.
 
 #![deny(unsafe_op_in_unsafe_fn)]
-#![warn(missing_docs)]
+#![warn(missing_docs, clippy::undocumented_unsafe_blocks)]
 
 use core::ffi::{CStr, c_char, c_void};
 use core::panic::AssertUnwindSafe;
@@ -532,9 +532,11 @@ pub unsafe extern "C" fn abyss_page_call(
     out_kind: *mut i32,
 ) -> i32 {
     guard(|| {
-        // SAFETY: forwarded to the caller's obligations on each argument.
+        // SAFETY: forwarded to the caller's obligation on `script`.
         let script = unsafe { text_arg(script, "script") }?;
+        // SAFETY: forwarded to the caller's obligation on `function`.
         let function = unsafe { text_arg(function, "function") }?;
+        // SAFETY: forwarded to the caller's obligation on `args`, `args_len` bytes long.
         let args = core::str::from_utf8(unsafe { slice_from(args, args_len, "args") }?)
             .map_err(|_| AbyssError::InvalidUtf8)?;
         let (kind, text) = match abyss_core::page::call(script, function, args, call)? {
@@ -1043,4 +1045,8 @@ pub use profile::*;
 mod built_game_tests;
 
 #[cfg(all(test, feature = "editor"))]
+#[allow(
+    clippy::undocumented_unsafe_blocks,
+    reason = "every call passes pointers the test itself owns, as the entry point's doc asks"
+)]
 mod tests;

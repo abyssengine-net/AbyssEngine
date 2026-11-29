@@ -25,8 +25,9 @@ pub unsafe extern "C" fn abyss_screenshot_take(
     out_id: *mut u32,
 ) -> i32 {
     guard(|| {
-        // SAFETY: forwarded to the caller's obligations on each argument.
+        // SAFETY: forwarded to the caller's obligation on `world`.
         let handle = unsafe { world_mut(world) }?;
+        // SAFETY: forwarded to the caller's obligation on `path`.
         let path = unsafe { optional_text(path) }?;
         let keeping = abyss_core::capture::Keeping {
             path: (!path.is_empty()).then(|| std::path::PathBuf::from(path)),
