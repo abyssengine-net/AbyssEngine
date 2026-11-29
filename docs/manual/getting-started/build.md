@@ -25,6 +25,8 @@ A build compiles your C# ahead of time with .NET's NativeAOT, so players don't n
 4. Pick a platform on the left.
 5. Click **Build**, or **Build And Run** to start the game once it's built.
 
+Under the list, grayed, are the other scenes the build packs: each scene a `SceneRef` field names, with the file that names it, and each addressable scene, with its group if it isn't the default. An unticked scene in the list that's packed anyway shows why on its row.
+
 If a build fails, the **Logs** panel says why.
 
 ## What a build writes

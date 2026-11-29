@@ -58,6 +58,41 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// Build Settings shows under its list, read-only, the scenes a build packs past the ticked ones,
+    /// once worked out off the interface thread as the window opens: one a ticked scene's field names,
+    /// said with the scene that names it.
+    /// </summary>
+    [Fact]
+    public void BuildSettingsShowsTheScenesTheTickedOnesReach()
+    {
+        using var folder = new Folders("scenes/level.scene", "scenes/hall.scene");
+        File.WriteAllText(Path.Combine(folder.Root, "scenes", "hall.scene"), """{ "abyssScene": 1, "entities": [ { "id": 1, "name": "Thief", "transform": {} } ] }""");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        // With the files' identities, which a build walks the project's files by, as the editor opens a game.
+        var editor = new EditorViewModel(new Nowhere());
+        editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root));
+        AssetGuid hall = editor.Project.Database.IdOf("scenes/hall.scene");
+        File.WriteAllText(
+            Path.Combine(folder.Root, "scenes", "level.scene"),
+            $$"""{ "abyssScene": 1, "entities": [ { "id": 1, "name": "Stairs", "transform": {}, "components": { "LevelDoor": { "Next": { "scene": "scenes/hall.scene", "guid": "{{hall}}" } } } } ] }""");
+        new BuildSettings { Scenes = { new BuildScene("scenes/level.scene", AssetGuid.None) } }.Write(folder.Home);
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.B);
+        editor.BuildSettings.FinishReaching();
+        Settle(gui, panels);
+
+        ReachedScene reached = Assert.Single(editor.BuildSettings.Reached);
+        Assert.Equal(new ReachedScene("scenes/hall.scene", "scenes/level.scene", null), reached);
+        Assert.True(panels.BuildPlaces["reached:0"].Min.Y >= panels.BuildPlaces["row:0"].Max.Y - 1f, "under the list's rows");
+        Assert.Equal("from scenes/level.scene", Panels.WhyPacked(reached));
+        Assert.Equal("addressable · in Vaults", Panels.WhyPacked(new ReachedScene("scenes/vault.scene", null, "Vaults")));
+    }
+
+    /// <summary>
     /// Build Settings lists the web after the desktops and before Android and iOS, and picking it
     /// shows the web's build, with Install Web Build Support where it is not installed.
     /// </summary>

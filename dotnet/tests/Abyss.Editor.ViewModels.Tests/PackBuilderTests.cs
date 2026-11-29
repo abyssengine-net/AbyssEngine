@@ -819,6 +819,90 @@ public sealed class PackBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// Build Settings shows the scenes a build packs past the ones it ticks, as the build lays its
+    /// packs: one a ticked scene names and one a prefab it places names, each by what names it; one
+    /// the default group holds, as addressable; one another group holds, with the group; one the list
+    /// holds unticked, on its own row; and none that nothing reaches. Worked out again as the list
+    /// changes.
+    /// </summary>
+    [Fact]
+    public async Task BuildSettingsShowsTheScenesABuildPacksPastTheTickedOnes()
+    {
+        const string Room = """{ "abyssScene": 1, "entities": [ { "id": 1, "name": "Thief", "transform": {} } ] }""";
+        foreach (string room in new[] { "hall", "cellar", "vault", "secret", "attic" })
+        {
+            File.WriteAllText(Path.Combine(Assets, "scenes", room + ".scene"), Room);
+        }
+
+        string Door(string name, string scene, AssetGuid id) =>
+            $$"""{ "id": 9, "name": "{{name}}", "transform": {}, "components": { "LevelDoor": { "Next": { "scene": "{{scene}}", "guid": "{{id}}" } } } }""";
+
+        var groups = new AddressableSettings();
+        groups.Add("Vaults");
+        groups.Write(_game);
+        new BuildSettings { Scenes = { new BuildScene("scenes/level.scene", AssetGuid.None), new BuildScene("scenes/hall.scene", AssetGuid.None, Enabled: false) } }.Write(_game);
+
+        EditorViewModel editor = Editor(Ready(Assets), Assets);
+        AssetDatabase database = editor.Project.Database;
+        Assert.True(database.SetAddress("scenes/vault.scene", new AssetAddress("vault", null, "Vaults")));
+        Assert.True(database.SetAddress("scenes/secret.scene", new AssetAddress("secret")));
+        File.WriteAllText(
+            Path.Combine(Assets, "prefabs", "door.prefab"),
+            $$"""
+            {
+              "abyssScene": 1,
+              "entities": [ { "id": 1, "name": "Door", "transform": {}, "components": { "LevelDoor": {
+                "Next": { "scene": "scenes/cellar.scene", "guid": "{{database.IdOf("scenes/cellar.scene")}}" } } } } ]
+            }
+            """);
+        editor.Project.Rescan();
+        File.WriteAllText(
+            Path.Combine(Assets, "scenes", "level.scene"),
+            $$"""
+            {
+              "abyssScene": 1,
+              "assets": [ { "name": "door", "kind": "prefab", "path": "prefabs/door.prefab", "guid": "{{database.IdOf("prefabs/door.prefab")}}" } ],
+              "entities": [
+                { "id": 1, "prefab": "door" },
+                {{Door("Stairs", "scenes/hall.scene", database.IdOf("scenes/hall.scene"))}},
+                {{Door("Hatch", "scenes/vault.scene", database.IdOf("scenes/vault.scene"))}},
+                {{Door("Panel", "scenes/secret.scene", database.IdOf("scenes/secret.scene"))}}
+              ]
+            }
+            """);
+        File.WriteAllText(
+            Path.Combine(Assets, "scenes", "hall.scene"),
+            $$"""{ "abyssScene": 1, "entities": [ {{Door("Back", "scenes/level.scene", database.IdOf("scenes/level.scene"))}} ] }""");
+        editor.Show();
+
+        BuildSettingsViewModel build = editor.BuildSettings;
+        build.Reload();
+        build.FinishReaching();
+        Assert.Equal(["scenes/level.scene", "scenes/hall.scene"], build.Scenes.Select(scene => scene.Path));
+        Assert.Equal([null, new ReachedScene("scenes/hall.scene", "scenes/level.scene", null)], build.Scenes.Select(scene => scene.Packed));
+        Assert.Equal(
+            [
+                new ReachedScene("scenes/cellar.scene", "prefabs/door.prefab", null),
+                new ReachedScene("scenes/secret.scene", "scenes/level.scene", null),
+                new ReachedScene("scenes/vault.scene", "scenes/level.scene", "Vaults"),
+            ],
+            build.Reached);
+        Assert.DoesNotContain(await editor.Pack.ScenesReached(), scene => scene.Path == "scenes/level.scene");
+
+        // The hall ticked in the level's place: the level is packed all the same, as the hall names it.
+        build.Toggle(1);
+        build.Toggle(0);
+        build.FinishReaching();
+        Assert.Equal([new ReachedScene("scenes/level.scene", "scenes/hall.scene", null), null], build.Scenes.Select(scene => scene.Packed));
+
+        // Neither ticked: only what a group holds, as addressable.
+        build.Toggle(1);
+        build.FinishReaching();
+        Assert.Equal([null, null], build.Scenes.Select(scene => scene.Packed));
+        Assert.Equal([new ReachedScene("scenes/secret.scene", null, null), new ReachedScene("scenes/vault.scene", null, "Vaults")], build.Reached);
+    }
+
+    /// <summary>
     /// A scene and a sound clip a ticked scene's component names go into the main pack, though
     /// neither is ticked nor addressable, and a game playing from it loads the scene by the
     /// reference; a scene another group holds stays in that group's pack, and one nothing names is

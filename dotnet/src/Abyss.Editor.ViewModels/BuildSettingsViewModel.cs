@@ -8,7 +8,11 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="Enabled">Whether it is ticked: in the build.</param>
 /// <param name="Index">Its place among the ticked scenes, which a game loads it by; null for one unticked.</param>
 /// <param name="Missing">Whether its file is nowhere, so a build cannot hold it.</param>
-public sealed record BuildSceneRow(string Path, AssetGuid Guid, bool Enabled, int? Index, bool Missing);
+public sealed record BuildSceneRow(string Path, AssetGuid Guid, bool Enabled, int? Index, bool Missing)
+{
+    /// <summary>For one unticked, why a build packs it all the same; null where it does not.</summary>
+    public ReachedScene? Packed { get; init; }
+}
 
 /// <summary>
 /// File > Build Settings: the scenes in a game's build, which it opens the first of, and Build and
@@ -49,6 +53,9 @@ public sealed class BuildSettingsViewModel
     private Task? _installing;
     private CancellationTokenSource? _stopInstalling;
     private volatile WebBuildSupportProgress? _installProgress;
+    private IReadOnlyList<ReachedScene> _reached = [];
+    private Task<IReadOnlyList<ReachedScene>>? _reaching;
+    private bool _reachStale = true;
 
     /// <param name="project">The game whose build it is.</param>
     /// <param name="builder">What builds it.</param>
@@ -67,6 +74,12 @@ public sealed class BuildSettingsViewModel
 
     /// <summary>The scenes in the build, in its order.</summary>
     public IReadOnlyList<BuildSceneRow> Scenes { get; private set; } = [];
+
+    /// <summary>
+    /// The scenes a build packs that the list does not hold, each with why - the file that names it,
+    /// or the group that holds it - as <see cref="Reach"/> last worked them out: none before it has.
+    /// </summary>
+    public IReadOnlyList<ReachedScene> Reached { get; private set; } = [];
 
     /// <summary>The row picked, which Delete takes out; null for none.</summary>
     public int? Picked { get; set; }
@@ -250,6 +263,7 @@ public sealed class BuildSettingsViewModel
         _androidPlan = null;
         _androidMissing = null;
         _iosMissing = null;
+        _reachStale = true;
 
         if (_project.Home.Length == 0)
         {
@@ -673,6 +687,8 @@ public sealed class BuildSettingsViewModel
             Log.Write(LogSeverity.Error, Source, $"{BuildSettings.PathName} could not be written: {refused.Message}");
         }
 
+        // A scene ticked or unticked changes what the others reach into the build.
+        _reachStale = true;
         Rows();
     }
 
@@ -682,20 +698,76 @@ public sealed class BuildSettingsViewModel
         public void Report(WebBuildSupportProgress value) => keep(value);
     }
 
-    /// <summary>The rows, from the settings: each scene where it is now, numbered among those ticked.</summary>
+    /// <summary>
+    /// The rows, from the settings: each scene where it is now, numbered among those ticked, one
+    /// unticked that a build packs all the same saying why; and the scenes a build packs that the list
+    /// does not hold.
+    /// </summary>
     private void Rows()
     {
         var rows = new List<BuildSceneRow>(_settings.Scenes.Count);
         int index = 0;
         string root = _project.Root;
+        var packed = _reached.ToDictionary(scene => scene.Path, StringComparer.OrdinalIgnoreCase);
 
         foreach (BuildScene scene in _settings.Scenes)
         {
             string path = root.Length > 0 ? _project.Database.Resolve(scene.Guid, scene.Path) ?? scene.Path : scene.Path;
             bool missing = root.Length > 0 && !File.Exists(Path.Combine(root, path));
-            rows.Add(new BuildSceneRow(path, scene.Guid, scene.Enabled, scene.Enabled ? index++ : null, missing));
+            rows.Add(new BuildSceneRow(path, scene.Guid, scene.Enabled, scene.Enabled ? index++ : null, missing)
+            {
+                Packed = scene.Enabled ? null : packed.GetValueOrDefault(path),
+            });
         }
 
         Scenes = rows;
+        var listed = new HashSet<string>(rows.Select(row => row.Path), StringComparer.OrdinalIgnoreCase);
+        Reached = [.. _reached.Where(scene => !listed.Contains(scene.Path))];
+    }
+
+    /// <summary>
+    /// Works out again what a build packs past the list's ticked scenes where something changed
+    /// since - off the interface thread, as <see cref="PackBuilder.ScenesReached"/> lays the packs - and
+    /// takes what it worked out: every frame the window is shown.
+    /// </summary>
+    public void Reach()
+    {
+        if (_reaching is { IsCompleted: true } done)
+        {
+            _reaching = null;
+            if (done.IsCompletedSuccessfully)
+            {
+                _reached = done.Result;
+                Rows();
+            }
+        }
+
+        if (_reaching is null && _reachStale && _project.Home.Length > 0)
+        {
+            _reachStale = false;
+            _reaching = _pack.ScenesReached();
+        }
+    }
+
+    /// <summary>
+    /// Says a file a build's scenes may reach through changed - a scene, a prefab, a data asset, a
+    /// sidecar, which says a file's group - so <see cref="Reach"/> works it out again.
+    /// </summary>
+    public void Stale() => _reachStale = true;
+
+    /// <summary>Waits for what <see cref="Reach"/> started and takes it: what a test does in place of frames.</summary>
+    public void FinishReaching()
+    {
+        Reach();
+        try
+        {
+            _reaching?.Wait();
+        }
+        catch (AggregateException)
+        {
+            // Kept as it was: the next change works it out again.
+        }
+
+        Reach();
     }
 }

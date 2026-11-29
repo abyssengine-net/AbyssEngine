@@ -44,6 +44,12 @@ public sealed record PackBuilt(string File, PackWritten? Written, IReadOnlyList<
     public string AddOns { get; init; } = string.Empty;
 }
 
+/// <summary>A scene a build packs though Build Settings does not tick it, and why; see <see cref="PackBuilder.ScenesReached"/>.</summary>
+/// <param name="Path">The scene, under the assets.</param>
+/// <param name="From">The file that names it, under the assets; null for one its group holds, as addressable.</param>
+/// <param name="Group">The group whose pack holds it; null for the game's own pack.</param>
+public sealed record ReachedScene(string Path, string? From, string? Group);
+
 /// <summary>
 /// Writes a project's packs, as a build makes them and Window > Addressables' Build Packs makes them
 /// again: what the build's scenes reach, every UI document, which the game's code may show by its
@@ -1040,11 +1046,38 @@ public sealed partial class PackBuilder
     }
 
     /// <summary>
+    /// The scenes a build would pack past those Build Settings ticks, each with why - the file that
+    /// names it, or the group that holds it - as a build lays its packs: the plan read now, on the
+    /// interface thread, and walked on another. The game's own pack's first, each pack's by path.
+    /// </summary>
+    public Task<IReadOnlyList<ReachedScene>> ScenesReached()
+    {
+        Plan plan = Gather();
+        return Task.Run(() =>
+        {
+            var reached = new Dictionary<string, ReachedScene>(StringComparer.OrdinalIgnoreCase);
+            Lay(plan, [], reached);
+            return (IReadOnlyList<ReachedScene>)[
+                .. reached.Values
+                    .OrderBy(scene => scene.Group is not null)
+                    .ThenBy(scene => scene.Group, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(scene => scene.Path, StringComparer.OrdinalIgnoreCase),
+            ];
+        });
+    }
+
+    /// <summary>
     /// What each pack holds: the main one the build's scenes - every one, where there are no build
     /// settings - and the default group's addressable files; each other group its own; and with each,
     /// what it reaches that is in no group. What another group holds is in that group's pack alone.
     /// </summary>
-    private static Layout Lay(Plan plan, List<string> notes)
+    /// <param name="plan">What the build packs.</param>
+    /// <param name="notes">What it says of the packs as it lays them.</param>
+    /// <param name="why">
+    /// Where given, each scene packed but not ticked in Build Settings, and why: the first file met
+    /// that names it - the game's own pack's before another's - or none where its group holds it.
+    /// </param>
+    private static Layout Lay(Plan plan, List<string> notes, Dictionary<string, ReachedScene>? why = null)
     {
         AssetDatabase database = plan.Database;
         var kinds = new Dictionary<string, AssetKind>(StringComparer.OrdinalIgnoreCase);
@@ -1260,6 +1293,24 @@ public sealed partial class PackBuilder
             : [.. plan.Scenes.Where(scene => !scene.Prefab).Select(scene => scene.Path)];
         var inMain = new HashSet<string>(buildScenes, StringComparer.OrdinalIgnoreCase);
 
+        // Why a scene is packed: what names it is worth more than its group, and the game's own pack
+        // than another, as that is the one a game playing has.
+        void Packs(string scene, string? from, string group)
+        {
+            if (why is null || !kinds.TryGetValue(scene, out AssetKind kind) || kind != AssetKind.Scene)
+            {
+                return;
+            }
+
+            string? pack = group == AssetAddress.DefaultGroup ? null : group;
+            if (!why.TryGetValue(scene, out ReachedScene? known)
+                || (known.From is null && from is not null)
+                || (from is not null && known.Group is not null && pack is null))
+            {
+                why[scene] = new ReachedScene(scene, from, pack);
+            }
+        }
+
         var packs = new List<PackLayout>();
         foreach (string group in plan.Groups)
         {
@@ -1317,6 +1368,7 @@ public sealed partial class PackBuilder
                     continue;
                 }
 
+                Packs(path, null, group);
                 queue.Enqueue(path);
             }
 
@@ -1340,6 +1392,7 @@ public sealed partial class PackBuilder
                             notes.Add($"{path} needs {next}, which is in the add-on {other}: a game playing from {plan.PackNames[group]} finds it only once {other} is attached");
                         }
 
+                        Packs(next, path, other);
                         continue;
                     }
 
@@ -1349,6 +1402,7 @@ public sealed partial class PackBuilder
                         continue;
                     }
 
+                    Packs(next, path, group);
                     queue.Enqueue(next);
                 }
             }
@@ -1360,6 +1414,15 @@ public sealed partial class PackBuilder
             }
 
             packs.Add(new PackLayout(group, plan.PackNames[group], main, files, shaders));
+        }
+
+        // What is ticked is in the build by the list, not reached.
+        if (why is not null)
+        {
+            foreach (string ticked in inMain)
+            {
+                why.Remove(ticked);
+            }
         }
 
         // The main pack first, whatever order the groups are listed in.

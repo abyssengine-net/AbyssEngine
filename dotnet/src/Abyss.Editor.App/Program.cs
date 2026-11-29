@@ -1446,7 +1446,8 @@ internal static partial class Program
             // Files come or gone, or a sidecar something else wrote: the project read again, and
             // whatever imports from its files after it.
             bool cameOrWent = watcher.Due();
-            bool reread = editor.Project.Reread(sidecars.Due());
+            IReadOnlyList<string> sidecarsSaved = sidecars.Due();
+            bool reread = editor.Project.Reread(sidecarsSaved);
             bool savedOver = imported.Due().Count > 0;
             if (cameOrWent || reread)
             {
@@ -1496,7 +1497,8 @@ internal static partial class Program
                 editor.AnimationClipSaved(saved);
             }
 
-            foreach (string saved in dataAssets.Due())
+            IReadOnlyList<string> dataSaved = dataAssets.Due();
+            foreach (string saved in dataSaved)
             {
                 editor.DataAssetSaved(saved);
             }
@@ -1504,6 +1506,14 @@ internal static partial class Program
             // A prefab written again in place, which the project's watcher does not hear: its instances
             // brought up to date as they are when files come or go. One the editor wrote they are already.
             bool prefabsSaved = prefabFiles.Due().Count > 0;
+
+            // What a build's scenes reach into it, which Build Settings shows, worked out again as a file
+            // comes or goes, a sidecar may say another group, or a prefab or a data asset is written - a
+            // scene, below.
+            if (cameOrWent || sidecarsSaved.Count > 0 || prefabsSaved || dataSaved.Count > 0)
+            {
+                editor.BuildSettings.Stale();
+            }
 
             foreach (string saved in uiDocuments.Due())
             {
@@ -1631,7 +1641,12 @@ internal static partial class Program
             // The open scene's file written by something else - a pull, a merge, another program -
             // opened again where the scene has no unsaved changes, and asked about where it has: once
             // the game has stopped, the document open on its own is closed and no question is up.
-            sceneWritten |= sceneSaves.Due().Count > 0;
+            bool scenesSaved = sceneSaves.Due().Count > 0;
+            sceneWritten |= scenesSaved;
+            if (scenesSaved)
+            {
+                editor.BuildSettings.Stale();
+            }
             if (sceneWritten && !play.IsPlaying && editor.Stage is null && !quitting
                 && editor.SaveQuestion is null && editor.BackupQuestion is null && editor.SceneChangedQuestion is null)
             {

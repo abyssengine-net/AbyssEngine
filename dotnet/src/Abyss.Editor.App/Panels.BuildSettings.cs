@@ -137,6 +137,7 @@ internal sealed partial class Panels
         ImGui.SameLine();
 
         ImGui.BeginChild("##build", new Vector2(0f, -footer));
+        build.Reach();
         int ticked = build.Scenes.Count(scene => scene.Enabled);
         BuildHeader(Icons.FilmSlate, "Scenes In Build", build.Scenes.Count == 0 ? null : $"{ticked} of {build.Scenes.Count} ticked · the first opens");
 
@@ -453,11 +454,14 @@ internal sealed partial class Panels
         ImGui.PopTextWrapPos();
     }
 
-    /// <summary>The list of scenes: a row each, its grip, its tick, the scene and its place among those ticked.</summary>
+    /// <summary>
+    /// The list of scenes: a row each, its grip, its tick, the scene and its place among those ticked;
+    /// then each scene a build packs past them, read-only, with what names it.
+    /// </summary>
     private void DrawBuildScenes(BuildSettingsViewModel build, float em)
     {
         float row = ImGui.GetFrameHeight();
-        float height = Math.Clamp((build.Scenes.Count + 1) * row, row * 4f, row * 9f);
+        float height = Math.Clamp((build.Scenes.Count + build.Reached.Count + 1) * row, row * 4f, row * 9f);
         ImGuiTableFlags flags = ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.ScrollY;
 
         if (ImGui.BeginTable("##scenes", 4, flags, new Vector2(0f, height)))
@@ -533,6 +537,11 @@ internal sealed partial class Panels
                 }
 
                 Tooltips.ForItem(scene.Missing ? $"{scene.Path} is nowhere in the assets, so a build cannot hold it" : null);
+                if (scene.Packed is { } packed)
+                {
+                    ImGui.SameLine();
+                    Said(WhyPacked(packed));
+                }
 
                 ImGui.TableNextColumn();
                 ImGui.AlignTextToFramePadding();
@@ -543,6 +552,26 @@ internal sealed partial class Panels
                     Said(number);
                 }
 
+                ImGui.PopID();
+            }
+
+            // Read-only: no grip, no tick and no place, as the list does not hold them.
+            for (int at = 0; at < build.Reached.Count; at++)
+            {
+                ReachedScene reached = build.Reached[at];
+                ImGui.PushID($"reached:{at}");
+                ImGui.TableNextRow(ImGuiTableRowFlags.None, row);
+                ImGui.TableNextColumn();
+                ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
+                Said(Icons.ArrowElbowDownRight);
+                ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
+                Said($"{Icons.FilmSlate} {reached.Path}");
+                BuildPlaced($"reached:{at}");
+                ImGui.SameLine();
+                Said(WhyPacked(reached));
+                ImGui.TableNextColumn();
                 ImGui.PopID();
             }
 
@@ -563,6 +592,14 @@ internal sealed partial class Panels
             _buildDragged = null;
         }
     }
+
+    /// <summary>
+    /// Why a build packs a scene the list does not tick: what names it - <c>from scenes/level.scene</c> -
+    /// or <c>addressable</c> where its group holds it, and the group whose pack holds it where that is
+    /// not the game's own.
+    /// </summary>
+    internal static string WhyPacked(ReachedScene scene) =>
+        (scene.From is { } from ? $"from {from}" : "addressable") + (scene.Group is { } group ? $" · in {group}" : string.Empty);
 
     /// <summary>What the item just drawn takes when dropped on: a scene of the list's, moved before <paramref name="at"/>, or scenes from the Project panel, put there.</summary>
     private unsafe void BuildDropTarget(BuildSettingsViewModel build, int at)
