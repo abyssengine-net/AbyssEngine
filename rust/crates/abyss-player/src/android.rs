@@ -17,7 +17,7 @@
 //! Android's own, as an app trusts them - Conscrypt's module, which Google updates, from Android 14,
 //! and the system's - not those a phone's owner added, which an app trusts only where it says so.
 
-use std::ffi::{CString, c_char};
+use std::ffi::CString;
 use std::path::PathBuf;
 
 use bevy_android::android_activity::AndroidApp;
@@ -63,10 +63,7 @@ fn android_main(app: AndroidApp) {
         .iter()
         .map(|argument| CString::new(*argument).expect("no zero in it"))
         .collect();
-    let pointers: Vec<*const c_char> = arguments.iter().map(|argument| argument.as_ptr()).collect();
-
-    // SAFETY: as in `crate::run`.
-    let code = unsafe { crate::abyss_game_main(pointers.len() as i32, pointers.as_ptr()) };
+    let code = crate::call_game(&arguments);
     println!("player: the game ended with {code}");
 }
 

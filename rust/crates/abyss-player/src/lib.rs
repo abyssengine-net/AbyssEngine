@@ -76,12 +76,17 @@ pub fn run() -> ExitCode {
     let arguments: Vec<CString> = std::env::args_os()
         .map(|argument| CString::new(argument.to_string_lossy().into_owned()).unwrap_or_default())
         .collect();
+    let code = call_game(&arguments);
+    ExitCode::from(u8::try_from(code).unwrap_or(1))
+}
+
+/// Hands `arguments` to the game's C# entry, and gives what it returns.
+pub(crate) fn call_game(arguments: &[CString]) -> i32 {
     let pointers: Vec<*const c_char> = arguments.iter().map(|argument| argument.as_ptr()).collect();
 
     // SAFETY: the game's entry takes the count and the array of that many null-terminated strings,
     // all of which outlive the call.
-    let code = unsafe { abyss_game_main(pointers.len() as i32, pointers.as_ptr()) };
-    ExitCode::from(u8::try_from(code).unwrap_or(1))
+    unsafe { abyss_game_main(pointers.len() as i32, pointers.as_ptr()) }
 }
 
 /// Plays the game in a browser: its C# plays its pack, `/game.abypack` on the page's disk, and
@@ -112,10 +117,7 @@ pub fn start() -> i32 {
         .iter()
         .map(|argument| CString::new(*argument).expect("no zero in it"))
         .collect();
-    let pointers: Vec<*const c_char> = arguments.iter().map(|argument| argument.as_ptr()).collect();
-
-    // SAFETY: as in `run`.
-    unsafe { abyss_game_main(pointers.len() as i32, pointers.as_ptr()) }
+    call_game(&arguments)
 }
 
 /// What .NET's native half names a failed lookup of a network address by (`pal_errno.c`), which
