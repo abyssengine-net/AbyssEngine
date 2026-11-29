@@ -14,6 +14,86 @@ namespace Abyss.Editor.App;
 /// </summary>
 internal sealed partial class Panels
 {
+    /// <summary>Where each thing in the Animation window was drawn on the last frame, by what it is: for the tests.</summary>
+    private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _animationPlaces = new(StringComparer.Ordinal);
+
+    /// <summary>Whether the Animation window had the focus on the last frame drawn.</summary>
+    private bool _animationFocused;
+
+    /// <summary>How wide the Animation window's column of names was dragged to be; null for its first width.</summary>
+    private float? _animationNames;
+
+    /// <summary>What the Animation window's dopesheet is dragging along its lanes, while it is.</summary>
+    private DopeDrag? _dopeDrag;
+
+    /// <summary>Where a rectangle picking along the dopesheet's lanes was started, while it is dragged.</summary>
+    private Vector2? _dopeBox;
+
+    /// <summary>The row and time the dopesheet's last click without Shift was on, which a Shift click picks from.</summary>
+    private (int Row, float Time)? _dopeAnchor;
+
+    /// <summary>The row the dopesheet's open menu is for, and, for a lane's, the time it was opened at.</summary>
+    private (string Row, float? At)? _dopeMenu;
+
+    /// <summary>A key being dragged in the Animation window's Curves view, while it is.</summary>
+    private CurveDrag? _curveDrag;
+
+    /// <summary>Where a rectangle picking keys in the Curves view was started, while it is dragged.</summary>
+    private Vector2? _curveBox;
+
+    /// <summary>A key's slope handle being dragged in the Curves view, while it is.</summary>
+    private SlopeDrag? _slopeDrag;
+
+    /// <summary>A drag of a key's slope handle in the Curves view: where the pointer was pressed, the key, which side (in or out), and whether Escape let it go.</summary>
+    private readonly record struct SlopeDrag(Vector2 From, SheetMark Mark, bool Coming, bool Escaped);
+
+    /// <summary>
+    /// A drag of a key in the Curves view: where the pointer was pressed, whether it copies (Alt), the
+    /// key pressed, whether the press added to what was picked, and whether Escape let it go.
+    /// </summary>
+    private readonly record struct CurveDrag(Vector2 From, bool Copy, SheetMark Mark, bool Added, bool Escaped);
+
+    /// <summary>How tall what is picked was drawn under the dopesheet's rows the last frame, which the rows leave room for.</summary>
+    private float _animationBelow;
+
+    /// <summary>
+    /// A drag along the dopesheet's lanes: where the pointer was pressed, whether it copies (Alt),
+    /// what the thing pressed stands for, whether the press added to what was picked (Ctrl or
+    /// Shift), and whether Escape let it go.
+    /// </summary>
+    private readonly record struct DopeDrag(float FromX, bool Copy, IReadOnlyList<SheetMark> Marks, bool Added, bool Escaped);
+
+    /// <summary>The paint texture each image of the Animation window's clip is shown in, by its path.</summary>
+    private readonly Dictionary<string, uint> _animationTextures = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The picture each of the Animation window's paint textures was given last.</summary>
+    private readonly Dictionary<uint, SourcePicture> _animationUploaded = [];
+
+    /// <summary>Where an item of the Animation window was drawn on the last frame: <c>ruler</c>, <c>sprite-lane</c>, <c>frame:0</c>, <c>play</c>, <c>samples</c>.</summary>
+    internal (Vector2 Min, Vector2 Max)? PlaceOfAnimationItem(string key) =>
+        _animationPlaces.TryGetValue(key, out (Vector2, Vector2) place) ? place : null;
+
+    /// <summary>The Animation window's lanes as last drawn: their left edge, their width, and what of the clip they show; null where they were not.</summary>
+    internal (float Left, float Width, float Start, float Length)? AnimationAxis { get; private set; }
+
+    /// <summary>Whether the event mark held down has been dragged, so letting go moves it rather than only picking it.</summary>
+    private bool _eventDragged;
+
+    /// <summary>Whether the curve key held down has been dragged, so letting go moves it rather than only picking it.</summary>
+    private bool _keyDragged;
+
+    /// <summary>Whether the sync marker held down has been dragged, so letting go moves it rather than only picking it.</summary>
+    private bool _markerDragged;
+
+    /// <summary>The name typed in "+ Sync"'s list for a new marker.</summary>
+    private string _markerName = string.Empty;
+
+    /// <summary>The picked sync marker's name as it is typed, while its box has the keyboard; see <see cref="_markerEditing"/>.</summary>
+    private string _markerDraft = string.Empty;
+
+    /// <summary>Whether the picked sync marker's name box has the keyboard, so what is typed is shown rather than the name.</summary>
+    private bool _markerEditing;
+
     /// <summary>
     /// The Animation window: the selected entity's clips, or a clip file opened on its own, and the chosen
     /// clip's timeline (frames as pictures on a Sprite lane, with events, sync markers and curves below)

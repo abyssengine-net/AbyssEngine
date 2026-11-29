@@ -13,6 +13,122 @@ namespace Abyss.Editor.App;
 /// </summary>
 internal sealed partial class Panels
 {
+    /// <summary>What the question before the Sprite Editor opens on settings not applied is called.</summary>
+    private const string ApplyFirstTitle = "Unapplied Import Settings";
+
+    /// <summary>What the Sprite Editor's Slice menu is called to Dear ImGui.</summary>
+    private const string SliceMenu = "##slice-menu";
+
+    /// <summary>How wide the Sprite Editor's Slice menu is, in the font's sizes.</summary>
+    private const float SliceMenuWidth = 22f;
+
+    /// <summary>How wide the Sprite Editor's side, the picked slice's fields, is at most, in logical pixels.</summary>
+    private const float SliceFieldsWidth = 250f;
+
+    /// <summary>How large a square of the checker under the Sprite Editor's image is, in pixels.</summary>
+    private const float CheckerCell = 8f;
+
+    /// <summary>How large the Sprite Editor's pivot circle is, and how near the pointer takes it, in pixels.</summary>
+    private const float SheetPivotRadius = 7f;
+
+    /// <summary>How near the pointer an edge or a corner of the picked slice is taken, in pixels.</summary>
+    private const float SheetGripReach = 5f;
+
+    /// <summary>How far the pointer goes before a slice pressed is moved: nearer, a press is a click.</summary>
+    private const float SheetMoveSlack = 3f;
+
+    /// <summary>How near one of the nine places a pivot dragged keeps to it, in pixels.</summary>
+    private const float SheetPivotSnap = 6f;
+
+    /// <summary>Behind the Sprite Editor's image.</summary>
+    private static readonly Vector4 SheetBackground = new(0.13f, 0.14f, 0.17f, 1f);
+
+    /// <summary>The checker's lighter squares, over <see cref="SheetBackground"/>.</summary>
+    private static readonly Vector4 CheckerLight = new(0.21f, 0.22f, 0.26f, 1f);
+
+    /// <summary>A slice not picked, outlined.</summary>
+    private static readonly Vector4 SliceOutline = new(1f, 1f, 1f, 0.7f);
+
+    /// <summary>A slice's border, in green.</summary>
+    private static readonly Vector4 BorderLine = new(0.45f, 0.86f, 0.45f, 1f);
+
+    /// <summary>What of its cell a tile of a slice fills, in the green Physics 2D draws a collider in.</summary>
+    private static readonly Vector4 ShapeLine = new(145f / 255f, 244f / 255f, 139f / 255f, 1f);
+
+    /// <summary>How wide the Sprite Editor's list of what its canvas edits is, in the font's sizes.</summary>
+    private const float SheetModeWidth = 6f;
+
+    /// <summary>A slice's tile in the Project panel, behind it, so its image's slices read as one run.</summary>
+    private static readonly Vector4 SliceTile = new(1f, 1f, 1f, 0.05f);
+
+    /// <summary>The image whose settings not applied the Sprite Editor button asked about; null for none.</summary>
+    private ImportViewModel? _sheetAsked;
+
+    /// <summary>How much the Sprite Editor's image is magnified, screen pixels to its pixels; zero fits it to the panel.</summary>
+    private float _sheetZoom;
+
+    /// <summary>The image's pixel at the middle of the Sprite Editor's canvas.</summary>
+    private Vector2 _sheetPan;
+
+    /// <summary>The picture of the image uploaded last, by its version; minus one for none.</summary>
+    private int _sheetUploaded = -1;
+
+    /// <summary>Whether the picture was uploaded, so it can be drawn.</summary>
+    private bool _sheetShown;
+
+    /// <summary>Whether the Sprite Editor had the focus as it was last drawn, which its undo and Delete need.</summary>
+    private bool _sheetFocused;
+
+    /// <summary>A drag of the Sprite Editor's canvas going on, or null.</summary>
+    private SheetDrag? _sheetDrag;
+
+    /// <summary>The picked slice's name as it is being typed, and the slice it is of.</summary>
+    private string _sliceName = string.Empty;
+
+    private ulong _sliceNameOf;
+
+    /// <summary>Where each thing in the Sprite Editor was drawn on the last frame, by what it is: for the tests.</summary>
+    private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _sheetPlaces = new(StringComparer.Ordinal);
+
+    /// <summary>Where an item of the Sprite Editor was drawn on the last frame: <c>canvas</c>, <c>slice</c>, <c>apply</c>, <c>picked</c>, <c>pivot</c>, <c>field:size</c>.</summary>
+    internal (Vector2 Min, Vector2 Max)? PlaceOfSheetItem(string key) =>
+        _sheetPlaces.TryGetValue(key, out (Vector2, Vector2) place) ? place : null;
+
+    /// <summary>The Sprite Editor's canvas as last drawn: its corner, its size, its magnification and the image's pixel at its middle; null where it was not.</summary>
+    internal (Vector2 Min, Vector2 Size, float Zoom, Vector2 Pan)? SheetCanvas { get; private set; }
+
+    /// <summary>What part of a slice, or of the canvas, a press of the Sprite Editor takes.</summary>
+    private enum SheetGrip
+    {
+        None,
+        Move,
+        Draw,
+        Pivot,
+        Pan,
+        Left,
+        Top,
+        Right,
+        Bottom,
+        TopLeft,
+        TopRight,
+        BottomRight,
+        BottomLeft,
+
+        /// <summary>A corner of the picked slice's drawn shape, in the Shape mode.</summary>
+        Corner,
+
+        /// <summary>A slice picked in the Shape mode, which a drag does not move.</summary>
+        Pick,
+    }
+
+    /// <summary>
+    /// A drag of the Sprite Editor's canvas: what it took, where it was pressed - on the screen, or
+    /// in the image's pixels once a slice moves - the slice as it was, whether it has begun to
+    /// change it, and the image's pixel it was pressed at; for a corner of a drawn shape, which shape
+    /// and which of its corners.
+    /// </summary>
+    private sealed record SheetDrag(SheetGrip Grip, Vector2 From, SpriteSlice Start, bool Moving, Vector2 Pixel, int Shape = -1, int Corner = -1);
+
     /// <summary>
     /// The Sprite Editor: the image being cut, zoomed with the wheel and panned with the middle or
     /// the right button, or Alt and the left; its slices over it, picked with a click, moved by their
