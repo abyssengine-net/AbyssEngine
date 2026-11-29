@@ -422,7 +422,7 @@ impl AbyssWorld {
                 Err(_) => continue,
             };
 
-            let value = crate::world::ZeroedValue::holding(
+            let value = crate::world::OwnedValue::holding(
                 layout,
                 &mapping.carry(&old_fields, &old, &start, &texts),
             );
@@ -558,7 +558,7 @@ impl AbyssWorld {
                     crate::list::insert(world, entity, to_id, header)?;
                 }
                 _ => {
-                    let value = crate::world::ZeroedValue::holding(layout, &start);
+                    let value = crate::world::OwnedValue::holding(layout, &start);
                     // SAFETY: `value` is a value of `to`'s layout, and `to` was declared from C#
                     // as plain data, so any bytes of its layout are a value of it.
                     unsafe { world.entity_mut(entity).insert_by_id(to_id, value.owning_ptr()) };
@@ -679,7 +679,7 @@ mod tests {
     fn spawn(world: &mut AbyssWorld, component: u32, values: [f32; 3]) -> Entity {
         let bytes: Vec<u8> = values.iter().flat_map(|value| value.to_ne_bytes()).collect();
         let layout = Layout::from_size_align(12, 4).unwrap();
-        let value = crate::world::ZeroedValue::holding(layout, &bytes);
+        let value = crate::world::OwnedValue::holding(layout, &bytes);
 
         let bevy = world.bevy_world_mut();
         let mut spawned = bevy.spawn_empty();
@@ -749,7 +749,7 @@ mod tests {
             .unwrap();
 
         let entity = spawn(&mut world, was, [0.25, 2.75, 1.5]);
-        let radius = crate::world::ZeroedValue::holding(Layout::new::<f32>(), &2f32.to_ne_bytes());
+        let radius = crate::world::OwnedValue::holding(Layout::new::<f32>(), &2f32.to_ne_bytes());
         // SAFETY: a value of the declared component's layout, which is plain data.
         unsafe {
             world

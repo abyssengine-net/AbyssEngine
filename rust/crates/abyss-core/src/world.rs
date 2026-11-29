@@ -5570,10 +5570,10 @@ impl AbyssWorld {
 
     /// A new value of a plain-data component, as [`start_value`](Self::start_value) gives it for
     /// one declared with a start, and zero for any other.
-    fn started_value(&self, id: ComponentId, layout: Layout) -> ZeroedValue {
+    fn started_value(&self, id: ComponentId, layout: Layout) -> OwnedValue {
         match self.component_starts.get(&(id.index() as u32)) {
-            Some(start) => ZeroedValue::holding(layout, start),
-            None => ZeroedValue::new(layout),
+            Some(start) => OwnedValue::holding(layout, start),
+            None => OwnedValue::new(layout),
         }
     }
 
@@ -6388,19 +6388,10 @@ impl AbyssWorld {
                         continue;
                     }
 
-                    let owned = ZeroedValue::new(layout);
-                    // SAFETY: `owned` holds `layout.size()` writable bytes, which is how many were
-                    // read out of a value of this component, so the copy stays inside both.
-                    unsafe {
-                        core::ptr::copy_nonoverlapping(
-                            bytes.as_ptr(),
-                            owned.ptr.as_ptr(),
-                            layout.size(),
-                        );
-                        // SAFETY: the bytes are a value of this plain-data component, copied out of
-                        // one; see `insert_started` for the same insertion from a start.
-                        target.insert_by_id(*id, owned.owning_ptr());
-                    }
+                    let owned = OwnedValue::holding(layout, bytes);
+                    // SAFETY: the bytes are a value of this plain-data component, copied out of
+                    // one; see `insert_started` for the same insertion from a start.
+                    unsafe { target.insert_by_id(*id, owned.owning_ptr()) };
                     restored += 1;
                 }
                 Kept::List(id, items, _) => {
@@ -7020,7 +7011,7 @@ impl AbyssWorld {
             .expect("validated immediately above")
             .layout();
 
-        let value = ZeroedValue::new(layout);
+        let value = OwnedValue::new(layout);
 
         // Bevy marks a resource by putting an `IsResource` component on the entity that holds the
         // value; hooks on `IsResource` are what maintain the id-to-entity map that
@@ -7038,7 +7029,7 @@ impl AbyssWorld {
         let mut entity_mut = self.bevy_world_mut().entity_mut(entity);
 
         // SAFETY: `EntityWorldMut::insert_by_id` requires the pointer to reference a valid, owned
-        // value of `id`'s component type. `ZeroedValue` was allocated with exactly that layout
+        // value of `id`'s component type. `OwnedValue` was allocated with exactly that layout
         // and zero-filled, which is valid for the plain-data resources this engine allows.
         unsafe {
             entity_mut.insert_by_id(id, value.owning_ptr());
@@ -7194,7 +7185,7 @@ impl AbyssWorld {
                 .expect("validated immediately above")
                 .layout();
             scratch.push(match self.list_item(id.index() as u32) {
-                Some(item) => ZeroedValue::holding(layout, item.empty().as_bytes()),
+                Some(item) => OwnedValue::holding(layout, item.empty().as_bytes()),
                 None => self.started_value(id, layout),
             });
         }
@@ -7205,12 +7196,13 @@ impl AbyssWorld {
 
             // SAFETY: `EntityWorldMut::insert_by_ids` (bevy_ecs 0.19.1,
             // `src/world/entity_access/world_mut.rs:1193`) requires each pointer to point to a
-            // valid, owned value of the component at the same index in `ids`. Each `ZeroedValue`
-            // was allocated with exactly that component's layout and zero-filled, which is a
-            // valid value for the plain-data components this engine allows. The pointers are
-            // distinct because `scratch` holds one allocation per component.
+            // valid, owned value of the component at the same index in `ids`. Each `OwnedValue`
+            // was allocated with exactly that component's layout and holds its declared start, a
+            // list's empty header, or zeros, each a valid value of the plain-data components this
+            // engine allows. The pointers are distinct because `scratch` holds one allocation per
+            // component.
             unsafe {
-                entity.insert_by_ids(&ids, scratch.iter().map(ZeroedValue::owning_ptr));
+                entity.insert_by_ids(&ids, scratch.iter().map(OwnedValue::owning_ptr));
             }
 
             spawned.push(entity.id());
@@ -7252,17 +7244,18 @@ impl AbyssWorld {
     }
 }
 
-/// An owned, zero-filled allocation matching a component's layout.
+/// An owned allocation matching a component's layout: zeros, or the bytes it was made
+/// [`holding`](Self::holding).
 ///
 /// Exists so that `insert_by_ids` has something to move from. Handles the zero-sized case, where
 /// the global allocator must not be called at all and a dangling but aligned pointer is the
 /// correct representation.
-pub(crate) struct ZeroedValue {
+pub(crate) struct OwnedValue {
     ptr: NonNull<u8>,
     layout: Layout,
 }
 
-impl ZeroedValue {
+impl OwnedValue {
     pub(crate) fn new(layout: Layout) -> Self {
         let ptr = if layout.size() == 0 {
             // `alloc` with a zero-size layout is undefined behavior; a dangling pointer with
@@ -7292,13 +7285,13 @@ impl ZeroedValue {
 
     pub(crate) fn owning_ptr(&self) -> OwningPtr<'_> {
         // SAFETY: `self.ptr` is non-null, aligned for `self.layout`, and points to
-        // `self.layout.size()` initialized (zero) bytes for as long as `self` is alive, which the
-        // returned pointer's lifetime is tied to.
+        // `self.layout.size()` initialized bytes for as long as `self` is alive, which the returned
+        // pointer's lifetime is tied to.
         unsafe { OwningPtr::new(self.ptr) }
     }
 }
 
-impl Drop for ZeroedValue {
+impl Drop for OwnedValue {
     fn drop(&mut self) {
         if self.layout.size() != 0 {
             // SAFETY: `self.ptr` came from `alloc_zeroed` with `self.layout` and has not been

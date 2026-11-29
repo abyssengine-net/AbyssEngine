@@ -892,7 +892,7 @@ fn put_bytes(world: &mut World, entity: Entity, component: ComponentId, bytes: &
         .components()
         .get_info(component)
         .map_or_else(Layout::new::<()>, |info| info.layout());
-    let value = crate::world::ZeroedValue::holding(layout, bytes);
+    let value = crate::world::OwnedValue::holding(layout, bytes);
 
     // SAFETY: `value` is a value of this component's layout holding bytes read from one, and a
     // component with nothing to drop is any bytes of its layout.
@@ -1164,7 +1164,7 @@ mod tests {
         let first = bevy.spawn((Name::new("First"), Transform::default(), ChildOf(parent))).id();
         let second = bevy.spawn((Name::new("Second"), Transform::default(), ChildOf(parent))).id();
 
-        let mut speed_value = crate::world::ZeroedValue::holding(
+        let mut speed_value = crate::world::OwnedValue::holding(
             Layout::from_size_align(4, 4).unwrap(),
             &7.5_f32.to_ne_bytes(),
         );

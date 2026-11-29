@@ -226,7 +226,7 @@ fn insert_bytes(
         return Ok(());
     }
 
-    let value = crate::world::ZeroedValue::holding(layout, bytes);
+    let value = crate::world::OwnedValue::holding(layout, bytes);
 
     // SAFETY: `insert_by_id` requires the pointer to reference a valid, owned value of the
     // component. The caller passes bytes only for a component made from bytes - declared from C#
