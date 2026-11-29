@@ -906,7 +906,6 @@ internal sealed partial class Panels
         return open;
     }
 
-    /// <summary>A field's label, lit when the search finds it, and the field after it at <paramref name="column"/>, as wide as there is room.</summary>
     /// <summary>A Project Settings category's icon: Player's a game controller, Sorting Layers' a stack, Input's a keyboard, Time's a timer, UI's a window.</summary>
     private string CategoryIcon(string category) => category switch
     {
@@ -951,11 +950,6 @@ internal sealed partial class Panels
         ImGui.EndDisabled();
     }
 
-    /// <summary>
-    /// The Layers page's Sorting Layers: the game's layers top to bottom, each drawn over those above
-    /// it - Default first, kept there and always called Default - each a row whose handle is dragged
-    /// to move it and whose name is typed over, + and the bin under them, and Sort Axis.
-    /// </summary>
     /// <remarks>
     /// A row is picked by a click on its handle or its name, and the bin takes the one picked away.
     /// A name is kept as it is let go of after an edit, a number put after it where another is
@@ -1241,6 +1235,11 @@ internal sealed partial class Panels
         ImGui.EndDisabled();
     }
 
+    /// <summary>
+    /// The Layers page's Sorting Layers: the game's layers top to bottom, each drawn over those above
+    /// it - Default first, kept there and always called Default - each a row whose handle is dragged
+    /// to move it and whose name is typed over, + and the bin under them, and Sort Axis.
+    /// </summary>
     private void DrawSortingLayers(ProjectSettingsViewModel settings, float em)
     {
         SortingLayersViewModel sorting = _editor.Sorting;
@@ -1965,6 +1964,7 @@ internal sealed partial class Panels
         _ => Icons.GameController,
     };
 
+    /// <summary>A field's label, lit when the search finds it, and the field after it at <paramref name="column"/>, as wide as there is room.</summary>
     private static void SettingsLabel(ProjectSettingsViewModel settings, string label, float column)
     {
         ImGui.AlignTextToFramePadding();

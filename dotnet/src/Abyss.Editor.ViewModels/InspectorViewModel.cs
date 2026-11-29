@@ -1758,8 +1758,6 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         return false;
     }
 
-    /// <summary>What the hierarchy lists the selected entity as when it has no name, if it is on the page.</summary>
-    /// <summary>The selected entity's <c>Visibility</c>, as a capture read it: its variant, or null for none.</summary>
     /// <summary>The layer the entity is on, as its <c>EntityLayer</c> says: Default for one with none.</summary>
     private static int LayerIn(InspectionSnapshot snapshot) =>
         snapshot.Components.FirstOrDefault(component => component.Name == "EntityLayer")?.Fields
@@ -1788,6 +1786,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
         return under;
     }
 
+    /// <summary>The selected entity's <c>Visibility</c>, as a capture read it: its variant, or null for none.</summary>
     private static EntityVisibility? VisibilityIn(InspectionSnapshot snapshot)
     {
         if (snapshot.Components.FirstOrDefault(component => component.Name == "Visibility") is not { } carried)
@@ -1801,6 +1800,7 @@ public sealed class InspectorViewModel : ObservableObject, IComponentHost
             : EntityVisibility.Inherited;
     }
 
+    /// <summary>What the hierarchy lists the selected entity as when it has no name, if it is on the page.</summary>
     private static string Placeholder(InspectionSnapshot snapshot)
     {
         foreach (EntitySnapshot entity in snapshot.Entities)

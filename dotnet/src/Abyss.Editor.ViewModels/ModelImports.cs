@@ -625,10 +625,6 @@ public sealed class ModelImports
     }
 
     /// <summary>
-    /// Makes a model's prefab of what its import says, each material given a file drawn as that file
-    /// where it is now, and keeps it beside the import, written whole; whether it was.
-    /// </summary>
-    /// <summary>
     /// Keeps a model's clips and its meshes' parts by name in its sidecar, for the keys the build
     /// writes of them, which it cannot read from the model: as it is used, whether its import just
     /// landed or was in the cache already, so a project imported before is named too. Written only
@@ -642,6 +638,10 @@ public sealed class ModelImports
         }
     }
 
+    /// <summary>
+    /// Makes a model's prefab of what its import says, each material given a file drawn as that file
+    /// where it is now, and keeps it beside the import, written whole; whether it was.
+    /// </summary>
     private bool MakePrefab(string path, AssetGuid id, ImportSettings settings, ModelDescription described, MaterialRemap materials)
     {
         var notes = new List<string>();

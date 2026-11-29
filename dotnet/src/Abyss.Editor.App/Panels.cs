@@ -3215,6 +3215,13 @@ internal sealed partial class Panels
     }
 
     /// <summary>
+    /// Closes the picker open, keeping what it picked, before an undo or a redo: what the undo takes
+    /// back is then the one entry the picker made, and the picker is not left holding a color the
+    /// world no longer has.
+    /// </summary>
+    private void ClosePicker() => _picker?.Close();
+
+    /// <summary>
     /// Ctrl+Z takes back the last change and Ctrl+Y, or Ctrl+Shift+Z, does it again - the chords
     /// the Edit menu lists.
     /// </summary>
@@ -3225,13 +3232,6 @@ internal sealed partial class Panels
     /// something else.
     /// </para>
     /// </remarks>
-    /// <summary>
-    /// Closes the picker open, keeping what it picked, before an undo or a redo: what the undo takes
-    /// back is then the one entry the picker made, and the picker is not left holding a color the
-    /// world no longer has.
-    /// </summary>
-    private void ClosePicker() => _picker?.Close();
-
     private void HistoryChord()
     {
         if (ImGui.GetIO().WantTextInput)

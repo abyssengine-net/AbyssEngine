@@ -1418,9 +1418,6 @@ internal sealed partial class Panels
         (SceneDraw.Shaded, Icons.Cube, "Shaded", "Shaded"),
     ];
 
-    /// <summary>One button of the Scene panel's tools, at a place on the screen; lit when it is the one in use.</summary>
-    /// <param name="icon">The icon it is, drawn in its middle; or null, for one with <paramref name="label"/>.</param>
-    /// <param name="label">What it says, an icon and a word.</param>
     /// <summary>A tool chosen, as W, E, R, T and the Scene row's buttons choose one: what was edited in the Scene view is no longer.</summary>
     private void ChooseTool(SceneTool tool)
     {
@@ -1447,6 +1444,9 @@ internal sealed partial class Panels
         return pressed;
     }
 
+    /// <summary>One button of the Scene panel's tools, at a place on the screen; lit when it is the one in use.</summary>
+    /// <param name="icon">The icon it is, drawn in its middle; or null, for one with <paramref name="label"/>.</param>
+    /// <param name="label">What it says, an icon and a word.</param>
     private bool ToolButtonAt(Vector2 at, string? icon, string? label, Vector2 size, bool lit, string name)
     {
         ImGui.SetCursorScreenPos(at);

@@ -335,7 +335,6 @@ public sealed unsafe partial class World
     /// plays at once, only the one drawn most fires, and a clip held by <see cref="Pose"/> fires
     /// none.
     /// </summary>
-
     public IReadOnlyList<FiredClipEvent> FiredClipEvents()
     {
         ThrowIfDisposed();

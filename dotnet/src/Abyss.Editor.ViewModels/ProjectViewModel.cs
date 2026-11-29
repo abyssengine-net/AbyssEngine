@@ -4225,16 +4225,6 @@ public sealed class ProjectViewModel : ObservableObject
     }
 
     /// <summary>
-    /// What the inspector shows of a file: a script, wherever it is, or what an asset says about how
-    /// it should be read, if there is a project behind it.
-    /// </summary>
-    /// <remarks>
-    /// A fresh view model per selection rather than one that is pushed at: half-made edits belong
-    /// to the file they were made against, and carrying them to the next row somebody clicks would
-    /// be a way to write settings into the wrong sidecar. Any other file outside the asset root has
-    /// no sidecar, and nothing to say.
-    /// </remarks>
-    /// <summary>
     /// Told the settings a sound clip's inspector applied, by the clip's path under the asset root:
     /// for the editor to have the world play it with them.
     /// </summary>
@@ -4258,6 +4248,16 @@ public sealed class ProjectViewModel : ObservableObject
     /// <summary>The game's turns, as the world last listed them: <c>Component.Field</c>, each keyed by the angles of <see cref="CurveFields"/>.</summary>
     public IReadOnlyList<string> CurveTurns { get; set; } = [];
 
+    /// <summary>
+    /// What the inspector shows of a file: a script, wherever it is, or what an asset says about how
+    /// it should be read, if there is a project behind it.
+    /// </summary>
+    /// <remarks>
+    /// A fresh view model per selection rather than one that is pushed at: half-made edits belong
+    /// to the file they were made against, and carrying them to the next row somebody clicks would
+    /// be a way to write settings into the wrong sidecar. Any other file outside the asset root has
+    /// no sidecar, and nothing to say.
+    /// </remarks>
     private InspectedFileViewModel? Inspect(AssetEntryViewModel entry)
     {
         // Its settings left not applied are kept while it is picked again by something of its own - a

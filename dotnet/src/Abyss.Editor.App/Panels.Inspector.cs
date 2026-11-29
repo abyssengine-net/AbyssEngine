@@ -1922,7 +1922,6 @@ internal sealed partial class Panels
         }
     }
 
-    /// <summary>A component's fields and enums, as the generic editor shows them.</summary>
     /// <summary>
     /// A row whose field holds something other than numbers, drawn as what it holds says, labeled
     /// <paramref name="label"/>: a bus, a sorting layer, a fixed text, which layers meet which, a mask
@@ -1997,6 +1996,7 @@ internal sealed partial class Panels
         return false;
     }
 
+    /// <summary>A component's fields and enums, as the generic editor shows them.</summary>
     private void DrawFields(ComponentViewModel component, FieldsRow? part = null)
     {
         if (component.Missing)

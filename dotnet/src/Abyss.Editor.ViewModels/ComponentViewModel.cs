@@ -403,13 +403,6 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
             ? string.Concat(path.AsSpan(0, path.Length - 2), ".y")
             : null;
 
-    /// <summary>Splits a flattened field name into the row it belongs on and its own label.</summary>
-    /// <remarks>
-    /// <c>translation.x</c> becomes the row <c>translation</c> and the label <c>x</c>;
-    /// <c>enabled</c> is a row of its own. A name that ends in a dot, or begins with one, is left
-    /// alone rather than split into an empty half - neither can come out of reflection, and
-    /// guessing at one would be worse than showing the name as it is.
-    /// </remarks>
     /// <summary>
     /// The row a field is shown in: a struct's numbers share one, named for the struct; an array is
     /// a row of its own, and so is a shared text, a box as a fixed text is.
@@ -424,6 +417,13 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
     internal AnglesRow? AnglesOf(FieldViewModel field, FieldValueViewModel[] quaternion) =>
         _inspector is InspectorViewModel inspector ? new(field.Name, inspector, this, field, quaternion) : null;
 
+    /// <summary>Splits a flattened field name into the row it belongs on and its own label.</summary>
+    /// <remarks>
+    /// <c>translation.x</c> becomes the row <c>translation</c> and the label <c>x</c>;
+    /// <c>enabled</c> is a row of its own. A name that ends in a dot, or begins with one, is left
+    /// alone rather than split into an empty half - neither can come out of reflection, and
+    /// guessing at one would be worse than showing the name as it is.
+    /// </remarks>
     private static (string Row, string Label) Split(string name)
     {
         int dot = name.LastIndexOf('.');
@@ -439,11 +439,6 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
         _ => element.ToString(),
     };
 
-    /// <summary>What a field's own hint and the hints of the structs it is inside say about it.</summary>
-    /// <remarks>
-    /// Hidden is inherited - hiding a struct hides what is in it - and the rest is the field's own:
-    /// a tooltip on a struct is its row's, and a range is only ever on a number.
-    /// </remarks>
     /// <summary>
     /// The slider's ends of an item of a list component its host gives the item: a node's blend
     /// shape's, -1 to 1 for one with in-betweens out to -1; otherwise what its field's <c>[Range]</c>
@@ -473,6 +468,11 @@ public sealed class ComponentViewModel : ObservableObject, IFieldOwner
         return said;
     }
 
+    /// <summary>What a field's own hint and the hints of the structs it is inside say about it.</summary>
+    /// <remarks>
+    /// Hidden is inherited - hiding a struct hides what is in it - and the rest is the field's own:
+    /// a tooltip on a struct is its row's, and a range is only ever on a number.
+    /// </remarks>
     private static ValueHints HintsFor(IReadOnlyList<FieldHint> hints, string name, FieldKind kind)
     {
         FieldRange? range = null;

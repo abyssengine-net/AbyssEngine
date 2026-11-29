@@ -248,10 +248,6 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The Material row: what the picked entities are drawn with, which takes a material file dropped
-    /// on it from the Project panel, and whose button lists the project's to pick one.
-    /// </summary>
-    /// <summary>
     /// A model's materials, a row for each by its name in the file: the material file it is drawn as
     /// instead of its own - dropped on its slot or picked with the button, written with Apply - and
     /// Extract Materials under them, which writes each as a file and gives it to it at once.

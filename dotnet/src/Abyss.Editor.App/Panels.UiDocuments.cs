@@ -13,7 +13,6 @@ namespace Abyss.Editor.App;
 /// </summary>
 internal sealed partial class Panels
 {
-    /// <summary>An animation clip picked in the Project panel, in the Inspector: how many frames, how long, how many samples a second, and whether it loops.</summary>
     /// <summary>
     /// A UI document picked in the Project panel, in the Inspector: the class the build makes of it,
     /// renamed where its name is; its elements as that class names them; the handlers its game's

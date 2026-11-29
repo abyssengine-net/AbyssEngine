@@ -783,15 +783,10 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     private static bool IsFlags(INamedTypeSymbol enumeration) =>
         enumeration.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == "System.FlagsAttribute");
 
-    /// <summary>The kind of asset a reference field names, as <c>FieldAsset</c> spells it, or null for a type that is no reference.</summary>
-    /// <remarks>
-    /// Known by its name, as the attributes are: the generator cannot reference the engine, and a
-    /// struct of the same name elsewhere is not the engine's.
-    /// </remarks>
-    /// <summary>The kind of data asset an <c>AssetRef&lt;T&gt;</c> names - <c>T</c> - or null for any other type.</summary>
     /// <summary>Whether a field's type is the engine's <c>EntityRef</c>, known by its full name as a prefab reference is.</summary>
     private static bool IsEntityRef(ITypeSymbol type) => type.ToDisplayString() == EntityRefName;
 
+    /// <summary>The kind of data asset an <c>AssetRef&lt;T&gt;</c> names - <c>T</c> - or null for any other type.</summary>
     private static ITypeSymbol? DataOf(ITypeSymbol type) =>
         type is INamedTypeSymbol { IsGenericType: true, Name: "AssetRef", TypeArguments.Length: 1 } named
         && named.ContainingNamespace?.ToDisplayString() == "Abyss.Core"
@@ -805,6 +800,11 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             .Select(attribute => attribute.ConstructorArguments.FirstOrDefault().Value as string)
             .FirstOrDefault(ending => ending is { Length: > 0 });
 
+    /// <summary>The kind of asset a reference field names, as <c>FieldAsset</c> spells it, or null for a type that is no reference.</summary>
+    /// <remarks>
+    /// Known by its name, as the attributes are: the generator cannot reference the engine, and a
+    /// struct of the same name elsewhere is not the engine's.
+    /// </remarks>
     private static string? AssetOf(ITypeSymbol type) => type.ToDisplayString() switch
     {
         PrefabRefName => "Prefab",

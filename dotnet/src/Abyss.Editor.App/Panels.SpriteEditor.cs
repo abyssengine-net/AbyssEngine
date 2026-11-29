@@ -953,6 +953,7 @@ internal sealed partial class Panels
         }
     }
 
+    /// <summary>Apply, Revert, and what happened, under an importer's settings.</summary>
     private static void DrawApply(IImportSettings import)
     {
         ImGui.BeginDisabled(!import.Changed);

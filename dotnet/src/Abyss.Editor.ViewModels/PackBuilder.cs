@@ -323,7 +323,6 @@ public sealed partial class PackBuilder
         }
     }
 
-    /// <summary>What a build packs, read on the interface thread, where the project and its imports are kept.</summary>
     /// <summary>
     /// The project's settings the game's and its packages' code declare, each a page of Project
     /// Settings: what the pack carries of them is their files, where the project has them.
@@ -336,6 +335,7 @@ public sealed partial class PackBuilder
     /// </summary>
     public Func<IReadOnlyList<DataAssetType>> DataAssetTypes { get; set; } = static () => [];
 
+    /// <summary>What a build packs, read on the interface thread, where the project and its imports are kept.</summary>
     private Plan Gather()
     {
         AssetDatabase database = _project.Database;
@@ -2265,7 +2265,6 @@ public sealed partial class PackBuilder
     private const uint DownloadsPart = 992;
 
     /// <summary>The main pack's settings: the build's, under the one identity no asset has, and Player's beside them.</summary>
-
     private void Settle(PackWriter writer, Plan plan, HashSet<string> held, List<string> notes)
     {
         // The build's settings last, under the one identity no asset has: what a game playing from

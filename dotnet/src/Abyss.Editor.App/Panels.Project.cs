@@ -1301,10 +1301,9 @@ internal sealed partial class Panels
         DropShown = true;
     }
 
-    /// <summary>
-    /// The line along the top of the project browser: the path to the open folder, a button for
-    /// each folder along it, or what a search found, and the search box at the right-hand end.
-    /// </summary>
+    /// <summary>The game's packages changed since they were installed, by id, as the switch's list last read them.</summary>
+    private HashSet<string> _switchChanged = new(StringComparer.Ordinal);
+
     /// <summary>
     /// The switch at the left of the Project panel's bar: the project, then each of its packages with
     /// its version, whose folders the panel shows as its own; a package's line says what it is as the
@@ -1312,9 +1311,6 @@ internal sealed partial class Panels
     /// </summary>
     /// <param name="project">The panel's model.</param>
     /// <param name="most">The widest it is drawn, its name cut short past it.</param>
-    /// <summary>The game's packages changed since they were installed, by id, as the switch's list last read them.</summary>
-    private HashSet<string> _switchChanged = new(StringComparer.Ordinal);
-
     private void DrawPackageSwitch(ProjectViewModel project, float most)
     {
         string shown = $"{(project.Showing is null ? Icons.FolderOpen : Icons.Package)} {project.ShowingName}";
@@ -1379,6 +1375,10 @@ internal sealed partial class Panels
         ImGui.EndCombo();
     }
 
+    /// <summary>
+    /// The line along the top of the project browser: the path to the open folder, a button for
+    /// each folder along it, or what a search found, and the search box at the right-hand end.
+    /// </summary>
     private void DrawProjectBar(ProjectViewModel project)
     {
         ImGuiStylePtr style = ImGui.GetStyle();

@@ -864,11 +864,11 @@ public sealed class ChoiceViewModel : ObservableObject, IFieldOwner, ICopyable
         }
     }
 
-    /// <summary>Holds a value the person set, lays the rows out for it and asks the world for it.</summary>
     /// <summary>Gives it <paramref name="value"/>, as Bevy's reflection writes one, called <paramref name="what"/>, as a change of its own: what another's change brings with it.</summary>
     /// <returns>Whether anything was asked of the world: not where it holds that already.</returns>
     internal bool Keep(string value, string what) => Commit(value, what);
 
+    /// <summary>Holds a value the person set, lays the rows out for it and asks the world for it.</summary>
     private bool Commit(string after, string what)
     {
         string before = _value.Value;

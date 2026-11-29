@@ -45,7 +45,6 @@ public sealed class WorldInspector
     /// <summary>What the inspected entity's components brought with them; reused by every capture.</summary>
     private readonly HashSet<uint> _required = [];
 
-    /// <summary>Whether the next capture should read what can be added; see <see cref="WantCatalog"/>.</summary>
     /// <summary>The version of the world's animation events the last capture said; see <see cref="Events"/>.</summary>
     private int _eventsSaid = -1;
     private int _settingsSaid = -1;
@@ -56,6 +55,7 @@ public sealed class WorldInspector
     /// <summary>The version of the world's components the last capture said; see <see cref="Fields"/>.</summary>
     private int _fieldsSaid = -1;
 
+    /// <summary>Whether the next capture should read what can be added; see <see cref="WantCatalog"/>.</summary>
     private int _wantCatalog;
 
     /// <summary>What every entity in an archetype carries, by name, asked once per archetype.</summary>
