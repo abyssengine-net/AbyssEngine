@@ -450,7 +450,7 @@ internal sealed partial class Panels
     /// </param>
     /// <returns>The path dropped or picked, empty for <paramref name="empty"/>, or null when nothing was.</returns>
     /// <remarks>Its button opens the slot's list; see <see cref="DrawPicker"/>.</remarks>
-    private unsafe string? AssetSlot(string id, float width, string icon, Vector4? tint, string shown, string? dragged, IReadOnlyList<string> choices, string? empty, Func<string, string>? named = null, Func<string, string>? grouped = null, string? held = null, bool nested = false)
+    private string? AssetSlot(string id, float width, string icon, Vector4? tint, string shown, string? dragged, IReadOnlyList<string> choices, string? empty, Func<string, string>? named = null, Func<string, string>? grouped = null, string? held = null, bool nested = false)
     {
         ImGui.PushID(id);
         string? result = null;
@@ -472,7 +472,7 @@ internal sealed partial class Panels
 
         if (dragged is not null && ImGui.BeginDragDropTarget())
         {
-            if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
+            if (Dropped(AssetPayload))
             {
                 result = dragged;
             }
@@ -619,7 +619,7 @@ internal sealed partial class Panels
     /// Hierarchy, shows where it is there when clicked, and whose button lists the scene's entities as
     /// the tree has them, None first, with a search. Set on every entity picked, as one change.
     /// </summary>
-    private unsafe void DrawEntitySlot(FieldViewModel field)
+    private void DrawEntitySlot(FieldViewModel field)
     {
         ImGui.PushID(field.Name);
         float width = Named(Words.Of(field.Name), field.Tooltip ?? "Drag an entity here from the Hierarchy, or pick one with the button", code: field.Name);
@@ -650,7 +650,7 @@ internal sealed partial class Panels
 
         if (_draggingEntity is [EntityViewModel dragged, ..] && ImGui.BeginDragDropTarget())
         {
-            if (ImGui.AcceptDragDropPayload(EntityPayload).NativePtr != null)
+            if (Dropped(EntityPayload))
             {
                 field.Point(dragged.Id);
             }

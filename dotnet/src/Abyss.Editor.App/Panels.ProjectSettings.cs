@@ -2662,14 +2662,14 @@ internal sealed partial class Panels
     }
 
     /// <summary>The material file dropped on the item just drawn from the Project panel, by its path under the assets; null for none.</summary>
-    private unsafe string? MaterialDropped()
+    private string? MaterialDropped()
     {
         if (DraggedMaterial is not { } material || !ImGui.BeginDragDropTarget())
         {
             return null;
         }
 
-        string? dropped = ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null ? material : null;
+        string? dropped = Dropped(AssetPayload) ? material : null;
         ImGui.EndDragDropTarget();
         return dropped;
     }
@@ -2679,7 +2679,7 @@ internal sealed partial class Panels
     /// assets, where it can be placed in the one open on its own; null for none. One that cannot is
     /// not taken, and the drag says why.
     /// </summary>
-    private unsafe string? UiDocumentDropped()
+    private string? UiDocumentDropped()
     {
         if (DraggedUiDocument is not { } document || !ImGui.BeginDragDropTarget())
         {
@@ -2692,20 +2692,20 @@ internal sealed partial class Panels
             _assetRefusing = why;
         }
 
-        string? dropped = why is null && ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null ? document : null;
+        string? dropped = why is null && Dropped(AssetPayload) ? document : null;
         ImGui.EndDragDropTarget();
         return dropped;
     }
 
     /// <summary>The image dropped on the item just drawn from the Project panel, by its path under the assets; null for none.</summary>
-    private unsafe string? ImageDropped()
+    private string? ImageDropped()
     {
         if (DraggedImage is not { } image || !ImGui.BeginDragDropTarget())
         {
             return null;
         }
 
-        string? dropped = ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null ? image : null;
+        string? dropped = Dropped(AssetPayload) ? image : null;
         ImGui.EndDragDropTarget();
         return dropped;
     }

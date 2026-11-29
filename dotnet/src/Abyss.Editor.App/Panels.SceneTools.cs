@@ -103,12 +103,9 @@ internal sealed partial class Panels
         // pointer is drawn with it.
         if (DraggedMaterial is { } dropping && ImGui.BeginDragDropTarget())
         {
-            unsafe
+            if (Dropped(AssetPayload))
             {
-                if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
-                {
-                    _editor.AssignInScene(at, size, dropping);
-                }
+                _editor.AssignInScene(at, size, dropping);
             }
 
             ImGui.EndDragDropTarget();
@@ -117,12 +114,9 @@ internal sealed partial class Panels
         // An image let go of over the view: a sprite drawing it, where it was let go of.
         if (DraggedImageOrLocalized is { } image && ImGui.BeginDragDropTarget())
         {
-            unsafe
+            if (Dropped(AssetPayload))
             {
-                if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
-                {
-                    _editor.DrawInScene(at, size, image);
-                }
+                _editor.DrawInScene(at, size, image);
             }
 
             ImGui.EndDragDropTarget();
@@ -131,12 +125,9 @@ internal sealed partial class Panels
         // A slice let go of over the view: a sprite drawing it, named after it.
         if (DraggedSlice is var (sliced, slice) && ImGui.BeginDragDropTarget())
         {
-            unsafe
+            if (Dropped(AssetPayload))
             {
-                if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
-                {
-                    _editor.DrawInScene(at, size, sliced, slice);
-                }
+                _editor.DrawInScene(at, size, sliced, slice);
             }
 
             ImGui.EndDragDropTarget();
@@ -146,12 +137,9 @@ internal sealed partial class Panels
         // let go of.
         if (DraggedFrames is { } frames && ImGui.BeginDragDropTarget())
         {
-            unsafe
+            if (Dropped(AssetPayload))
             {
-                if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
-                {
-                    _editor.AnimateInScene(at, size, frames);
-                }
+                _editor.AnimateInScene(at, size, frames);
             }
 
             ImGui.EndDragDropTarget();
@@ -167,12 +155,9 @@ internal sealed partial class Panels
             }
             else
             {
-                unsafe
+                if (Dropped(AssetPayload))
                 {
-                    if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
-                    {
-                        _editor.InstanceInScene(at, size, prefab);
-                    }
+                    _editor.InstanceInScene(at, size, prefab);
                 }
             }
 

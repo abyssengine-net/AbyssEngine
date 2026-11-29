@@ -600,19 +600,19 @@ internal sealed partial class Panels
         (scene.From is { } from ? $"from {from}" : "addressable") + (scene.Group is { } group ? $" · in {group}" : string.Empty);
 
     /// <summary>What the item just drawn takes when dropped on: a scene of the list's, moved before <paramref name="at"/>, or scenes from the Project panel, put there.</summary>
-    private unsafe void BuildDropTarget(BuildSettingsViewModel build, int at)
+    private void BuildDropTarget(BuildSettingsViewModel build, int at)
     {
         if (!ImGui.BeginDragDropTarget())
         {
             return;
         }
 
-        if (ImGui.AcceptDragDropPayload(BuildScenePayload).NativePtr != null && _buildDragged is int from)
+        if (Dropped(BuildScenePayload) && _buildDragged is int from)
         {
             _buildLater += () => build.Move(from, at);
         }
 
-        if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null && _dragging is { } dragged)
+        if (Dropped(AssetPayload) && _dragging is { } dragged)
         {
             List<string> scenes = [.. dragged.OfType<AssetEntryViewModel>().Where(item => item.Flavor == AssetFlavor.Scene && item.AssetPath is not null).Select(item => item.AssetPath!)];
             _buildLater += () => build.Add(scenes, at);

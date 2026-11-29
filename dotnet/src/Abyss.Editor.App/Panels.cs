@@ -395,6 +395,9 @@ internal sealed partial class Panels
     /// <summary>What a drag inside the project browser is called to the library: an item of the browser's.</summary>
     private const string AssetPayload = "abyss-project-item";
 
+    /// <summary>Whether a drag of <paramref name="payload"/> was let go of on the drop target begun last.</summary>
+    private static unsafe bool Dropped(string payload) => ImGui.AcceptDragDropPayload(payload).NativePtr != null;
+
     /// <summary>What a drag inside the hierarchy is called to the library: one of its rows.</summary>
     private const string EntityPayload = "abyss-hierarchy-entity";
 

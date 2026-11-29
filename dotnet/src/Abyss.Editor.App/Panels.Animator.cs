@@ -274,7 +274,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>One state of the Animator panel's list; see <see cref="DrawAnimator"/>.</summary>
-    private unsafe void DrawStateRow(AnimatorViewModel animator, ControllerLayer layer, int at, LayerRun? live)
+    private void DrawStateRow(AnimatorViewModel animator, ControllerLayer layer, int at, LayerRun? live)
     {
         ControllerState state = layer.States[at];
         StateRun? run = live is { } shown && at < shown.States.Count ? shown.States[at] : null;
@@ -310,7 +310,7 @@ internal sealed partial class Panels
             // A line where it would go: below this one when it comes from above, above it otherwise.
             float line = dragged < at ? max.Y : min.Y;
             ImGui.GetWindowDrawList().AddLine(new Vector2(min.X, line), new Vector2(max.X, line), ImGui.GetColorU32(ImGuiCol.DragDropTarget), 2f);
-            if (ImGui.AcceptDragDropPayload(StatePayload).NativePtr != null)
+            if (Dropped(StatePayload))
             {
                 _droppedState = (dragged, at);
                 _draggingState = null;

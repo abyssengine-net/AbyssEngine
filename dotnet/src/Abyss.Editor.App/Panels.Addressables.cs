@@ -217,7 +217,7 @@ internal sealed partial class Panels
     /// target for a row or Project files, and its menu. What a click asks for is given back to be done
     /// once everything is drawn.
     /// </summary>
-    private unsafe Action? GroupBand(AddressablesViewModel addressables, AddressGroup group)
+    private Action? GroupBand(AddressablesViewModel addressables, AddressGroup group)
     {
         Action? later = null;
         ImGuiStylePtr style = ImGui.GetStyle();
@@ -264,13 +264,13 @@ internal sealed partial class Panels
 
         if (ImGui.BeginDragDropTarget())
         {
-            if (ImGui.AcceptDragDropPayload(AddressPayload).NativePtr != null && _draggingAddress is { } moved)
+            if (Dropped(AddressPayload) && _draggingAddress is { } moved)
             {
                 string into = group.Name;
                 later = () => addressables.Move(moved, into);
             }
 
-            if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null && _dragging is { } items)
+            if (Dropped(AssetPayload) && _dragging is { } items)
             {
                 string into = group.Name;
                 List<string> paths = [.. items.Select(_editor.Project.AssetPathOf).OfType<string>()];

@@ -460,7 +460,7 @@ internal sealed partial class Panels
     /// is drawn. Anywhere it cannot go does not light up. An entity dragged from the hierarchy is made
     /// a prefab there instead; see <see cref="PrefabFolderTarget"/>.
     /// </summary>
-    private unsafe void DropTarget(ProjectViewModel project, FolderViewModel folder)
+    private void DropTarget(ProjectViewModel project, FolderViewModel folder)
     {
         if (_draggingEntity is { } entities)
         {
@@ -473,7 +473,7 @@ internal sealed partial class Panels
             return;
         }
 
-        if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
+        if (Dropped(AssetPayload))
         {
             _dropped = (dragging, folder);
         }
@@ -486,7 +486,7 @@ internal sealed partial class Panels
     /// up, and letting go makes it a prefab in <paramref name="folder"/>, an instance of which takes its
     /// place; where it cannot be, the drag says why.
     /// </summary>
-    private unsafe void PrefabFolderTarget(FolderViewModel folder, IReadOnlyList<EntityViewModel> entities)
+    private void PrefabFolderTarget(FolderViewModel folder, IReadOnlyList<EntityViewModel> entities)
     {
         if (!ImGui.BeginDragDropTarget())
         {
@@ -497,7 +497,7 @@ internal sealed partial class Panels
         {
             _refusing = why;
         }
-        else if (ImGui.AcceptDragDropPayload(EntityPayload).NativePtr != null)
+        else if (Dropped(EntityPayload))
         {
             _editor.DropForPrefabs(entities, folder);
         }

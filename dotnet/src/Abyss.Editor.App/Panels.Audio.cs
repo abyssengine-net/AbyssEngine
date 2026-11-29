@@ -388,7 +388,7 @@ internal sealed partial class Panels
     /// off or its bus bypassed. A right click offers Move Up, Move Down, Reset to Defaults and
     /// Remove.
     /// </summary>
-    private unsafe void DrawEffectRow(AudioMixViewModel mix, AudioBus bus, int at)
+    private void DrawEffectRow(AudioMixViewModel mix, AudioBus bus, int at)
     {
         BusEffect effect = bus.Effects[at];
         ImGui.PushID(at);
@@ -417,7 +417,7 @@ internal sealed partial class Panels
             // A line where it would go: above this one, or below it for the bottom of the list.
             float line = dragged.Index < at ? max.Y : min.Y;
             ImGui.GetWindowDrawList().AddLine(new Vector2(min.X, line), new Vector2(max.X, line), ImGui.GetColorU32(ImGuiCol.DragDropTarget), 2f);
-            if (ImGui.AcceptDragDropPayload(EffectPayload).NativePtr != null)
+            if (Dropped(EffectPayload))
             {
                 mix.MoveEffect(bus.Id, dragged.Index, at);
                 _draggingEffect = null;

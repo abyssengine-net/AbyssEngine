@@ -335,7 +335,7 @@ internal sealed partial class Panels
     }
 
     /// <summary>One sheet in the Style Sheets panel: its name, its Add New Selector box, and its rules.</summary>
-    private unsafe void DrawStyleSheet(StyleSheetsViewModel panel, StyleSheetViewModel sheet)
+    private void DrawStyleSheet(StyleSheetsViewModel panel, StyleSheetViewModel sheet)
     {
         ImGui.PushID(sheet.Path);
         bool open = ImGui.CollapsingHeader($"{Icons.FileCss}  {Path.GetFileNameWithoutExtension(sheet.Name)}###sheet", ImGuiTreeNodeFlags.DefaultOpen);
@@ -395,7 +395,7 @@ internal sealed partial class Panels
         if (_draggingRule is { } dragged && dragged.Sheet == sheet && dragged.Rule < sheet.Rules.Count
             && sheet.Rules[dragged.Rule].Depth == 0 && ImGui.BeginDragDropTarget())
         {
-            if (ImGui.AcceptDragDropPayload(RulePayload).NativePtr != null)
+            if (Dropped(RulePayload))
             {
                 int from = dragged.Rule;
                 Later(() => sheet.Move(from, null));
@@ -411,7 +411,7 @@ internal sealed partial class Panels
     /// One rule in the Style Sheets panel: a step in for each group and rule it is in, picked by a
     /// click, renamed by a double click, dragged before another beside it, and its menu.
     /// </summary>
-    private unsafe void DrawSheetRule(StyleSheetsViewModel panel, StyleSheetViewModel sheet, int at)
+    private void DrawSheetRule(StyleSheetsViewModel panel, StyleSheetViewModel sheet, int at)
     {
         SheetRule rule = sheet.Rules[at];
         ImGui.PushID(at);
@@ -497,7 +497,7 @@ internal sealed partial class Panels
             if (_draggingRule is { } dragged && dragged.Sheet == sheet && dragged.Rule != at && dragged.Rule < sheet.Rules.Count
                 && sheet.Parent(dragged.Rule) == sheet.Parent(at) && ImGui.BeginDragDropTarget())
             {
-                if (ImGui.AcceptDragDropPayload(RulePayload).NativePtr != null)
+                if (Dropped(RulePayload))
                 {
                     int from = dragged.Rule;
                     Later(() => sheet.Move(from, at));

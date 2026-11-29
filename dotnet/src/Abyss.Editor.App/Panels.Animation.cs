@@ -38,7 +38,7 @@ internal sealed partial class Panels
     /// its field - <c>Sprite.Image</c> - or as Events, Sync, or a curve's field; its edge is dragged.
     /// </para>
     /// </remarks>
-    private unsafe void DrawAnimationWindow()
+    private void DrawAnimationWindow()
     {
         AnimationWindowViewModel window = _editor.AnimationWindow;
         _animationPlaces.Clear();
@@ -403,7 +403,7 @@ internal sealed partial class Panels
     /// playhead; Ctrl with the wheel zooms about the pointer and Shift with it pans; the playhead over
     /// all of them; and the picked event, marker or curve under them.
     /// </summary>
-    private unsafe void DrawAnimationLanes(AnimationWindowViewModel window)
+    private void DrawAnimationLanes(AnimationWindowViewModel window)
     {
         ClipTimeline timeline = window.Timeline;
         ImGuiIOPtr io = ImGui.GetIO();
@@ -606,7 +606,7 @@ internal sealed partial class Panels
     /// covers, a double-click there keys the row; frames dropped on the Sprite row are put in where
     /// they are let go of.
     /// </summary>
-    private unsafe void DrawSheetRows(AnimationWindowViewModel window, IReadOnlyList<SheetRow> rows, float column, float width, TimeAxis axis)
+    private void DrawSheetRows(AnimationWindowViewModel window, IReadOnlyList<SheetRow> rows, float column, float width, TimeAxis axis)
     {
         ImGuiIOPtr io = ImGui.GetIO();
         ImDrawListPtr draw = ImGui.GetWindowDrawList();
@@ -652,7 +652,7 @@ internal sealed partial class Panels
             float at = axis.Time(lanesX, width, io.MousePos.X);
             float ghost = axis.X(lanesX, width, MathF.Round(at * samples) / samples);
             draw.AddRect(new Vector2(ghost, tops[sprite] + 2f), new Vector2(ghost + MathF.Max(8f, perSample * dropping.Count), tops[sprite + 1] - 2f), ImGui.GetColorU32(ImGuiCol.DragDropTarget), 2f, ImDrawFlags.None, 2f);
-            if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
+            if (Dropped(AssetPayload))
             {
                 window.DropFrames(dropping, at);
             }
@@ -796,7 +796,7 @@ internal sealed partial class Panels
     /// draws; the wheel zooms the values about the pointer and the middle button pans them, as Ctrl
     /// and Shift with the wheel zoom and pan the clip.
     /// </summary>
-    private unsafe void DrawCurvesView(AnimationWindowViewModel window, TimeAxis axis, Vector2 corner, Vector2 size)
+    private void DrawCurvesView(AnimationWindowViewModel window, TimeAxis axis, Vector2 corner, Vector2 size)
     {
         if (window.Document is not { } document || size.X < 4f || size.Y < 16f)
         {

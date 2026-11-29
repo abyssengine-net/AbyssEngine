@@ -304,12 +304,9 @@ internal sealed partial class Panels
 
                 if (ImGui.BeginDragDropTarget())
                 {
-                    unsafe
+                    if (Dropped(AssetPayload))
                     {
-                        if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
-                        {
-                            tree.Create(NewEntity.Drawing(image), null);
-                        }
+                        tree.Create(NewEntity.Drawing(image), null);
                     }
 
                     ImGui.EndDragDropTarget();
@@ -324,12 +321,9 @@ internal sealed partial class Panels
 
                 if (ImGui.BeginDragDropTarget())
                 {
-                    unsafe
+                    if (Dropped(AssetPayload))
                     {
-                        if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
-                        {
-                            tree.Create(NewEntity.Drawing(sliced, slice), null);
-                        }
+                        tree.Create(NewEntity.Drawing(sliced, slice), null);
                     }
 
                     ImGui.EndDragDropTarget();
@@ -362,12 +356,9 @@ internal sealed partial class Panels
 
                 if (ImGui.BeginDragDropTarget())
                 {
-                    unsafe
+                    if (Dropped(AssetPayload))
                     {
-                        if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
-                        {
-                            _editor.Animate(frames, null);
-                        }
+                        _editor.Animate(frames, null);
                     }
 
                     ImGui.EndDragDropTarget();
@@ -1333,11 +1324,11 @@ internal sealed partial class Panels
     /// Project panel: it lights up, and letting go draws the row's entity with the material, or makes
     /// a sprite drawing the image under it.
     /// </summary>
-    private unsafe void MaterialDropTarget(EntityViewModel row)
+    private void MaterialDropTarget(EntityViewModel row)
     {
         if (DraggedMaterial is { } material && ImGui.BeginDragDropTarget())
         {
-            if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
+            if (Dropped(AssetPayload))
             {
                 _editor.Assign([row.Id], material);
             }
@@ -1348,7 +1339,7 @@ internal sealed partial class Panels
         // An image: a sprite drawing it, under the row's entity.
         if (DraggedImageOrLocalized is { } image && ImGui.BeginDragDropTarget())
         {
-            if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
+            if (Dropped(AssetPayload))
             {
                 _editor.Hierarchy.Create(NewEntity.Drawing(image), row);
             }
@@ -1359,7 +1350,7 @@ internal sealed partial class Panels
         // A slice: a sprite drawing it, under the row's entity.
         if (DraggedSlice is var (sliced, slice) && ImGui.BeginDragDropTarget())
         {
-            if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
+            if (Dropped(AssetPayload))
             {
                 _editor.Hierarchy.Create(NewEntity.Drawing(sliced, slice), row);
             }
@@ -1370,7 +1361,7 @@ internal sealed partial class Panels
         // Images or slices together: a sprite playing them, under the row's entity.
         if (DraggedFrames is { } frames && ImGui.BeginDragDropTarget())
         {
-            if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
+            if (Dropped(AssetPayload))
             {
                 _editor.Animate(frames, row);
             }
@@ -1390,7 +1381,7 @@ internal sealed partial class Panels
     /// panel: it lights up, and letting go instances it there, under <paramref name="under"/>'s entity
     /// or at the top, as one change; where it cannot go, the drag says why.
     /// </summary>
-    private unsafe void PrefabDropTarget(EntityViewModel? under)
+    private void PrefabDropTarget(EntityViewModel? under)
     {
         if (DraggedPrefab is not { } prefab || !ImGui.BeginDragDropTarget())
         {
@@ -1401,7 +1392,7 @@ internal sealed partial class Panels
         {
             _assetRefusing = why;
         }
-        else if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
+        else if (Dropped(AssetPayload))
         {
             _editor.Instance(prefab, under);
         }
@@ -1433,7 +1424,7 @@ internal sealed partial class Panels
     /// while one is open on its own: it lights up, and letting go places it there, under
     /// <paramref name="under"/>'s element or the top one; where it cannot go, the drag says why.
     /// </summary>
-    private unsafe void TemplateDropTarget(EntityViewModel? under)
+    private void TemplateDropTarget(EntityViewModel? under)
     {
         if (DraggedUiDocument is not { } document || _editor.Stage is not { IsUi: true } || !ImGui.BeginDragDropTarget())
         {
@@ -1444,7 +1435,7 @@ internal sealed partial class Panels
         {
             _assetRefusing = why;
         }
-        else if (ImGui.AcceptDragDropPayload(AssetPayload).NativePtr != null)
+        else if (Dropped(AssetPayload))
         {
             _editor.Place(document, under);
         }
