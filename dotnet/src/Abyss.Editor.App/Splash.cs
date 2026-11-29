@@ -1,23 +1,17 @@
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// The window the editor shows while it opens - building the game and starting the engine, seconds
-/// with no window of its own on the screen - saying what it is doing, with a close button that
-/// stops it opening. <see cref="SplashLook"/> is how it looks.
+/// The window the editor shows while it opens (building the game and starting the engine, seconds
+/// without a window of its own), saying what it is doing, with a close button that cancels the start.
+/// <see cref="SplashLook"/> is how it looks.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A window of its own, made before the engine is.</b> The engine the editor runs is the game's
-/// library, chosen once the game has built (see <c>AbyssLibrary</c>), so nothing of the engine's can
-/// draw until the slowest part is over: the splash is the platform's own window, made with the
-/// platform alone, and closed as the editor's window comes up.
-/// </para>
-/// <para>
-/// <b>On Windows, macOS and Linux</b> (<see cref="WindowsSplash"/>, <see cref="MacSplash"/>,
-/// <see cref="X11Splash"/>). A Win32 window and an X11 one each run on a thread of their own; an
-/// AppKit one is the main thread's, so on a Mac the game's build is run off it while it runs the
-/// splash (<see cref="Meanwhile"/>).
-/// </para>
+/// The engine the editor runs is the game's library, chosen once the game has built (see
+/// <c>AbyssLibrary</c>), so nothing of the engine can draw until the slowest part is over. So the splash
+/// is a system window made with system calls alone, closed as the editor's window appears. It exists
+/// on Windows, macOS and Linux (<see cref="WindowsSplash"/>, <see cref="MacSplash"/>,
+/// <see cref="X11Splash"/>): Win32 and X11 windows run on their own threads, and an AppKit one on the
+/// main thread, so on a Mac the game build runs off it while it runs the splash (<see cref="Meanwhile"/>).
 /// </remarks>
 internal sealed class Splash : IDisposable
 {

@@ -10,26 +10,25 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Abyss.SourceGenerators;
 
 /// <summary>
-/// Refuses a game's code, and a package's, that loads an asset by a string rather than by the key
-/// the build writes for it (<see cref="Diagnostics.LoadedByAString"/>): every load that takes a path,
-/// an address or a label - the world's, its scene loader's, a scene file opened, a shader read - and
-/// a key made from a string. What it most likely meant is said where the string is written as it is:
-/// the key that loads it, or why the file has none. And a blend shape of a model of the project's named
-/// by a string written as it is, where the build writes the shape's key
+/// Refuses game and package code that loads an asset by a string instead of the key the build writes
+/// for it (<see cref="Diagnostics.LoadedByAString"/>): every load taking a path, address or label (the
+/// world's, its scene loader's, a scene file opened, a shader read) and any key made from a string.
+/// For a literal string it suggests the key that loads it, or why the file has none. It also refuses
+/// a project model's blend shape named by a literal string where the build writes the shape's key
 /// (<see cref="Diagnostics.ShapeByAString"/>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Keys alone</b>, since a string names a file only while nobody moves, renames or forgets to tick
-/// it, and a built game packs only what is addressable and what its scenes reach: a key is a build
-/// error where it no longer loads anything. What a game keeps of an asset in its own data - a save -
-/// is a key's identity, which <c>PrefabAddress.FromId(id)</c> makes a key of again.
+/// Only keys are allowed, since a string names a file only until someone moves, renames or forgets to
+/// tick it, and a built game packs only what is addressable or reached by its scenes; a key becomes a
+/// build error when it no longer loads anything. Data a game keeps about an asset (a save) holds the
+/// key's identity, which <c>PrefabAddress.FromId(id)</c> turns back into a key.
 /// </para>
 /// <para>
-/// <b>What the editor and the engine call stays.</b> The loads by a path are theirs, which they are
-/// built with, outside a game; only a game's and a package's code is held to keys.
+/// The editor's and engine's own calls are unaffected: the path-based loads are theirs, built outside a
+/// game, and only game and package code is held to keys. It reads the same sidecars as the keys, through
+/// <see cref="AddressSidecars"/>.
 /// </para>
-/// <para>Read from the same sidecars as the keys, by <see cref="AddressSidecars"/>.</para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class AddressAnalyzer : DiagnosticAnalyzer

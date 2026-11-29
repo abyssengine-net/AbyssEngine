@@ -6,30 +6,29 @@ using Microsoft.CodeAnalysis;
 namespace Abyss.SourceGenerators;
 
 /// <summary>
-/// Writes a key for each of a game's addressable assets - <c>Addresses.Scenes.Moons</c>,
-/// <c>Addresses.Fox.Walk</c> - and a name for each label they carry, <c>Labels.Animals</c>, as the
-/// game is built and as its code is typed, so a mistyped, moved or renamed asset is a build error
-/// where it is used rather than a load that fails as the game plays.
+/// Writes a key for each addressable asset (<c>Addresses.Scenes.Moons</c>, <c>Addresses.Fox.Walk</c>)
+/// and a name for each label (<c>Labels.Animals</c>), during builds and while code is typed, so a
+/// mistyped, moved or renamed asset is a build error where it is used, not a failed load during play.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Read from the assets' sidecars alone</b>, which hold each file's identity, its address, its
-/// labels and, for a model, the names of its clips, which its import writes there: a clone of the
-/// project builds the same keys with no editor running and no cache.
+/// It reads only the assets' sidecars, which hold each file's identity, address and labels, and for a
+/// model the clip names its import wrote, so a fresh clone builds the same keys with no editor and no
+/// cache.
 /// </para>
 /// <para>
-/// <b>An address is the one a game loads by.</b> A file's own, or, inside a folder ticked
-/// Addressable, the folder's and its path inside it, with the folder's labels - the outermost such
-/// folder, as the editor has it. Where two files have one address, the first by path, which is the
-/// one a load finds. A file nothing loads by a key - a stylesheet, a controller - has none.
+/// An address is what a game loads by: a file's own, or inside a folder ticked Addressable, the
+/// folder's plus the path inside, with the folder's labels (the outermost such folder, as in the
+/// editor). When two files share an address, the first by path wins, as a load finds it. A file
+/// nothing loads by key (a stylesheet, a controller) has none.
 /// </para>
 /// <para>
-/// <b>Not for a game</b>, whose build and editor write its keys to a file it compiles
-/// (<c>AbyssAddressesWritten</c>): a code editor reads a file as it changes, where it may run this
-/// only as the project is saved or built - Visual Studio's Balanced mode, its default. A package's
-/// keys are written here.
+/// It does not run for a game, whose build and editor write its keys to a file it compiles
+/// (<c>AbyssAddressesWritten</c>), since a code editor rereads a file as it changes but may run
+/// generators only on save or build (Visual Studio's default Balanced mode). It writes a package's
+/// keys.
 /// </para>
-/// <para>How each is named is <see cref="AddressCodeNames"/>'s, shared with the editor; what is written, <see cref="AddressesSource"/>'s.</para>
+/// <para>Naming is <see cref="AddressCodeNames"/>'s, shared with the editor; the output is <see cref="AddressesSource"/>'s.</para>
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class AddressGenerator : IIncrementalGenerator

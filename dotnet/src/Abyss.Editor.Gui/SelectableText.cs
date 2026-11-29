@@ -4,31 +4,27 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// Text wrapped to the width it has, part of which can be picked out with the mouse and copied: the
-/// whole message under the Logs panel's list.
+/// Text wrapped to its width, part of which can be selected with the mouse and copied: the full
+/// message under the Logs panel's list.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Read, and not typed into.</b> A double click picks a word and a triple click its line, and a
-/// drag after either goes on by whole words or lines. A word is a run of letters, digits and
-/// apostrophes, or of other marks, or of spaces, and a line is what is between two line breaks,
-/// without them.
+/// It is read-only. A double click selects a word and a triple click its line, and dragging after
+/// either extends by whole words or lines. A word is a run of letters, digits and apostrophes, or of
+/// other marks, or of spaces; a line is the text between two line breaks. A right-click offers Copy,
+/// when something is selected, and Select All.
 /// </para>
 /// <para>
-/// <b>A right-click's menu</b> of Copy, offered when something is picked, and Select All.
+/// Dear ImGui 1.91.6 has nothing like it: its text cannot be selected, and its read-only text field
+/// does not wrap. So the text is laid out and drawn line by line here, measured with the advances the
+/// library draws with: the pen starts on a whole pixel, a carriage return does not move it, and every
+/// other character moves it by its glyph's advance (Dear ImGui <c>v1.91.6-docking</c>,
+/// <c>imgui_draw.cpp:4096</c>, <c>:4193-4194</c> and <c>:4197-4201</c>). So the pointer and what is
+/// drawn under it agree to the pixel.
 /// </para>
 /// <para>
-/// <b>Dear ImGui 1.91.6 has nothing that does this.</b> Its text cannot be picked, and its field
-/// that can be read and not typed into does not wrap. So the text is laid out here a line at a
-/// time and drawn a line at a time, measured by the advances the library draws with: the pen starts
-/// on a whole pixel, a carriage return moves it nowhere, and every other character moves it by its
-/// glyph's advance (Dear ImGui at <c>v1.91.6-docking</c>, <c>imgui_draw.cpp:4096</c>,
-/// <c>:4193-4194</c> and <c>:4197-4201</c>). Where the pointer is and what is drawn there agree to
-/// the pixel.
-/// </para>
-/// <para>
-/// <b>It has the keyboard from a click on it until a click anywhere else</b>, which also lets go of
-/// what was picked. While it has it, Ctrl+A picks all of it and Ctrl+C copies what is picked.
+/// It has the keyboard from a click on it until a click elsewhere, which also clears the selection;
+/// meanwhile Ctrl+A selects all and Ctrl+C copies the selection.
 /// </para>
 /// </remarks>
 public sealed class SelectableText

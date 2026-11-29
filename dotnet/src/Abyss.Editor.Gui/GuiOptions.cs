@@ -14,42 +14,24 @@ public sealed record GuiOptions
     /// The TrueType file the interface is drawn with.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Required, and deliberately not defaulted.</b> Dear ImGui falls back to a built-in bitmap
-    /// font when none is given, and that fallback is the single most recognizable thing about an
-    /// interface that has not been finished - it would render perfectly, look like a debug
-    /// overlay, and produce no error anywhere. A missing file is a startup failure instead.
-    /// </para>
-    /// <para>
-    /// <b>A variable font is rendered at its default instance.</b> The rasterizer Dear ImGui ships
-    /// reads the glyph outlines and does not apply a variation axis, so a weight-variable file
-    /// comes out at whatever its default weight is. For Roboto that is Regular, which is what an
-    /// editor wants; for a file whose default is Thin or Black it would be a surprise.
-    /// </para>
+    /// Required, with no default: without one Dear ImGui falls back to its built-in bitmap font, which
+    /// renders without error and looks like a debug overlay, so a missing file fails at startup instead.
+    /// A variable font renders at its default instance, since Dear ImGui's rasterizer applies no variation
+    /// axis; for Roboto that is Regular.
     /// </remarks>
     public required string FontPath { get; init; }
 
     /// <summary>
-    /// Phosphor's filled font, whose glyphs <see cref="Icons"/> names, or null for an interface with
-    /// no icons.
+    /// Phosphor's filled font, whose glyphs <see cref="Icons"/> names, or null for an interface with no
+    /// icons.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Merged into the text font rather than loaded beside it</b>, as Dear ImGui's own advice
-    /// for icon fonts has it (Dear ImGui 1.91.6, <c>docs/FONTS.md</c>, "Using Icon Fonts"). An icon
-    /// is then a character: it goes in any label, takes the color the text is drawn in - a
-    /// warning's yellow, a disabled button's gray - and is sharp at any scale, because it is
-    /// rasterized at the physical size the text is.
-    /// </para>
-    /// <para>
-    /// <b>Only the icons <see cref="Icons"/> names are rasterized</b>, not the 1,530 the file has,
-    /// so the atlas grows by what the editor draws.
-    /// </para>
-    /// <para>
-    /// A path that names nothing is a startup failure, for the reason <see cref="FontPath"/> is:
-    /// an interface drawn without its icons would render, and every button that is only an icon
-    /// would be an empty box.
-    /// </para>
+    /// It is merged into the text font, as Dear ImGui advises for icon fonts (Dear ImGui 1.91.6,
+    /// <c>docs/FONTS.md</c>, "Using Icon Fonts"), so an icon is a character: it fits in any label, takes
+    /// the text's color (a warning's yellow, a disabled button's gray), and is sharp at any scale, being
+    /// rasterized at the text's physical size. Only the icons <see cref="Icons"/> names are rasterized,
+    /// not the file's 1,530. A path that names nothing fails at startup, as for <see cref="FontPath"/>,
+    /// since without icons every icon-only button would be an empty box.
     /// </remarks>
     public string? IconFontPath { get; init; }
 
@@ -85,39 +67,25 @@ public sealed record GuiOptions
     /// Whether a panel dragged out of the window becomes a window of its own.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Dear ImGui's multi-viewport mode: a panel pulled past the edge of the main window gets an
-    /// operating-system window the engine opens for it, which can go on another monitor, and goes
-    /// back inside when it is docked again. Off, a panel torn off stays a floating window inside
-    /// the main one.
-    /// </para>
-    /// <para>
-    /// <b>On Windows, macOS and Linux (X11)</b>, and quietly off elsewhere. What it needs from the
-    /// platform that the engine does not give it is where the cursor is on the desktop; see
-    /// <c>Desktop</c>, <c>MacDesktop</c> and <c>X11Desktop</c>.
-    /// </para>
+    /// Dear ImGui's multi-viewport mode: a panel pulled past the main window's edge gets a system window
+    /// the engine opens for it, which can go on another monitor and returns inside when docked again; off,
+    /// a torn-off panel floats inside the main window. It works on Windows, macOS and Linux (X11) and is
+    /// quietly off elsewhere, since it needs the cursor's desktop position, which the engine does not
+    /// give; see <c>Desktop</c>, <c>MacDesktop</c> and <c>X11Desktop</c>.
     /// </remarks>
     public bool Viewports { get; init; }
 
     /// <summary>
-    /// Whether every floating panel is a window of its own - even one wholly inside the main
-    /// window - rather than only one that hangs off its edge. Only with <see cref="Viewports"/>.
+    /// Whether every floating panel is its own window, even one wholly inside the main window, not only
+    /// one hanging off its edge. Only with <see cref="Viewports"/>.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Why an editor wants it.</b> Left off, Dear ImGui <i>merges</i> a floating panel that
-    /// fits inside the main window into it (<c>ConfigViewportsNoAutoMerge</c>, <c>imgui.h</c> at
-    /// <c>v1.91.6-docking</c>, line 2324): it is drawn as part of the main window and is not a
-    /// window at all. A panel that hangs off the edge is one, and is owned by the main window - so
-    /// it is always above the main window, and so above every panel merged into it, whichever was
-    /// clicked last. Two panels floating over the editor then stack by where they happen to be
-    /// rather than by which was used last.
-    /// </para>
-    /// <para>
-    /// On, every floating panel is an operating-system window, and they stack as windows do: a
-    /// panel pulled out of the dock is a window, wherever it is put down. Tooltips, menus and popups
-    /// are not affected; the library leaves them merged (<c>imgui.cpp</c>, lines 15593 to 15603).
-    /// </para>
+    /// Off, Dear ImGui merges a floating panel that fits inside the main window into it
+    /// (<c>ConfigViewportsNoAutoMerge</c>, <c>imgui.h</c> at <c>v1.91.6-docking</c>, line 2324), so it is
+    /// drawn as part of the main window. A panel hanging off the edge is a window owned by the main one,
+    /// so it is always above every merged panel, whichever was clicked last, and two floating panels stack
+    /// by position instead of by use. On, every floating panel is a system window and they stack as
+    /// windows do. Tooltips, menus and popups stay merged (<c>imgui.cpp</c>, lines 15593 to 15603).
     /// </remarks>
     public bool FloatingPanelsAreWindows { get; init; }
 

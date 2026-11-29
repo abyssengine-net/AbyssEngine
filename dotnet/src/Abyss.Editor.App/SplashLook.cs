@@ -14,24 +14,23 @@ namespace Abyss.Editor.App;
 internal readonly record struct SplashLine(string Text, int Left, int Top, int Width, int Height, int Size, bool Bold, uint Color);
 
 /// <summary>
-/// How the editor's splash looks, worked out in pixels at a scale: everything but its text painted
-/// into a picture the window shows as it is, and its text's lines placed for the platform to draw.
-/// See <see cref="Splash"/>.
+/// How the editor's splash looks, computed in pixels at a scale: everything but the text painted into
+/// a picture the window shows as is, and the text lines placed for the system to draw. See
+/// <see cref="Splash"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A dark square</b>, 360 by 360 at a scale of one, its corners rounded, a soft shadow round it:
-/// the logo at the top on the dark ground as it is drawn, a faint violet ring and glow round it
-/// so its black edge does not melt into the ground; the engine's name, the editor's version and the
-/// copyright under it; what the editor is doing and the game it is opening at the foot; a bar along
-/// the bottom whose light runs across while it works; and a close button in the top right corner.
+/// A dark square, 360 by 360 at scale one, with rounded corners and a soft shadow: the logo at the top,
+/// with a faint violet ring and glow so its black edge does not merge into the background; the
+/// engine's name, the editor's version and the copyright below; at the foot, what the editor is doing
+/// and the game it is opening; along the bottom, a bar whose light runs across while it works; and a
+/// close button in the top-right corner.
 /// </para>
 /// <para>
-/// <b>Premultiplied</b>, four bytes a pixel, blue, green, red and alpha, rows from the top: what a
-/// window drawn with its own transparency is given on Windows (<c>UpdateLayeredWindow</c>), which is
-/// what makes the rounded corners and the shadow smooth. The text is drawn by the platform after,
-/// over a part of the square that is opaque, and <see cref="Seal"/> makes it opaque again where
-/// the platform's text left its alpha at nought, as GDI does.
+/// Pixels are premultiplied, four bytes each (blue, green, red, alpha), rows from the top: what a
+/// window with its own transparency takes on Windows (<c>UpdateLayeredWindow</c>), which makes the
+/// corners and shadow smooth. The system draws the text afterward over an opaque part, and
+/// <see cref="Seal"/> restores the alpha where the text left it at zero, as GDI does.
 /// </para>
 /// </remarks>
 internal sealed class SplashLook

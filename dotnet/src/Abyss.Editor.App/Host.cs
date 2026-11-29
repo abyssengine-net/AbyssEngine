@@ -7,16 +7,10 @@ namespace Abyss.Editor.App;
 /// Where the panels put work that has to run where the world is.
 /// </summary>
 /// <remarks>
-/// <para>
 /// The engine owns the thread and the panels are drawn inside its frame, so this is a queue drained
-/// a few lines later, once the interface is built.
-/// </para>
-/// <para>
-/// <b>A queue rather than a direct call, deliberately.</b> A panel is drawn in the middle of
-/// building an interface frame; running its work there would let the world change under the panels
-/// not drawn yet, so a hierarchy and an inspector could describe two different worlds in one
-/// picture. Draining after the interface is built keeps a frame's panels consistent.
-/// </para>
+/// once the interface is built. Running a panel's work in the middle of building the frame would let
+/// the world change under the panels not drawn yet, so a hierarchy and an Inspector could show two
+/// different worlds in one picture.
 /// </remarks>
 internal sealed class Host : IEngineGateway
 {

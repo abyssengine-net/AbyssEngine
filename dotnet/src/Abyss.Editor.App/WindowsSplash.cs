@@ -4,33 +4,30 @@ using System.Runtime.Versioning;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// The splash's window on Windows: a window of the editor's own, made with Win32 alone before the
-/// engine is loaded, on a thread of its own that runs its messages. See <see cref="Splash"/>.
+/// The splash window on Windows: the editor's own window, made with Win32 alone before the engine
+/// loads, on its own thread running its messages. See <see cref="Splash"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Layered</b>, its pixels given whole with <c>UpdateLayeredWindow</c> and their own alpha, so its
-/// rounded corners and its shadow are smooth on Windows 10 too, which rounds no window's corners;
-/// <see cref="SplashLook"/> paints them. Its text is drawn by GDI into the same pixels, in Segoe UI,
-/// the system's own face, the platform's for a native window before the engine's font can be.
+/// It is a layered window, its pixels given whole with <c>UpdateLayeredWindow</c> with their own
+/// alpha, so its rounded corners and shadow are smooth on Windows 10 too, which rounds no window's
+/// corners; <see cref="SplashLook"/> paints them. GDI draws its text into the same pixels in Segoe UI,
+/// the system face, since the engine's font is not loaded yet.
 /// </para>
 /// <para>
-/// <b>Aware of each monitor's scale</b> on its own thread only (<c>SetThreadDpiAwarenessContext</c>),
-/// so the engine's window system still sets the process's own as it starts; sized for the scale of
-/// the primary monitor, in the middle of its work area.
+/// It is per-monitor DPI aware on its own thread only (<c>SetThreadDpiAwarenessContext</c>), so the
+/// engine's window system still sets the process's awareness when it starts; it is sized for the
+/// primary monitor's scale and centered in its work area. It has its own taskbar button with the
+/// editor's icon, so it can be found, and is not topmost. Escape, its close button and the taskbar's
+/// Close all cancel the editor's start: the window hides at once and <see cref="Splash"/>'s stop is
+/// called off its thread.
 /// </para>
 /// <para>
-/// <b>Its own taskbar button</b> with the editor's icon, so it can be found among other windows;
-/// not on top of them. Escape, its close button and the taskbar's Close all stop the editor opening:
-/// the window is hidden at once and <see cref="Splash"/>'s stop is called off its thread.
-/// </para>
-/// <para>
-/// <b>It hands the front to the editor's window</b> as it closes (<see cref="Close"/>), while it
-/// still has it: a program in front may bring any window of its own to the front, and one that is
-/// not may not. Closed first, the platform would give the front to whatever window was under it -
-/// the Hub's, that started the editor - and the editor's window would come up behind. Where the
-/// person went to another program meanwhile, it has not the front to give, and the editor's window
-/// comes up where the platform puts it.
+/// It hands the foreground to the editor's window as it closes (<see cref="Close"/>), while it still
+/// has it: a foreground program may bring any of its windows to the front, and a background one may
+/// not. Closed first, the system would give the foreground to the window under it (the Hub's, which
+/// started the editor), and the editor's window would open behind. If the person switched to another
+/// program meanwhile, it has no foreground to give, and the system places the editor's window.
 /// </para>
 /// </remarks>
 [SupportedOSPlatform("windows")]

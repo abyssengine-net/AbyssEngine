@@ -47,25 +47,23 @@ internal sealed record ScenesRenamed(IReadOnlyList<string> Rewritten, IReadOnlyL
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Only a file named as its component.</b> A file declaring one component, by the name the
-/// file had, renames it. A file declaring two or more renames none of them, and says so, since
-/// nothing says which was meant. A file whose one component is named otherwise keeps it, as it
-/// would keep any other type in it. Nor is a component given a name another has, or had, which a
-/// scene naming it would mean (<see cref="Taken"/>).
+/// Only a file named after its component renames it: one declaring exactly one component with the
+/// file's old name. A file declaring several renames none and says so, since nothing says which was
+/// meant; a file whose one component has another name keeps it, like any other type in it. A
+/// component is never given a name another component has or had, which a scene would read as that
+/// one (<see cref="Taken"/>).
 /// </para>
 /// <para>
-/// <b>Why it is needed.</b> A scene names a component by what it is called, not by an identity of
-/// its file (see <see cref="FormerlySerializedAsAttribute"/>). So a component
-/// renamed in the code alone is another component, and saying the old name with
-/// <c>[FormerlySerializedAs]</c> is what keeps its values. Renamed here, the files that name it
-/// are rewritten to the new name as well, and nothing has to be said. The attribute stays for a
-/// rename made anywhere else.
+/// A scene names a component by name, not by a file identity (<see cref="FormerlySerializedAsAttribute"/>),
+/// so a component renamed only in code is a different component unless <c>[FormerlySerializedAs]</c>
+/// names the old one. Renamed here, the files naming it are rewritten too, so nothing needs saying;
+/// the attribute remains for renames made elsewhere.
 /// </para>
 /// <para>
-/// <b>By Roslyn</b>, the C# compiler's own rename, which is Visual Studio's and Rider's: every
-/// place the name means the struct changes, in every file of the game, and nothing that only reads
-/// the same, such as a string or another type's member. A rename that would stop the game building,
-/// because the new name is a type's already, is not made.
+/// It uses Roslyn's rename, the one Visual Studio and Rider use: every place the name means the
+/// struct changes, in every file of the game, and nothing that merely reads the same, such as a
+/// string or another type's member. A rename that would break the build, because the new name is
+/// already a type's, is not made.
 /// </para>
 /// </remarks>
 internal static class ComponentRenames
@@ -188,34 +186,31 @@ internal static class ComponentRenames
     }
 
     /// <summary>
-    /// What a copy of the C# file called <paramref name="was"/> holds when the copy is called
-    /// <paramref name="now"/>: the component the file declares, named as the file, renamed to the
-    /// copy's name; or what the file held, and why, where it declares none, or more than one, or one
-    /// named otherwise.
+    /// What a copy of the C# file named <paramref name="was"/> holds when the copy is named
+    /// <paramref name="now"/>: the file's component, named after the file, renamed to the copy's name;
+    /// or the file as it was, with the reason, when it declares none, several, or one with another name.
     /// </summary>
-    /// <param name="text">What the file holds.</param>
+    /// <param name="text">The file's text.</param>
     /// <param name="was">The file's name, without <c>.cs</c>.</param>
     /// <param name="now">The copy's name, without <c>.cs</c>.</param>
     /// <remarks>
     /// <para>
-    /// <b>The rename's rule</b> (see <see cref="Plan"/>): a file declaring one component, named as the
-    /// file is. A copy of any other file declaring a type declares it twice, which the build refuses
-    /// until one of them is renamed, and says so; and so does a copy of a component's file that
-    /// declares another type beside it, whose component is renamed all the same. One declaring no type
-    /// at all has nothing to say.
+    /// The rename's rule applies (<see cref="Plan"/>): a file declaring one component named after the
+    /// file. A copy of any other file that declares a type declares it twice, which the build refuses
+    /// until one is renamed, and this says so; so does a copy of a component's file that declares
+    /// another type too, whose component is renamed anyway. A file declaring no type needs no note.
     /// </para>
     /// <para>
-    /// <b>In the copy alone, and bound by the compiler</b>: every name in it that means the struct -
-    /// where it is declared, its constructors, where it is used, a <c>nameof</c> or a <c>cref</c> - and
-    /// nothing that only reads the same, as <see cref="Rename"/> finds them. The rest of the game's
-    /// code still means the original, and so does every scene.
+    /// The rename is in the copy only and bound by the compiler: every name in it that means the struct
+    /// (its declaration, constructors, uses, a <c>nameof</c> or <c>cref</c>), and nothing that merely
+    /// reads the same, as <see cref="Rename"/> finds them. The rest of the game's code and every scene
+    /// still mean the original.
     /// </para>
     /// <para>
-    /// <b>The copy is a component of its own, called as its struct is.</b> A name its
-    /// <c>[AbyssComponent]</c> gave it is the original's, and so is each name a
-    /// <c>[FormerlySerializedAs]</c> on the struct says it had, which a scene naming it is read into
-    /// (see <see cref="FormerlySerializedAsAttribute"/>): the copy has them taken off, rather than
-    /// two components saying they had one name, and every byte else is as the file had it.
+    /// The copy is its own component, named as its struct. A name from its <c>[AbyssComponent]</c> is the
+    /// original's, and so is each old name a <c>[FormerlySerializedAs]</c> gives, which scenes are read
+    /// into (<see cref="FormerlySerializedAsAttribute"/>), so the copy drops them instead of two
+    /// components claiming one name; every other byte is as in the file.
     /// </para>
     /// </remarks>
     public static ScriptCopy Copied(string text, string was, string now)
@@ -389,31 +384,28 @@ internal static class ComponentRenames
     }
 
     /// <summary>
-    /// Renames a component's struct throughout a game's C#, as <paramref name="plan"/> says, and
-    /// writes every file that changed.
+    /// Renames a component's struct throughout a game's C#, as <paramref name="plan"/> says, and writes
+    /// every file that changed.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Every C# file under the game's folder, as the .NET SDK builds them, except what its builds
-    /// write, in <c>bin</c> and <c>obj</c>, and hidden folders. Bound against the .NET libraries
-    /// and what the game's last build put beside it, so that the name is known for what it means.
+    /// It covers every C# file under the game's folder that the .NET SDK builds, except build output
+    /// (<c>bin</c>, <c>obj</c>) and hidden folders, bound against the .NET libraries and the game's last
+    /// build so names resolve to what they mean.
     /// </para>
     /// <para>
-    /// <b>Not made where it would stop the game building</b>: the game's code is compiled before
-    /// the rename and after it, and a rename that brings errors the code did not have, as a name
-    /// another type has already would, is left undone, and the first of them said. A name that only
-    /// hides a type the code uses is given, and Roslyn writes that type's namespace out where it is
-    /// used, so it goes on meaning what it meant. The compilation is not the build, since the
-    /// engine's source generator does not run in it, so it has errors of its own. An error is the
-    /// rename's when no error was on its line before, since a rename changes names and not lines.
-    /// Not how many there are, because an error can hide another: a type declared twice is no
-    /// longer asked for the member only the generator would have given it, so the count of a rename
-    /// to another type's name can stay the same.
+    /// It is not made when it would break the build: the code is compiled before and after, and a rename
+    /// that adds errors (as a name another type already has would) is left undone, with the first error
+    /// reported. A name that only hides a type the code uses is allowed, and Roslyn writes that type's
+    /// namespace out where it is used, so it still means the same. The compilation is not the build, since
+    /// the engine's source generator does not run in it, so it has errors of its own: an error counts
+    /// against the rename when its line had none before, since a rename changes names, not lines. Counts
+    /// are not compared, because one error can hide another: a type declared twice is no longer asked
+    /// for the member only the generator would have given it, so the count can stay the same.
     /// </para>
     /// <para>
-    /// A file is written back in the encoding it was read in, byte for byte but for the renamed
-    /// names: its byte order mark kept or left out, and a file that is not UTF-8 read and written a
-    /// byte a character.
+    /// Each file is written back in the encoding it was read in, identical except for the renamed names:
+    /// its byte order mark kept or omitted, and a non-UTF-8 file read and written one byte per character.
     /// </para>
     /// </remarks>
     /// <param name="folder">The game's folder.</param>
@@ -573,23 +565,18 @@ internal static class ComponentRenames
 
     /// <summary>
     /// Rewrites every scene and prefab under <paramref name="assets"/> that names the component
-    /// <paramref name="was"/> to name it <paramref name="now"/>, on every entity and in every
-    /// instance's overrides.
+    /// <paramref name="was"/> to name it <paramref name="now"/>, on every entity and in every instance's
+    /// overrides.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Read and written as a scene is saved (<see cref="SceneJson"/>), so a file the editor wrote
-    /// changes in the component's name and nothing else, its line ends, last line end and byte
-    /// order mark kept as they were.
-    /// </para>
-    /// <para>
-    /// <b>Where both names are on one entity</b>, they are one component, as a load reads them: what
-    /// the new name holds first, and what the old one holds filling in the rest.
-    /// </para>
+    /// Files are read and written as a scene is saved (<see cref="SceneJson"/>), so a file the editor
+    /// wrote changes only in the component's name, keeping its line endings, final line ending and byte
+    /// order mark. Where both names are on one entity they are one component, as a load reads them: the
+    /// new name's values first, with the old name's filling in the rest.
     /// </remarks>
     /// <param name="assets">The game's assets.</param>
-    /// <param name="was">What the component was called.</param>
-    /// <param name="now">What it is called now.</param>
+    /// <param name="was">The component's old name.</param>
+    /// <param name="now">Its new name.</param>
     public static ScenesRenamed RenameInScenes(string assets, string was, string now)
     {
         ArgumentNullException.ThrowIfNull(assets);
@@ -683,20 +670,16 @@ internal static class ComponentRenames
     }
 
     /// <summary>
-    /// Why a component called <paramref name="was"/> cannot be called <paramref name="now"/> in a
-    /// world, or null when it can: another component is called that, or was.
+    /// Why a component named <paramref name="was"/> cannot be renamed <paramref name="now"/> in a world,
+    /// or null when it can: another component has or had that name.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Or was</b>, because a scene naming a component by a name it had is read into it: one
-    /// whose struct says <c>[FormerlySerializedAs(now)]</c>, or one a rename not yet built took the
-    /// name from. A scene naming <paramref name="now"/> would mean either.
-    /// </para>
-    /// <para>
-    /// The component being renamed may be called <paramref name="was"/> under a rename not yet
-    /// built, and <paramref name="now"/> may be what the world still calls it, when a file is renamed
-    /// back before the build: that is the same component, and no collision.
-    /// </para>
+    /// A former name counts, since scenes naming a component by a former name are read into it: one whose
+    /// struct says <c>[FormerlySerializedAs(now)]</c>, or one a not-yet-built rename took the name from;
+    /// a scene naming <paramref name="now"/> would mean either. The component being renamed may be
+    /// <paramref name="was"/> under a rename not yet built, and <paramref name="now"/> may be what the
+    /// world still calls it when a file is renamed back before the build: that is the same component,
+    /// not a collision.
     /// </remarks>
     public static string? Taken(World world, string was, string now)
     {

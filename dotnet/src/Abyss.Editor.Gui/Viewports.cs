@@ -13,30 +13,28 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What Dear ImGui asks of a platform, and who answers.</b> With viewports on, a panel dragged
-/// past the edge of the main window gets a viewport of its own, and the library asks its platform
-/// backend to create, place, size, show, focus and destroy a real window for it - through a table
-/// of function pointers. Everything in that table is answered here by asking the engine
-/// (<see cref="World.SpawnWindow"/> and its neighbors), so the windows are ordinary Bevy windows
-/// and the interface in each is painted through the same path as the main one.
+/// With viewports on, a panel dragged past the main window's edge gets its own viewport, and the
+/// library asks its platform backend, through a table of function pointers, to create, place, size,
+/// show, focus and destroy a real window for it. Every entry is answered by asking the engine
+/// (<see cref="World.SpawnWindow"/> and its neighbors), so the windows are ordinary Bevy windows and
+/// each one's interface is painted the same way as the main one's.
 /// </para>
 /// <para>
-/// <b>Coordinates.</b> Once viewports are on, every position the library deals in is measured from
-/// the desktop's corner rather than the main window's. The engine speaks physical pixels; the
-/// interface is laid out in the main window's logical ones. The conversion is one number, the main
-/// window's scale, applied here and nowhere else - the same single-place rule the camera's
-/// rectangle follows. A desktop with monitors at different scales is laid out at the main one's.
+/// With viewports on, the library measures every position from the desktop's corner instead of the
+/// main window's. The engine uses physical pixels and the interface the main window's logical ones,
+/// so the conversion is one number, the main window's scale, applied only here, as for the camera's
+/// rectangle. A desktop with monitors at different scales is laid out at the main one's.
 /// </para>
 /// <para>
-/// <b>The table's entries are static, and there is one of us.</b> They are unmanaged function
-/// pointers, which cannot close over an instance, so they find the runtime through a static field.
-/// Dear ImGui keeps one current context in a global for the same reason, and the editor has one.
+/// The table's entries are unmanaged function pointers, which cannot capture an instance, so they
+/// find the runtime through a static field; Dear ImGui keeps its current context in a global for the
+/// same reason, and the editor has one.
 /// </para>
 /// <para>
-/// <b>Nothing may be thrown through the library.</b> An exception escaping an unmanaged callback
-/// ends the process on the spot. Each entry catches, keeps the first failure, and it is rethrown
-/// from the managed call that set the library running - so a window the engine refused to open is
-/// an exception in the editor's frame, with its stack, rather than a process that vanished.
+/// Nothing may be thrown through the library: an exception escaping an unmanaged callback ends the
+/// process at once. Each entry catches and keeps the first failure, which is rethrown from the managed
+/// call that started the library, so a window the engine refused to open is an exception with a stack
+/// in the editor's frame instead of a vanished process.
 /// </para>
 /// </remarks>
 public sealed unsafe partial class GuiRuntime
@@ -324,22 +322,17 @@ public sealed unsafe partial class GuiRuntime
     private uint? _under;
 
     /// <summary>
-    /// Tells the library which viewport the pointer is over, as the platform says it is - the
-    /// topmost of the editor's windows under it, none for another program's - the way Dear ImGui's
-    /// Windows backend tells it (see <see cref="Desktop"/>). After the pointer itself.
+    /// Tells the library which viewport the pointer is over, as the system says (the topmost editor
+    /// window under it, or none for another program's), as Dear ImGui's Windows backend does (see
+    /// <see cref="Desktop"/>). Call after setting the pointer itself.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Without it the library guesses</b>, from which of its windows had the keyboard last, so a
-    /// click on a torn-off panel over the main window, while the main window has the keyboard, goes
-    /// to the main window under it: the first click on the panel's tab does nothing, and only the
-    /// second, the panel's window having the keyboard by then, drags it.
-    /// </para>
-    /// <para>
-    /// A window being dragged by its tab, which the library marks as taking no input so that it can
-    /// see what it is dragged over, is the topmost there still; the library looks past it itself
-    /// (Dear ImGui at <c>v1.91.6-docking</c>, <c>UpdateViewportsNewFrame</c>).
-    /// </para>
+    /// Without it the library guesses from which window last had the keyboard, so a click on a torn-off
+    /// panel over the main window, while the main window has the keyboard, goes to the main window: the
+    /// first click on the panel's tab does nothing, and only the second drags it. A window dragged by its
+    /// tab, which the library marks as taking no input so it can see what is under it, is still reported
+    /// as topmost; the library looks past it itself (Dear ImGui <c>v1.91.6-docking</c>,
+    /// <c>UpdateViewportsNewFrame</c>).
     /// </remarks>
     private void FeedViewportUnderPointer(ImGuiIOPtr io)
     {
@@ -398,21 +391,19 @@ public sealed unsafe partial class GuiRuntime
     };
 
     /// <summary>
-    /// The cursor the library is told: where it is found, or, while something is dragged, where it
-    /// was last seen when it is found nowhere.
+    /// The cursor position the library is given: where it is found, or during a drag, where it was last
+    /// seen when it is found nowhere.
     /// </summary>
     /// <remarks>
-    /// <b>A dragged thing's tooltip goes where the cursor is, and on no monitor would stop the
-    /// editor.</b> The library places it at the cursor and never clamps it onto a screen (Dear ImGui
-    /// at <c>v1.91.6-docking</c>, <c>imgui.cpp:12176-12191</c>); off every monitor it is a window of
-    /// its own with no monitor to take a scale from, which it leaves at zero
-    /// (<c>:16015-16017</c>), and the library's own check on that scale stops the program
-    /// (<c>:15573</c>). Another application taking the cursor while a row was dragged did that -
-    /// the screen grab Win+Shift+S starts, above all. Kept where it was, the tooltip waits there
-    /// until the drag ends.
+    /// A dragged item's tooltip follows the cursor, and off every monitor it would crash the editor. The
+    /// library places it at the cursor without clamping it to a screen (Dear ImGui <c>v1.91.6-docking</c>,
+    /// <c>imgui.cpp:12176-12191</c>); off every monitor it becomes its own window with no monitor to take a
+    /// scale from, so the scale stays zero (<c>:16015-16017</c>), and the library's own check on it aborts
+    /// (<c>:15573</c>). Another application taking the cursor during a row drag caused that, above all the
+    /// screen grab Win+Shift+S starts. Kept at its last position, the tooltip waits until the drag ends.
     /// </remarks>
     /// <param name="found">Where the cursor was found this frame, or <see cref="Nowhere"/>.</param>
-    /// <param name="seen">Where it was last found, kept from frame to frame.</param>
+    /// <param name="seen">Where it was last found, kept between frames.</param>
     /// <param name="dragging">Whether something is being dragged.</param>
     internal static Vector2 Kept(Vector2 found, ref Vector2 seen, bool dragging)
     {
@@ -616,21 +607,18 @@ public sealed unsafe partial class GuiRuntime
     private readonly Dictionary<WindowId, List<(uint Width, uint Height)>> _askedSize = [];
 
     /// <summary>
-    /// Tells the library a panel's window moved or changed size by the platform's doing - dragged by
-    /// its title bar, sized from an edge, maximized, snapped, its monitor's scale changed - so the
-    /// panel follows it, as a platform's own backend does on its window's messages (Dear ImGui's
-    /// Windows backend at <c>v1.91.6-docking</c>, <c>backends/imgui_impl_win32.cpp:1332-1337</c>).
+    /// Tells the library a panel's window moved or resized through the system (dragged by its title bar,
+    /// sized from an edge, maximized, snapped, its monitor's scale changed), so the panel follows, as a
+    /// platform backend does on its window messages (Dear ImGui's Windows backend at
+    /// <c>v1.91.6-docking</c>, <c>backends/imgui_impl_win32.cpp:1332-1337</c>).
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>The platform's doing is what the library did not ask for.</b> The window is where the
-    /// library put it a frame or two later, the engine moving it as it runs, so a place or a size
-    /// that is one of the last few asked is the library's own and is not told back, which would
-    /// pull a panel being dragged back to where it was a frame ago. A window seen for the first
-    /// time is compared with what it was made at: a title bar puts its client area lower than the
-    /// library asked, and the panel is drawn where it is.
-    /// </para>
-    /// <para>A minimized window is where the platform keeps minimized windows, and is not followed there.</para>
+    /// Only changes the library did not request count. The window reaches the library's requested place
+    /// a frame or two later, as the engine moves it, so a position or size among the last few requested is
+    /// the library's own and is not reported back, which would pull a dragged panel back a frame. A window
+    /// seen for the first time is compared with what it was created at: a title bar puts its client area
+    /// lower than requested, and the panel is drawn where it really is. A minimized window is where the
+    /// system keeps minimized windows, and is not followed there.
     /// </remarks>
     private void FollowPlatform(ImGuiViewport* viewport, WindowId window, WindowState state)
     {

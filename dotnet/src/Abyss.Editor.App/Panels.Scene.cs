@@ -345,26 +345,24 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The canvas of the UI document open on its own: the screen chosen, drawn as the game would draw
-    /// the document on it, framed in the view; what is picked outlined in orange and what the pointer
-    /// is over in a fainter line. A click picks what is drawn there - again at one spot, what is
-    /// beneath it; with Shift or Ctrl, adding and taking away - and nothing, off the screen. The
-    /// wheel zooms about the pointer, the middle or right button (or Alt with the left) drags it,
-    /// and F frames it again.
+    /// The canvas of a UI document opened on its own: the chosen screen, drawn as the game would draw the
+    /// document on it, framed in the view, with the selection outlined in orange and the hovered element
+    /// in a fainter line. A click selects what is drawn there (clicking again at the same spot selects
+    /// what is beneath; Shift or Ctrl add and remove), and nothing off the screen. The wheel zooms about
+    /// the pointer, the middle or right button (or Alt with the left) pans, and F frames it again.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>What is drawn is dragged.</b> Pressed on an element and moved three pixels, it is picked and
-    /// dragged: one its sheets place by its insets moved by them, with the rest of what is picked
-    /// that is; one in its parent's flow carried, with the rest of what is picked that is, to where
-    /// a line - or an outline round an element it would go into - says letting go puts it (see
-    /// <see cref="UiCanvasFlow"/>). Escape puts it back. The one element picked is sized by the dots
-    /// round it, and by its edges: an absolute element's every edge, one in the flow's right and
-    /// bottom (see <see cref="UiCanvasDrag"/>).
+    /// Pressing an element and moving three pixels selects and drags it. One placed by its insets moves
+    /// by them, with the rest of the selection placed that way; one in its parent's flow is carried, with
+    /// the rest of the selection in the flow, to where a line (or an outline around an element it would
+    /// go into) shows the drop (<see cref="UiCanvasFlow"/>). Escape puts it back. A single selected element
+    /// is resized by the dots around it and by its edges: all edges for an absolute element, the right and
+    /// bottom for one in the flow (<see cref="UiCanvasDrag"/>).
     /// </para>
     /// <para>
-    /// <b>Text is typed where it is drawn.</b> A double click on text opens a box over it, which Enter
-    /// or a click elsewhere gives it, and Escape leaves as it was.
+    /// Text is edited where it is drawn: double-clicking text opens a box over it, which Enter or a click
+    /// elsewhere commits and Escape cancels.
     /// </para>
     /// </remarks>
     private void DrawCanvas(DocumentStage stage)

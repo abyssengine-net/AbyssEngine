@@ -7,26 +7,25 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// The editor's buttons, with what they show in their middle however narrow they are: the one way
-/// the editor makes a button.
+/// The editor's buttons, with their content centered however narrow they are: the only way the
+/// editor makes a button.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Dear ImGui puts a button's label in the room its frame padding leaves</b>, in the middle if
-/// it fits and at the room's left edge if it does not (Dear ImGui at <c>v1.91.6-docking</c>,
-/// <c>imgui_widgets.cpp:726</c> and <c>:748</c>, and <c>imgui.cpp:3692-3693</c>). The editor's
-/// padding is eight pixels a side (<see cref="GuiStyle"/>), so a square button a line tall, 23
-/// pixels at the editor's size, has seven pixels of room for an icon whose advance is fifteen: the
-/// icon starts eight pixels in, three or four pixels right of the middle. A button wider than its
-/// icon by twice the padding is centered by the icon's advance, which is a pixel wider than the box
-/// Phosphor draws the icon in the middle of.
+/// Dear ImGui places a button's label in the space its frame padding leaves, centered if it fits and
+/// at the left edge otherwise (Dear ImGui <c>v1.91.6-docking</c>, <c>imgui_widgets.cpp:726</c> and
+/// <c>:748</c>, and <c>imgui.cpp:3692-3693</c>). The editor's padding is eight pixels a side
+/// (<see cref="GuiStyle"/>), so a square button a line tall (23 pixels at the editor's size) has seven
+/// pixels of room for an icon with a fifteen-pixel advance, which then starts eight pixels in, three
+/// or four right of center. A button wide enough is centered by the icon's advance, a pixel wider
+/// than the box Phosphor centers the icon in.
 /// </para>
 /// <para>
-/// <b>So no button of the editor's is the library's own.</b> One whose label is an icon alone has
-/// no label, and the icon is drawn over it centered on that box, as the project browser's big icons
-/// are (<see cref="Icon"/>); any other too wide for the room its padding leaves has the padding
-/// narrowed to what centers it (<see cref="Text"/>). The editor's tests hold every button of its
-/// panels to these two (<c>ButtonsAreTheEditorsOwnTests</c>).
+/// So no editor button is the library's own. An icon-only button has no label, and the icon is drawn
+/// over it centered on that box, as the project browser's large icons are (<see cref="Icon"/>); any
+/// other button too wide for its padded space has the padding narrowed to center it
+/// (<see cref="Text"/>). The editor's tests hold every panel button to these
+/// (<c>ButtonsAreTheEditorsOwnTests</c>).
 /// </para>
 /// </remarks>
 public static partial class Buttons
@@ -269,21 +268,20 @@ public static partial class Buttons
     }
 
     /// <summary>
-    /// Draws an item the library highlights with its header colors, those made clear, and the
-    /// highlight it would have drawn under it instead, rounded as a frame is: in the colors the
-    /// library picks - pressed, under the pointer, picked - over the item's rectangle.
+    /// Draws an item the library highlights with its header colors, with those colors cleared, and draws
+    /// the highlight under it instead, with rounded corners like a frame, in the library's colors for
+    /// pressed, hovered and selected, over the item's rectangle.
     /// </summary>
     /// <remarks>
-    /// Under it on a draw channel of its own, split from the window's and merged again here; or, for
-    /// a row across a table's columns, in the table's background, under every column, as the library
-    /// draws that row's (<c>imgui_widgets.cpp:6972</c> and <c>:7056</c>), where a channel of a
-    /// column's own would be clipped to the column or merged over the others
-    /// (<c>imgui_tables.cpp:2558-2563</c>).
+    /// The highlight goes on a draw channel of its own, split from the window's and merged back here; for
+    /// a row spanning a table's columns it goes in the table's background under every column, where the
+    /// library draws such a row's (<c>imgui_widgets.cpp:6972</c> and <c>:7056</c>), since a column's own
+    /// channel would be clipped to the column or merged over the others (<c>imgui_tables.cpp:2558-2563</c>).
     /// </remarks>
-    /// <param name="item">Draws the item, and says what it says.</param>
-    /// <param name="picked">From what it said, whether it is drawn picked.</param>
-    /// <param name="row">Whether it is a row across a table's columns.</param>
-    /// <param name="square">Whether its highlight has square corners instead: a tree's row; see <see cref="TreeRow"/>.</param>
+    /// <param name="item">Draws the item and returns its result.</param>
+    /// <param name="picked">Whether, given that result, it is drawn selected.</param>
+    /// <param name="row">Whether it is a row spanning a table's columns.</param>
+    /// <param name="square">Whether its highlight has square corners instead, as for a tree row; see <see cref="TreeRow"/>.</param>
     internal static bool Rounded(Func<bool> item, Func<bool, bool> picked, bool row, bool square = false)
     {
         ImDrawListPtr draw = ImGui.GetWindowDrawList();

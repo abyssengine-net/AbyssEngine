@@ -5,31 +5,30 @@ using System.Runtime.Versioning;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// The splash's window on Linux: an X11 window of the editor's own, made with Xlib before the engine is loaded, on a
-/// thread of its own with a connection of its own to the display. See <see cref="Splash"/>.
+/// The splash window on Linux: the editor's own X11 window, made with Xlib before the engine loads,
+/// on its own thread with its own display connection. See <see cref="Splash"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>An X11 window</b>, as the editor's own are, on a Wayland desktop through XWayland (see <c>X11Desktop</c>): of a
-/// visual with an alpha channel where a compositor draws the screen, so its rounded corners and its shadow are its
-/// own, and without one the picture over black. Painted by <see cref="SplashLook"/> and given to the window by Cairo,
-/// whose image format is the look's own, premultiplied 32-bit ARGB. Its text is laid out by Pango in the desktop's own
-/// face, <c>sans-serif</c> as fontconfig has it, as Segoe UI is Windows': a game's name in any script is drawn, and a
-/// line too long is cut short with an ellipsis.
+/// An X11 window like the editor's, through XWayland on a Wayland desktop (see <c>X11Desktop</c>), with
+/// an alpha visual where a compositor runs, so its rounded corners and shadow are its own, and the
+/// picture over black without one. <see cref="SplashLook"/> paints it and Cairo puts it on the window,
+/// in Cairo's premultiplied 32-bit ARGB, the look's own format. Pango lays out its text in the
+/// desktop's <c>sans-serif</c> as fontconfig resolves it, as Segoe UI is used on Windows, so a game
+/// name in any script draws and an overlong line is cut with an ellipsis.
 /// </para>
 /// <para>
-/// <b>Its own taskbar button</b>: a normal window with no frame, of the editor's window class, so a desktop shows it as
-/// the editor (see <see cref="DesktopEntry"/>). Escape, its close button and the taskbar's Close all stop the editor
-/// opening: the window is hidden at once and <see cref="Splash"/>'s stop is called off its thread.
+/// It has its own taskbar button: a frameless normal window of the editor's window class, so the
+/// desktop shows it as the editor (<see cref="DesktopEntry"/>). Escape, its close button and the
+/// taskbar's Close all cancel the editor's start: the window hides at once and <see cref="Splash"/>'s
+/// stop is called off its thread. As it closes it asks for the foreground for the editor's window
+/// (<see cref="Close"/>), when it has it to give; closed first, the window manager would give it to
+/// the window under the splash, the Hub's.
 /// </para>
 /// <para>
-/// <b>It asks for the front for the editor's window</b> as it closes (<see cref="Close"/>), where it has the front to
-/// give: closed first, the window manager would give it to whatever was under the splash, the Hub's window.
-/// </para>
-/// <para>
-/// <b>Xlib, Cairo and Pango are loaded as it is made</b>, never linked: on a Linux without one, there is no splash, and
-/// the editor opens as it did without one. Each call on its connection is its thread's, but the close and the stop,
-/// which Xlib's own locks make safe (<c>XInitThreads</c>, called before the display is opened).
+/// Xlib, Cairo and Pango are loaded at runtime, never linked: on a Linux missing one there is simply no
+/// splash. Every call on its connection is made from its thread, except the close and the stop, which
+/// Xlib's own locks make safe (<c>XInitThreads</c>, called before the display is opened).
 /// </para>
 /// </remarks>
 [SupportedOSPlatform("linux")]

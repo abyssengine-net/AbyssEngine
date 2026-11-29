@@ -151,19 +151,14 @@ internal sealed partial class Panels
     private const string PlanesTip = "How near the camera drawing starts, and how far from it drawing stops, in world units.";
 
     /// <summary>
-    /// A camera's projection: the list, then Field of View or Size, then Clipping Planes, Near above
-    /// Far; see <see cref="ProjectionRow"/>.
+    /// A camera's projection: the list, then Field of View or Size, then Clipping Planes, Near above Far;
+    /// see <see cref="ProjectionRow"/>.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Field of View is a slider between the ends of <see cref="ProjectionRow.FieldOfViewRange"/>,
-    /// and Size and the planes are numbers dragged as any other is. Near and Far are written in a
-    /// column as wide as the wider of the two, so their boxes line up.
-    /// </para>
-    /// <para>
-    /// The list open, or any of the numbers held, holds the projection against the world, as an
-    /// enum's list does.
-    /// </para>
+    /// Field of View is a slider over <see cref="ProjectionRow.FieldOfViewRange"/>; Size and the planes
+    /// are dragged numbers. Near and Far share a column as wide as the wider label, so their boxes line
+    /// up. While the list is open or a number is held, the projection is held against the world, as an
+    /// enum's list is.
     /// </remarks>
     private static unsafe void DrawProjection(ProjectionRow row)
     {
@@ -286,32 +281,24 @@ internal sealed partial class Panels
     private const float NameGap = 2f;
 
     /// <summary>
-    /// A row's name, in a column down the left of the inspector, and the rest of the row for what it
-    /// holds; see <see cref="NameWidth"/>.
+    /// A row's name, in a column down the Inspector's left, with the rest of the row for its value; see
+    /// <see cref="NameWidth"/>.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>An indented row's name moves in and its value does not</b>, so the numbers under an enum's
-    /// variant line up with every other row's.
-    /// </para>
-    /// <para>
-    /// <b>A name longer than its column is cut at the column's edge</b>, and the pointer resting on
-    /// it shows the whole of it above the field's tooltip. The name is a space of its own to the
-    /// library, the width of the column, so its tooltip never comes up over the value beside it.
-    /// </para>
-    /// <para>
-    /// <b>A name written as words says what the code calls it</b>, when the pointer rests on it:
-    /// <i>Shadow Depth Bias</i> is <c>shadow_depth_bias</c> to a script. See <see cref="NameTip"/>.
-    /// </para>
+    /// An indented row's name moves in but its value does not, so an enum variant's numbers line up with
+    /// every other row's. A name longer than the column is cut at its edge, and hovering shows it whole
+    /// above the field's tooltip; the name is its own item the width of the column, so its tooltip never
+    /// covers the value. Hovering a name written as words also shows its code name: <i>Shadow Depth
+    /// Bias</i> is <c>shadow_depth_bias</c> to a script (<see cref="NameTip"/>).
     /// </remarks>
-    /// <param name="name">What the row is called.</param>
-    /// <param name="tooltip">What the pointer resting on the name shows, or null for nothing.</param>
+    /// <param name="name">The row's name.</param>
+    /// <param name="tooltip">What hovering the name shows, or null for nothing.</param>
     /// <param name="text">
-    /// Whether what it holds is a line of text rather than a box, so the row is a line of text
-    /// high: a surface's texture slots, listed compactly.
+    /// Whether the value is a line of text instead of a box, making the row one text line high, as for a
+    /// surface's compactly listed texture slots.
     /// </param>
-    /// <param name="code">What the code calls the row, where <paramref name="name"/> is written as words.</param>
-    /// <returns>How wide the value is: the rest of the row, which the cursor is now at the start of.</returns>
+    /// <param name="code">The row's code name, when <paramref name="name"/> is written as words.</param>
+    /// <returns>The value's width: the rest of the row, where the cursor now is.</returns>
     private static float Named(string name, string? tooltip, bool text = false, string? code = null)
     {
         Vector2 at = ImGui.GetCursorScreenPos();
@@ -660,25 +647,20 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// An enum, as a popup: the variant it holds, a list of all of them to choose from, and under
-    /// it, indented, the numbers the variant holds.
+    /// An enum as a popup: the variant it holds, a list of all variants to choose from, and under it,
+    /// indented, the chosen variant's numbers.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// A variant the engine cannot make a value of from nothing - a field of it has no default -
-    /// is in the list and grayed, so a person finds out it cannot be chosen rather than whether it
-    /// exists. The list open is what holds the choice against the world, as a box being typed in
-    /// holds a number.
-    /// </para>
-    /// <para>
-    /// <b>The variants are written as words</b>, <c>WindowSize</c> as <i>Window Size</i>, and so is
-    /// the row's name; <paramref name="raw"/>, the Debug view, writes both as the code does.
-    /// </para>
+    /// A variant the engine cannot create from nothing (a field without a default) is listed grayed, so a
+    /// person learns it cannot be chosen rather than wondering if it exists. The open list holds the
+    /// choice against the world, as typing holds a number. Variants and the row's name are written as
+    /// words (<c>WindowSize</c> as <i>Window Size</i>), except in the Debug view (<paramref name="raw"/>),
+    /// which writes both as the code does.
     /// </remarks>
     /// <param name="choice">The enum.</param>
     /// <param name="raw">Whether it is the Debug view's, every name as the code writes it.</param>
-    /// <param name="label">What the row is called, where an editor calls it something of its own.</param>
-    /// <param name="named">What the row calls a variant, where an editor calls them something of its own.</param>
+    /// <param name="label">The row's name, when an editor names it.</param>
+    /// <param name="named">The row's name for a variant, when an editor names them.</param>
     private void DrawChoice(ChoiceViewModel choice, bool raw, string? label = null, Func<string, string>? named = null)
     {
         bool animated = choice.Animated;
@@ -2312,32 +2294,20 @@ internal sealed partial class Panels
     /// <summary>One editable number.</summary>
     /// <remarks>
     /// <para>
-    /// A drag rather than a text box, because that is what this kind of editor is for - and it
-    /// takes typing on a click, which the editor's context asks of every drag.
+    /// A drag instead of a text box, which also takes typing on a click, as the editor's context
+    /// requires of every drag. <c>Editing</c> is what the view model cannot know on its own, since it has
+    /// no toolkit: while it is true, the world cannot overwrite the box, so a capture never lands in the
+    /// middle of typing. A number with a <c>[Range]</c> is a slider with the same number in a box beside
+    /// it (<see cref="Ranged"/>).
     /// </para>
     /// <para>
-    /// <c>Editing</c> is the one thing the view model cannot work out for itself: focus is a fact
-    /// about a window, and that project has no toolkit in it. While it is true the world cannot
-    /// overwrite the box, which is what stops a capture landing in the middle of somebody typing.
-    /// </para>
-    /// <para>
-    /// A number with a <c>[Range]</c> is a slider and, beside it, the same number in a box to drag
-    /// or type into; see <see cref="Ranged"/>.
-    /// </para>
-    /// <para>
-    /// <b>Written to seven significant digits</b>, and no more of them than it needs - <c>4</c>,
-    /// <c>0.02</c>, <c>10000</c>: six decimals on every number would not fit
-    /// three boxes beside their names.
-    /// </para>
-    /// <para>
-    /// <b>A drag lands on its step</b>: each step rounds the number to as many decimals as the step
-    /// has, so dragged up to 0.2 and back it is 0 again, not what adding a hundredth forty times
-    /// leaves in binary. Dear ImGui rounds a drag to what its format shows, which is seven
-    /// significant digits and keeps all of that. A number typed is kept as it was typed.
-    /// </para>
-    /// <para>
-    /// <b>A whole number is dragged in whole numbers</b>, and written without a point; see
-    /// <see cref="DragWhole"/>.
+    /// It is written to seven significant digits, and no more than it needs (<c>4</c>, <c>0.02</c>,
+    /// <c>10000</c>), since six decimals on every number would not fit three boxes beside their names. A
+    /// drag lands on its step: each step rounds to the step's decimals, so dragging up to 0.2 and back
+    /// gives 0 again, not what adding a hundredth forty times leaves in binary. Dear ImGui only rounds a
+    /// drag to its display format, seven significant digits, which keeps that error. A typed number is
+    /// kept as typed. A whole number drags in whole numbers and is written without a point
+    /// (<see cref="DragWhole"/>).
     /// </para>
     /// </remarks>
     private static unsafe void Number(string label, FieldValueViewModel box, bool raw)
@@ -2393,23 +2363,16 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A whole number dragged, or typed after a click, in whole numbers: a step for each
-    /// pixel, and past 1,111 the number's square root times 0.03, so a big number moves faster.
+    /// A whole number dragged, or typed after a click, in whole steps: one per pixel, and past 1,111 the
+    /// number's square root times 0.03, so large numbers move faster.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// The step is worked out from the number as it is: the step of the number the drag started at
-    /// until the drag carries it past 1,111. What the field cannot store - a byte past 255 - its
-    /// model holds it inside (<see cref="FieldValueViewModel.Exact"/>), so the drag stops there.
-    /// </para>
-    /// <para>
-    /// <b>Every digit of it</b>, a 64-bit number's too: dragged and typed as the 64 bits it is, and
-    /// a <c>u64</c> as one with no sign, so its top bit is a number and not a minus.
-    /// </para>
-    /// <para>
-    /// <b>Bounded by its kind</b>, which the library takes as where to stop: given no bounds, it adds
-    /// a 64-bit number's step as 64 bits, which past the largest one wraps round to the smallest.
-    /// </para>
+    /// The step comes from the number at the drag's start until the drag carries it past 1,111. The model
+    /// keeps the value within what the field can store (a byte stops at 255;
+    /// <see cref="FieldValueViewModel.Exact"/>), so the drag stops there. All 64 bits are dragged and typed
+    /// exactly, and a <c>u64</c> as unsigned, so its top bit is a digit, not a sign. The kind's bounds are
+    /// passed to the library, since without bounds it adds a 64-bit step as 64 bits, which wraps past the
+    /// largest value to the smallest.
     /// </remarks>
     /// <returns>Whether it changed this frame.</returns>
     private static unsafe bool DragWhole(string id, FieldKind kind, ref FieldValue value, bool mixed = false)

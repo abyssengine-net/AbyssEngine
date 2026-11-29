@@ -12,29 +12,27 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Abyss.SourceGenerators;
 
 /// <summary>
-/// Writes what a game's <c>[JSImport]</c> and <c>[JSExport]</c> methods are: the bodies of the
-/// first, which call the page in a browser and the class's stand-in elsewhere; the second given to
-/// the page; the JSON each type that crosses is written and read as; and the page's half, the
+/// Writes what a game's <c>[JSImport]</c> and <c>[JSExport]</c> methods need: the imports' bodies, which
+/// call the page in a browser and the class's stand-in elsewhere; the exports registered with the
+/// page; the JSON each crossing type is written and read as; and the page's half, the
 /// <c>game.js</c> and <c>game.d.ts</c> a web build writes beside the page.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>No name is a string where a call is made.</b> A method's function is its own name camel-cased
-/// in the script named after its class, <c>web/Ads.js</c>; the game's scripts are given to the
-/// generator (<c>dotnet/build/Abyss.Game.targets</c>), which says where one does not export a
-/// function a method calls (ABYSS035).
+/// No name is a string at a call site: a method's function is its own name camel-cased, in the script
+/// named after its class (<c>web/Ads.js</c>). The game's scripts are passed to the generator
+/// (<c>dotnet/build/Abyss.Game.targets</c>), which reports a script that does not export a function a
+/// method calls (ABYSS035).
 /// </para>
 /// <para>
-/// <b>Written out, not found by reflection</b>, as <c>[Preferences]</c> are: a game for the web is
-/// compiled ahead of time and trimmed, so each type's members are named here as code.
+/// Types are written out, not found by reflection, as for <c>[Preferences]</c>, since a web game is
+/// compiled ahead of time and trimmed. Both halves share one body under <c>#if ABYSS_WEB</c>, which
+/// only a web build defines (<c>dotnet/build/Abyss.Web.targets</c>); the editor and desktop builds call
+/// the stand-in.
 /// </para>
 /// <para>
-/// <b>Both halves in one body</b>, under <c>#if ABYSS_WEB</c>, which only a web build defines
-/// (<c>dotnet/build/Abyss.Web.targets</c>): the editor's and a desktop build's call the stand-in.
-/// </para>
-/// <para>
-/// <b>The page's half is text in a comment</b> of <c>AbyssGameScript.g.cs</c>: a generator writes
-/// only C#, so a web build has the compiler write its sources to disk and takes the text from there.
+/// The page's half is text in a comment of <c>AbyssGameScript.g.cs</c>, since a generator writes only
+/// C#: a web build has the compiler write its generated sources to disk and reads the text there.
 /// </para>
 /// </remarks>
 [Generator(LanguageNames.CSharp)]

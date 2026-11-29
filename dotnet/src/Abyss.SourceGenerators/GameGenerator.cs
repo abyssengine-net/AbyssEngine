@@ -10,34 +10,31 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Abyss.SourceGenerators;
 
 /// <summary>
-/// Writes <c>AbyssGame</c> into a game: every component it and its packages declare registered in
-/// one call, and the two ways the engine's player starts it; and <c>AbyssPackage</c> into a package.
+/// Writes <c>AbyssGame</c> into a game (every component it and its packages declare registered in one
+/// call, and the player's two entry points), and <c>AbyssPackage</c> into a package.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Only into a game, or a package</b> - a project that says <c>AbyssGame</c> is true, which
-/// <c>dotnet/build/Abyss.Game.targets</c> does for every project that imports it, or
-/// <c>AbyssPackage</c>, which the project the engine writes for a package says. A library of
-/// components, or a test, gets nothing from it.
+/// It runs only for a game, a project with <c>AbyssGame</c> true (which
+/// <c>dotnet/build/Abyss.Game.targets</c> sets for every project importing it), or a package, one with
+/// <c>AbyssPackage</c> (which the engine's generated package projects set). A component library or a
+/// test gets nothing.
 /// </para>
 /// <para>
-/// <b>A package registers what it declares</b>, in a public <c>AbyssPackage</c> in its namespace,
-/// and its assembly says so (<c>Abyss.Core.AbyssPackageAttribute</c>), with its id and the ids of
-/// the packages it needs. A game's <c>AbyssGame</c> registers each package it references first,
-/// each after the packages it needs, and lists their assemblies, whose plugins the player builds
-/// before the game's.
+/// A package registers what it declares in a public <c>AbyssPackage</c> in its namespace, and its
+/// assembly says so (<c>Abyss.Core.AbyssPackageAttribute</c>) with its id and its dependencies' ids. A
+/// game's <c>AbyssGame</c> registers each referenced package first, each after its dependencies, and
+/// lists their assemblies, whose plugins the player builds before the game's.
 /// </para>
 /// <para>
-/// <b>Every component named in code, not found by reflection</b>, which is how the editor finds
-/// them: a built game is compiled ahead of time and trimmed, and what is only ever reached by
-/// reflection is what trimming takes away. Named here, each <c>Register</c> is kept because it is
-/// called.
+/// Every component is named in code, not found by reflection as the editor finds them: a built game
+/// is compiled ahead of time and trimmed, and trimming removes what only reflection reaches, so each
+/// <c>Register</c> is kept because it is called.
 /// </para>
 /// <para>
-/// <b>The two ways in</b>: <c>Run</c>, for the game's <c>Main</c> - one line - when it plays from its
-/// folders; and <c>abyss_game_main</c>, a native entry point, which a built game's executable calls
-/// from Rust's <c>main</c> (see <c>abyss-player</c>). Both hand over to the engine's
-/// <c>Abyss.Core.Player</c>.
+/// The entry points are <c>Run</c>, a one-line <c>Main</c> for playing from the game's folders, and
+/// <c>abyss_game_main</c>, a native entry point a built game's executable calls from Rust's
+/// <c>main</c> (see <c>abyss-player</c>). Both hand over to <c>Abyss.Core.Player</c>.
 /// </para>
 /// </remarks>
 [Generator(LanguageNames.CSharp)]

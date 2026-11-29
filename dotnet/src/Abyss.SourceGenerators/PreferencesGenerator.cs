@@ -9,22 +9,16 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Abyss.SourceGenerators;
 
 /// <summary>
-/// Gives a class marked <c>[Preferences]</c> how it is written and read as JSON: what
+/// Gives a class marked <c>[Preferences]</c> its JSON writer and reader: what
 /// <c>world.Preferences.Save</c> and <c>Load</c> call.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Written out, not found by reflection</b>, because a built game is compiled ahead of time and
-/// trimmed: a serializer that looks for members as it runs finds what the trimmer left, which is not
-/// always what the class has. Every member is named here, as code, and the compiler checks it.
-/// </para>
-/// <para>
-/// <b>Reading is forgiving, member by member.</b> A file written before the class changed is the
-/// common case - the game was updated, the player's settings were not - so a member the file does
-/// not have, or has as something it cannot be, keeps the value the class starts it with, and the
-/// rest are read. A member's old names, from <c>[FormerlySerializedAs]</c>, are looked for after
-/// its own.
-/// </para>
+/// Members are written out as code, not found by reflection, since a built game is compiled ahead of
+/// time and trimmed, and a runtime serializer finds only what the trimmer left. Reading is forgiving
+/// member by member, since a file written before the class changed is the usual case (the game
+/// updated, the player's settings did not): a member missing from the file, or of the wrong shape,
+/// keeps its initial value and the rest are read. A member's old names from
+/// <c>[FormerlySerializedAs]</c> are tried after its own.
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class PreferencesGenerator : IIncrementalGenerator

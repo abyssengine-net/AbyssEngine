@@ -13,16 +13,11 @@ namespace Abyss.SourceGenerators;
 /// Generates registration helpers and chunk loops for methods marked <c>[AbyssSystem]</c>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The point is to stop a system's access being written twice. Declared terms and the body that
-/// reads and writes the spans have to agree, and nothing downstream can check that they do -
-/// the conflict analysis trusts the declaration, so a system that declares <c>Read</c> and then
-/// writes is undetectable. Deriving the terms from the signature removes the chance to disagree.
-/// </para>
-/// <para>
-/// The per-entity loop lives in its own method, never inside a scope that holds a borrow, because
-/// the JIT optimizes less aggressively inside an exception-handling region.
-/// </para>
+/// A system's access is written once. Declared terms and the body that reads and writes the spans
+/// must agree, and nothing downstream can check it: the conflict analysis trusts the declaration, so
+/// a system that declares <c>Read</c> and then writes goes undetected. Deriving the terms from the
+/// signature removes the chance to disagree. The per-entity loop is its own method, never inside a
+/// scope holding a borrow, since the JIT optimizes less inside an exception-handling region.
 /// </remarks>
 [Generator(Microsoft.CodeAnalysis.LanguageNames.CSharp)]
 public sealed class SystemGenerator : IIncrementalGenerator

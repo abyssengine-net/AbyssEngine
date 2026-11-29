@@ -11,17 +11,11 @@ namespace Abyss.Editor.App;
 /// The editor.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>An engine that draws an editor, rather than an editor that hosts an engine.</b> The engine
-/// owns the process's main thread, opens one window, and draws the interface into the same frame
-/// as the scene, so nothing is reparented, nothing is composited by two systems at once, and the
-/// viewport is a rectangle the editor declines to draw over.
-/// </para>
-/// <para>
-/// <b>A panel torn off is a window of its own</b>, one the engine opened on the interface's behalf,
-/// drawn in the same frame by the same path, with the scene following the Scene panel into
-/// whichever window it is in.
-/// </para>
+/// An engine that draws an editor, not an editor that hosts an engine: the engine owns the main
+/// thread, opens one window and draws the interface in the same frame as the scene, so nothing is
+/// reparented or composited twice, and the viewport is a rectangle the editor does not draw over. A
+/// torn-off panel is its own window, opened by the engine for the interface and drawn in the same
+/// frame by the same path, and the scene follows the Scene panel into whichever window it is in.
 /// </remarks>
 internal static partial class Program
 {
@@ -76,20 +70,13 @@ internal static partial class Program
     private static readonly TimeSpan ViewsEvery = TimeSpan.FromSeconds(2);
 
     /// <summary>
-    /// Runs the editor, and says why where a panic in the engine stopped it.
+    /// Runs the editor, and reports why when a panic in the engine stopped it.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Single-apartment because the window system wants it: winit calls <c>OleInitialize</c>, and
-    /// a multi-threaded apartment makes it fail from inside the native library with a complaint
-    /// about drag and drop. It is an attribute on an entry point now rather than a property of a
-    /// thread somebody started, which is what makes it hard to lose.
-    /// </para>
-    /// <para>
-    /// <b>Said once the world is gone</b>, and its window with it: a message box runs a loop of
-    /// its own, which would hand the editor's window messages that winit's loop, ended, is no
-    /// longer there to take.
-    /// </para>
+    /// Single-threaded apartment, which the window system needs: winit calls <c>OleInitialize</c>, which
+    /// fails in a multi-threaded apartment with a drag-and-drop error from inside the native library. The
+    /// report is shown after the world and its window are gone, since a message box runs its own loop and
+    /// would pass the editor's window messages that winit's ended loop can no longer take.
     /// </remarks>
     [STAThread]
     private static int Main(string[] args)
@@ -1912,23 +1899,23 @@ internal static partial class Program
         string.Empty,
         panic);
 
-    /// <summary>Runs the editor's loop, and gives why when a panic in the engine is what ended it.</summary>
+    /// <summary>Runs the editor's loop, and gives the reason when a panic in the engine ended it.</summary>
     /// <remarks>
     /// <para>
-    /// A panic inside the engine poisons the world: nothing may be read from it or written to it,
-    /// since what the panic left is not known, and the editor draws itself through the same world.
-    /// Under a call the editor made, the engine ends the loop after that frame and the loop reports
-    /// <see cref="AbyssStatus.Poisoned"/>; in Bevy's own frames, the loop itself fails with
-    /// <see cref="AbyssStatus.Panic"/>. Either way the window goes with it.
+    /// A panic inside the engine poisons the world: nothing may be read from or written to it, since its
+    /// state is unknown, and the editor draws through the same world. Under a call from the editor, the
+    /// engine ends the loop after that frame and the loop reports <see cref="AbyssStatus.Poisoned"/>; in
+    /// Bevy's own frames the loop itself fails with <see cref="AbyssStatus.Panic"/>. Either way the window
+    /// goes too.
     /// </para>
     /// <para>
-    /// Nothing is saved on the way out, for the same reason: a scene read out of a world a panic
-    /// went through could be written over a good one. What was not saved is lost, as it is when
-    /// any editor crashes, and the message says so rather than leaving it to be found.
+    /// Nothing is saved on the way out, for the same reason: a scene read from a world a panic went
+    /// through could overwrite a good one. Unsaved work is lost, as in any crash, and the message says
+    /// so.
     /// </para>
     /// </remarks>
     /// <param name="loop">The editor's loop, giving the exit code when it is quit.</param>
-    /// <param name="stopped">Why it stopped, where a panic stopped it, to be said once the world is gone; null where it was quit.</param>
+    /// <param name="stopped">Why it stopped, when a panic stopped it, to report once the world is gone; null when it was quit.</param>
     internal static int UntilStopped(Func<int> loop, out string? stopped)
     {
         stopped = null;
@@ -1945,26 +1932,21 @@ internal static partial class Program
 
     /// <summary>
     /// Puts the scene, through the editor's camera, inside the Scene panel, in whichever window that
-    /// panel is.
+    /// panel is in.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The rectangle the interface laid out is in logical pixels and a window's surface is in real
-    /// ones, so the scale is applied exactly once, here, by the side that knows what it laid out
-    /// with. Applying it in both places is the classic way to get an editor that is only correct
-    /// on one display.
+    /// The interface lays out in logical pixels and a window's surface is in physical ones, so the scale
+    /// is applied exactly once, here, by the side that laid it out; applying it twice gives an editor
+    /// that is right on only one display. The window comes before the rectangle: a Scene panel dragged
+    /// to another monitor is in its own window, where the main window's rectangle means nothing, so the
+    /// camera moves first, only when the panel has moved, and is then confined.
     /// </para>
     /// <para>
-    /// <b>The window before the rectangle.</b> A Scene panel dragged onto another monitor is in a
-    /// window of its own, and a rectangle measured in that window means nothing in the main one -
-    /// so the camera is moved first, and only when the panel has moved, and then confined.
-    /// </para>
-    /// <para>
-    /// <b>No panel, no scene.</b> With the Scene panel closed, or behind another panel's tab - the
-    /// Game panel's, while the game plays - nothing shows the scene, so the editor's camera is
-    /// switched off rather than drawn under the interface for nobody. It keeps where it was pointed,
-    /// so the scene is back where it was the frame the panel is. The game's own cameras are the
-    /// Game panel's; see <see cref="ShowGame"/>.
+    /// With the Scene panel closed or behind another tab (the Game panel's, during play), nothing shows
+    /// the scene, so the editor's camera is switched off instead of drawing under the interface. It keeps
+    /// its view, so the scene is back as it was the frame the panel returns. The game's own cameras
+    /// belong to the Game panel; see <see cref="ShowGame"/>.
     /// </para>
     /// </remarks>
     private static void Confine(
@@ -2077,20 +2059,14 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// Draws the game's own cameras at the Game panel's size, and tells the panel how many there
-    /// are.
+    /// Draws the game's own cameras at the Game panel's size, and tells the panel how many there are.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// The size in physical pixels, as the Scene panel's rectangle is, and for the same reason: a
-    /// texture is measured in real pixels and the interface in logical ones. Said at every frame,
-    /// which costs nothing until it changes; see <see cref="World.ShowGameIn"/>.
-    /// </para>
-    /// <para>
-    /// The panel paints the texture from the next frame on, once the engine has made it. A panel
-    /// that is not showing leaves the texture as it was, and the game's cameras go on drawing into
-    /// it - a cost, and one the project's gaps record.
-    /// </para>
+    /// The size is in physical pixels, like the Scene panel's rectangle, since a texture is measured in
+    /// physical pixels and the interface in logical ones; it is sent every frame, which costs nothing
+    /// until it changes (<see cref="World.ShowGameIn"/>). The panel paints the texture from the next
+    /// frame, once the engine has made it. A hidden panel leaves the texture as it was, and the game's
+    /// cameras keep drawing into it, which costs GPU time.
     /// </remarks>
     private static void ShowGame(World world, Panels panels, VideoViewModel video, float scale)
     {
@@ -3162,21 +3138,15 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// Opens a script or a shader in whatever the platform opens its kind of file with, and says so,
-    /// or says why it could not.
+    /// Opens a script or shader in the program the system opens its kind of file with, and says so, or
+    /// says why it could not.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// A script or a shader double-clicked in the Project panel opens in a code editor. There are no
-    /// preferences to choose one with here yet, so it is the one the platform has for the file: the
-    /// code editor somebody has already chosen, started through the platform's shell.
-    /// </para>
-    /// <para>
-    /// <b>A kind of file nothing opens yet</b> - a shader, the first time, on a machine that has
-    /// never been given a <c>.wesl</c> - is Windows' error 1155, no association, and there Windows is
-    /// asked which program should, as its own file manager asks: the program chosen then opens it,
-    /// and every one of its kind after it.
-    /// </para>
+    /// A script or shader double-clicked in the Project panel opens in a code editor. There is no
+    /// preference for one yet, so it is the system's choice for the file, started through the system's
+    /// shell. A file type nothing opens yet (a shader on a machine that has never seen <c>.wesl</c>) is
+    /// Windows' error 1155, no association, and then Windows asks which program should open it, as its
+    /// own file manager does; the chosen program opens it and every later file of its kind.
     /// </remarks>
     private static void OpenInEditor(Notice notice, string path)
     {

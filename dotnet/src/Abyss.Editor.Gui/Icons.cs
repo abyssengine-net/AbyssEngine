@@ -5,28 +5,24 @@ using System.Text;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// The icons the editor draws: characters of Phosphor's filled font, each named as Phosphor names
-/// it.
+/// The icons the editor draws: characters of Phosphor's filled font, named as Phosphor names them.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>An icon is a one-character string</b>, so it goes wherever text does - a button's label, a
-/// row's name, a search box's hint - and is drawn in the color that text is. It needs
-/// <see cref="GuiOptions.IconFontPath"/> to be Phosphor's font; without it the character has no
-/// glyph and is drawn as the replacement character.
+/// An icon is a one-character string, so it goes wherever text does (a button label, a row name, a
+/// search box hint) and takes that text's color. It needs <see cref="GuiOptions.IconFontPath"/> to be
+/// Phosphor's font; otherwise the character has no glyph and draws as the replacement character.
 /// </para>
 /// <para>
-/// <b>The characters are Phosphor 2.1.2's</b>, from <c>style.css</c> beside the font in
-/// <c>assets/fonts/Phosphor</c>. Phosphor numbers its icons in the Private Use Area, where no
-/// character means anything of its own. A test reads that file and holds every constant here to
-/// the icon of its name, so an icon added here with the wrong number fails, and so does one that
-/// moves in a later release.
+/// The code points are Phosphor 2.1.2's, from <c>style.css</c> beside the font in
+/// <c>assets/fonts/Phosphor</c>, in the Private Use Area. A test reads that file and checks every
+/// constant here against the icon of its name, so a wrong number fails, and so does an icon that moves
+/// in a later release.
 /// </para>
 /// <para>
-/// <b>Adding one is a line here</b>: the constant, named in PascalCase after Phosphor's name (see
-/// <see href="https://phosphoricons.com"/>, with the Fill weight). The atlas asks for every icon
-/// this class declares and no other, so the rest of the 1,530 the font has cost nothing until one
-/// is used.
+/// Adding one is a line here: the constant, in PascalCase after Phosphor's name (see
+/// <see href="https://phosphoricons.com"/>, Fill weight). The atlas requests exactly the icons this
+/// class declares, so the font's other 1,530 cost nothing until used.
 /// </para>
 /// </remarks>
 public static class Icons

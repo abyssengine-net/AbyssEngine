@@ -3,25 +3,16 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// Menu items with an icon in a column of their own.
+/// Menu items with an icon in a column of its own.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Dear ImGui's own</b>, <c>MenuItemEx</c>, of the library's internal header (see
-/// <see cref="DockLayout"/>).
-/// </para>
-/// <para>
-/// <b>What the column is for.</b> A menu keeps the widths of its items' icons, names, shortcuts
-/// and ticks as four columns, and once any item has an icon every item's name starts after the
-/// icons' column (<c>imgui_widgets.cpp:8558-8577</c> and <c>:9055-9065</c> at
-/// <c>v1.91.6-docking</c>). So an item with no icon - a plain <c>ImGui.MenuItem</c>, which is
-/// this with none (<c>:9087-9090</c>) - still lines up with the items that have one. An icon put
-/// at the front of the name instead would push only that item's name along.
-/// </para>
-/// <para>
-/// <b>Highlighted rounded</b>, as every row of the editor's is, under the pointer
-/// (<see cref="Buttons.MenuItem"/>), where the library draws a menu item's highlight square.
-/// </para>
+/// It uses Dear ImGui's <c>MenuItemEx</c> from the internal header (see <see cref="DockLayout"/>). A menu
+/// lays out its items' icons, names, shortcuts and checkmarks as four columns, and once any item has
+/// an icon every name starts after the icon column (<c>imgui_widgets.cpp:8558-8577</c> and
+/// <c>:9055-9065</c> at <c>v1.91.6-docking</c>), so an item without one (a plain <c>ImGui.MenuItem</c>, which
+/// is this with none, <c>:9087-9090</c>) still lines up; an icon at the front of the name would shift
+/// only that item. The hover highlight is rounded, like every editor row (<see cref="Buttons.MenuItem"/>),
+/// where the library draws it square.
 /// </remarks>
 public static class Menus
 {

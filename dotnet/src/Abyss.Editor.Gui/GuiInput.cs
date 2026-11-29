@@ -9,20 +9,17 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Keys come as a stream, and the mouse as a snapshot.</b> Dear ImGui wants events - this key
-/// went down, the mouse moved there - and keeps its own idea of what is held. The mouse is taken
-/// from the engine's snapshot, where a frame's worth of change is one event per button. Keys are
-/// not: which keys moved during a frame is not the same as the order they moved in, and a shortcut
-/// is an order. They come from <see cref="World.ReadKeys"/> instead, and the snapshot is only used
-/// to let go of a key whose release went to another window.
+/// Dear ImGui wants events (this key went down, the mouse moved there) and tracks what is held
+/// itself. The mouse comes from the engine's snapshot, one event per button per frame. Keys cannot:
+/// which keys changed in a frame is not the order they changed in, and a shortcut is an order. So
+/// they come from <see cref="World.ReadKeys"/>, and the snapshot only releases a key whose release
+/// went to another window.
 /// </para>
 /// <para>
-/// <b>Text arrives separately and is not derived from the keys.</b> A character is not a key:
-/// shift and a keyboard layout stand between the two, and a dead key or an input method can
-/// produce a character with no key press at all. So the engine reports typing as its own ordered
-/// stream, and this hands that stream straight over - the one thing it must not do is invent
-/// characters from which keys are down, which is how an editor ends up unable to type in half of
-/// Europe.
+/// Text is a separate stream, never derived from keys: Shift and the keyboard layout stand between a
+/// key and a character, and a dead key or an input method can produce a character with no key press.
+/// The engine reports typing as its own ordered stream, and this passes it straight on; inventing
+/// characters from held keys is how an editor ends up unable to type half of Europe's languages.
 /// </para>
 /// </remarks>
 internal static class GuiInput
@@ -134,21 +131,18 @@ internal static class GuiInput
     /// <param name="io">The interface's input state.</param>
     /// <param name="input">What the engine saw: keys, buttons, the cursor and the wheel.</param>
     /// <param name="typed">
-    /// What was typed, in order, from <see cref="World.ReadText"/>. Separate from
+    /// What was typed, in order, from <see cref="World.ReadText"/>; separate from
     /// <paramref name="input"/> because typing is a sequence and the rest is a state.
     /// </param>
-    /// <param name="keys">
-    /// The keys that went down and came up, in order, from <see cref="World.ReadKeys"/>.
-    /// </param>
+    /// <param name="keys">The keys that went down and up, in order, from <see cref="World.ReadKeys"/>.</param>
     /// <param name="sent">
-    /// Which keys the library has been told are down, by the engine's number. The caller's to keep
-    /// from one frame to the next; this is where it is kept up to date.
+    /// Which keys the library has been told are down, by engine number; the caller keeps it between
+    /// frames, and this updates it.
     /// </param>
     /// <param name="pointer">
-    /// Where the cursor is in the interface's own coordinates, when that is not simply the
-    /// snapshot's position in the main window - which it is not once panels can be in windows of
-    /// their own, where Dear ImGui measures everything from the desktop's corner. Null means use
-    /// the snapshot's.
+    /// The cursor in the interface's coordinates when that is not the snapshot's position in the main
+    /// window, as with panels in their own windows, where Dear ImGui measures from the desktop's corner;
+    /// null to use the snapshot's.
     /// </param>
     public static void Feed(
         ImGuiIOPtr io,

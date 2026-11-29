@@ -41,21 +41,16 @@ public sealed unsafe partial class GuiRuntime
     internal int AtlasUploads { get; private set; }
 
     /// <summary>
-    /// Asks for <paramref name="text"/>'s characters to be in the atlas, from a fallback that has them,
-    /// before the next frame: kanji in a string table, a name typed in Korean. A panel asks for what it
-    /// shows of a project's own words; a character typed is asked for as it is typed.
+    /// Requests <paramref name="text"/>'s characters in the atlas, from a fallback that has them, before
+    /// the next frame: kanji in a string table, a name typed in Korean. Panels request the project's own
+    /// words they show, and typed characters are requested as typed.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Why it is asked rather than found.</b> This build of Dear ImGui puts every glyph in the atlas
-    /// before a frame (sizes and glyphs on demand arrived in 1.92), and CJK is tens of thousands of
-    /// characters: at the editor's size, the whole of it would be an atlas of eighty megabytes. So a
-    /// face marked <see cref="FallbackFont.OnDemand"/> is put in only for what is asked of it, and the
-    /// atlas is built again, before the next frame, as something new is.
-    /// </para>
-    /// <para>
-    /// A character the atlas has already, or one no fallback has, costs a lookup.
-    /// </para>
+    /// Dear ImGui 1.91.6 puts every glyph in the atlas before a frame (glyphs on demand arrived in 1.92),
+    /// and CJK has tens of thousands of characters, about eighty megabytes of atlas at the editor's size.
+    /// So a face marked <see cref="FallbackFont.OnDemand"/> contributes only requested characters, and the
+    /// atlas is rebuilt before the next frame when something new is requested. A character already in
+    /// the atlas, or in no fallback, costs a lookup.
     /// </remarks>
     public static void Want(ReadOnlySpan<char> text)
     {

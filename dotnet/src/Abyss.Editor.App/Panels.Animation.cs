@@ -15,27 +15,25 @@ namespace Abyss.Editor.App;
 internal sealed partial class Panels
 {
     /// <summary>
-    /// The Animation window: the picked entity's clips, or a clip file opened on its own, and the
-    /// picked clip's timeline - its frames as pictures on a Sprite lane, its events, sync markers and
-    /// curves under it - along a ruler of seconds and frames, zoomed by the wheel and panned by the
-    /// middle button, F fitting the clip; see <see cref="AnimationWindowViewModel"/>.
+    /// The Animation window: the selected entity's clips, or a clip file opened on its own, and the chosen
+    /// clip's timeline (frames as pictures on a Sprite lane, with events, sync markers and curves below)
+    /// on a ruler of seconds and frames, zoomed by the wheel, panned by the middle button, F fitting the
+    /// clip; see <see cref="AnimationWindowViewModel"/>.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Its row</b>: the clip list, back to the start, a frame back, Play, a frame on, to the end,
-    /// the frame the playhead is on; Samples and Loop; and Event, Sync and Curve, as the model's
-    /// timeline has them.
+    /// Its row: the clip list; to start, back a frame, Play, forward a frame, to end; the playhead's
+    /// frame; Samples and Loop; and Event, Sync and Curve, as on a model's timeline.
     /// </para>
     /// <para>
-    /// <b>The Sprite lane</b>: a click picks a frame, Ctrl adds or takes one away, a rectangle dragged
-    /// from where there is none picks those it covers, a drag of a picked one moves them all by whole
-    /// frames, shown where letting go puts them, and Delete takes them out. Slices and images dropped
-    /// on it go in where they are let go of. While the window is shown, the sprite it follows is drawn
-    /// at the playhead's frame.
+    /// On the Sprite lane a click selects a frame, Ctrl toggles one, a rectangle dragged from empty space
+    /// selects what it covers, dragging a selected frame moves all selected by whole frames with a
+    /// preview of the drop, and Delete removes them. Slices and images dropped on it go in at the drop
+    /// point. While the window is shown, the followed sprite draws the playhead's frame.
     /// </para>
     /// <para>
-    /// <b>The column of names</b> left of the lanes says what each row animates, as a component and
-    /// its field - <c>Sprite.Image</c> - or as Events, Sync, or a curve's field; its edge is dragged.
+    /// The name column left of the lanes says what each row animates, as component and field
+    /// (<c>Sprite.Image</c>), or Events, Sync, or a curve's field; its edge can be dragged.
     /// </para>
     /// </remarks>
     private void DrawAnimationWindow()

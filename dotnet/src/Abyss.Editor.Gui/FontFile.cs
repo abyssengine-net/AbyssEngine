@@ -6,19 +6,14 @@ namespace Abyss.Editor.Gui;
 internal static class FontFile
 {
     /// <summary>
-    /// How far the typeface reaches above its baseline and below it, in its own units.
+    /// How far the typeface reaches above and below its baseline, in its own units.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// The ascender and the descender of the horizontal header, <c>hhea</c>: signed, big-endian,
-    /// four and six bytes in. That is where Dear ImGui's rasterizer reads them (Dear ImGui 1.91.6,
-    /// <c>imstb_truetype.h:2641-2642</c>), and a size in pixels is the distance from one to the
-    /// other (<c>:2665-2669</c>, which <c>imgui_draw.cpp:2973</c> rasterizes by).
-    /// </para>
-    /// <para>
-    /// Read here rather than asked of the library, because the library gives a font's ascent and
-    /// descent only rounded to whole pixels, and where an icon's middle is needs them exactly.
-    /// </para>
+    /// The ascender and descender of the horizontal header, <c>hhea</c>: signed, big-endian, at bytes four
+    /// and six. Dear ImGui's rasterizer reads them there (Dear ImGui 1.91.6, <c>imstb_truetype.h:2641-2642</c>),
+    /// and a pixel size is the distance between them (<c>:2665-2669</c>, which <c>imgui_draw.cpp:2973</c>
+    /// rasterizes by). They are read here because the library reports a font's ascent and descent rounded
+    /// to whole pixels, and placing an icon's middle needs them exactly.
     /// </remarks>
     /// <exception cref="InvalidDataException">If the file has no horizontal header.</exception>
     public static (short Ascender, short Descender) VerticalMetrics(string path)

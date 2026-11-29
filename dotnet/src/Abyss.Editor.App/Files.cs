@@ -4,29 +4,24 @@ using NativeFileDialogNET;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// Asking somebody for a file, through the operating system's own dialog.
+/// Asking a person for a file, through the system's own dialog.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>This is the one thing the interface library deliberately does not do.</b> Dear ImGui draws
-/// inside one window and has no way to ask the platform for a file, so an ImGui editor either
-/// draws its own file browser - which is a different file browser from every other application on
-/// the machine, with none of the places, history or typing a person already knows - or it calls
-/// the platform. This calls the platform.
+/// Dear ImGui draws inside one window and cannot ask the system for a file, so an ImGui editor either
+/// draws its own file browser, unlike every other application on the machine and without its places,
+/// history or typing, or calls the system. This calls the system.
 /// </para>
 /// <para>
-/// <b>Off the engine's thread, and that is the whole design.</b> A native file dialog runs a modal
-/// message loop of its own until somebody answers it. Called from inside the frame callback it
-/// would stop the loop, so the editor would stop rendering, and Windows would paint it over as a
-/// window that has stopped responding - for as long as somebody took to find a folder. So each
-/// dialog gets a thread, the frame loop keeps running behind it, and the answer arrives as work
-/// posted back for the next frame to drain.
+/// It runs off the engine thread. A native file dialog runs its own modal message loop until
+/// answered; called inside the frame callback it would stop rendering, and Windows would show the
+/// editor as not responding for as long as the person took. So each dialog gets a thread, the frame
+/// loop keeps running, and the answer is posted back for the next frame.
 /// </para>
 /// <para>
-/// <b>The thread is single-apartment on purpose.</b> The library initializes COM as
-/// apartment-threaded, which fails outright on a thread that already joined the multi-threaded
-/// apartment - and the pool's threads have. A thread created for this can be told what to be
-/// before it starts, which is the only moment it can be told.
+/// The thread is single-threaded apartment on purpose: the library initializes COM as
+/// apartment-threaded, which fails on a thread already in the multi-threaded apartment, as pool
+/// threads are, and a new thread can only be set before it starts.
 /// </para>
 /// </remarks>
 internal static class Files

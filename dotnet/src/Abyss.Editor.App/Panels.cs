@@ -12,16 +12,12 @@ namespace Abyss.Editor.App;
 /// The editor's panels, drawn.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The panels draw; the behavior is in <c>Abyss.Editor.ViewModels</c></b>, which references no
-/// UI library and is tested without one: a selection surviving a refresh, a value not moved under
-/// someone typing it, an edit landing at the right byte offset, what a search matches.
-/// </para>
-/// <para>
-/// <b>The arrangement</b> is the hierarchy down the left, the inspector down the right, the project
-/// browser along the bottom, and the game in what is left. A dock is a dock, so anybody who wants it
-/// differently moves it and the arrangement is remembered.
-/// </para>
+/// The panels only draw; behavior is in <c>Abyss.Editor.ViewModels</c>, which references no UI library
+/// and is tested without one (a selection surviving a refresh, a value not moved while typed, an edit
+/// landing at the right byte offset, what a search matches). The default arrangement
+/// (<see cref="Arrange"/>) puts the hierarchy on the left, the Inspector full height on the right, the
+/// Project, Logs, Audio and Animator tabs along the bottom, and the Scene and Game panels in the
+/// middle; any change a person makes is remembered.
 /// </remarks>
 internal sealed partial class Panels
 {

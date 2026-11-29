@@ -4,34 +4,32 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// A panel in a window of its own is sized by that window's frame, the platform's, and by nothing of
-/// the library's beside it.
+/// A panel in its own window is resized only by that window's system frame, not by the library's
+/// controls as well.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Two of everything, and the library's lags.</b> The library sizes a floating window from its
-/// edges and its bottom right corner, which in a window of the platform's are just inside the
-/// platform's own; sized so, the window is asked for each new size a frame at a time and the panel
-/// drawn a frame behind it, where the platform's frame sizes the window itself.
+/// The library resizes a floating window from its edges and bottom-right corner, which in a system
+/// window sit just inside the system's own; resized that way, the window is asked for each new size
+/// a frame at a time and the panel drawn a frame behind, where the system frame resizes the window
+/// directly.
 /// </para>
 /// <para>
-/// <b>The edges</b> are off for every window where panels have windows of their own
-/// (<c>ConfigWindowsResizeFromEdges</c>; see <see cref="GuiRuntime"/>), as every floating panel is
-/// then in a window of the platform's.
+/// The edges are turned off for every window when panels can have their own windows
+/// (<c>ConfigWindowsResizeFromEdges</c>; see <see cref="GuiRuntime"/>), since every floating panel is
+/// then in a system window.
 /// </para>
 /// <para>
-/// <b>The corner</b> the library keeps whatever it is told. A panel on its own is in a dock node of
-/// its own, hosted in a window the library begins itself, with flags nobody else can add to (Dear
-/// ImGui at <c>v1.91.6-docking</c>, <c>imgui.cpp:18002-18005</c>), and every floating window has a
-/// grip there (<c>:7895</c>). Hidden under the panel, it is still taken by a drag, the library
-/// hovering it through the panel over it (<c>:6822</c>, <c>ImGuiButtonFlags_FlattenChildren</c>).
-/// So the corner is made a hole the pointer passes through, in the host window and in the panel over
-/// it, as the library's docking makes one where a dock space's middle shows what is behind it
-/// (<c>:18068-18083</c>): its <c>SetWindowHitTestHole</c> and <c>FindWindowByID</c>, of the internal
-/// header (<c>imgui_internal.h</c>, lines 3199 and 3211); see <see cref="DockLayout"/>
-/// for what depending on that means here. A hole lasts until its window is begun again, so it is
-/// made every frame, after it - and the library looks for what is under the pointer before it
-/// begins the host (<c>:8160</c>, and <c>NewFrame</c>'s order).
+/// The corner cannot be turned off. A lone panel is in its own dock node, hosted in a window the
+/// library begins itself with flags nobody can add to (Dear ImGui <c>v1.91.6-docking</c>,
+/// <c>imgui.cpp:18002-18005</c>), and every floating window has a grip there (<c>:7895</c>), which a
+/// drag still takes through the panel over it (<c>:6822</c>, <c>ImGuiButtonFlags_FlattenChildren</c>).
+/// So the corner becomes a hole the pointer passes through, in the host window and the panel over it,
+/// as the library's docking does where a dock space shows what is behind it (<c>:18068-18083</c>),
+/// using the internal <c>SetWindowHitTestHole</c> and <c>FindWindowByID</c> (<c>imgui_internal.h</c>,
+/// lines 3199 and 3211; see <see cref="DockLayout"/> on depending on them). A hole lasts until its
+/// window is begun again, so it is made every frame, after it; the library finds what is under the
+/// pointer before it begins the host (<c>:8160</c>, and <c>NewFrame</c>'s order).
 /// </para>
 /// </remarks>
 public static unsafe class PlatformFrames

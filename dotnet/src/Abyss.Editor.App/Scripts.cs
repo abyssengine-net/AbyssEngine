@@ -6,41 +6,38 @@ using Abyss.Core;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// A game's scripts, loaded into the editor, and built and loaded again when they change.
+/// A game's scripts loaded into the editor, rebuilt and reloaded when they change.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>When.</b> A change to the game's C# marks its scripts stale, and they are built when
-/// somebody comes back to the editor - one of its windows taking the keyboard - rather than at
-/// every save, which would build a file somebody is half-way through; Ctrl+R builds them whenever
-/// it is pressed.
+/// A change to the game's C# marks the scripts stale, and they are built when the person comes back
+/// to the editor (one of its windows taking the keyboard), not on every save, which would build a
+/// half-written file; Ctrl+R builds them at any time.
 /// </para>
 /// <para>
-/// <b>Built beside the editor, and loaded once it has built.</b> The build runs on a thread of its
-/// own while the editor goes on; what it made is loaded on the engine thread, between frames, and
-/// never while the game plays, since what Stop puts back was kept against the components as they
-/// were at Play. A build that fails loads nothing, and what was loaded stays.
+/// The build runs on its own thread while the editor goes on, and its output is loaded on the engine
+/// thread between frames, never during play, since what Stop restores was kept against the
+/// components as they were at Play. A failed build loads nothing and the old scripts stay.
 /// </para>
 /// <para>
-/// <b>Loaded with what the scripts held</b>: each component the new build declares is registered
-/// again, and every entity's value of the old one is moved onto it by field name
-/// (<see cref="World.MoveComponent"/>). A component renamed says the name it had
-/// (<see cref="FormerlySerializedAsAttribute"/> on its struct), and the values under that name move
-/// onto it (<see cref="Pair"/>). A component the new build does not declare stays on whatever
-/// carries it, holding what it held, and is said (<see cref="World.KeepMissing(ComponentId)"/>);
-/// it goes back onto the component once one is declared by its name again, at this build or a
-/// later one.
+/// Loading keeps what the scripts held: each component the new build declares is registered again,
+/// and every entity's value of the old one moves onto it by field name
+/// (<see cref="World.MoveComponent"/>). A renamed component names its old name
+/// (<see cref="FormerlySerializedAsAttribute"/>), and values under that name move onto it
+/// (<see cref="Pair"/>). A component the new build lacks stays on its entities with its values and
+/// is reported (<see cref="World.KeepMissing(ComponentId)"/>), and moves back once a component of its
+/// name is declared again, in this build or a later one.
 /// </para>
 /// <para>
-/// <b>Loaded again at every Play</b> (<see cref="LoadAgain"/>), the same build afresh, so a game's
-/// static fields start each play as a game on its own starts them rather than as its last play left
-/// them; its types take over the registrations of the load before, so nothing is registered again.
+/// Every Play reloads the same build afresh (<see cref="LoadAgain"/>), so a game's static fields start
+/// each play as in a standalone game, not as the last play left them; its types take over the old
+/// load's registrations, so nothing is registered again.
 /// </para>
 /// <para>
-/// <b>Only the C# half.</b> The engine a process runs is the library it loaded first - the game's,
-/// with its Rust plugins in it - and a library cannot be loaded a second time into the same process
-/// soundly; see <c>abyss_core::game</c>. So a build whose native library changed says that the Rust
-/// half is loaded at the editor's next start.
+/// Only the C# half reloads. A process runs the engine library it loaded first (the game's, with its
+/// Rust plugins), and a library cannot be soundly loaded twice into one process (see
+/// <c>abyss_core::game</c>), so a build whose native library changed says the Rust half loads at the
+/// editor's next start.
 /// </para>
 /// </remarks>
 internal sealed class GameScripts : IDisposable
@@ -256,20 +253,19 @@ internal sealed class GameScripts : IDisposable
     }
 
     /// <summary>
-    /// Loads the build that is loaded again, afresh, for a Play: its static fields, and its
-    /// packages', as a game on its own starts them, and everything their types registered handed to
-    /// the same types of the new load (<see cref="World.AdoptTypes"/>), so nothing is registered
-    /// again and no value moves.
+    /// Reloads the loaded build afresh for a Play: its and its packages' static fields start as in a
+    /// standalone game, and everything their types registered is handed to the same types of the new load
+    /// (<see cref="World.AdoptTypes"/>), so nothing is registered again and no value moves.
     /// </summary>
     /// <remarks>
-    /// Between frames and while the game is not playing, and with no schedule holding anything of
-    /// the old load's: its systems are the caller's to take away and build again from the new.
+    /// Call between frames, while the game is not playing, with no schedule holding anything of the old
+    /// load: the caller removes its systems and rebuilds them from the new one.
     /// </remarks>
     /// <param name="world">The editor's world.</param>
-    /// <param name="notes">What did not go as it should, where nothing was loaded again.</param>
+    /// <param name="notes">What went wrong, when nothing was reloaded.</param>
     /// <returns>
-    /// Whether it was loaded again: not where nothing is loaded, or the build on disk is no longer the
-    /// one loaded - a rebuild, which is loaded in its place as it finishes - and nothing changes then.
+    /// Whether it was reloaded: not when nothing is loaded, or when the build on disk is no longer the
+    /// loaded one (a rebuild, which loads in its place when it finishes); nothing changes then.
     /// </returns>
     public bool LoadAgain(World world, ICollection<string> notes)
     {
@@ -322,29 +318,23 @@ internal sealed class GameScripts : IDisposable
     }
 
     /// <summary>
-    /// Carries what the game's components hold onto the components a rebuilt game declares, and
-    /// keeps what one it no longer declares holds where it is.
+    /// Moves the game's component values onto the components a rebuilt game declares, and keeps the values
+    /// of any component it no longer declares where they are.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>What the last build declared, and what an earlier one did that no build has since.</b> A
-    /// component kept missing (<see cref="World.KeepMissing(ComponentId)"/>) goes back onto one
-    /// declared by its name, or saying it had its name, as surely as one just built, however many
-    /// builds it waited through.
-    /// </para>
-    /// <para>
-    /// <b>One the new build does not declare stays</b> on whatever carries it, holding what it held.
-    /// Said once, when it goes, and not at every build it stays gone through; and said again when it
-    /// is back.
-    /// </para>
+    /// It covers what the last build declared and what an earlier build declared that no build has since:
+    /// a component kept missing (<see cref="World.KeepMissing(ComponentId)"/>) moves back onto one declared
+    /// by its name, or claiming its name, however many builds it waited through. A component the new build
+    /// lacks stays on its entities with its values; it is reported once when it goes, not at every build
+    /// it stays gone, and again when it returns.
     /// </remarks>
     /// <param name="world">The editor's world, with both builds' components registered.</param>
-    /// <param name="game">What the game is called, as the notes say it.</param>
+    /// <param name="game">The game's name, for the notes.</param>
     /// <param name="was">What the last build declared, by name.</param>
     /// <param name="now">What the new build declares, by name.</param>
-    /// <param name="notes">Where what was lost, or kept for a component gone, is said: a warning's worth.</param>
-    /// <param name="told">Where a component back with what it held is said, which is no warning.</param>
-    /// <returns>Each move made, and each component that went missing at this build.</returns>
+    /// <param name="notes">Where lost values, or values kept for a missing component, are reported as warnings.</param>
+    /// <param name="told">Where a component returning with its values is reported, not as a warning.</param>
+    /// <returns>Each move made, and each component that went missing in this build.</returns>
     internal static (List<ComponentMove> Moves, List<ComponentId> Kept) Carry(
         World world,
         string game,
@@ -401,21 +391,15 @@ internal sealed class GameScripts : IDisposable
     public void Dispose() => _watcher?.Dispose();
 
     /// <summary>
-    /// Which component of the new build each of the old build's becomes: the one of its name, or
-    /// else the one that says it was called that - or none, and why not.
+    /// Which new component each of the old build's components becomes: the one with its name, else the one
+    /// that claims that name as a former name, or none, with why not.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// A component renamed says its old name with <see cref="FormerlySerializedAsAttribute"/> on its
-    /// struct, and the values of the component by that name move onto it, as a renamed field's do.
-    /// By the rule a field's old name is read: a name the new build still has goes to that
-    /// component first, and an old name is looked for only where it is gone, and only into a
-    /// component nothing moved onto by its own name.
-    /// </para>
-    /// <para>
-    /// Where two of the new build's components say they had the name, nothing says which was
-    /// meant: the old component is kept as it is, missing, and why is said.
-    /// </para>
+    /// A renamed component names its old name with <see cref="FormerlySerializedAsAttribute"/>, and the
+    /// old component's values move onto it, as a renamed field's do, by the same rule: a name the new
+    /// build still has goes to that component first, and a former name is used only when the name is gone,
+    /// and only for a component nothing moved onto by its own name. When two new components claim the
+    /// name, nothing says which was meant, so the old component is kept missing and the reason given.
     /// </remarks>
     /// <param name="world">The editor's world, with both builds' components registered.</param>
     /// <param name="was">The old build's components, by name.</param>
@@ -467,17 +451,15 @@ internal sealed class GameScripts : IDisposable
     /// <summary>Marks the scripts stale when one of the game's C# files, or its project, changes.</summary>
     /// <remarks>
     /// <para>
-    /// On a thread of the watcher's own, so only the flag is touched. What the build writes - its
-    /// <c>bin</c> and <c>obj</c> - is not a change to the scripts, or every build would ask for the
-    /// next.
+    /// Runs on the watcher's own thread, so it only sets the flag. Build output (<c>bin</c>, <c>obj</c>) is
+    /// not a script change, or every build would trigger the next.
     /// </para>
     /// <para>
-    /// <b>Nor is a write the build had already read.</b> The watcher says what happened a moment
-    /// after it did, so a file written just before a build started can be reported once it has, and
-    /// would mark the scripts stale for a change the build has: the editor's own rename of a
-    /// component writes its files and builds at once, and so does Ctrl+R pressed straight after a
-    /// save. A file written or made that is as the build found it - written at the same time, and
-    /// as long - is left alone. A file renamed or deleted always marks them, as nothing is left to
+    /// Nor is a write the build already read. The watcher reports a moment late, so a file written just
+    /// before a build started can be reported after it, marking the scripts stale for a change the build
+    /// has: the editor's own component rename writes its files and builds at once, and so does Ctrl+R
+    /// straight after a save. So a written or created file that matches what the build saw (same write
+    /// time and length) is ignored. A rename or delete always marks them, since nothing is left to
     /// compare.
     /// </para>
     /// </remarks>

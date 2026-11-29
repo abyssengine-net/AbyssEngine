@@ -13,31 +13,29 @@ namespace Abyss.Editor.App;
 internal sealed partial class Panels
 {
     /// <summary>
-    /// What the engine, the editor and the game have said: a Clear, a Collapse, a search, a filter
-    /// for each severity, and the lines, newest at the bottom.
+    /// What the engine, the editor and the game logged: Clear, Collapse, a search, a filter per severity,
+    /// and the lines, newest at the bottom.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Clear and Collapse on the left, the search filling the middle, the three filters on the
-    /// right</b>, each filter a toggle with its severity's icon and how many of its kind there are. A filter that is off is drawn flat and gray; its
-    /// count still counts, so a hidden error still says it is there. A line carries the same icon,
-    /// in front of what it says.
+    /// Clear and Collapse sit on the left, the search fills the middle, and the three filters are on the
+    /// right, each a toggle with its severity's icon and count. An off filter is drawn flat and gray, and
+    /// its count still counts, so a hidden error still shows. Each line starts with the same icon.
     /// </para>
     /// <para>
-    /// <b>A layout with no place for this panel</b> would float it, so it is put beside the Project
-    /// panel, where the default arrangement puts it. <c>FirstUseEver</c> makes that apply only to a
-    /// window the layout says nothing about: one somebody has moved stays where they moved it.
+    /// A layout with no place for this panel would float it, so it goes beside the Project panel, as in
+    /// the default arrangement; <c>FirstUseEver</c> applies that only when the layout says nothing about
+    /// the window, so one a person moved stays put.
     /// </para>
     /// <para>
-    /// <b>Only the rows on screen are drawn</b>, through the library's list clipper, so ten
-    /// thousand lines cost what forty do. And it follows the newest line while it is at the bottom,
-    /// and stays put while somebody has scrolled up to read.
+    /// Only on-screen rows are drawn, through the library's list clipper, so ten thousand lines cost what
+    /// forty do. The list follows the newest line while scrolled to the bottom, and stays put while
+    /// someone has scrolled up to read.
     /// </para>
     /// <para>
-    /// <b>A click on a line picks it and shows all of it underneath</b>, with a bar between the two
-    /// to drag. A click on it again lets go, and so do Escape, the details' own close button and a
-    /// click on the list where there is no line; the arrow keys move from line to line. Nothing is shown underneath while nothing is picked, so the list
-    /// has the whole panel until somebody asks.
+    /// Clicking a line selects it and shows it in full below, with a draggable bar between. Clicking it
+    /// again, Escape, the details' close button or a click on empty list space deselects it; the arrow
+    /// keys move between lines. With nothing selected the list has the whole panel.
     /// </para>
     /// </remarks>
     private void DrawLogs()
@@ -312,20 +310,14 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// One line of the log: when, who, and the first line of what, in its severity's color and
-    /// after its icon.
+    /// One log line: when, who, and the first line of what, in its severity's color after its icon.
     /// </summary>
-    /// <param name="reveal">Whether to scroll the list to this line, if it is not all on screen.</param>
+    /// <param name="reveal">Whether to scroll the list to this line if it is not fully on screen.</param>
     /// <remarks>
-    /// <para>
-    /// The row is one selectable across all three columns, labeled with the time, and what the
-    /// other columns say is written over it: a click anywhere along the line picks it.
-    /// </para>
-    /// <para>
-    /// No tooltip. There was one, with as much of the message as a tooltip holds, before a line
-    /// could be picked; the details show all of it now, and a tooltip this near the bottom of the
-    /// window hung below it and was given a window of its own each time it appeared.
-    /// </para>
+    /// The row is one selectable across all three columns, labeled with the time, with the other columns
+    /// written over it, so a click anywhere on the line selects it. It has no tooltip: the details show
+    /// the whole message, and a tooltip this near the window's bottom would hang below it and get a
+    /// window of its own each time.
     /// </remarks>
     private static void DrawLogLine(LogViewModel logs, LogLineViewModel line, bool reveal)
     {
@@ -441,24 +433,17 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Underneath the lines: a bar to drag, and all of the picked line - what it is, who said it,
-    /// when to the millisecond, and every line of what it said.
+    /// Below the lines: a draggable bar, and the whole selected line: its severity, source, time to the
+    /// millisecond, and every line of the message.
     /// </summary>
     /// <param name="bottom">Where the panel's contents end, on the screen.</param>
-    /// <param name="shared">What the lines and the details have between them, in height.</param>
+    /// <param name="shared">The height the lines and the details share.</param>
     /// <remarks>
-    /// <para>
-    /// <b>The list above, the whole message below</b>, and the bar between them dragged to share
-    /// the panel differently - which is kept with the layout. The header of the details stays put
-    /// while the message under it scrolls, so the close button is where it was however long a
-    /// stack trace is.
-    /// </para>
-    /// <para>
-    /// <b>Copied whole, or the part picked out of it.</b> The message is picked out with the mouse,
-    /// and Control+C or a right-click on it copies what is picked; see <see cref="SelectableText"/>.
-    /// The button beside the close button copies all of it, and so do a right-click on the line,
-    /// and Control+C while nothing of the message has the keys.
-    /// </para>
+    /// Dragging the bar changes the split, which is kept with the layout. The details' header stays put
+    /// while the message scrolls, so the close button does not move however long a stack trace is. The
+    /// message can be selected with the mouse and copied with Ctrl+C or a right-click
+    /// (<see cref="SelectableText"/>); the button beside the close button copies all of it, as do a
+    /// right-click on the line and Ctrl+C while no part of the message has the keyboard.
     /// </remarks>
     private void DrawLogDetails(LogViewModel logs, LogLineViewModel line, float bottom, float shared)
     {

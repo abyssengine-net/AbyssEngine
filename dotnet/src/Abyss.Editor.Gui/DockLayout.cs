@@ -8,22 +8,16 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>These functions are Dear ImGui's internal header's</b>, which the binding has as
-/// <see cref="ImGuiInternal"/>: the dock builder.
+/// It uses the dock builder from Dear ImGui's internal header, which the binding exposes as
+/// <see cref="ImGuiInternal"/>. The alternative, shipping the settings document the library would save,
+/// means inventing dock node ids, parent links and split ratios by hand in a string with no compiler
+/// behind it; this is a dozen calls that state the arrangement, and the library computes the ids.
 /// </para>
 /// <para>
-/// <b>Why that is worth doing rather than shipping an ini file.</b> The alternative is to write out
-/// the settings document the library would have saved, which means inventing dock node
-/// identifiers, parent links and split ratios by hand and keeping them consistent - a format with
-/// no compiler behind it, describing a tree, maintained in a string literal. This is a dozen
-/// calls that say what the arrangement is, and the library computes the identifiers.
-/// </para>
-/// <para>
-/// <b>What is being depended on, stated plainly.</b> These are internal API and upstream says so:
-/// they may change between versions without a deprecation. The library's version is the
-/// repository's own (rust/crates/abyss-imgui), the surface used is six functions, and the binding is
-/// written from the library it is built with, so one that changes fails to compile rather than
-/// misbehaving. That is a smaller thing to own than a hand-written tree format.
+/// Internal API may change between versions without deprecation, as upstream says. But the library
+/// version is the repository's own (rust/crates/abyss-imgui), only six functions are used, and the
+/// binding is generated from the library it builds with, so a change fails to compile instead of
+/// misbehaving.
 /// </para>
 /// </remarks>
 public sealed class DockLayout

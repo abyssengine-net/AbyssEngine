@@ -7,16 +7,9 @@ namespace Abyss.Editor.Gui;
 /// How the editor looks.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The palette is the one the engine's own panels already use, so the two interfaces in this
-/// repository agree with each other. Colors are written the way a person writes them - as sRGB
-/// bytes would be read off a design - and the library carries them through to vertex colors,
-/// where the engine converts them.
-/// </para>
-/// <para>
-/// The shapes are chosen to look like an editor someone works in all day rather than like a debug
-/// overlay: square-ish corners, a visible border on panels only, and rows tall enough to hit.
-/// </para>
+/// Colors are written as sRGB bytes, as read off a design, and the library carries them through to
+/// vertex colors, which the engine converts. The shapes suit an editor used all day rather than a
+/// debug overlay: nearly square corners, a visible border on panels only, and rows tall enough to hit.
 /// </remarks>
 internal static class GuiStyle
 {

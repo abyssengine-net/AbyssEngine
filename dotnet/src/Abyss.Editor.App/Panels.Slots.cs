@@ -426,29 +426,29 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// A slot holding an asset: its icon and name in a box that takes a file of its kind dropped on
-    /// it from the Project panel, and a button beside it listing the project's to pick one, with
-    /// <paramref name="empty"/> first where it can be emptied.
+    /// A slot holding an asset: its icon and name in a box that accepts a file of its kind dropped from the
+    /// Project panel, and a button beside it listing the project's files of that kind to choose from, with
+    /// <paramref name="empty"/> first when it can be emptied.
     /// </summary>
-    /// <param name="id">What tells it from the others in the row's scope.</param>
-    /// <param name="width">How wide the box and the button are together.</param>
-    /// <param name="icon">The icon its kind is drawn with.</param>
-    /// <param name="tint">The color the icon is drawn in, or null for the text's.</param>
-    /// <param name="shown">What it holds, as it is called.</param>
-    /// <param name="dragged">The file of its kind being dragged from the Project panel, by its path under the asset root; null for none.</param>
+    /// <param name="id">What tells it apart from others in the row's scope.</param>
+    /// <param name="width">The box's and button's combined width.</param>
+    /// <param name="icon">Its kind's icon.</param>
+    /// <param name="tint">The icon's color, or null for the text's.</param>
+    /// <param name="shown">The name of what it holds.</param>
+    /// <param name="dragged">The file of its kind being dragged from the Project panel, by path under the asset root; null for none.</param>
     /// <param name="choices">What the button lists, by path under the asset root.</param>
-    /// <param name="empty">What the list calls holding nothing, or null where it cannot be emptied.</param>
-    /// <param name="named">What the list calls each choice, or null for its path without its extension.</param>
+    /// <param name="empty">The list's name for holding nothing, or null when it cannot be emptied.</param>
+    /// <param name="named">The list's name for each choice, or null for its path without extension.</param>
     /// <param name="held">
-    /// What it holds, as its choices name it - a file's path under the asset root, a model's part
-    /// after a <c>#</c>, an image's slice after <see cref="SpriteImageRow.SliceMark"/> - which a click on
-    /// the box shows in the Project panel and a double-click picks there; null for nothing to show.
+    /// What it holds, as its choices name it (a file's path under the asset root, a model part after a
+    /// <c>#</c>, an image slice after <see cref="SpriteImageRow.SliceMark"/>), which clicking the box shows
+    /// in the Project panel and double-clicking selects there; null for nothing to show.
     /// </param>
     /// <param name="nested">
-    /// Whether the choices are paths of names joined by <c>/</c> - a skeleton's bones - which its list
-    /// shows as a tree; what it holds is then no file to show in the Project panel.
+    /// Whether the choices are names joined by <c>/</c> (a skeleton's bones), listed as a tree; what it
+    /// holds is then not a file to show in the Project panel.
     /// </param>
-    /// <returns>The path dropped or picked, empty for <paramref name="empty"/>, or null when nothing was.</returns>
+    /// <returns>The path dropped or chosen, empty for <paramref name="empty"/>, or null when nothing was.</returns>
     /// <remarks>Its button opens the slot's list; see <see cref="DrawPicker"/>.</remarks>
     private string? AssetSlot(string id, float width, string icon, Vector4? tint, string shown, string? dragged, IReadOnlyList<string> choices, string? empty, Func<string, string>? named = null, Func<string, string>? grouped = null, string? held = null, bool nested = false)
     {

@@ -10,21 +10,19 @@ namespace Abyss.Native;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A game with Rust plugins builds a library of its own</b> - a Rust crate that depends on
-/// <c>abyss-ffi</c> and names its plugins, so every <c>abyss_*</c> entry point is in it as it is in
-/// the engine's (see <c>abyss_core::game</c> for why it is one library and not two). The game's C#
-/// loads that library instead, and the way it says so is a runtime option,
-/// <see cref="Option"/>, holding the library's name as <c>DllImport</c> would take it: no prefix,
-/// no extension, found beside the application the way the engine's is.
-/// <c>dotnet/build/Abyss.Native.targets</c> builds the crate and sets the option from two
-/// properties in the game's project file; a host that decides at run time - an editor opening a
-/// game - says so with <see cref="Use"/> before the first call.
+/// A game with Rust plugins builds its own library: a Rust crate that depends on <c>abyss-ffi</c> and
+/// names its plugins, so it has every <c>abyss_*</c> entry point the engine's has (see
+/// <c>abyss_core::game</c> for why it is one library, not two). The game's C# loads that library
+/// instead, set by a runtime option, <see cref="Option"/>, holding the library's name as
+/// <c>DllImport</c> takes it: no prefix or extension, found beside the application like the engine's.
+/// <c>dotnet/build/Abyss.Native.targets</c> builds the crate and sets the option from two properties in
+/// the game's project file; a host that decides at run time (an editor opening a game) calls
+/// <see cref="Use"/> before the first call.
 /// </para>
 /// <para>
-/// <b>A library that is named and missing is an error, not a fallback.</b> The engine's own library
-/// is usually beside the game's too, and loading it instead would start a world with none of the
-/// game's plugins in it - components missing by name, systems that never run - which is a much
-/// worse thing to find out about than a message saying which file was not there.
+/// A named library that is missing is an error, not a fallback: the engine's own library is usually
+/// beside the game's, and loading it would start a world without the game's plugins (components
+/// missing by name, systems that never run), far harder to diagnose than a message naming the file.
 /// </para>
 /// </remarks>
 public static class AbyssLibrary

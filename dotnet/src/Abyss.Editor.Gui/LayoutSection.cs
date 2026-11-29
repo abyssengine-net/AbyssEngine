@@ -7,22 +7,15 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// A few lines of the caller's own, kept in the layout file beside the arrangement of panels.
+/// A few lines of the caller's own, kept in the layout file beside the panel arrangement.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>For what belongs to the layout and that Dear ImGui does not keep</b> - which panels are
-/// closed, above all. The library remembers where every window was and how the docks were split,
-/// but whether a window is open is the application's business, so a panel somebody closed would
-/// come back at the next start while the rest of the arrangement stayed as they left it.
-/// </para>
-/// <para>
-/// <b>In the library's own file, through the library's own mechanism.</b> A settings handler is
-/// how Dear ImGui keeps its windows and its docks in that file, and registering one more puts
-/// these lines in the same file, saved on the same schedule and reset with it. A second file
-/// beside it would be two things to keep in step, one of which is written on a timer the other
-/// knows nothing about.
-/// </para>
+/// For layout state Dear ImGui does not keep, above all which panels are closed: the library
+/// remembers window positions and dock splits, but whether a window is open is the application's,
+/// so a closed panel would come back at the next start. The lines go in the library's own file
+/// through a settings handler, the mechanism it uses for its windows and docks, so they are saved on
+/// the same schedule and reset with it; a second file would have to be kept in step with one written
+/// on a timer it does not know about.
 /// </remarks>
 public sealed class LayoutSection
 {
@@ -90,21 +83,16 @@ public sealed class LayoutSection
 /// </summary>
 /// <remarks>
 /// <para>
-/// One handler, under the type name <c>Abyss</c>, with one entry per section: the file gets
-/// <c>[Abyss][Panels]</c> followed by that section's lines, in the same format as the library's own
-/// <c>[Window][Name]</c> entries. Registered before the file is loaded, which is the only time the
-/// library reads it.
+/// One handler, type name <c>Abyss</c>, with one entry per section: the file gets <c>[Abyss][Panels]</c>
+/// followed by that section's lines, in the format of the library's <c>[Window][Name]</c> entries. It
+/// is registered before the file loads, the only time the library reads it.
 /// </para>
 /// <para>
-/// <b>Internal API, and why that is acceptable here.</b> <c>AddSettingsHandler</c> is declared in
-/// <c>imgui_internal.h</c>, not the public header, as the dock builder this editor already uses is
-/// (see <see cref="DockLayout"/>). The library copies the handler it is given, so only the name it
-/// points at has to outlive the call.
-/// </para>
-/// <para>
-/// <b>Nothing may be thrown through the library</b>, as with the viewport callbacks: each callback
-/// catches, keeps the first failure, and the runtime rethrows it from the managed call that set the
-/// library reading or writing.
+/// <c>AddSettingsHandler</c> is internal API, declared in <c>imgui_internal.h</c>, like the dock
+/// builder the editor already uses (<see cref="DockLayout"/>). The library copies the handler, so only
+/// the name it points at must outlive the call. Nothing may be thrown through the library, as with
+/// the viewport callbacks: each callback catches and keeps the first failure, which the runtime
+/// rethrows from the managed call that started the read or write.
 /// </para>
 /// </remarks>
 internal sealed unsafe class LayoutSections : IDisposable

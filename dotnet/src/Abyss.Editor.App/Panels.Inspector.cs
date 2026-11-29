@@ -420,24 +420,16 @@ internal sealed partial class Panels
     private static readonly Dictionary<string, (Vector2 Min, Vector2 Max)> s_copyItems = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Makes the item just drawn stand for <paramref name="value"/>: a right-click on it opens Copy
-    /// and Paste for it, and while it has the keyboard, Control+C and Control+V act on it.
+    /// Makes the item just drawn stand for <paramref name="value"/>: a right-click on it offers Copy and
+    /// Paste, and while it has the keyboard, Ctrl+C and Ctrl+V act on it.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>A field's name and its boxes</b>: a right-click on either gives Copy and Paste, and a
-    /// click gives a field the keyboard, which Control+C and Control+V then act on (Dear ImGui at
-    /// <c>v1.91.6-docking</c>, <c>imgui_widgets.cpp:2644</c> for a number, <c>:576</c> for a
-    /// button). What each copies is its own: a row's name the row, a box its number.
-    /// </para>
-    /// <para>
-    /// <b>Grayed rows too</b>, which is why the menu is opened here and drawn once below everything
-    /// else: Copy is there for a value that is not set here, and a menu drawn inside a grayed row
-    /// would be grayed with it.
-    /// </para>
-    /// <para>
-    /// The clipboard is read once, as the menu opens, rather than every frame it is open.
-    /// </para>
+    /// A field's name and its boxes each work this way: a right-click on either offers Copy and Paste,
+    /// and a click gives a field the keyboard for Ctrl+C and Ctrl+V (Dear ImGui <c>v1.91.6-docking</c>,
+    /// <c>imgui_widgets.cpp:2644</c> for a number, <c>:576</c> for a button). A row's name copies the row,
+    /// and a box its number. Grayed rows work too, which is why the menu is opened here and drawn once
+    /// below everything: Copy applies to a value not set here, and a menu drawn inside a grayed row would
+    /// be grayed with it. The clipboard is read once, when the menu opens.
     /// </remarks>
     private static void Copies(ICopyable? value)
     {
@@ -554,19 +546,14 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// Add Component: a button under the last section, and a list under it found by typing.
+    /// Add Component: a button under the last section, and a list below it filtered by typing.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// The search box has the keyboard as the list opens, so the component can be typed straight
-    /// away; Enter adds the first line, and a click adds any. Each line says where the component
-    /// comes from, faintly, since Bevy's crates and a game's own sit side by side.
-    /// </para>
-    /// <para>
-    /// <b>Placed inside the window it opened from.</b> Left to itself the library puts a popup
-    /// wherever the monitor has room, and one hanging below the window is given a window of its own
-    /// each time it opens - the fault the Logs panel's tooltip had.
-    /// </para>
+    /// The search box has the keyboard when the list opens, so the name can be typed at once; Enter adds
+    /// the first entry, and a click adds any. Each entry shows its source faintly, since Bevy's crates and
+    /// the game's components sit side by side. The popup is placed inside the window it opened from: left
+    /// alone, the library puts it wherever the monitor has room, and one hanging below the window gets a
+    /// window of its own each time it opens.
     /// </remarks>
     private void DrawAddComponent(AddComponentViewModel add)
     {
@@ -676,20 +663,14 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The top of the inspector for an entity: the checkbox that switches it on and off, its name,
-    /// and the switch between the normal view and Debug.
+    /// The top of the Inspector for an entity: the enable checkbox, its name, and the normal/Debug view
+    /// switch.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>The checkbox first, then the name.</b> The name is committed when somebody leaves the field
-    /// or presses Enter, so a rename is one entry in the undo history rather than one per letter;
-    /// Escape puts back what was there.
-    /// </para>
-    /// <para>
-    /// <b>Debug is a toggle at the end of the line</b>, drawn the way the Logs panel's filters are:
-    /// flat and gray while it is off. This panel has no menu of its own, and a toggle says which view
-    /// it is in without being opened.
-    /// </para>
+    /// The name is committed when the field loses focus or on Enter, so a rename is one undo entry, not
+    /// one per letter; Escape restores it. Debug is a toggle at the end of the line, drawn like the Logs
+    /// panel's filters (flat and gray while off), since this panel has no menu and a toggle shows the
+    /// current view without being opened.
     /// </remarks>
     private void DrawEntityHeader(InspectorViewModel inspector)
     {

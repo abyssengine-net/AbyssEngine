@@ -3,21 +3,22 @@ using System.Text;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// The editor's desktop entry on Linux, <c>net.nullsoftware.AbyssEditor.desktop</c>: what a desktop knows the editor's
-/// windows by, their name and their icon in its taskbar. Written as the editor starts where it is not as it should be.
+/// The editor's desktop entry on Linux, <c>net.nullsoftware.AbyssEditor.desktop</c>, which gives the
+/// editor's windows their name and taskbar icon. Written at startup when it is missing or out of date.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A desktop matches a window to an application by its class</b>, <c>WM_CLASS</c>, which winit makes the
-/// executable's name, <c>AbyssEditor</c>, as the splash's is (<see cref="X11Splash"/>): it takes the entry whose
-/// <c>StartupWMClass</c> that is (KDE's task manager, <c>libtaskmanager/tasktools.cpp</c>; GNOME Shell's window
-/// tracker). A window no entry claims is matched by its process instead, by the systemd scope it runs in, which a
-/// process the Hub started shares with the Hub: with no entry, the editor's windows were the Hub's, under its icon.
+/// A desktop matches a window to an application by its class, <c>WM_CLASS</c>, which winit sets to the
+/// executable's name, <c>AbyssEditor</c>, as for the splash (<see cref="X11Splash"/>): it takes the entry
+/// whose <c>StartupWMClass</c> matches (KDE's task manager, <c>libtaskmanager/tasktools.cpp</c>; GNOME
+/// Shell's window tracker). A window no entry claims is matched by its process's systemd scope, which
+/// a process the Hub started shares with the Hub, so without an entry the editor's windows appear as
+/// the Hub's, under its icon.
 /// </para>
 /// <para>
-/// <b>Hidden from menus</b> (<c>NoDisplay</c>), since the editor is opened from the Hub with a project, and started
-/// alone asks for one. One entry for every editor on the computer, whose windows' class is the same, naming the one
-/// started last.
+/// It is hidden from menus (<c>NoDisplay</c>), since the editor is opened from the Hub with a project,
+/// and started alone it asks for one. All editors on the computer share one entry, since their windows
+/// share a class, naming the one started last.
 /// </para>
 /// </remarks>
 internal static class DesktopEntry

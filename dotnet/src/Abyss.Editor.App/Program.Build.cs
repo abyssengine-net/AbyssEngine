@@ -6,27 +6,22 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// <c>--build</c>: a game built with no window, no GPU and no interface, then the editor quits, its
-/// exit code saying whether it was built; what a script or a build machine runs, on a computer with
-/// a screen or none.
+/// <c>--build</c>: builds a game with no window, GPU or interface, then quits with an exit code saying
+/// whether it worked; for scripts and build machines, with or without a screen.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What the editor does to build, and nothing else.</b> The game's C# built and its scripts
-/// loaded, its editor-only plugins too, which bake; its project read, the cache and the game's list
-/// of shader variants opened; then the build, as Build Settings' Build starts it: every asset
-/// imported that its cache does not hold - all of them, from a fresh copy of the game - each
-/// variant the game lists compiled for the platform, the packs written and the executable made.
+/// It does what the editor does to build and nothing else: builds the game's C# and loads its scripts,
+/// editor-only plugins included (they bake); reads the project and opens the cache and the game's
+/// shader variant list; then builds as Build Settings' Build does, importing every asset the cache
+/// lacks (all of them in a fresh copy), compiling each listed variant for the platform, writing the
+/// packs and making the executable.
 /// </para>
 /// <para>
-/// <b>Bevy's renderer with no GPU</b> (<see cref="RenderSetup.Gpu"/>): built as the editor's is, so a
-/// game's shaders compile against the library they are drawn with, and drawing nothing, so the
-/// computer needs no GPU and no screen.
-/// </para>
-/// <para>
-/// <b>Said in the terminal it was run from</b>: the editor's own window is a desktop program's, so
-/// on Windows it attaches to the console of what started it, where the engine's log is written as
-/// it goes. A program that pipes it, as a build machine's does, reads it either way.
+/// Bevy's renderer runs without a GPU (<see cref="RenderSetup.Gpu"/>), set up as in the editor so the
+/// game's shaders compile against the library they are drawn with, but drawing nothing. Output goes
+/// to the terminal it was run from: the editor is a desktop program, so on Windows it attaches to its
+/// parent's console and writes the engine's log there; a build machine piping it reads it either way.
 /// </para>
 /// </remarks>
 internal static partial class Program

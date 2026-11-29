@@ -5,28 +5,29 @@ using System.Runtime.Versioning;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// The splash's window on a Mac: an AppKit window of the editor's own, made through the Objective-C runtime before the
-/// engine is loaded, on the main thread, the only one AppKit lets make one. See <see cref="Splash"/>.
+/// The splash window on a Mac: the editor's own AppKit window, made through the Objective-C runtime
+/// before the engine loads, on the main thread, the only one AppKit allows. See <see cref="Splash"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>On the main thread, which the editor goes on opening on.</b> AppKit's windows are the main thread's, and so is
-/// the engine's window system, which takes over the application this one was made in as it starts (winit makes its
-/// own delegate the application's, and starts it). So while the game builds - most of the wait - the build is run on
-/// a thread of its own and the main thread runs the splash's events (<see cref="Meanwhile"/>): its close button, lit
-/// under the pointer, and Escape. The application is not said to have finished launching here, which is the engine's
-/// to say as it starts; until it does, the splash's events are taken off the queue and handed on by hand.
+/// AppKit's windows belong to the main thread, and so does the engine's window system, which takes
+/// over the application this was made in when it starts (winit installs its delegate and starts the
+/// app). So during the game build, most of the wait, the build runs on another thread and the main
+/// thread runs the splash's events (<see cref="Meanwhile"/>): its close button, hover-lit, and
+/// Escape. The application is not marked as finished launching here, which the engine does when it
+/// starts; until then the splash's events are taken off the queue and dispatched by hand.
 /// </para>
 /// <para>
-/// <b>Its bar's light runs on without the main thread</b>, a Core Animation of the bar's frames run by the window
-/// server, so it goes on moving while the engine starts, the game's scripts load and the scene opens, all of it the
-/// main thread's, before the engine's first frame closes the splash.
+/// The bar's light is a Core Animation of the bar's frames run by the window server, so it keeps
+/// moving while the main thread starts the engine, loads the game's scripts and opens the scene,
+/// before the engine's first frame closes the splash.
 /// </para>
 /// <para>
-/// <b>Painted as on Windows</b> by <see cref="SplashLook"/>, its pixels shown as they are, transparent round the
-/// square so its corners and shadow are its own; its text drawn by Core Text in the system's face, as Segoe UI is
-/// Windows'. Its window is borderless and becomes the key window, so Escape reaches it; the application is a regular
-/// one, so the Dock shows the editor's icon from the moment the splash is up.
+/// <see cref="SplashLook"/> paints it, as on Windows, shown as is with transparency around the square,
+/// so its corners and shadow are its own; Core Text draws its text in the system face, as Segoe UI is
+/// used on Windows. The window is borderless and becomes key, so Escape reaches it, and the
+/// application is a regular one, so the Dock shows the editor's icon from the moment the splash
+/// appears.
 /// </para>
 /// </remarks>
 [SupportedOSPlatform("macos")]

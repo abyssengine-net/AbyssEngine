@@ -7,36 +7,30 @@ namespace Abyss.Editor.App;
 
 /// <summary>What the editor was started with.</summary>
 /// <param name="Project">The game to open: its folder, or its C# project file.</param>
-/// <param name="Scene">A scene to open once it has, relative to the game's assets or not.</param>
-/// <param name="Problems">What could not be understood, to be said once there is a log to say it in.</param>
+/// <param name="Scene">A scene to open after it, relative to the game's assets or not.</param>
+/// <param name="Problems">What could not be understood, to report once there is a log.</param>
 /// <param name="Build">
-/// A folder to build the game into, and then quit; empty for its own <c>builds/&lt;platform&gt;</c>; null to open
-/// it to be edited.
+/// A folder to build the game into and then quit; empty for its own <c>builds/&lt;platform&gt;</c>; null to
+/// open it for editing.
 /// </param>
-/// <param name="Document">A UI document to open on its own once the editor has, relative to the game's assets.</param>
-/// <param name="Platform">What <c>--build</c> builds for: <c>web</c>, or a desktop's folder or name; null for the one the editor runs on.</param>
+/// <param name="Document">A UI document to open on its own after the editor opens, relative to the game's assets.</param>
+/// <param name="Platform">What <c>--build</c> builds for: <c>web</c>, or a desktop's folder or name; null for the editor's own.</param>
 /// <remarks>
 /// <para>
-/// <c>--project</c> is the folder a game is in, <c>--scene</c> a scene the editor opens as it
-/// starts, and <c>--document</c> a UI document it opens on its own over that scene: what the Hub, a
-/// shortcut or a script starts an editor with.
+/// <c>--project</c> is the game's folder, <c>--scene</c> a scene to open at startup, and <c>--document</c>
+/// a UI document to open on its own over it: what the Hub, a shortcut or a script starts an editor
+/// with. <c>--build</c> is a folder to build the game into (pack and executable), after which the
+/// editor quits with an exit code saying whether it worked: for scripts and build machines. Alone it
+/// builds into the game's <c>builds/&lt;platform&gt;</c>, as Build Settings does, and <c>--platform</c>
+/// names the target as Build Settings does (<c>web</c> for a browser page).
 /// </para>
 /// <para>
-/// <c>--build</c> is a folder the game is built into - its pack and its executable - after which the
-/// editor quits, saying in its exit code whether it was: what a script or a build machine runs. On
-/// its own, it builds into the game's own <c>builds/&lt;platform&gt;</c>, as Build Settings does. <c>--platform</c>
-/// says what for, as Build Settings' platforms are called - <c>web</c> for a page a browser plays.
-/// </para>
-/// <para>
-/// Read by .NET's own parser, System.CommandLine, each switch declared once with what it takes, so
-/// <c>--project=games/orbit</c> reads as <c>--project games/orbit</c> does. Without its help, its
-/// <c>--version</c>, which is the build's here, its directives, and its response files, so a path
-/// that starts with <c>@</c> is a path.
-/// </para>
-/// <para>
-/// <b>Nothing here throws.</b> The editor is a windowed program with no console to print to, and
-/// it cannot write to its log until it has chosen which engine to load - so a problem is kept, and
-/// said in the Logs panel when there is one.
+/// It is parsed by System.CommandLine, each switch declared once with its argument, so
+/// <c>--project=games/orbit</c> equals <c>--project games/orbit</c>; without its help and its
+/// <c>--version</c> (here the build's), directives and response files, so a path starting with
+/// <c>@</c> is a path. Nothing here throws: the editor is a windowed program with no console, and
+/// cannot log until it has chosen which engine to load, so problems are kept and shown in the Logs
+/// panel later.
 /// </para>
 /// </remarks>
 internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<string> Problems, string? Build = null, string? Document = null, string? Platform = null)

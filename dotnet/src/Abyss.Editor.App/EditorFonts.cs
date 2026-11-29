@@ -5,30 +5,29 @@ using Abyss.Editor.Gui;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// The faces the editor draws the scripts Roboto has no letters of with: Noto Sans for Arabic,
-/// Hebrew, Thai, Lao, Armenian, Georgian and Ethiopic, shipped with the editor; the system's own faces
-/// for Chinese, Japanese and Korean, which every Windows and macOS has, and which a Linux has where
-/// Noto Sans CJK is installed.
+/// The faces the editor draws scripts Roboto lacks with: Noto Sans for Arabic, Hebrew, Thai, Lao,
+/// Armenian, Georgian and Ethiopic, shipped with the editor; and the system's own faces for Chinese,
+/// Japanese and Korean, which every Windows and macOS has, as does a Linux with Noto Sans CJK.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Noto, as it is made to sit beside Roboto</b>: Android sets every other script in it, with
-/// Roboto's metrics, and it is under the SIL Open Font License as Roboto is. Each is under a megabyte,
-/// so all of it is put in the atlas from the start.
+/// Noto is made to sit beside Roboto (Android sets every other script in it, with Roboto's metrics)
+/// and has the same SIL Open Font License. Each face is under a megabyte, so all of it goes in the
+/// atlas from the start.
 /// </para>
 /// <para>
-/// <b>CJK from the system</b>: Noto Sans CJK would be 23 megabytes in every editor, one file a
-/// region. The system's faces are the ones its users read every other program in. A kanji is drawn
-/// from the face of the first of the project's languages written in Han (ja, zh-Hans, zh-Hant, ko),
-/// else of the system's language, else Simplified Chinese's, which has the most: Han unifies a
-/// character Japanese and Chinese draw differently, and the face says which. Only the characters asked
-/// for are put in the atlas (see <see cref="GuiRuntime.Want"/>), and for each such language of the
-/// project its common characters as well, so its strings show without waiting a frame.
+/// CJK comes from the system: Noto Sans CJK would add 23 megabytes to every editor, a file per region,
+/// and the system faces are what users read every other program in. Han unifies characters Japanese
+/// and Chinese draw differently, and the face decides which, so a kanji is drawn from the face of the
+/// project's first language written in Han (ja, zh-Hans, zh-Hant, ko), else the system language's,
+/// else Simplified Chinese's, which has the most. Only requested characters go in the atlas
+/// (<see cref="GuiRuntime.Want"/>), plus each such project language's common characters, so its
+/// strings show without waiting a frame.
 /// </para>
 /// <para>
-/// <b>Not the Indic scripts</b>, nor Sinhala, Burmese or Khmer: their letters are reordered and joined
-/// into glyphs Unicode has no characters for, which only a shaping engine reaches, and Dear ImGui draws
-/// a character at a time. Their languages are named in English instead.
+/// The Indic scripts, Sinhala, Burmese and Khmer are not covered: their letters are reordered and
+/// joined into glyphs with no Unicode characters, reachable only through a shaping engine, and Dear
+/// ImGui draws one character at a time. Their languages are named in English instead.
 /// </para>
 /// </remarks>
 internal static class EditorFonts

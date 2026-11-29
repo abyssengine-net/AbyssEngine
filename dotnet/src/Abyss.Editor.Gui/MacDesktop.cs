@@ -5,25 +5,25 @@ using System.Runtime.Versioning;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// <see cref="Desktop"/>'s answers on a Mac, from AppKit and Core Graphics: where the cursor is on the desktop and
-/// which window is under it, a panel's window kept above the editor's, the keyboard given back to the main window,
-/// and how much of a screen the menu bar and the Dock leave.
+/// <see cref="Desktop"/>'s answers on a Mac, from AppKit and Core Graphics: the cursor's desktop
+/// position and the window under it, a panel's window kept above the editor's, returning the keyboard
+/// to the main window, and each screen's area outside the menu bar and the Dock.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The desktop's coordinates are winit's</b>, which the engine's windows and monitors are placed in: points from
-/// the top left of the main display, the one with the menu bar, times the window's scale. AppKit's own have their
-/// origin at that display's bottom left, so a point going to or coming from it is turned over that display's height.
+/// Desktop coordinates are winit's, which the engine places windows and monitors in: points from the
+/// top left of the main display (the one with the menu bar) times the window's scale. AppKit's origin
+/// is that display's bottom left, so points to or from it are flipped over that display's height.
 /// </para>
 /// <para>
-/// <b>Kept above, not owned.</b> AppKit's nearest thing to a window owned by another is a child window, which moves
-/// with its parent: a panel torn off would follow the editor's window about the desktop, as no owned window on
-/// Windows does. A panel's window floats instead, as a Mac application's palettes do, above every ordinary window,
-/// and is hidden while another application is in front so that it floats over none of that one's.
+/// Panels are kept above, not owned: AppKit's nearest equivalent of an owned window is a child window,
+/// which moves with its parent, so a torn-off panel would follow the editor's window around, unlike an
+/// owned window on Windows. Instead a panel's window floats, like a Mac application's palettes, above
+/// every ordinary window, and hides while another application is in front.
 /// </para>
 /// <para>
-/// A window's handle here is its <c>NSView</c>, as the engine gives it; its window is asked of the view. All of it
-/// on the main thread, which AppKit and the editor's frames share.
+/// A window handle here is its <c>NSView</c>, as the engine gives it, and its window is asked of the
+/// view. Everything runs on the main thread, which AppKit and the editor's frames share.
 /// </para>
 /// </remarks>
 [SupportedOSPlatform("macos")]

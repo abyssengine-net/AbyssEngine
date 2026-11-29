@@ -3,22 +3,15 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// Which control a person is holding: the one pressed and not yet let go, or being typed into.
+/// Which control a person is holding: the one pressed and not released, or being typed into.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The library's own answer, from its internal header.</b> Dear ImGui keeps the held control as
-/// its context's <c>ActiveId</c> and reads it out with <c>GetActiveID</c> (<c>imgui_internal.h</c>
-/// at <c>v1.91.6-docking</c>, lines 2289 and 3300), of the internal header the binding has as
-/// <see cref="ImGuiInternal"/> - see <see cref="DockLayout"/> for what depending on internal API
-/// means here.
-/// </para>
-/// <para>
-/// A control's id is the same from one frame to the next, and differs from every other control's,
-/// which is what lets a caller tell one drag from the next: the id is zero on the frame between
-/// them. <c>IsItemActive</c> answers the same question about one control, straight after it is
-/// drawn; this answers it for the whole frame, once everything has been.
-/// </para>
+/// Dear ImGui keeps the held control as its context's <c>ActiveId</c>, read with <c>GetActiveID</c>
+/// (<c>imgui_internal.h</c> at <c>v1.91.6-docking</c>, lines 2289 and 3300), from the internal header the
+/// binding exposes as <see cref="ImGuiInternal"/> (see <see cref="DockLayout"/> on depending on it). A
+/// control's id is stable across frames and unique, so a caller can tell one drag from the next: the
+/// id is zero in the frame between them. <c>IsItemActive</c> answers for one control right after it is
+/// drawn; this answers for the whole frame, once everything is drawn.
 /// </remarks>
 public static class HeldControl
 {

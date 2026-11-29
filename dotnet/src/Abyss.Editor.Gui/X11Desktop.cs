@@ -6,31 +6,28 @@ using System.Runtime.Versioning;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// <see cref="Desktop"/>'s answers on Linux, from Xlib: where the cursor is on the desktop and which window is under
-/// it, a panel's window kept above the editor's, the keyboard given back to the main window, and how much of a monitor
-/// its panels leave.
+/// <see cref="Desktop"/>'s answers on Linux, from Xlib: the cursor's desktop position and the window
+/// under it, a panel's window kept above the editor's, returning the keyboard to the main window, and
+/// each monitor's area outside its panels.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The editor is an X11 client</b>, on a Wayland desktop through XWayland, and winit gives each window as its
-/// Xlib id. These are asked through a connection of the editor's own to the same display: a window's id is the
-/// server's, the same on every connection. All of it on the main thread, where the editor's frames are, which is the
-/// one thread that uses the connection.
+/// The editor is an X11 client (through XWayland on a Wayland desktop), and winit exposes each window's
+/// Xlib id. These calls go through the editor's own connection to the same display, since window ids
+/// are the server's and the same on every connection, all on the main thread, where the frames run,
+/// the only thread using the connection. Desktop coordinates are the root window's, physical pixels
+/// from the screen's top left, which winit places windows and monitors in.
 /// </para>
 /// <para>
-/// <b>The desktop's coordinates are the root window's</b>, physical pixels from the top left of the screen, which
-/// winit places windows and monitors in.
+/// A window manager frames a window inside one of its own, so the window found under the pointer is
+/// the frame; a window's top level here is its ancestor just below the root, or itself when
+/// unframed. A panel is kept above as a transient window (<c>WM_TRANSIENT_FOR</c>), which window
+/// managers keep above the named window and out of the taskbar, as for an application's panels.
 /// </para>
 /// <para>
-/// <b>A window manager frames a window</b>, putting it inside a window of its own, so the window the server finds
-/// under the pointer is the frame: a window's top level here is its ancestor just below the root, itself where it is
-/// not framed. <b>Kept above, as a transient window</b>: <c>WM_TRANSIENT_FOR</c>, which window managers keep above
-/// the window named and out of the taskbar, as the panels of an application are.
-/// </para>
-/// <para>
-/// <b>An error is not the end</b>: Xlib's own handler ends the process for one, such as a window gone between being
-/// named and being asked of. One on this connection is passed over; one on another, winit's, goes to the handler
-/// that was there before.
+/// Xlib's default error handler ends the process, for example for a window destroyed between being
+/// named and queried. Errors on this connection are ignored; errors on another (winit's) go to the
+/// handler that was there before.
 /// </para>
 /// </remarks>
 [SupportedOSPlatform("linux")]

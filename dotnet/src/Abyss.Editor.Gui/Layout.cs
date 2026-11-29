@@ -4,23 +4,14 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// Where the arrangement of panels is kept.
+/// Where the panel arrangement is kept: the layout file, seeded from
+/// <see cref="GuiOptions.DefaultLayout"/> when there is none yet.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The default layout is a file rather than code, and that is forced.</b> Dear ImGui can build
-/// a dock tree programmatically, but only through its internal <c>DockBuilder</c> API, which the
-/// binding does not expose. What it does expose is loading and saving the ini document the library
-/// writes for itself - so a default arrangement ships as the file the library would have written
-/// if somebody had arranged it by hand. That is a smaller surface to depend on than an internal
-/// API, and it has the pleasant property that a layout can be captured from a running editor.
-/// </para>
-/// <para>
-/// <b>The path is handed to the library rather than used here.</b> Dear ImGui saves on its own
-/// schedule - a few seconds after something moves, not on a frame boundary - so taking that over
-/// would mean reimplementing it badly. What this does is own the string, because the library keeps
-/// a pointer to it rather than a copy.
-/// </para>
+/// The path is handed to the library instead of being saved here, since Dear ImGui saves on its own
+/// schedule (a few seconds after something moves, not on a frame boundary), and taking that over would
+/// mean reimplementing it. This owns the string, because the library keeps a pointer to it, not a
+/// copy.
 /// </remarks>
 internal static unsafe partial class Layout
 {

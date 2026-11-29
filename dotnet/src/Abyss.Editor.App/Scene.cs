@@ -204,21 +204,16 @@ internal sealed class Scene
     public SceneDocument Capture() =>
         SceneFile.Capture(_world, SceneFile.EntitiesIn(_world, _scene), Assets, Built.Before(new PrefabFolder(Assets)), Writing).Document;
 
-    /// <summary>Makes an entity in the open scene, as a file would say it, and gives its id.</summary>
+    /// <summary>Makes an entity in the open scene, as a file would describe it, and returns its id.</summary>
     /// <param name="document">
-    /// The entity, what it is called and what it carries, with what it is drawn with; see
+    /// The entity, its name, its components and what it is drawn with; see
     /// <see cref="Abyss.Editor.ViewModels.NewEntity.Document"/>.
     /// </param>
     /// <remarks>
-    /// <para>
-    /// <b>A one-entity document, as an instance is</b>, built the way a file's entities are: marked
-    /// as this scene's, so saving writes it, and last among the entities with no parent, so what
-    /// was made last is listed last.
-    /// </para>
-    /// <para>
-    /// <b>An instance is built of its prefab</b>: a UI template placed in the document open on its
-    /// own, read as the document's own templates are.
-    /// </para>
+    /// It is built from a one-entity document, as an instance is, the way a file's entities are: marked
+    /// as this scene's, so saving writes it, and last among the top-level entities, so the newest is
+    /// listed last. An instance is built from its prefab: a UI template placed in a document opened on its
+    /// own is read as that document's own templates are.
     /// </remarks>
     /// <returns>The entity, or zero when nothing was made.</returns>
     public ulong Make(SceneDocument document)

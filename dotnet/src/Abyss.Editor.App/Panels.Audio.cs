@@ -64,21 +64,15 @@ internal sealed partial class Panels
         Placed(_audioPlaces, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{key}:{bus}"));
 
     /// <summary>
-    /// The Audio panel: the game's mix, a strip for each bus side by side, Master first, and Add Bus
-    /// after them.
+    /// The Audio panel: the game's mix as side-by-side bus strips, Master first, then Add Bus.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>A strip</b> is the bus's name, which a click on lets be typed over; S to solo it and M to
-    /// mute it; its fader, from -80 to +6 decibels, and beside it a meter of each channel of what
-    /// leaves it; the fader's reading; and the bus it sends to, Master's to the speakers. A right
-    /// click on it offers Reset Volume and Delete Bus.
-    /// </para>
-    /// <para>
-    /// Everything is written to <c>settings/audio.json</c> as it is finished and heard as it changes;
-    /// see <see cref="AudioMixViewModel"/>. A panel the layout file never heard of joins the Logs
+    /// A strip has the bus's name, which a click lets you type over; S to solo and M to mute; its fader,
+    /// from -80 to +6 dB, with a meter per output channel beside it; the fader's reading; and the bus it
+    /// sends to (Master's goes to the speakers). A right-click offers Reset Volume and Delete Bus.
+    /// Everything is written to <c>settings/audio.json</c> as each change finishes and heard as it changes
+    /// (<see cref="AudioMixViewModel"/>). If the layout file does not know the panel, it joins the Logs
     /// panel's dock, as the Logs panel joins the Project panel's.
-    /// </para>
     /// </remarks>
     private unsafe void DrawAudio()
     {

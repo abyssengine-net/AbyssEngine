@@ -15,23 +15,17 @@ namespace Abyss.SourceGenerators;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>It does not write any offsets.</b> It emits code that measures them - the address of each
-/// field inside a real value of the struct, subtracted from the address of the value - so the
-/// table is whatever the CLR actually chose for this build. That is not fussiness: the engine
-/// cannot check where a field is, only that it fits, so an offset anybody typed out would be
-/// believed, and would go on being believed after somebody added a field above it.
+/// It writes no offsets. It emits code that measures them, each field's address in a real value minus
+/// the value's address, so the table is whatever the CLR chose for this build. The engine can only
+/// check that a field fits, not where it is, so a typed-out offset would be believed even after
+/// someone added a field above it. Rust components likewise use <c>offset_of!</c> or reflection, so
+/// neither side ever asserts a number.
 /// </para>
 /// <para>
-/// It is the same rule the engine applies to itself, arrived at from the opposite direction. Rust
-/// components use <c>offset_of!</c> or reflection because C# must not assume their layout; C#
-/// components measure their own for the mirror-image reason. Neither side ever asserts a number.
-/// </para>
-/// <para>
-/// <b>Nested structs are flattened with dotted names</b>, so a field of type <c>Vector3</c>
-/// becomes <c>Velocity.X</c>, <c>Velocity.Y</c> and <c>Velocity.Z</c>. That matches what
-/// reflection produces for Bevy's own types - a <c>Transform</c> describes <c>translation.x</c>,
-/// not a translation of three floats - so an inspector has one rule rather than two, and the
-/// panel groups them back into a row on the way out.
+/// Nested structs are flattened with dotted names, so a <c>Vector3</c> field becomes
+/// <c>Velocity.X</c>, <c>Velocity.Y</c> and <c>Velocity.Z</c>. That matches what reflection gives for
+/// Bevy's types (a <c>Transform</c> describes <c>translation.x</c>), so the Inspector has one rule,
+/// and the panel groups them back into rows.
 /// </para>
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
@@ -317,18 +311,17 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             });
 
     /// <summary>
-    /// Walks the struct's fields, flattening anything nested and complaining about the rest.
+    /// Walks the struct's fields, flattening anything nested and reporting the rest.
     /// </summary>
     /// <remarks>
-    /// Accessibility matters and is easy to get wrong. The generated code lives inside the struct
-    /// itself, so the struct's own private fields are reachable; a nested struct's are not, and a
-    /// nested struct from another assembly only offers its public ones. Getting this wrong
-    /// produces code that does not compile, which is at least loud.
+    /// Accessibility matters: the generated code lives inside the struct, so its own private fields are
+    /// reachable, but a nested struct's are not, and a nested struct from another assembly offers only
+    /// its public ones; getting it wrong produces code that does not compile.
     /// <para>
-    /// A field's <c>[Range]</c>, <c>[Tooltip]</c>, <c>[HideInInspector]</c> and <c>[FormerlySerializedAs]</c>
-    /// are read on the way past, on a struct's own fields as well as the component's, and kept under the field's dotted
-    /// name - only for a field that made it into the table, since a hint about one that did not
-    /// would name nothing.
+    /// A field's <c>[Range]</c>, <c>[Tooltip]</c>, <c>[HideInInspector]</c> and
+    /// <c>[FormerlySerializedAs]</c> are read on the way, on nested structs' fields as well as the
+    /// component's, and kept under the field's dotted name, only for fields in the table, since a hint
+    /// about any other would name nothing.
     /// </para>
     /// </remarks>
     private static void Collect(

@@ -10,21 +10,18 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What reaches the engine</b> is <see cref="World.Paint"/>'s vocabulary - vertices, indices, and
-/// draw commands with a texture and a clip rectangle - which is what an immediate-mode library
-/// produces, because it is what a graphics API takes.
+/// What reaches the engine is <see cref="World.Paint"/>'s input: vertices, indices and draw commands
+/// with a texture and a clip rectangle, which is what an immediate-mode library produces.
 /// </para>
 /// <para>
-/// <b>A frame is three calls.</b> <see cref="BeginFrame"/>, then whatever the editor draws, then
-/// <see cref="EndFrame"/>. In between, ordinary <c>ImGui.*</c> calls - the library is not wrapped,
-/// because wrapping an immediate-mode API in another immediate-mode API buys nothing and costs
-/// every control anybody ever wants.
+/// A frame is <see cref="BeginFrame"/>, whatever the editor draws, then <see cref="EndFrame"/>, with
+/// ordinary <c>ImGui.*</c> calls in between. The library is not wrapped: wrapping one immediate-mode
+/// API in another gains nothing and hides controls.
 /// </para>
 /// <para>
-/// <b>The interface arbitrates the mouse and the keyboard</b>, as a click on a panel must not also
-/// turn the camera. <see cref="WantsMouse"/> and
-/// <see cref="WantsKeyboard"/> are what the game reads before acting on input, and they answer for
-/// the frame that has just been built.
+/// The interface claims the mouse and keyboard, since a click on a panel must not also turn the
+/// camera: the game reads <see cref="WantsMouse"/> and <see cref="WantsKeyboard"/>, which answer for
+/// the frame just built, before acting on input.
 /// </para>
 /// </remarks>
 public sealed unsafe partial class GuiRuntime : IDisposable
@@ -215,37 +212,29 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>A character outside the atlas is drawn as the fallback glyph</b>, and that reads as a bug
-    /// in the text rather than as a missing glyph. Dear ImGui's default range stops at U+00FF, which
-    /// leaves out the em dash and every Cyrillic letter.
+    /// A character outside the atlas draws as the fallback glyph, which looks like a bug in the text, and
+    /// Dear ImGui's default range stops at U+00FF, leaving out the em dash and all of Cyrillic. So the
+    /// atlas asks for the whole Basic Multilingual Plane, and the library skips characters the face has
+    /// no glyph for. For Roboto that is Latin with Extended-A and Vietnamese, Greek, Cyrillic and its
+    /// supplement, punctuation, currency (₽, €, £) and letterlike symbols (№). Latin and Cyrillic take
+    /// half the room alone, so a hand-picked list would save little and need upkeep.
     /// </para>
     /// <para>
-    /// <b>So the atlas asks for the whole of the Basic Multilingual Plane</b>, and gets whatever the
-    /// typeface has in it; the library skips a character the face has no glyph for rather than
-    /// reserving room. For Roboto that is Latin with Extended-A and what Vietnamese needs, Greek, all
-    /// of Cyrillic and its supplement, punctuation, currency (₽, €, £) and the letterlike symbols
-    /// (№). Latin and Cyrillic alone take half the room, so a hand-picked list would save little and
-    /// have to be kept up.
+    /// The Private Use Area, U+E000 to U+F8FF, is left out: icon fonts, Phosphor's included, put their
+    /// glyphs there (<see cref="Icons"/>), and the library keeps the first glyph a character gets (Dear
+    /// ImGui 1.91.6, <c>imgui_draw.cpp:2910</c>), so a text font's glyph there would replace the icon.
+    /// Roboto has three there, U+EE01, U+EE02 and U+F6C3, none typed by anyone; U+EE02 is Phosphor's
+    /// racquet.
     /// </para>
     /// <para>
-    /// <b>All of it but the Private Use Area</b>, U+E000 to U+F8FF, which is where an icon font
-    /// puts its glyphs - Phosphor's among them; see <see cref="Icons"/>. The library keeps the
-    /// first glyph a character is given and skips the rest (Dear ImGui 1.91.6,
-    /// <c>imgui_draw.cpp:2910</c>), so a text font with anything there would be drawn instead of
-    /// the icon at the same place. Roboto has three there, U+EE01, U+EE02 and U+F6C3, none of them a
-    /// character anybody types; U+EE02 is Phosphor's racquet.
+    /// A character the typeface cannot draw shows as <c>�</c>, not as a <c>?</c> that passes for a typo:
+    /// the library draws U+FFFD when the face has it. Scripts Roboto lacks come from the faces merged in
+    /// after it (<see cref="GuiOptions.FallbackFonts"/>).
     /// </para>
     /// <para>
-    /// <b>A character the typeface cannot draw shows as <c>�</c></b>, not as a <c>?</c> passing for
-    /// a typo: the library draws U+FFFD when the face has it, and <c>?</c> only when it does not.
-    /// The scripts Roboto has no letters of come from the faces merged in after it
-    /// (<see cref="GuiOptions.FallbackFonts"/>).
-    /// </para>
-    /// <para>
-    /// The memory is allocated once and never released. The library keeps the pointer and reads it
-    /// when the atlas is built, which is after this returns; a managed array would have to stay
-    /// pinned for exactly as long, and ten bytes for the life of the process is the cheaper
-    /// promise to keep.
+    /// The memory is allocated once and never freed: the library keeps the pointer and reads it when the
+    /// atlas is built, after this returns, and ten bytes for the process's life is simpler than pinning a
+    /// managed array for exactly that long.
     /// </para>
     /// </remarks>
     private static IntPtr Glyphs()
@@ -276,38 +265,31 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     /// <param name="size">The text's size, in physical pixels.</param>
     /// <remarks>
     /// <para>
-    /// <b>A merged glyph stands on the text's baseline</b>, placed from the ascent of the font it
-    /// joins rather than its own (Dear ImGui 1.91.6, <c>imgui_draw.cpp:3075</c>; <c>:3127</c>
-    /// leaves the joined font's metrics as they were). So an icon is moved down by how far the
-    /// middle of its em is above the baseline, less how far the middle of the text's line is.
+    /// A merged glyph stands on the text's baseline, placed from the ascent of the font it joins, not
+    /// its own (Dear ImGui 1.91.6, <c>imgui_draw.cpp:3075</c>; <c>:3127</c> keeps the joined font's
+    /// metrics). So each icon is moved down by the height of its em's middle above the baseline, minus
+    /// that of the text line's middle.
     /// </para>
     /// <para>
-    /// <b>The icon's middle is read from its file.</b> A size in pixels is the distance from a
-    /// typeface's ascender to its descender (see <see cref="FontFile"/>), so the em's middle is
-    /// that share of the size above the baseline. Phosphor's em reaches 960 of its units above the
-    /// baseline and 64 below, which puts its middle at seven sixteenths of the size, not half.
+    /// The icon's middle is read from its file: a pixel size is the distance from a typeface's ascender
+    /// to its descender (<see cref="FontFile"/>), and Phosphor's em reaches 960 units above the baseline
+    /// and 64 below, which puts its middle at seven sixteenths of the size, not half. The text's middle
+    /// is the library's own, from the ascent and descent it rounds outward when building
+    /// (<c>:3071-3072</c>), so the atlas is built once with the text alone and again with the icons; a
+    /// font added after a build discards the texture, and the next request rebuilds it
+    /// (<c>:2579-2581</c>, <c>:2509-2510</c>).
     /// </para>
     /// <para>
-    /// <b>The text's middle is the library's own</b>, from the ascent and descent it rounds
-    /// outward when it builds (<c>:3071-3072</c>). So the atlas is built once with the text alone,
-    /// and again once the icons are in: a font added after a build throws the texture away, and
-    /// the next request for it builds anew (<c>:2579-2581</c> and <c>:2509-2510</c>).
+    /// Glyphs move by whole pixels, rounded up the screen: a line's middle is below its capitals' middle,
+    /// since the line keeps room for descenders, and rounding up puts an icon's middle within half a
+    /// pixel of the capitals' at every scale from 1 to 3. The library truncates a font's size to whole
+    /// pixels (<c>:2571</c>), so the middle is computed from that size; at 25.5 pixels the given size
+    /// would put the icons a pixel low.
     /// </para>
     /// <para>
-    /// <b>Rounded up the screen.</b> A glyph moves by whole pixels. The middle of a line is below
-    /// the middle of its capitals, since the line keeps room under the baseline for descenders, and
-    /// rounding towards the top puts an icon's middle on the capitals' within half a pixel at every
-    /// scale from 1 to 3.
-    /// </para>
-    /// <para>
-    /// The library truncates a font's size to whole pixels (<c>:2571</c>), and the icon's middle is
-    /// worked out from the size it will use: at 25.5 pixels the size as given puts the icons a
-    /// pixel low.
-    /// </para>
-    /// <para>
-    /// Nothing makes the icons as wide as they are tall, which Dear ImGui's advice for icon fonts
-    /// suggests so that a column of them lines up (<c>docs/FONTS.md</c>, "Using Icon Fonts"):
-    /// Phosphor 2.1.2 moves on by its whole em after every icon, whatever its shape.
+    /// The icons are not made as wide as they are tall, as Dear ImGui suggests for icon fonts
+    /// (<c>docs/FONTS.md</c>, "Using Icon Fonts"), since Phosphor 2.1.2 already advances a whole em
+    /// after every icon.
     /// </para>
     /// </remarks>
     private static void MergeIcons(ImGuiIOPtr io, string path, float size)
@@ -438,50 +420,40 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     }
 
     /// <summary>
-    /// How many empty texels the atlas leaves between one glyph and the next: two, where the
-    /// library leaves one.
+    /// How many empty texels the atlas leaves between glyphs: two, where the library leaves one.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>The interface is drawn with four samples a pixel, and a pixel an edge only partly covers
-    /// reads the atlas outside the glyph.</b> A Bevy camera has <c>Msaa</c>, four samples by default
-    /// (bevy_render 0.19.1, <c>src/camera.rs:65</c> and <c>src/view/mod.rs:240-245</c>), and the
-    /// material the interface is drawn with takes its texture coordinate with no interpolation
-    /// attribute (bevy_pbr 0.19.1, <c>src/render/forward_io.wgsl:39</c>), which WGSL takes as
-    /// <c>@interpolate(perspective, center)</c>: "Interpolation is performed at the center of the
-    /// pixel" (WGSL, section 13.3.1.4 <i>Interpolation</i>). A pixel is drawn if any of its samples is
-    /// inside the quad, so its center can be up to half a pixel outside it, and the coordinate there
-    /// is past the glyph's box.
+    /// The interface is drawn with four samples per pixel, and a partly covered edge pixel samples the
+    /// atlas outside the glyph. A Bevy camera has <c>Msaa</c>, four samples by default (bevy_render
+    /// 0.19.1, <c>src/camera.rs:65</c> and <c>src/view/mod.rs:240-245</c>), and the interface's material
+    /// takes its texture coordinate without an interpolation attribute (bevy_pbr 0.19.1,
+    /// <c>src/render/forward_io.wgsl:39</c>), which WGSL treats as <c>@interpolate(perspective, center)</c>:
+    /// "Interpolation is performed at the center of the pixel" (WGSL, section 13.3.1.4
+    /// <i>Interpolation</i>). A pixel is drawn if any sample is inside the quad, so its center can be
+    /// half a pixel outside it, past the glyph's box.
     /// </para>
     /// <para>
-    /// <b>How far past is how many texels a pixel spans.</b> Glyphs are rasterized at twice their
-    /// width (the library's default, <c>imgui_draw.cpp:2381</c>), and a big icon is drawn from a
-    /// face up to half as big again as it is drawn (see <see cref="LargeIconSizes"/>), so half a
-    /// pixel is at most a texel and a half, where the linear filter reads the second texel past the
-    /// box and no further. With the library's one texel between glyphs, that is the next glyph's, a
-    /// faint line of another icon down a big icon's edge. The library's own word on the setting is
-    /// "Padding between glyphs within texture in pixels. Defaults to 1" (Dear ImGui 1.91.6,
-    /// <c>imgui.h:3511</c>).
+    /// Glyphs are rasterized at twice their width (the library's default, <c>imgui_draw.cpp:2381</c>), and
+    /// a large icon comes from a face up to half again its drawn size (<see cref="LargeIconSizes"/>), so
+    /// half a pixel is at most a texel and a half, and the linear filter reads up to the second texel past
+    /// the box. With the library's one texel of padding ("Padding between glyphs within texture in
+    /// pixels. Defaults to 1", Dear ImGui 1.91.6, <c>imgui.h:3511</c>), that is the next glyph, showing as
+    /// a faint line of another icon along a large icon's edge.
     /// </para>
     /// </remarks>
     public const int GlyphPadding = 2;
 
     /// <summary>
-    /// The sizes, in logical pixels, that <see cref="Icons.Large"/> are put in the atlas at, each as
-    /// a face of its own after the text's.
+    /// The sizes, in logical pixels, at which <see cref="Icons.Large"/> are put in the atlas, each as a
+    /// face of its own after the text's.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>This build of Dear ImGui draws a glyph at one size only</b>, the one it was rasterized at,
-    /// and anything else by stretching that picture: sizes on demand arrived in 1.92, and this
-    /// binding is 1.91.6. An icon drawn at 96 pixels from the text's 15 is a blur, and one drawn at
-    /// 32 from a face baked at 96 has two in every three of its pixels thrown away.
-    /// </para>
-    /// <para>
-    /// <b>So each is baked at four sizes, and drawn from the smallest that is at least as big</b>
-    /// (<see cref="LargeIconFace"/>), which the engine's linear filter then shrinks by a third at the
-    /// most. The project browser's slider runs from 32 to 96.
-    /// </para>
+    /// Dear ImGui 1.91.6 draws a glyph only at the size it was rasterized at and stretches it for any
+    /// other (sizes on demand arrived in 1.92), so an icon drawn at 96 pixels from the text's 15 is a
+    /// blur, and one drawn at 32 from a 96 face drops two of every three pixels. So each is baked at four
+    /// sizes and drawn from the smallest that is at least as big (<see cref="LargeIconFace"/>), which the
+    /// linear filter shrinks by a third at most. The project browser's slider runs from 32 to 96.
     /// </remarks>
     public static IReadOnlyList<float> LargeIconSizes { get; } = [32f, 48f, 64f, 96f];
 
@@ -647,26 +619,24 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     }
 
     /// <summary>
-    /// Begins a frame. Every <c>ImGui.*</c> call must sit between this and <see cref="EndFrame"/>.
+    /// Begins a frame. Every <c>ImGui.*</c> call must come between this and <see cref="EndFrame"/>.
     /// </summary>
     /// <param name="deltaSeconds">How long the last frame took.</param>
     /// <param name="width">The surface's width in logical pixels.</param>
     /// <param name="height">The surface's height in logical pixels.</param>
     /// <param name="input">
-    /// What the engine saw this frame. The whole snapshot rather than a cursor position, because
-    /// an interface needs buttons, the wheel and the modifier keys as well - and because reading
-    /// it once is the arrangement the rest of the engine already uses.
+    /// What the engine saw this frame: the whole snapshot, since an interface needs the buttons, the
+    /// wheel and the modifier keys too.
     /// </param>
     /// <param name="typed">
-    /// What was typed this frame, from <see cref="World.ReadText"/>. Passed in rather than read
-    /// here, because reading it advances past it: a caller that wants the characters as well must
-    /// read them once and hand them to both. Leaving it out means nothing can be typed, which is
-    /// the right default for an interface with no text in it.
+    /// What was typed this frame, from <see cref="World.ReadText"/>. Passed in because reading it
+    /// consumes it, so a caller that also wants the characters reads them once and hands them to both.
+    /// Without it nothing can be typed.
     /// </param>
     /// <param name="keys">
-    /// The keys that went down and came up this frame, in order, from <see cref="World.ReadKeys"/>.
-    /// Passed in for the same reason <paramref name="typed"/> is. Leaving it out means no key reaches
-    /// the interface - no shortcuts, no arrows, no Backspace.
+    /// The keys that went down and up this frame, in order, from <see cref="World.ReadKeys"/>; passed in
+    /// for the same reason as <paramref name="typed"/>. Without it no key reaches the interface: no
+    /// shortcuts, arrows or Backspace.
     /// </param>
     public void BeginFrame(
         float deltaSeconds,
@@ -803,21 +773,12 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     /// Turns a frame of Dear ImGui's draw data into the engine's three spans.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// The library keeps one vertex and index buffer per draw list and numbers its indices within
-    /// a list; the engine takes one of each for the frame. So the lists are concatenated and every
-    /// index has its list's base added to it - which is also where a command's own vertex offset
-    /// is applied, the one the renderer flag above said this side would handle.
-    /// </para>
-    /// <para>
-    /// <b>Vertices are copied rather than converted.</b> <see cref="PaintVertex"/> is laid out as
-    /// the library's own vertex is, so a list's buffer is a block of memory that already has the
-    /// right shape - the copy is one memory move per list rather than a conversion per vertex.
-    /// </para>
-    /// <para>
-    /// <b>Indices are converted</b>, because the library's are sixteen bits and the engine's are
-    /// thirty-two, and because the base has to be added anyway.
-    /// </para>
+    /// The library keeps one vertex and index buffer per draw list, with indices local to the list, and
+    /// the engine takes one of each per frame. So the lists are concatenated and each index gets its
+    /// list's base added, which is also where a command's own vertex offset is applied, as the renderer
+    /// flag above promised. Vertices are copied, not converted, since <see cref="PaintVertex"/> has the
+    /// library's vertex layout, making it one memory move per list. Indices are converted, from the
+    /// library's 16 bits to the engine's 32, since the base is added anyway.
     /// </remarks>
     private void Flatten(ImDrawDataPtr data)
     {

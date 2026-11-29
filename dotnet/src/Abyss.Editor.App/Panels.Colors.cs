@@ -172,19 +172,13 @@ internal sealed partial class Panels
         ImGui.GetColorU32(new Vector4((float)color.R, (float)color.G, (float)color.B, 1f));
 
     /// <summary>
-    /// The picker, under the swatch it was opened from; see <see cref="ColorPickerViewModel"/>.
+    /// The color picker, under the swatch it was opened from; see <see cref="ColorPickerViewModel"/>.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>A popup inside the window it opened from</b>, placed as the Add Component list is: below
-    /// the swatch where there is room and above it where there is not, since one reaching past the
-    /// window is given a window of its own.
-    /// </para>
-    /// <para>
-    /// <b>Closing</b>: a click anywhere else, or Enter, keeps what was picked; Escape puts back the
-    /// color it opened with. Neither while its hexadecimal or a number is being typed, where Escape
-    /// and Enter are the box's.
-    /// </para>
+    /// A popup inside the window it opened from, placed like the Add Component list: below the swatch
+    /// when there is room and above it otherwise, since one reaching past the window gets a window of its
+    /// own. A click elsewhere or Enter keeps the chosen color, and Escape restores the starting one, except
+    /// while the hexadecimal or a number is being typed, where Escape and Enter belong to the box.
     /// </remarks>
     private unsafe void DrawPicker(ColorPickerViewModel picker, (Vector2 Min, Vector2 Max) swatch)
     {

@@ -1,21 +1,13 @@
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// Something worth saying, held on screen for long enough to read.
+/// A message held on screen long enough to read.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The line along the bottom is rewritten several times a second</b> with what the world
-/// currently is - how much is drawn, how many entities, how many triangles. That is what it is for
-/// most of the time, and it is exactly the wrong thing for the one moment somebody needs to be
-/// told something: "saved 582 entities" written into it would be replaced before anybody could
-/// finish reading the word "saved".
-/// </para>
-/// <para>
-/// So a notice wins for a few seconds and then the readout comes back. Both go to the same place,
-/// because a second status line that is empty most of the time is a strip of the window spent on
-/// nothing.
-/// </para>
+/// The line along the bottom is rewritten several times a second with the world's readout (what is
+/// drawn, how many entities and triangles), so "saved 582 entities" written into it would vanish
+/// before anyone read it. A notice takes the line for a few seconds and then the readout returns;
+/// both share the one line, since a second status line would be empty most of the time.
 /// </remarks>
 internal sealed class Notice
 {

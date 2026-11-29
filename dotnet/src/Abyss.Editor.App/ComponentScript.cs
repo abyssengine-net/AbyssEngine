@@ -4,19 +4,14 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Abyss.Editor.App;
 
 /// <summary>
-/// What a script made in the Project panel holds: a component, declared as the game's own are, and
-/// named as its file is.
+/// What a script made in the Project panel holds: a component declared like the game's own, named
+/// after its file.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A component.</b> What an entity carries is data, and what runs on it is a system a plugin
-/// adds, so a script starts as a component with one field, which is enough for the inspector to
-/// show it and a scene to keep it.
-/// </para>
-/// <para>
-/// <b>Written as the sample's <c>Wobble</c> is</b>, with its documentation, since a game that
-/// builds with its warnings as errors, as the sample does, refuses a public type with none.
-/// </para>
+/// A component, since what an entity carries is data and behavior is a system a plugin adds; one
+/// field is enough for the Inspector to show it and a scene to keep it. It is written like the
+/// sample's <c>Wobble</c>, documentation included, since a game that builds with warnings as errors,
+/// as the sample does, refuses an undocumented public type.
 /// </remarks>
 internal static class ComponentScript
 {

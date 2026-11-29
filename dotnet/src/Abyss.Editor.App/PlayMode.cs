@@ -21,38 +21,32 @@ internal sealed record PlayedPlugin(string Name, Func<IPlugin> Create, bool Alwa
 /// <summary>The game, played in the editor's own world.</summary>
 /// <remarks>
 /// <para>
-/// <b>In the editor's world rather than a process of its own.</b> Played here, a game starts with
-/// nothing to build or launch, and everything the editor shows - the hierarchy, the inspector, the
-/// Logs panel - shows the game as it runs, and can change it. A game as it ships is still one built
-/// and run on its own, which is where it is tried for real.
+/// Played in the editor's world instead of its own process, a game starts with nothing to build or
+/// launch, and the hierarchy, Inspector and Logs panel show and can change it as it runs. A shipped
+/// game still runs on its own, which is where it is tested for real.
 /// </para>
 /// <para>
-/// <b>Play</b> keeps what every entity holds (<see cref="WorldSnapshot"/>), builds a fresh
-/// <see cref="Schedule"/> from the game's plugins, and lets the game's Rust systems run
-/// (<see cref="World.GameMode"/>) from their startup on. <b>Stop</b> throws the schedule away and
-/// puts every entity back as it was. <b>Pause</b> holds both halves of the game where they are, and
-/// <b>Step</b> lets them have one frame.
+/// Play snapshots every entity (<see cref="WorldSnapshot"/>), builds a fresh <see cref="Schedule"/>
+/// from the game's plugins, and lets the game's Rust systems run from their startup
+/// (<see cref="World.GameMode"/>). Stop discards the schedule and restores every entity. Pause holds
+/// both halves of the game, and Step lets them run one frame.
 /// </para>
 /// <para>
-/// <b>What always runs</b> - the plugins marked <see cref="ExecuteAlwaysAttribute"/>, and the Rust ones
-/// named <c>#[execute_always]</c> - is built once, here, and runs on every frame the game is not
-/// paused, before the rest of the game's. <b>The editor's own</b>, the plugins marked
-/// <see cref="EditorOnlyAttribute"/>, are built once too, and run on every frame, paused or not,
-/// after the rest. Each is a schedule of its own, registered before anything Play registers, so Stop
-/// takes away what Play added and leaves them, ids and all.
+/// What always runs (plugins marked <see cref="ExecuteAlwaysAttribute"/> and Rust ones marked
+/// <c>#[execute_always]</c>) is built once here and runs every unpaused frame, before the rest of the
+/// game. The editor's own plugins (<see cref="EditorOnlyAttribute"/>) are also built once and run
+/// every frame, paused or not, after the rest. Each is its own schedule, registered before anything
+/// Play registers, so Stop removes what Play added and leaves them, ids and all.
 /// </para>
 /// <para>
-/// <b>What they draw.</b> Every schedule here keeps what its systems draw with their gizmos
-/// (<see cref="Schedule.DrawsGizmos"/>), for <see cref="Drawn"/> to hand the Scene panel: what the
-/// game drew on the last frame it was let run, and what the editor's own plugins drew on this one.
+/// Every schedule keeps what its systems draw with gizmos (<see cref="Schedule.DrawsGizmos"/>) for
+/// <see cref="Drawn"/> to hand to the Scene panel: what the game drew in the last frame it ran, and
+/// what the editor's plugins drew in this one.
 /// </para>
 /// <para>
-/// A plugin that fails to build is said and left out, as a system that throws is reported and the
-/// frame goes on: one broken plugin is not a reason to play nothing.
-/// </para>
-/// <para>
-/// Everything here runs on the engine thread, inside a frame, reached through
-/// <see cref="Host.Post"/> like the rest of the editor's changes to the world.
+/// A plugin that fails to build is reported and left out, as a throwing system is reported and the
+/// frame goes on. Everything here runs on the engine thread inside a frame, reached through
+/// <see cref="Host.Post"/> like the editor's other changes to the world.
 /// </para>
 /// </remarks>
 internal sealed class PlayMode : IDisposable
@@ -216,20 +210,15 @@ internal sealed class PlayMode : IDisposable
     }
 
     /// <summary>
-    /// Runs the game's C# for one frame: what always runs unless it is paused, the rest if it is
-    /// playing, and the editor's own whatever it is doing.
+    /// Runs the game's C# for one frame: what always runs unless paused, the rest while playing, and the
+    /// editor's own in any state.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Called from inside Bevy's <c>Update</c>, where the editor's frame runs, so the game's Rust
-    /// systems in <c>Update</c> and after run later in the same frame and the ones before it ran
-    /// earlier.
-    /// </para>
-    /// <para>
-    /// <b>The engine says which</b>, through <see cref="World.GameMode"/>, rather than
-    /// <see cref="State"/>: a step is a frame the engine starts, at the start of the frame, and
-    /// ends at the start of the next, so a paused game plays for exactly the frames its Rust does.
-    /// </para>
+    /// Called inside Bevy's <c>Update</c>, where the editor's frame runs, so the game's Rust systems in
+    /// <c>Update</c> and later run after it in the same frame, and earlier ones before it. Which parts run
+    /// is decided by the engine through <see cref="World.GameMode"/>, not by <see cref="State"/>: a step
+    /// is a frame the engine starts at the start of the frame and ends at the start of the next, so a
+    /// paused game plays exactly the frames its Rust does.
     /// </remarks>
     public void Frame(float delta)
     {

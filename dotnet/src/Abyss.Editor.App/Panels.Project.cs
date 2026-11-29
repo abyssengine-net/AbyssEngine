@@ -14,26 +14,16 @@ namespace Abyss.Editor.App;
 internal sealed partial class Panels
 {
     /// <summary>
-    /// The project browser, in two columns: the folders as a tree down the left, what is in the open
-    /// one on the right.
+    /// The project browser in two columns: the folder tree on the left, the open folder's contents on the
+    /// right.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>The arrangement</b>: the project's folders as a tree down the left; the contents beside
-    /// it as icons, with a slider at the bottom that resizes them and turns them into a list when it
-    /// is moved all the way to the left; and the space to the left of the slider showing the picked
-    /// item, with its full path. Above the contents, the path to the open folder, a button for each
-    /// folder along it; the contents' folders before their files; and the button beside the picked
-    /// item that loads it.
-    /// </para>
-    /// <para>
-    /// <b>Folders are amber</b>, their icons and nothing else, so that a folder among files is seen
-    /// before it is read, and the panel looks alive.
-    /// </para>
-    /// <para>
-    /// <b>Only the rows on screen are drawn</b>, rows of icons as well as a list's lines, through
-    /// the library's list clipper, as the Logs panel does.
-    /// </para>
+    /// The contents show as icons, folders first, with a slider at the bottom that resizes them and, at
+    /// its far left, turns them into a list; the space left of the slider shows the selected item's full
+    /// path. Above the contents is the path to the open folder as a button per folder, and beside the
+    /// selected item the button that loads it. Folder icons are amber, so a folder among files is seen
+    /// before it is read. Only on-screen rows are drawn, icon rows and list lines alike, through the
+    /// library's list clipper, as in the Logs panel.
     /// </remarks>
     private void DrawProject()
     {
@@ -251,23 +241,17 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// The rectangle dragged out over the Project panel's items, from where the left button went
-    /// down on nothing to where the pointer is, kept inside the items' area: what it touches is
-    /// picked, alone, or added with Shift, or each added or taken away with Ctrl; and picked again
-    /// whenever it changes, from what was picked at the press. Under <see cref="ClickSlack"/> pixels
-    /// it is a click, which has let go of what was picked already.
+    /// The rectangle dragged over the Project panel's items from a left press on empty space to the
+    /// pointer, kept inside the items' area: what it touches is selected alone, added with Shift, or
+    /// toggled with Ctrl, recomputed from the selection at the press whenever it changes. Under
+    /// <see cref="ClickSlack"/> pixels it is a click, which has already cleared the selection.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>It is held to where it was pressed among the items</b>, not on the screen, so while the
-    /// pointer is past the top or the bottom of the items and they scroll toward it, the rectangle
-    /// grows over what scrolls in; and what it covers that has scrolled out of sight stays covered,
-    /// worked out from where the items were laid out rather than from what was drawn.
-    /// </para>
-    /// <para>
-    /// Escape puts back what was picked at the press and lets go of the button, which then does
-    /// nothing until it is pressed again. Drawn within the items' area, as they are.
-    /// </para>
+    /// It is anchored among the items, not on the screen, so when the pointer is past the top or bottom
+    /// and the items scroll toward it, the rectangle grows over what scrolls in, and items scrolled out of
+    /// sight stay covered, computed from the layout instead of from what was drawn. Escape restores the
+    /// selection at the press and releases the button, which then does nothing until pressed again. It
+    /// is drawn within the items' area, as they are.
     /// </remarks>
     private void DragItemBox(ProjectViewModel project)
     {

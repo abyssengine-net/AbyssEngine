@@ -4,30 +4,30 @@ using System.Text;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// A line of text as Dear ImGui must be given it to show Arabic and Hebrew: its Arabic letters in the
-/// joined forms Unicode encodes for them, and its characters in the order they are seen, left to right.
+/// A line of text in the form Dear ImGui needs to show Arabic and Hebrew: Arabic letters in the
+/// joined forms Unicode encodes, and all characters in visual order, left to right.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Dear ImGui draws a character at a time, left to right, each as its own glyph.</b> Arabic's
-/// letters change shape as they join the letters beside them, and Arabic and Hebrew are read right to
-/// left, so drawn as typed a word comes out backwards in letters standing apart. A game's text is laid
-/// out by parley, which shapes and orders it; the editor's is not, so the text is changed instead:
-/// each letter to the form Unicode encodes for where it stands (Arabic Presentation Forms-A and -B,
-/// which Noto Sans Arabic has glyphs of), then the line put in the order it is seen by the Unicode
-/// Bidirectional Algorithm (UAX #9), so drawing it left to right shows it as it reads.
+/// Dear ImGui draws one character at a time, left to right, each its own glyph. Arabic letters change
+/// shape as they join, and Arabic and Hebrew read right to left, so text drawn as typed comes out
+/// backwards with the letters apart. A game's text is laid out by parley, which shapes and orders it;
+/// the editor's is not, so the text itself is changed: each letter to the Unicode form for its
+/// position (Arabic Presentation Forms-A and -B, which Noto Sans Arabic covers), then the line put in
+/// visual order by the Unicode Bidirectional Algorithm (UAX #9), so drawing it left to right reads
+/// correctly.
 /// </para>
 /// <para>
-/// <b>The algorithm is UAX #9's for one line with no explicit embeddings</b>: the weak and neutral
-/// rules W1-W7, N1-N2, I1-I2, then L1-L4, with a combining mark kept after its letter (L3), as Dear
-/// ImGui draws a mark over the glyph before it. The embedding and isolate controls (U+202A-U+202E,
-/// U+2066-U+2069) are passed over as text the editor shows does not use them, and so are bracket pairs
-/// (N0), which only change which way a bracket's neutral contents go.
+/// It implements UAX #9 for one line without explicit embeddings: rules W1-W7, N1-N2, I1-I2, then
+/// L1-L4, with combining marks kept after their letters (L3), as Dear ImGui draws a mark over the
+/// previous glyph. Embedding and isolate controls (U+202A-U+202E, U+2066-U+2069) are skipped, since
+/// editor text does not use them, and so are bracket pairs (N0), which only affect which way a
+/// bracket's neutral contents go.
 /// </para>
 /// <para>
-/// <b>For showing only.</b> What is typed into a text box stays in the order it is typed, which is the
-/// order it is kept; the shown text has characters the stored one has not (a joined form, a mirrored
-/// bracket) and has dropped the invisible ones.
+/// It is for display only. Text in a text box stays in typed order, which is how it is stored; the
+/// displayed text has characters the stored one lacks (joined forms, mirrored brackets) and drops
+/// invisible ones.
 /// </para>
 /// </remarks>
 public static partial class TextOrder

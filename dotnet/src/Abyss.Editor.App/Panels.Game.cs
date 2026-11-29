@@ -13,21 +13,14 @@ namespace Abyss.Editor.App;
 internal sealed partial class Panels
 {
     /// <summary>
-    /// The game as its own cameras see it, beside the Scene panel's view through the editor's.
+    /// The game as its own cameras see it, beside the Scene panel's view through the editor's camera.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// How the game will look once built: its cameras draw into <see cref="GameTexture"/> at the
-    /// panel's size, and the panel paints it, so the picture is the panel's shape. See
-    /// <c>abyss_core::render::GameView</c> for why a texture and not a hole like the Scene panel's.
-    /// </para>
-    /// <para>
-    /// With no camera of the game's drawing, it says so, rather than showing a picture from
-    /// anywhere else.
-    /// </para>
-    /// <para>
-    /// Above the picture, a row as the Scene panel has; see <see cref="DrawGameToolbar"/>.
-    /// </para>
+    /// It shows how the built game will look: its cameras draw into <see cref="GameTexture"/> at the
+    /// panel's size and the panel paints it, so the picture has the panel's shape (see
+    /// <c>abyss_core::render::GameView</c> for why a texture and not a hole like the Scene panel's). With no
+    /// game camera drawing, it says so instead of showing anything else. Above the picture is a toolbar
+    /// row like the Scene panel's (<see cref="DrawGameToolbar"/>).
     /// </remarks>
     private void DrawGame()
     {

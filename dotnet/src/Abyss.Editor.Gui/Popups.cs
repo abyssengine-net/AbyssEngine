@@ -3,21 +3,16 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// Escape goes to the popup on top first: it closes a menu, a context menu or a list, as clicking
-/// outside one does, and only with none open does what is under it hear it.
+/// Escape goes to the topmost popup first: it closes a menu, context menu or list, as clicking outside
+/// does, and only with none open does what is under it receive it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Not the library's own.</b> Dear ImGui closes a popup on Escape only while keyboard navigation
-/// is on (<c>imgui.cpp:14002-14004</c> and <c>:14027-14031</c> at <c>v1.91.6-docking</c>), which the
-/// editor leaves off, as it would also move between every panel's items by the arrow keys and Tab.
-/// </para>
-/// <para>
-/// <b>A modal stays</b>: what closes on Escape is every popup above the topmost modal
-/// (<c>ClosePopupsExceptModals</c>, of the internal header), and a modal hears
-/// Escape itself through <see cref="Escaped"/> once nothing is open on top of it. Nothing closes
-/// while a field or a drag is held, which Escape is for.
-/// </para>
+/// The library closes popups on Escape only with keyboard navigation on
+/// (<c>imgui.cpp:14002-14004</c> and <c>:14027-14031</c> at <c>v1.91.6-docking</c>), which the editor
+/// leaves off, since it would also move through every panel's items with the arrow keys and Tab. A
+/// modal stays: Escape closes every popup above the topmost modal (<c>ClosePopupsExceptModals</c>, from
+/// the internal header), and a modal gets Escape itself through <see cref="Escaped"/> once nothing is
+/// open over it. Nothing closes while a field or drag is held, since Escape belongs to it.
 /// </remarks>
 public static class Popups
 {

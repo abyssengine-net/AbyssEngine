@@ -5,31 +5,25 @@ using System.Runtime.Versioning;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// What panels in windows of their own need from the platform and the engine does not give: where
-/// the cursor is on the desktop and which window is under it, which window a window belongs to, the
-/// keyboard given back to the main window, and how much of a monitor its taskbar leaves, which a
-/// menu is kept inside.
+/// What panels in their own windows need from the system that the engine does not give: the cursor's
+/// desktop position and the window under it, window ownership, returning the keyboard to the main
+/// window, and each monitor's area outside its taskbar, which menus are kept inside.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Both are what Dear ImGui's own Windows backend does</b>, reimplemented rather than copied
-/// (<c>backends/imgui_impl_win32.cpp</c> at <c>v1.91.6-docking</c>). It reads the cursor with
-/// <c>GetCursorPos</c> in desktop coordinates while one of the application's windows has focus,
-/// and the window under it with <c>WindowFromPoint</c>, which it tells the library as the viewport
-/// the cursor is over (lines 337 to 372); and it makes each viewport's window <i>owned</i> by the
-/// main one with <c>SetWindowLongPtr(GWLP_HWNDPARENT)</c> (lines 1141 to 1158). It takes each monitor's work
-/// area from <c>GetMonitorInfo</c>'s <c>rcWork</c> (lines 447 to 457).
+/// This is what Dear ImGui's Windows backend does, reimplemented rather than copied
+/// (<c>backends/imgui_impl_win32.cpp</c> at <c>v1.91.6-docking</c>): the cursor from <c>GetCursorPos</c>
+/// in desktop coordinates while an application window has focus, the window under it from
+/// <c>WindowFromPoint</c>, reported as the viewport under the cursor (lines 337 to 372); each viewport's
+/// window owned by the main one through <c>SetWindowLongPtr(GWLP_HWNDPARENT)</c> (lines 1141 to 1158);
+/// and each monitor's work area from <c>GetMonitorInfo</c>'s <c>rcWork</c> (lines 447 to 457).
 /// </para>
 /// <para>
-/// <b>Why not the engine's cursor.</b> The engine reports where the cursor is relative to the
-/// window it is over, and a panel being dragged is a window being moved under the cursor: mapping
-/// one onto the other needs the window's position at the moment of the event, and a position read
-/// a frame later drags the window after its own shadow. The desktop's answer has no window in it.
-/// </para>
-/// <para>
-/// <b>Why owned.</b> An owned window stays above its owner and is minimized with it. Without it,
-/// clicking the main window buries every torn-off panel behind it - the one thing nobody who tears
-/// a panel off wants.
+/// The engine reports the cursor relative to the window it is over, and dragging a panel moves that
+/// window under the cursor, so mapping one onto the other needs the window's position at the moment
+/// of the event; a position read a frame later makes the window chase its own shadow. The desktop
+/// position involves no window. An owned window stays above its owner and minimizes with it; without
+/// that, clicking the main window would bury every torn-off panel behind it.
 /// </para>
 /// </remarks>
 [SupportedOSPlatform("windows")]

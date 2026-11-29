@@ -10,19 +10,19 @@ using Microsoft.CodeAnalysis.Text;
 namespace Abyss.SourceGenerators;
 
 /// <summary>
-/// Writes a key for each entry of each of a game's string tables, <c>Strings.Menu.Play</c>, as the
-/// game is built and as its code is typed, so a string mistyped, or taken out of its table, is a
-/// build error where it is used rather than a name shown as the game plays.
+/// Writes a key for each entry of each of a game's string tables (<c>Strings.Menu.Play</c>) during
+/// builds and while code is typed, so a mistyped or removed string is a build error where it is used,
+/// not a raw name shown during play.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Read from the tables and their sidecars alone</b>, the table's identity in its sidecar and each
-/// entry's in the table: a clone of the project builds the same keys with no editor running. A key
-/// holds the two identities, so a renamed entry is the one string still, and its name, which shows
-/// where no language has the string. Its summary is what the entry says in the game's default
-/// language, read from its Localization settings, so a key says what it is as it is typed.
+/// It reads only the tables and their sidecars (the table's identity in its sidecar, each entry's in
+/// the table), so a fresh clone builds the same keys with no editor. A key holds both identities, so a
+/// renamed entry is still the same string, and its name, shown where no language has the string. Its
+/// summary is the entry's text in the game's default language, from its Localization settings, so a
+/// key explains itself as it is typed.
 /// </para>
-/// <para>How each is named is <see cref="StringCodeNames"/>'s, shared with the editor.</para>
+/// <para>Naming is <see cref="StringCodeNames"/>'s, shared with the editor.</para>
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class StringsGenerator : IIncrementalGenerator

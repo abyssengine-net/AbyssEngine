@@ -11,25 +11,23 @@ using Microsoft.CodeAnalysis.Text;
 namespace Abyss.SourceGenerators;
 
 /// <summary>
-/// Writes half of each UI document's class into a game or a package: its elements by name and a
-/// <c>partial void</c> for each thing each can do - <c>partial void OnPlayClicked();</c> - which the
-/// game's half implements where it wants to hear it, and the line that has the engine make the class
-/// as the document is shown.
+/// Writes half of each UI document's class into a game or package: its elements by name, a
+/// <c>partial void</c> for each event of each element (<c>partial void OnPlayClicked();</c>), which the
+/// game's half implements where it wants it, and the line that makes the engine create the class when
+/// the document is shown.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Read from the game's <c>.ui</c> files and their sidecars, which say each document's identity: what
-/// a UI Document names it by. A handler misspelt, or left behind by an element renamed, implements a
-/// <c>partial void</c> nothing declared, which is a compile error rather than a click nobody hears.
+/// It reads the game's <c>.ui</c> files and their sidecars, which give each document's identity, the
+/// one a UI Document refers to. A misspelled handler, or one left by a renamed element, implements a
+/// <c>partial void</c> nothing declared, which is a compile error instead of a click nobody hears.
 /// </para>
 /// <para>
-/// The class is the document's, named in the file as it was made, so it keeps its name as the file is
-/// renamed; an element is named as the document names it, made an identifier word by word as an
-/// input action is (<see cref="InputCodeNames"/>).
-/// </para>
-/// <para>
-/// A template placed in a document is the template's class there - <c>public LevelButton Level1</c> -
-/// which hears what it does; one whose document is none of the game's is an element as any is.
+/// The class name is stored in the document when it is made, so renaming the file keeps it. Elements
+/// are named as the document names them, turned into identifiers word by word as input actions are
+/// (<see cref="InputCodeNames"/>). A template placed in a document is the template's class there
+/// (<c>public LevelButton Level1</c>), which handles its own events; one whose document is not the
+/// game's is an ordinary element.
 /// </para>
 /// </remarks>
 [Generator(LanguageNames.CSharp)]

@@ -59,28 +59,24 @@ internal sealed partial class Panels
     private const double SpeedFade = 1.0;
 
     /// <summary>
-    /// Flying the camera in the Scene panel's view: the right button held down in it turns the camera
-    /// with the mouse, and W, A, S, D, Q and E move it, faster with Shift; the wheel changes how fast.
-    /// See <see cref="FlyCamera"/>.
+    /// Flying the camera in the Scene panel's view: holding the right button turns the camera with the
+    /// mouse, and W, A, S, D, Q and E move it, faster with Shift; the wheel changes the speed. See
+    /// <see cref="FlyCamera"/>.
     /// </summary>
-    /// <param name="size">The view's size, from the cursor, which is its corner.</param>
+    /// <param name="size">The view's size, from the cursor, which is at its corner.</param>
     /// <remarks>
     /// <para>
-    /// <b>An invisible button the size of the view</b>, pressed with the right button, is what holds
-    /// the camera; pressed with the left, it clicks, which picks; see <see cref="Click"/>. With Alt,
-    /// the left button orbits the camera round its pivot and the right zooms it; the middle button
-    /// pans it; the wheel zooms it when it is not flying, toward the pointer with Alt; and the arrow
-    /// keys move it while the panel has the keyboard. See <see cref="FlyCamera"/>. While it
-    /// is held nothing else in the interface is hovered or typed into, and the pointer can leave the
-    /// panel, and the window, without letting go. It holds the wheel too, so a panel the pointer
-    /// strays over is not scrolled by it.
+    /// An invisible button the size of the view holds the camera when pressed with the right button; a
+    /// left press is a click, which selects (<see cref="Click"/>). With Alt, the left button orbits around
+    /// the pivot and the right zooms; the middle button pans; the wheel zooms when not flying, toward the
+    /// pointer with Alt; and the arrow keys move while the panel has the keyboard. While held, nothing
+    /// else in the interface is hovered or typed into, the pointer can leave the panel and the window
+    /// without releasing it, and it takes the wheel, so a panel the pointer strays over does not scroll.
     /// </para>
     /// <para>
-    /// <b>The mouse turns the camera by the engine's raw motion</b>, which goes on when the pointer
-    /// has stopped at the edge of the screen; the pointer stays where it stopped.
-    /// </para>
-    /// <para>
-    /// Escape lets go of the camera with the button still down.
+    /// The mouse turns the camera by the engine's raw motion, which continues when the pointer stops at
+    /// the screen's edge; the pointer stays where it stopped. Escape releases the camera with the button
+    /// still down.
     /// </para>
     /// </remarks>
     private void Fly(Vector2 size)
@@ -1482,21 +1478,16 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// What is drawn over the Scene panel's view: the outline of what is picked, the skins' bones
-    /// while they are asked for, the shape of what is picked of its lights and cameras, and an icon
-    /// where each light and camera is, the nearest the camera on top. See <see cref="Overlay"/>.
+    /// What is drawn over the Scene panel's view: the selection outline, the skins' bones when asked for,
+    /// the shapes of selected lights and cameras, and an icon at each light and camera, nearest on top.
+    /// See <see cref="Overlay"/>.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>The outline</b> is the engine's, round the shape what is picked makes on the screen, in
-    /// orange, and round what is under it in a blue-gray; see <see cref="World.Outline"/>. It is
-    /// drawn just outside that shape, and through whatever is in front of it.
-    /// </para>
-    /// <para>
-    /// <b>The shapes and the icons</b> are <see cref="SceneGizmos"/>'. An icon is drawn the same size
-    /// however far away what it marks is, so a light at the far side of a scene is as easy to find
-    /// as one in front; with a shadow under it, so it shows on a light background too.
-    /// </para>
+    /// The outline is the engine's (<see cref="World.Outline"/>), around the selection's on-screen shape
+    /// in orange and around its descendants in blue-gray, drawn just outside the shape and through
+    /// whatever is in front. The shapes and icons are <see cref="SceneGizmos"/>'. An icon is the same size
+    /// at any distance, so a far light is as easy to find as a near one, and has a shadow so it shows on
+    /// light backgrounds.
     /// </remarks>
     /// <param name="min">The view's top-left corner, on the screen.</param>
     /// <param name="size">The view's size.</param>

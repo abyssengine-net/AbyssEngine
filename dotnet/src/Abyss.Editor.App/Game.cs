@@ -14,27 +14,24 @@ namespace Abyss.Editor.App;
 internal sealed class GameProjectException(string message) : Exception(message);
 
 /// <summary>
-/// A game the editor was asked to open: a folder with the game's C# project in it, and its
-/// assets beside it.
+/// A game the editor was asked to open: a folder with the game's C# project in it and its assets
+/// beside it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A game is a folder</b>, which the editor opens: it builds the project's scripts and loads
-/// them into the editor, where the components they declare can be put on things and saved in
-/// scenes. Here the folder holds a <c>.csproj</c>, which is the project file:
-/// it already says what the game is called, what it references and - through
-/// <c>dotnet/build/Abyss.Native.targets</c> - which Rust crate is built into its library, so there
-/// is no second file to keep in step with it. The assets are in <c>assets</c> beside it, and the
-/// game's C# in <c>scripts</c>, a top-level folder of the Project panel of its own beside
-/// <c>assets</c>. The build takes every <c>.cs</c> file under the folder wherever it is, as an SDK
-/// project does, but its packages', each of which is built into an assembly of its own that the
-/// game references (<c>dotnet/build/Abyss.Packages.targets</c>); <c>scripts</c> is where the editor
-/// shows them.
+/// The editor opens the folder, builds the project's scripts and loads them, so the components they
+/// declare can be added to entities and saved in scenes. The folder's <c>.csproj</c> is the project
+/// file: it already gives the game's name, its references and, through
+/// <c>dotnet/build/Abyss.Native.targets</c>, the Rust crate built into its library, so there is no
+/// second file to keep in sync. Assets are in <c>assets</c>, and the game's C# in <c>scripts</c>, its own
+/// top-level folder in the Project panel. The build takes every <c>.cs</c> file under the folder, as
+/// an SDK project does, except its packages', each built into its own assembly the game references
+/// (<c>dotnet/build/Abyss.Packages.targets</c>).
 /// </para>
 /// <para>
-/// <b>Built by the editor</b>, with the SDK the game would be built with anyway, and in the
-/// editor's own configuration: a Release editor loading a Debug engine would be an editor running
-/// at a tenth of its speed for no reason anybody could see.
+/// The editor builds it with the SDK the game would use anyway, in the editor's own configuration,
+/// since a Release editor loading a Debug engine would run at a tenth of its speed for no visible
+/// reason.
 /// </para>
 /// </remarks>
 internal sealed class GameProject : IPlayerPublisher
@@ -938,27 +935,22 @@ internal sealed record GameBuild(string? Assembly, string? Library, IReadOnlyLis
 }
 
 /// <summary>
-/// A game's assembly, loaded into the editor, and what it declares registered in a world.
+/// A game's assembly loaded into the editor, with what it declares registered in a world.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>In a load context of its own, sharing what the editor has.</b> The game references the
-/// engine's assemblies, and they must be the editor's own: a <c>World</c> from the game's copy of
-/// <c>Abyss.Core</c> would be a different type from the editor's, and nothing registered through
-/// one could be seen through the other. So anything the editor was started with comes from the
-/// editor, and only what it does not have - the game itself, its packages' assemblies, and whatever
-/// the game alone uses - is read from the game's build, through its dependency file. Its packages
-/// are the ones its own code lists (<see cref="PackagesOf"/>), each after the packages it needs.
+/// It has its own load context that shares the editor's assemblies. The game references the engine's
+/// assemblies, which must be the editor's own: a <c>World</c> from the game's copy of <c>Abyss.Core</c>
+/// would be a different type, and registrations through one would be invisible through the other. So
+/// anything the editor started with comes from the editor, and only the rest (the game, its packages'
+/// assemblies, what only the game uses) is read from the game's build through its dependency file.
+/// Its packages are those its own code lists (<see cref="PackagesOf"/>), each after its dependencies.
 /// </para>
 /// <para>
-/// <b>Read from memory rather than from the file</b>, the game's and every assembly it brings, so
-/// the editor never holds the game's build open: somebody rebuilding their game with the editor up
-/// is the ordinary case, and a file the editor had open would fail that build.
-/// </para>
-/// <para>
-/// <b>Collectible</b>, so that once a rebuilt game is loaded in its place and nothing holds its
-/// types any more, the old one is unloaded rather than kept for the life of the editor; see
-/// <see cref="GameScripts"/>.
+/// Assemblies are read from memory, not from the files, so the editor never holds the game's build
+/// open: rebuilding with the editor running is the ordinary case, and an open file would fail it. The
+/// context is collectible, so once a rebuilt game replaces it and nothing holds its types, the old one
+/// unloads instead of living as long as the editor (<see cref="GameScripts"/>).
 /// </para>
 /// </remarks>
 internal sealed class GameAssembly : AssemblyLoadContext
@@ -1466,20 +1458,14 @@ internal sealed class NativeHandles
 internal static class GameLibrary
 {
     /// <summary>
-    /// Copies a game's native library somewhere of the editor's own, and says where.
+    /// Copies a game's native library to a place of the editor's own, and returns where.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Not loaded from the game's build</b>, for the reason its assembly is read from memory: a
-    /// library a process has loaded cannot be replaced while it runs, on Windows at all, so the
-    /// game could not be rebuilt with the editor open. Loading a copy leaves the build's own free to
-    /// be written over.
-    /// </para>
-    /// <para>
-    /// Kept by what the file is - its size and when it was written - so an unchanged library is
-    /// not copied again at every start, and copies from builds that are gone are cleared on the
-    /// way, where nothing is using them.
-    /// </para>
+    /// It is not loaded from the game's build, for the same reason the assembly is read from memory: a
+    /// loaded library cannot be replaced while the process runs (on Windows not at all), so the game
+    /// could not be rebuilt with the editor open. Copies are keyed by the file's size and write time, so
+    /// an unchanged library is not copied on every start, and copies from builds that no longer exist are
+    /// deleted along the way when nothing uses them.
     /// </remarks>
     public static string Stage(string name, string library)
     {

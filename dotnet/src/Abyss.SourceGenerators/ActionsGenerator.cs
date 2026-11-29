@@ -12,21 +12,16 @@ using Microsoft.CodeAnalysis.Text;
 namespace Abyss.SourceGenerators;
 
 /// <summary>
-/// Writes a game's input actions into its code by name: <c>Actions.Player.Jump</c> and
-/// <c>Actions.Maps.UI</c>, from its <c>settings/input.json</c>, so an action mistyped is a compile
-/// error rather than one thrown as the game plays.
+/// Writes a game's input actions into its code by name (<c>Actions.Player.Jump</c>,
+/// <c>Actions.Maps.UI</c>) from its <c>settings/input.json</c>, so a mistyped action is a compile error,
+/// not an exception during play.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Each carries the action's identity as well as its path, so the engine finds it by that first:
-/// an action renamed on the Input page as the game plays is still found, until the next build
-/// writes its new name. A game with no file has the engine's default actions, and the names of
-/// those, which are found by their paths.
-/// </para>
-/// <para>
-/// The file is read by a small reader of its own, since a generator runs where System.Text.Json may
-/// not be; it needs the maps' and actions' names and identities and nothing else.
-/// </para>
+/// Each carries the action's identity as well as its path, and the engine looks it up by identity
+/// first, so an action renamed on the Input page during play is still found until the next build
+/// writes the new name. A game without the file gets the engine's default actions and their names,
+/// found by path. The file is read by a small reader of its own, since System.Text.Json may be
+/// unavailable where a generator runs, and only map and action names and identities are needed.
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class ActionsGenerator : IIncrementalGenerator
