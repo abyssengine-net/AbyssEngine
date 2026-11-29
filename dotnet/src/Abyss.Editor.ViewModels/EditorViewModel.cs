@@ -5783,18 +5783,8 @@ public sealed class EditorViewModel : ObservableObject
     /// </summary>
     private void WriteLocalized(string path, string text)
     {
-        if (Project.Database.FileOf(path) is not { } file)
+        if (!WroteWhole(path, text))
         {
-            return;
-        }
-
-        try
-        {
-            File.WriteAllText(file, text);
-        }
-        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
-        {
-            Log.Write(LogSeverity.Warning, "assets", $"{path} could not be written: {refused.Message}");
             return;
         }
 
@@ -5810,22 +5800,30 @@ public sealed class EditorViewModel : ObservableObject
     /// <summary>Writes a data asset's file whole, as an edit or its undo leaves it, and has it read again.</summary>
     private void WriteDataAsset(string path, string text)
     {
+        if (WroteWhole(path, text))
+        {
+            DataAssetSaved(path);
+        }
+    }
+
+    /// <summary>Writes <paramref name="text"/> as the whole file of the asset at <paramref name="path"/>; false where it has no file, or could not be written, which the log says.</summary>
+    private bool WroteWhole(string path, string text)
+    {
         if (Project.Database.FileOf(path) is not { } file)
         {
-            return;
+            return false;
         }
 
         try
         {
             File.WriteAllText(file, text);
+            return true;
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
         {
             Log.Write(LogSeverity.Warning, "assets", $"{path} could not be written: {refused.Message}");
-            return;
+            return false;
         }
-
-        DataAssetSaved(path);
     }
 
     /// <summary>
