@@ -203,8 +203,7 @@ pub fn mesh_of(line: &Line, entity: Entity, world_from_local: &Affine3A, at: Vec
 
 /// Whether `component` is the Line.
 pub(crate) fn is_line(world: &World, component: ComponentId) -> bool {
-    world.components().get_info(component).and_then(|info| info.type_id())
-        == Some(core::any::TypeId::of::<Line>())
+    crate::component::is_component::<Line>(world, component)
 }
 
 /// Whether two entities' Lines are drawn with the same texture, or neither has a Line

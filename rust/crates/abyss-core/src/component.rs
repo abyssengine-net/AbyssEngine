@@ -19,6 +19,16 @@ use bevy_ecs::component::{ComponentCloneBehavior, ComponentDescriptor, StorageTy
 
 use crate::error::{AbyssError, AbyssResult};
 
+/// Whether `component` is `T`'s, by the type the world registered it for; never one declared by its
+/// layout alone, as a game's is.
+pub(crate) fn is_component<T: 'static>(
+    world: &bevy_ecs::world::World,
+    component: bevy_ecs::component::ComponentId,
+) -> bool {
+    world.components().get_info(component).and_then(|info| info.type_id())
+        == Some(core::any::TypeId::of::<T>())
+}
+
 /// A component type declared by a scripting language, described only by name and memory layout.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ComponentSpec {

@@ -929,8 +929,7 @@ pub(crate) fn reload(world: &World, path: &str) {
 
 /// Whether `component` is [`UiStyleSheets`].
 pub(crate) fn is_style_sheets(world: &World, component: ComponentId) -> bool {
-    world.components().get_info(component).and_then(|info| info.type_id())
-        == Some(core::any::TypeId::of::<UiStyleSheets>())
+    crate::component::is_component::<UiStyleSheets>(world, component)
 }
 
 /// A sheet as a document and the project's settings name it: the file, by its path and the identity

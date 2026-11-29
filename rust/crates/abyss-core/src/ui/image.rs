@@ -19,8 +19,7 @@ pub const IMAGE_CHOICE: &str = crate::sprite::IMAGE_CHOICE;
 
 /// Whether `component` is Bevy's `ImageNode`.
 pub(crate) fn is_image_node(world: &World, component: ComponentId) -> bool {
-    world.components().get_info(component).and_then(|info| info.type_id())
-        == Some(core::any::TypeId::of::<ImageNode>())
+    crate::component::is_component::<ImageNode>(world, component)
 }
 
 /// Whether two entities' elements draw the same image and the same part of it, or neither has an

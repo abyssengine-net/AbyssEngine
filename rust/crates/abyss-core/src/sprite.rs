@@ -360,8 +360,7 @@ pub const IMAGE_CHOICE: &str = "image";
 
 /// Whether `component` is Bevy's `Sprite`.
 pub(crate) fn is_sprite(world: &World, component: ComponentId) -> bool {
-    world.components().get_info(component).and_then(|info| info.type_id())
-        == Some(core::any::TypeId::of::<Sprite>())
+    crate::component::is_component::<Sprite>(world, component)
 }
 
 /// The image an entity's sprite draws, as a scene keeps it: `null` for none, the engine's shape by

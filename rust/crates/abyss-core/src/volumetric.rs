@@ -311,8 +311,7 @@ pub fn fog_volume_of(
 
 /// Whether `component` is Bevy's `FogVolume`.
 pub(crate) fn is_fog_volume(world: &World, component: ComponentId) -> bool {
-    world.components().get_info(component).and_then(|info| info.type_id())
-        == Some(core::any::TypeId::of::<FogVolume>())
+    crate::component::is_component::<FogVolume>(world, component)
 }
 
 /// Whether two entities' Fog Volumes take their density from the same texture, or neither has a

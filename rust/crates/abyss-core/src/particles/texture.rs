@@ -19,8 +19,7 @@ pub const TEXTURE_CHOICE: &str = "texture";
 
 /// Whether `component` is the Particle Emitter.
 pub(crate) fn is_emitter(world: &World, component: ComponentId) -> bool {
-    world.components().get_info(component).and_then(|info| info.type_id())
-        == Some(core::any::TypeId::of::<ParticleEmitter>())
+    crate::component::is_component::<ParticleEmitter>(world, component)
 }
 
 /// Whether two entities' emitters draw the same texture, or neither has an emitter: what tells a

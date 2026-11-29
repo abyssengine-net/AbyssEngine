@@ -304,8 +304,7 @@ pub(crate) fn same_light(
 
 /// Whether `component` is the Skybox.
 pub(crate) fn is_skybox(world: &World, component: ComponentId) -> bool {
-    world.components().get_info(component).and_then(|info| info.type_id())
-        == Some(core::any::TypeId::of::<Skybox>())
+    crate::component::is_component::<Skybox>(world, component)
 }
 
 /// Whether two entities' Skyboxes draw the same image, or neither has a Skybox (`crate::implied`).

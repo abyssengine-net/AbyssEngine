@@ -336,8 +336,7 @@ pub fn mesh_of(trail: &Trail, run: &TrailRun, entity: Entity, at: Vec3) -> Optio
 
 /// Whether `component` is the Trail.
 pub(crate) fn is_trail(world: &World, component: ComponentId) -> bool {
-    world.components().get_info(component).and_then(|info| info.type_id())
-        == Some(core::any::TypeId::of::<Trail>())
+    crate::component::is_component::<Trail>(world, component)
 }
 
 /// Whether two entities' Trails are drawn with the same texture, or neither has a Trail: what tells a

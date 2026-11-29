@@ -21,8 +21,7 @@ pub const MATERIAL_CHOICE: &str = "material";
 
 /// Whether `component` is Bevy's `MaterialNode` drawing the engine's [`ShaderMaterial`].
 pub(crate) fn is_material_node(world: &World, component: ComponentId) -> bool {
-    world.components().get_info(component).and_then(|info| info.type_id())
-        == Some(core::any::TypeId::of::<MaterialNode<ShaderMaterial>>())
+    crate::component::is_component::<MaterialNode<ShaderMaterial>>(world, component)
 }
 
 /// The material an element is drawn with, as a document keeps it: `null` for none, and a file by

@@ -1189,8 +1189,7 @@ fn kept_outline<T>(
 
 /// Whether `component` is the Tilemap.
 pub(crate) fn is_tilemap(world: &World, component: ComponentId) -> bool {
-    world.components().get_info(component).and_then(|info| info.type_id())
-        == Some(core::any::TypeId::of::<Tilemap>())
+    crate::component::is_component::<Tilemap>(world, component)
 }
 
 /// Whether two entities' Tilemaps have the same tile set, or neither has a Tilemap
