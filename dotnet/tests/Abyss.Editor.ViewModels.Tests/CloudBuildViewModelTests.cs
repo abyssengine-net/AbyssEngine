@@ -94,6 +94,17 @@ public sealed class CloudBuildViewModelTests : IDisposable
         Assert.Equal((Made, "Linux-1", CloudBuildState.Queued, false), (queued.Id, queued.Name, queued.State, queued.Ended));
     }
 
+    /// <summary>An answer the editor cannot read, as from a website newer than it, is the problem, and nothing is left working.</summary>
+    [Fact]
+    public void AnAnswerTheEditorCannotReadIsTheProblem()
+    {
+        _website.Unreadable = true;
+        CloudBuildViewModel cloud = Cloud();
+        cloud.Start(GamePlatform.Linux);
+        Until(cloud, () => cloud.Working is null);
+        Assert.EndsWith("answered with what the editor cannot read.", cloud.Problem, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// A built game downloads straight from storage and is unpacked into <c>builds/cloud-linux</c>, in place of what
     /// was there; one this editor did not ask for waits to be asked to.
@@ -443,6 +454,9 @@ public sealed class CloudBuildViewModelTests : IDisposable
 
         public bool Refused { get; set; }
 
+        /// <summary>Whether the website answers a build made in a shape the editor cannot read, as one newer than it might.</summary>
+        public bool Unreadable { get; set; }
+
         /// <summary>The names of the project's secrets.</summary>
         public IReadOnlyList<string> Secrets { get; set; } = [];
 
@@ -511,6 +525,11 @@ public sealed class CloudBuildViewModelTests : IDisposable
                 AskedPlatform = asked.RootElement.GetProperty("platform").GetString();
                 AskedVersion = asked.RootElement.GetProperty("engineVersion").GetString();
                 Steps.Enqueue("POST create");
+                if (Unreadable)
+                {
+                    return Json("""{"made":{"id":1},"uploadUrl":"https://storage.test/source.zip?signed"}""", HttpStatusCode.Created);
+                }
+
                 return Json($$"""{"build":{{Build("Uploading")}},"uploadUrl":"https://storage.test/source.zip?signed","uploadExpiresAt":"2026-11-20T02:00:00+00:00"}""", HttpStatusCode.Created);
             }
 

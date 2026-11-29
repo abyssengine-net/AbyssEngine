@@ -17,7 +17,7 @@ public sealed partial class AbyssSite
         using HttpRequestMessage request = Asking(HttpMethod.Get, "/api/v1/projects", token);
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website listed no projects.");
-        return [.. answer.RootElement.EnumerateArray().Select(ProjectOf)];
+        return Read<IReadOnlyList<OnlineProject>>(answer, root => [.. root.EnumerateArray().Select(ProjectOf)]);
     }
 
     /// <summary>The online project <paramref name="id"/>; null where the account has none so: not its own nor its team's, or removed.</summary>
@@ -29,7 +29,7 @@ public sealed partial class AbyssSite
         {
             using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
                 ?? throw new SiteException($"The website said nothing of the project {id:D}.");
-            return ProjectOf(answer.RootElement);
+            return Read(answer, ProjectOf);
         }
         catch (SiteException missing) when (missing.Status == HttpStatusCode.NotFound)
         {
@@ -59,7 +59,7 @@ public sealed partial class AbyssSite
             "application/json");
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website did not say what it made.");
-        return ProjectOf(answer.RootElement);
+        return Read(answer, ProjectOf);
     }
 
     /// <summary>The teams the account owns or administers, each a team an online project may be made for.</summary>
@@ -69,7 +69,7 @@ public sealed partial class AbyssSite
         using HttpRequestMessage request = Asking(HttpMethod.Get, "/api/v1/projects/teams", token);
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website listed no teams.");
-        return [.. answer.RootElement.EnumerateArray().Select(team => new SiteTeam(Text(team, "name"), Text(team, "displayName")))];
+        return Read<IReadOnlyList<SiteTeam>>(answer, root => [.. root.EnumerateArray().Select(team => new SiteTeam(Text(team, "name"), Text(team, "displayName")))]);
     }
 
     /// <summary>Whether the website's Git LFS storage is open to the account, and how much it keeps.</summary>
@@ -79,11 +79,10 @@ public sealed partial class AbyssSite
         using HttpRequestMessage request = Asking(HttpMethod.Get, "/api/v1/projects/lfs", token);
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website said nothing of its Git LFS storage.");
-        JsonElement root = answer.RootElement;
-        return new SiteLfsStorage(
+        return Read(answer, root => new SiteLfsStorage(
             root.TryGetProperty("open", out JsonElement open) && open.ValueKind == JsonValueKind.True,
             Number(root, "projectQuota"),
-            Number(root, "fileMaxSize"));
+            Number(root, "fileMaxSize")));
     }
 
     /// <summary>Where git-lfs keeps the large files of the online project <paramref name="id"/>, as a game's <c>.lfsconfig</c> names it.</summary>

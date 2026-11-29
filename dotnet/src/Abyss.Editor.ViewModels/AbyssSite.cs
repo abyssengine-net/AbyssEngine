@@ -91,8 +91,7 @@ public sealed partial class AbyssSite
         };
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website did not give the editor its sign-in.");
-        JsonElement root = answer.RootElement;
-        return new SiteToken(Text(root, "token"), Text(root, "userName"), Text(root, "name"), root.GetProperty("expiresAt").GetDateTimeOffset());
+        return Read(answer, root => new SiteToken(Text(root, "token"), Text(root, "userName"), Text(root, "name"), root.GetProperty("expiresAt").GetDateTimeOffset()));
     }
 
     /// <summary>Whom a token signs in as, or null when the website no longer takes it: revoked, expired or unknown.</summary>
@@ -102,13 +101,7 @@ public sealed partial class AbyssSite
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/account/tokens/current");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using JsonDocument? answer = await SendAsync(request, cancellationToken, unauthorized: true).ConfigureAwait(false);
-        if (answer is null)
-        {
-            return null;
-        }
-
-        JsonElement root = answer.RootElement;
-        return new SignedInAs(Text(root, "userName"), Text(root, "name"), root.GetProperty("expiresAt").GetDateTimeOffset());
+        return answer is null ? null : Read(answer, root => new SignedInAs(Text(root, "userName"), Text(root, "name"), root.GetProperty("expiresAt").GetDateTimeOffset()));
     }
 
     /// <summary>Revokes a token, signing the computer out; one the website no longer takes is out already.</summary>
@@ -192,6 +185,22 @@ public sealed partial class AbyssSite
         catch (JsonException)
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// What <paramref name="read"/> makes of an answer; a <see cref="SiteException"/> where the answer is not the
+    /// shape it reads, as from a website newer or older than the editor.
+    /// </summary>
+    private T Read<T>(JsonDocument answer, Func<JsonElement, T> read)
+    {
+        try
+        {
+            return read(answer.RootElement);
+        }
+        catch (Exception unread) when (unread is InvalidOperationException or KeyNotFoundException or FormatException)
+        {
+            throw new SiteException($"{Address.Host} answered with what the editor cannot read.", unread);
         }
     }
 

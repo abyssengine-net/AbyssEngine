@@ -91,7 +91,7 @@ public sealed partial class AbyssSite
             "application/json");
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website made no build.");
-        return (BuildOf(answer.RootElement.GetProperty("build")), new Uri(Text(answer.RootElement, "uploadUrl")));
+        return Read(answer, root => (BuildOf(root.GetProperty("build")), new Uri(Text(root, "uploadUrl"))));
     }
 
     /// <summary>Uploads <paramref name="file"/> to a link the website signed, saying how many bytes have gone.</summary>
@@ -113,7 +113,7 @@ public sealed partial class AbyssSite
         using HttpRequestMessage request = Asking(HttpMethod.Post, $"/api/v1/projects/{project:D}/builds/{build:D}/queue", token);
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website said nothing of the build.");
-        return BuildOf(answer.RootElement);
+        return Read(answer, BuildOf);
     }
 
     /// <summary>The project's latest cloud builds, the newest first.</summary>
@@ -123,7 +123,7 @@ public sealed partial class AbyssSite
         using HttpRequestMessage request = Asking(HttpMethod.Get, $"/api/v1/projects/{project:D}/builds", token);
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website listed no builds.");
-        return [.. answer.RootElement.EnumerateArray().Select(BuildOf)];
+        return Read<IReadOnlyList<CloudBuild>>(answer, root => [.. root.EnumerateArray().Select(BuildOf)]);
     }
 
     /// <summary>Stops a build that has not ended.</summary>
@@ -133,7 +133,7 @@ public sealed partial class AbyssSite
         using HttpRequestMessage request = Asking(HttpMethod.Post, $"/api/v1/projects/{project:D}/builds/{build:D}/cancel", token);
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website said nothing of the build.");
-        return BuildOf(answer.RootElement);
+        return Read(answer, BuildOf);
     }
 
     /// <summary>Downloads a built game into <paramref name="file"/>, saying how many bytes have come.</summary>
@@ -143,7 +143,7 @@ public sealed partial class AbyssSite
         using HttpRequestMessage asking = Asking(HttpMethod.Post, $"/api/v1/projects/{project:D}/builds/{build:D}/download", token);
         using JsonDocument answer = await SendAsync(asking, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website gave no link to the game.");
-        var link = new Uri(Text(answer.RootElement, "url"));
+        Uri link = Read(answer, root => new Uri(Text(root, "url")));
 
         using var request = new HttpRequestMessage(HttpMethod.Get, link);
         await MoveAsync(request, link, cancellationToken, async response =>

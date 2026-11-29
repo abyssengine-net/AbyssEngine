@@ -16,10 +16,10 @@ public sealed partial class AbyssSite
         using HttpRequestMessage request = Asking(HttpMethod.Get, $"/api/v1/projects/{project:D}/secrets", token);
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website listed no secrets.");
-        return [.. answer.RootElement.EnumerateArray().Select(secret => new SiteSecret(
+        return Read<IReadOnlyList<SiteSecret>>(answer, root => [.. root.EnumerateArray().Select(secret => new SiteSecret(
             Text(secret, "name"),
             Optional(secret, "kind") == "File",
-            Optional(secret, "fingerprint")))];
+            Optional(secret, "fingerprint")))]);
     }
 
     /// <summary>

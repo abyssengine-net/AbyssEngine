@@ -44,9 +44,9 @@ public sealed partial class AbyssSite
         request.Content = form;
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website did not say it had the report.");
-        return answer.RootElement.TryGetProperty("id", out JsonElement id) && id.TryGetGuid(out Guid made)
+        return Read(answer, root => root.TryGetProperty("id", out JsonElement id) && id.TryGetGuid(out Guid made)
             ? made
-            : throw new SiteException("The website did not say what it called the report.");
+            : throw new SiteException("The website did not say what it called the report."));
     }
 
     private static byte[] Compressed(string text)

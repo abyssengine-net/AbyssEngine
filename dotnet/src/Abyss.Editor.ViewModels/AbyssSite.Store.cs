@@ -29,12 +29,11 @@ public sealed partial class AbyssSite
         using HttpRequestMessage request = Asking(HttpMethod.Get, path, token);
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website listed no packages.");
-        JsonElement root = answer.RootElement;
-        return new StoreListing(
+        return Read(answer, root => new StoreListing(
             [.. root.GetProperty("items").EnumerateArray().Select(StoreItemOf)],
             root.GetProperty("page").GetInt32(),
             root.GetProperty("totalPages").GetInt32(),
-            root.GetProperty("totalCount").GetInt32());
+            root.GetProperty("totalCount").GetInt32()));
     }
 
     /// <summary>One of the store's packages, with the versions it lists and what its newest needs.</summary>
@@ -44,14 +43,16 @@ public sealed partial class AbyssSite
         using HttpRequestMessage request = Asking(HttpMethod.Get, $"/api/v1/packages/{Uri.EscapeDataString(id)}", token);
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException($"The website said nothing of {id}.");
-        JsonElement root = answer.RootElement;
-        StoreItem item = StoreItemOf(root);
-        string[] versions = [.. root.GetProperty("versions").EnumerateArray()
-            .Where(version => Optional(version, "state") == "Published" && !Has(version, "blocked"))
-            .Select(version => Text(version, "version"))
-            .OrderByDescending(version => PackageVersionOf(version))];
-        PackageNeedOnline[] needs = [.. root.GetProperty("dependencies").EnumerateArray().Select(need => new PackageNeedOnline(Text(need, "id"), Text(need, "range")))];
-        return item with { Versions = versions, Needs = needs };
+        return Read(answer, root =>
+        {
+            StoreItem item = StoreItemOf(root);
+            string[] versions = [.. root.GetProperty("versions").EnumerateArray()
+                .Where(version => Optional(version, "state") == "Published" && !Has(version, "blocked"))
+                .Select(version => Text(version, "version"))
+                .OrderByDescending(version => PackageVersionOf(version))];
+            PackageNeedOnline[] needs = [.. root.GetProperty("dependencies").EnumerateArray().Select(need => new PackageNeedOnline(Text(need, "id"), Text(need, "range")))];
+            return item with { Versions = versions, Needs = needs };
+        });
     }
 
     /// <summary>
@@ -64,12 +65,11 @@ public sealed partial class AbyssSite
         using HttpRequestMessage request = Asking(HttpMethod.Get, string.Create(CultureInfo.InvariantCulture, $"/api/v1/account/assets?Kind=Package&Page={page}&PageSize=100"), token);
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException("The website listed none of what the account owns.");
-        JsonElement root = answer.RootElement;
-        return new StoreListing(
+        return Read(answer, root => new StoreListing(
             [.. root.GetProperty("items").EnumerateArray().Select(asset => StoreItemOf(asset) with { Owned = true })],
             root.GetProperty("page").GetInt32(),
             root.GetProperty("totalPages").GetInt32(),
-            root.GetProperty("totalCount").GetInt32());
+            root.GetProperty("totalCount").GetInt32()));
     }
 
     /// <summary>Adds a free Public package to the account's My Assets; one it has already stays as it was.</summary>
@@ -109,20 +109,23 @@ public sealed partial class AbyssSite
         request.Content = new StringContent(body, Encoding.UTF8, "application/json");
         using JsonDocument answer = await SendAsync(request, cancellationToken).ConfigureAwait(false)
             ?? throw new SiteException($"The website said nothing of {id}.");
-        JsonElement resolved = answer.RootElement.EnumerateArray().FirstOrDefault();
-        if (resolved.ValueKind != JsonValueKind.Object)
+        return Read(answer, root =>
         {
-            throw new SiteException($"The website said nothing of {id}.");
-        }
+            JsonElement resolved = root.EnumerateArray().FirstOrDefault();
+            if (resolved.ValueKind != JsonValueKind.Object)
+            {
+                throw new SiteException($"The website said nothing of {id}.");
+            }
 
-        if (resolved.TryGetProperty("refusal", out JsonElement refusal) && refusal.ValueKind == JsonValueKind.Object)
-        {
-            return new ResolvedDownload(id, null, null, Optional(refusal, "reason"), Optional(refusal, "message") ?? $"{id} cannot be had.");
-        }
+            if (resolved.TryGetProperty("refusal", out JsonElement refusal) && refusal.ValueKind == JsonValueKind.Object)
+            {
+                return new ResolvedDownload(id, null, null, Optional(refusal, "reason"), Optional(refusal, "message") ?? $"{id} cannot be had.");
+            }
 
-        JsonElement download = resolved.GetProperty("download");
-        var ticket = new DownloadTicket(new Uri(Text(download, "url")), Text(download, "fileName"), download.GetProperty("sizeBytes").GetInt64(), Text(download, "sha256"));
-        return new ResolvedDownload(id, Text(resolved, "version"), ticket, null, null);
+            JsonElement download = resolved.GetProperty("download");
+            var ticket = new DownloadTicket(new Uri(Text(download, "url")), Text(download, "fileName"), download.GetProperty("sizeBytes").GetInt64(), Text(download, "sha256"));
+            return new ResolvedDownload(id, Text(resolved, "version"), ticket, null, null);
+        });
     }
 
     /// <summary>
