@@ -4456,19 +4456,27 @@ public sealed unsafe partial class World : IDisposable
         }
 
         ClosePacks();
-        LetGoOfTexts();
+        ReleaseNative();
+        GC.SuppressFinalize(this);
+    }
 
+    /// <summary>
+    /// Releases the native world if <see cref="Dispose"/> was never called. Only native memory: the packs have
+    /// finalizers of their own, the sessions may be finalized already, and the garbage collector's thread is no
+    /// place to save a player's settings.
+    /// </summary>
+    ~World() => ReleaseNative();
+
+    /// <summary>Releases the shared texts and the native world.</summary>
+    private void ReleaseNative()
+    {
+        LetGoOfTexts();
         if (_handle != 0)
         {
             AbyssFfi.abyss_world_destroy(_handle);
             _handle = 0;
         }
-
-        GC.SuppressFinalize(this);
     }
-
-    /// <summary>Releases the native world if <see cref="Dispose"/> was never called.</summary>
-    ~World() => Dispose();
 
     /// <summary>
     /// Throws if the world is gone, or if this thread is running a slice of

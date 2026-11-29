@@ -158,6 +158,35 @@ public sealed class PreferencesTests : IDisposable
     }
 
     /// <summary>
+    /// A disposed world saves the settings it gave out that were changed; one never disposed and collected
+    /// saves nothing, as its finalizer only releases native memory.
+    /// </summary>
+    [Fact]
+    public void OnlyADisposedWorldSavesTheSettingsItGaveOut()
+    {
+        Changed(dispose: false);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        Assert.False(File.Exists(Path.Combine(_root, "graphics.json")), "nothing saved by the finalizer");
+
+        Changed(dispose: true);
+        Assert.Contains("\"Brightness\": 0.25", File.ReadAllText(Path.Combine(_root, "graphics.json")), StringComparison.Ordinal);
+    }
+
+    /// <summary>A world whose settings were changed through <see cref="Preferences.Use{T}"/>, disposed or dropped.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private void Changed(bool dispose)
+    {
+        World world = World.Create();
+        world.Preferences.UseFolder(_root);
+        world.Preferences.Use<TestGraphics>().Brightness = 0.25f;
+        if (dispose)
+        {
+            world.Dispose();
+        }
+    }
+
+    /// <summary>
     /// A file written before the class changed reads a member by its old name; one that is not JSON,
     /// or not an object, gives what the class starts with, and the log says why.
     /// </summary>
