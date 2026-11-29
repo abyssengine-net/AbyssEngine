@@ -22,7 +22,7 @@
 
 .EXAMPLE
     ./tools/build.ps1 -Bench
-    Builds in Release and runs the full Phase 1 measurement.
+    Builds in Release and runs the Rust and C# benchmarks.
 #>
 [CmdletBinding()]
 param(
@@ -77,7 +77,7 @@ function Invoke-Step {
     }
 }
 
-$cargoFlags = if ($Configuration -eq 'Release') { '--release' } else { '' }
+$cargoFlags = if ($Configuration -eq 'Release') { @('--release') } else { @() }
 
 Invoke-Step 'cargo fmt --check' {
     Push-Location $rustRoot
@@ -92,7 +92,7 @@ Invoke-Step 'cargo clippy' {
 if (-not $SkipTests) {
     Invoke-Step 'cargo test' {
         Push-Location $rustRoot
-        try { cargo test --all } finally { Pop-Location }
+        try { cargo test --all @cargoFlags } finally { Pop-Location }
     }
 }
 

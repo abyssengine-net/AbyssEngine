@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ABYSS_REGISTRY: https://abyssengine.net
+  ABYSS_SITE: https://abyssengine.net
 
 jobs:
   # Which packages' versions the registry lacks, asked as anybody asks: a version it has is Public
@@ -48,7 +48,7 @@ jobs:
             folder=$(basename "$(dirname "$manifest")")
             id=$(jq -r .id "$manifest")
             version=$(jq -r .version "$manifest")
-            status=$(curl -s -o /dev/null -w '%{http_code}' "$ABYSS_REGISTRY/api/v1/packages/$id/versions/$version")
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$ABYSS_SITE/api/v1/packages/$id/versions/$version")
             case "$status" in
               200)
                 echo "$id $version is on the registry." ;;

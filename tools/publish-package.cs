@@ -4,7 +4,7 @@
 //     dotnet run tools/publish-package.cs -- packages/abyss.physics2d
 //
 // ABYSS_REGISTRY_TOKEN is an access token with the Read and Publish scopes, publishing for the abyss
-// publisher; ABYSS_REGISTRY the registry, https://abyssengine.net when unset.
+// publisher; ABYSS_SITE the website whose registry it goes to, https://abyssengine.net when unset.
 //
 // The package is packed as the editor's Export packs it (Abyss.Core's PackageFiles and PackageArchive,
 // written again here so nothing of the engine is built for it): its manifest and notes, and every file
@@ -34,7 +34,7 @@ if (args.Length != 1)
 }
 
 string folder = Path.GetFullPath(args[0]);
-string registry = (Environment.GetEnvironmentVariable("ABYSS_REGISTRY") is { Length: > 0 } named ? named : "https://abyssengine.net").TrimEnd('/');
+string registry = (Environment.GetEnvironmentVariable("ABYSS_SITE") is { Length: > 0 } named ? named : "https://abyssengine.net").TrimEnd('/');
 string token = Environment.GetEnvironmentVariable("ABYSS_REGISTRY_TOKEN") ?? string.Empty;
 if (token.Length == 0)
 {

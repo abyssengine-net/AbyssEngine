@@ -21,12 +21,6 @@
   <!-- Where cargo is and the engine's Rust, for a game no Directory.Build.props of the engine's is above. -->
   <Import Project="Abyss.Cargo.props" Condition="'$(AbyssRustRoot)' == ''" />
 
-  <!--
-    Rust's toolchain, which a game's own Rust plugins are built with, its player always is, and the
-    engine's library is where it is not published for the machine (see the SDK's Sdk.targets),
-    asked for before anything is built, so a machine without it is told how to get it rather than
-    failing far into a build.
-  -->
   <UsingTask TaskName="AbyssWriteAddresses" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <File ParameterType="System.String" Required="true" />
@@ -50,6 +44,12 @@
                          Assets="$(AbyssAssets)" Shaders="$(AbyssShaders)" Namespace="$(RootNamespace)" />
   </Target>
 
+  <!--
+    Rust's toolchain, which a game's own Rust plugins are built with, its player always is, and the
+    engine's library is where it is not published for the machine (see the SDK's Sdk.targets),
+    asked for before anything is built, so a machine without it is told how to get it rather than
+    failing far into a build.
+  -->
   <Target Name="AbyssCheckCargo" BeforeTargets="BeforeBuild" DependsOnTargets="AbyssRustWorkspace">
     <Exec Condition="'$(AbyssPlayer)' == 'true' OR '$(AbyssGameRust)' == 'true' OR '$(AbyssSdkNativeFromRust)' == 'true'" Command="&quot;$(AbyssCargo)&quot; --version" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true">
       <Output TaskParameter="ExitCode" PropertyName="_AbyssCargoExit" />
