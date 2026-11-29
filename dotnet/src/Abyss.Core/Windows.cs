@@ -228,18 +228,12 @@ public readonly struct DisplayMonitor
 
 /// <summary>Windows besides the first.</summary>
 /// <remarks>
-/// <para>
-/// For an editor whose panels tear off onto another monitor: the engine opens, moves, sizes, shows
-/// and closes them on request, and draws what it is given, as <see cref="Paint"/> does.
-/// </para>
-/// <para>
-/// <b>Everything is in the desktop's physical pixels.</b> A window dragged between monitors has no
-/// single logical size, so the caller converts on its own side with a scale it chose.
-/// </para>
-/// <para>
-/// <b>A window appears a frame after it is asked for</b>, when the event loop next runs; until then
-/// <see cref="WindowStateOf"/> reports what was asked for, without <see cref="WindowStateFlags.Created"/>.
-/// </para>
+/// For an editor whose panels tear off onto other monitors: the engine opens, moves, resizes, shows
+/// and closes them on request, and draws what it is given, as <see cref="Paint"/> does. Everything is
+/// in the desktop's physical pixels, since a window dragged between monitors has no single logical
+/// size, so the caller converts with a scale it chooses. A window appears a frame after it is
+/// requested, when the event loop next runs; until then <see cref="WindowStateOf"/> reports the
+/// requested state without <see cref="WindowStateFlags.Created"/>.
 /// </remarks>
 public sealed unsafe partial class World
 {
@@ -586,20 +580,20 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Draws the game's own cameras into a texture instead of a window: an editor's Game view, which paints
-    /// the texture like any other.
+    /// Draws the game's own cameras into a texture instead of a window, for an editor's Game view, which
+    /// paints the texture like any other.
     /// </summary>
     /// <remarks>
-    /// Every camera but the engine's draws there from the next frame, ones a scene brought or the game
-    /// spawned; the engine's own, the Scene view's, stays. Only where each draws changes, which a scene
-    /// does not keep: its viewport, order and activity stay the game's. The same size again changes
-    /// nothing; a new size keeps the texture id.
+    /// From the next frame every camera except the engine's own (the Scene view's) draws there, whether a
+    /// scene brought it or the game spawned it. Only the render target changes, and a scene does not save
+    /// it: viewport, order and active state stay the game's. The same size again changes nothing; a new
+    /// size keeps the texture id.
     /// </remarks>
     /// <param name="texture">The paint texture id to draw into, as <see cref="SetPaintTexture(uint, uint, uint, ReadOnlySpan{byte})"/> names one.</param>
     /// <param name="width">Its width in physical pixels.</param>
     /// <param name="height">Its height in physical pixels.</param>
-    /// <param name="scale">Physical pixels to a logical one, as the window it is shown in has it.</param>
-    /// <exception cref="AbyssException">Rendering is not enabled, or the size or scale is nothing.</exception>
+    /// <param name="scale">Physical pixels per logical pixel, as in the window it is shown in.</param>
+    /// <exception cref="AbyssException">Rendering is not enabled, or the size or scale is zero.</exception>
     public void ShowGameIn(uint texture, uint width, uint height, float scale)
     {
         ThrowIfDisposed();
@@ -611,21 +605,21 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Asks for a screenshot of the game as the Game view draws it: <paramref name="width"/> by
-    /// <paramref name="height"/> pixels, or the view's own size and scale where either is zero,
-    /// drawn <paramref name="supersample"/> times as wide and as high and scaled down; saved as a
-    /// PNG at <paramref name="path"/> where one is given, its folder made, and put on the clipboard
-    /// where <paramref name="copy"/> says. The editor's alone: a game's executable is built without it.
+    /// Requests a screenshot of the game as the Game view draws it: <paramref name="width"/> by
+    /// <paramref name="height"/> pixels (the view's own size and scale when either is zero), rendered
+    /// <paramref name="supersample"/> times larger each way and scaled down; saved as a PNG at
+    /// <paramref name="path"/> if given, creating its folder, and copied to the clipboard if
+    /// <paramref name="copy"/>. Editor only: a game's executable is built without it.
     /// </summary>
     /// <remarks>
-    /// Taken a few frames on, at a size of its own once the game's interface is laid out for it, and
-    /// kept on a thread of its own; <see cref="FinishedScreenshot"/> says when.
+    /// It is taken a few frames later, at its own size once the game's interface is laid out for it, and
+    /// saved on its own thread; <see cref="FinishedScreenshot"/> reports when.
     /// </remarks>
-    /// <returns>The number <see cref="FinishedScreenshot"/> says it by.</returns>
+    /// <returns>The number <see cref="FinishedScreenshot"/> reports it by.</returns>
     /// <exception cref="AbyssException">
-    /// <see cref="AbyssStatus.InvalidScreenshot"/>, saying why, where it cannot be taken: no Game
-    /// view, no camera of the game's drawing, a supersample outside 1 to 4, nowhere to keep it, or a
-    /// picture wider or higher than the GPU draws.
+    /// <see cref="AbyssStatus.InvalidScreenshot"/>, with the reason, when it cannot be taken: no Game view,
+    /// no game camera drawing, a supersample outside 1 to 4, nowhere to save it, or a picture larger than
+    /// the GPU can draw.
     /// </exception>
     public uint TakeScreenshot(uint width, uint height, uint supersample, string? path, bool copy)
     {
@@ -656,23 +650,23 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Starts recording a video of the game as the Game view draws it, into the MP4 at
-    /// <paramref name="path"/>, its folder made, or a WebM beside it on a Linux with no MP4 encoder
-    /// (<see cref="FinishedRecording"/>): <paramref name="fps"/> pictures a second of
-    /// <paramref name="quality"/>; its clock stepped a picture at a time where <paramref name="steady"/>,
-    /// so it is smooth however long a frame takes, and read as it plays where not; the game's sound
-    /// kept beside where <paramref name="sound"/>. The editor's alone: a game's executable is built
+    /// Starts recording a video of the game as the Game view draws it, to the MP4 at
+    /// <paramref name="path"/>, creating its folder, or a WebM beside it on a Linux without an MP4 encoder
+    /// (<see cref="FinishedRecording"/>): <paramref name="fps"/> frames a second at
+    /// <paramref name="quality"/>, with the game clock stepped one frame at a time when
+    /// <paramref name="steady"/> (smooth however long a frame takes) or read as it plays otherwise, and the
+    /// game's sound included when <paramref name="sound"/>. Editor only: a game's executable is built
     /// without it.
     /// </summary>
     /// <remarks>
-    /// What the Game view draws is kept at the size it is now: keep it so until the video stops
-    /// (<see cref="StopRecording"/>), which <see cref="FinishedRecording"/> says when it is written.
+    /// The Game view's current size is used, so keep it until <see cref="StopRecording"/>;
+    /// <see cref="FinishedRecording"/> reports when the file is written.
     /// </remarks>
-    /// <returns>The number <see cref="FinishedRecording"/> says it by.</returns>
+    /// <returns>The number <see cref="FinishedRecording"/> reports it by.</returns>
     /// <exception cref="AbyssException">
-    /// <see cref="AbyssStatus.InvalidRecording"/>, saying why, where it cannot be recorded: one
-    /// being recorded already, no Game view, a rate it cannot be made at, nowhere to write it, or no
-    /// encoder on the platform.
+    /// <see cref="AbyssStatus.InvalidRecording"/>, with the reason, when it cannot record: a recording is
+    /// already running, there is no Game view, the rate is unsupported, there is nowhere to write, or the
+    /// platform has no encoder.
     /// </exception>
     public uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound)
     {

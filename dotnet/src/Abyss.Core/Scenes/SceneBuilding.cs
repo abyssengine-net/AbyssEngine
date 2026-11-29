@@ -15,21 +15,20 @@ public static partial class SceneFile
     internal const int SpawnedAtOnce = 64;
 
     /// <summary>
-    /// A document being built in a world: its prefabs expanded, then its assets, then its entities
-    /// spawned, given what Bevy adds, named and filled, each a piece, done until a caller says enough
-    /// for now.
+    /// A document being built in a world: prefabs expanded, then assets, then entities spawned, given
+    /// what Bevy adds, named and filled, each a piece, done until the caller says to stop for now.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>The same pieces whichever way it is built.</b> <see cref="Apply(World, SceneDocument,
-    /// SceneId, AssetDatabase, IPrefabSource)"/> does all at once; <see cref="SceneLoader"/> does what fits
-    /// a frame's budget, into a loading scene nothing of which is seen until it is all there. The result
-    /// does not depend on how many frames it took.
+    /// The pieces are the same however it is built: <see cref="Apply(World, SceneDocument, SceneId,
+    /// AssetDatabase, IPrefabSource)"/> does all at once, and <see cref="SceneLoader"/> does what fits a
+    /// frame's budget, into a loading scene that is unseen until complete. The result does not depend on
+    /// how many frames it took.
     /// </para>
     /// <para>
-    /// <b>Order:</b> every spawn before any addition, as adding moves an entity to another table and a value
-    /// written first would land in a row about to be left; every name before any value, as naming moves
-    /// it too; parents and meshes after the values, by command at the end of each step.
+    /// Order: every spawn before any addition, since adding moves an entity to another table and a value
+    /// written first would land in a row about to be vacated; every name before any value, since naming
+    /// moves it too; and parents and meshes after the values, by command at the end of each step.
     /// </para>
     /// </remarks>
     internal sealed class Building : ISceneBuild
@@ -863,18 +862,18 @@ public static partial class SceneFile
     }
 
     /// <summary>
-    /// Gives a spawned entity the components that are not made of bytes, with their defaults.
+    /// Gives a spawned entity its non-byte components, with their defaults.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// After the spawn and before the values, as adding moves an entity to another table. An entity that
-    /// already has the component (a light brings the shadow settings it requires) keeps it, and the
+    /// After the spawn and before the values, since adding moves an entity to another table. An entity
+    /// that already has the component (a light brings the shadow settings it requires) keeps it, and the
     /// file's values land in that one.
     /// </para>
     /// <para>
-    /// <b>What requires another is added first</b>, so what it requires arrives with it, as Bevy inserts it:
-    /// a camera's <c>Camera3d</c> before its <c>Camera</c>, as <c>Camera</c> alone makes Bevy warn of a camera
-    /// with no render graph (its hook, bevy_render 0.19.1, <c>src/camera.rs:118-123</c>).
+    /// A component that requires another is added first, so what it requires arrives with it, as Bevy
+    /// inserts it: a camera's <c>Camera3d</c> before its <c>Camera</c>, since <c>Camera</c> alone makes Bevy
+    /// warn of a camera without a render graph (its hook, bevy_render 0.19.1, <c>src/camera.rs:118-123</c>).
     /// </para>
     /// </remarks>
     private static void AddTo(World world, Plan plan, NoteBook notes, Dictionary<uint, ComponentId[]> requires)

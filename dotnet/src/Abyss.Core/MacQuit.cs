@@ -5,22 +5,18 @@ using System.Runtime.Versioning;
 namespace Abyss.Core;
 
 /// <summary>
-/// A Mac's own ways to quit a built game, which pass its window by: Quit in its application menu,
-/// Cmd+Q, the Dock's Quit, and logging out. While the game holds its quit they are asked of it, as
-/// its window's close is (<see cref="GameApplication.HoldQuit"/>); otherwise they end it as before.
+/// A Mac's own ways to quit a built game, which bypass its window: Quit in the application menu, Cmd+Q,
+/// the Dock's Quit, and logging out. While the game holds its quit they ask the game, as the window's
+/// close does (<see cref="GameApplication.HoldQuit"/>); otherwise they end it as usual.
 /// </summary>
 /// <remarks>
-/// <para>
-/// AppKit asks its application's delegate <c>applicationShouldTerminate:</c> before it ends the
-/// process. winit's delegate has no such method (winit 0.30.13, Apache-2.0,
-/// <c>src/platform_impl/macos/app_state.rs:63-73</c>), so AppKit ends the game at once. The method
-/// added to its class here answers Cancel while the game holds its quit, and says the quit was
-/// asked; otherwise Now, which is what AppKit did without it.
-/// </para>
-/// <para>
-/// Cancel also cancels a log out, as a document with unsaved changes does. AppKit, the frames and
-/// the answer are all on the main thread.
-/// </para>
+/// AppKit asks its application delegate <c>applicationShouldTerminate:</c> before ending the process.
+/// winit's delegate has no such method (winit 0.30.13, Apache-2.0,
+/// <c>src/platform_impl/macos/app_state.rs:63-73</c>), so AppKit would end the game at once. The method
+/// added to its class here answers Cancel while the game holds its quit, recording that a quit was
+/// requested, and otherwise Now, which is what AppKit did without it. Cancel also cancels a log out,
+/// as a document with unsaved changes does. AppKit, the frames and the answer are all on the main
+/// thread.
 /// </remarks>
 [SupportedOSPlatform("macos")]
 internal static unsafe partial class MacQuit

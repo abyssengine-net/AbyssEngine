@@ -3,22 +3,17 @@ using System.Runtime.InteropServices;
 namespace Abyss.Core;
 
 /// <summary>
-/// A file a component names that the engine has no kind of its own for - what a package bakes and
-/// reads back itself, a navmesh - kept by its identity, which the inspector's slot is given by
-/// dragging the file onto it from the Project panel, or by the code that made the file.
+/// A file a component refers to that the engine has no asset kind for (what a package bakes and reads
+/// back itself, such as a navmesh), stored by identity; the Inspector's slot takes the file dragged
+/// from the Project panel, or the code that made the file sets it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>An identity, not a path</b>, so moving or renaming the file never breaks it: a scene writes the
-/// path beside it, which is what it falls back on when the identity is not found. A built game's pack
-/// carries every file a scene's reference reaches, as it is, and <see cref="World.ReadFile"/> reads it
-/// from there, or from the project's folders while the game is edited or played from them.
-/// </para>
-/// <para>
-/// <b>Which files a slot takes</b> is said by <see cref="FileKindAttribute"/> on the field: those
-/// ending in its extension. Sixteen bytes, described as one field of two whole numbers, as a
-/// <see cref="PrefabRef"/> is.
-/// </para>
+/// It stores an identity, not a path, so moving or renaming the file never breaks it; a scene also
+/// writes the path, used when the identity is not found. A built game's pack carries every file a
+/// scene's references reach, as is, and <see cref="World.ReadFile"/> reads it from there, or from the
+/// project folders while the game is edited or played from them. <see cref="FileKindAttribute"/> on the
+/// field sets which files a slot accepts: those with its extension. It is sixteen bytes, described as
+/// one field of two integers, like a <see cref="PrefabRef"/>.
 /// </remarks>
 [StructLayout(LayoutKind.Sequential)]
 public readonly struct FileRef : IEquatable<FileRef>

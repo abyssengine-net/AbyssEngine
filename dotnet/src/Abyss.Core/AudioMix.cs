@@ -44,25 +44,22 @@ public sealed record AudioBus(ulong Id, string Name)
 }
 
 /// <summary>
-/// A game's mix: its buses, as the Audio tab lays them out - <c>settings/audio.json</c> beside the
-/// game's assets.
+/// A game's mix: its buses as the Audio tab shows them, in <c>settings/audio.json</c> beside the game's
+/// assets.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Master first</b>, sending to the speakers; every other bus sends to Master or to a bus before
-/// it, so a sound played on one is mixed through it, through each it sends to, and through Master.
-/// A bus is known by an identity the editor gives it, which an Audio Source's Output keeps and
-/// which stays with it as it is renamed; a game's code names a bus by its name
-/// (<see cref="PlayOptions.Bus"/>, <see cref="WorldAudio.SetBusVolume"/>).
+/// Master comes first and sends to the speakers; every other bus sends to Master or to an earlier
+/// bus, so a sound on a bus is mixed through it, each bus it sends to, and Master. A bus has an
+/// identity the editor assigns, which an Audio Source's Output stores and which survives renaming;
+/// game code names a bus by name (<see cref="PlayOptions.Bus"/>, <see cref="WorldAudio.SetBusVolume"/>).
+/// A game without <c>audio.json</c> has only Master. The engine validates a mix the same way, so any
+/// mix this reads is one it plays (<c>abyss_core::audio::bus</c>).
 /// </para>
 /// <para>
-/// A game with no <c>audio.json</c> has Master alone. The engine checks a mix as this does, so one
-/// this reads is one it plays (<c>abyss_core::audio::bus</c>).
-/// </para>
-/// <para>
-/// <b>An identity is never given twice</b>: the file keeps the next one to give, so a bus added
-/// after one was taken away is not the bus an Audio Source that played on the old one names. That
-/// source plays on Master, as a sound on a bus the mix has not does.
+/// An identity is never reused: the file stores the next one, so a bus added after another was
+/// removed is not the bus an Audio Source that used the old one names. That source plays on Master,
+/// as a sound on a bus the mix lacks does.
 /// </para>
 /// </remarks>
 public sealed class AudioMix

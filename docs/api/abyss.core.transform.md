@@ -10,13 +10,11 @@ public struct Transform
 
 ## Remarks
 
-A mirror of **Bevy's** `Transform`, which is `#[repr(Rust)]`: `glam::Quat` is a 16-byte SIMD register, so the compiler hoists the quaternion to offset 0 and the struct is 48 bytes aligned to 16, not the 40 aligned to 4 the Rust definition suggests.
+A mirror of Bevy's `Transform`, which is `#[repr(Rust)]`: `glam::Quat` is a 16-byte SIMD register, so the compiler moves the quaternion to offset 0 and the struct is 48 bytes aligned to 16, not the 40 aligned to 4 the Rust definition suggests. The fields are in storage order, and [`World.Transform`](abyss.core.world.md#transform) checks every offset against the table the engine got from the Rust compiler, so a Bevy, glam or optimization change that moves a field is a startup error naming it, not a silent misread.
 
-The fields are in *storage* order, and [`World.Transform`](abyss.core.world.md#transform) checks every offset against the table the engine recovered from the Rust compiler, so a Bevy, glam or optimization change that moved a field is a startup error naming it, not a silent misread.
+The zero value is not the identity: components spawn zeroed, with zero scale and a zero quaternion, so fill a spawn batch with [`Transform.Identity`](abyss.core.transform.md#identity).
 
-**The zero value is not the identity:** components spawn zeroed, with zero scale and a zero quaternion. Fill a spawn batch with [`Transform.Identity`](abyss.core.transform.md#identity).
-
-**Propagation is not in your schedule.** [`GlobalTransform`](abyss.core.globaltransform.md) is computed in Bevy's `PostUpdate`, by [`World.RunBevyFrame`](abyss.core.world.md#runbevyframe) or the windowed loop, not [`Schedule.Run`](abyss.core.schedule.md#run); see [`EngineSystems.ResolveTransforms`](abyss.core.enginesystems.md#resolvetransforms).
+[`GlobalTransform`](abyss.core.globaltransform.md) is computed in Bevy's `PostUpdate`, by [`World.RunBevyFrame`](abyss.core.world.md#runbevyframe) or the windowed loop, not by [`Schedule.Run`](abyss.core.schedule.md#run); see [`EngineSystems.ResolveTransforms`](abyss.core.enginesystems.md#resolvetransforms).
 
 ## Properties
 

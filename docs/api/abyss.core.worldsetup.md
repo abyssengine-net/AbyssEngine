@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-What a world has from the moment it is made: a window, assets, a renderer.
+What a world has from the moment it is created: a window, assets, a renderer.
 
 ```csharp
 public record WorldSetup
@@ -10,7 +10,7 @@ public record WorldSetup
 
 ## Remarks
 
-**Set up when made, as a game's Rust plugins are installed last and find what is there**, as a Bevy game's plugins come after `DefaultPlugins`: a plugin checking for Bevy's clock or a renderer is answered by what went in before it. Nothing adds these afterwards.
+These are set at creation because a game's Rust plugins are installed last and find what is already there, as a Bevy game's plugins come after `DefaultPlugins`: a plugin checking for Bevy's clock or a renderer sees what was added before it. Nothing adds these later.
 
 A part left `null` is one the world does not have. A world with none is headless (tests, benchmarks, a dedicated server) and pays for none of it.
 

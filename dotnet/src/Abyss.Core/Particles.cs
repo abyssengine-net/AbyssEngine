@@ -100,20 +100,14 @@ public readonly record struct ParticleState(int Count, bool Playing);
 public readonly record struct ParticlePreviewState(float Seconds, int Emitters, int Count, bool Playing);
 
 /// <summary>
-/// Particles, as a game plays them from its code: an entity's <c>ParticleEmitter</c> played, stopped
-/// and asked to emit, and asked how it is.
+/// Particles as a game controls them from code: an entity's <c>ParticleEmitter</c> played, stopped, told
+/// to emit, and queried.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>An emitter plays as it says</b>: as play starts if it plays on awake, or as it is spawned
-/// while the game plays, sending particles out cycle after cycle while it loops. What is asked here
-/// is done on the next frame the game plays, in the order it was asked.
-/// </para>
-/// <para>
-/// In the editor, a game's particles move only while it plays, hold still while it is paused, and
-/// are all gone as it stops. While it is edited, the editor plays what is picked instead
-/// (<see cref="Preview"/>).
-/// </para>
+/// An emitter plays as its settings say: when play starts if it plays on awake, or when spawned during
+/// play, emitting cycle after cycle while it loops. Requests here take effect on the next played frame,
+/// in order. In the editor a game's particles move only during play, freeze while paused and vanish at
+/// Stop; while editing, the editor previews the selection instead (<see cref="Preview"/>).
 /// </remarks>
 /// <param name="world">The world they are in.</param>
 public readonly unsafe struct WorldParticles(World world)

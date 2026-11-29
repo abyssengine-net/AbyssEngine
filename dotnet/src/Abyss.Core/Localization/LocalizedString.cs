@@ -3,20 +3,16 @@ using System.Runtime.InteropServices;
 namespace Abyss.Core;
 
 /// <summary>
-/// A string of the game's a component names: an entry of a string table, said in the player's
-/// language by <see cref="Localization.Text(LocalizedString)"/>. Its Inspector slot picks it as
-/// Localize picks a UI text's, and code gives it a key: <c>Label = Strings.Menu.Play</c>.
+/// A game string a component refers to: a string table entry, given in the player's language by
+/// <see cref="Localization.Text(LocalizedString)"/>. Its Inspector slot picks it as Localize does for a
+/// UI text, and code assigns a key: <c>Label = Strings.Menu.Play</c>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The table's identity and the entry's</b>, never their names, so renaming either breaks
-/// nothing: a scene writes the entry's name beside them, for whoever reads it.
-/// </para>
-/// <para>
-/// <b>Twenty-four bytes, described as one field of three whole numbers</b>: the table's identity's
-/// first eight bytes and its last, as <see cref="PrefabRef"/> holds a prefab's, then the entry's.
-/// A component holding one is copied, written and read back as any is.
-/// </para>
+/// It stores the table's and entry's identities, never their names, so renaming either breaks
+/// nothing; a scene writes the entry's name beside them for readers. It is twenty-four bytes,
+/// described as one field of three integers (the table identity's first and last eight bytes, as
+/// <see cref="PrefabRef"/> stores a prefab's, then the entry's), so a component holding one is copied,
+/// written and read like any other.
 /// </remarks>
 [StructLayout(LayoutKind.Sequential)]
 public readonly struct LocalizedString : IEquatable<LocalizedString>

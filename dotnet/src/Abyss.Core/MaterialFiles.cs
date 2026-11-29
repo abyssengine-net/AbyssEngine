@@ -9,9 +9,9 @@ namespace Abyss.Core;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Loaded as any material is</b>, by <see cref="World.LoadMaterial(string)"/> with its path under
-/// the asset root, and known by that path from then on: a scene names the file, and asking for it
-/// twice gives one material. It is JSON, and the engine reads it the moment it is asked for:
+/// It is loaded like any material, by <see cref="World.LoadMaterial(string)"/> with its path under the
+/// asset root, and known by that path from then on: a scene names the file, and loading it twice gives
+/// one material. It is JSON, read as soon as it is requested:
 /// </para>
 /// <code>
 /// {
@@ -23,17 +23,17 @@ namespace Abyss.Core;
 /// }
 /// </code>
 /// <para>
-/// <c>shader</c> is <c>standard</c> - Bevy's own surface, whose values are a
-/// <see cref="MaterialSpec"/>'s fields by their engine names, <c>base_color</c>,
-/// <c>perceptual_roughness</c> - or a file in the game's <c>shaders</c> folder, whose values are
-/// the names the shader gives them. What the file does not say starts as the shader says, and
-/// what it says that its shader does not take is kept, so a material switched from one shader to
-/// another and back keeps what the first took.
+/// <c>shader</c> is <c>standard</c>, Bevy's own surface, whose values are a <see cref="MaterialSpec"/>'s
+/// fields by their engine names (<c>base_color</c>, <c>perceptual_roughness</c>), or a file in the game's
+/// <c>shaders</c> folder, whose values use the shader's names. Values the file omits start at the
+/// shader's defaults, and values the shader does not take are kept, so switching to another shader and
+/// back restores them.
 /// </para>
 /// <para>
-/// <b>Each file it names is named by its identity as well</b>, under <c>ids</c>, so an image or a
-/// shader moved or renamed is still found: the engine looks an identity up in the index the world
-/// was given (<see cref="World.UseAssetIndex(AssetDatabase, AssetDatabase?)"/>), and uses the path where the identity is unknown.
+/// Each file it names is also named by identity, under <c>ids</c>, so a moved or renamed image or
+/// shader is still found: the engine looks the identity up in the world's index
+/// (<see cref="World.UseAssetIndex(AssetDatabase, AssetDatabase?)"/>) and falls back to the path when the
+/// identity is unknown.
 /// </para>
 /// </remarks>
 public static class MaterialFiles
@@ -92,24 +92,24 @@ public static class MaterialFiles
 public sealed unsafe partial class World
 {
     /// <summary>
-    /// Reads a material file again, if it has been read, and returns the material it is now; null
-    /// for a file not read, which is left to be read when something asks for it.
+    /// Rereads a material file that has been loaded and returns its current material; null for a file
+    /// not loaded, which is read when something asks for it.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// What the editor does when a material file is saved. The material changes where it is, so
-    /// everything drawn with it is drawn with what the file says now; what the file no longer says
-    /// starts as its shader says. A file that cannot be read leaves the material as it was.
+    /// The editor calls this when a material file is saved. The material changes in place, so everything
+    /// drawn with it shows the file's new contents, and values the file no longer has return to its
+    /// shader's defaults. An unreadable file leaves the material as it was.
     /// </para>
     /// <para>
-    /// <b>A file that changes between Bevy's own surface and a game's shader is a new material</b>:
-    /// the two are two kinds of material, and an id says which. Everything drawn with the old one is
-    /// drawn with the new one, the path is the new one's, and the world lets go of the old one,
-    /// which goes once nothing else holds it. From one shader to another, the id is kept.
+    /// A file that switches between Bevy's own surface and a game's shader becomes a new material, since
+    /// those are different material types and an id has one type: everything drawn with the old one
+    /// switches to the new one, which takes the path, and the world releases the old one, which goes
+    /// once nothing else holds it. Switching from one shader to another keeps the id.
     /// </para>
     /// </remarks>
     /// <param name="path">Relative to the asset root.</param>
-    /// <exception cref="AbyssException">The file cannot be read, or says what cannot be.</exception>
+    /// <exception cref="AbyssException">The file cannot be read, or holds something invalid.</exception>
     public MaterialId? ReloadMaterial(string path)
     {
         ThrowIfDisposed();
@@ -200,20 +200,20 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Has what the world loaded from a file or folder that was renamed or moved known by where it
-    /// is now, each asset keeping its id: an entity drawn with a material renamed says its new
-    /// name, a scene saves it there, and an edit of the material is written into the file where it
-    /// is, rather than one made again at the old path.
+    /// Updates the paths of what the world loaded from a renamed or moved file or folder, each asset
+    /// keeping its id: an entity drawn with a renamed material reports the new name, a scene saves it
+    /// there, and editing the material writes to the file where it now is instead of recreating the old
+    /// path.
     /// </summary>
     /// <remarks>
-    /// A folder takes everything in it along, and a model its parts, <c>models/a.gltf#Mesh0</c>.
-    /// The editor tells it each file it renames or moves; a game that moves its own files tells it too.
+    /// A folder moves everything in it, and a model its parts (<c>models/a.gltf#Mesh0</c>). The editor calls
+    /// it for each file it renames or moves; a game that moves its own files should call it too.
     /// </remarks>
-    /// <param name="from">Where it was, under the asset root: <c>materials/rock.mat</c>.</param>
-    /// <param name="to">Where it is now.</param>
-    /// <param name="shaders">Whether they are the game's shaders, named in their own folder: <c>water.wesl</c>.</param>
-    /// <returns>How many of the world's assets moved with it.</returns>
-    /// <exception cref="AbyssException">The world has been disposed of.</exception>
+    /// <param name="from">The old path under the asset root: <c>materials/rock.mat</c>.</param>
+    /// <param name="to">The new path.</param>
+    /// <param name="shaders">Whether these are the game's shaders, named within their own folder: <c>water.wesl</c>.</param>
+    /// <returns>How many of the world's assets moved.</returns>
+    /// <exception cref="AbyssException">The world has been disposed.</exception>
     public int MoveAssetPaths(string from, string to, bool shaders = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(from);

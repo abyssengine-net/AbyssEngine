@@ -72,16 +72,15 @@ public readonly record struct TextureOverride(uint MaxSize, ImportCompression Co
 }
 
 /// <summary>
-/// A texture's overrides for the platforms it is built for: in place of its Default's Max Size and
-/// Compression, each platform's own where its tab's switch is on, and on a phone's platform, Android
-/// or iOS, the ASTC block it takes. A texture none overrides is imported for every platform as its
-/// Default says, a phone's in the ASTC its Compression picks.
+/// A texture's per-platform overrides: each platform's own Max Size and Compression instead of the
+/// Default tab's where its tab's switch is on, and on Android or iOS the ASTC block size. A texture
+/// with no overrides is imported for every platform as its Default says, using the ASTC format its
+/// Compression picks on phones.
 /// </summary>
 /// <remarks>
-/// Kept in the texture's sidecar with its other settings, in its <c>import</c> block, only where a
-/// platform overrides: <c>"platforms": { "android": { "maxSize": 1024, "compression":
-/// "highquality", "format": "astc6x6" }, "ios": { ... } }</c>, each of the three left out where it
-/// says what nothing said would.
+/// Stored with its other settings in the texture sidecar's <c>import</c> block, only where a platform
+/// overrides: <c>"platforms": { "android": { "maxSize": 1024, "compression": "highquality", "format":
+/// "astc6x6" }, "ios": { ... } }</c>, each of the three omitted where it equals the default.
 /// </remarks>
 /// <param name="Desktop">Windows', Linux's and macOS's, or null for the Default's.</param>
 /// <param name="Web">A browser's, or null for the Default's.</param>

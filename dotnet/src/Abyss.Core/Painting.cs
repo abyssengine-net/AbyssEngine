@@ -3,26 +3,22 @@ using System.Runtime.InteropServices;
 namespace Abyss.Core;
 
 /// <summary>
-/// One vertex of a painted frame: where it is, what part of a texture it takes, and what color.
+/// One vertex of a painted frame: its position, its texture coordinates and its color.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The layout is the contract:</b> twenty bytes, sequential, mirrored by
+/// The layout is the contract: twenty bytes, sequential, mirrored by
 /// <c>abyss_core::paint::PaintVertex</c>, and byte for byte what immediate-mode UI libraries produce, so
-/// a library's vertex buffer goes to <see cref="World.Paint"/> as a span of these, unconverted.
-/// </para>
-/// <para>
-/// <b>Positions are in logical pixels from the top left</b>, not clip space: the space a UI and its clip
-/// rectangles are laid out in. The engine does the one division.
-/// </para>
+/// a library's vertex buffer goes to <see cref="World.Paint"/> as a span of these without conversion.
+/// Positions are in logical pixels from the top left, the space a UI and its clip rectangles are laid
+/// out in, not clip space; the engine does the one division.
 /// </remarks>
-/// <param name="X">Horizontal position, in logical pixels from the left of the surface.</param>
-/// <param name="Y">Vertical position, in logical pixels from the top of the surface.</param>
-/// <param name="U">Horizontal texture coordinate, zero at the left of the texture.</param>
-/// <param name="V">Vertical texture coordinate, zero at the top of the texture.</param>
+/// <param name="X">Horizontal position, in logical pixels from the surface's left.</param>
+/// <param name="Y">Vertical position, in logical pixels from the surface's top.</param>
+/// <param name="U">Horizontal texture coordinate, zero at the texture's left.</param>
+/// <param name="V">Vertical texture coordinate, zero at the texture's top.</param>
 /// <param name="Color">
-/// Red, green, blue and alpha, one byte each, least significant first, as <c>IM_COL32</c> packs them.
-/// In sRGB; the engine converts it to linear for the shader.
+/// Red, green, blue and alpha, one byte each, least significant first, as <c>IM_COL32</c> packs them;
+/// sRGB, which the engine converts to linear for the shader.
 /// </param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct PaintVertex(float X, float Y, float U, float V, uint Color);

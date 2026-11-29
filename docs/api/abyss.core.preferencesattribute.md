@@ -10,11 +10,11 @@ public sealed class PreferencesAttribute : Attribute
 
 ## Remarks
 
-The source generator writes how it is kept, so nothing is found by reflection, which a built game, compiled ahead of time, does not have. Its public fields and properties with a getter and a setter are kept: numbers, `bool`, `string`, enums, `Vector2` to `Vector4` and `Quaternion`, arrays and lists of those, and other classes marked [`PreferencesAttribute`](abyss.core.preferencesattribute.md); anything else is not kept, and the build warns where it is declared (`ABYSS020`).
+The source generator writes its serializer, so nothing relies on reflection, which an ahead-of-time compiled game lacks. Public fields, and properties with a getter and a setter, are kept if they are numbers, `bool`, `string`, enums, `Vector2` to `Vector4`, `Quaternion`, arrays and lists of those, or other classes marked [`PreferencesAttribute`](abyss.core.preferencesattribute.md); anything else is not kept, and the build warns where it is declared (`ABYSS020`).
 
-**A file written before the class changed still reads**: a member it does not have keeps the value the class starts it with, and one it has that the class does not is passed over. A member renamed keeps its value where it says its old name, with [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
+A file written before the class changed still reads: a member the file lacks keeps its initial value, and one the class no longer has is skipped. A renamed member keeps its value if it names its old name with [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
 
-**The name is the file's**, kept as the class is renamed: `graphics` is `graphics.json`. A class kept only inside another's needs none.
+The name is the file's, and stays when the class is renamed: `graphics` is `graphics.json`. A class stored only inside another needs none.
 
 ## Constructors
 

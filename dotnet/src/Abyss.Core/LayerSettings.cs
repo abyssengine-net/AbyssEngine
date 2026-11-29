@@ -4,22 +4,15 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// A project's 32 layers by name: <c>settings/layers.json</c> beside the game's assets, which
-/// Project Settings' Layers page lays out. An entity is on one of them
-/// (<see cref="World.SetLayer"/>), Default unless it says otherwise, and a camera draws those its
-/// culling mask has (<see cref="World.SetCullingMask"/>).
+/// A project's 32 layers by name: <c>settings/layers.json</c> beside the game's assets, edited on
+/// Project Settings' Layers page. An entity is on one layer (<see cref="World.SetLayer"/>), Default
+/// unless set, and a camera draws the layers in its culling mask (<see cref="World.SetCullingMask"/>).
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Layer 0 is Default</b>, always and by that name; the other 31 are the project's to name, and
-/// one with no name is there all the same, unnamed. Two layers are never called the same, whatever
-/// their letters' case.
-/// </para>
-/// <para>
-/// <b>A game's code names a layer by a constant the build writes</b> - <c>Layers.Player</c>, the
-/// layer's number - so a layer renamed or taken away is a compile error, not a name looked for and
-/// not found as the game plays; <see cref="CodeNames"/> says what each is called.
-/// </para>
+/// Layer 0 is always named Default; the other 31 are the project's to name, and an unnamed one still
+/// exists. No two layers share a name, ignoring case. Game code names a layer by a constant the build
+/// writes (<c>Layers.Player</c>, the layer's number), so renaming or removing a layer is a compile
+/// error, not a failed lookup during play; <see cref="CodeNames"/> gives each constant's name.
 /// </remarks>
 public sealed class LayerSettings
 {

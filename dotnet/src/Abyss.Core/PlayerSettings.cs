@@ -67,22 +67,17 @@ public enum WebPage
 public sealed record SettingsImage(string Path, AssetGuid Guid);
 
 /// <summary>
-/// What a built game is, to a player and to the platform: Player in Project Settings,
+/// What a built game is to a player and to the platform: Player in Project Settings,
 /// <c>settings/player.json</c> beside the game's assets.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The company, product name and version, and on Windows the executable's description and copyright,
-/// which follow the product name and company unless written (null here). The icon: a PNG from the
-/// assets made into every size an executable carries, on Windows each size its own image under
-/// Override for Windows. The window: windowed or borderless, its size, and whether it resizes. What
-/// each platform knows it by: a Mac and an iOS bundle identifier, an Android package name, and a
-/// phone's orientation.
-/// </para>
-/// <para>
-/// A game with no <c>player.json</c> takes its name and window from <c>settings/build.json</c>, which
-/// held them first; writing Player takes them out of it.
-/// </para>
+/// It holds the company, product name and version, and on Windows the executable's description and
+/// copyright, which follow the product name and company unless set (null here); the icon, a PNG from
+/// the assets made into every size an executable carries, each size replaceable on Windows under
+/// Override for Windows; the window, windowed or borderless, its size, and whether it resizes; and each
+/// platform's identifiers: a Mac and iOS bundle identifier, an Android package name, and a phone's
+/// orientation. A game without <c>player.json</c> takes its name and window from
+/// <c>settings/build.json</c>, which held them first; writing Player removes them from it.
 /// </remarks>
 public sealed class PlayerSettings
 {

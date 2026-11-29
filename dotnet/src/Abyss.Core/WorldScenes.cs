@@ -6,17 +6,16 @@ namespace Abyss.Core;
 /// <summary>The scenes in a world: making one, finding what is in it, and unloading it.</summary>
 /// <remarks>
 /// <para>
-/// <b>A scene is an entity</b>, called what its file is called and knowing the file, and each
-/// entity in it says which scene it is in. The engine keeps every scene's list of what is in it
-/// from those marks, as it keeps a parent's children, so an entity a system spawns into a scene is
-/// in it and one that dies is not, and nobody keeps a list that could be wrong.
+/// A scene is an entity, named after its file, which it knows, and each entity in it records which
+/// scene it is in. The engine builds each scene's member list from those records, as it does a
+/// parent's children, so an entity a system spawns into a scene is in it and one that despawns is not,
+/// and no list can go stale.
 /// </para>
 /// <para>
-/// What goes into a scene goes there by command, since it changes the entity:
+/// Entities go into a scene by command, since that changes the entity:
 /// <see cref="CommandBuffer.Spawn(Archetype, int, SceneId)"/>,
-/// <see cref="CommandBuffer.MoveToScene(ulong, SceneId)"/> and
-/// <see cref="CommandBuffer.LeaveScene(ulong)"/>. What is spawned without a scene is in none, and
-/// no unload takes it.
+/// <see cref="CommandBuffer.MoveToScene(ulong, SceneId)"/> and <see cref="CommandBuffer.LeaveScene(ulong)"/>.
+/// An entity spawned without a scene is in none, and no unload removes it.
 /// </para>
 /// </remarks>
 public sealed unsafe partial class World
@@ -208,17 +207,11 @@ public sealed unsafe partial class World
 
     /// <summary>Switches a scene to loading, or shows it: everything in it at once.</summary>
     /// <remarks>
-    /// <para>
-    /// <b>Loading</b>, everything in the scene is left out of every query - a game's systems, Bevy's
-    /// and the renderer's - as an entity switched off is, and so is whatever is put in it after:
-    /// spawned into it, moved into it or put under something in it. <b>Shown</b>, the loader's
-    /// marker comes off everything in it, and only that: what the scene switched off itself stays
-    /// off.
-    /// </para>
-    /// <para>
-    /// The loader's to call (<see cref="Scenes.SceneLoader"/>), which builds a scene loading and
-    /// shows it when it is built, and switches one back before it despawns it a slice at a time.
-    /// </para>
+    /// While loading, everything in the scene is excluded from every query (the game's systems, Bevy's
+    /// and the renderer's), as a disabled entity is, and so is anything added to it later by spawning,
+    /// moving or parenting. Showing removes only the loader's marker, so what the scene disabled itself
+    /// stays disabled. The loader (<see cref="Scenes.SceneLoader"/>) calls it: it builds a scene in the
+    /// loading state and shows it when built, and switches one back before despawning it in slices.
     /// </remarks>
     /// <returns>How many entities are in the scene.</returns>
     /// <exception cref="AbyssException">The entity is not a scene.</exception>

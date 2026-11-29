@@ -3,15 +3,15 @@ using System.Runtime.InteropServices;
 namespace Abyss.Core;
 
 /// <summary>
-/// Marks a struct as an editor window's state (<see cref="Schedule.EditorWindow{T}"/>): its fields
-/// drawn with the Inspector's rows by <see cref="EditorUi.Fields{T}"/>, and kept by the editor for
-/// each person, in the project's cache, from one start to the next. No entity carries it, and Add
-/// Component does not offer it.
+/// Marks a struct as an editor window's state (<see cref="Schedule.EditorWindow{T}"/>): its fields are
+/// drawn with the Inspector's rows by <see cref="EditorUi.Fields{T}"/>, and the editor keeps it per
+/// person in the project's cache across restarts. No entity has it, and Add Component does not offer
+/// it.
 /// </summary>
 /// <remarks>
-/// What it starts as is what its fields' initializers say, where nothing is kept yet; a field kept
-/// that the struct no longer has is passed over, and one renamed is found by
-/// <see cref="FormerlySerializedAsAttribute"/>, as a project's settings are.
+/// With nothing kept yet, fields start at their initializers; a kept field the struct no longer has
+/// is skipped, and a renamed one is found through <see cref="FormerlySerializedAsAttribute"/>, as for
+/// project settings.
 /// </remarks>
 /// <code>
 /// [WindowState]
@@ -56,21 +56,20 @@ public enum EditorIcon
 }
 
 /// <summary>
-/// What a plugin's editor window is drawn with
-/// (<see cref="Schedule.EditorWindow(string, EditorWindowDraw)"/>): the editor's own rows, buttons,
-/// headings and lists, each a line under the last, in the editor's look whatever draws it. Called
-/// from the window's draw, once a frame while the window shows; the editor's to make.
+/// What a plugin's editor window is drawn with (<see cref="Schedule.EditorWindow(string, EditorWindowDraw)"/>):
+/// the editor's own rows, buttons, headings and lists, each a line below the last, in the editor's
+/// style. Called from the window's draw, once a frame while the window shows; the editor supplies it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The world is read as the window draws</b> - the same thread, between the editor's panels - and
+/// The world is read while the window draws, on the same thread, between the editor's panels, and
 /// changed with <see cref="Command"/>, whose work runs once the frame's panels are drawn and is one
-/// step of the undo, as a Tools command's is. A change written in the middle of drawing would show
-/// in the panels after this one and not those before, and could not be undone.
+/// undo step, as a Tools command's is. A change made mid-draw would show in the panels after this one
+/// but not those before, and could not be undone.
 /// </para>
 /// <para>
-/// <b>A row's label</b> is its identity within the window, as a Dear ImGui label is: two rows of the
-/// same label in one window are told apart by <c>##</c> and something after it, which is not shown.
+/// A row's label is its identity within the window, as in Dear ImGui: two rows with the same label in
+/// one window are told apart by <c>##</c> and a suffix, which is not shown.
 /// </para>
 /// </remarks>
 public abstract class EditorUi

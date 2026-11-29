@@ -3,26 +3,23 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// The game's clock, as <see cref="World.Time"/> gives it: how much of the game's time this frame
-/// took, how much has passed since the game started, how often its fixed systems run, and how fast
-/// its time runs.
+/// The game's clock, from <see cref="World.Time"/>: how much game time this frame took, how much has
+/// passed since the game started, how often its fixed systems run, and its time scale.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The game's time, not the time that passed.</b> It stands still while the game is paused,
-/// runs at <see cref="Scale"/>, and moves on by no more than the project's Maximum Allowed Timestep
-/// in one frame. <see cref="UnscaledDeltaTime"/> is the time that really passed, for what goes on
-/// at its own pace whatever the game's time does - a pause menu's animation.
+/// This is game time, not real time: it stands still while the game is paused, runs at
+/// <see cref="Scale"/>, and advances at most the project's Maximum Allowed Timestep per frame.
+/// <see cref="UnscaledDeltaTime"/> is the real time that passed, for things that run at their own pace
+/// whatever game time does, such as a pause menu's animation.
 /// </para>
 /// <para>
-/// <b>Read once a frame</b>, from the engine as the frame starts, so every system of one frame reads
-/// the same numbers, from any thread. Inside a fixed step - while the game's fixed systems run -
-/// <see cref="DeltaTime"/> is the step and <see cref="ElapsedTime"/> the fixed clock's, as each
-/// fixed system's <see cref="SystemContext.DeltaTime"/> is.
-/// </para>
-/// <para>
-/// A world whose frames are not run by the engine (<see cref="World.RunFrameLoop"/>) has no clock to
-/// read: <see cref="HasClock"/> is false, and whatever runs it says how much time passed.
+/// It is read from the engine once, as the frame starts, so every system in a frame sees the same
+/// values, from any thread. Inside a fixed step, while the fixed systems run, <see cref="DeltaTime"/> is
+/// the step and <see cref="ElapsedTime"/> the fixed clock's, matching each fixed system's
+/// <see cref="SystemContext.DeltaTime"/>. A world whose frames the engine does not run
+/// (<see cref="World.RunFrameLoop"/>) has no clock: <see cref="HasClock"/> is false, and whatever runs
+/// it supplies the elapsed time.
 /// </para>
 /// </remarks>
 public sealed class GameTime

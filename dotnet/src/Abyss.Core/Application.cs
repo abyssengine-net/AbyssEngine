@@ -3,29 +3,28 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// The game as an application: what it is called, who makes it and its version, as its Player
-/// settings say; whether it is played in the editor; its end, asked for from its code - a main
-/// menu's Exit - and whether there is one; and a web page opened from it, an About screen's link.
-/// <see cref="World.Application"/>.
+/// The game as an application: its name, maker and version from its Player settings; whether it is
+/// running in the editor; quitting from its code (a main menu's Exit) and whether quitting is
+/// possible; and opening a web page (an About screen's link). <see cref="World.Application"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Quit</b> ends a game on its own after the frame it is asked in: its plugins told they are
-/// stopping, with the world still there, so what they save is saved, and then the window closed. Its
+/// <see cref="Quit"/> ends a standalone game after the frame it is called in: its plugins are told
+/// they are stopping while the world still exists, so they can save, and then the window closes. The
 /// window's close button and Alt+F4 end it the same way. In the editor it stops Play, as the Stop
 /// button does.
 /// </para>
 /// <para>
-/// <b>Asking first.</b> While <see cref="HoldQuit"/> is set, the player's own ways to quit - the
-/// window's close button, Alt+F4, and on a Mac Cmd+Q and the Dock's Quit - end nothing: they set
-/// <see cref="QuitAsked"/>, for the game to ask in its own words ("Save before quitting?") and answer
-/// with <see cref="Quit"/> or <see cref="KeepPlaying"/>. A game's own Exit asks the same with
-/// <see cref="AskToQuit"/>. In a browser, which lets no page ask in its own words, the browser asks
-/// its own question before the tab is closed or reloaded. The editor's Stop asks nothing.
+/// While <see cref="HoldQuit"/> is set, the player's own ways to quit (the close button, Alt+F4, and
+/// on a Mac Cmd+Q and the Dock's Quit) end nothing: they set <see cref="QuitAsked"/>, so the game can
+/// ask in its own words ("Save before quitting?") and answer with <see cref="Quit"/> or
+/// <see cref="KeepPlaying"/>. A game's own Exit asks the same way with <see cref="AskToQuit"/>. A
+/// browser does not let a page ask in its own words, so it asks its own question before the tab closes
+/// or reloads. The editor's Stop asks nothing.
 /// </para>
 /// <para>
-/// <b>What it is called</b> is what the build was given: Product, or the game's assembly's name where
-/// Player names none, as its window's title is; in the editor, read from Player as Play starts.
+/// The name is what the build was given: Product, or the game assembly's name when Player names none,
+/// as in the window title; in the editor it is read from Player when Play starts.
 /// </para>
 /// </remarks>
 public sealed class GameApplication

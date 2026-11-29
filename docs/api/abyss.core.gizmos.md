@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-What a system draws lines with for the editor's Scene panel: the lines, loops, cubes, circles and spheres of Bevy's `Gizmos`, under the same names, for a game's C\#.
+What a system draws lines with in the editor's Scene panel: the lines, loops, cubes, circles and spheres of Bevy's `Gizmos`, under the same names, for a game's C\#.
 
 ```csharp
 public sealed class Gizmos
@@ -10,11 +10,11 @@ public sealed class Gizmos
 
 ## Remarks
 
-**A system's own.** Each system is given one as [`SystemContext.Gizmos`](abyss.core.systemcontext.md#gizmos), as it is given its own [`CommandBuffer`](abyss.core.commandbuffer.md), so systems running at once draw without a lock. What a system draws is kept until it runs again, and the editor draws what every system drew when it last ran: while the game is paused, what it drew before the pause stays on the screen.
+Each system gets its own as [`SystemContext.Gizmos`](abyss.core.systemcontext.md#gizmos), like its own [`CommandBuffer`](abyss.core.commandbuffer.md), so systems running at once draw without a lock. What a system draws is kept until it runs again, and the editor draws what every system drew in its last run, so while the game is paused, what it drew before the pause stays on screen.
 
-**Kept only in the editor.** The schedules the editor runs keep what is drawn ([`Schedule.DrawsGizmos`](abyss.core.schedule.md#drawsgizmos)); in a game on its own every call returns at once. A system that does nothing but draw belongs in a plugin marked [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md), which a game on its own never builds, and which the editor runs whether the game is edited, played or paused.
+Drawings are kept only in the editor: the schedules the editor runs keep them ([`Schedule.DrawsGizmos`](abyss.core.schedule.md#drawsgizmos)), and in a standalone game every call returns at once. A system that only draws belongs in a plugin marked [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md), which a standalone game never builds and the editor runs whether the game is edited, played or paused.
 
-**As Bevy's.** Each call names its color, a circle is [`Gizmos.DefaultResolution`](abyss.core.gizmos.md#defaultresolution) lines unless it is told otherwise, a sphere is a circle round each of its own axes, and a cube is the edges of one a unit across, through the transform given (bevy\_gizmos 0.19.1, MIT OR Apache-2.0, `src/gizmos.rs:408-414`, `:429-441`, `:456-461`, `:502-515`, `:530-550` and `:637-660`; `src/circles.rs:11-19`, `:128-141`, `:207-220` and `:342-354`). Colors are sRGB here, red, green, blue and alpha, as the editor's interface draws in, and every line is [`Gizmos.LineWidth`](abyss.core.gizmos.md#linewidth) pixels wide, the width Bevy's default group draws at (`src/config.rs:270`), so a game's C\# and its Rust draw alike.
+The shapes match Bevy's: each call names its color, a circle is [`Gizmos.DefaultResolution`](abyss.core.gizmos.md#defaultresolution) lines unless told otherwise, a sphere is a circle around each of its axes, and a cube is the edges of a unit cube through the given transform (bevy\_gizmos 0.19.1, MIT OR Apache-2.0, `src/gizmos.rs:408-414`, `:429-441`, `:456-461`, `:502-515`, `:530-550` and `:637-660`; `src/circles.rs:11-19`, `:128-141`, `:207-220` and `:342-354`). Colors here are sRGB red, green, blue and alpha, as the editor's interface uses, and every line is [`Gizmos.LineWidth`](abyss.core.gizmos.md#linewidth) pixels wide, the width of Bevy's default group (`src/config.rs:270`), so a game's C\# and Rust draw alike.
 
 ## Properties
 

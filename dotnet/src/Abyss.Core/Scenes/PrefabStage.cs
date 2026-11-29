@@ -1,21 +1,18 @@
 namespace Abyss.Core.Scenes;
 
 /// <summary>
-/// A prefab opened to be edited on its own, or a model's to be looked at: built from its file into a
-/// scene of its own while the scene that was open is set aside as a draft, written back to its file
-/// from there, and closed, the scene given back.
+/// A prefab opened for editing on its own, or a model's for viewing: built from its file into a scene
+/// of its own while the open scene is set aside as a draft, written back to its file from there, and
+/// closed, giving the scene back.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Built as a scene is</b>, by the same pieces (<see cref="SceneFile.Apply(World, SceneDocument, SceneId, AssetDatabase, IPrefabSource)"/>):
-/// its own entities as its file says them, and an instance of each prefab it holds, so what is
-/// written back is the file it was, its instances references still.
-/// </para>
-/// <para>
-/// <b>The scene set aside is a draft meanwhile</b> (<see cref="World.SetSceneDraft"/>): still loaded,
-/// with its changes, but drawn, picked and met by no system, so the prefab's entities are all there
-/// is to see. Its instances of the prefab are brought up to date as any are once its file is written.
-/// </para>
+/// It is built as a scene is, by the same steps
+/// (<see cref="SceneFile.Apply(World, SceneDocument, SceneId, AssetDatabase, IPrefabSource)"/>): its own
+/// entities as its file says, and an instance of each prefab it contains, so writing it back gives the
+/// same file, its instances still references. Meanwhile the set-aside scene is a draft
+/// (<see cref="World.SetSceneDraft"/>): still loaded with its changes, but not drawn, selected or seen
+/// by any system, so only the prefab's entities are visible. Its instances of the prefab are updated,
+/// like any, once the file is written.
 /// </remarks>
 public static class PrefabStage
 {

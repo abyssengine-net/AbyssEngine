@@ -568,26 +568,26 @@ Lets go of one load of a clip; what plays it plays it on, and it goes once nothi
 public AnimationAction Play(ulong entity, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0)
 ```
 
-Plays a clip on an animator: faded in from what it was playing over `fade` seconds, or cut to for zero; looping or once as `loop` says, or as the clip's Loop setting says for null. Gives the action, to ask how it is getting on.
+Plays a clip on an animator: faded in from what it was playing over `fade` seconds, or cut to at once for zero; looping or once as `loop` says, or as the clip's Loop setting says for null. Returns the action, which reports its progress.
 
 **Parameters**
 
-- `entity`: The animator: an entity with an `Animator`, the root of a model's instance.
+- `entity`: The animator: an entity with an `Animator`, such as a model instance's root.
 - `clip`: The clip.
-- `fade`: How long it takes to come in, in seconds; zero or more.
-- `loop`: Whether it loops; null for as the clip says.
-- `layer`: The controller's layer it plays on, by its name; null for the first.
-- `priority`: How much it matters: one playing on its layer is replaced only by one as high or higher.
+- `fade`: The fade-in time in seconds; zero or more.
+- `loop`: Whether it loops; null for the clip's setting.
+- `layer`: The controller layer it plays on, by name; null for the first.
+- `priority`: Its priority: a clip playing on its layer is replaced only by one of equal or higher priority.
 
 **Exceptions**
 
-- `AbyssException`: The entity is not there, the clip id names none, or the fade is no time.
+- `AbyssException`: The entity is gone, the clip id names nothing, or the fade is invalid.
 
-**Playing what already plays carries it on**, so a system may ask for its clip every frame; one that played once and finished starts again. An entity with no animator yet (an instance not built) plays it once it has one.
+Playing what is already playing continues it, so a system may request its clip every frame; a clip that played once and finished starts again. An entity without an animator yet (an instance not built) plays it once it has one.
 
-**Where a controller runs**, it plays over the list of the layer `layer` names (the first for null), held until done or stopped. One action plays on a layer at a time: another takes its place unless the one playing has a higher `priority`, when it is refused, so a flinch interrupts an attack only when it should. On an additive layer the clip's movement since its first frame is laid on. An unknown layer is the first, logged once. Without a controller, the layer and priority are not read.
+Under a controller it overrides the list of the layer `layer` names (the first for null) until it finishes or is stopped. A layer plays one action at a time: a new one replaces it unless the current one has a higher `priority`, in which case the new one is refused, so a flinch interrupts an attack only when it should. On an additive layer the clip's motion relative to its first frame is added. An unknown layer means the first, logged once. Without a controller, layer and priority are ignored.
 
-Not from a system, whose frame may be running: there, [`CommandBuffer.Play`](abyss.core.commandbuffer.md#play).
+Do not call it from a system, whose frame may be running; use [`CommandBuffer.Play`](abyss.core.commandbuffer.md#play) there.
 
 ### StateOf
 
@@ -1857,21 +1857,21 @@ Not the engine's own skins, nor one hidden or switched off. See `abyss_core::giz
 public int Outline(ReadOnlySpan<ulong> picked, in Lens lens, ref OutlineEdge[]? buffer)
 ```
 
-The outline of what `picked` draws, and of what is under it, seen through `lens`: round the shape each group makes on the screen, through whatever is in front of it. Written into `buffer`, which is made bigger when it is too small, so a caller asking every frame asks once a frame.
+The outline of what `picked` draws and of its descendants, as seen through `lens`: around the screen shape of each group, through whatever is in front. Written into `buffer`, which grows when too small, so a caller asking every frame allocates rarely.
 
 **Parameters**
 
-- `picked`: The entities picked, packed as the engine packs them.
+- `picked`: The selected entities, packed as the engine packs them.
 - `lens`: How the view they are outlined in sees.
-- `buffer`: Where the edges are written; null is a buffer of none.
+- `buffer`: Where the edges are written; null is an empty buffer.
 
 **Returns** How many edges there are, from the start of `buffer`.
 
 **Exceptions**
 
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
+- `AbyssException`: In a game's executable, which is built without editor-only features (`AbyssStatus.NotInBuiltGame`).
 
-What is under what is picked is every entity below it that is not picked itself, whose edges say so ([`OutlineEdge.Child`](abyss.core.outlineedge.md#child)) to be drawn in a second color. What is not drawn is not outlined. See `abyss_core::gizmo`.
+The descendants are every entity below the selection that is not selected itself; their edges are marked ([`OutlineEdge.Child`](abyss.core.outlineedge.md#child)) to be drawn in a second color. What is not drawn is not outlined. See `abyss_core::gizmo`.
 
 ### UseLayers
 
@@ -2273,7 +2273,7 @@ The file the localized asset at `path` shows now; null where none is known by it
 public MaterialId? ReloadMaterial(string path)
 ```
 
-Reads a material file again, if it has been read, and returns the material it is now; null for a file not read, which is left to be read when something asks for it.
+Rereads a material file that has been loaded and returns its current material; null for a file not loaded, which is read when something asks for it.
 
 **Parameters**
 
@@ -2281,11 +2281,11 @@ Reads a material file again, if it has been read, and returns the material it is
 
 **Exceptions**
 
-- `AbyssException`: The file cannot be read, or says what cannot be.
+- `AbyssException`: The file cannot be read, or holds something invalid.
 
-What the editor does when a material file is saved. The material changes where it is, so everything drawn with it is drawn with what the file says now; what the file no longer says starts as its shader says. A file that cannot be read leaves the material as it was.
+The editor calls this when a material file is saved. The material changes in place, so everything drawn with it shows the file's new contents, and values the file no longer has return to its shader's defaults. An unreadable file leaves the material as it was.
 
-**A file that changes between Bevy's own surface and a game's shader is a new material**: the two are two kinds of material, and an id says which. Everything drawn with the old one is drawn with the new one, the path is the new one's, and the world lets go of the old one, which goes once nothing else holds it. From one shader to another, the id is kept.
+A file that switches between Bevy's own surface and a game's shader becomes a new material, since those are different material types and an id has one type: everything drawn with the old one switches to the new one, which takes the path, and the world releases the old one, which goes once nothing else holds it. Switching from one shader to another keeps the id.
 
 ### MaterialFileText
 
@@ -2347,21 +2347,21 @@ Tells the engine every file's identity and where it is now, from lists of them: 
 public int MoveAssetPaths(string from, string to, bool shaders = false)
 ```
 
-Has what the world loaded from a file or folder that was renamed or moved known by where it is now, each asset keeping its id: an entity drawn with a material renamed says its new name, a scene saves it there, and an edit of the material is written into the file where it is, rather than one made again at the old path.
+Updates the paths of what the world loaded from a renamed or moved file or folder, each asset keeping its id: an entity drawn with a renamed material reports the new name, a scene saves it there, and editing the material writes to the file where it now is instead of recreating the old path.
 
 **Parameters**
 
-- `from`: Where it was, under the asset root: `materials/rock.mat`.
-- `to`: Where it is now.
-- `shaders`: Whether they are the game's shaders, named in their own folder: `water.wesl`.
+- `from`: The old path under the asset root: `materials/rock.mat`.
+- `to`: The new path.
+- `shaders`: Whether these are the game's shaders, named within their own folder: `water.wesl`.
 
-**Returns** How many of the world's assets moved with it.
+**Returns** How many of the world's assets moved.
 
 **Exceptions**
 
-- `AbyssException`: The world has been disposed of.
+- `AbyssException`: The world has been disposed.
 
-A folder takes everything in it along, and a model its parts, `models/a.gltf#Mesh0`. The editor tells it each file it renames or moves; a game that moves its own files tells it too.
+A folder moves everything in it, and a model its parts (`models/a.gltf#Mesh0`). The editor calls it for each file it renames or moves; a game that moves its own files should call it too.
 
 ### MissingMaterial
 
@@ -2835,15 +2835,13 @@ A camera of the game's depth of field; null where it has none.
 public PrefabId LoadPrefab(string path)
 ```
 
-Starts loading a prefab to make instances of: a `.prefab` under the assets, or a model - `models/pyramid.gltf` - whose prefab its import made. Read off the frame, with the meshes, materials and images it is drawn with, so an instance made of it is drawn whole from its first frame.
+Starts loading a prefab to instantiate: a `.prefab` under the assets, or a model (`models/pyramid.gltf`) whose import made a prefab. It is read off the frame with the meshes, materials and images it is drawn with, so an instance is drawn complete from its first frame.
 
 **Parameters**
 
-- `path`: The prefab or the model, under the assets.
+- `path`: The prefab or model, under the assets.
 
-**The same prefab again is the same id, held once more**, as a mesh's path is: each load is given back with [`World.Release`](abyss.core.world.md#release-2), and the prefab and what it is drawn with go once the last load is, and the last instance waiting for it is built. [`World.StateOf`](abyss.core.world.md#stateof-3) says how far it is.
-
-**From the pack a built game plays from** when one holds it, and from the folders beside it otherwise - a model's prefab from the editor's cache.
+Loading the same prefab again returns the same id, held once more, as for a mesh path: release each load with [`World.Release`](abyss.core.world.md#release-2), and the prefab and what it is drawn with go once the last load is released and the last pending instance is built. [`World.StateOf`](abyss.core.world.md#stateof-3) reports progress. It comes from the pack a built game plays from when the pack has it, and otherwise from the folders beside it (a model's prefab from the editor's cache).
 
 ### LoadPrefab
 
@@ -2947,21 +2945,21 @@ Gives back one load of a prefab. With the last - and once every instance waiting
 public ulong Instantiate(PrefabId prefab, Vector3 position, Quaternion rotation, ulong parent = 0, SceneId scene = default)
 ```
 
-Makes an instance of a prefab now, between frames, and gives the entity at its top: at `position` and turned by `rotation` - under `parent`, relative to it, when one is given - its scale the prefab's. A prefab still loading is made once it has loaded, and the entity is there from then.
+Instantiates a prefab now, between frames, and returns its top entity: at `position` with `rotation`, relative to `parent` when given, at the prefab's scale. A prefab still loading is instantiated once loaded, and the entity exists from then.
 
 **Parameters**
 
-- `prefab`: A prefab loaded, or loading, and not given back.
-- `position`: Where the instance is, relative to its parent if it has one.
-- `rotation`: How it is turned, relative to its parent if it has one.
-- `parent`: What it is put under; zero for nothing.
-- `scene`: The scene it is in, and goes with when it is unloaded; [`SceneId.None`](abyss.core.sceneid.md#none) for none.
+- `prefab`: A prefab loaded or loading, and not released.
+- `position`: Its position, relative to its parent if it has one.
+- `rotation`: Its rotation, relative to its parent if it has one.
+- `parent`: Its parent; zero for none.
+- `scene`: The scene it belongs to and is unloaded with; [`SceneId.None`](abyss.core.sceneid.md#none) for none.
 
 **Exceptions**
 
-- `InvalidOperationException`: The prefab was given back, or never loaded.
+- `InvalidOperationException`: The prefab was released, or never loaded.
 
-What a system does is [`CommandBuffer.Instantiate`](abyss.core.commandbuffer.md#instantiate); this is for what runs between frames, where the world is the caller's alone. Despawning the entity it gives despawns all of the instance.
+Systems use [`CommandBuffer.Instantiate`](abyss.core.commandbuffer.md#instantiate); this is for code between frames, where the caller has the world to itself. Despawning the returned entity despawns the whole instance.
 
 ### Prepare
 
@@ -2998,7 +2996,7 @@ Whether batch `batch` of [`Prepare`](abyss.core.world.md#prepare) is done; true 
 public ResourceType<T> RegisterSettings<T>(ReadOnlySpan<ComponentFieldSpec> fields, ReadOnlySpan<FieldHint> hints, string name, string title, string file, in T start) where T : unmanaged
 ```
 
-Registers a project's settings struct: as a component nothing carries, so its fields are described and shown as a component's are, and as the resource `T`, which it is from now on what it starts as. What the generator behind [`ProjectSettingsAttribute`](abyss.core.projectsettingsattribute.md) calls; a game's or a package's registration calls that.
+Registers a project settings struct: as a component nothing has, so its fields are described and shown like a component's, and as the resource `T`, set to its starting value. The generator behind [`ProjectSettingsAttribute`](abyss.core.projectsettingsattribute.md) calls it from a game's or package's registration.
 
 **Type parameters**
 
@@ -3006,21 +3004,21 @@ Registers a project's settings struct: as a component nothing carries, so its fi
 
 **Parameters**
 
-- `fields`: Where its fields are, measured.
-- `hints`: What its fields' attributes say of showing them.
+- `fields`: Its measured field offsets.
+- `hints`: What its fields' attributes say about showing them.
 - `name`: Its full name, which its component is registered by.
 - `title`: Its page's name in Project Settings.
 - `file`: Its file under `settings`, without `.json`.
-- `start`: What it starts as.
+- `start`: Its starting value.
 
-**Returns** The resource it is, which [`World.Resource`](abyss.core.world.md#resourcet) finds too.
+**Returns** The resource, which [`World.Resource`](abyss.core.world.md#resourcet) also finds.
 
 **Exceptions**
 
-- `ArgumentException`: The title or the file is the engine's, or no file's name.
-- `InvalidOperationException`: Other settings have the title or the file already.
+- `ArgumentException`: The title or file is reserved by the engine, or not a valid file name.
+- `InvalidOperationException`: Other settings already have the title or file.
 
-The same struct again is the registration it had. The same struct built again - a game's or a package's scripts rebuilt, its full name the same - takes its place, whether or not [`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom) let go of the one it replaces.
+The same struct again returns its existing registration. The same struct rebuilt (a game's or package's scripts rebuilt, with the same full name) replaces it, whether or not [`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom) released the old one.
 
 ### SettingsTypes
 
@@ -3102,7 +3100,7 @@ What is drawn is what can be hit: a hidden or disabled entity, a mesh on a layer
 public ulong[] SeenIn(in Lens lens, Vector2 from, Vector2 to)
 ```
 
-The entities seen in the rectangle from `from` to `to` of the view `lens` sees, each once, in no order: what a rectangle dragged in the editor's Scene panel picks from.
+The entities visible in the rectangle from `from` to `to` of the view `lens` sees, each once, in no order: what a rectangle dragged in the editor's Scene panel selects from.
 
 **Parameters**
 
@@ -3112,9 +3110,9 @@ The entities seen in the rectangle from `from` to `to` of the view `lens` sees, 
 
 **Exceptions**
 
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
+- `AbyssException`: In a game's executable, which is built without editor-only features (`AbyssStatus.NotInBuiltGame`).
 
-An entity is seen where a pixel the rectangle covers shows it, nearer than anything else drawn there; a part of it is enough, and what is hidden behind something else is not seen. What is drawn is what a ray can hit (see [`World.CastRay`](abyss.core.world.md#castray)), and nothing else hides anything; a sprite hides what it is drawn over, as a ray finds it first. See `abyss_core::seen`.
+An entity counts when some pixel in the rectangle shows it in front of everything else drawn there; part of it is enough, and what is hidden behind something is not counted. What is drawn is what a ray can hit (see [`World.CastRay`](abyss.core.world.md#castray)), and only that hides anything; a sprite hides what it is drawn over, since a ray hits it first. See `abyss_core::seen`.
 
 ### MoveComponent
 
@@ -3122,7 +3120,7 @@ An entity is seen where a pixel the rectangle covers shows it, nearer than anyth
 public ComponentMove MoveComponent(ComponentId from, ComponentId to)
 ```
 
-Moves every entity's `from` onto `to`, field by field by name, and takes `from` off.
+Moves every entity's `from` onto `to`, field by field by name, and removes `from`.
 
 **Parameters**
 
@@ -3133,11 +3131,11 @@ Moves every entity's `from` onto `to`, field by field by name, and takes `from` 
 
 - `AbyssException`: `AbyssStatus.ComponentNotPlainData` unless both were declared from C\#.
 
-What becomes of a game's component when its C\# is rebuilt with the editor open. A field of the same kind is copied; one of another kind is converted as typing its number in the Inspector would; one the new component lacks is dropped and named in [`ComponentMove.Dropped`](abyss.core.componentmove.md#dropped); one only the new has starts as its initializer says ([`World.StartOf`](abyss.core.world.md#startof)), else zero. So a component kept from a scene while undeclared gets what the file left out as a load would give it.
+What happens to a game's component when its C\# is rebuilt with the editor open. A field of the same kind is copied; one of another kind is converted, as typing its number in the Inspector would; one the new component lacks is dropped and listed in [`ComponentMove.Dropped`](abyss.core.componentmove.md#dropped); and one only the new component has starts at its initializer ([`World.StartOf`](abyss.core.world.md#startof)), else zero. So a component kept from a scene while undeclared gets what the file left out, as a load would give it.
 
-**Or by a field's former name**, where its own is gone: `to`'s [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md) names are handed to the engine, and a value under an old name goes to the field that has it now ([`ComponentMove.Renamed`](abyss.core.componentmove.md#renamed)). A name still there comes first.
+A field's former name is used when its own is gone: `to`'s [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md) names are passed to the engine, and a value under an old name goes to the field that has it now ([`ComponentMove.Renamed`](abyss.core.componentmove.md#renamed)); a name still present wins.
 
-Every entity that carries it, switched off or not. A structural change, so chunks resolved before it are stale.
+It covers every entity with the component, disabled or not. Structural: chunks resolved before it are stale.
 
 ### StripComponent
 
@@ -3165,19 +3163,19 @@ Its values go with it, and its name finds nothing afterwards; see [`World.KeepMi
 public int KeepMissing(ComponentId component)
 ```
 
-Keeps a component declared from C\# on every entity that carries it, with what it holds, once no code declares it.
+Keeps a C\#-declared component, with its values, on every entity that has it, once no code declares it.
 
 **Parameters**
 
 - `component`
 
-**Returns** How many entities carry it.
+**Returns** How many entities have it.
 
 **Exceptions**
 
 - `AbyssException`: `AbyssStatus.ComponentNotPlainData` unless it was declared from C\#.
 
-Its name finds nothing afterwards ([`World.ComponentByName`](abyss.core.world.md#componentbyname)), and the Add Component list leaves it out. It keeps its name ([`World.NameOf`](abyss.core.world.md#nameof)), a scene writes it with what it holds, and a scene opened meanwhile puts what it names back into it ([`World.MissingNamed`](abyss.core.world.md#missingnamed)). Once a component is declared by that name again, or says it was called that, [`World.MoveComponent`](abyss.core.world.md#movecomponent) carries its values over.
+Afterward its name finds nothing ([`World.ComponentByName`](abyss.core.world.md#componentbyname)) and Add Component omits it. It keeps its name ([`World.NameOf`](abyss.core.world.md#nameof)), scenes write it with its values, and a scene opened meanwhile puts what it says into it ([`World.MissingNamed`](abyss.core.world.md#missingnamed)). Once a component with that name, or claiming it as a former name, is declared again, [`World.MoveComponent`](abyss.core.world.md#movecomponent) moves its values over.
 
 ### KeepMissing
 
@@ -3185,18 +3183,18 @@ Its name finds nothing afterwards ([`World.ComponentByName`](abyss.core.world.md
 public ComponentId KeepMissing(string name, IReadOnlyList<MissingField> fields)
 ```
 
-Makes a component to keep what a scene says of one that no code declares, and keeps it missing, as [`World.KeepMissing`](abyss.core.world.md#keepmissing) keeps one a rebuild left behind.
+Makes a component to hold what a scene says about one no code declares, and keeps it missing, as [`World.KeepMissing`](abyss.core.world.md#keepmissing) keeps one a rebuild left behind.
 
 **Parameters**
 
-- `name`: What the scene calls it.
+- `name`: The component's name in the scene.
 - `fields`: Each field the scene gives it.
 
-**Returns** The component, carried by nothing yet.
+**Returns** The component, on no entity yet.
 
-Each field is made doubles, as many as the scene holds, exact for any value but a 64-bit whole number past 2^53; or a [`SharedText`](abyss.core.sharedtext.md), for a text; or, for one naming a file, a string of the game's or an entity, whole numbers with its [`MissingField.Hint`](abyss.core.missingfield.md#hint), so an identity is kept to its last bit and a scene writes it as the file, the string or the entity again. Once a component of the name is declared, [`World.MoveComponent`](abyss.core.world.md#movecomponent) carries each field across by name, converted, and one the scene did not name starts at zero, as it was when written.
+Each field is made of doubles, as many as the scene holds, exact for any value except a 64-bit integer past 2^53; a text field is a [`SharedText`](abyss.core.sharedtext.md); and a field naming a file, a game string or an entity is integers with its [`MissingField.Hint`](abyss.core.missingfield.md#hint), so the identity is kept to the last bit and a scene writes it back as the file, string or entity. Once a component with the name is declared, [`World.MoveComponent`](abyss.core.world.md#movecomponent) carries each field across by name, converted, and fields the scene did not name start at zero, as when it was written.
 
-Only for numbers and texts: one holding an enum is not made; see [`SceneField.Choice`](abyss.core.scenes.scenefield.md#choice).
+Numbers and text only: a component holding an enum is not made; see [`SceneField.Choice`](abyss.core.scenes.scenefield.md#choice).
 
 ### MissingNamed
 
@@ -3246,12 +3244,12 @@ The components stay registered, as a world cannot take a registration back, but 
 public int AdoptTypes(Assembly old, Func<Type, Type?> twinOf)
 ```
 
-Hands everything `old`'s types registered here to their twins, as `twinOf` names them: the types of the same build loaded again. Each component, resource, animation event, project setting and data asset kind is found by its twin from then on, under the registration it had; `old`'s services are taken away and disposed.
+Hands everything `old`'s types registered here to their twins, as `twinOf` names them: the same build's types loaded again. Each component, resource, animation event, project setting and data asset kind is found by its twin from then on, under its existing registration; `old`'s services are removed and disposed.
 
 **Parameters**
 
 - `old`: The load whose types registered what is handed across.
-- `twinOf`: A type's twin in the new load (the same full name, and a generic made of twins where it was made of `old`'s), or null where the new load has none. Asked of every type that registered something here and is `old`'s or made of its.
+- `twinOf`: A type's twin in the new load (same full name, and for a generic built from `old`'s types, one built from their twins), or null when the new load has none. Called for every type that registered something here and belongs to `old` or is built from its types.
 
 **Returns** How many types were handed across.
 
@@ -3259,9 +3257,9 @@ Hands everything `old`'s types registered here to their twins, as `twinOf` names
 
 - `ArgumentException`: A type has no twin; nothing is handed across then.
 
-What the editor does at every Play: it loads the game's scripts afresh, so static fields start as in a game on its own. Registering the fresh types again would add a component of each kind at every Play, which a world never takes back; handed across, nothing is registered or moved.
+The editor does this at every Play: it reloads the game's scripts so static fields start as in a standalone game. Registering the fresh types again would add a component of each kind at every Play, which a world never removes; handing them across registers and moves nothing.
 
-**Only the same build**: two loads of one `Module.ModuleVersionId`, whose types are laid out alike, which the caller makes sure of. A rebuilt game's types are registered afresh and their values moved; see [`World.MoveComponent`](abyss.core.world.md#movecomponent) and [`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom).
+Only for the same build: two loads of one `Module.ModuleVersionId`, whose types have the same layout, which the caller ensures. A rebuilt game's types are registered afresh and their values moved; see [`World.MoveComponent`](abyss.core.world.md#movecomponent) and [`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom).
 
 ### SetSceneDraw
 
@@ -3306,7 +3304,7 @@ Seen by the Scene panel's camera alone, never a game's, and made the first time 
 public void DrawInScene(string name, ReadOnlySpan<Vector3> triangles, Vector4 fill, ReadOnlySpan<Vector3> lines, Vector4 lineColor)
 ```
 
-Draws `triangles` - three corners each - in `fill`, and `lines` - two corners each - in `lineColor`, in the Scene panel under `name`, replacing what was drawn under it: what a plugin shows of what it works out, a navmesh's floor and its edges.
+Draws `triangles` (three corners each) in `fill` and `lines` (two corners each) in `lineColor` in the Scene panel under `name`, replacing what was drawn under that name: how a plugin shows what it computed, such as a navmesh's floor and edges.
 
 **Parameters**
 
@@ -3318,13 +3316,11 @@ Draws `triangles` - three corners each - in `fill`, and `lines` - two corners ea
 
 **Exceptions**
 
-- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
+- `AbyssException`: In a game's executable, which is built without editor-only features (`AbyssStatus.NotInBuiltGame`).
 
-**In the world**, as the grid is: hidden by what is in front of it, unlit and blended, the triangles drawn a little toward the camera so a floor drawn on the scene's floor shows over it; lines are not, so lift them where they lie on something. Colors are sRGB, red, green, blue and alpha, as the editor's interface draws in.
+It is drawn in the world, like the grid: hidden by what is in front, unlit and blended, with the triangles pulled slightly toward the camera so a floor drawn on the scene's floor shows over it; lines are not, so raise them where they lie on a surface. Colors are sRGB red, green, blue and alpha, as the editor's interface uses.
 
-**The engine's**: seen by the Scene panel's camera alone, never a game's, never saved with a scene, put back by Stop, picked or listed. Corners past the last whole triangle or line are left out. Nothing in a world with no renderer. See `abyss_core::scene_drawing`. Engine thread.
-
-**Gone with the scripts that drew it**: letting go of a game's scripts, or loading them again, takes away everything drawn, as the plugins built again draw what they show anew.
+It belongs to the engine: only the Scene panel's camera sees it, never a game's; it is never saved, restored by Stop, selected or listed. Corners past the last whole triangle or line are ignored. It does nothing in a world without a renderer; see `abyss_core::scene_drawing`. Engine thread. Releasing or reloading a game's scripts removes everything drawn, and the rebuilt plugins draw again.
 
 ### DrawInScene2D
 
@@ -3332,7 +3328,7 @@ Draws `triangles` - three corners each - in `fill`, and `lines` - two corners ea
 public void DrawInScene2D(string name, ReadOnlySpan<Vector2> triangles, Vector4 fill, ReadOnlySpan<Vector2> lines, Vector4 lineColor, float depth)
 ```
 
-Draws as [`DrawInScene`](abyss.core.world.md#drawinscene) does, but flat, for a game in 2D: `triangles` and `lines` on the XY plane at `depth` along Z, over what the scene draws in 2D - its sprites and Tilemaps - and under its gizmos: a navmesh in 2D over the floor it was baked from.
+Draws like [`DrawInScene`](abyss.core.world.md#drawinscene), but flat, for a 2D game: `triangles` and `lines` on the XY plane at `depth` along Z, over the scene's 2D content (sprites and Tilemaps) and under its gizmos, such as a 2D navmesh over the floor it was baked from.
 
 **Parameters**
 
@@ -3347,9 +3343,7 @@ Draws as [`DrawInScene`](abyss.core.world.md#drawinscene) does, but flat, for a 
 
 - `AbyssException`: In a game's executable (`AbyssStatus.NotInBuiltGame`).
 
-**Over the scene's 2D**: the Scene panel's 2D camera draws a scene's sprites over everything in the world, so a drawing in the world would lie under the floor it shows. A flat drawing is drawn by that camera after everything a scene draws in 2D, whatever its sorting layers and orders, see-through where its colors are; `depth` orders it among other flat drawings and keeps it in the camera's view.
-
-**Under the same names** as [`DrawInScene`](abyss.core.world.md#drawinscene): one replaces the other, and [`World.ForgetSceneDrawing`](abyss.core.world.md#forgetscenedrawing) takes either away. Engine thread.
+The Scene panel's 2D camera draws a scene's sprites over everything in the world, so a drawing in the world would sit under the floor it shows. A flat drawing is drawn by that camera after all the scene's 2D content, whatever its sorting layers and orders, transparent where its colors are; `depth` orders it among other flat drawings and keeps it in the camera's range. It shares names with [`DrawInScene`](abyss.core.world.md#drawinscene), so one replaces the other, and [`World.ForgetSceneDrawing`](abyss.core.world.md#forgetscenedrawing) removes either. Engine thread.
 
 ### ForgetSceneDrawing
 
@@ -3488,9 +3482,9 @@ Reads a shader out of the game's `shaders` folder, beside its assets.
 
 - `AbyssException`: The path leaves the folder, the file cannot be read, or what it takes cannot be: a binding 0 that is not a uniform struct, a value that is not a number, a vector or a matrix, or more than 256 bytes of them.
 
-A WESL fragment shader whose entry point is `fragment`, taking Bevy's `VertexOutput`. Its values are the struct at `@group(constants::MATERIAL_BIND_GROUP) @binding(0)`, up to 256 bytes of 32-bit numbers, vectors of them and 4x4 matrices; its textures are `texture_2d<f32>` at bindings 1, 3, 5 and 7, each with its sampler after it. A value starts as a comment after it says (`roughness: f32, // = 0.5`), else at zero, a color white. It may `import` Bevy's shader library (`bevy_pbr::render::pbr_functions` lights as Bevy's are lit) and the game's other shader files by path, `import package::noise::noise;` for `noise.wesl`.
+A WESL fragment shader whose entry point is `fragment`, taking Bevy's `VertexOutput`. Its values are the struct at `@group(constants::MATERIAL_BIND_GROUP) @binding(0)`: up to 256 bytes of 32-bit numbers, vectors of them and 4x4 matrices. Its textures are `texture_2d<f32>` at bindings 1, 3, 5 and 7, each followed by its sampler. A value starts at what a comment after it says (`roughness: f32, // = 0.5`), else at zero, or white for a color. It may `import` Bevy's shader library (`bevy_pbr::render::pbr_functions` lights as Bevy does) and the game's other shader files by path (`import package::noise::noise;` for `noise.wesl`).
 
-**Read at once**, not on the asset server's time, so what it takes is known on the next line. The renderer compiles it when first drawn with, and logs a mistake then. One file twice is one id.
+It is read immediately, not when the asset server gets to it, so its values are known on the next line. The renderer compiles it when it is first drawn with, and logs any error then. Loading one file twice gives one id.
 
 ```csharp
 ShaderId water = world.LoadShader(Shaders.Water);   // shaders/water.wesl, by the key the build writes
@@ -4775,20 +4769,20 @@ Off, the scene is not drawn (Bevy does not hand the camera to the renderer) and 
 public void ShowGameIn(uint texture, uint width, uint height, float scale)
 ```
 
-Draws the game's own cameras into a texture instead of a window: an editor's Game view, which paints the texture like any other.
+Draws the game's own cameras into a texture instead of a window, for an editor's Game view, which paints the texture like any other.
 
 **Parameters**
 
 - `texture`: The paint texture id to draw into, as [`SetPaintTexture`](abyss.core.world.md#setpainttexture) names one.
 - `width`: Its width in physical pixels.
 - `height`: Its height in physical pixels.
-- `scale`: Physical pixels to a logical one, as the window it is shown in has it.
+- `scale`: Physical pixels per logical pixel, as in the window it is shown in.
 
 **Exceptions**
 
-- `AbyssException`: Rendering is not enabled, or the size or scale is nothing.
+- `AbyssException`: Rendering is not enabled, or the size or scale is zero.
 
-Every camera but the engine's draws there from the next frame, ones a scene brought or the game spawned; the engine's own, the Scene view's, stays. Only where each draws changes, which a scene does not keep: its viewport, order and activity stay the game's. The same size again changes nothing; a new size keeps the texture id.
+From the next frame every camera except the engine's own (the Scene view's) draws there, whether a scene brought it or the game spawned it. Only the render target changes, and a scene does not save it: viewport, order and active state stay the game's. The same size again changes nothing; a new size keeps the texture id.
 
 ### TakeScreenshot
 
@@ -4796,7 +4790,7 @@ Every camera but the engine's draws there from the next frame, ones a scene brou
 public uint TakeScreenshot(uint width, uint height, uint supersample, string? path, bool copy)
 ```
 
-Asks for a screenshot of the game as the Game view draws it: `width` by `height` pixels, or the view's own size and scale where either is zero, drawn `supersample` times as wide and as high and scaled down; saved as a PNG at `path` where one is given, its folder made, and put on the clipboard where `copy` says. The editor's alone: a game's executable is built without it.
+Requests a screenshot of the game as the Game view draws it: `width` by `height` pixels (the view's own size and scale when either is zero), rendered `supersample` times larger each way and scaled down; saved as a PNG at `path` if given, creating its folder, and copied to the clipboard if `copy`. Editor only: a game's executable is built without it.
 
 **Parameters**
 
@@ -4806,13 +4800,13 @@ Asks for a screenshot of the game as the Game view draws it: `width` by `height`
 - `path`
 - `copy`
 
-**Returns** The number [`World.FinishedScreenshot`](abyss.core.world.md#finishedscreenshot) says it by.
+**Returns** The number [`World.FinishedScreenshot`](abyss.core.world.md#finishedscreenshot) reports it by.
 
 **Exceptions**
 
-- `AbyssException`: `AbyssStatus.InvalidScreenshot`, saying why, where it cannot be taken: no Game view, no camera of the game's drawing, a supersample outside 1 to 4, nowhere to keep it, or a picture wider or higher than the GPU draws.
+- `AbyssException`: `AbyssStatus.InvalidScreenshot`, with the reason, when it cannot be taken: no Game view, no game camera drawing, a supersample outside 1 to 4, nowhere to save it, or a picture larger than the GPU can draw.
 
-Taken a few frames on, at a size of its own once the game's interface is laid out for it, and kept on a thread of its own; [`World.FinishedScreenshot`](abyss.core.world.md#finishedscreenshot) says when.
+It is taken a few frames later, at its own size once the game's interface is laid out for it, and saved on its own thread; [`World.FinishedScreenshot`](abyss.core.world.md#finishedscreenshot) reports when.
 
 ### FinishedScreenshot
 
@@ -4828,7 +4822,7 @@ The oldest screenshot taken since this was last asked - its number and whether i
 public uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound)
 ```
 
-Starts recording a video of the game as the Game view draws it, into the MP4 at `path`, its folder made, or a WebM beside it on a Linux with no MP4 encoder ([`World.FinishedRecording`](abyss.core.world.md#finishedrecording)): `fps` pictures a second of `quality`; its clock stepped a picture at a time where `steady`, so it is smooth however long a frame takes, and read as it plays where not; the game's sound kept beside where `sound`. The editor's alone: a game's executable is built without it.
+Starts recording a video of the game as the Game view draws it, to the MP4 at `path`, creating its folder, or a WebM beside it on a Linux without an MP4 encoder ([`World.FinishedRecording`](abyss.core.world.md#finishedrecording)): `fps` frames a second at `quality`, with the game clock stepped one frame at a time when `steady` (smooth however long a frame takes) or read as it plays otherwise, and the game's sound included when `sound`. Editor only: a game's executable is built without it.
 
 **Parameters**
 
@@ -4838,13 +4832,13 @@ Starts recording a video of the game as the Game view draws it, into the MP4 at 
 - `steady`
 - `sound`
 
-**Returns** The number [`World.FinishedRecording`](abyss.core.world.md#finishedrecording) says it by.
+**Returns** The number [`World.FinishedRecording`](abyss.core.world.md#finishedrecording) reports it by.
 
 **Exceptions**
 
-- `AbyssException`: `AbyssStatus.InvalidRecording`, saying why, where it cannot be recorded: one being recorded already, no Game view, a rate it cannot be made at, nowhere to write it, or no encoder on the platform.
+- `AbyssException`: `AbyssStatus.InvalidRecording`, with the reason, when it cannot record: a recording is already running, there is no Game view, the rate is unsupported, there is nowhere to write, or the platform has no encoder.
 
-What the Game view draws is kept at the size it is now: keep it so until the video stops ([`World.StopRecording`](abyss.core.world.md#stoprecording)), which [`World.FinishedRecording`](abyss.core.world.md#finishedrecording) says when it is written.
+The Game view's current size is used, so keep it until [`World.StopRecording`](abyss.core.world.md#stoprecording); [`World.FinishedRecording`](abyss.core.world.md#finishedrecording) reports when the file is written.
 
 ### StopRecording
 
@@ -4964,17 +4958,17 @@ How many of the game's sprites none of its cameras draws: all shown ones where n
 public static World Create(WorldSetup? setup = null)
 ```
 
-Creates a world with what `setup` names, and then the game's plugins.
+Creates a world with what `setup` names, then adds the game's plugins.
 
 **Parameters**
 
-- `setup`: Its window, assets and renderer, or `null` for none of them: a headless world. See [`WorldSetup`](abyss.core.worldsetup.md) for why they are named here and nowhere later.
+- `setup`: Its window, assets and renderer, or `null` for none: a headless world. See [`WorldSetup`](abyss.core.worldsetup.md) for why they are given here and not later.
 
 **Exceptions**
 
-- `ArgumentException`: The window has no title, or no size.
-- `AbyssException`: The native core refused to create the world: a renderer with a GPU and no window (`AbyssStatus.NoWindow`), or a window asked for off the main thread.
-- `InvalidOperationException`: The native library's ABI does not match; or, on Windows, a window is asked for on a thread in a multithreaded apartment, a game's Main not marked `[STAThread]`.
+- `ArgumentException`: The window has no title or no size.
+- `AbyssException`: The native core refused to create the world: a GPU renderer without a window (`AbyssStatus.NoWindow`), or a window requested off the main thread.
+- `InvalidOperationException`: The native library's ABI does not match; or, on Windows, a window is requested on a multithreaded-apartment thread, because the game's Main is not marked `[STAThread]`.
 
 ### RegisterComponent\<T\>
 
@@ -5511,21 +5505,21 @@ What Bevy puts on an entity along with a component: the components it requires, 
 public ComponentGiven[] Given(ulong entity, ReadOnlySpan<ComponentId> roots, ReadOnlySpan<ComponentId> asked)
 ```
 
-What a load would give each of `asked` by itself, field by field, were the entity built from `roots` as a load builds it: what a scene need not write down.
+What a load would give each of `asked` on its own, field by field, if the entity were built from `roots` as a load builds it: what a scene does not need to write.
 
 **Parameters**
 
-- `entity`: The entity whose values are asked about.
-- `roots`: What a load adds to it, in the order it adds them.
-- `asked`: What to answer for: any component, a root or what might come with one.
+- `entity`: The entity whose values are compared.
+- `roots`: What a load adds to it, in order.
+- `asked`: The components to answer for: any component, a root or one a root might bring.
 
-**Returns** One answer for each of `asked`, in order.
+**Returns** One answer per entry of `asked`, in order.
 
 **Exceptions**
 
 - `AbyssException`: The entity is gone, or an id names nothing.
 
-Bevy is asked, not the types' defaults, as a requirement can give a value of its own: an empty entity is given the roots, compared field by field and enum by enum, and taken away again, its hooks run as for a load. Of an enum that differs, its variant with only the fields the load does not give ([`ComponentGiven.Differences`](abyss.core.componentgiven.md#differences)). Structural: every chunk resolved before is stale.
+Bevy is asked rather than the types' defaults, since a requirement can supply its own value: an empty entity is given the roots, with their hooks run as for a load, compared field by field and enum by enum, and despawned again. For an enum that differs, the result is its variant with only the fields the load does not give ([`ComponentGiven.Differences`](abyss.core.componentgiven.md#differences)). Structural: chunks resolved before it are stale.
 
 ### StartOf
 
@@ -5641,20 +5635,20 @@ Which entity this one is a child of, or `null` if it is a root. Bevy's `ChildOf`
 public Placement Place(ulong entity, ulong parent, ulong before, bool keepWorld)
 ```
 
-Puts an entity somewhere else in the hierarchy, as a drag there does: under `parent`, or among the entities with no parent for zero, before `before`, or last for zero.
+Moves an entity in the hierarchy, as dragging it does: under `parent`, or to the top level for zero, before `before`, or last for zero.
 
 **Parameters**
 
-- `entity`: What to move.
-- `parent`: Where to put it, or zero for among the entities with no parent.
+- `entity`: The entity to move.
+- `parent`: The new parent, or zero for the top level.
 - `before`: The sibling it goes before there, or zero for last.
-- `keepWorld`: Whether it keeps its position, rotation and scale in the world; otherwise its transform is kept as it is.
+- `keepWorld`: Whether it keeps its world position, rotation and scale; otherwise it keeps its local transform.
 
-**Returns** Where it was, which is what puts it back.
+**Returns** Where it was, which is what moves it back.
 
 **Exceptions**
 
-- `AbyssException`: `AbyssStatus.InvalidPlacement` for a place it cannot go - under itself or anything under it, before itself or an entity that is not a sibling there, or the engine's own - and `AbyssStatus.EntityNotFound` for an entity that is not there. Nothing moves then.
+- `AbyssException`: `AbyssStatus.InvalidPlacement` for a place it cannot go (under itself or a descendant, before itself or a non-sibling, or among the engine's own entities), and `AbyssStatus.EntityNotFound` for a missing entity. Nothing moves then.
 
 ### ReadTransform
 
@@ -6112,17 +6106,17 @@ The whole spec crosses in one call: start from [`World.SpecOf`](abyss.core.world
 public MaterialId CopyMaterial(MaterialId material)
 ```
 
-Makes a material that starts as another is, textures shared, so one entity can look different: every entity drawn with a material shares it, so [`World.UpdateMaterial`](abyss.core.world.md#updatematerial) changes them all. A copy of a file's material keeps the file's path until it is changed.
+Makes a material that starts as a copy of another, sharing its textures, so one entity can look different: every entity drawn with a material shares it, so [`World.UpdateMaterial`](abyss.core.world.md#updatematerial) changes them all. A copy of a file's material keeps the file's path until it is changed.
 
 **Parameters**
 
-- `material`: The material to start from.
+- `material`: The material to copy.
 
 **Returns** The copy's id.
 
 **Exceptions**
 
-- `AbyssException`: No material has that id, or it was released and has gone.
+- `AbyssException`: No material has that id, or it was released and is gone.
 
 ```csharp
 MaterialId shared = context.Assets.MaterialOf(cube)!.Value;
@@ -6535,18 +6529,18 @@ The value of every enum an entity's component holds, by path, as JSON as Bevy's 
 public void SetChoice(ulong entity, ComponentId component, string path, string value)
 ```
 
-Sets the enum at `path` in an entity's component to a value written as JSON, as Bevy's reflection writes one, marking it changed as any write through Bevy does. The value may leave fields out, as a scene writes one: they keep what the variant held, or start as choosing it starts them ([`ChoiceVariant.Value`](abyss.core.choicevariant.md#value)).
+Sets the enum at `path` in an entity's component to a JSON value in Bevy's reflection format, marking it changed as any write through Bevy does. Fields may be left out, as a scene writes them: they keep the variant's current values, or start as choosing the variant starts them ([`ChoiceVariant.Value`](abyss.core.choicevariant.md#value)).
 
 **Parameters**
 
 - `entity`: The entity.
 - `component`: Which of its components.
-- `path`: Where the enum is, as [`ComponentChoice.Path`](abyss.core.componentchoice.md#path) says.
+- `path`: Where the enum is, as in [`ComponentChoice.Path`](abyss.core.componentchoice.md#path).
 - `value`: The value, as JSON.
 
 **Exceptions**
 
-- `AbyssException`: `AbyssStatus.ChoiceNotFound` for a path that names no enum, `AbyssStatus.InvalidChoice` for a value that is not one of it, or the entity errors.
+- `AbyssException`: `AbyssStatus.ChoiceNotFound` for a path that names no enum, `AbyssStatus.InvalidChoice` for a value that is not one of its variants, or an entity error.
 
 ### TakeComponents
 
@@ -7104,16 +7098,16 @@ Changes the color the window is cleared to each frame: red, green, blue and alph
 public int RunFrameLoop(Func<float, bool> frame, Action<float>? fixedStep = null)
 ```
 
-Hands the frame loop to Bevy, whose windowing takes the thread, calling `frame` once a frame until it returns `true` or Bevy exits.
+Hands the frame loop to Bevy, whose windowing takes the thread, and calls `frame` once a frame until it returns `true` or Bevy exits.
 
 **Parameters**
 
-- `frame`: The game's frame, receiving the seconds that really passed since the previous one; the game's own - paused, scaled - are [`GameTime.DeltaTime`](abyss.core.gametime.md#deltatime) of [`World.Time`](abyss.core.world.md#time), read as the frame starts. Everything a host-driven loop did per frame goes in here - [`Schedule.Run`](abyss.core.schedule.md#run), command application, the lot. Return `true` to ask the loop to stop.
-- `fixedStep`: The game's fixed systems, if it has any: called once for each step of the game's fixed clock, from Bevy's `FixedUpdate`, before the frame's `frame`, with the step - [`Schedule.RunFixed`](abyss.core.schedule.md#runfixed). An exception thrown by it stops the loop as one thrown by `frame` does.
+- `frame`: The game's frame, given the real seconds since the previous one; the game's own (paused, scaled) are [`GameTime.DeltaTime`](abyss.core.gametime.md#deltatime) of [`World.Time`](abyss.core.world.md#time), read as the frame starts. Everything a per-frame loop would do goes here, such as [`Schedule.Run`](abyss.core.schedule.md#run) and applying commands. Return `true` to stop the loop.
+- `fixedStep`: The game's fixed systems, if any ([`Schedule.RunFixed`](abyss.core.schedule.md#runfixed)): called once per step of the game's fixed clock, from Bevy's `FixedUpdate`, before that frame's `frame`, with the step. An exception from it stops the loop, as one from `frame` does.
 
-**Returns** The process exit code Bevy settled on; 0 for a clean exit.
+**Returns** The process exit code Bevy chose; 0 for a clean exit.
 
-It returns when the loop ends, and the world is gone with it: Bevy's `App::run` never gives the app back, so every call fails with `AbyssStatus.AppExited` and only [`World.Dispose`](abyss.core.world.md#dispose) is left. An exception thrown by `frame` ends the loop and is rethrown here, as it must not unwind into Rust; a panic in the engine ends it after that frame, thrown as `AbyssStatus.Poisoned` with the panic's message. In a browser it returns 0 as the loop starts ([`World.LoopOnPage`](abyss.core.world.md#looponpage)), and a frame's exception is written to the log.
+It returns when the loop ends, and the world ends with it: Bevy's `App::run` never returns the app, so every later call fails with `AbyssStatus.AppExited` and only [`World.Dispose`](abyss.core.world.md#dispose) remains. An exception from `frame` ends the loop and is rethrown here, since it must not unwind into Rust; a panic in the engine ends it after that frame and is thrown as `AbyssStatus.Poisoned` with the panic message. In a browser it returns 0 as soon as the loop starts ([`World.LoopOnPage`](abyss.core.world.md#looponpage)), and a frame's exception is logged.
 
 ### RefreshVersion
 
@@ -7354,9 +7348,7 @@ Switches a scene to loading, or shows it: everything in it at once.
 
 - `AbyssException`: The entity is not a scene.
 
-**Loading**, everything in the scene is left out of every query - a game's systems, Bevy's and the renderer's - as an entity switched off is, and so is whatever is put in it after: spawned into it, moved into it or put under something in it. **Shown**, the loader's marker comes off everything in it, and only that: what the scene switched off itself stays off.
-
-The loader's to call ([`SceneLoader`](abyss.core.scenes.sceneloader.md)), which builds a scene loading and shows it when it is built, and switches one back before it despawns it a slice at a time.
+While loading, everything in the scene is excluded from every query (the game's systems, Bevy's and the renderer's), as a disabled entity is, and so is anything added to it later by spawning, moving or parenting. Showing removes only the loader's marker, so what the scene disabled itself stays disabled. The loader ([`SceneLoader`](abyss.core.scenes.sceneloader.md)) calls it: it builds a scene in the loading state and shows it when built, and switches one back before despawning it in slices.
 
 ## Constants
 

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The engine's start for a game: the window, the game's pack, its components and plugins, and the first scene of its build; what a built game runs, and what `dotnet run` runs from a game's folders.
+The engine's startup for a game: the window, the game's pack, its components and plugins, and its build's first scene; what a built game runs, and what `dotnet run` runs from a game's folders.
 
 ```csharp
 public static class Player
@@ -10,9 +10,7 @@ public static class Player
 
 ## Remarks
 
-**A game writes no `Main`.** The source generator writes `AbyssGame` into it: its components' registration, `Run` for its `Program`, and the `abyss_game_main` a built game's executable starts through (see `abyss-player`). Both come here.
-
-**Played from the pack beside it** ([`Pack.Main`](abyss.core.pack.md#main), or one named with `--pack`), else from its project's folders where they are, as the editor reads them ([`HomeOf`](abyss.core.player.md#homeof)), its models from the project's cache ([`Player.CacheOf`](abyss.core.player.md#cacheof)). Nothing is copied beside the game as it builds.
+A game writes no `Main`: the source generator writes `AbyssGame` into it, with its components' registration, `Run` for its `Program`, and the `abyss_game_main` a built game's executable starts through (see `abyss-player`), both of which come here. It plays from the pack beside it ([`Pack.Main`](abyss.core.pack.md#main), or one named with `--pack`), else from its project's folders as the editor reads them ([`HomeOf`](abyss.core.player.md#homeof)), with models from the project's cache ([`Player.CacheOf`](abyss.core.player.md#cacheof)). Nothing is copied beside the game when it builds.
 
 ## Methods
 

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-Where a game downloads its add-ons from: `settings/addons.json`, which Project Settings' Add-ons page lays out - the content address, and whether the game reads the list there as it starts.
+Where a game downloads its add-ons from: `settings/addons.json`, edited on Project Settings' Add-ons page, with the content address and whether the game reads the list there at startup.
 
 ```csharp
 public sealed class AddOnSettings
@@ -10,11 +10,9 @@ public sealed class AddOnSettings
 
 ## Remarks
 
-**The content address is one for every platform**, [`AddOnSettings.PlatformToken`](abyss.core.addonsettings.md#platformtoken) in it given way to the name of the folder a build for the platform is made in - `win64`, `macos`, `linux64`, `web` - so `builds/win64-addons` is uploaded to `https://cdn.example.com/knight/win64/` as it is. With none, a game downloads nothing, and attaches only the add-ons on the computer.
+One content address serves every platform: [`AddOnSettings.PlatformToken`](abyss.core.addonsettings.md#platformtoken) in it is replaced by the platform's build folder name (`win64`, `macos`, `linux64`, `web`), so `builds/win64-addons` uploads to `https://cdn.example.com/knight/win64/` as is. Without one, a game downloads nothing and attaches only the add-ons on the computer. With Checked on start, the game reads the list in the background at startup, which lists add-ons made after it shipped and newer builds of existing ones.
 
-**Checked on start**, the game reads its list there in the background as it starts, which lists an add-on made after the game shipped, and a newer build of one.
-
-**Named with their hash** ([`AddOnSettings.HashedNames`](abyss.core.addonsettings.md#hashednames)), each add-on is hosted as `levels_3f9a1c2bd4e5f607.abypack`, a name no other build of it has, and each version of the game reads a list of its own, named by Player's Version, `catalog_1.23.1.json`: so a host's cache never gives an old add-on for a new one, the add-ons are uploaded before the list that names them, every version's lists and add-ons are kept in one place, an add-on two versions share is kept once, and an older list put back names the add-ons it named. Named plainly, each is hosted as `levels.abypack`, and every version reads [`AddOnList.FileName`](abyss.core.addonlist.md#filename). On the player's computer an add-on keeps its plain name either way.
+With names hashed ([`AddOnSettings.HashedNames`](abyss.core.addonsettings.md#hashednames)), each add-on is hosted as `levels_3f9a1c2bd4e5f607.abypack`, a name no other build of it has, and each game version reads its own list, named by Player's Version (`catalog_1.23.1.json`). So a host's cache never serves an old add-on for a new one, add-ons can be uploaded before the list naming them, every version's lists and add-ons live in one place, an add-on two versions share is stored once, and restoring an older list restores the add-ons it named. With plain names, each is hosted as `levels.abypack` and every version reads [`AddOnList.FileName`](abyss.core.addonlist.md#filename). On the player's computer an add-on keeps its plain name either way.
 
 ## Properties
 

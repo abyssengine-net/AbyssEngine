@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-An entity a component names: a joint's Connected Body, a door's switch, what a follower follows. The number the engine knows the entity by, [`EntityRef.Entity`](abyss.core.entityref.md#entity), or [`EntityRef.None`](abyss.core.entityref.md#none).
+An entity a component refers to (a joint's Connected Body, a door's switch, a follower's target): the engine's number for the entity, [`EntityRef.Entity`](abyss.core.entityref.md#entity), or [`EntityRef.None`](abyss.core.entityref.md#none).
 
 ```csharp
 public readonly record struct EntityRef
@@ -10,9 +10,9 @@ public readonly record struct EntityRef
 
 ## Remarks
 
-**A slot in the Inspector**, which takes an entity dragged from the Hierarchy or picked from a list. **Saved by the entity's scene id**, not by its number, which names it only in the world it was read from: a load gives the field the entity it named, an instance of a prefab the part of that instance, and an entity outside what was saved is written as none, with a note.
+In the Inspector it is a slot that takes an entity dragged from the Hierarchy or picked from a list. It is saved by the entity's scene id, not its number, which is valid only in the world it came from: a load sets the field to the entity it named, an instance's to that instance's part, and an entity outside what was saved is written as none, with a note.
 
-**Kept naming the same entity** as the editor brings entities back with new numbers: Stop putting back what play took away, an undo putting back what was deleted, and a duplicate of several entities, whose copies name each other where the originals did; see [`Repoint`](abyss.core.world.md#repoint).
+It keeps referring to the same entity when the editor recreates entities with new numbers: Stop restoring what play removed, undo restoring what was deleted, and duplicating several entities, whose copies refer to each other where the originals did; see [`Repoint`](abyss.core.world.md#repoint).
 
 ## Constructors
 
@@ -22,15 +22,15 @@ public readonly record struct EntityRef
 public EntityRef(ulong Entity)
 ```
 
-An entity a component names: a joint's Connected Body, a door's switch, what a follower follows. The number the engine knows the entity by, [`EntityRef.Entity`](abyss.core.entityref.md#entity), or [`EntityRef.None`](abyss.core.entityref.md#none).
+An entity a component refers to (a joint's Connected Body, a door's switch, a follower's target): the engine's number for the entity, [`EntityRef.Entity`](abyss.core.entityref.md#entity), or [`EntityRef.None`](abyss.core.entityref.md#none).
 
 **Parameters**
 
 - `Entity`: The entity's number, as [`Chunk.Entities`](abyss.core.chunk.md#entities) gives it; 0 for none.
 
-**A slot in the Inspector**, which takes an entity dragged from the Hierarchy or picked from a list. **Saved by the entity's scene id**, not by its number, which names it only in the world it was read from: a load gives the field the entity it named, an instance of a prefab the part of that instance, and an entity outside what was saved is written as none, with a note.
+In the Inspector it is a slot that takes an entity dragged from the Hierarchy or picked from a list. It is saved by the entity's scene id, not its number, which is valid only in the world it came from: a load sets the field to the entity it named, an instance's to that instance's part, and an entity outside what was saved is written as none, with a note.
 
-**Kept naming the same entity** as the editor brings entities back with new numbers: Stop putting back what play took away, an undo putting back what was deleted, and a duplicate of several entities, whose copies name each other where the originals did; see [`Repoint`](abyss.core.world.md#repoint).
+It keeps referring to the same entity when the editor recreates entities with new numbers: Stop restoring what play removed, undo restoring what was deleted, and duplicating several entities, whose copies refer to each other where the originals did; see [`Repoint`](abyss.core.world.md#repoint).
 
 ## Properties
 

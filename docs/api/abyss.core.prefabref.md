@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-A prefab a component names: a hand-made `.prefab` or a model, kept by its identity, which the inspector's slot is given by dragging the file onto it from the Project panel.
+A prefab a component refers to, a hand-made `.prefab` or a model, stored by identity; the Inspector's slot takes the file dragged from the Project panel.
 
 ```csharp
 public readonly struct PrefabRef
@@ -10,9 +10,7 @@ public readonly struct PrefabRef
 
 ## Remarks
 
-**An identity, not a path**, so moving or renaming the file never breaks it: a scene writes the path beside it, which is what it falls back on when the identity is not found. Nothing is loaded by holding one; [`AssetAccess.LoadPrefab`](abyss.core.assetaccess.md#loadprefab-1) loads it, as a path or an address is loaded, and a built game finds it through its pack's [`AssetCatalog`](abyss.core.assetcatalog.md).
-
-**Sixteen bytes, described as one field of two whole numbers**: the identity's first eight bytes and its last, as [`PrefabInstance`](abyss.core.scenes.prefabinstance.md) holds one. A component holding one is copied, written and read back as any is.
+It stores an identity, not a path, so moving or renaming the file never breaks it; a scene also writes the path, used when the identity is not found. Holding one loads nothing; [`AssetAccess.LoadPrefab`](abyss.core.assetaccess.md#loadprefab-1) loads it, as a path or address is loaded, and a built game finds it through its pack's [`AssetCatalog`](abyss.core.assetcatalog.md). It is sixteen bytes, described as one field of two integers (the identity's first and last eight bytes, as [`PrefabInstance`](abyss.core.scenes.prefabinstance.md) stores one), so a component holding one is copied, written and read like any other.
 
 ## Constructors
 

@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-Where an entity is in world space, as an affine matrix, which is not the shape of [`Transform`](abyss.core.transform.md).
+An entity's placement in world space as an affine matrix, which is not the shape of [`Transform`](abyss.core.transform.md).
 
 ```csharp
 public struct GlobalTransform
@@ -10,9 +10,7 @@ public struct GlobalTransform
 
 ## Remarks
 
-Bevy stores it as `Affine3A`: three basis vectors and a translation, 64 bytes aligned to 16, cheaper to compose and the renderer's shape. **A world-space rotation is not a field:** it is taken apart from the axes, by [`WorldSpace.Rotation`](abyss.core.worldspace.md#rotation) and [`WorldSpace.Scale`](abyss.core.worldspace.md#scale). The world position is a field.
-
-Written by Bevy's propagation in `PostUpdate`: read it, do not write it. Each lane is a `Vec3A`, three floats and padding, so the fourth means nothing.
+Bevy stores it as `Affine3A`: three basis vectors and a translation, 64 bytes aligned to 16, cheaper to compose and what the renderer uses. The world position is a field, but the world rotation is not: it is extracted from the axes by [`WorldSpace.Rotation`](abyss.core.worldspace.md#rotation) and [`WorldSpace.Scale`](abyss.core.worldspace.md#scale). Bevy's propagation writes it in `PostUpdate`, so read it and do not write it. Each lane is a `Vec3A`, three floats and padding, so the fourth float is meaningless.
 
 ## Properties
 

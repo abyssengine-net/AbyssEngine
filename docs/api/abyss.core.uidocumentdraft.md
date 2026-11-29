@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A UI document opened to be edited: built from its file into a draft scene, which an editor lists and edits as it does a scene's entities, and written back to its file from there.
+A UI document opened for editing: built from its file into a draft scene, which an editor lists and edits like a scene's entities, and written back to its file from there.
 
 ```csharp
 public static class UiDocumentDraft
@@ -10,9 +10,7 @@ public static class UiDocumentDraft
 
 ## Remarks
 
-**Built as a scene is**, by the same pieces ([`SceneFile.Apply`](abyss.core.scenes.scenefile.md#apply-4)), into a scene made a draft before anything is put in it, so no element is ever seen by a query - not even for the frame it is built in. See [`World.SetSceneDraft`](abyss.core.world.md#setscenedraft).
-
-**Written as a scene is, its class kept.** What the scene's writer captures is the elements as they are; the class the build makes of the document is the file's, not an element's, so it is carried from the file opened to the file written.
+It is built as a scene is, by the same steps ([`SceneFile.Apply`](abyss.core.scenes.scenefile.md#apply-4)), into a scene made a draft before anything goes in, so no element is ever seen by a query, even in the frame it is built ([`World.SetSceneDraft`](abyss.core.world.md#setscenedraft)). It is written as a scene is, keeping its class: the scene writer captures the elements as they are, but the class the build makes of the document belongs to the file, not to an element, so it is carried from the opened file to the written one.
 
 ## Methods
 

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core.Scenes`, from `Abyss.Core`.
 
-An instance of a prefab made the scene's own entities: unpacked, each instance it held is left an instance of its own prefab; unpacked completely, nothing under it is one.
+Turns a prefab instance into the scene's own entities. Unpack leaves each instance it contained as an instance of its own prefab; Unpack Completely leaves no instances under it.
 
 ```csharp
 public static class PrefabUnpack
@@ -10,11 +10,9 @@ public static class PrefabUnpack
 
 ## Remarks
 
-**Nothing is built again**: the entities stay the entities they were, drawn and placed as they are, with what the scene changed in them. What goes is what made them an instance's - the mark on the root saying of what, the mark on each part saying whose, and the names the prefab gave its parts. Those names are the prefab's, the same in every instance of it, so a scene with two instances unpacked would hold two entities of each name; taken, each part is given a name of its own the next time the scene is written, as a copy is ([`Copied`](abyss.core.scenes.scenefile.md#copied)).
+Nothing is rebuilt: the entities stay the same, drawn and placed as they are, with the scene's overrides. What goes is what made them an instance: the root's marker naming the prefab, each part's marker naming its owner, and the names the prefab gave its parts. Those names are the prefab's, the same in every instance, so two unpacked instances would put two entities of each name in the scene; so each part gets a name of its own when the scene is next written, as a copy does ([`Copied`](abyss.core.scenes.scenefile.md#copied)).
 
-**An instance it held stays one, unless completely.** Its root is marked with its own prefab, as an instance in the scene is, and given a name of its own; what is under it keeps the names its prefab gave, which is how a scene says what it changed in it. So does an instance the scene added inside it, which was one of its own already; unpacked completely, that one is too.
-
-**What the scene added inside it is the scene's already**, and keeps its name.
+A contained instance stays one unless unpacking completely: its root is marked with its own prefab, as an instance in the scene is, and given a name of its own, while its descendants keep the names their prefab gave them, which is how a scene records its overrides there. So does an instance the scene added inside, which was already its own; unpacking completely unpacks that too. What the scene added inside is already the scene's, and keeps its name.
 
 ## Methods
 

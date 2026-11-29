@@ -175,34 +175,34 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Plays a clip on an animator: faded in from what it was playing over <paramref name="fade"/>
-    /// seconds, or cut to for zero; looping or once as <paramref name="loop"/> says, or as the clip's Loop
-    /// setting says for null. Gives the action, to ask how it is getting on.
+    /// seconds, or cut to at once for zero; looping or once as <paramref name="loop"/> says, or as the
+    /// clip's Loop setting says for null. Returns the action, which reports its progress.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Playing what already plays carries it on</b>, so a system may ask for its clip every frame; one
-    /// that played once and finished starts again. An entity with no animator yet (an instance not built)
-    /// plays it once it has one.
+    /// Playing what is already playing continues it, so a system may request its clip every frame; a clip
+    /// that played once and finished starts again. An entity without an animator yet (an instance not
+    /// built) plays it once it has one.
     /// </para>
     /// <para>
-    /// <b>Where a controller runs</b>, it plays over the list of the layer <paramref name="layer"/> names (the
-    /// first for null), held until done or stopped. One action plays on a layer at a time: another takes
-    /// its place unless the one playing has a higher <paramref name="priority"/>, when it is refused, so a
-    /// flinch interrupts an attack only when it should. On an additive layer the clip's movement since its
-    /// first frame is laid on. An unknown layer is the first, logged once. Without a controller, the layer
-    /// and priority are not read.
+    /// Under a controller it overrides the list of the layer <paramref name="layer"/> names (the first for
+    /// null) until it finishes or is stopped. A layer plays one action at a time: a new one replaces it
+    /// unless the current one has a higher <paramref name="priority"/>, in which case the new one is
+    /// refused, so a flinch interrupts an attack only when it should. On an additive layer the clip's
+    /// motion relative to its first frame is added. An unknown layer means the first, logged once.
+    /// Without a controller, layer and priority are ignored.
     /// </para>
     /// <para>
-    /// Not from a system, whose frame may be running: there, <see cref="CommandBuffer.Play"/>.
+    /// Do not call it from a system, whose frame may be running; use <see cref="CommandBuffer.Play"/> there.
     /// </para>
     /// </remarks>
-    /// <param name="entity">The animator: an entity with an <c>Animator</c>, the root of a model's instance.</param>
+    /// <param name="entity">The animator: an entity with an <c>Animator</c>, such as a model instance's root.</param>
     /// <param name="clip">The clip.</param>
-    /// <param name="fade">How long it takes to come in, in seconds; zero or more.</param>
-    /// <param name="loop">Whether it loops; null for as the clip says.</param>
-    /// <param name="layer">The controller's layer it plays on, by its name; null for the first.</param>
-    /// <param name="priority">How much it matters: one playing on its layer is replaced only by one as high or higher.</param>
-    /// <exception cref="AbyssException">The entity is not there, the clip id names none, or the fade is no time.</exception>
+    /// <param name="fade">The fade-in time in seconds; zero or more.</param>
+    /// <param name="loop">Whether it loops; null for the clip's setting.</param>
+    /// <param name="layer">The controller layer it plays on, by name; null for the first.</param>
+    /// <param name="priority">Its priority: a clip playing on its layer is replaced only by one of equal or higher priority.</param>
+    /// <exception cref="AbyssException">The entity is gone, the clip id names nothing, or the fade is invalid.</exception>
     public AnimationAction Play(ulong entity, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0)
     {
         ThrowIfDisposed();

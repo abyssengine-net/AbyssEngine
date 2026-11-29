@@ -129,21 +129,17 @@ public sealed class AddOnDownload
 }
 
 /// <summary>
-/// A built game's downloads of its add-ons: the list at its content address read as it starts and
-/// kept in the player's folder, each download made there and checked before it is attached in place
-/// of an older build, and what it downloaded that no list names any more taken away.
+/// A built game's add-on downloads: the list at its content address, read at startup and kept in the
+/// player's folder; each download made there and checked before it replaces an older build; and
+/// downloads no list names any more, removed.
 /// </summary>
 /// <remarks>
-/// <para>
-/// What arrives off the engine thread is landed on it, as the game's async code steps
-/// (<see cref="World.StepAsync"/>): the list gone by, a pack attached, a download ended.
-/// </para>
-/// <para>
-/// <b>In a browser the page fetches</b>, as .NET has no sockets there: the engine's own calls to it
-/// (<see cref="EngineScript"/>, in <c>abyss-web.js</c>) read the list, and fetch an add-on into the
-/// page's disk at the same path as a desktop's, under <c>/data</c>, which the page keeps in the
-/// browser's IndexedDB; the page works out its SHA-256, and says how far it has got each frame.
-/// </para>
+/// Results arriving off the engine thread are applied on it as the game's async code steps
+/// (<see cref="World.StepAsync"/>): the list read, a pack attached, a download finished. In a browser
+/// the page does the fetching, since .NET has no sockets there: the engine's own calls into it
+/// (<see cref="EngineScript"/>, in <c>abyss-web.js</c>) read the list and fetch an add-on to the page's
+/// disk at the same path as on a desktop, under <c>/data</c>, which the page keeps in the browser's
+/// IndexedDB; the page computes its SHA-256 and reports progress each frame.
 /// </remarks>
 internal sealed class AddOnDownloads
 {

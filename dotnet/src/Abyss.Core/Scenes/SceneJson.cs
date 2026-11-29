@@ -1099,29 +1099,22 @@ public static class SceneJson
         return id;
     }
 
-    /// <summary>Reads one field: numbers, a text, or the value of an enum.</summary>
+    /// <summary>Reads one field: numbers, text, or an enum's value.</summary>
     /// <remarks>
     /// <para>
-    /// <b>An enum's value is a string or an object</b> (<c>"Hidden"</c>, <c>{"Srgba":{"red":1.0,...}}</c>), as
-    /// Bevy's reflection writes one; a number is a number, a list of them, or a boolean. Kept as text, for
-    /// the engine to read against the enum's type; see <see cref="ComponentChoice"/>.
+    /// An enum's value is a string or an object (<c>"Hidden"</c>, <c>{"Srgba":{"red":1.0,...}}</c>), as Bevy's
+    /// reflection writes it; numbers are a number, a list of numbers, or a boolean. The value is kept as
+    /// text for the engine to read against the enum's type; see <see cref="ComponentChoice"/>. Text is a
+    /// string too (<c>"Caption": "Mind the gap"</c>), which cannot be told apart before the components are
+    /// known, so it is kept like an enum value and given to a text field as its text on load (see
+    /// <see cref="SceneFile.Texted"/>). The overlap is <c>"NaN"</c>, <c>"Infinity"</c> and <c>"-Infinity"</c>,
+    /// which stay numbers, so an enum variant with those names could not be stored.
     /// </para>
     /// <para>
-    /// <b>A text is a string too</b> (<c>"Caption": "Mind the gap"</c>), which cannot be told apart before the
-    /// components are known: kept as an enum's value is, and given to a text field as its text on load;
-    /// see <see cref="SceneFile.Texted"/>.
-    /// </para>
-    /// <para>
-    /// <b>The overlap is <c>"NaN"</c>, <c>"Infinity"</c> and <c>"-Infinity"</c></b>, which stay numbers; an enum
-    /// variant of those names could not be kept.
-    /// </para>
-    /// <para>
-    /// <b>A list of objects is kept whole</b>, as a document's stylesheets (<c>[{"css": "ui/menu.css", "guid": "..."}]</c>),
-    /// and so is a list of lists, as a Line's points (<c>[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]</c>).
-    /// </para>
-    /// <para>
-    /// <b><c>null</c> is an enum too</b>: Bevy's reflection writes an empty <c>Option</c> so, as a camera's
-    /// <c>sub_camera_view</c>. A number is never written as one.
+    /// A list of objects is kept whole, like a document's stylesheets
+    /// (<c>[{"css": "ui/menu.css", "guid": "..."}]</c>), and so is a list of lists, like a Line's points
+    /// (<c>[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]</c>). <c>null</c> is an enum value too, since Bevy's reflection
+    /// writes an empty <c>Option</c> that way (a camera's <c>sub_camera_view</c>); a number is never null.
     /// </para>
     /// </remarks>
     private static SceneField ReadField(string name, JsonElement value) => ReadField(new Named(name, value));

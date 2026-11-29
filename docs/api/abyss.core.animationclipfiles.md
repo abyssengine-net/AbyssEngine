@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A clip as a file of its own: an `.anim` in a game's assets, which holds one clip - a sprite's frames, and the events, curves and sync markers a model's clip has.
+A clip as a file of its own: an `.anim` in a game's assets holding one clip, with a sprite's frames and the events, curves and sync markers a model's clip has.
 
 ```csharp
 public static class AnimationClipFiles
@@ -10,7 +10,7 @@ public static class AnimationClipFiles
 
 ## Remarks
 
-**Played as a model's clip is**: loaded by its path with [`World.LoadClip`](abyss.core.world.md#loadclip), played on an animator, named by a controller's state. Its frames are written into the animator's own sprite as it plays - the image, and the slice of it - each shown until the next, the last for one sample. It is JSON:
+It plays like a model's clip: loaded by path with [`World.LoadClip`](abyss.core.world.md#loadclip), played on an animator, named by a controller's state. During play its frames are written into the animator's own sprite (the image and its slice), each shown until the next, the last for one sample. It is JSON:
 
 ```csharp
 {
@@ -45,11 +45,11 @@ public static class AnimationClipFiles
 }
 ```
 
-A frame names its image by its path and, under `guid`, by its identity, so an image moved or renamed is still found; and of an image cut into slices, the slice by its identity.
+A frame names its image by path and, under `guid`, by identity, so a moved or renamed image is still found; for an image cut into slices, it names the slice by identity.
 
-A curve's key is its `time` and `value`, and where it says them, how it goes on to the next (`ease`: `smooth`, `linear` or `constant`) and the slopes it comes `in` and goes `out` at, in its value a second; a slope it does not say is the one between the keys either side ([`ClipCurve.AutoSlope`](abyss.core.clipcurve.md#autoslope)).
+A curve key has a `time` and a `value`, and optionally how it continues to the next key (`ease`: `smooth`, `linear` or `constant`) and its `in` and `out` slopes, in value per second; an omitted slope is the one between the neighboring keys ([`ClipCurve.AutoSlope`](abyss.core.clipcurve.md#autoslope)).
 
-A turn is keyed as angles - curves of `Transform.rotation.x`, `.y` and `.z` in degrees, the inspector's, which spin as far as their numbers say - or as orientations, each key a whole rotation ([`ClipOrientation`](abyss.core.cliporientation.md)). The engine plays either as a rotation.
+A rotation is keyed either as angles (curves of `Transform.rotation.x`, `.y` and `.z` in degrees, as in the Inspector, which spin as far as their values say) or as orientations, each key a whole quaternion ([`ClipOrientation`](abyss.core.cliporientation.md)). The engine plays either as a rotation.
 
 ## Properties
 

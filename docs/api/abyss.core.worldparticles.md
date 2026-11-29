@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-Particles, as a game plays them from its code: an entity's `ParticleEmitter` played, stopped and asked to emit, and asked how it is.
+Particles as a game controls them from code: an entity's `ParticleEmitter` played, stopped, told to emit, and queried.
 
 ```csharp
 public readonly struct WorldParticles
@@ -10,9 +10,7 @@ public readonly struct WorldParticles
 
 ## Remarks
 
-**An emitter plays as it says**: as play starts if it plays on awake, or as it is spawned while the game plays, sending particles out cycle after cycle while it loops. What is asked here is done on the next frame the game plays, in the order it was asked.
-
-In the editor, a game's particles move only while it plays, hold still while it is paused, and are all gone as it stops. While it is edited, the editor plays what is picked instead ([`Preview`](abyss.core.worldparticles.md#preview)).
+An emitter plays as its settings say: when play starts if it plays on awake, or when spawned during play, emitting cycle after cycle while it loops. Requests here take effect on the next played frame, in order. In the editor a game's particles move only during play, freeze while paused and vanish at Stop; while editing, the editor previews the selection instead ([`Preview`](abyss.core.worldparticles.md#preview)).
 
 ## Constructors
 
@@ -22,15 +20,13 @@ In the editor, a game's particles move only while it plays, hold still while it 
 public WorldParticles(World world)
 ```
 
-Particles, as a game plays them from its code: an entity's `ParticleEmitter` played, stopped and asked to emit, and asked how it is.
+Particles as a game controls them from code: an entity's `ParticleEmitter` played, stopped, told to emit, and queried.
 
 **Parameters**
 
 - `world`: The world they are in.
 
-**An emitter plays as it says**: as play starts if it plays on awake, or as it is spawned while the game plays, sending particles out cycle after cycle while it loops. What is asked here is done on the next frame the game plays, in the order it was asked.
-
-In the editor, a game's particles move only while it plays, hold still while it is paused, and are all gone as it stops. While it is edited, the editor plays what is picked instead ([`Preview`](abyss.core.worldparticles.md#preview)).
+An emitter plays as its settings say: when play starts if it plays on awake, or when spawned during play, emitting cycle after cycle while it loops. Requests here take effect on the next played frame, in order. In the editor a game's particles move only during play, freeze while paused and vanish at Stop; while editing, the editor previews the selection instead ([`Preview`](abyss.core.worldparticles.md#preview)).
 
 ## Properties
 

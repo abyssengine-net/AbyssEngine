@@ -104,20 +104,20 @@ public sealed unsafe partial class World : IDisposable
     public Scenes.SceneLoader SceneLoader { get; }
 
     /// <summary>
-    /// Creates a world with what <paramref name="setup"/> names, and then the game's plugins.
+    /// Creates a world with what <paramref name="setup"/> names, then adds the game's plugins.
     /// </summary>
     /// <param name="setup">
-    /// Its window, assets and renderer, or <see langword="null"/> for none of them: a headless
-    /// world. See <see cref="WorldSetup"/> for why they are named here and nowhere later.
+    /// Its window, assets and renderer, or <see langword="null"/> for none: a headless world. See
+    /// <see cref="WorldSetup"/> for why they are given here and not later.
     /// </param>
-    /// <exception cref="ArgumentException">The window has no title, or no size.</exception>
+    /// <exception cref="ArgumentException">The window has no title or no size.</exception>
     /// <exception cref="AbyssException">
-    /// The native core refused to create the world: a renderer with a GPU and no window
-    /// (<see cref="AbyssStatus.NoWindow"/>), or a window asked for off the main thread.
+    /// The native core refused to create the world: a GPU renderer without a window
+    /// (<see cref="AbyssStatus.NoWindow"/>), or a window requested off the main thread.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The native library's ABI does not match; or, on Windows, a window is asked for on a thread in
-    /// a multithreaded apartment, a game's Main not marked <c>[STAThread]</c>.
+    /// The native library's ABI does not match; or, on Windows, a window is requested on a
+    /// multithreaded-apartment thread, because the game's Main is not marked <c>[STAThread]</c>.
     /// </exception>
     public static World Create(WorldSetup? setup = null)
     {
@@ -1352,19 +1352,20 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// What a load would give each of <paramref name="asked"/> by itself, field by field, were the entity
-    /// built from <paramref name="roots"/> as a load builds it: what a scene need not write down.
+    /// What a load would give each of <paramref name="asked"/> on its own, field by field, if the entity
+    /// were built from <paramref name="roots"/> as a load builds it: what a scene does not need to write.
     /// </summary>
     /// <remarks>
-    /// Bevy is asked, not the types' defaults, as a requirement can give a value of its own: an empty
-    /// entity is given the roots, compared field by field and enum by enum, and taken away again, its
-    /// hooks run as for a load. Of an enum that differs, its variant with only the fields the load does
-    /// not give (<see cref="ComponentGiven.Differences"/>). Structural: every chunk resolved before is stale.
+    /// Bevy is asked rather than the types' defaults, since a requirement can supply its own value: an
+    /// empty entity is given the roots, with their hooks run as for a load, compared field by field and
+    /// enum by enum, and despawned again. For an enum that differs, the result is its variant with only
+    /// the fields the load does not give (<see cref="ComponentGiven.Differences"/>). Structural: chunks
+    /// resolved before it are stale.
     /// </remarks>
-    /// <param name="entity">The entity whose values are asked about.</param>
-    /// <param name="roots">What a load adds to it, in the order it adds them.</param>
-    /// <param name="asked">What to answer for: any component, a root or what might come with one.</param>
-    /// <returns>One answer for each of <paramref name="asked"/>, in order.</returns>
+    /// <param name="entity">The entity whose values are compared.</param>
+    /// <param name="roots">What a load adds to it, in order.</param>
+    /// <param name="asked">The components to answer for: any component, a root or one a root might bring.</param>
+    /// <returns>One answer per entry of <paramref name="asked"/>, in order.</returns>
     /// <exception cref="AbyssException">The entity is gone, or an id names nothing.</exception>
     public ComponentGiven[] Given(ulong entity, ReadOnlySpan<ComponentId> roots, ReadOnlySpan<ComponentId> asked)
     {
@@ -1764,19 +1765,18 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// Puts an entity somewhere else in the hierarchy, as a drag there does: under <paramref name="parent"/>,
-    /// or among the entities with no parent for zero, before <paramref name="before"/>, or last for zero.
+    /// Moves an entity in the hierarchy, as dragging it does: under <paramref name="parent"/>, or to the
+    /// top level for zero, before <paramref name="before"/>, or last for zero.
     /// </summary>
-    /// <param name="entity">What to move.</param>
-    /// <param name="parent">Where to put it, or zero for among the entities with no parent.</param>
+    /// <param name="entity">The entity to move.</param>
+    /// <param name="parent">The new parent, or zero for the top level.</param>
     /// <param name="before">The sibling it goes before there, or zero for last.</param>
-    /// <param name="keepWorld">Whether it keeps its position, rotation and scale in the world; otherwise its transform is kept as it is.</param>
-    /// <returns>Where it was, which is what puts it back.</returns>
+    /// <param name="keepWorld">Whether it keeps its world position, rotation and scale; otherwise it keeps its local transform.</param>
+    /// <returns>Where it was, which is what moves it back.</returns>
     /// <exception cref="AbyssException">
-    /// <see cref="AbyssStatus.InvalidPlacement"/> for a place it cannot go - under itself or
-    /// anything under it, before itself or an entity that is not a sibling there, or the engine's
-    /// own - and <see cref="AbyssStatus.EntityNotFound"/> for an entity that is not there. Nothing
-    /// moves then.
+    /// <see cref="AbyssStatus.InvalidPlacement"/> for a place it cannot go (under itself or a descendant,
+    /// before itself or a non-sibling, or among the engine's own entities), and
+    /// <see cref="AbyssStatus.EntityNotFound"/> for a missing entity. Nothing moves then.
     /// </exception>
     public Placement Place(ulong entity, ulong parent, ulong before, bool keepWorld)
     {
@@ -2465,9 +2465,9 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// Makes a material that starts as another is, textures shared, so one entity can look different:
-    /// every entity drawn with a material shares it, so <see cref="UpdateMaterial"/> changes them all. A
-    /// copy of a file's material keeps the file's path until it is changed.
+    /// Makes a material that starts as a copy of another, sharing its textures, so one entity can look
+    /// different: every entity drawn with a material shares it, so <see cref="UpdateMaterial"/> changes
+    /// them all. A copy of a file's material keeps the file's path until it is changed.
     /// </summary>
     /// <remarks>
     /// <code>
@@ -2478,9 +2478,9 @@ public sealed unsafe partial class World : IDisposable
     /// context.Assets.Release(mine);   // the cube keeps it, and it goes when the cube does
     /// </code>
     /// </remarks>
-    /// <param name="material">The material to start from.</param>
+    /// <param name="material">The material to copy.</param>
     /// <returns>The copy's id.</returns>
-    /// <exception cref="AbyssException">No material has that id, or it was released and has gone.</exception>
+    /// <exception cref="AbyssException">No material has that id, or it was released and is gone.</exception>
     public MaterialId CopyMaterial(MaterialId material)
     {
         ThrowIfDisposed();
@@ -3149,19 +3149,19 @@ public sealed unsafe partial class World : IDisposable
     }
 
     /// <summary>
-    /// Sets the enum at <paramref name="path"/> in an entity's component to a value written as JSON, as
-    /// Bevy's reflection writes one, marking it changed as any write through Bevy does. The value may leave
-    /// fields out, as a scene writes one: they keep what the variant held, or start as choosing it starts
+    /// Sets the enum at <paramref name="path"/> in an entity's component to a JSON value in Bevy's
+    /// reflection format, marking it changed as any write through Bevy does. Fields may be left out, as a
+    /// scene writes them: they keep the variant's current values, or start as choosing the variant starts
     /// them (<see cref="ChoiceVariant.Value"/>).
     /// </summary>
     /// <param name="entity">The entity.</param>
     /// <param name="component">Which of its components.</param>
-    /// <param name="path">Where the enum is, as <see cref="ComponentChoice.Path"/> says.</param>
+    /// <param name="path">Where the enum is, as in <see cref="ComponentChoice.Path"/>.</param>
     /// <param name="value">The value, as JSON.</param>
     /// <exception cref="AbyssException">
     /// <see cref="AbyssStatus.ChoiceNotFound"/> for a path that names no enum,
-    /// <see cref="AbyssStatus.InvalidChoice"/> for a value that is not one of it, or the entity
-    /// errors.
+    /// <see cref="AbyssStatus.InvalidChoice"/> for a value that is not one of its variants, or an entity
+    /// error.
     /// </exception>
     public void SetChoice(ulong entity, ComponentId component, string path, string value)
     {
@@ -4238,30 +4238,28 @@ public sealed unsafe partial class World : IDisposable
     private GCHandle _pageLoop;
 
     /// <summary>
-    /// Hands the frame loop to Bevy, whose windowing takes the thread, calling <paramref name="frame"/> once a
-    /// frame until it returns <c>true</c> or Bevy exits.
+    /// Hands the frame loop to Bevy, whose windowing takes the thread, and calls <paramref name="frame"/>
+    /// once a frame until it returns <c>true</c> or Bevy exits.
     /// </summary>
     /// <param name="frame">
-    /// The game's frame, receiving the seconds that really passed since the previous one; the
-    /// game's own - paused, scaled - are <see cref="GameTime.DeltaTime"/> of <see cref="Time"/>,
-    /// read as the frame starts. Everything a host-driven loop did per frame goes in here -
-    /// <see cref="Schedule.Run"/>, command application, the lot. Return <c>true</c> to ask the loop
-    /// to stop.
+    /// The game's frame, given the real seconds since the previous one; the game's own (paused, scaled)
+    /// are <see cref="GameTime.DeltaTime"/> of <see cref="Time"/>, read as the frame starts. Everything a
+    /// per-frame loop would do goes here, such as <see cref="Schedule.Run"/> and applying commands. Return
+    /// <c>true</c> to stop the loop.
     /// </param>
     /// <param name="fixedStep">
-    /// The game's fixed systems, if it has any: called once for each step of the game's fixed clock,
-    /// from Bevy's <c>FixedUpdate</c>, before the frame's <paramref name="frame"/>, with the step -
-    /// <see cref="Schedule.RunFixed"/>. An exception thrown by it stops the loop as one thrown by
-    /// <paramref name="frame"/> does.
+    /// The game's fixed systems, if any (<see cref="Schedule.RunFixed"/>): called once per step of the
+    /// game's fixed clock, from Bevy's <c>FixedUpdate</c>, before that frame's <paramref name="frame"/>,
+    /// with the step. An exception from it stops the loop, as one from <paramref name="frame"/> does.
     /// </param>
-    /// <returns>The process exit code Bevy settled on; 0 for a clean exit.</returns>
+    /// <returns>The process exit code Bevy chose; 0 for a clean exit.</returns>
     /// <remarks>
-    /// It returns when the loop ends, and the world is gone with it: Bevy's <c>App::run</c> never gives the
-    /// app back, so every call fails with <see cref="AbyssStatus.AppExited"/> and only <see cref="Dispose"/>
-    /// is left. An exception thrown by <paramref name="frame"/> ends the loop and is rethrown here, as it must
-    /// not unwind into Rust; a panic in the engine ends it after that frame, thrown as
-    /// <see cref="AbyssStatus.Poisoned"/> with the panic's message. In a browser it returns 0 as the loop
-    /// starts (<see cref="LoopOnPage"/>), and a frame's exception is written to the log.
+    /// It returns when the loop ends, and the world ends with it: Bevy's <c>App::run</c> never returns the
+    /// app, so every later call fails with <see cref="AbyssStatus.AppExited"/> and only
+    /// <see cref="Dispose"/> remains. An exception from <paramref name="frame"/> ends the loop and is
+    /// rethrown here, since it must not unwind into Rust; a panic in the engine ends it after that frame
+    /// and is thrown as <see cref="AbyssStatus.Poisoned"/> with the panic message. In a browser it returns
+    /// 0 as soon as the loop starts (<see cref="LoopOnPage"/>), and a frame's exception is logged.
     /// </remarks>
     public unsafe int RunFrameLoop(Func<float, bool> frame, Action<float>? fixedStep = null)
     {

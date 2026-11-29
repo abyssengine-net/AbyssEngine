@@ -15,21 +15,21 @@ public enum BloomComposite : uint
 }
 
 /// <summary>
-/// A camera's bloom: what is bright spreads a glow round it, as light does in an eye or a lens. It
-/// draws in HDR, so what is brighter than white - a sun drawn ten times white, a torch's flame -
-/// glows, and with a <see cref="Threshold"/> of 1 only that does. Bevy's <c>Bloom</c>, field for field;
+/// A camera's bloom: bright areas spread a glow, as light does in an eye or a lens. The camera draws in
+/// HDR, so things brighter than white (a sun drawn at ten times white, a torch flame) glow, and with a
+/// <see cref="Threshold"/> of 1 only they do. Bevy's <c>Bloom</c>, field for field;
 /// <see cref="Natural"/> is its default.
 /// </summary>
-/// <remarks>Laid out as <c>abyss_core::post::CameraBloom</c> is, 40 bytes.</remarks>
-/// <param name="Intensity">How much of the glow is put on, nothing or more: 0.15 natural, 0.05 old-school.</param>
-/// <param name="LowFrequencyBoost">How much more of its widest spread is put on, nothing or more.</param>
-/// <param name="LowFrequencyBoostCurvature">How quickly that boost falls off toward the narrowest, from 0 to 1.</param>
-/// <param name="HighPassFrequency">How much of the narrowest is kept, from 0 to 1.</param>
-/// <param name="Threshold">How bright a pixel must be to glow, nothing or more; 0 for every pixel.</param>
-/// <param name="ThresholdSoftness">How softly a pixel near the threshold starts to glow, from 0 to 1.</param>
-/// <param name="Composite">How the glow is put on.</param>
-/// <param name="MaxMipDimension">The largest of the pictures the glow is spread over, in pixels: larger is finer and dearer.</param>
-/// <param name="Scale">How far it spreads across and up, each more than nothing; 1 and 1 round, wider across for a lens's streak.</param>
+/// <remarks>Laid out as <c>abyss_core::post::CameraBloom</c>, 40 bytes.</remarks>
+/// <param name="Intensity">How strong the glow is, zero or more: 0.15 natural, 0.05 old-school.</param>
+/// <param name="LowFrequencyBoost">How much the widest spread is boosted, zero or more.</param>
+/// <param name="LowFrequencyBoostCurvature">How quickly that boost falls off toward the narrowest spread, 0 to 1.</param>
+/// <param name="HighPassFrequency">How much of the narrowest spread is kept, 0 to 1.</param>
+/// <param name="Threshold">How bright a pixel must be to glow, zero or more; 0 for every pixel.</param>
+/// <param name="ThresholdSoftness">How softly pixels near the threshold start to glow, 0 to 1.</param>
+/// <param name="Composite">How the glow is combined with the image.</param>
+/// <param name="MaxMipDimension">The largest of the images the glow is spread over, in pixels: larger is finer and costlier.</param>
+/// <param name="Scale">How far it spreads horizontally and vertically, each above zero; 1 and 1 is round, wider for a lens streak.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct CameraBloom(
     float Intensity,

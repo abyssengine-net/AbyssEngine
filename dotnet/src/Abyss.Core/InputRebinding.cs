@@ -95,26 +95,21 @@ public sealed partial class PlayerInput
     public IReadOnlyList<Rebinding> Rebindings => _world.RebindingsOf(Player);
 
     /// <summary>
-    /// Binds the <paramref name="binding"/>th binding of <paramref name="action"/> - of its
-    /// composite, the part <paramref name="part"/> - to <paramref name="source"/> for this player,
-    /// in place of the game's, from the next frame; kept in the player's folder, where the game
-    /// has one, and read back as it starts again.
+    /// Binds the <paramref name="binding"/>th binding of <paramref name="action"/> (for a composite, its
+    /// <paramref name="part"/>) to <paramref name="source"/> for this player, replacing the game's, from
+    /// the next frame; saved in the player's folder, if the game has one, and restored at the next start.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Bound even where another action of its map has the source too: the result says which, for
-    /// the game to move theirs or tell the player. The game's own source put back is the game's
-    /// binding again, nothing of the player's kept for it.
-    /// </para>
-    /// <para>
-    /// <see cref="GameCode.Rebind"/> listens for what the player presses next and binds it.
-    /// </para>
+    /// It binds even when another action of the map uses the source too; the result names it, so the game
+    /// can move that binding or tell the player. Rebinding to the game's own source restores the game's
+    /// binding and keeps nothing of the player's for it. <see cref="GameCode.Rebind"/> listens for the
+    /// player's next press and binds it.
     /// </remarks>
     /// <param name="action">The action.</param>
-    /// <param name="binding">Which of its bindings, from zero, in the order <see cref="InputAction.Bindings"/> has them.</param>
+    /// <param name="binding">Which of its bindings, from zero, in the order of <see cref="InputAction.Bindings"/>.</param>
     /// <param name="source">What it reads now.</param>
     /// <param name="part">For a composite, which part: <c>up</c>, <c>down</c>, <c>left</c> or <c>right</c>; <c>negative</c> or <c>positive</c>.</param>
-    /// <exception cref="ArgumentException">No action in use is the one named, a composite's part is not said or is not one of its, or the source does not fit.</exception>
+    /// <exception cref="ArgumentException">No action in use has that name, a composite's part is missing or invalid, or the source does not fit.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The action has no binding <paramref name="binding"/>.</exception>
     public RebindResult Rebind(ActionName action, int binding, BindingSource source, string? part = null) =>
         _world.Rebind(Player, action, binding, part, source);

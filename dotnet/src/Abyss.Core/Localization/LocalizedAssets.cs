@@ -3,22 +3,18 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// Which file each localized asset shows (<see cref="LocalizedAsset"/>): chosen here, where the
-/// language in use, the packs mounted and the add-ons the editor plays without are known, and told
-/// to the engine, which shows it in place under the id it has.
+/// Which file each localized asset shows (<see cref="LocalizedAsset"/>): chosen here, where the current
+/// language, the mounted packs and the add-ons the editor plays without are known, and passed to the
+/// engine, which swaps it in place under its existing id.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A built game's localized assets are the ones its packs hold, each listed in its pack's catalog; a
-/// game played from its folders, and the editor, are given the project's
-/// (<see cref="UseLocalized"/>). Each is chosen again as the language changes, as a pack is mounted or
-/// taken away, and as an add-on is attached or detached as the editor plays the game.
-/// </para>
-/// <para>
-/// A file is there to be shown where a pack mounted holds it, in a built game; as the editor plays
-/// the game with its add-ons, a language's file of a localized asset in an add-on group is there once
-/// the add-on of that language is attached, as its pack would hold it; and otherwise it is there.
-/// </para>
+/// A built game's localized assets are those its packs hold, each listed in its pack's catalog; a game
+/// played from its folders, and the editor, are given the project's (<see cref="UseLocalized"/>). The
+/// choice is remade when the language changes, a pack is mounted or removed, or an add-on is attached
+/// or detached while the editor plays the game. A file is available in a built game when a mounted
+/// pack holds it; while the editor plays with add-ons, a language's file of a localized asset in an
+/// add-on group is available once that language's add-on is attached, as its pack would hold it; and
+/// otherwise it is always available.
 /// </remarks>
 public sealed unsafe partial class World
 {

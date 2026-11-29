@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-A sound clip a component names, kept by its identity, which the inspector's slot is given by dragging a sound file onto it from the Project panel.
+A sound clip a component refers to, stored by identity; the Inspector's slot takes a sound file dragged from the Project panel.
 
 ```csharp
 public readonly struct AudioClipRef
@@ -10,9 +10,7 @@ public readonly struct AudioClipRef
 
 ## Remarks
 
-**An identity, not a path**, so moving or renaming the file never breaks it: a scene writes the path beside it, which is what it falls back on when the identity is not found. Nothing is loaded by holding one; [`AssetAccess.LoadAudioClip`](abyss.core.assetaccess.md#loadaudioclip-1) loads it, and a build packs every clip a scene's references name, addressable or not.
-
-**Sixteen bytes, described as one field of two whole numbers**, as a [`PrefabRef`](abyss.core.prefabref.md) is, and as the engine's Audio Source holds its clip.
+It stores an identity, not a path, so moving or renaming the file never breaks it; a scene also writes the path, used when the identity is not found. Holding one loads nothing; [`AssetAccess.LoadAudioClip`](abyss.core.assetaccess.md#loadaudioclip-1) loads it, and a build packs every clip a scene's references name, addressable or not. It is sixteen bytes, described as one field of two integers, like a [`PrefabRef`](abyss.core.prefabref.md) and like the engine's Audio Source stores its clip.
 
 ## Constructors
 

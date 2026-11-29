@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-What a plugin's editor window is drawn with ([`Schedule.EditorWindow`](abyss.core.schedule.md#editorwindow)): the editor's own rows, buttons, headings and lists, each a line under the last, in the editor's look whatever draws it. Called from the window's draw, once a frame while the window shows; the editor's to make.
+What a plugin's editor window is drawn with ([`Schedule.EditorWindow`](abyss.core.schedule.md#editorwindow)): the editor's own rows, buttons, headings and lists, each a line below the last, in the editor's style. Called from the window's draw, once a frame while the window shows; the editor supplies it.
 
 ```csharp
 public abstract class EditorUi
@@ -10,9 +10,9 @@ public abstract class EditorUi
 
 ## Remarks
 
-**The world is read as the window draws** - the same thread, between the editor's panels - and changed with [`Command`](abyss.core.editorui.md#command), whose work runs once the frame's panels are drawn and is one step of the undo, as a Tools command's is. A change written in the middle of drawing would show in the panels after this one and not those before, and could not be undone.
+The world is read while the window draws, on the same thread, between the editor's panels, and changed with [`Command`](abyss.core.editorui.md#command), whose work runs once the frame's panels are drawn and is one undo step, as a Tools command's is. A change made mid-draw would show in the panels after this one but not those before, and could not be undone.
 
-**A row's label** is its identity within the window, as a Dear ImGui label is: two rows of the same label in one window are told apart by `##` and something after it, which is not shown.
+A row's label is its identity within the window, as in Dear ImGui: two rows with the same label in one window are told apart by `##` and a suffix, which is not shown.
 
 ## Methods
 

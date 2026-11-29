@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-How a model's clips are imported, beside how its meshes are: whether they are at all, which of them loop, and the events, curves and sync markers on each. A setting of each clip, by its name, as the model's inspector edits it.
+How a model's clips are imported, alongside its meshes: whether at all, which loop, and the events, curves and sync markers on each, by clip name, as the model's Inspector edits them.
 
 ```csharp
 public record ClipSettings
@@ -10,9 +10,9 @@ public record ClipSettings
 
 ## Remarks
 
-**Kept in the model's sidecar**, in its `import` block: `"importAnimation": false` where clips are left out; `"loop"`, the names that loop; `"events"`, `"curves"`, `"markers"` and `"rootMotion"` by clip name; `"rootBone"`, the bone root motion is taken from; and `"clips"`, the clips cut from the file's takes ([`ClipSettings.Cuts`](abyss.core.clipsettings.md#cuts)). Nothing for the defaults (every clip imported, played once, with nothing on it).
+They are stored in the model sidecar's `import` block: `"importAnimation": false` to skip clips; `"loop"`, the names that loop; `"events"`, `"curves"`, `"markers"` and `"rootMotion"` by clip name; `"rootBone"`, the bone root motion comes from; and `"clips"`, the clips cut from the file's takes ([`ClipSettings.Cuts`](abyss.core.clipsettings.md#cuts)). Nothing is stored for the defaults (every clip imported, played once, with nothing on it).
 
-**Not part of [`ImportSettings`](abyss.core.importsettings.md)**, a struct of numbers, as lists of names cannot cross that way: it crosses as the JSON [`ClipSettings.ToJson`](abyss.core.clipsettings.md#tojson) writes, which the engine's import reads beside it.
+It is not part of [`ImportSettings`](abyss.core.importsettings.md), a struct of numbers, since lists of names cannot cross that way: it crosses as the JSON [`ClipSettings.ToJson`](abyss.core.clipsettings.md#tojson) writes, which the engine's import reads alongside.
 
 ## Constructors
 
@@ -22,16 +22,16 @@ public record ClipSettings
 public ClipSettings(bool Import, IReadOnlyList<string> Looped)
 ```
 
-How a model's clips are imported, beside how its meshes are: whether they are at all, which of them loop, and the events, curves and sync markers on each. A setting of each clip, by its name, as the model's inspector edits it.
+How a model's clips are imported, alongside its meshes: whether at all, which loop, and the events, curves and sync markers on each, by clip name, as the model's Inspector edits them.
 
 **Parameters**
 
-- `Import`: Whether its clips are imported. Its skins are either way: a skin is how its meshes are drawn.
+- `Import`: Whether its clips are imported. Its skins are either way, since a skin is how its meshes are drawn.
 - `Looped`: The names of the clips that loop, in order; every other plays once.
 
-**Kept in the model's sidecar**, in its `import` block: `"importAnimation": false` where clips are left out; `"loop"`, the names that loop; `"events"`, `"curves"`, `"markers"` and `"rootMotion"` by clip name; `"rootBone"`, the bone root motion is taken from; and `"clips"`, the clips cut from the file's takes ([`ClipSettings.Cuts`](abyss.core.clipsettings.md#cuts)). Nothing for the defaults (every clip imported, played once, with nothing on it).
+They are stored in the model sidecar's `import` block: `"importAnimation": false` to skip clips; `"loop"`, the names that loop; `"events"`, `"curves"`, `"markers"` and `"rootMotion"` by clip name; `"rootBone"`, the bone root motion comes from; and `"clips"`, the clips cut from the file's takes ([`ClipSettings.Cuts`](abyss.core.clipsettings.md#cuts)). Nothing is stored for the defaults (every clip imported, played once, with nothing on it).
 
-**Not part of [`ImportSettings`](abyss.core.importsettings.md)**, a struct of numbers, as lists of names cannot cross that way: it crosses as the JSON [`ClipSettings.ToJson`](abyss.core.clipsettings.md#tojson) writes, which the engine's import reads beside it.
+It is not part of [`ImportSettings`](abyss.core.importsettings.md), a struct of numbers, since lists of names cannot cross that way: it crosses as the JSON [`ClipSettings.ToJson`](abyss.core.clipsettings.md#tojson) writes, which the engine's import reads alongside.
 
 ## Properties
 
@@ -41,7 +41,7 @@ How a model's clips are imported, beside how its meshes are: whether they are at
 public bool Import { get; init; }
 ```
 
-Whether its clips are imported. Its skins are either way: a skin is how its meshes are drawn.
+Whether its clips are imported. Its skins are either way, since a skin is how its meshes are drawn.
 
 ### Looped
 

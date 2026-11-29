@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-A body of engine work written in Rust, which a [`Schedule`](abyss.core.schedule.md) can run as a system alongside C\# ones.
+A body of engine work written in Rust that a [`Schedule`](abyss.core.schedule.md) runs as a system alongside C\# ones.
 
 ```csharp
 public readonly record struct NativeBody
@@ -10,11 +10,7 @@ public readonly record struct NativeBody
 
 ## Remarks
 
-Hot per-frame work (propagation, physics, culling) belongs in Rust, but a separate schedule before or after the C\# one would serialize against it wholesale or need a second overlap rule: a frame is one dependency graph.
-
-So a native system is an ordinary member of the schedule: the same terms, registry and conflict analysis; only the body called differs.
-
-A body receives what a C\# system receives, its resolved chunks and the delta time, and no world handle, so it touches nothing shared and runs on a worker thread with no lock.
+Hot per-frame work (propagation, physics, culling) belongs in Rust, but a separate schedule before or after the C\# one would serialize against it entirely or need a second overlap rule, since a frame is one dependency graph. So a native system is an ordinary schedule member, with the same terms, registry and conflict analysis; only the body differs. It receives what a C\# system does, its resolved chunks and the delta time, and no world handle, so it touches nothing shared and runs on a worker thread without a lock.
 
 ## Properties
 

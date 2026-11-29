@@ -100,20 +100,16 @@ internal struct NativeAudioImportSettings
 }
 
 /// <summary>
-/// The engine's importer of sound clips: a clip's file read whole, mixed to mono and its sample
-/// rate lowered if asked, and written again as Ogg Vorbis, IMA ADPCM or 16-bit PCM; see
+/// The engine's sound clip importer: a clip's file read whole, optionally mixed to mono and
+/// downsampled, and written again as Ogg Vorbis, IMA ADPCM or 16-bit PCM; see
 /// <c>abyss_core::audio::import</c>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Into the project's cache</b>, beside its textures and models: <c>cache/audio/2c/2c41....ogg</c>,
-/// or <c>.wav</c>, named by the clip's identity, so a clip renamed or moved keeps its import. The
-/// editor imports in the background and tells the world (<see cref="World.UseImportedAudio"/>),
-/// and a game played from its folders reads the imports it made (<see cref="UseCache"/>).
-/// </para>
-/// <para>
-/// A clip As Encoded is not imported: it is played and packed as its file is.
-/// </para>
+/// It writes into the project's cache beside textures and models (<c>cache/audio/2c/2c41....ogg</c>, or
+/// <c>.wav</c>), named by the clip's identity, so a renamed or moved clip keeps its import. The editor
+/// imports in the background and tells the world (<see cref="World.UseImportedAudio"/>), and a game
+/// played from its folders reads the imports the editor made (<see cref="UseCache"/>). A clip set to
+/// As Encoded is not imported: it is played and packed as its file is.
 /// </remarks>
 public static unsafe class AudioImporter
 {

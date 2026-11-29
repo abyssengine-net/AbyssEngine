@@ -4,19 +4,14 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// Trails, as a game drives them from its code: an entity's <c>Trail</c> turned on and off, what it
-/// has left cleared, points added to it, and read.
+/// Trails as a game controls them from code: an entity's <c>Trail</c> enabled and disabled, cleared,
+/// given points, and read.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A Trail leaves points as its entity moves</b>: one each time it has gone Minimum Vertex
-/// Distance from the last, each lasting Time seconds, where the entity was in the world. Its ribbon runs from
-/// the entity through them, the newest first.
-/// </para>
-/// <para>
-/// In the editor, every Trail is begun again, empty, as play starts and as it stops, and is held
-/// while the game is paused.
-/// </para>
+/// A Trail leaves a point at the entity's world position each time it has moved Minimum Vertex
+/// Distance from the last, each lasting Time seconds, and its ribbon runs from the entity through
+/// them, newest first. In the editor every Trail restarts empty when play starts and stops, and
+/// freezes while the game is paused.
 /// </remarks>
 /// <param name="world">The world they are in.</param>
 public readonly unsafe struct WorldTrails(World world)

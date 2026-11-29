@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-Walks the engine's log from a place of its own, reading what has been said since.
+Reads the engine's log from its own position, returning what was logged since.
 
 ```csharp
 public sealed class LogReader
@@ -10,9 +10,7 @@ public sealed class LogReader
 
 ## Remarks
 
-**Reading takes nothing away.** Any number of readers walk the same log, each at its own pace - the editor's Logs panel is one, a test is another - so none of them can miss a message because another read it first.
-
-**The engine keeps a few thousand entries**, and a reader that falls further behind than that finds the oldest gone. It is told how many rather than left to wonder: [`LogReader.Missed`](abyss.core.logreader.md#missed). One reader, one thread.
+Reading removes nothing: any number of readers (the editor's Logs panel, a test) walk the same log at their own pace, so none misses a message another read first. The engine keeps a few thousand entries, and a reader that falls further behind finds the oldest gone and is told how many ([`LogReader.Missed`](abyss.core.logreader.md#missed)). One reader per thread.
 
 ## Constructors
 

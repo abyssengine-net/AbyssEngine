@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The game's clock, as [`World.Time`](abyss.core.world.md#time) gives it: how much of the game's time this frame took, how much has passed since the game started, how often its fixed systems run, and how fast its time runs.
+The game's clock, from [`World.Time`](abyss.core.world.md#time): how much game time this frame took, how much has passed since the game started, how often its fixed systems run, and its time scale.
 
 ```csharp
 public sealed class GameTime
@@ -10,11 +10,9 @@ public sealed class GameTime
 
 ## Remarks
 
-**The game's time, not the time that passed.** It stands still while the game is paused, runs at [`GameTime.Scale`](abyss.core.gametime.md#scale), and moves on by no more than the project's Maximum Allowed Timestep in one frame. [`GameTime.UnscaledDeltaTime`](abyss.core.gametime.md#unscaleddeltatime) is the time that really passed, for what goes on at its own pace whatever the game's time does - a pause menu's animation.
+This is game time, not real time: it stands still while the game is paused, runs at [`GameTime.Scale`](abyss.core.gametime.md#scale), and advances at most the project's Maximum Allowed Timestep per frame. [`GameTime.UnscaledDeltaTime`](abyss.core.gametime.md#unscaleddeltatime) is the real time that passed, for things that run at their own pace whatever game time does, such as a pause menu's animation.
 
-**Read once a frame**, from the engine as the frame starts, so every system of one frame reads the same numbers, from any thread. Inside a fixed step - while the game's fixed systems run - [`GameTime.DeltaTime`](abyss.core.gametime.md#deltatime) is the step and [`GameTime.ElapsedTime`](abyss.core.gametime.md#elapsedtime) the fixed clock's, as each fixed system's [`SystemContext.DeltaTime`](abyss.core.systemcontext.md#deltatime) is.
-
-A world whose frames are not run by the engine ([`RunFrameLoop`](abyss.core.world.md#runframeloop)) has no clock to read: [`GameTime.HasClock`](abyss.core.gametime.md#hasclock) is false, and whatever runs it says how much time passed.
+It is read from the engine once, as the frame starts, so every system in a frame sees the same values, from any thread. Inside a fixed step, while the fixed systems run, [`GameTime.DeltaTime`](abyss.core.gametime.md#deltatime) is the step and [`GameTime.ElapsedTime`](abyss.core.gametime.md#elapsedtime) the fixed clock's, matching each fixed system's [`SystemContext.DeltaTime`](abyss.core.systemcontext.md#deltatime). A world whose frames the engine does not run ([`RunFrameLoop`](abyss.core.world.md#runframeloop)) has no clock: [`GameTime.HasClock`](abyss.core.gametime.md#hasclock) is false, and whatever runs it supplies the elapsed time.
 
 ## Properties
 

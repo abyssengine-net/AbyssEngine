@@ -4,42 +4,41 @@ using System.Text;
 namespace Abyss.Core.Scenes;
 
 /// <summary>
-/// A scene as a built game reads it: each set of components its entities carry a column at a time,
-/// in the bytes the engine keeps them in, with what cannot be bytes beside them.
+/// A scene as a built game reads it: the components of each group of entities a column at a time, in
+/// the engine's own bytes, with what cannot be bytes alongside.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A column image.</b> The entities that carry the same components are one group, and each of
-/// those components that is made from bytes (<see cref="ComponentTraits.PlainData"/>) is one column
-/// of the group: every entity's value of it, one after another, as a spawn lays it out. A load
-/// spawns a group a few entities at a time and copies each column into the spawn as one block,
-/// where a scene file's values are written one field at a time. What is not bytes is said beside
-/// the columns: each entity's name, its parent, what it draws, and the values of the components
-/// Bevy or a plugin makes, which are added with their defaults and written over.
+/// Entities with the same components form a group, and each byte-based component
+/// (<see cref="ComponentTraits.PlainData"/>) is one column of the group: every entity's value in a row,
+/// laid out as a spawn lays it out. A load spawns a group a few entities at a time and copies each
+/// column into the spawn as one block, where a scene file is written field by field. What is not bytes
+/// sits beside the columns: each entity's name, parent and what it draws, and the values of components
+/// Bevy or a plugin creates, which are added with defaults and overwritten.
 /// </para>
 /// <para>
-/// <b>Each component's layout is carried</b> - its size, and its fields' names, kinds, places and
-/// counts - with a hash of it. A component laid out as it was when the image was written is copied
-/// whole; one changed since, as a game's components change between a build and a patch, is copied
-/// a field at a time by name, a field renamed found by the name it says it had, one added starting
-/// as a new one does, and one gone said in a note.
+/// Each component's layout (size, and its fields' names, kinds, offsets and counts) is stored with a
+/// hash. A component with the same layout as when the image was written is copied whole; one that
+/// changed since, as a game's components change between a build and a patch, is copied field by field
+/// by name, with a renamed field found by its former name, an added field starting as a new one does,
+/// and a removed one reported in a note.
 /// </para>
 /// <para>
-/// <b>Written from the scene's file</b>, its prefab instances built into it and every mark a load
-/// puts on - an entity's name in its file, its prefab's - so a scene loaded from its image is the
-/// scene loaded from its file. See <see cref="Write"/> and <see cref="SceneFile.Apply(World, SceneImage, SceneId, AssetDatabase)"/>;
-/// <see cref="SceneLoader"/> reads either.
+/// It is written from the scene's file, with prefab instances built in and every mark a load adds (an
+/// entity's name in its file, its prefab), so loading the image gives the same scene as loading the
+/// file. See <see cref="Write"/> and
+/// <see cref="SceneFile.Apply(World, SceneImage, SceneId, AssetDatabase)"/>; <see cref="SceneLoader"/>
+/// reads either.
 /// </para>
 /// <para>
-/// <b>The file</b>, little-endian: a 64-byte header - <c>ABYSCENE</c>, the version, how many
-/// entities, components, assets, groups, value records and strings it holds, where each of their
-/// sections starts, and how long the file is - then the components, each its name, whether it is
-/// made from bytes, its size, how many fields and the layout's hash, then its fields; the assets,
-/// each its kind, name, path, identity and the material it describes where it does; the entities,
-/// each its name, its parent, its mesh and its material, sixteen bytes; the groups, each its
-/// components, its members and then a column for each component made from bytes, starting on an
-/// eight-byte boundary; the value records, each an entity, a component, its fields' values and its
-/// choices; and the strings, each followed by a zero.
+/// The file is little-endian: a 64-byte header (<c>ABYSCENE</c>, the version, the counts of entities,
+/// components, assets, groups, value records and strings, each section's offset, and the file length);
+/// then the components, each with its name, whether it is plain data, its size, field count and
+/// layout hash, then its fields; the assets, each with its kind, name, path, identity and, for a
+/// material, its description; the entities, sixteen bytes each (name, parent, mesh, material); the
+/// groups, each with its components, its members and a column per plain-data component, aligned to
+/// eight bytes; the value records, each an entity, a component, its field values and its enums; and
+/// the strings, each zero-terminated.
 /// </para>
 /// </remarks>
 public sealed class SceneImage
@@ -96,21 +95,21 @@ public sealed class SceneImage
 
     /// <summary>
     /// Writes a scene's image: its prefab instances built, each entity planned as a load in
-    /// <paramref name="world"/> would plan it, and its components laid out as that world lays them.
+    /// <paramref name="world"/> would plan it, and its components laid out as that world lays them out.
     /// </summary>
     /// <remarks>
-    /// The world is the one whose components the image is to hold: a game's, with its components
-    /// registered, as the editor's is. Nothing is spawned in it; what a scene names that nothing
-    /// declares is kept there, as a load keeps it.
+    /// The world is the one whose components the image will hold: a game's, with its components
+    /// registered, as the editor's is. Nothing is spawned in it; components a scene names that nothing
+    /// declares are kept there, as a load keeps them.
     /// </remarks>
     /// <param name="world">The world whose components the image lays out.</param>
     /// <param name="document">The scene, as its file holds it.</param>
-    /// <param name="prefabs">Where the prefabs it instances are read.</param>
+    /// <param name="prefabs">Where the prefabs it instances are read from.</param>
     /// <param name="output">Where the image goes.</param>
     /// <param name="packing">
-    /// What a pack does to the scene once its prefab instances are built into it, before anything is
-    /// laid out: its assets named as the pack names them, a model's material made the scene's own.
-    /// The document it is given is the scene's and its instances', and is the caller's to change.
+    /// What a pack does to the scene after its prefab instances are built in and before layout: renaming
+    /// its assets as the pack names them, making a model's material the scene's own. The document passed is
+    /// the scene's and its instances', and the caller may change it.
     /// </param>
     /// <returns>How many entities it holds, and what could not be written exactly.</returns>
     /// <exception cref="SceneFormatException">The document is not a version this build applies.</exception>

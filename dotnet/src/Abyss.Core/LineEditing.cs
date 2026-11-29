@@ -7,18 +7,18 @@ namespace Abyss.Core;
 
 /// <remarks>
 /// <para>
-/// <b>A Line's points, edited in the Scene view by the engine itself</b>, as a plugin's component is
-/// (<see cref="Schedule.EditInScene{T}"/>), its button <c>Edit Points</c>. A Line is the engine's,
-/// its points a list a plugin's plain data could not hold, so what is edited is its <c>points</c>
-/// choice, the list written as JSON - <c>[[x, y, z], ...]</c> - whose UTF-8 the editor's bytes are, and
+/// A Line's points, edited in the Scene view by the engine itself, as a plugin's component is
+/// (<see cref="Schedule.EditInScene{T}"/>), with the button <c>Edit Points</c>. A Line is the engine's,
+/// and its points are a list a plugin's plain data could not hold, so what is edited is its
+/// <c>points</c> choice, the list as JSON (<c>[[x, y, z], ...]</c>), whose UTF-8 is the editor's bytes and
 /// which an undo writes back as the choice.
 /// </para>
 /// <para>
-/// <b>Flat</b>, its points are dots on its entity's XY plane, dragged, added on the line between two
-/// and deleted with Ctrl, as a 2D collider's are. <b>In 3D</b> they are picked one at a time, each a
-/// dot until it is, the one picked moved by the Move tool's handle, a point added on the line between
-/// two and deleted with Ctrl. In World Space they are where they are in the world. Two at least,
-/// always.
+/// Flat, its points are dots on its entity's XY plane, dragged, added on the line between two and
+/// deleted with Ctrl, like a 2D collider's. In 3D they are selected one at a time, each a dot until
+/// selected, the selected one moved by the Move tool's handle, with points added between two and
+/// deleted with Ctrl. In World Space they are at their world positions. There are always at least
+/// two.
 /// </para>
 /// </remarks>
 public sealed partial class World

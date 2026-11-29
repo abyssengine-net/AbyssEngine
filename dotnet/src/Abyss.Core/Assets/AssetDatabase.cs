@@ -96,22 +96,22 @@ public readonly struct AssetGuid : IEquatable<AssetGuid>
             : None;
 }
 
-/// <summary>What every file under the asset root is called, and what it is.</summary>
+/// <summary>The name and kind of every file under the asset root.</summary>
 /// <remarks>
 /// <para>
 /// A path is not an identity: a scene naming <c>models/pyramid.gltf#Mesh0/Primitive0</c> would silently
-/// lose the model when it moved. Bevy addresses assets by path; its <c>AssetId::Uuid</c> is for an asset
-/// registered in code (bevy_asset 0.19.1, <c>src/id.rs:36</c>), so this is the engine's own.
+/// lose the model when it moved. Bevy addresses assets by path, and its <c>AssetId::Uuid</c> is for
+/// assets registered in code (bevy_asset 0.19.1, <c>src/id.rs:36</c>), so identities are the engine's own.
 /// </para>
 /// <para>
-/// The identity lives in a sidecar of the engine's, not Bevy's <c>.meta</c>: a meta picks the loader by
-/// a type-name string (bevy_asset 0.19.1, <c>src/server/mod.rs:1606</c>), fails the load when it does
-/// not parse (<c>:1587</c>), is read by default (<c>src/lib.rs:321</c>), and its format is Bevy's to change
-/// (<c>src/meta.rs:19</c>). The sidecar also holds how the file is read, one answer per file, as Bevy
-/// loads a path once and drops a second call's settings (<c>src/server/mod.rs:1955</c>), and a file's
+/// The identity lives in the engine's own sidecar, not Bevy's <c>.meta</c>: a meta picks its loader by a
+/// type-name string (bevy_asset 0.19.1, <c>src/server/mod.rs:1606</c>), fails the load when it does not
+/// parse (<c>:1587</c>), is read by default (<c>src/lib.rs:321</c>), and has a format Bevy may change
+/// (<c>src/meta.rs:19</c>). The sidecar also holds the file's import settings, one per file, since Bevy
+/// loads a path once and ignores a second call's settings (<c>src/server/mod.rs:1955</c>), and its
 /// address and labels (<see cref="AddressOf"/>).
 /// </para>
-/// <para>A scan and three dictionaries: nothing is watched, cached or processed; a rescan follows a change.</para>
+/// <para>A scan and three dictionaries: nothing is watched, cached or processed; rescan after a change.</para>
 /// </remarks>
 public sealed class AssetDatabase
 {

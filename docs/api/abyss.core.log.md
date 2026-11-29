@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The engine's log: what Bevy, the libraries under it, the editor and a game have said.
+The engine's log: what Bevy, its libraries, the editor and the game have logged.
 
 ```csharp
 public static class Log
@@ -10,9 +10,7 @@ public static class Log
 
 ## Remarks
 
-**One stream, and it is the engine's.** A message written here goes where Bevy's own go: into the log the engine keeps, which the editor's Logs panel reads, and onto standard error in the line a Bevy game prints, so a game run from a terminal says what it said in the editor. Because both kinds travel together they arrive in the order they were said.
-
-**Safe from any thread**, a system running in parallel included. Nothing here needs a [`World`](abyss.core.world.md); the engine keeps the log for the whole process.
+There is one stream, the engine's. A message written here goes where Bevy's go: into the log the engine keeps, which the editor's Logs panel reads, and to standard error in Bevy's line format, so a game run from a terminal prints what it showed in the editor, and both kinds of message arrive in order. Safe from any thread, including parallel systems; it needs no [`World`](abyss.core.world.md), since the engine keeps the log for the whole process.
 
 ## Properties
 

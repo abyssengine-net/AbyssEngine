@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-A texture's overrides for the platforms it is built for: in place of its Default's Max Size and Compression, each platform's own where its tab's switch is on, and on a phone's platform, Android or iOS, the ASTC block it takes. A texture none overrides is imported for every platform as its Default says, a phone's in the ASTC its Compression picks.
+A texture's per-platform overrides: each platform's own Max Size and Compression instead of the Default tab's where its tab's switch is on, and on Android or iOS the ASTC block size. A texture with no overrides is imported for every platform as its Default says, using the ASTC format its Compression picks on phones.
 
 ```csharp
 public record TexturePlatforms
@@ -10,7 +10,7 @@ public record TexturePlatforms
 
 ## Remarks
 
-Kept in the texture's sidecar with its other settings, in its `import` block, only where a platform overrides: `"platforms": { "android": { "maxSize": 1024, "compression": "highquality", "format": "astc6x6" }, "ios": { ... } }`, each of the three left out where it says what nothing said would.
+Stored with its other settings in the texture sidecar's `import` block, only where a platform overrides: `"platforms": { "android": { "maxSize": 1024, "compression": "highquality", "format": "astc6x6" }, "ios": { ... } }`, each of the three omitted where it equals the default.
 
 ## Constructors
 
@@ -20,7 +20,7 @@ Kept in the texture's sidecar with its other settings, in its `import` block, on
 public TexturePlatforms(TextureOverride? Desktop, TextureOverride? Web, TextureOverride? Android, TextureOverride? IOS = null)
 ```
 
-A texture's overrides for the platforms it is built for: in place of its Default's Max Size and Compression, each platform's own where its tab's switch is on, and on a phone's platform, Android or iOS, the ASTC block it takes. A texture none overrides is imported for every platform as its Default says, a phone's in the ASTC its Compression picks.
+A texture's per-platform overrides: each platform's own Max Size and Compression instead of the Default tab's where its tab's switch is on, and on Android or iOS the ASTC block size. A texture with no overrides is imported for every platform as its Default says, using the ASTC format its Compression picks on phones.
 
 **Parameters**
 
@@ -29,7 +29,7 @@ A texture's overrides for the platforms it is built for: in place of its Default
 - `Android`: An Android phone's, or null for the Default's.
 - `IOS`: An iPhone's, or null for the Default's.
 
-Kept in the texture's sidecar with its other settings, in its `import` block, only where a platform overrides: `"platforms": { "android": { "maxSize": 1024, "compression": "highquality", "format": "astc6x6" }, "ios": { ... } }`, each of the three left out where it says what nothing said would.
+Stored with its other settings in the texture sidecar's `import` block, only where a platform overrides: `"platforms": { "android": { "maxSize": 1024, "compression": "highquality", "format": "astc6x6" }, "ios": { ... } }`, each of the three omitted where it equals the default.
 
 ## Properties
 

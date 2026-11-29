@@ -54,26 +54,26 @@ public sealed unsafe partial class World
 public abstract partial class GameCode
 {
     /// <summary>
-    /// Draws what the game will draw once where nobody sees it (each mesh with its material, an instance
-    /// of each prefab, each instance the game set up, their particles sent out) and waits until what the
-    /// GPU compiles for them is compiled: what a game does while it loads, so nothing it draws later holds
-    /// a frame up the first time it is seen. Each is waited for to load first; one that fails is passed over.
+    /// Draws once, unseen, what the game will draw (each mesh with its material, an instance of each
+    /// prefab, each instance the game set up, their particles emitting) and waits until the GPU has
+    /// compiled what they need: what a game does while loading, so nothing it draws later stalls a frame
+    /// the first time it is seen. Each is loaded first; one that fails to load is skipped.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// On Windows, Linux and Android the engine compiles off the frame, and what is new shows a frame or
-    /// two late. On macOS and in a browser it compiles on the frame, which waits: tens of milliseconds a
-    /// pipeline, and in a browser seconds for one of Bevy's lit surface; a browser keeps what it compiled,
-    /// so this spares a new player's first visit.
+    /// On Windows, Linux and Android the engine compiles off the frame, and new things show a frame or two
+    /// late. On macOS and in a browser it compiles on the frame, which waits: tens of milliseconds per
+    /// pipeline, and seconds in a browser for Bevy's lit surface. A browser caches what it compiled, so
+    /// this mostly helps a new player's first visit.
     /// </para>
     /// <para>
-    /// What decides a pipeline includes how the camera draws, its fog among it: prepare once the cameras
-    /// are set up as the game will draw with them, or what is prepared is compiled for another camera.
+    /// A pipeline depends on how the camera draws, fog included, so prepare once the cameras are set up as
+    /// the game will use them, or what is prepared is compiled for another camera.
     /// </para>
     /// </remarks>
     /// <param name="draws">Each mesh, with the material it will be drawn with.</param>
     /// <param name="prefabs">Each prefab that will be instanced.</param>
-    /// <param name="instances">The top of each instance the game made and set up as it will draw one, a material given its emitter say; the engine's from then on, and despawned once done.</param>
+    /// <param name="instances">The top of each instance the game made and set up as it will be drawn (for example, an emitter given a material); owned by the engine from then on, and despawned when done.</param>
     public async Task Prepare(
         IEnumerable<(MeshId Mesh, MaterialId Material)>? draws = null,
         IEnumerable<PrefabId>? prefabs = null,

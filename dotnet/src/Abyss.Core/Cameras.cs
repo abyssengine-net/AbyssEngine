@@ -15,19 +15,19 @@ namespace Abyss.Core;
 public readonly unsafe struct WorldCameras(World world)
 {
     /// <summary>
-    /// Shakes <paramref name="camera"/> about where it is as far as <paramref name="strength"/> units
-    /// at most, less as it fades over <paramref name="seconds"/>; a Pixel Perfect Camera by whole art
-    /// pixels. A stronger shake than the one going on takes over from it, and a weaker one does
-    /// nothing. It moves the camera only while the game plays.
+    /// Shakes <paramref name="camera"/> around its position by at most <paramref name="strength"/> units,
+    /// fading over <paramref name="seconds"/>; a Pixel Perfect Camera shakes by whole art pixels. A
+    /// stronger shake replaces the current one, and a weaker one does nothing. It moves the camera only
+    /// during play.
     /// </summary>
-    /// <param name="camera">The camera, by its entity.</param>
-    /// <param name="strength">How far it moves at most as it starts, in units.</param>
+    /// <param name="camera">The camera's entity.</param>
+    /// <param name="strength">The largest offset at the start, in units.</param>
     /// <param name="seconds">How long it lasts.</param>
     /// <exception cref="AbyssException">
-    /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that pack no entity,
-    /// <see cref="AbyssStatus.EntityNotFound"/> for one that is gone, and
-    /// <see cref="AbyssStatus.InvalidCameraEffect"/> for one that is no camera, or a strength or a
-    /// number of seconds that is not one.
+    /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity,
+    /// <see cref="AbyssStatus.EntityNotFound"/> for a removed entity, and
+    /// <see cref="AbyssStatus.InvalidCameraEffect"/> for an entity that is not a camera, or an invalid
+    /// strength or duration.
     /// </exception>
     public void Shake(ulong camera, float strength, float seconds = 0.4f)
     {

@@ -7,27 +7,23 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// Marks a <c>static partial</c> method whose body the engine writes: in a game playing in a browser
-/// it calls the function of the same name, camel-cased, that the game's <c>web/&lt;Class&gt;.js</c>
-/// exports - <c>Ads.ShowRewarded</c> calls <c>showRewarded</c> in <c>web/Ads.js</c> - and in the
-/// editor and a desktop build the same method of its class's stand-in
-/// (<see cref="JSStandInAttribute"/>).
+/// Marks a <c>static partial</c> method whose body the engine writes: in a browser it calls the
+/// camel-cased function of the same name that the game's <c>web/&lt;Class&gt;.js</c> exports
+/// (<c>Ads.ShowRewarded</c> calls <c>showRewarded</c> in <c>web/Ads.js</c>), and in the editor and
+/// desktop builds the same method of its class's stand-in (<see cref="JSStandInAttribute"/>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What crosses</b>: <c>bool</c>, numbers, <c>string</c>, enums as their names camel-cased,
-/// classes, records and structs as plain objects of their public members, camel-cased, arrays and
-/// lists, and null. A <c>long</c> beyond 2^53 loses its last digits, as every number in JavaScript.
+/// What crosses: <c>bool</c>, numbers, <c>string</c>, enums as camel-cased names, classes, records and
+/// structs as plain objects of their camel-cased public members, arrays and lists, and null. A
+/// <c>long</c> beyond 2^53 loses its last digits, as every JavaScript number does.
 /// </para>
 /// <para>
-/// <b>A promise is a <see cref="Task"/></b>: a method returning <see cref="Task{TResult}"/> waits for
-/// what the function's promise gives, and goes on on the engine thread at the start of a frame, as
-/// the rest of a game's async code does. One returning a value takes the function's at once; a
-/// promise it is given fails it.
-/// </para>
-/// <para>
-/// <b>What the page throws</b> arrives as a <see cref="JSException"/> with its message. The build
-/// warns of a method whose function its script does not export (ABYSS035).
+/// A promise is a <see cref="Task"/>: a method returning <see cref="Task{TResult}"/> awaits the
+/// function's promise and continues on the engine thread at the start of a frame, like the game's
+/// other async code. A method returning a value takes the function's result at once, and fails if
+/// given a promise. An exception thrown by the page arrives as a <see cref="JSException"/> with its
+/// message. The build warns of a method whose function its script does not export (ABYSS035).
 /// </para>
 /// </remarks>
 /// <code>
@@ -45,11 +41,11 @@ namespace Abyss.Core;
 public sealed class JSImportAttribute : Attribute;
 
 /// <summary>
-/// Marks a static method the page calls: the build's <c>game.js</c> gives it to the game's scripts as
-/// its class's, camel-cased - <c>Game.Pause</c> as <c>Game.pause()</c> - a promise of what it gives,
-/// since it runs at the start of the game's next frame, on the engine thread, where the world is the
-/// game's to change. What crosses is what crosses for <see cref="JSImportAttribute"/>; what it throws
-/// breaks the promise with its message.
+/// Marks a static method the page calls: the build's <c>game.js</c> exposes it to the game's scripts
+/// on its class, camel-cased (<c>Game.Pause</c> as <c>Game.pause()</c>), returning a promise of its
+/// result, since it runs at the start of the game's next frame, on the engine thread, where the game
+/// may change the world. The same types cross as for <see cref="JSImportAttribute"/>; an exception it
+/// throws rejects the promise with its message.
 /// </summary>
 /// <code>
 /// public static partial class Game

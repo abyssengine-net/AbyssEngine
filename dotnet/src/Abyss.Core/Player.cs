@@ -68,20 +68,16 @@ public sealed record PlayerStart(string Home, string? Pack, BuildSettings Settin
 }
 
 /// <summary>
-/// The engine's start for a game: the window, the game's pack, its components and plugins, and the
-/// first scene of its build; what a built game runs, and what <c>dotnet run</c> runs from a game's folders.
+/// The engine's startup for a game: the window, the game's pack, its components and plugins, and its
+/// build's first scene; what a built game runs, and what <c>dotnet run</c> runs from a game's folders.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A game writes no <c>Main</c>.</b> The source generator writes <c>AbyssGame</c> into it: its
+/// A game writes no <c>Main</c>: the source generator writes <c>AbyssGame</c> into it, with its
 /// components' registration, <c>Run</c> for its <c>Program</c>, and the <c>abyss_game_main</c> a built
-/// game's executable starts through (see <c>abyss-player</c>). Both come here.
-/// </para>
-/// <para>
-/// <b>Played from the pack beside it</b> (<see cref="Pack.Main"/>, or one named with <c>--pack</c>), else from
-/// its project's folders where they are, as the editor reads them (<see cref="HomeOf"/>), its models from
-/// the project's cache (<see cref="CacheOf"/>). Nothing is copied beside the game as it builds.
-/// </para>
+/// game's executable starts through (see <c>abyss-player</c>), both of which come here. It plays from the
+/// pack beside it (<see cref="Pack.Main"/>, or one named with <c>--pack</c>), else from its project's
+/// folders as the editor reads them (<see cref="HomeOf"/>), with models from the project's cache
+/// (<see cref="CacheOf"/>). Nothing is copied beside the game when it builds.
 /// </remarks>
 public static class Player
 {

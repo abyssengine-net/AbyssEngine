@@ -205,31 +205,26 @@ internal struct NativePlayOptions
 }
 
 /// <summary>
-/// Sound, as a game plays it from its code: a clip played as a 2D sound, at a place in the world, or
-/// on an entity, and each sound asked to stop, pause, resume or change. What <see cref="World.Audio"/>
-/// gives.
+/// Sound as a game plays it from code: a clip played as a 2D sound, at a point in the world or on an
+/// entity, and each sound stopped, paused, resumed or changed. What <see cref="World.Audio"/> returns.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A sound is given its <see cref="Sound"/> at once</b> and starts at the next frame its clip has
-/// landed by; sounds asked for in one frame start together.
+/// A sound gets its <see cref="Sound"/> at once and starts on the next frame after its clip has
+/// loaded; sounds requested in the same frame start together.
 /// </para>
 /// <para>
-/// <b>A 3D sound</b> pans by its side of the listener and falls off with distance by
+/// A 3D sound pans by its side of the listener and falls off with distance by
 /// <see cref="PlayOptions.Rolloff"/> between <see cref="PlayOptions.MinDistance"/> and
 /// <see cref="PlayOptions.MaxDistance"/>, as much as <see cref="PlayOptions.SpatialBlend"/> says. It is
 /// heard from the first entity with an <c>AudioListener</c>, else from the game's first camera.
 /// </para>
 /// <para>
-/// <b>An entity's <c>AudioSource</c></b> plays its clip on the entity at play start where it plays on
-/// awake, and whenever <see cref="Play(ulong)"/> asks, following what it says as that changes.
-/// </para>
-/// <para>
-/// <b>Every sound plays on a bus of the game's mix</b> (<see cref="AudioMix"/>): Master, or the one its
-/// options or its Audio Source's Output name. Code turns and mutes a bus by name until play ends.
-/// </para>
-/// <para>
-/// In the editor, sounds pause while play is paused and stop when it stops.
+/// An entity's <c>AudioSource</c> plays its clip on the entity when play starts if it plays on awake,
+/// and whenever <see cref="Play(ulong)"/> asks, following its settings as they change. Every sound plays
+/// on a bus of the game's mix (<see cref="AudioMix"/>): Master, or the one its options or its Audio
+/// Source's Output name. Code can change a bus's volume and mute it by name until play ends. In the
+/// editor, sounds pause while play is paused and stop when it stops.
 /// </para>
 /// </remarks>
 /// <param name="world">The world it plays in.</param>

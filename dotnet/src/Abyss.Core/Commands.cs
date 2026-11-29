@@ -356,21 +356,21 @@ public sealed class CommandBuffer
     }
 
     /// <summary>
-    /// Records an instance of a prefab, and gives the entity at its top: at <paramref name="position"/> and turned
-    /// by <paramref name="rotation"/>, under <paramref name="parent"/>, relative to it, when one is given; its scale
-    /// the prefab's.
+    /// Records instantiating a prefab and returns its top entity: at <paramref name="position"/> with
+    /// <paramref name="rotation"/>, relative to <paramref name="parent"/> when given, at the prefab's scale.
     /// </summary>
     /// <remarks>
-    /// Built as the buffer applies, where it was recorded, so what is recorded after it finds it; a prefab
-    /// still loading is built once loaded, what was said of the top before passed over. The instance holds
-    /// the prefab until built, so letting go of it at once is safe. See <see cref="World.LoadPrefab(string)"/>.
+    /// It is built when the buffer applies, at its place in the recording, so later commands find it. A
+    /// prefab still loading is built once loaded, and commands on the top entity before then are skipped.
+    /// The instance holds the prefab until built, so releasing the prefab at once is safe. See
+    /// <see cref="World.LoadPrefab(string)"/>.
     /// </remarks>
-    /// <param name="prefab">A prefab loaded, or loading, and not given back.</param>
-    /// <param name="position">Where the instance is, relative to its parent if it has one.</param>
-    /// <param name="rotation">How it is turned, relative to its parent if it has one.</param>
-    /// <param name="parent">What it is put under; zero for nothing.</param>
-    /// <param name="scene">The scene it is in, and goes with when it is unloaded; <see cref="SceneId.None"/> for none.</param>
-    /// <exception cref="InvalidOperationException">The prefab was given back, or never loaded; or the system did not declare <see cref="StructuralAccess.AndInstantiate"/>.</exception>
+    /// <param name="prefab">A prefab loaded or loading, and not released.</param>
+    /// <param name="position">Its position, relative to its parent if it has one.</param>
+    /// <param name="rotation">Its rotation, relative to its parent if it has one.</param>
+    /// <param name="parent">Its parent; zero for none.</param>
+    /// <param name="scene">The scene it belongs to and is unloaded with; <see cref="SceneId.None"/> for none.</param>
+    /// <exception cref="InvalidOperationException">The prefab was released or never loaded, or the system did not declare <see cref="StructuralAccess.AndInstantiate"/>.</exception>
     public ulong Instantiate(PrefabId prefab, Vector3 position, Quaternion rotation, ulong parent = 0, SceneId scene = default)
     {
         Require(_access.AllowsInstantiate, $"an instance of {prefab}");
@@ -664,23 +664,23 @@ public sealed class CommandBuffer
     }
 
     /// <summary>
-    /// Records playing a clip on an animator: faded in from what it was playing over <paramref name="fade"/>
-    /// seconds, or cut to at once for zero; looping, or once, as <paramref name="loop"/> says, or as the clip's
-    /// own Loop setting says for null.
+    /// Records playing a clip on an animator: faded in from what it was playing over
+    /// <paramref name="fade"/> seconds, or cut to at once for zero; looping or once as
+    /// <paramref name="loop"/> says, or as the clip's own Loop setting says for null.
     /// </summary>
     /// <remarks>
-    /// Playing what already plays carries it on, so a system may record it every frame. An animator gone is
-    /// skipped; one not one yet, a prefab's instance this frame, plays it once it is. Under a controller, on
-    /// <paramref name="layer"/> at <paramref name="priority"/> (<see cref="World.Play"/>). Needs
-    /// <see cref="StructuralAccess.AndAnimate"/>.
+    /// Playing what is already playing continues it, so a system may record it every frame. A removed
+    /// animator is skipped, and one that does not exist yet (a prefab instance made this frame) plays it
+    /// once it does. Under a controller it plays on <paramref name="layer"/> at
+    /// <paramref name="priority"/> (<see cref="World.Play"/>). Needs <see cref="StructuralAccess.AndAnimate"/>.
     /// </remarks>
     /// <param name="entity">The animator.</param>
     /// <param name="clip">The clip.</param>
-    /// <param name="fade">How long it takes to come in, in seconds; zero or more.</param>
-    /// <param name="loop">Whether it loops; null for as the clip says.</param>
-    /// <param name="layer">The controller's layer it plays on, by its name; null for the first.</param>
-    /// <param name="priority">How much it matters: one playing on its layer is replaced only by one as high or higher.</param>
-    /// <exception cref="ArgumentOutOfRangeException">The fade is negative, or not a number.</exception>
+    /// <param name="fade">The fade-in time in seconds; zero or more.</param>
+    /// <param name="loop">Whether it loops; null for the clip's setting.</param>
+    /// <param name="layer">The controller layer it plays on, by name; null for the first.</param>
+    /// <param name="priority">Its priority: a clip playing on its layer is replaced only by one of equal or higher priority.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The fade is negative or not a number.</exception>
     public void Play(ulong entity, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0)
     {
         Require(_access.AllowsAnimate, "playing a clip");

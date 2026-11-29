@@ -5,16 +5,16 @@ namespace Abyss.Core;
 /// <summary>A part of a game: what it adds to a schedule when the game plays.</summary>
 /// <remarks>
 /// <para>
-/// <b>Bevy's shape, for the game's C# half:</b> as a Bevy <c>Plugin</c>'s <c>build</c> adds systems to an
-/// app, this adds C# systems to a <see cref="Schedule"/>. Built each time the game starts playing (in its
-/// <c>Program</c>, and in the editor at every Play), so what it keeps starts fresh each time. One marked
-/// <see cref="ExecuteAlwaysAttribute"/> runs while the game is edited too, one marked
-/// <see cref="EditorOnlyAttribute"/> only in the editor; the editor builds those as it opens the game and
-/// again at every Play.
+/// Bevy's plugin shape for the game's C#: as a Bevy <c>Plugin</c>'s <c>build</c> adds systems to an app,
+/// this adds C# systems to a <see cref="Schedule"/>. It is built each time the game starts playing (in
+/// its <c>Program</c>, and in the editor at every Play), so its state starts fresh each time. One marked
+/// <see cref="ExecuteAlwaysAttribute"/> also runs while the game is edited, and one marked
+/// <see cref="EditorOnlyAttribute"/> only in the editor; the editor builds those when it opens the game
+/// and again at every Play.
 /// </para>
 /// <para>
-/// Its components are registered already: reach them with <see cref="World.Component{T}"/> on
-/// <c>schedule.World</c>; registering again declares a second component nothing carries.
+/// Its components are already registered: get them with <see cref="World.Component{T}"/> on
+/// <c>schedule.World</c>; registering again declares a second component that nothing has.
 /// </para>
 /// <example>
 /// <code>
@@ -28,10 +28,10 @@ namespace Abyss.Core;
 /// </code>
 /// </example>
 /// <para>
-/// <b>Code that is no system's</b> has three optional places, each run between frames on the engine
-/// thread: <see cref="BeforeFirstScene"/>, which may await and choose the first scene; <see cref="Started"/>,
-/// once it is open; and <see cref="Stopping"/>. What it keeps outside the ECS goes in
-/// <see cref="World.Services"/>, and what runs over frames in a flow, <see cref="Schedule.AddFlow"/>.
+/// Code outside systems has three optional hooks, each run between frames on the engine thread:
+/// <see cref="BeforeFirstScene"/>, which may await and choose the first scene; <see cref="Started"/>,
+/// once it is open; and <see cref="Stopping"/>. State kept outside the ECS goes in
+/// <see cref="World.Services"/>, and work spread over frames in a flow (<see cref="Schedule.AddFlow"/>).
 /// </para>
 /// </remarks>
 public interface IPlugin
@@ -133,23 +133,21 @@ public sealed class AbyssPluginAttribute<T> : AbyssPluginAttribute
 /// <summary>Marks a plugin that runs while its game is edited, as well as while it plays.</summary>
 /// <remarks>
 /// <para>
-/// <b>For what the editor should show as the game is edited</b>: something placed from numbers the
-/// Inspector edits, a trajectory drawn for a level designer. A Rust plugin is marked
-/// <c>plugin!(#[execute_always] Placing)</c>. It is part of the game and runs in the built game too; what
-/// only the editor needs goes in a plugin marked <see cref="EditorOnlyAttribute"/>.
+/// For what the editor should show during editing: something placed from numbers the Inspector edits,
+/// a trajectory drawn for a level designer. A Rust plugin is marked
+/// <c>plugin!(#[execute_always] Placing)</c>. It is part of the game and runs in the built game too;
+/// what only the editor needs goes in a plugin marked <see cref="EditorOnlyAttribute"/>.
 /// </para>
 /// <para>
-/// Built as the editor opens the game and again at every Play from freshly loaded C#, so its statics
-/// start as initialized. Its systems run every frame the editor draws, not only when the scene changes.
-/// In play they run before the game's other systems, as <see cref="Schedule.AddPlugins(Assembly)"/> builds
-/// them first; a pause holds them with the rest.
+/// The editor builds it when it opens the game and again at every Play from freshly loaded C#, so its
+/// statics start initialized. Its systems run every frame the editor draws, not only when the scene
+/// changes. During play they run before the game's other systems, as
+/// <see cref="Schedule.AddPlugins(Assembly)"/> builds them first, and pausing holds them with the rest.
 /// </para>
 /// <para>
-/// What its systems change while editing stays changed and is saved with the scene; one that should act
-/// only in play reads <see cref="World.GameMode"/>. What they change during Play is put back at Stop.
-/// </para>
-/// <para>
-/// Not inherited, so marking one never makes another run while editing unannounced.
+/// Changes its systems make while editing stay and are saved with the scene; a system that should act
+/// only in play checks <see cref="World.GameMode"/>. Changes made during Play are undone at Stop. The
+/// attribute is not inherited, so marking one plugin never makes another run during editing.
 /// </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
@@ -158,23 +156,21 @@ public sealed class ExecuteAlwaysAttribute : Attribute
 }
 
 /// <summary>
-/// Marks a plugin that is the editor's alone: built and run by the editor, and never by the game on
+/// Marks a plugin that belongs to the editor alone: built and run by the editor, never by the game on
 /// its own.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>For what helps whoever edits the game</b>, above all what is drawn over the Scene panel with
-/// <see cref="SystemContext.Gizmos"/>: reach, heading, more for what is picked
+/// For what helps whoever edits the game, above all what is drawn over the Scene panel with
+/// <see cref="SystemContext.Gizmos"/>: ranges, headings, more for the selection
 /// (<see cref="SystemContext.Selection"/>). Its systems are ordinary systems reading the game's
 /// components, which stay data.
 /// </para>
 /// <para>
-/// <b>Always running, in the editor:</b> built as it opens the game, at every Play, and as a rebuilt
-/// game loads; its systems run every frame after the game's own, while editing, playing and paused.
-/// <see cref="Schedule.AddPlugins(Assembly)"/>, which a game's <c>Program</c> uses, passes it over.
-/// </para>
-/// <para>
-/// Marked <see cref="ExecuteAlwaysAttribute"/> as well, it is still the editor's alone. Not inherited.
+/// In the editor it always runs: it is built when the editor opens the game, at every Play and when a
+/// rebuilt game loads, and its systems run every frame after the game's, while editing, playing and
+/// paused. <see cref="Schedule.AddPlugins(Assembly)"/>, which a game's <c>Program</c> uses, skips it.
+/// Also marked <see cref="ExecuteAlwaysAttribute"/>, it is still the editor's alone. Not inherited.
 /// </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]

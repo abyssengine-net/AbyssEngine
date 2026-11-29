@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-How the game is shown as it plays, as a settings screen offers it: its window framed or across the screen ([`GameDisplay.Mode`](abyss.core.gamedisplay.md#mode)) on one of the screens ([`GameDisplay.Screen`](abyss.core.gamedisplay.md#screen)), waiting for the display to refresh before it shows a frame ([`GameDisplay.VSync`](abyss.core.gamedisplay.md#vsync)), and no more frames a second than [`GameDisplay.FrameRateCap`](abyss.core.gamedisplay.md#frameratecap), among the rates the display refreshes at ([`GameDisplay.RefreshRates`](abyss.core.gamedisplay.md#refreshrates)); and how many it is drawing ([`GameDisplay.FrameRate`](abyss.core.gamedisplay.md#framerate)), as a debug screen shows. [`World.Display`](abyss.core.world.md#display).
+How the game is displayed, as a settings screen offers it: windowed or fullscreen ([`GameDisplay.Mode`](abyss.core.gamedisplay.md#mode)) on which screen ([`GameDisplay.Screen`](abyss.core.gamedisplay.md#screen)), whether frames wait for the display's refresh ([`GameDisplay.VSync`](abyss.core.gamedisplay.md#vsync)), and a frame rate cap ([`GameDisplay.FrameRateCap`](abyss.core.gamedisplay.md#frameratecap)) among the rates the display supports ([`GameDisplay.RefreshRates`](abyss.core.gamedisplay.md#refreshrates)); and the current frame rate ([`GameDisplay.FrameRate`](abyss.core.gamedisplay.md#framerate)), for a debug overlay. [`World.Display`](abyss.core.world.md#display).
 
 ```csharp
 public sealed class GameDisplay
@@ -10,11 +10,9 @@ public sealed class GameDisplay
 
 ## Remarks
 
-**In a game on its own** a setting applies from the next frame: the window's mode and present mode as Bevy changes a window's, and the cap by holding each frame's end until its share of a second has passed. It starts as the Player settings opened the window.
+In a standalone game a setting applies from the next frame: the window mode and present mode as Bevy changes a window's, and the cap by holding each frame's end until its share of a second has passed. It starts as the Player settings opened the window. In the editor the Game panel's window and pacing are the editor's, so settings are stored and read back but not applied ([`GameDisplay.Applies`](abyss.core.gamedisplay.md#applies) is false); [`GameDisplay.FrameRate`](abyss.core.gamedisplay.md#framerate) is measured in both.
 
-**In the editor** the Game panel's window and pace are the editor's: a setting is kept and read back, not applied ([`GameDisplay.Applies`](abyss.core.gamedisplay.md#applies) is false). [`GameDisplay.FrameRate`](abyss.core.gamedisplay.md#framerate) is counted in both.
-
-**On a phone** a cap at one of [`GameDisplay.RefreshRates`](abyss.core.gamedisplay.md#refreshrates) asks the display to refresh at it, so 60 on a 90 Hz display is not shown unevenly; another cap, such as 30, asks for its lowest whole multiple there, and no cap leaves the rate to the phone. A phone starts capped at [`GameDisplay.PhoneFrameRateCap`](abyss.core.gamedisplay.md#phoneframeratecap): steadier and cooler than the display's most, at which a phone soon lowers its GPU's clock and drops frames. A desktop's display is never asked.
+On a phone, a cap matching one of [`GameDisplay.RefreshRates`](abyss.core.gamedisplay.md#refreshrates) asks the display to refresh at that rate, so 60 on a 90 Hz display is not shown unevenly; another cap, such as 30, asks for its lowest whole multiple there, and no cap leaves the rate to the phone. A phone starts capped at [`GameDisplay.PhoneFrameRateCap`](abyss.core.gamedisplay.md#phoneframeratecap), steadier and cooler than the display's maximum, at which a phone soon throttles its GPU and drops frames. A desktop display's rate is never changed.
 
 ## Properties
 

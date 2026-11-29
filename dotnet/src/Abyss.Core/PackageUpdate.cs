@@ -145,20 +145,20 @@ public sealed partial class PackageRegistry
     }
 
     /// <summary>
-    /// Changes the game's copy of its package <paramref name="id"/> to <paramref name="version"/>:
-    /// each file of <see cref="PlanUpdate"/> in <paramref name="take"/> written as the version has it,
-    /// or taken out where it has none - the manifest always - and every other left as it is; the
-    /// person's versions of those taken over their own changes put in the platform's trash first,
-    /// by <paramref name="putInTrash"/>; and the version's hashes kept as the copy's original, so what
-    /// the person kept shows as their change of it.
+    /// Changes the game's copy of its package <paramref name="id"/> to <paramref name="version"/>: each file
+    /// of <see cref="PlanUpdate"/> in <paramref name="take"/> is written as the version has it, or removed
+    /// where it has none (the manifest always), and the rest are left alone. The person's versions of
+    /// files whose changes are overwritten go to the system's trash first, through
+    /// <paramref name="putInTrash"/>, and the version's hashes become the copy's original, so what the
+    /// person kept shows as their change.
     /// </summary>
     /// <remarks>
-    /// <b>All of it, or nothing</b>: every file it writes over or takes out is opened alone first, so
-    /// one another program holds stops it before anything is done.
+    /// All of it happens, or nothing: every file it overwrites or removes is opened exclusively first, so
+    /// one held by another program stops it before anything is done.
     /// </remarks>
-    /// <exception cref="InvalidOperationException">As <see cref="PlanUpdate"/>, or the version needs a package the game has not at a version it takes.</exception>
+    /// <exception cref="InvalidOperationException">As for <see cref="PlanUpdate"/>, or the version needs a package the game lacks at a compatible version.</exception>
     /// <exception cref="PackageHeldException">A file it would change is held by another program; nothing was done.</exception>
-    /// <exception cref="IOException">The trash would not take the person's versions; nothing was done.</exception>
+    /// <exception cref="IOException">The trash refused the person's versions; nothing was done.</exception>
     public UpdateDone Update(string id, string version, string home, IReadOnlySet<string> take, Action<string> putInTrash)
     {
         ArgumentNullException.ThrowIfNull(take);

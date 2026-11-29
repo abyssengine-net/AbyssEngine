@@ -65,29 +65,27 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Draws <paramref name="triangles"/> - three corners each - in <paramref name="fill"/>, and
-    /// <paramref name="lines"/> - two corners each - in <paramref name="lineColor"/>, in the Scene
-    /// panel under <paramref name="name"/>, replacing what was drawn under it: what a plugin shows of
-    /// what it works out, a navmesh's floor and its edges.
+    /// Draws <paramref name="triangles"/> (three corners each) in <paramref name="fill"/> and
+    /// <paramref name="lines"/> (two corners each) in <paramref name="lineColor"/> in the Scene panel under
+    /// <paramref name="name"/>, replacing what was drawn under that name: how a plugin shows what it
+    /// computed, such as a navmesh's floor and edges.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>In the world</b>, as the grid is: hidden by what is in front of it, unlit and blended, the
-    /// triangles drawn a little toward the camera so a floor drawn on the scene's floor shows over it;
-    /// lines are not, so lift them where they lie on something. Colors are sRGB, red, green, blue and
-    /// alpha, as the editor's interface draws in.
+    /// It is drawn in the world, like the grid: hidden by what is in front, unlit and blended, with the
+    /// triangles pulled slightly toward the camera so a floor drawn on the scene's floor shows over it;
+    /// lines are not, so raise them where they lie on a surface. Colors are sRGB red, green, blue and
+    /// alpha, as the editor's interface uses.
     /// </para>
     /// <para>
-    /// <b>The engine's</b>: seen by the Scene panel's camera alone, never a game's, never saved with a
-    /// scene, put back by Stop, picked or listed. Corners past the last whole triangle or line are left
-    /// out. Nothing in a world with no renderer. See <c>abyss_core::scene_drawing</c>. Engine thread.
-    /// </para>
-    /// <para>
-    /// <b>Gone with the scripts that drew it</b>: letting go of a game's scripts, or loading them
-    /// again, takes away everything drawn, as the plugins built again draw what they show anew.
+    /// It belongs to the engine: only the Scene panel's camera sees it, never a game's; it is never saved,
+    /// restored by Stop, selected or listed. Corners past the last whole triangle or line are ignored. It
+    /// does nothing in a world without a renderer; see <c>abyss_core::scene_drawing</c>. Engine thread.
+    /// Releasing or reloading a game's scripts removes everything drawn, and the rebuilt plugins draw
+    /// again.
     /// </para>
     /// </remarks>
-    /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
+    /// <exception cref="AbyssException">In a game's executable, which is built without editor-only features (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
     public void DrawInScene(string name, ReadOnlySpan<Vector3> triangles, Vector4 fill, ReadOnlySpan<Vector3> lines, Vector4 lineColor)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
@@ -103,23 +101,18 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Draws as <see cref="DrawInScene"/> does, but flat, for a game in 2D: <paramref name="triangles"/>
-    /// and <paramref name="lines"/> on the XY plane at <paramref name="depth"/> along Z, over what the
-    /// scene draws in 2D - its sprites and Tilemaps - and under its gizmos: a navmesh in 2D over the
-    /// floor it was baked from.
+    /// Draws like <see cref="DrawInScene"/>, but flat, for a 2D game: <paramref name="triangles"/> and
+    /// <paramref name="lines"/> on the XY plane at <paramref name="depth"/> along Z, over the scene's 2D
+    /// content (sprites and Tilemaps) and under its gizmos, such as a 2D navmesh over the floor it was
+    /// baked from.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Over the scene's 2D</b>: the Scene panel's 2D camera draws a scene's sprites over
-    /// everything in the world, so a drawing in the world would lie under the floor it shows. A flat
-    /// drawing is drawn by that camera after everything a scene draws in 2D, whatever its sorting
-    /// layers and orders, see-through where its colors are; <paramref name="depth"/> orders it among
-    /// other flat drawings and keeps it in the camera's view.
-    /// </para>
-    /// <para>
-    /// <b>Under the same names</b> as <see cref="DrawInScene"/>: one replaces the other, and
-    /// <see cref="ForgetSceneDrawing"/> takes either away. Engine thread.
-    /// </para>
+    /// The Scene panel's 2D camera draws a scene's sprites over everything in the world, so a drawing in
+    /// the world would sit under the floor it shows. A flat drawing is drawn by that camera after all the
+    /// scene's 2D content, whatever its sorting layers and orders, transparent where its colors are;
+    /// <paramref name="depth"/> orders it among other flat drawings and keeps it in the camera's range. It
+    /// shares names with <see cref="DrawInScene"/>, so one replaces the other, and
+    /// <see cref="ForgetSceneDrawing"/> removes either. Engine thread.
     /// </remarks>
     /// <exception cref="AbyssException">In a game's executable (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
     public void DrawInScene2D(string name, ReadOnlySpan<Vector2> triangles, Vector4 fill, ReadOnlySpan<Vector2> lines, Vector4 lineColor, float depth)

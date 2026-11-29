@@ -3,23 +3,16 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// A body of engine work written in Rust, which a <see cref="Schedule"/> can run as a system
-/// alongside C# ones.
+/// A body of engine work written in Rust that a <see cref="Schedule"/> runs as a system alongside C#
+/// ones.
 /// </summary>
 /// <remarks>
-/// <para>
 /// Hot per-frame work (propagation, physics, culling) belongs in Rust, but a separate schedule before
-/// or after the C# one would serialize against it wholesale or need a second overlap rule: a frame
-/// is one dependency graph.
-/// </para>
-/// <para>
-/// So a native system is an ordinary member of the schedule: the same terms, registry and conflict
-/// analysis; only the body called differs.
-/// </para>
-/// <para>
-/// A body receives what a C# system receives, its resolved chunks and the delta time, and no world
-/// handle, so it touches nothing shared and runs on a worker thread with no lock.
-/// </para>
+/// or after the C# one would serialize against it entirely or need a second overlap rule, since a
+/// frame is one dependency graph. So a native system is an ordinary schedule member, with the same
+/// terms, registry and conflict analysis; only the body differs. It receives what a C# system does,
+/// its resolved chunks and the delta time, and no world handle, so it touches nothing shared and runs
+/// on a worker thread without a lock.
 /// </remarks>
 public readonly record struct NativeBody
 {

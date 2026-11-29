@@ -10,7 +10,7 @@ public static class MaterialFiles
 
 ## Remarks
 
-**Loaded as any material is**, by [`World.LoadMaterial`](abyss.core.world.md#loadmaterial) with its path under the asset root, and known by that path from then on: a scene names the file, and asking for it twice gives one material. It is JSON, and the engine reads it the moment it is asked for:
+It is loaded like any material, by [`World.LoadMaterial`](abyss.core.world.md#loadmaterial) with its path under the asset root, and known by that path from then on: a scene names the file, and loading it twice gives one material. It is JSON, read as soon as it is requested:
 
 ```csharp
 {
@@ -22,9 +22,9 @@ public static class MaterialFiles
 }
 ```
 
-`shader` is `standard` - Bevy's own surface, whose values are a [`MaterialSpec`](abyss.core.materialspec.md)'s fields by their engine names, `base_color`, `perceptual_roughness` - or a file in the game's `shaders` folder, whose values are the names the shader gives them. What the file does not say starts as the shader says, and what it says that its shader does not take is kept, so a material switched from one shader to another and back keeps what the first took.
+`shader` is `standard`, Bevy's own surface, whose values are a [`MaterialSpec`](abyss.core.materialspec.md)'s fields by their engine names (`base_color`, `perceptual_roughness`), or a file in the game's `shaders` folder, whose values use the shader's names. Values the file omits start at the shader's defaults, and values the shader does not take are kept, so switching to another shader and back restores them.
 
-**Each file it names is named by its identity as well**, under `ids`, so an image or a shader moved or renamed is still found: the engine looks an identity up in the index the world was given ([`World.UseAssetIndex`](abyss.core.world.md#useassetindex)), and uses the path where the identity is unknown.
+Each file it names is also named by identity, under `ids`, so a moved or renamed image or shader is still found: the engine looks the identity up in the world's index ([`World.UseAssetIndex`](abyss.core.world.md#useassetindex)) and falls back to the path when the identity is unknown.
 
 ## Methods
 

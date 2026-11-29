@@ -102,26 +102,26 @@ public sealed unsafe partial class World
     private readonly List<ComponentId> _missing = [];
 
     /// <summary>
-    /// Moves every entity's <paramref name="from"/> onto <paramref name="to"/>, field by field by
-    /// name, and takes <paramref name="from"/> off.
+    /// Moves every entity's <paramref name="from"/> onto <paramref name="to"/>, field by field by name, and
+    /// removes <paramref name="from"/>.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// What becomes of a game's component when its C# is rebuilt with the editor open. A field of the
-    /// same kind is copied; one of another kind is converted as typing its number in the Inspector would;
-    /// one the new component lacks is dropped and named in <see cref="ComponentMove.Dropped"/>; one only
-    /// the new has starts as its initializer says (<see cref="StartOf"/>), else zero. So a component kept
-    /// from a scene while undeclared gets what the file left out as a load would give it.
+    /// What happens to a game's component when its C# is rebuilt with the editor open. A field of the same
+    /// kind is copied; one of another kind is converted, as typing its number in the Inspector would; one
+    /// the new component lacks is dropped and listed in <see cref="ComponentMove.Dropped"/>; and one only
+    /// the new component has starts at its initializer (<see cref="StartOf"/>), else zero. So a component
+    /// kept from a scene while undeclared gets what the file left out, as a load would give it.
     /// </para>
     /// <para>
-    /// <b>Or by a field's former name</b>, where its own is gone: <paramref name="to"/>'s
-    /// <see cref="FormerlySerializedAsAttribute"/> names are handed to the engine, and a value under an old
-    /// name goes to the field that has it now (<see cref="ComponentMove.Renamed"/>). A name still there
-    /// comes first.
+    /// A field's former name is used when its own is gone: <paramref name="to"/>'s
+    /// <see cref="FormerlySerializedAsAttribute"/> names are passed to the engine, and a value under an old
+    /// name goes to the field that has it now (<see cref="ComponentMove.Renamed"/>); a name still present
+    /// wins.
     /// </para>
     /// <para>
-    /// Every entity that carries it, switched off or not. A structural change, so chunks resolved
-    /// before it are stale.
+    /// It covers every entity with the component, disabled or not. Structural: chunks resolved before it
+    /// are stale.
     /// </para>
     /// </remarks>
     /// <exception cref="AbyssException">
@@ -224,17 +224,17 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Keeps a component declared from C# on every entity that carries it, with what it holds, once
-    /// no code declares it.
+    /// Keeps a C#-declared component, with its values, on every entity that has it, once no code declares
+    /// it.
     /// </summary>
     /// <remarks>
-    /// Its name finds nothing afterwards (<see cref="ComponentByName"/>), and the Add Component list
-    /// leaves it out. It keeps its name (<see cref="NameOf"/>), a scene writes it with what it holds, and
-    /// a scene opened meanwhile puts what it names back into it (<see cref="MissingNamed"/>). Once a
-    /// component is declared by that name again, or says it was called that, <see cref="MoveComponent"/>
-    /// carries its values over.
+    /// Afterward its name finds nothing (<see cref="ComponentByName"/>) and Add Component omits it. It
+    /// keeps its name (<see cref="NameOf"/>), scenes write it with its values, and a scene opened
+    /// meanwhile puts what it says into it (<see cref="MissingNamed"/>). Once a component with that name,
+    /// or claiming it as a former name, is declared again, <see cref="MoveComponent"/> moves its values
+    /// over.
     /// </remarks>
-    /// <returns>How many entities carry it.</returns>
+    /// <returns>How many entities have it.</returns>
     /// <exception cref="AbyssException">
     /// <see cref="AbyssStatus.ComponentNotPlainData"/> unless it was declared from C#.
     /// </exception>
@@ -256,25 +256,26 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Makes a component to keep what a scene says of one that no code declares, and keeps it
-    /// missing, as <see cref="KeepMissing(ComponentId)"/> keeps one a rebuild left behind.
+    /// Makes a component to hold what a scene says about one no code declares, and keeps it missing, as
+    /// <see cref="KeepMissing(ComponentId)"/> keeps one a rebuild left behind.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Each field is made doubles, as many as the scene holds, exact for any value but a 64-bit whole
-    /// number past 2^53; or a <see cref="SharedText"/>, for a text; or, for one naming a file, a string
-    /// of the game's or an entity, whole numbers with its <see cref="MissingField.Hint"/>, so an
-    /// identity is kept to its last bit and a scene writes it as the file, the string or the entity
-    /// again. Once a component of the name is declared, <see cref="MoveComponent"/> carries each field
-    /// across by name, converted, and one the scene did not name starts at zero, as it was when written.
+    /// Each field is made of doubles, as many as the scene holds, exact for any value except a 64-bit
+    /// integer past 2^53; a text field is a <see cref="SharedText"/>; and a field naming a file, a game
+    /// string or an entity is integers with its <see cref="MissingField.Hint"/>, so the identity is kept
+    /// to the last bit and a scene writes it back as the file, string or entity. Once a component with
+    /// the name is declared, <see cref="MoveComponent"/> carries each field across by name, converted,
+    /// and fields the scene did not name start at zero, as when it was written.
     /// </para>
     /// <para>
-    /// Only for numbers and texts: one holding an enum is not made; see <see cref="Scenes.SceneField.Choice"/>.
+    /// Numbers and text only: a component holding an enum is not made; see
+    /// <see cref="Scenes.SceneField.Choice"/>.
     /// </para>
     /// </remarks>
-    /// <param name="name">What the scene calls it.</param>
+    /// <param name="name">The component's name in the scene.</param>
     /// <param name="fields">Each field the scene gives it.</param>
-    /// <returns>The component, carried by nothing yet.</returns>
+    /// <returns>The component, on no entity yet.</returns>
     public ComponentId KeepMissing(string name, IReadOnlyList<MissingField> fields)
     {
         ThrowIfDisposed();
@@ -409,27 +410,27 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Hands everything <paramref name="old"/>'s types registered here to their twins, as
-    /// <paramref name="twinOf"/> names them: the types of the same build loaded again. Each component,
-    /// resource, animation event, project setting and data asset kind is found by its twin from then on,
-    /// under the registration it had; <paramref name="old"/>'s services are taken away and disposed.
+    /// <paramref name="twinOf"/> names them: the same build's types loaded again. Each component, resource,
+    /// animation event, project setting and data asset kind is found by its twin from then on, under its
+    /// existing registration; <paramref name="old"/>'s services are removed and disposed.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// What the editor does at every Play: it loads the game's scripts afresh, so static fields start as
-    /// in a game on its own. Registering the fresh types again would add a component of each kind at
-    /// every Play, which a world never takes back; handed across, nothing is registered or moved.
+    /// The editor does this at every Play: it reloads the game's scripts so static fields start as in a
+    /// standalone game. Registering the fresh types again would add a component of each kind at every
+    /// Play, which a world never removes; handing them across registers and moves nothing.
     /// </para>
     /// <para>
-    /// <b>Only the same build</b>: two loads of one <see cref="Module.ModuleVersionId"/>, whose types are
-    /// laid out alike, which the caller makes sure of. A rebuilt game's types are registered afresh and
-    /// their values moved; see <see cref="MoveComponent"/> and <see cref="ForgetTypesFrom"/>.
+    /// Only for the same build: two loads of one <see cref="Module.ModuleVersionId"/>, whose types have the
+    /// same layout, which the caller ensures. A rebuilt game's types are registered afresh and their
+    /// values moved; see <see cref="MoveComponent"/> and <see cref="ForgetTypesFrom"/>.
     /// </para>
     /// </remarks>
     /// <param name="old">The load whose types registered what is handed across.</param>
     /// <param name="twinOf">
-    /// A type's twin in the new load (the same full name, and a generic made of twins where it was made
-    /// of <paramref name="old"/>'s), or null where the new load has none. Asked of every type that
-    /// registered something here and is <paramref name="old"/>'s or made of its.
+    /// A type's twin in the new load (same full name, and for a generic built from <paramref name="old"/>'s
+    /// types, one built from their twins), or null when the new load has none. Called for every type that
+    /// registered something here and belongs to <paramref name="old"/> or is built from its types.
     /// </param>
     /// <returns>How many types were handed across.</returns>
     /// <exception cref="ArgumentException">A type has no twin; nothing is handed across then.</exception>

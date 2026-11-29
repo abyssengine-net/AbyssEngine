@@ -36,14 +36,14 @@ A camera with a Camera Follow 2D follows its Target while the game plays, kept i
 public void Shake(ulong camera, float strength, float seconds = 0.4)
 ```
 
-Shakes `camera` about where it is as far as `strength` units at most, less as it fades over `seconds`; a Pixel Perfect Camera by whole art pixels. A stronger shake than the one going on takes over from it, and a weaker one does nothing. It moves the camera only while the game plays.
+Shakes `camera` around its position by at most `strength` units, fading over `seconds`; a Pixel Perfect Camera shakes by whole art pixels. A stronger shake replaces the current one, and a weaker one does nothing. It moves the camera only during play.
 
 **Parameters**
 
-- `camera`: The camera, by its entity.
-- `strength`: How far it moves at most as it starts, in units.
+- `camera`: The camera's entity.
+- `strength`: The largest offset at the start, in units.
 - `seconds`: How long it lasts.
 
 **Exceptions**
 
-- `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that pack no entity, `AbyssStatus.EntityNotFound` for one that is gone, and `AbyssStatus.InvalidCameraEffect` for one that is no camera, or a strength or a number of seconds that is not one.
+- `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed entity, and `AbyssStatus.InvalidCameraEffect` for an entity that is not a camera, or an invalid strength or duration.

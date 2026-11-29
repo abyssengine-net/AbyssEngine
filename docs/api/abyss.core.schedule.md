@@ -231,7 +231,7 @@ Asked each time the Inspector reads a `T`, as [`ChoicesInEditor<T>`](abyss.core.
 public Schedule EditInScene<T>(string button, SceneHandlesOf<T> handles, SceneEdited<T> edited) where T : unmanaged
 ```
 
-Has the editor edit a `T` in its Scene view: a button called `button` in its section of the Inspector, which, on, draws the handles `handles` says on each picked entity carrying one, and changes it as `edited` says as they are dragged, added and deleted - each drag one step of the undo. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); let go of with this schedule.
+Has the editor edit a `T` in its Scene view: a button named `button` in its Inspector section which, when on, draws the handles `handles` describes on each selected entity that has one, and changes it as `edited` says when they are dragged, added or deleted, each drag one undo step. For an [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) plugin's [`IPlugin.Build`](abyss.core.iplugin.md#build); released with this schedule.
 
 **Type parameters**
 
@@ -239,13 +239,13 @@ Has the editor edit a `T` in its Scene view: a button called `button` in its sec
 
 **Parameters**
 
-- `button`: What the Inspector's button reads.
+- `button`: The Inspector button's label.
 - `handles`: Where the handles are.
-- `edited`: What a handle dragged, added or deleted does.
+- `edited`: What dragging, adding or deleting a handle does.
 
 **Returns** This schedule, for chaining.
 
-The ECS way: the component stays plain data, and what its handles are and do is the plugin's. The handles are on the entity's XY plane, in its own units, where its GlobalTransform puts them, so a turned or scaled entity's turn and scale with it. Either delegate that throws is said in the logs, and the component left as it was.
+The component stays plain data, and the plugin defines what its handles are and do. Handles are on the entity's XY plane, in its own units, placed by its GlobalTransform, so they rotate and scale with the entity. If either delegate throws, the exception is logged and the component left as it was.
 
 ### ToolsMenu
 

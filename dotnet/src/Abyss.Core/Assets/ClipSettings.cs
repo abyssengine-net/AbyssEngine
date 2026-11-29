@@ -3,24 +3,24 @@ using System.Text.Json;
 namespace Abyss.Core;
 
 /// <summary>
-/// How a model's clips are imported, beside how its meshes are: whether they are at all, which of
-/// them loop, and the events, curves and sync markers on each. A setting of each clip, by its name,
-/// as the model's inspector edits it.
+/// How a model's clips are imported, alongside its meshes: whether at all, which loop, and the events,
+/// curves and sync markers on each, by clip name, as the model's Inspector edits them.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Kept in the model's sidecar</b>, in its <c>import</c> block: <c>"importAnimation": false</c> where
-/// clips are left out; <c>"loop"</c>, the names that loop; <c>"events"</c>, <c>"curves"</c>, <c>"markers"</c>
-/// and <c>"rootMotion"</c> by clip name; <c>"rootBone"</c>, the bone root motion is taken from; and
-/// <c>"clips"</c>, the clips cut from the file's takes (<see cref="Cuts"/>). Nothing for the defaults
-/// (every clip imported, played once, with nothing on it).
+/// They are stored in the model sidecar's <c>import</c> block: <c>"importAnimation": false</c> to skip
+/// clips; <c>"loop"</c>, the names that loop; <c>"events"</c>, <c>"curves"</c>, <c>"markers"</c> and
+/// <c>"rootMotion"</c> by clip name; <c>"rootBone"</c>, the bone root motion comes from; and <c>"clips"</c>,
+/// the clips cut from the file's takes (<see cref="Cuts"/>). Nothing is stored for the defaults (every
+/// clip imported, played once, with nothing on it).
 /// </para>
 /// <para>
-/// <b>Not part of <see cref="ImportSettings"/></b>, a struct of numbers, as lists of names cannot cross
-/// that way: it crosses as the JSON <see cref="ToJson"/> writes, which the engine's import reads beside it.
+/// It is not part of <see cref="ImportSettings"/>, a struct of numbers, since lists of names cannot
+/// cross that way: it crosses as the JSON <see cref="ToJson"/> writes, which the engine's import reads
+/// alongside.
 /// </para>
 /// </remarks>
-/// <param name="Import">Whether its clips are imported. Its skins are either way: a skin is how its meshes are drawn.</param>
+/// <param name="Import">Whether its clips are imported. Its skins are either way, since a skin is how its meshes are drawn.</param>
 /// <param name="Looped">The names of the clips that loop, in order; every other plays once.</param>
 public sealed record ClipSettings(bool Import, IReadOnlyList<string> Looped)
 {

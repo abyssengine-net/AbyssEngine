@@ -8,20 +8,15 @@ namespace Abyss.Core;
 public readonly record struct RemappedMaterial(AssetGuid Guid, string Path);
 
 /// <summary>
-/// The material files a model's own materials are drawn as, instead of as its import describes them:
-/// each by the name the material has in the file, or by its label - <c>Material0</c> - for one it
-/// names nothing. What the model's inspector's Materials section sets, and what its prefab is made
-/// with.
+/// The material files a model's own materials are drawn as instead of as its import describes them,
+/// each keyed by the material's name in the file, or by its label (<c>Material0</c>) for an unnamed
+/// one: what the Materials section of a model's Inspector sets, and what its prefab is made with.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>By name, not place</b>, so a model exported again with its materials reordered keeps them.
-/// </para>
-/// <para>
-/// <b>Kept in the model's sidecar</b>, in its <c>import</c> block:
-/// <c>"materials": { "Body": { "guid": "...", "path": "materials/body.mat" } }</c>, only where a material
-/// is given another. Only the editor reads it: the engine's import makes the same meshes either way.
-/// </para>
+/// Keyed by name, not position, so a model re-exported with its materials reordered keeps them. It is
+/// stored in the model sidecar's <c>import</c> block
+/// (<c>"materials": { "Body": { "guid": "...", "path": "materials/body.mat" } }</c>), only for remapped
+/// materials. Only the editor reads it: the engine's import makes the same meshes either way.
 /// </remarks>
 public sealed class MaterialRemap : IEquatable<MaterialRemap>
 {

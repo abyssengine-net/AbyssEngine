@@ -20,9 +20,9 @@ One field of one component, with as many values as the field holds.
 
 **Parameters**
 
-- `Name`: The field's name as the engine describes it, which for a flattened vector is dotted - `translation.x`.
-- `Values`: One value for a scalar, N for an array: a whole number exactly, every bit of a 64-bit one, and a fraction as a double; see [`FieldValue`](abyss.core.fieldvalue.md). Empty for an enum.
-- `Choice`: For an enum the component holds, its value as JSON as Bevy's reflection writes it - `"Hidden"`, or `{"Srgba":{"red":1.0,...}}` - with [`SceneField.Name`](abyss.core.scenes.scenefield.md#name) its path, which is empty for a component that is an enum itself. Null for a number. A scene may leave fields of its variant out, as it leaves out a field a load gives as it is: `{"Perspective":{"fov":0.5}}`; see [`World.SetChoice`](abyss.core.world.md#setchoice). See [`ComponentChoice`](abyss.core.componentchoice.md).
+- `Name`: The field's name as the engine describes it, dotted for a flattened vector: `translation.x`.
+- `Values`: One value for a scalar, N for an array: integers exactly, all 64 bits, and fractions as doubles; see [`FieldValue`](abyss.core.fieldvalue.md). Empty for an enum.
+- `Choice`: For an enum in the component, its value as JSON in Bevy's reflection format (`"Hidden"`, or `{"Srgba":{"red":1.0,...}}`), with [`SceneField.Name`](abyss.core.scenes.scenefield.md#name) its path, empty for a component that is itself an enum. Null for numbers. A scene may omit variant fields a load gives anyway (`{"Perspective":{"fov":0.5}}`); see [`World.SetChoice`](abyss.core.world.md#setchoice) and [`ComponentChoice`](abyss.core.componentchoice.md).
 
 ## Properties
 
@@ -32,7 +32,7 @@ One field of one component, with as many values as the field holds.
 public string Name { get; init; }
 ```
 
-The field's name as the engine describes it, which for a flattened vector is dotted - `translation.x`.
+The field's name as the engine describes it, dotted for a flattened vector: `translation.x`.
 
 ### Values
 
@@ -40,7 +40,7 @@ The field's name as the engine describes it, which for a flattened vector is dot
 public FieldValue[] Values { get; init; }
 ```
 
-One value for a scalar, N for an array: a whole number exactly, every bit of a 64-bit one, and a fraction as a double; see [`FieldValue`](abyss.core.fieldvalue.md). Empty for an enum.
+One value for a scalar, N for an array: integers exactly, all 64 bits, and fractions as doubles; see [`FieldValue`](abyss.core.fieldvalue.md). Empty for an enum.
 
 ### Choice
 
@@ -48,7 +48,7 @@ One value for a scalar, N for an array: a whole number exactly, every bit of a 6
 public string? Choice { get; init; }
 ```
 
-For an enum the component holds, its value as JSON as Bevy's reflection writes it - `"Hidden"`, or `{"Srgba":{"red":1.0,...}}` - with [`SceneField.Name`](abyss.core.scenes.scenefield.md#name) its path, which is empty for a component that is an enum itself. Null for a number. A scene may leave fields of its variant out, as it leaves out a field a load gives as it is: `{"Perspective":{"fov":0.5}}`; see [`World.SetChoice`](abyss.core.world.md#setchoice). See [`ComponentChoice`](abyss.core.componentchoice.md).
+For an enum in the component, its value as JSON in Bevy's reflection format (`"Hidden"`, or `{"Srgba":{"red":1.0,...}}`), with [`SceneField.Name`](abyss.core.scenes.scenefield.md#name) its path, empty for a component that is itself an enum. Null for numbers. A scene may omit variant fields a load gives anyway (`{"Perspective":{"fov":0.5}}`); see [`World.SetChoice`](abyss.core.world.md#setchoice) and [`ComponentChoice`](abyss.core.componentchoice.md).
 
 ### Reference
 

@@ -10,9 +10,7 @@ public record WindowSetup
 
 ## Remarks
 
-**A window hands the frame loop to the platform:** afterwards only `RunFrameLoop` advances the app, as [`World.RunBevyFrame`](abyss.core.world.md#runbevyframe) would not pump the window's messages and it would stop responding.
-
-**Make a world with one, and run the loop, from the main thread**, as the platform's event loop expects; anywhere else is a native panic, arriving as `AbyssStatus.Panic` with the reason. So no unit test opens a window.
+A window hands the frame loop to the system: afterward only `RunFrameLoop` advances the app, since [`World.RunBevyFrame`](abyss.core.world.md#runbevyframe) does not pump the window's messages and it would stop responding. Create a world with a window, and run the loop, on the main thread, as the system's event loop requires; anywhere else is a native panic, reported as `AbyssStatus.Panic` with the reason. That is why no unit test opens a window.
 
 ## Constructors
 
@@ -30,9 +28,7 @@ The engine's window.
 - `Width`: Width in logical pixels.
 - `Height`: Height in logical pixels.
 
-**A window hands the frame loop to the platform:** afterwards only `RunFrameLoop` advances the app, as [`World.RunBevyFrame`](abyss.core.world.md#runbevyframe) would not pump the window's messages and it would stop responding.
-
-**Make a world with one, and run the loop, from the main thread**, as the platform's event loop expects; anywhere else is a native panic, arriving as `AbyssStatus.Panic` with the reason. So no unit test opens a window.
+A window hands the frame loop to the system: afterward only `RunFrameLoop` advances the app, since [`World.RunBevyFrame`](abyss.core.world.md#runbevyframe) does not pump the window's messages and it would stop responding. Create a world with a window, and run the loop, on the main thread, as the system's event loop requires; anywhere else is a native panic, reported as `AbyssStatus.Panic` with the reason. That is why no unit test opens a window.
 
 ## Properties
 

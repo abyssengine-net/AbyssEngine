@@ -13,7 +13,7 @@
           "page": "abyss.core.abysslistattribute",
           "title": "AbyssListAttribute",
           "kind": "Class",
-          "summary": "Marks a plain-data struct as the item of a list component: an entity carrying it holds a list of them, as many as it needs, which grows and shrinks."
+          "summary": "Marks a plain-data struct as the item type of a list component: an entity with it holds a list of them that grows and shrinks as needed."
         },
         {
           "page": "abyss.core.abysspackageattribute",
@@ -37,7 +37,7 @@
           "page": "abyss.core.abysssystemattribute",
           "title": "AbyssSystemAttribute",
           "kind": "Class",
-          "summary": "Marks a static method as a system, so its access is derived from its signature instead of declared a second time by hand."
+          "summary": "Marks a static method as a system, so its access is derived from its signature instead of being declared again by hand."
         },
         {
           "page": "abyss.core.actionname",
@@ -85,7 +85,7 @@
           "page": "abyss.core.addonsettings",
           "title": "AddOnSettings",
           "kind": "Class",
-          "summary": "Where a game downloads its add-ons from: settings/addons.json, which Project Settings' Add-ons page lays out - the content address, and whether the game reads the list there as it starts."
+          "summary": "Where a game downloads its add-ons from: settings/addons.json, edited on Project Settings' Add-ons page, with the content address and whether the game reads the list there at startup."
         },
         {
           "page": "abyss.core.addablecomponent",
@@ -103,7 +103,7 @@
           "page": "abyss.core.addressablesettings",
           "title": "AddressableSettings",
           "kind": "Class",
-          "summary": "A game's groups of addressable assets, each built into a pack of its own: settings/addressables.json."
+          "summary": "A game's groups of addressable assets, each built into its own pack: settings/addressables.json."
         },
         {
           "page": "abyss.core.affine",
@@ -139,13 +139,13 @@
           "page": "abyss.core.animationclipfiles",
           "title": "AnimationClipFiles",
           "kind": "Class",
-          "summary": "A clip as a file of its own: an .anim in a game's assets, which holds one clip - a sprite's frames, and the events, curves and sync markers a model's clip has."
+          "summary": "A clip as a file of its own: an .anim in a game's assets holding one clip, with a sprite's frames and the events, curves and sync markers a model's clip has."
         },
         {
           "page": "abyss.core.animationeventattribute",
           "title": "AnimationEventAttribute",
           "kind": "Class",
-          "summary": "Marks a plain-data struct as an event a clip can fire: placed on a clip's timeline in its model's inspector, its fields filled in there, and read by a game's systems as the clip passes it."
+          "summary": "Marks a plain-data struct as an event a clip can fire: placed on a clip's timeline in its model's Inspector, its fields filled in there, and read by the game's systems as the clip passes it."
         },
         {
           "page": "abyss.core.animationeventtype",
@@ -175,25 +175,25 @@
           "page": "abyss.core.assetaccess",
           "title": "AssetAccess",
           "kind": "Struct",
-          "summary": "What a running system can do with the world's assets: load, make, copy, change and let go of them."
+          "summary": "What a running system can do with the world's assets: load, create, copy, change and release them, through SystemContext.Assets."
         },
         {
           "page": "abyss.core.assetaddress",
           "title": "AssetAddress",
           "kind": "Class",
-          "summary": "What an addressable file is loaded by: its address, which a game names it by wherever the file is, and the labels it is found by among others."
+          "summary": "What an addressable file is loaded by: its address, which a game uses wherever the file is, and the labels that find it among others."
         },
         {
           "page": "abyss.core.assetcatalog",
           "title": "AssetCatalog",
           "kind": "Class",
-          "summary": "What a pack says of the assets it holds beside their bytes: each one's path and identity, and the address and labels of each addressable one."
+          "summary": "What a pack says about the assets it holds, besides their bytes: each one's path and identity, and each addressable one's address and labels."
         },
         {
           "page": "abyss.core.assetdatabase",
           "title": "AssetDatabase",
           "kind": "Class",
-          "summary": "What every file under the asset root is called, and what it is."
+          "summary": "The name and kind of every file under the asset root."
         },
         {
           "page": "abyss.core.assetguid",
@@ -205,7 +205,7 @@
           "page": "abyss.core.assetkey",
           "title": "AssetKey",
           "kind": "Class",
-          "summary": "An addressable asset as the build names it in a game's code - Addresses.Scenes.Moons - its address and its identity: of one kind of asset each, so a clip given where a prefab goes is a build error, and a key whose asset went is one where it is used."
+          "summary": "An addressable asset as the build names it in a game's code (Addresses.Scenes.Moons): its address and identity, typed by asset kind, so passing a clip where a prefab goes is a build error, and so is using a key whose asset was removed."
         },
         {
           "page": "abyss.core.assetref-1",
@@ -253,7 +253,7 @@
           "page": "abyss.core.audioclipref",
           "title": "AudioClipRef",
           "kind": "Struct",
-          "summary": "A sound clip a component names, kept by its identity, which the inspector's slot is given by dragging a sound file onto it from the Project panel."
+          "summary": "A sound clip a component refers to, stored by identity; the Inspector's slot takes a sound file dragged from the Project panel."
         },
         {
           "page": "abyss.core.audiocodec",
@@ -283,7 +283,7 @@
           "page": "abyss.core.audioimporter",
           "title": "AudioImporter",
           "kind": "Class",
-          "summary": "The engine's importer of sound clips: a clip's file read whole, mixed to mono and its sample rate lowered if asked, and written again as Ogg Vorbis, IMA ADPCM or 16-bit PCM; see abyss_core::audio::import."
+          "summary": "The engine's sound clip importer: a clip's file read whole, optionally mixed to mono and downsampled, and written again as Ogg Vorbis, IMA ADPCM or 16-bit PCM; see abyss_core::audio::import."
         },
         {
           "page": "abyss.core.audioloadtype",
@@ -295,7 +295,7 @@
           "page": "abyss.core.audiomix",
           "title": "AudioMix",
           "kind": "Class",
-          "summary": "A game's mix: its buses, as the Audio tab lays them out - settings/audio.json beside the game's assets."
+          "summary": "A game's mix: its buses as the Audio tab shows them, in settings/audio.json beside the game's assets."
         },
         {
           "page": "abyss.core.audiopeaks",
@@ -421,7 +421,7 @@
           "page": "abyss.core.buildsettings",
           "title": "BuildSettings",
           "kind": "Class",
-          "summary": "What a build makes of a game: the scenes in it, the first of which it opens, and how each platform packages it - settings/build.json in the game's folder, beside its assets."
+          "summary": "What a build makes of a game: its scenes, the first of which it opens, and how each platform packages it, in settings/build.json in the game's folder beside its assets."
         },
         {
           "page": "abyss.core.buseffect",
@@ -469,7 +469,7 @@
           "page": "abyss.core.camerabloom",
           "title": "CameraBloom",
           "kind": "Record struct",
-          "summary": "A camera's bloom: what is bright spreads a glow round it, as light does in an eye or a lens."
+          "summary": "A camera's bloom: bright areas spread a glow, as light does in an eye or a lens."
         },
         {
           "page": "abyss.core.cameradepthoffield",
@@ -481,13 +481,13 @@
           "page": "abyss.core.camerafog",
           "title": "CameraFog",
           "kind": "Record struct",
-          "summary": "How far a camera sees through the air: what it fogs to, how fast, and the glow it takes toward the sun - CameraFog.Linear(sky, 96f, 128f) hides the edge of a world drawn to 128 meters in the sky's color."
+          "summary": "How far a camera sees through the air: the color it fades to, how fast, and the glow toward the sun."
         },
         {
           "page": "abyss.core.camerasky",
           "title": "CameraSky",
           "kind": "Record struct",
-          "summary": "A sky drawn behind everything a camera sees, where its clear color would show: a color straight up, one at the horizon and one straight down, blended by how high the camera looks, and a glow toward each directional light."
+          "summary": "A sky drawn behind everything a camera sees, where its clear color would show: a color straight up, one at the horizon and one straight down, blended by view height, plus a glow toward each directional light."
         },
         {
           "page": "abyss.core.cameraskybox",
@@ -601,7 +601,7 @@
           "page": "abyss.core.clipsettings",
           "title": "ClipSettings",
           "kind": "Record",
-          "summary": "How a model's clips are imported, beside how its meshes are: whether they are at all, which of them loop, and the events, curves and sync markers on each."
+          "summary": "How a model's clips are imported, alongside its meshes: whether at all, which loop, and the events, curves and sync markers on each, by clip name, as the model's Inspector edits them."
         },
         {
           "page": "abyss.core.colorusageattribute",
@@ -817,7 +817,7 @@
           "page": "abyss.core.dynamiclist-1",
           "title": "DynamicList<T>",
           "kind": "Struct",
-          "summary": "One entity's list, read and written where the engine keeps it: a view, which code holds while it works on the list and cannot keep."
+          "summary": "One entity's list, read and written where the engine keeps it: a view to hold while working on the list, not to keep."
         },
         {
           "page": "abyss.core.editoricon",
@@ -841,7 +841,7 @@
           "page": "abyss.core.editoronlyattribute",
           "title": "EditorOnlyAttribute",
           "kind": "Class",
-          "summary": "Marks a plugin that is the editor's alone: built and run by the editor, and never by the game on its own."
+          "summary": "Marks a plugin that belongs to the editor alone: built and run by the editor, never by the game on its own."
         },
         {
           "page": "abyss.core.editorselection",
@@ -853,7 +853,7 @@
           "page": "abyss.core.editorui",
           "title": "EditorUi",
           "kind": "Class",
-          "summary": "What a plugin's editor window is drawn with (Schedule.EditorWindow): the editor's own rows, buttons, headings and lists, each a line under the last, in the editor's look whatever draws it."
+          "summary": "What a plugin's editor window is drawn with (Schedule.EditorWindow): the editor's own rows, buttons, headings and lists, each a line below the last, in the editor's style."
         },
         {
           "page": "abyss.core.editorwindowdraw",
@@ -907,7 +907,7 @@
           "page": "abyss.core.entityref",
           "title": "EntityRef",
           "kind": "Record struct",
-          "summary": "An entity a component names: a joint's Connected Body, a door's switch, what a follower follows."
+          "summary": "An entity a component refers to (a joint's Connected Body, a door's switch, a follower's target): the engine's number for the entity, EntityRef.Entity, or EntityRef.None."
         },
         {
           "page": "abyss.core.entityrow",
@@ -961,7 +961,7 @@
           "page": "abyss.core.fieldhint",
           "title": "FieldHint",
           "kind": "Record",
-          "summary": "What a component's author said about one of its fields: how it is shown ([Range], [Tooltip], [HideInInspector]) and what it was called before ([FormerlySerializedAs])."
+          "summary": "What a component's author said about one of its fields: how it is shown ([Range], [Tooltip], [HideInInspector]) and its former names ([FormerlySerializedAs])."
         },
         {
           "page": "abyss.core.fieldkind",
@@ -1015,7 +1015,7 @@
           "page": "abyss.core.fileref",
           "title": "FileRef",
           "kind": "Struct",
-          "summary": "A file a component names that the engine has no kind of its own for - what a package bakes and reads back itself, a navmesh - kept by its identity, which the inspector's slot is given by dragging the file onto it from the Project panel, or by the code that made the file."
+          "summary": "A file a component refers to that the engine has no asset kind for (what a package bakes and reads back itself, such as a navmesh), stored by identity; the Inspector's slot takes the file dragged from the Project panel, or the code that made the file sets it."
         },
         {
           "page": "abyss.core.fired-1",
@@ -1129,7 +1129,7 @@
           "page": "abyss.core.fogvolume",
           "title": "FogVolume",
           "kind": "Record struct",
-          "summary": "A box of fog a unit across, placed, turned and sized by its entity's transform, which a camera with CameraVolumetricFog draws: as thick everywhere, or thicker where a 3D texture's red is brighter."
+          "summary": "A box of fog one unit across, placed, rotated and sized by its entity's transform, which a camera with CameraVolumetricFog draws: uniformly thick, or thicker where a 3D texture's red is brighter."
         },
         {
           "page": "abyss.core.fontfiles",
@@ -1141,7 +1141,7 @@
           "page": "abyss.core.formerlyserializedasattribute",
           "title": "FormerlySerializedAsAttribute",
           "kind": "Class",
-          "summary": "Says what a field was called before, so what was kept under that name is found again: a field is renamed without losing its saved value."
+          "summary": "Gives a field's former name, so values saved under that name are found again: a field can be renamed without losing its saved value."
         },
         {
           "page": "abyss.core.fullscreenmode",
@@ -1153,13 +1153,13 @@
           "page": "abyss.core.gameapplication",
           "title": "GameApplication",
           "kind": "Class",
-          "summary": "The game as an application: what it is called, who makes it and its version, as its Player settings say; whether it is played in the editor; its end, asked for from its code - a main menu's Exit - and whether there is one; and a web page opened from it, an About screen's link."
+          "summary": "The game as an application: its name, maker and version from its Player settings; whether it is running in the editor; quitting from its code (a main menu's Exit) and whether quitting is possible; and opening a web page (an About screen's link)."
         },
         {
           "page": "abyss.core.gamecode",
           "title": "GameCode",
           "kind": "Class",
-          "summary": "Code of a game's that runs between frames on the engine thread - a flow, a plugin's start - and what it can wait for there: the next frame, seconds of the game's time, a load."
+          "summary": "Game code that runs between frames on the engine thread (a flow, a plugin's start hook), and what it can await there: the next frame, seconds of game time, a load."
         },
         {
           "page": "abyss.core.gamecursor",
@@ -1171,7 +1171,7 @@
           "page": "abyss.core.gamedisplay",
           "title": "GameDisplay",
           "kind": "Class",
-          "summary": "How the game is shown as it plays, as a settings screen offers it: its window framed or across the screen (GameDisplay.Mode) on one of the screens (GameDisplay.Screen), waiting for the display to refresh before it shows a frame (GameDisplay.VSync), and no more frames a second than GameDisplay.FrameRateCap, among the rates the display refreshes at (GameDisplay.RefreshRates); and how many it is drawing (GameDisplay.FrameRate), as a debug screen shows."
+          "summary": "How the game is displayed, as a settings screen offers it: windowed or fullscreen (GameDisplay.Mode) on which screen (GameDisplay.Screen), whether frames wait for the display's refresh (GameDisplay.VSync), and a frame rate cap (GameDisplay.FrameRateCap) among the rates the display supports (GameDisplay.RefreshRates); and the current frame rate (GameDisplay.FrameRate), for a debug overlay."
         },
         {
           "page": "abyss.core.gameinput",
@@ -1213,7 +1213,7 @@
           "page": "abyss.core.gametime",
           "title": "GameTime",
           "kind": "Class",
-          "summary": "The game's clock, as World.Time gives it: how much of the game's time this frame took, how much has passed since the game started, how often its fixed systems run, and how fast its time runs."
+          "summary": "The game's clock, from World.Time: how much game time this frame took, how much has passed since the game started, how often its fixed systems run, and its time scale."
         },
         {
           "page": "abyss.core.gameui",
@@ -1255,13 +1255,13 @@
           "page": "abyss.core.gizmos",
           "title": "Gizmos",
           "kind": "Class",
-          "summary": "What a system draws lines with for the editor's Scene panel: the lines, loops, cubes, circles and spheres of Bevy's Gizmos, under the same names, for a game's C#."
+          "summary": "What a system draws lines with in the editor's Scene panel: the lines, loops, cubes, circles and spheres of Bevy's Gizmos, under the same names, for a game's C#."
         },
         {
           "page": "abyss.core.globaltransform",
           "title": "GlobalTransform",
           "kind": "Struct",
-          "summary": "Where an entity is in world space, as an affine matrix, which is not the shape of Transform."
+          "summary": "An entity's placement in world space as an affine matrix, which is not the shape of Transform."
         },
         {
           "page": "abyss.core.handleplacement",
@@ -1327,7 +1327,7 @@
           "page": "abyss.core.iconlayers",
           "title": "IconLayers",
           "kind": "Record",
-          "summary": "A game's icon in layers on a platform that cuts it to a shape of its own: macOS, which puts it on its rounded plate; Android, whose launcher masks it to its own shape; and iOS, which rounds the corners of a square that it fills."
+          "summary": "A game's icon in layers, for platforms that cut it to their own shape: macOS, which puts it on a rounded plate; Android, whose launcher masks it; and iOS, which rounds the corners of a filled square."
         },
         {
           "page": "abyss.core.imageaddress",
@@ -1429,7 +1429,7 @@
           "page": "abyss.core.importsettings",
           "title": "ImportSettings",
           "kind": "Record struct",
-          "summary": "How one file should be read, as twenty-four numbers."
+          "summary": "How one file should be imported, as twenty-four numbers."
         },
         {
           "page": "abyss.core.importshape",
@@ -1513,7 +1513,7 @@
           "page": "abyss.core.inputactions",
           "title": "InputActions",
           "kind": "Class",
-          "summary": "A game's input actions in their maps: settings/input.json beside the game's assets, which a game's code reads through World.Input."
+          "summary": "A game's input actions in their maps: settings/input.json beside the game's assets, which the game's code reads through World.Input."
         },
         {
           "page": "abyss.core.inputbinding",
@@ -1567,13 +1567,13 @@
           "page": "abyss.core.jsexportattribute",
           "title": "JSExportAttribute",
           "kind": "Class",
-          "summary": "Marks a static method the page calls: the build's game.js gives it to the game's scripts as its class's, camel-cased - Game.Pause as Game.pause() - a promise of what it gives, since it runs at the start of the game's next frame, on the engine thread, where the world is the game's to change."
+          "summary": "Marks a static method the page calls: the build's game.js exposes it to the game's scripts on its class, camel-cased (Game.Pause as Game.pause()), returning a promise of its result, since it runs at the start of the game's next frame, on the engine thread, where the game may change the world."
         },
         {
           "page": "abyss.core.jsimportattribute",
           "title": "JSImportAttribute",
           "kind": "Class",
-          "summary": "Marks a static partial method whose body the engine writes: in a game playing in a browser it calls the function of the same name, camel-cased, that the game's web/<Class>.js exports - Ads.ShowRewarded calls showRewarded in web/Ads.js - and in the editor and a desktop build the same method of its class's stand-in (JSStandInAttribute)."
+          "summary": "Marks a static partial method whose body the engine writes: in a browser it calls the camel-cased function of the same name that the game's web/<Class>.js exports (Ads.ShowRewarded calls showRewarded in web/Ads.js), and in the editor and desktop builds the same method of its class's stand-in (JSStandInAttribute)."
         },
         {
           "page": "abyss.core.jsstandinattribute",
@@ -1645,7 +1645,7 @@
           "page": "abyss.core.layersettings",
           "title": "LayerSettings",
           "kind": "Class",
-          "summary": "A project's 32 layers by name: settings/layers.json beside the game's assets, which Project Settings' Layers page lays out."
+          "summary": "A project's 32 layers by name: settings/layers.json beside the game's assets, edited on Project Settings' Layers page."
         },
         {
           "page": "abyss.core.layeredicon",
@@ -1711,7 +1711,7 @@
           "page": "abyss.core.localization",
           "title": "Localization",
           "kind": "Class",
-          "summary": "A game's languages and strings, and the language the player uses: world.Localization."
+          "summary": "A game's languages and strings, and the player's language: world.Localization."
         },
         {
           "page": "abyss.core.localizationsettings",
@@ -1747,13 +1747,13 @@
           "page": "abyss.core.localizedstring",
           "title": "LocalizedString",
           "kind": "Struct",
-          "summary": "A string of the game's a component names: an entry of a string table, said in the player's language by Localization.Text."
+          "summary": "A game string a component refers to: a string table entry, given in the player's language by Localization.Text."
         },
         {
           "page": "abyss.core.log",
           "title": "Log",
           "kind": "Class",
-          "summary": "The engine's log: what Bevy, the libraries under it, the editor and a game have said."
+          "summary": "The engine's log: what Bevy, its libraries, the editor and the game have logged."
         },
         {
           "page": "abyss.core.logentry",
@@ -1765,7 +1765,7 @@
           "page": "abyss.core.logreader",
           "title": "LogReader",
           "kind": "Class",
-          "summary": "Walks the engine's log from a place of its own, reading what has been said since."
+          "summary": "Reads the engine's log from its own position, returning what was logged since."
         },
         {
           "page": "abyss.core.logseverity",
@@ -1825,7 +1825,7 @@
           "page": "abyss.core.materialremap",
           "title": "MaterialRemap",
           "kind": "Class",
-          "summary": "The material files a model's own materials are drawn as, instead of as its import describes them: each by the name the material has in the file, or by its label - Material0 - for one it names nothing."
+          "summary": "The material files a model's own materials are drawn as instead of as its import describes them, each keyed by the material's name in the file, or by its label (Material0) for an unnamed one: what the Materials section of a model's Inspector sets, and what its prefab is made with."
         },
         {
           "page": "abyss.core.materialslotname",
@@ -1921,7 +1921,7 @@
           "page": "abyss.core.nativebody",
           "title": "NativeBody",
           "kind": "Record struct",
-          "summary": "A body of engine work written in Rust, which a Schedule can run as a system alongside C# ones."
+          "summary": "A body of engine work written in Rust that a Schedule runs as a system alongside C# ones."
         },
         {
           "page": "abyss.core.noise",
@@ -1975,7 +1975,7 @@
           "page": "abyss.core.packaccess",
           "title": "PackAccess",
           "kind": "Struct",
-          "summary": "A game's packs as its own code reaches them: an add-on its build made apart, a pack it was given after it shipped, attached over the others and taken away again."
+          "summary": "A game's packs as its own code manages them: an add-on its build made separately, or a pack it received after shipping, attached over the others and detached again."
         },
         {
           "page": "abyss.core.packentrykind",
@@ -2065,7 +2065,7 @@
           "page": "abyss.core.packagemanifest",
           "title": "PackageManifest",
           "kind": "Class",
-          "summary": "What a package says of itself, in the package.json at its folder's top: its id and version, who made it and on what terms, what engine it is for and what other packages it needs."
+          "summary": "What a package says about itself in the package.json at the top of its folder: its id and version, author and license, the engine it targets and the packages it depends on."
         },
         {
           "page": "abyss.core.packagenativesource",
@@ -2119,7 +2119,7 @@
           "page": "abyss.core.paintvertex",
           "title": "PaintVertex",
           "kind": "Record struct",
-          "summary": "One vertex of a painted frame: where it is, what part of a texture it takes, and what color."
+          "summary": "One vertex of a painted frame: its position, its texture coordinates and its color."
         },
         {
           "page": "abyss.core.painting",
@@ -2209,19 +2209,19 @@
           "page": "abyss.core.player",
           "title": "Player",
           "kind": "Class",
-          "summary": "The engine's start for a game: the window, the game's pack, its components and plugins, and the first scene of its build; what a built game runs, and what dotnet run runs from a game's folders."
+          "summary": "The engine's startup for a game: the window, the game's pack, its components and plugins, and its build's first scene; what a built game runs, and what dotnet run runs from a game's folders."
         },
         {
           "page": "abyss.core.playerinput",
           "title": "PlayerInput",
           "kind": "Class",
-          "summary": "One player's input actions, asked about each frame: context.Input.Pressed(Actions.Player.Jump), context.Input.Vector(\"Move\")."
+          "summary": "One player's input actions, queried each frame: context.Input.Pressed(Actions.Player.Jump), context.Input.Vector(\"Move\")."
         },
         {
           "page": "abyss.core.playersettings",
           "title": "PlayerSettings",
           "kind": "Class",
-          "summary": "What a built game is, to a player and to the platform: Player in Project Settings, settings/player.json beside the game's assets."
+          "summary": "What a built game is to a player and to the platform: Player in Project Settings, settings/player.json beside the game's assets."
         },
         {
           "page": "abyss.core.playerstart",
@@ -2257,13 +2257,13 @@
           "page": "abyss.core.prefabref",
           "title": "PrefabRef",
           "kind": "Struct",
-          "summary": "A prefab a component names: a hand-made .prefab or a model, kept by its identity, which the inspector's slot is given by dragging the file onto it from the Project panel."
+          "summary": "A prefab a component refers to, a hand-made .prefab or a model, stored by identity; the Inspector's slot takes the file dragged from the Project panel."
         },
         {
           "page": "abyss.core.preferences",
           "title": "Preferences",
           "kind": "Class",
-          "summary": "A player's own data - the settings a game keeps for whoever plays it, the keys they rebound, later their saves - in a folder of theirs: World.Preferences."
+          "summary": "A player's own data (the settings a game keeps for its player, rebound keys, later saves) in a folder of theirs: World.Preferences."
         },
         {
           "page": "abyss.core.preferencesattribute",
@@ -2311,7 +2311,7 @@
           "page": "abyss.core.projectsettingsattribute",
           "title": "ProjectSettingsAttribute",
           "kind": "Class",
-          "summary": "Marks a struct as a project's settings, declared in a game's or a package's code: a resource every world has from the start, which its systems read with Res<T>; a page of Project Settings by ProjectSettingsAttribute.Title, its fields edited with the Inspector's rows; and settings/<file>.json, which a built game's pack carries."
+          "summary": "Marks a struct in a game's or package's code as project settings: a resource every world has from the start, read by systems with Res<T>; a Project Settings page titled ProjectSettingsAttribute.Title, its fields edited with the Inspector's rows; and settings/<file>.json, which a built game's pack carries."
         },
         {
           "page": "abyss.core.projectsettingsfile",
@@ -2575,7 +2575,7 @@
           "page": "abyss.core.sceneid",
           "title": "SceneId",
           "kind": "Record struct",
-          "summary": "A scene: the entity that stands for everything one load built, or one script made."
+          "summary": "A scene: the entity that represents everything one load built, or one script made."
         },
         {
           "page": "abyss.core.scenelight",
@@ -2611,7 +2611,7 @@
           "page": "abyss.core.sceneref",
           "title": "SceneRef",
           "kind": "Struct",
-          "summary": "A scene a component names - the level a door leads to - kept by its identity, which the inspector's slot is given by dragging a .scene onto it from the Project panel."
+          "summary": "A scene a component refers to (the level a door leads to), stored by identity; the Inspector's slot takes a .scene dragged from the Project panel."
         },
         {
           "page": "abyss.core.scenestate",
@@ -2647,13 +2647,13 @@
           "page": "abyss.core.serializeallfieldsattribute",
           "title": "SerializeAllFieldsAttribute",
           "kind": "Class",
-          "summary": "Says that a scene writes every field of this component, even one that holds what a load would give it anyway."
+          "summary": "Makes a scene write every field of this component, even fields that hold what a load would give them anyway."
         },
         {
           "page": "abyss.core.services",
           "title": "Services",
           "kind": "Class",
-          "summary": "The objects a game keeps that are no data of the ECS's - a web client, a save system, a store's SDK - one of each type, found by the type: World.Services."
+          "summary": "The objects a game keeps that are not ECS data (a web client, a save system, a store's SDK), one per type, found by type: World.Services."
         },
         {
           "page": "abyss.core.sessionlog",
@@ -2731,7 +2731,7 @@
           "page": "abyss.core.sharedtext",
           "title": "SharedText",
           "kind": "Record struct",
-          "summary": "A text a component holds: a handle to a string the engine keeps, which never changes, so copies of it share it safely, as copies of a C# string do."
+          "summary": "Text a component holds: a handle to an immutable string the engine keeps, so copies share it safely, as copies of a C# string do."
         },
         {
           "page": "abyss.core.sheetdeclaration",
@@ -2779,7 +2779,7 @@
           "page": "abyss.core.sortinglayers",
           "title": "SortingLayers",
           "kind": "Class",
-          "summary": "A game's sorting layers, in the order they are drawn, and what decides between two sprites of one layer and one order: settings/sorting.json beside the game's assets, which Project Settings' Layers page lays out."
+          "summary": "A game's sorting layers in drawing order, and what orders two sprites with the same layer and order: settings/sorting.json beside the game's assets, edited on Project Settings' Layers page."
         },
         {
           "page": "abyss.core.sound",
@@ -2911,7 +2911,7 @@
           "page": "abyss.core.systemclipboard",
           "title": "SystemClipboard",
           "kind": "Class",
-          "summary": "The platform's clipboard, as text: what the editor or a game copies goes there, where any other program can paste it, and what another program copied comes from there."
+          "summary": "The system clipboard, as text: what the editor or a game copies goes there for any program to paste, and what other programs copied comes from there."
         },
         {
           "page": "abyss.core.systemconflict",
@@ -2995,7 +2995,7 @@
           "page": "abyss.core.textureplatforms",
           "title": "TexturePlatforms",
           "kind": "Record",
-          "summary": "A texture's overrides for the platforms it is built for: in place of its Default's Max Size and Compression, each platform's own where its tab's switch is on, and on a phone's platform, Android or iOS, the ASTC block it takes."
+          "summary": "A texture's per-platform overrides: each platform's own Max Size and Compression instead of the Default tab's where its tab's switch is on, and on Android or iOS the ASTC block size."
         },
         {
           "page": "abyss.core.texturepreview",
@@ -3037,7 +3037,7 @@
           "page": "abyss.core.timesettings",
           "title": "TimeSettings",
           "kind": "Class",
-          "summary": "A game's clock: settings/time.json beside the game's assets, which Project Settings' Time page lays out - how often its fixed systems run, how far one frame may move the game's time on, and how fast that time runs."
+          "summary": "A game's clock: settings/time.json beside its assets, edited on Project Settings' Time page, with how often its fixed systems run, how far one frame may advance game time, and the time scale."
         },
         {
           "page": "abyss.core.tooltipattribute",
@@ -3055,7 +3055,7 @@
           "page": "abyss.core.trash",
           "title": "Trash",
           "kind": "Class",
-          "summary": "The platform's trash: the Recycle Bin on Windows, the Trash elsewhere."
+          "summary": "The system's trash: the Recycle Bin on Windows, the Trash elsewhere."
         },
         {
           "page": "abyss.core.uicanvaslaid",
@@ -3079,7 +3079,7 @@
           "page": "abyss.core.uidocumentdraft",
           "title": "UiDocumentDraft",
           "kind": "Class",
-          "summary": "A UI document opened to be edited: built from its file into a draft scene, which an editor lists and edits as it does a scene's entities, and written back to its file from there."
+          "summary": "A UI document opened for editing: built from its file into a draft scene, which an editor lists and edits like a scene's entities, and written back to its file from there."
         },
         {
           "page": "abyss.core.uidocumentfiles",
@@ -3133,7 +3133,7 @@
           "page": "abyss.core.uisettings",
           "title": "UiSettings",
           "kind": "Class",
-          "summary": "A game's interface as a whole: settings/ui.json beside the game's assets, which Project Settings' UI page lays out - the theme every document is styled by, and the screen its documents are laid out for."
+          "summary": "A game's interface as a whole: settings/ui.json beside its assets, edited on Project Settings' UI page, with the theme every document is styled by and the screen size documents are laid out for."
         },
         {
           "page": "abyss.core.uisheetreference",
@@ -3223,7 +3223,7 @@
           "page": "abyss.core.windowstateattribute",
           "title": "WindowStateAttribute",
           "kind": "Class",
-          "summary": "Marks a struct as an editor window's state (Schedule.EditorWindow): its fields drawn with the Inspector's rows by EditorUi.Fields, and kept by the editor for each person, in the project's cache, from one start to the next."
+          "summary": "Marks a struct as an editor window's state (Schedule.EditorWindow): its fields are drawn with the Inspector's rows by EditorUi.Fields, and the editor keeps it per person in the project's cache across restarts."
         },
         {
           "page": "abyss.core.windowstateflags",
@@ -3247,7 +3247,7 @@
           "page": "abyss.core.windowsresources",
           "title": "WindowsResources",
           "kind": "Class",
-          "summary": "The resources a built game's Windows executable carries - its version information and its icon - as a compiled resource file, .res, which the linker takes as it takes an object."
+          "summary": "The resources a built game's Windows executable carries (version information and icon) as a compiled resource file, .res, which the linker takes like an object file."
         },
         {
           "page": "abyss.core.world",
@@ -3259,7 +3259,7 @@
           "page": "abyss.core.worldaudio",
           "title": "WorldAudio",
           "kind": "Struct",
-          "summary": "Sound, as a game plays it from its code: a clip played as a 2D sound, at a place in the world, or on an entity, and each sound asked to stop, pause, resume or change."
+          "summary": "Sound as a game plays it from code: a clip played as a 2D sound, at a point in the world or on an entity, and each sound stopped, paused, resumed or changed."
         },
         {
           "page": "abyss.core.worldcameras",
@@ -3283,25 +3283,25 @@
           "page": "abyss.core.worldparticles",
           "title": "WorldParticles",
           "kind": "Struct",
-          "summary": "Particles, as a game plays them from its code: an entity's ParticleEmitter played, stopped and asked to emit, and asked how it is."
+          "summary": "Particles as a game controls them from code: an entity's ParticleEmitter played, stopped, told to emit, and queried."
         },
         {
           "page": "abyss.core.worldsetup",
           "title": "WorldSetup",
           "kind": "Record",
-          "summary": "What a world has from the moment it is made: a window, assets, a renderer."
+          "summary": "What a world has from the moment it is created: a window, assets, a renderer."
         },
         {
           "page": "abyss.core.worldsnapshot",
           "title": "WorldSnapshot",
           "kind": "Class",
-          "summary": "What a world's entities held at one moment, to be put back onto the same entities."
+          "summary": "What a world's entities held at one moment, to restore onto the same entities."
         },
         {
           "page": "abyss.core.worldspace",
           "title": "WorldSpace",
           "kind": "Class",
-          "summary": "Where an entity is in the world, how it is turned and how large it is, read out of its GlobalTransform."
+          "summary": "An entity's world position, rotation and scale, read from its GlobalTransform."
         },
         {
           "page": "abyss.core.worldtilemaps",
@@ -3313,7 +3313,7 @@
           "page": "abyss.core.worldtrails",
           "title": "WorldTrails",
           "kind": "Struct",
-          "summary": "Trails, as a game drives them from its code: an entity's Trail turned on and off, what it has left cleared, points added to it, and read."
+          "summary": "Trails as a game controls them from code: an entity's Trail enabled and disabled, cleared, given points, and read."
         },
         {
           "page": "abyss.core.yourskind",
@@ -3330,7 +3330,7 @@
           "page": "abyss.core.scenes.builtprefabs",
           "title": "BuiltPrefabs",
           "kind": "Class",
-          "summary": "The prefabs a world's instances were built from, as they were then: what tells a prefab that has changed since from one that has not, and what an instance's changes are read against."
+          "summary": "The prefabs a world's instances were built from, as they were then: what tells a changed prefab from an unchanged one, and what an instance's overrides are compared with."
         },
         {
           "page": "abyss.core.scenes.clipbones",
@@ -3372,7 +3372,7 @@
           "page": "abyss.core.scenes.modelimages",
           "title": "ModelImages",
           "kind": "Class",
-          "summary": "Where the images a model names in files of their own are in the project: where the model says they are, or, where it names a folder the project does not have, the image of its name in the folder nearest the model."
+          "summary": "Where in the project the external images a model names are: where the model says, or, when it names a folder the project lacks, the image of that name in the folder nearest the model."
         },
         {
           "page": "abyss.core.scenes.modelmaterial",
@@ -3396,7 +3396,7 @@
           "page": "abyss.core.scenes.modelprefab",
           "title": "ModelPrefab",
           "kind": "Class",
-          "summary": "A model's prefab: what an import says of its nodes, materials and textures, made into a prefab document, which the editor keeps beside the import (ModelImporter.PrefabOf) and PrefabFolder reads when a scene instances the model."
+          "summary": "A model's prefab: what an import says of its nodes, materials and textures, made into a prefab document that the editor keeps beside the import (ModelImporter.PrefabOf) and PrefabFolder reads when a scene instances the model."
         },
         {
           "page": "abyss.core.scenes.modelprimitive",
@@ -3462,7 +3462,7 @@
           "page": "abyss.core.scenes.prefabinstance",
           "title": "PrefabInstance",
           "kind": "Struct",
-          "summary": "The mark on an entity that came from a prefab, saying which one."
+          "summary": "The marker on an entity that came from a prefab, saying which one."
         },
         {
           "page": "abyss.core.scenes.prefabmaking",
@@ -3480,13 +3480,13 @@
           "page": "abyss.core.scenes.prefabpart",
           "title": "PrefabPart",
           "kind": "Struct",
-          "summary": "The mark on an entity a prefab supplied inside an instance, saying which prefab: what tells it from one the scene added there."
+          "summary": "The marker on an entity a prefab supplied inside an instance, saying which prefab: what tells it apart from one the scene added there."
         },
         {
           "page": "abyss.core.scenes.prefabrefresh",
           "title": "PrefabRefresh",
           "kind": "Class",
-          "summary": "Brings a scene's instances up to date with prefabs that changed since they were built, keeping what the scene changed in each."
+          "summary": "Updates a scene's instances to prefabs that changed since they were built, keeping the scene's overrides in each."
         },
         {
           "page": "abyss.core.scenes.prefabrefreshed",
@@ -3510,13 +3510,13 @@
           "page": "abyss.core.scenes.prefabstage",
           "title": "PrefabStage",
           "kind": "Class",
-          "summary": "A prefab opened to be edited on its own, or a model's to be looked at: built from its file into a scene of its own while the scene that was open is set aside as a draft, written back to its file from there, and closed, the scene given back."
+          "summary": "A prefab opened for editing on its own, or a model's for viewing: built from its file into a scene of its own while the open scene is set aside as a draft, written back to its file from there, and closed, giving the scene back."
         },
         {
           "page": "abyss.core.scenes.prefabunpack",
           "title": "PrefabUnpack",
           "kind": "Class",
-          "summary": "An instance of a prefab made the scene's own entities: unpacked, each instance it held is left an instance of its own prefab; unpacked completely, nothing under it is one."
+          "summary": "Turns a prefab instance into the scene's own entities."
         },
         {
           "page": "abyss.core.scenes.sceneasset",
@@ -3558,7 +3558,7 @@
           "page": "abyss.core.scenes.sceneentityid",
           "title": "SceneEntityId",
           "kind": "Struct",
-          "summary": "The name a scene file gave this entity, carried in the world so a later save writes it again."
+          "summary": "The id a scene file gave this entity, kept in the world so a later save writes it again."
         },
         {
           "page": "abyss.core.scenes.sceneexpansion",
@@ -3588,7 +3588,7 @@
           "page": "abyss.core.scenes.sceneimage",
           "title": "SceneImage",
           "kind": "Class",
-          "summary": "A scene as a built game reads it: each set of components its entities carry a column at a time, in the bytes the engine keeps them in, with what cannot be bytes beside them."
+          "summary": "A scene as a built game reads it: the components of each group of entities a column at a time, in the engine's own bytes, with what cannot be bytes alongside."
         },
         {
           "page": "abyss.core.scenes.sceneimagewritten",
@@ -3612,7 +3612,7 @@
           "page": "abyss.core.scenes.sceneloader",
           "title": "SceneLoader",
           "kind": "Class",
-          "summary": "Loads scenes into a world and unloads them while a game plays, a slice at a time, so that no frame pays for a whole scene."
+          "summary": "Loads scenes into a world and unloads them while a game plays, a slice at a time, so no frame pays for a whole scene."
         },
         {
           "page": "abyss.core.scenes.scenelocalized",

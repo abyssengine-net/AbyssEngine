@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-What every file under the asset root is called, and what it is.
+The name and kind of every file under the asset root.
 
 ```csharp
 public sealed class AssetDatabase
@@ -10,11 +10,11 @@ public sealed class AssetDatabase
 
 ## Remarks
 
-A path is not an identity: a scene naming `models/pyramid.gltf#Mesh0/Primitive0` would silently lose the model when it moved. Bevy addresses assets by path; its `AssetId::Uuid` is for an asset registered in code (bevy\_asset 0.19.1, `src/id.rs:36`), so this is the engine's own.
+A path is not an identity: a scene naming `models/pyramid.gltf#Mesh0/Primitive0` would silently lose the model when it moved. Bevy addresses assets by path, and its `AssetId::Uuid` is for assets registered in code (bevy\_asset 0.19.1, `src/id.rs:36`), so identities are the engine's own.
 
-The identity lives in a sidecar of the engine's, not Bevy's `.meta`: a meta picks the loader by a type-name string (bevy\_asset 0.19.1, `src/server/mod.rs:1606`), fails the load when it does not parse (`:1587`), is read by default (`src/lib.rs:321`), and its format is Bevy's to change (`src/meta.rs:19`). The sidecar also holds how the file is read, one answer per file, as Bevy loads a path once and drops a second call's settings (`src/server/mod.rs:1955`), and a file's address and labels ([`AssetDatabase.AddressOf`](abyss.core.assetdatabase.md#addressof)).
+The identity lives in the engine's own sidecar, not Bevy's `.meta`: a meta picks its loader by a type-name string (bevy\_asset 0.19.1, `src/server/mod.rs:1606`), fails the load when it does not parse (`:1587`), is read by default (`src/lib.rs:321`), and has a format Bevy may change (`src/meta.rs:19`). The sidecar also holds the file's import settings, one per file, since Bevy loads a path once and ignores a second call's settings (`src/server/mod.rs:1955`), and its address and labels ([`AssetDatabase.AddressOf`](abyss.core.assetdatabase.md#addressof)).
 
-A scan and three dictionaries: nothing is watched, cached or processed; a rescan follows a change.
+A scan and three dictionaries: nothing is watched, cached or processed; rescan after a change.
 
 ## Properties
 

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A game's interface as a whole: `settings/ui.json` beside the game's assets, which Project Settings' UI page lays out - the theme every document is styled by, and the screen its documents are laid out for.
+A game's interface as a whole: `settings/ui.json` beside its assets, edited on Project Settings' UI page, with the theme every document is styled by and the screen size documents are laid out for.
 
 ```csharp
 public sealed class UiSettings
@@ -10,11 +10,7 @@ public sealed class UiSettings
 
 ## Remarks
 
-**The theme** is a stylesheet ([`StyleSheetFiles`](abyss.core.stylesheetfiles.md)) beneath each document's own: colors and fonts said once for the whole game, which a document's sheets say otherwise where they say as much. Named by its path and its identity, so it is found where it has moved.
-
-**The reference resolution** is the screen a document is laid out for, scaled from there to the one it is drawn on: matching its width at [`UiSettings.MatchHeight`](abyss.core.uisettings.md#matchheight) zero, its height at one. A game's code can say otherwise as it plays ([`World.SetUiReference`](abyss.core.world.md#setuireference)).
-
-A game with no `ui.json` has no theme and is laid out for 1920 by 1080, matching the height.
+The theme is a stylesheet ([`StyleSheetFiles`](abyss.core.stylesheetfiles.md)) under each document's own: colors and fonts set once for the game, which a document's sheets override where they are as specific. It is named by path and identity, so it is found after moving. The reference resolution is the screen a document is laid out for, scaled from there to the real one, matching width at [`UiSettings.MatchHeight`](abyss.core.uisettings.md#matchheight) zero and height at one; game code can change it during play ([`World.SetUiReference`](abyss.core.world.md#setuireference)). A game without `ui.json` has no theme and lays out for 1920 by 1080, matching height.
 
 ## Properties
 

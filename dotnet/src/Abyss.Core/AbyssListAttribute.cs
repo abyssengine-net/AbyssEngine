@@ -1,22 +1,22 @@
 namespace Abyss.Core;
 
 /// <summary>
-/// Marks a plain-data struct as the item of a list component: an entity carrying it holds a list
-/// of them, as many as it needs, which grows and shrinks.
+/// Marks a plain-data struct as the item type of a list component: an entity with it holds a list
+/// of them that grows and shrinks as needed.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The list is the component.</b> A component is plain data the engine copies as bytes - a spawn,
-/// a command buffer, a scene and Play's snapshot all do - so a list cannot be one of its fields: it
-/// would be shared by every copy. The engine keeps each entity's items itself instead, frees them as
-/// the component goes, and copies them where an entity is copied. Code reaches them through a
-/// <see cref="DynamicList{T}"/>, a view it cannot keep: in a system from its chunk
-/// (<see cref="Chunk.GetLists{T}"/>), and elsewhere through <see cref="World.ListOf{T}"/>.
+/// The list is the component. A component is plain data the engine copies as bytes (spawns, command
+/// buffers, scenes and Play's snapshot all do), so a list cannot be one of its fields: every copy
+/// would share it. Instead the engine keeps each entity's items, frees them with the component and
+/// copies them when the entity is copied. Code reaches them through a <see cref="DynamicList{T}"/>, a
+/// view it must not keep: in a system from its chunk (<see cref="Chunk.GetLists{T}"/>), elsewhere
+/// through <see cref="World.ListOf{T}"/>.
 /// </para>
 /// <para>
-/// The item is described as a component is, its fields shown in the Inspector as a list's
-/// elements and saved by a scene. For a short list of a size known in advance, a
-/// <see cref="FixedList8{T}"/> field in a component is plain data, and needs none of this.
+/// The item is described like a component: the Inspector shows its fields as list elements, and
+/// scenes save them. For a short list of known size, a <see cref="FixedList8{T}"/> field in a
+/// component is plain data and needs none of this.
 /// </para>
 /// <example>
 /// <code>

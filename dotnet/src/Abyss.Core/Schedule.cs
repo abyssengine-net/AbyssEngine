@@ -180,12 +180,13 @@ public readonly unsafe ref struct SystemContext
     /// </code>
     /// <para>
     /// A slice is part of one chunk, its spans starting at its first row. It has its chunk,
-    /// <see cref="DeltaTime"/>, <see cref="Frame"/>, <see cref="Resource{T}"/> and <see cref="Selection"/>; what
-    /// changes the world or is the system's as a whole is refused (<see cref="Commands"/>, <see cref="Gizmos"/>,
-    /// <see cref="ResourceMut{T}"/>, <see cref="Assets"/>, <see cref="Scenes"/>, <see cref="Services"/>,
-    /// <see cref="Events{T}"/>, <see cref="Input"/>, any world call), even on one slice, so a small test finds
-    /// what a large game would. The same result as one thread while each slice writes its own rows; a slice
-    /// that throws skips those not begun and is rethrown here. Allocates nothing after a frame or two.
+    /// <see cref="DeltaTime"/>, <see cref="Frame"/>, <see cref="Resource{T}"/> and <see cref="Selection"/>;
+    /// anything that changes the world or belongs to the whole system is refused (<see cref="Commands"/>,
+    /// <see cref="Gizmos"/>, <see cref="ResourceMut{T}"/>, <see cref="Assets"/>, <see cref="Scenes"/>,
+    /// <see cref="Services"/>, <see cref="Events{T}"/>, <see cref="Input"/>, any world call), even with a single
+    /// slice, so a small test catches what a large game would. The result equals a single thread's as long as
+    /// each slice writes only its own rows; a slice that throws skips the slices not yet started and is
+    /// rethrown here. It stops allocating after a frame or two.
     /// </para>
     /// </remarks>
     /// <param name="body">What runs for each slice. A <c>static</c> lambda, so nothing is allocated for it.</param>

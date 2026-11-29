@@ -2,7 +2,7 @@
 
 Record struct in `Abyss.Core`, from `Abyss.Core`.
 
-A camera's bloom: what is bright spreads a glow round it, as light does in an eye or a lens. It draws in HDR, so what is brighter than white - a sun drawn ten times white, a torch's flame - glows, and with a [`CameraBloom.Threshold`](abyss.core.camerabloom.md#threshold) of 1 only that does. Bevy's `Bloom`, field for field; [`CameraBloom.Natural`](abyss.core.camerabloom.md#natural) is its default.
+A camera's bloom: bright areas spread a glow, as light does in an eye or a lens. The camera draws in HDR, so things brighter than white (a sun drawn at ten times white, a torch flame) glow, and with a [`CameraBloom.Threshold`](abyss.core.camerabloom.md#threshold) of 1 only they do. Bevy's `Bloom`, field for field; [`CameraBloom.Natural`](abyss.core.camerabloom.md#natural) is its default.
 
 ```csharp
 public readonly record struct CameraBloom
@@ -10,7 +10,7 @@ public readonly record struct CameraBloom
 
 ## Remarks
 
-Laid out as `abyss_core::post::CameraBloom` is, 40 bytes.
+Laid out as `abyss_core::post::CameraBloom`, 40 bytes.
 
 ## Constructors
 
@@ -20,21 +20,21 @@ Laid out as `abyss_core::post::CameraBloom` is, 40 bytes.
 public CameraBloom(float Intensity, float LowFrequencyBoost, float LowFrequencyBoostCurvature, float HighPassFrequency, float Threshold, float ThresholdSoftness, BloomComposite Composite, uint MaxMipDimension, Vector2 Scale)
 ```
 
-A camera's bloom: what is bright spreads a glow round it, as light does in an eye or a lens. It draws in HDR, so what is brighter than white - a sun drawn ten times white, a torch's flame - glows, and with a [`CameraBloom.Threshold`](abyss.core.camerabloom.md#threshold) of 1 only that does. Bevy's `Bloom`, field for field; [`CameraBloom.Natural`](abyss.core.camerabloom.md#natural) is its default.
+A camera's bloom: bright areas spread a glow, as light does in an eye or a lens. The camera draws in HDR, so things brighter than white (a sun drawn at ten times white, a torch flame) glow, and with a [`CameraBloom.Threshold`](abyss.core.camerabloom.md#threshold) of 1 only they do. Bevy's `Bloom`, field for field; [`CameraBloom.Natural`](abyss.core.camerabloom.md#natural) is its default.
 
 **Parameters**
 
-- `Intensity`: How much of the glow is put on, nothing or more: 0.15 natural, 0.05 old-school.
-- `LowFrequencyBoost`: How much more of its widest spread is put on, nothing or more.
-- `LowFrequencyBoostCurvature`: How quickly that boost falls off toward the narrowest, from 0 to 1.
-- `HighPassFrequency`: How much of the narrowest is kept, from 0 to 1.
-- `Threshold`: How bright a pixel must be to glow, nothing or more; 0 for every pixel.
-- `ThresholdSoftness`: How softly a pixel near the threshold starts to glow, from 0 to 1.
-- `Composite`: How the glow is put on.
-- `MaxMipDimension`: The largest of the pictures the glow is spread over, in pixels: larger is finer and dearer.
-- `Scale`: How far it spreads across and up, each more than nothing; 1 and 1 round, wider across for a lens's streak.
+- `Intensity`: How strong the glow is, zero or more: 0.15 natural, 0.05 old-school.
+- `LowFrequencyBoost`: How much the widest spread is boosted, zero or more.
+- `LowFrequencyBoostCurvature`: How quickly that boost falls off toward the narrowest spread, 0 to 1.
+- `HighPassFrequency`: How much of the narrowest spread is kept, 0 to 1.
+- `Threshold`: How bright a pixel must be to glow, zero or more; 0 for every pixel.
+- `ThresholdSoftness`: How softly pixels near the threshold start to glow, 0 to 1.
+- `Composite`: How the glow is combined with the image.
+- `MaxMipDimension`: The largest of the images the glow is spread over, in pixels: larger is finer and costlier.
+- `Scale`: How far it spreads horizontally and vertically, each above zero; 1 and 1 is round, wider for a lens streak.
 
-Laid out as `abyss_core::post::CameraBloom` is, 40 bytes.
+Laid out as `abyss_core::post::CameraBloom`, 40 bytes.
 
 ## Properties
 
@@ -44,7 +44,7 @@ Laid out as `abyss_core::post::CameraBloom` is, 40 bytes.
 public float Intensity { get; init; }
 ```
 
-How much of the glow is put on, nothing or more: 0.15 natural, 0.05 old-school.
+How strong the glow is, zero or more: 0.15 natural, 0.05 old-school.
 
 ### LowFrequencyBoost
 
@@ -52,7 +52,7 @@ How much of the glow is put on, nothing or more: 0.15 natural, 0.05 old-school.
 public float LowFrequencyBoost { get; init; }
 ```
 
-How much more of its widest spread is put on, nothing or more.
+How much the widest spread is boosted, zero or more.
 
 ### LowFrequencyBoostCurvature
 
@@ -60,7 +60,7 @@ How much more of its widest spread is put on, nothing or more.
 public float LowFrequencyBoostCurvature { get; init; }
 ```
 
-How quickly that boost falls off toward the narrowest, from 0 to 1.
+How quickly that boost falls off toward the narrowest spread, 0 to 1.
 
 ### HighPassFrequency
 
@@ -68,7 +68,7 @@ How quickly that boost falls off toward the narrowest, from 0 to 1.
 public float HighPassFrequency { get; init; }
 ```
 
-How much of the narrowest is kept, from 0 to 1.
+How much of the narrowest spread is kept, 0 to 1.
 
 ### Threshold
 
@@ -76,7 +76,7 @@ How much of the narrowest is kept, from 0 to 1.
 public float Threshold { get; init; }
 ```
 
-How bright a pixel must be to glow, nothing or more; 0 for every pixel.
+How bright a pixel must be to glow, zero or more; 0 for every pixel.
 
 ### ThresholdSoftness
 
@@ -84,7 +84,7 @@ How bright a pixel must be to glow, nothing or more; 0 for every pixel.
 public float ThresholdSoftness { get; init; }
 ```
 
-How softly a pixel near the threshold starts to glow, from 0 to 1.
+How softly pixels near the threshold start to glow, 0 to 1.
 
 ### Composite
 
@@ -92,7 +92,7 @@ How softly a pixel near the threshold starts to glow, from 0 to 1.
 public BloomComposite Composite { get; init; }
 ```
 
-How the glow is put on.
+How the glow is combined with the image.
 
 ### MaxMipDimension
 
@@ -100,7 +100,7 @@ How the glow is put on.
 public uint MaxMipDimension { get; init; }
 ```
 
-The largest of the pictures the glow is spread over, in pixels: larger is finer and dearer.
+The largest of the images the glow is spread over, in pixels: larger is finer and costlier.
 
 ### Scale
 
@@ -108,7 +108,7 @@ The largest of the pictures the glow is spread over, in pixels: larger is finer 
 public Vector2 Scale { get; init; }
 ```
 
-How far it spreads across and up, each more than nothing; 1 and 1 round, wider across for a lens's streak.
+How far it spreads horizontally and vertically, each above zero; 1 and 1 is round, wider for a lens streak.
 
 ### Natural
 

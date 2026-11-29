@@ -29,31 +29,31 @@ public readonly struct GizmoSegment
 }
 
 /// <summary>
-/// What a system draws lines with for the editor's Scene panel: the lines, loops, cubes, circles and
+/// What a system draws lines with in the editor's Scene panel: the lines, loops, cubes, circles and
 /// spheres of Bevy's <c>Gizmos</c>, under the same names, for a game's C#.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A system's own.</b> Each system is given one as <see cref="SystemContext.Gizmos"/>, as it is given
-/// its own <see cref="CommandBuffer"/>, so systems running at once draw without a lock. What a system
-/// draws is kept until it runs again, and the editor draws what every system drew when it last ran:
-/// while the game is paused, what it drew before the pause stays on the screen.
+/// Each system gets its own as <see cref="SystemContext.Gizmos"/>, like its own
+/// <see cref="CommandBuffer"/>, so systems running at once draw without a lock. What a system draws is
+/// kept until it runs again, and the editor draws what every system drew in its last run, so while
+/// the game is paused, what it drew before the pause stays on screen.
 /// </para>
 /// <para>
-/// <b>Kept only in the editor.</b> The schedules the editor runs keep what is drawn
-/// (<see cref="Schedule.DrawsGizmos"/>); in a game on its own every call returns at once. A system
-/// that does nothing but draw belongs in a plugin marked <see cref="EditorOnlyAttribute"/>, which a game
-/// on its own never builds, and which the editor runs whether the game is edited, played or paused.
+/// Drawings are kept only in the editor: the schedules the editor runs keep them
+/// (<see cref="Schedule.DrawsGizmos"/>), and in a standalone game every call returns at once. A system
+/// that only draws belongs in a plugin marked <see cref="EditorOnlyAttribute"/>, which a standalone game
+/// never builds and the editor runs whether the game is edited, played or paused.
 /// </para>
 /// <para>
-/// <b>As Bevy's.</b> Each call names its color, a circle is <see cref="DefaultResolution"/> lines
-/// unless it is told otherwise, a sphere is a circle round each of its own axes, and a cube is the
-/// edges of one a unit across, through the transform given (bevy_gizmos 0.19.1, MIT OR Apache-2.0,
+/// The shapes match Bevy's: each call names its color, a circle is <see cref="DefaultResolution"/> lines
+/// unless told otherwise, a sphere is a circle around each of its axes, and a cube is the edges of a
+/// unit cube through the given transform (bevy_gizmos 0.19.1, MIT OR Apache-2.0,
 /// <c>src/gizmos.rs:408-414</c>, <c>:429-441</c>, <c>:456-461</c>, <c>:502-515</c>, <c>:530-550</c> and
-/// <c>:637-660</c>; <c>src/circles.rs:11-19</c>, <c>:128-141</c>, <c>:207-220</c> and
-/// <c>:342-354</c>). Colors are sRGB here, red, green, blue and alpha, as the editor's interface draws
-/// in, and every line is <see cref="LineWidth"/> pixels wide, the width Bevy's default group draws at
-/// (<c>src/config.rs:270</c>), so a game's C# and its Rust draw alike.
+/// <c>:637-660</c>; <c>src/circles.rs:11-19</c>, <c>:128-141</c>, <c>:207-220</c> and <c>:342-354</c>).
+/// Colors here are sRGB red, green, blue and alpha, as the editor's interface uses, and every line is
+/// <see cref="LineWidth"/> pixels wide, the width of Bevy's default group (<c>src/config.rs:270</c>), so
+/// a game's C# and Rust draw alike.
 /// </para>
 /// </remarks>
 public sealed class Gizmos

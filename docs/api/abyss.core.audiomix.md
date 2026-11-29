@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A game's mix: its buses, as the Audio tab lays them out - `settings/audio.json` beside the game's assets.
+A game's mix: its buses as the Audio tab shows them, in `settings/audio.json` beside the game's assets.
 
 ```csharp
 public sealed class AudioMix
@@ -10,11 +10,9 @@ public sealed class AudioMix
 
 ## Remarks
 
-**Master first**, sending to the speakers; every other bus sends to Master or to a bus before it, so a sound played on one is mixed through it, through each it sends to, and through Master. A bus is known by an identity the editor gives it, which an Audio Source's Output keeps and which stays with it as it is renamed; a game's code names a bus by its name ([`PlayOptions.Bus`](abyss.core.playoptions.md#bus), [`WorldAudio.SetBusVolume`](abyss.core.worldaudio.md#setbusvolume)).
+Master comes first and sends to the speakers; every other bus sends to Master or to an earlier bus, so a sound on a bus is mixed through it, each bus it sends to, and Master. A bus has an identity the editor assigns, which an Audio Source's Output stores and which survives renaming; game code names a bus by name ([`PlayOptions.Bus`](abyss.core.playoptions.md#bus), [`WorldAudio.SetBusVolume`](abyss.core.worldaudio.md#setbusvolume)). A game without `audio.json` has only Master. The engine validates a mix the same way, so any mix this reads is one it plays (`abyss_core::audio::bus`).
 
-A game with no `audio.json` has Master alone. The engine checks a mix as this does, so one this reads is one it plays (`abyss_core::audio::bus`).
-
-**An identity is never given twice**: the file keeps the next one to give, so a bus added after one was taken away is not the bus an Audio Source that played on the old one names. That source plays on Master, as a sound on a bus the mix has not does.
+An identity is never reused: the file stores the next one, so a bus added after another was removed is not the bus an Audio Source that used the old one names. That source plays on Master, as a sound on a bus the mix lacks does.
 
 ## Constructors
 

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-Where an entity is in the world, how it is turned and how large it is, read out of its [`GlobalTransform`](abyss.core.globaltransform.md).
+An entity's world position, rotation and scale, read from its [`GlobalTransform`](abyss.core.globaltransform.md).
 
 ```csharp
 public static class WorldSpace
@@ -10,13 +10,11 @@ public static class WorldSpace
 
 ## Remarks
 
-A [`GlobalTransform`](abyss.core.globaltransform.md) is a matrix, so its rotation and scale are taken apart from its axes the way Bevy's `GlobalTransform::to_scale_rotation_translation` does it: each axis's length is its scale, and the axes, each made one long, are its rotation. The numbers are glam's, sign included, so C\# reads the same rotation the engine draws.
+A [`GlobalTransform`](abyss.core.globaltransform.md) is a matrix, so its rotation and scale are extracted from its axes as Bevy's `GlobalTransform::to_scale_rotation_translation` does: each axis's length is its scale, and the normalized axes are the rotation. The numbers match glam's, sign included, so C\# reads the rotation the engine draws.
 
-**A mirrored entity has a negative X scale**, whichever axis its own [`Transform`](abyss.core.transform.md) mirrors. A matrix only records that it is mirrored, not on which axis, and glam puts the minus on X. An entity scaled (1, -1, 1) reads back as (-1, 1, 1) turned half round Z, which places every point in the same spot.
+A mirrored entity has a negative X scale, whichever axis its [`Transform`](abyss.core.transform.md) mirrors: a matrix records only that it is mirrored, not along which axis, and glam puts the sign on X. An entity scaled (1, -1, 1) reads back as (-1, 1, 1) rotated half a turn about Z, which places every point the same.
 
-**Under a parent scaled unevenly**, a turned child's axes are no longer square to each other, and no rotation and scale make them exactly. The rotation is then a close one, as Bevy's is.
-
-An axis with no length, as a scale of 0 makes, is taken as square to the other two, so a flattened entity still reads as turned. With two or three of them there is nothing to read the rotation from, and it is the identity.
+Under an unevenly scaled parent, a rotated child's axes are no longer perpendicular, and no rotation and scale reproduce them exactly; the rotation is then an approximation, as Bevy's is. An axis of zero length (a scale of 0) is treated as perpendicular to the other two, so a flattened entity still reports its rotation; with two or three such axes there is nothing to read it from, and it is the identity.
 
 ## Methods
 

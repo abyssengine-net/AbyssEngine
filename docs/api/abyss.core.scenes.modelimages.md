@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core.Scenes`, from `Abyss.Core`.
 
-Where the images a model names in files of their own are in the project: where the model says they are, or, where it names a folder the project does not have, the image of its name in the folder nearest the model.
+Where in the project the external images a model names are: where the model says, or, when it names a folder the project lacks, the image of that name in the folder nearest the model.
 
 ```csharp
 public static class ModelImages
@@ -10,9 +10,7 @@ public static class ModelImages
 
 ## Remarks
 
-**A model names its images as they were where it was made**: an FBX by the folders of the machine it was made on, `..\Face\Dino_Face01.png`, where a project may keep them in a `textures` folder beside the model's. So an image not where the model says is looked for by its name in every folder of the project, and the one nearest the model is taken: fewest folders up from the model's, then fewest down again, then the first by name. An image of the same name with another image's ending, a `.png` where a `.tga` is named, is taken where none has the ending named.
-
-**Spelled as the project spells it**, each folder's capitals as they are on the disk, so it is found on a disk that tells them apart as well as on one that does not.
+A model names its images as they were where it was made: an FBX by the folders of the authoring machine (`..\Face\Dino_Face01.png`), while a project may keep them in a `textures` folder beside the model. So an image not where the model says is searched for by name in every project folder, and the one nearest the model wins: fewest folders up from the model's, then fewest down, then the first by name. An image with the same name and another image extension (a `.png` for a named `.tga`) is used when none has the named extension. Paths are spelled with each folder's case as on disk, so they work on case-sensitive disks as well as others.
 
 ## Methods
 

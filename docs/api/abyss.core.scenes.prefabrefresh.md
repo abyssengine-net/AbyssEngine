@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core.Scenes`, from `Abyss.Core`.
 
-Brings a scene's instances up to date with prefabs that changed since they were built, keeping what the scene changed in each.
+Updates a scene's instances to prefabs that changed since they were built, keeping the scene's overrides in each.
 
 ```csharp
 public static class PrefabRefresh
@@ -10,11 +10,9 @@ public static class PrefabRefresh
 
 ## Remarks
 
-**Each instance is written down and built again.** What the scene changed inside it is read against the prefab as the instance was built of it - the one thing that tells a change of the scene's from one of the prefab's - and the instance is built again of the prefab as it is now, with those changes, where it was among its siblings, under the id it had. Its parts keep their ids too, being the prefab's, so each entity of it still there is told as the entity it was and the one it is now, which is what an editor's undo and its pick follow.
+Each instance is captured and rebuilt. Its overrides are read against the prefab version it was built from, the only way to tell the scene's changes from the prefab's, and it is rebuilt from the current prefab with those overrides, at its old place among its siblings and under its old id. Its parts keep their ids too, since they are the prefab's, so each surviving entity is reported as both its old and new entity, which an editor's undo and selection follow.
 
-**An instance of a prefab that holds the changed one is built again too**, since what it holds is part of it; and one inside an instance built again is built with it.
-
-**An entity is told by its names from the instance's root down**, not by its own alone: one prefab put inside an instance of itself names its parts as the outer instance names its own.
+An instance of a prefab that contains the changed one is rebuilt too, since what it contains is part of it, and an instance inside a rebuilt instance is rebuilt with it. Entities are identified by their names from the instance's root down, not by their own names alone, since a prefab placed inside an instance of itself names its parts as the outer instance names its own.
 
 ## Methods
 

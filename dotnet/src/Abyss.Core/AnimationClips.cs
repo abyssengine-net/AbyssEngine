@@ -6,15 +6,14 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// A clip as a file of its own: an <c>.anim</c> in a game's assets, which holds one clip - a sprite's
-/// frames, and the events, curves and sync markers a model's clip has.
+/// A clip as a file of its own: an <c>.anim</c> in a game's assets holding one clip, with a sprite's
+/// frames and the events, curves and sync markers a model's clip has.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Played as a model's clip is</b>: loaded by its path with <see cref="World.LoadClip(string)"/>, played
-/// on an animator, named by a controller's state. Its frames are written into the animator's own
-/// sprite as it plays - the image, and the slice of it - each shown until the next, the last for
-/// one sample. It is JSON:
+/// It plays like a model's clip: loaded by path with <see cref="World.LoadClip(string)"/>, played on an
+/// animator, named by a controller's state. During play its frames are written into the animator's own
+/// sprite (the image and its slice), each shown until the next, the last for one sample. It is JSON:
 /// </para>
 /// <code>
 /// {
@@ -49,19 +48,19 @@ namespace Abyss.Core;
 /// }
 /// </code>
 /// <para>
-/// A frame names its image by its path and, under <c>guid</c>, by its identity, so an image moved or
-/// renamed is still found; and of an image cut into slices, the slice by its identity.
+/// A frame names its image by path and, under <c>guid</c>, by identity, so a moved or renamed image is
+/// still found; for an image cut into slices, it names the slice by identity.
 /// </para>
 /// <para>
-/// A curve's key is its <c>time</c> and <c>value</c>, and where it says them, how it goes on to the
-/// next (<c>ease</c>: <c>smooth</c>, <c>linear</c> or <c>constant</c>) and the slopes it comes
-/// <c>in</c> and goes <c>out</c> at, in its value a second; a slope it does not say is the one between
-/// the keys either side (<see cref="ClipCurve.AutoSlope"/>).
+/// A curve key has a <c>time</c> and a <c>value</c>, and optionally how it continues to the next key
+/// (<c>ease</c>: <c>smooth</c>, <c>linear</c> or <c>constant</c>) and its <c>in</c> and <c>out</c> slopes, in
+/// value per second; an omitted slope is the one between the neighboring keys
+/// (<see cref="ClipCurve.AutoSlope"/>).
 /// </para>
 /// <para>
-/// A turn is keyed as angles - curves of <c>Transform.rotation.x</c>, <c>.y</c> and <c>.z</c> in
-/// degrees, the inspector's, which spin as far as their numbers say - or as orientations, each key a
-/// whole rotation (<see cref="ClipOrientation"/>). The engine plays either as a rotation.
+/// A rotation is keyed either as angles (curves of <c>Transform.rotation.x</c>, <c>.y</c> and <c>.z</c> in
+/// degrees, as in the Inspector, which spin as far as their values say) or as orientations, each key a
+/// whole quaternion (<see cref="ClipOrientation"/>). The engine plays either as a rotation.
 /// </para>
 /// </remarks>
 public static class AnimationClipFiles

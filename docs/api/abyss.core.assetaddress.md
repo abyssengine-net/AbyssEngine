@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-What an addressable file is loaded by: its address, which a game names it by wherever the file is, and the labels it is found by among others.
+What an addressable file is loaded by: its address, which a game uses wherever the file is, and the labels that find it among others.
 
 ```csharp
 public sealed class AssetAddress : IEquatable<AssetAddress>
@@ -10,11 +10,7 @@ public sealed class AssetAddress : IEquatable<AssetAddress>
 
 ## Remarks
 
-**Kept in the file's sidecar**, beside its identity, so moving or renaming the file keeps both; see [`AssetDatabase.SetAddress`](abyss.core.assetdatabase.md#setaddress). A file with none is not addressable, and is loaded by its path.
-
-**An address is matched exactly**, letter for letter and case for case, as a label is. It may not hold `#`, which is what names a piece of a file after its address - `pyramid#Mesh0/Primitive0` - as it does after a path.
-
-**Its group is the pack it is built into**: [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup), the game's main pack, unless it is put in another; see [`AddressableSettings`](abyss.core.addressablesettings.md).
+It is stored in the file's sidecar beside its identity, so moving or renaming the file keeps both ([`AssetDatabase.SetAddress`](abyss.core.assetdatabase.md#setaddress)); a file without one is not addressable and loads by path. Addresses and labels match exactly, case included. An address may not contain `#`, which names a part of a file after its address (`pyramid#Mesh0/Primitive0`) as after a path. Its group is the pack it is built into: [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup), the main pack, unless assigned another (see [`AddressableSettings`](abyss.core.addressablesettings.md)).
 
 ## Constructors
 

@@ -4,29 +4,29 @@ using Abyss.Native;
 namespace Abyss.Core.Scenes;
 
 /// <summary>
-/// Loads scenes into a world and unloads them while a game plays, a slice at a time, so that no
-/// frame pays for a whole scene.
+/// Loads scenes into a world and unloads them while a game plays, a slice at a time, so no frame pays
+/// for a whole scene.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Three phases.</b> The file (text, or a built game's <see cref="SceneImage"/>) is read and parsed
-/// on the thread pool. The scene is built in slices, as many pieces a frame as fit <see cref="Budget"/>,
-/// into a loading scene nothing of which is seen (<see cref="World.SetSceneLoading"/>). Then it is shown
-/// all at once, or held <see cref="SceneState.Ready"/> until <see cref="Activate"/>, or shown a few
-/// entities a frame (<see cref="ScenePace.Gradual"/>). An unload hides the scene at once and despawns
-/// it in slices, children first; a gradual one only despawns.
+/// A load has three phases. The file (text, or a built game's <see cref="SceneImage"/>) is read and
+/// parsed on the thread pool. The scene is built in slices, as much each frame as fits
+/// <see cref="Budget"/>, into a loading scene that is not seen (<see cref="World.SetSceneLoading"/>).
+/// Then it is shown at once, or held <see cref="SceneState.Ready"/> until <see cref="Activate"/>, or
+/// shown a few entities per frame (<see cref="ScenePace.Gradual"/>). An unload hides the scene at once
+/// and despawns it in slices, children first; a gradual one only despawns.
 /// </para>
 /// <para>
-/// <b>Asked from anywhere, done in one place.</b> <see cref="Load(string, SceneMode, bool, ScenePace)"/>,
-/// <see cref="Unload"/> and <see cref="Activate"/> may be called from systems running in parallel, as
-/// <see cref="SystemContext.Scenes"/> does: each is queued and the scene's id handed back at once.
-/// <see cref="Step"/> does the work once a frame, between frames, on the thread that runs them.
+/// <see cref="Load(string, SceneMode, bool, ScenePace)"/>, <see cref="Unload"/> and
+/// <see cref="Activate"/> may be called from parallel systems, as <see cref="SystemContext.Scenes"/>
+/// does: each is queued and the scene's id returned at once. <see cref="Step"/> does the work once a
+/// frame, between frames, on the thread that runs them.
 /// </para>
 /// <para>
-/// <b>A path is under the world's assets</b> (<see cref="World.AssetRoot"/>): <c>scenes/level.scene</c>,
-/// looked for first in a pack mounted on the world (<see cref="World.MountPack"/>). A failure (no file,
-/// one this build cannot read) is logged under <c>scene</c> and the scene is gone; what a file could
-/// not say exactly is a warning when it is shown.
+/// A path is under the world's assets (<see cref="World.AssetRoot"/>), such as
+/// <c>scenes/level.scene</c>, looked up first in packs mounted on the world (<see cref="World.MountPack"/>).
+/// A failure (a missing file, one this build cannot read) is logged under <c>scene</c> and the scene
+/// is gone; what a file could not say exactly is a warning when it is shown.
 /// </para>
 /// </remarks>
 public sealed class SceneLoader
@@ -100,7 +100,7 @@ public sealed class SceneLoader
     }
 
     /// <summary>
-    /// Starts loading a scene, and says which it is: at once, before any of it is read.
+    /// Starts loading a scene and returns it at once, before any of it is read.
     /// </summary>
     /// <param name="path">The scene's file, under the world's assets: <c>scenes/level.scene</c>.</param>
     /// <param name="mode">
@@ -108,15 +108,15 @@ public sealed class SceneLoader
     /// <see cref="SceneMode.Additive"/> to keep them.
     /// </param>
     /// <param name="hold">
-    /// Whether to hold it once it is built, <see cref="SceneState.Ready"/>, until
-    /// <see cref="Activate"/>: for a game that shows a loading screen until the player presses on.
+    /// Whether to hold it once built, <see cref="SceneState.Ready"/>, until <see cref="Activate"/>: for a
+    /// loading screen that waits for the player.
     /// </param>
     /// <param name="pace">
-    /// Whether it is shown all at once, the default, or over several frames, a few entities at a
-    /// time, for a scene big enough that all at once would be felt; see <see cref="ScenePace"/>. A
-    /// single one unloads the others at the same pace.
+    /// Whether it is shown at once, the default, or a few entities per frame over several frames, for a
+    /// scene large enough that showing it at once would hitch; see <see cref="ScenePace"/>. A single-mode
+    /// load unloads the others at the same pace.
     /// </param>
-    /// <returns>The scene, which <see cref="StateOf"/> and <see cref="ProgressOf"/> follow.</returns>
+    /// <returns>The scene, which <see cref="StateOf"/> and <see cref="ProgressOf"/> track.</returns>
     public SceneId Load(
         string path,
         SceneMode mode = SceneMode.Single,

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-One player's input actions, asked about each frame: `context.Input.Pressed(Actions.Player.Jump)`, `context.Input.Vector("Move")`.
+One player's input actions, queried each frame: `context.Input.Pressed(Actions.Player.Jump)`, `context.Input.Vector("Move")`.
 
 ```csharp
 public sealed class PlayerInput
@@ -10,9 +10,7 @@ public sealed class PlayerInput
 
 ## Remarks
 
-A frame's first question reads every action's state in one crossing; the rest are answered from that, so asking is cheap from any system, several at once included. Actions are named as [`ActionName`](abyss.core.actionname.md) says.
-
-Player zero reads every keyboard, mouse and gamepad; a player after it reads nothing until devices can be given to players. Each player has its own maps on and off, and its own bindings: see [`PlayerInput.Rebind`](abyss.core.playerinput.md#rebind).
+A frame's first query reads every action's state in one call to the engine, and later queries answer from that, so querying is cheap from any system, including several at once. Actions are named as [`ActionName`](abyss.core.actionname.md) describes. Player zero reads every keyboard, mouse and gamepad; later players read nothing until devices can be assigned to players. Each player has its own enabled maps and its own bindings ([`PlayerInput.Rebind`](abyss.core.playerinput.md#rebind)).
 
 ## Properties
 
@@ -64,23 +62,21 @@ Whether [`PlayerInput.LastDevice`](abyss.core.playerinput.md#lastdevice) changed
 public RebindResult Rebind(ActionName action, int binding, BindingSource source, string? part = null)
 ```
 
-Binds the `binding`th binding of `action` - of its composite, the part `part` - to `source` for this player, in place of the game's, from the next frame; kept in the player's folder, where the game has one, and read back as it starts again.
+Binds the `binding`th binding of `action` (for a composite, its `part`) to `source` for this player, replacing the game's, from the next frame; saved in the player's folder, if the game has one, and restored at the next start.
 
 **Parameters**
 
 - `action`: The action.
-- `binding`: Which of its bindings, from zero, in the order [`InputAction.Bindings`](abyss.core.inputaction.md#bindings) has them.
+- `binding`: Which of its bindings, from zero, in the order of [`InputAction.Bindings`](abyss.core.inputaction.md#bindings).
 - `source`: What it reads now.
 - `part`: For a composite, which part: `up`, `down`, `left` or `right`; `negative` or `positive`.
 
 **Exceptions**
 
-- `ArgumentException`: No action in use is the one named, a composite's part is not said or is not one of its, or the source does not fit.
+- `ArgumentException`: No action in use has that name, a composite's part is missing or invalid, or the source does not fit.
 - `ArgumentOutOfRangeException`: The action has no binding `binding`.
 
-Bound even where another action of its map has the source too: the result says which, for the game to move theirs or tell the player. The game's own source put back is the game's binding again, nothing of the player's kept for it.
-
-[`GameCode.Rebind`](abyss.core.gamecode.md#rebind) listens for what the player presses next and binds it.
+It binds even when another action of the map uses the source too; the result names it, so the game can move that binding or tell the player. Rebinding to the game's own source restores the game's binding and keeps nothing of the player's for it. [`GameCode.Rebind`](abyss.core.gamecode.md#rebind) listens for the player's next press and binds it.
 
 ### SourceOf
 

@@ -5,21 +5,21 @@ namespace Abyss.Core;
 
 /// <summary>
 /// A UI document being edited: a scene whose elements are a draft no query sees, and the canvas a
-/// copy of them is drawn on, styled as a game shows it.
+/// copy of them is drawn on, styled as the game shows it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The draft is what is edited and saved.</b> A document opened to be edited is built into a
-/// scene made a draft with <see cref="SetSceneDraft"/>: everything in it is left out of every query,
-/// so Bevy's interface never lays it out or draws it, its stylesheets never style it and a game's
-/// systems never meet it, while the editor reaches it by its entities, as it reaches anything it
-/// lists. Whatever is put in it after - made, pasted, put back by an undo - is a draft too.
+/// The draft is what is edited and saved. A document opened for editing is built into a scene made a
+/// draft with <see cref="SetSceneDraft"/>: everything in it is excluded from every query, so Bevy's UI
+/// never lays it out or draws it, stylesheets never style it and game systems never see it, while the
+/// editor reaches it by entity, as it reaches anything it lists. Anything added later (created,
+/// pasted, restored by undo) is a draft too.
 /// </para>
 /// <para>
-/// <b>The canvas draws a copy of it</b> (<see cref="ShowUiCanvasIn"/>), made again as the draft
-/// changes and shown in place of the last once its sheets have styled it, since a document shown is
-/// changed by being shown: styling one writes what its rules say into its elements. So the draft
-/// keeps each element's own values, as its file does.
+/// The canvas draws a copy (<see cref="ShowUiCanvasIn"/>), remade when the draft changes and shown in
+/// place of the previous one once its stylesheets have styled it, since showing a document changes
+/// it: styling writes its rules' values into its elements. So the draft keeps each element's own
+/// values, as its file does.
 /// </para>
 /// </remarks>
 public sealed unsafe partial class World

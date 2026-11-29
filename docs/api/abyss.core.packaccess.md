@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-A game's packs as its own code reaches them: an add-on its build made apart, a pack it was given after it shipped, attached over the others and taken away again. Reached from a flow or a plugin's hooks, [`GameCode.Packs`](abyss.core.gamecode.md#packs), between frames.
+A game's packs as its own code manages them: an add-on its build made separately, or a pack it received after shipping, attached over the others and detached again. Reached from a flow or a plugin's hooks through [`GameCode.Packs`](abyss.core.gamecode.md#packs), between frames.
 
 ```csharp
 public readonly struct PackAccess
@@ -10,13 +10,13 @@ public readonly struct PackAccess
 
 ## Remarks
 
-**Every pack beside a built game is mounted as it starts**, the main one first, and every add-on it lists that is on the computer - in `addons` beside it, where a store installs what the player has, or in the player's own folder - so a game only attaches what it is given after. Attached, a pack's addresses and identities are found as the others' are, and its catalog read.
+A built game mounts every pack beside it at startup, the main one first, plus every add-on it lists that is on the computer (in `addons` beside it, where a store installs the player's purchases, or in the player's own folder), so a game only attaches what it receives later. Once attached, a pack's addresses and identities resolve like the others', and its catalog is read.
 
-**An add-on is a group built apart** ([`PackAccess.AddOns`](abyss.core.packaccess.md#addons)): its pack does not ship with the game, and the main pack lists it, with its length and SHA-256, which a file is checked against ([`PackAccess.Check`](abyss.core.packaccess.md#check)). Loading what only an add-on not attached holds says which in the log.
+An add-on is a group built separately ([`PackAccess.AddOns`](abyss.core.packaccess.md#addons)): its pack does not ship with the game, and the main pack lists it with its length and SHA-256, which a file is checked against ([`PackAccess.Check`](abyss.core.packaccess.md#check)). Loading something only an unattached add-on holds logs which add-on it is.
 
-**A game with a content address downloads its add-ons** ([`AddOnSettings`](abyss.core.addonsettings.md)): it reads the list there as it starts ([`PackAccess.Checked`](abyss.core.packaccess.md#checked)), which may name an add-on made after it shipped or a newer build of one ([`PackAccess.Updates`](abyss.core.packaccess.md#updates)); [`PackAccess.Download`](abyss.core.packaccess.md#download) fetches one into the player's folder, going on from where a download stopped, checks it and attaches it, an older build let go of; and [`PackAccess.Remove`](abyss.core.packaccess.md#remove) takes one away. What it downloaded that no list names any more is taken away once the list there has been read.
+A game with a content address downloads its add-ons ([`AddOnSettings`](abyss.core.addonsettings.md)): it reads the list there at startup ([`PackAccess.Checked`](abyss.core.packaccess.md#checked)), which may name add-ons made after it shipped or newer builds of them ([`PackAccess.Updates`](abyss.core.packaccess.md#updates)). [`PackAccess.Download`](abyss.core.packaccess.md#download) fetches one into the player's folder, resuming an interrupted download, checks it and attaches it, releasing an older build; and [`PackAccess.Remove`](abyss.core.packaccess.md#remove) removes one. Downloads no list names any more are removed once the list has been read.
 
-**Detached, what was loaded from it stays loaded**; what is loaded after is looked for in the packs left, and the folders.
+After a pack is detached, what was loaded from it stays loaded; later loads look in the remaining packs and the folders.
 
 ## Properties
 

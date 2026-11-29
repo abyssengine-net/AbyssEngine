@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core.Scenes`, from `Abyss.Core`.
 
-A model's prefab: what an import says of its nodes, materials and textures, made into a prefab document, which the editor keeps beside the import ([`ModelImporter.PrefabOf`](abyss.core.modelimporter.md#prefabof)) and [`PrefabFolder`](abyss.core.scenes.prefabfolder.md) reads when a scene instances the model.
+A model's prefab: what an import says of its nodes, materials and textures, made into a prefab document that the editor keeps beside the import ([`ModelImporter.PrefabOf`](abyss.core.modelimporter.md#prefabof)) and [`PrefabFolder`](abyss.core.scenes.prefabfolder.md) reads when a scene instances the model.
 
 ```csharp
 public static class ModelPrefab
@@ -10,13 +10,11 @@ public static class ModelPrefab
 
 ## Remarks
 
-**An entity a node**, its transform the node's. A mesh of one primitive is drawn by its node; one of several gets a child for each, named as Bevy's loader names them, as an entity draws one mesh with one material.
+Each node is an entity with the node's transform. A mesh of one primitive is drawn by its node; one of several gets a child per primitive, named as Bevy's loader names them, since an entity draws one mesh with one material. The root is named after the file: a file's single top node is the root, with its transform, and a file with several, or set to Preserve Hierarchy, gets its own root above them.
 
-**The root is named after the file.** A file's one top node is the root, with its transform; a file with several, or set to Preserve Hierarchy, gets a root of its own above them.
+An entity's id is the model's identity plus the path of node names to it, a second sibling with the same name told apart by being second. So a reimport (another Scale Factor, a moved node) keeps each node's id and the scene's changes to an instance; the Preserve Hierarchy root is not in the path, so toggling it keeps them too. A node renamed in the file counts as removed.
 
-**An entity's id is the model's identity and the path of node names to it**, a second sibling of one name told apart by coming second. So a reimport (another Scale Factor, a node moved) keeps each node's id and what a scene changed in an instance; the Preserve Hierarchy root is not in the path, so toggling it keeps them too. A node renamed in the file is a node gone.
-
-**Its materials are written into it** as the numbers Bevy's loader makes of the file's, their textures naming the images the import made (the model's identity and `#Texture0`) or the project's file beside the model.
+Its materials are written in as the values Bevy's loader makes of the file's, their textures naming the images the import made (the model's identity and `#Texture0`) or the project file beside the model.
 
 ## Methods
 

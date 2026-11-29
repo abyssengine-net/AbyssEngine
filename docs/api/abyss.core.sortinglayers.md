@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A game's sorting layers, in the order they are drawn, and what decides between two sprites of one layer and one order: `settings/sorting.json` beside the game's assets, which Project Settings' Layers page lays out.
+A game's sorting layers in drawing order, and what orders two sprites with the same layer and order: `settings/sorting.json` beside the game's assets, edited on Project Settings' Layers page.
 
 ```csharp
 public sealed class SortingLayers
@@ -10,11 +10,9 @@ public sealed class SortingLayers
 
 ## Remarks
 
-**Default first**, always there and always called Default. Every sprite on a layer further down the list is drawn over every sprite on one above it, and on one layer, a sprite of a higher Order in Layer over one of a lower. A sprite keeps its layer by an identity, which stays with the layer as it is renamed and moved; code finds a layer by name ([`World.SortingLayerNamed`](abyss.core.world.md#sortinglayernamed)).
+Default is first, always present and always named Default. Every sprite on a later layer is drawn over every sprite on an earlier one, and within a layer a higher Order in Layer is drawn over a lower one. A sprite stores its layer by an identity that survives renaming and reordering; code finds a layer by name ([`World.SortingLayerNamed`](abyss.core.world.md#sortinglayernamed)). A game without `sorting.json` has only Default, sorted on Z. The engine validates a list the same way, so any list this reads is one it sorts by (`abyss_core::sprite::SortingLayers`).
 
-A game with no `sorting.json` has Default alone, sorted on Z. The engine checks a list as this does, so one this reads is one it sorts by (`abyss_core::sprite::SortingLayers`).
-
-**An identity is never given twice**: the file keeps the next one, so a layer added after one was removed is not the one an old sprite names. That sprite is drawn on Default, and the log says so.
+An identity is never reused: the file stores the next one, so a layer added after another was removed is not the layer an old sprite names. That sprite is drawn on Default, and the log says so.
 
 ## Constructors
 

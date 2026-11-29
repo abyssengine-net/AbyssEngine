@@ -152,21 +152,15 @@ internal sealed class TextBinding(UiElement element, Func<string> read, Action<s
 }
 
 /// <summary>
-/// A panel bound to a list: one instance of <typeparamref name="TView"/>'s document under it for
-/// each item, in the list's order, each shown its item once it is shown itself.
+/// A panel bound to a list: one instance of <typeparamref name="TView"/>'s document under it per item,
+/// in list order, each shown its item once it is shown itself.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>An item is its card</b> for as long as it is in the list: told apart as the list's own type
-/// tells two apart - a class by which it is, a record by what it holds - and two alike by their
-/// order. An item added has a card made for it, one taken out has its card taken away, and the
-/// cards are put in the list's order where it changed. A card taken away from code while its item
-/// is still in the list is made again.
-/// </para>
-/// <para>
-/// Compared between frames, as every binding is: the list is read whole only where something in
-/// it is not as it was.
-/// </para>
+/// An item keeps its card while it is in the list: items are told apart as the list's own type tells
+/// them apart (a class by identity, a record by value), and equal items by order. An added item gets a
+/// new card, a removed one loses its card, and cards are reordered where the list changed; a card
+/// removed from code while its item is still listed is recreated. Like every binding it compares
+/// between frames, reading the whole list only where something changed.
 /// </remarks>
 internal sealed class ListBinding<TView, TItem>(GameUi ui, UiElement under, IReadOnlyList<TItem> items, Action<TView, TItem> show) : UiBinding(under)
     where TView : UiView

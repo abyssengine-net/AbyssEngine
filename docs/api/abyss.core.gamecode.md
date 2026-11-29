@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-Code of a game's that runs between frames on the engine thread - a flow, a plugin's start - and what it can wait for there: the next frame, seconds of the game's time, a load.
+Game code that runs between frames on the engine thread (a flow, a plugin's start hook), and what it can await there: the next frame, seconds of game time, a load.
 
 ```csharp
 public abstract class GameCode
@@ -10,9 +10,9 @@ public abstract class GameCode
 
 ## Remarks
 
-**Whatever it awaits, it comes back to the engine thread**, between frames, where the world is its own: after `await http.GetStringAsync(url)` it may spawn, load and write as freely as before it. The request itself goes on wherever .NET runs it; only what follows the `await` comes back, once a frame, before the systems run.
+Whatever it awaits, it resumes on the engine thread between frames, where it has the world to itself: after `await http.GetStringAsync(url)` it may spawn, load and write as freely as before. The request itself runs wherever .NET runs it; only the continuation comes back, once a frame, before the systems run.
 
-**It stops with the game.** [`GameCode.Stopping`](abyss.core.gamecode.md#stopping) is canceled when the game stops - Stop in the editor, quitting, the game's scripts built again - and what it was waiting for then never comes back: no line after an `await` runs against a world that has moved on. Pass the token to what takes one, as `HttpClient` does, so the wait ends too.
+It stops with the game: [`GameCode.Stopping`](abyss.core.gamecode.md#stopping) is canceled when the game stops (Stop in the editor, quitting, a script rebuild), and pending awaits never resume, so no line after an `await` runs against a world that has moved on. Pass the token to whatever accepts one, such as `HttpClient`, so the wait ends too.
 
 ## Properties
 
@@ -252,14 +252,14 @@ Heard is what goes down after it begins - not the click that began it - on the d
 public Task Prepare(IEnumerable<(MeshId Mesh, MaterialId Material)>? draws = null, IEnumerable<PrefabId>? prefabs = null, IEnumerable<ulong>? instances = null)
 ```
 
-Draws what the game will draw once where nobody sees it (each mesh with its material, an instance of each prefab, each instance the game set up, their particles sent out) and waits until what the GPU compiles for them is compiled: what a game does while it loads, so nothing it draws later holds a frame up the first time it is seen. Each is waited for to load first; one that fails is passed over.
+Draws once, unseen, what the game will draw (each mesh with its material, an instance of each prefab, each instance the game set up, their particles emitting) and waits until the GPU has compiled what they need: what a game does while loading, so nothing it draws later stalls a frame the first time it is seen. Each is loaded first; one that fails to load is skipped.
 
 **Parameters**
 
 - `draws`: Each mesh, with the material it will be drawn with.
 - `prefabs`: Each prefab that will be instanced.
-- `instances`: The top of each instance the game made and set up as it will draw one, a material given its emitter say; the engine's from then on, and despawned once done.
+- `instances`: The top of each instance the game made and set up as it will be drawn (for example, an emitter given a material); owned by the engine from then on, and despawned when done.
 
-On Windows, Linux and Android the engine compiles off the frame, and what is new shows a frame or two late. On macOS and in a browser it compiles on the frame, which waits: tens of milliseconds a pipeline, and in a browser seconds for one of Bevy's lit surface; a browser keeps what it compiled, so this spares a new player's first visit.
+On Windows, Linux and Android the engine compiles off the frame, and new things show a frame or two late. On macOS and in a browser it compiles on the frame, which waits: tens of milliseconds per pipeline, and seconds in a browser for Bevy's lit surface. A browser caches what it compiled, so this mostly helps a new player's first visit.
 
-What decides a pipeline includes how the camera draws, its fog among it: prepare once the cameras are set up as the game will draw with them, or what is prepared is compiled for another camera.
+A pipeline depends on how the camera draws, fog included, so prepare once the cameras are set up as the game will use them, or what is prepared is compiled for another camera.

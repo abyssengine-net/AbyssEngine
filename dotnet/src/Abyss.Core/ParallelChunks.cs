@@ -52,24 +52,23 @@ internal static class ParallelBody
 }
 
 /// <summary>
-/// One run of <see cref="SystemContext.ForEachChunkParallel"/>: the slices, and the threads taking
-/// them one at a time until none are left.
+/// One run of <see cref="SystemContext.ForEachChunkParallel"/>: the slices, and the threads taking them
+/// one at a time until none are left.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>On the .NET thread pool, and allocating nothing</b> once a frame or two has run: a run is a
-/// work item queued once for each thread that helps, the same object each time, and it is kept for
-/// the next run when the last of them has let go of it. The thread that asked takes slices too, so
-/// the run finishes even if no pool thread ever comes.
+/// It runs on the .NET thread pool and allocates nothing after a frame or two: a run is a work item
+/// queued once per helping thread, the same object each time, kept for the next run once the last
+/// thread releases it. The calling thread takes slices too, so the run finishes even if no pool thread
+/// arrives.
 /// </para>
 /// <para>
-/// <b>Cut as Bevy cuts a parallel query</b>: the rows over the threads times the slices each is
-/// given, never below a minimum, and a slice a range of rows within one table, never two
-/// (bevy_ecs 0.19.1, MIT OR Apache-2.0, <c>src/batching.rs:94-105</c> and
-/// <c>src/query/state.rs:1570-1584</c>) - here four slices a thread and 1,024 rows at least, where
-/// Bevy's defaults are one and one. Its spans are spans of one table. A body that throws stops the
-/// slices not yet begun; the first exception is thrown on the asking thread, as the body's own
-/// would have been.
+/// Work is split as Bevy splits a parallel query: rows divided by threads times slices per thread,
+/// never below a minimum, each slice a range of rows within one table, never two (bevy_ecs 0.19.1, MIT
+/// OR Apache-2.0, <c>src/batching.rs:94-105</c> and <c>src/query/state.rs:1570-1584</c>); here four slices
+/// per thread and at least 1,024 rows, where Bevy's defaults are one and one. A slice's spans are spans
+/// of one table. A throwing body stops the slices not yet started, and the first exception is thrown on
+/// the calling thread, as the body's own would have been.
 /// </para>
 /// </remarks>
 internal sealed unsafe class ParallelSlices : IThreadPoolWorkItem

@@ -5,20 +5,14 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// The platform's clipboard, as text: what the editor or a game copies goes there, where any other
-/// program can paste it, and what another program copied comes from there.
+/// The system clipboard, as text: what the editor or a game copies goes there for any program to
+/// paste, and what other programs copied comes from there.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The engine's</b>, through Bevy's clipboard crate, because .NET has none but the ones Windows
-/// Forms and WPF keep for Windows; see <c>abyss_core::clipboard</c> for how it reaches each
-/// platform's.
-/// </para>
-/// <para>
-/// <b>Let go of as the program ends</b>, without being asked: on X11 what a program copied stays
-/// with it, and is handed to the desktop's clipboard manager only when the program lets go, so
-/// otherwise what was copied last would go with it.
-/// </para>
+/// It is the engine's, through Bevy's clipboard crate, since .NET has none except Windows Forms' and
+/// WPF's on Windows; see <c>abyss_core::clipboard</c> for each platform. It is released automatically
+/// when the program ends: on X11 copied data stays with the program and reaches the desktop's
+/// clipboard manager only when the program releases it, so otherwise the last copy would be lost.
 /// </remarks>
 public static class SystemClipboard
 {

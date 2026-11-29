@@ -5,24 +5,18 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// A game's interface as a whole: <c>settings/ui.json</c> beside the game's assets, which Project
-/// Settings' UI page lays out - the theme every document is styled by, and the screen its documents
-/// are laid out for.
+/// A game's interface as a whole: <c>settings/ui.json</c> beside its assets, edited on Project
+/// Settings' UI page, with the theme every document is styled by and the screen size documents are
+/// laid out for.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The theme</b> is a stylesheet (<see cref="StyleSheetFiles"/>) beneath each document's own:
-/// colors and fonts said once for the whole game, which a document's sheets say otherwise where
-/// they say as much. Named by its path and its identity, so it is found where it has moved.
-/// </para>
-/// <para>
-/// <b>The reference resolution</b> is the screen a document is laid out for, scaled from there to
-/// the one it is drawn on: matching its width at <see cref="MatchHeight"/> zero, its height at
-/// one. A game's code can say otherwise as it plays (<see cref="World.SetUiReference"/>).
-/// </para>
-/// <para>
-/// A game with no <c>ui.json</c> has no theme and is laid out for 1920 by 1080, matching the height.
-/// </para>
+/// The theme is a stylesheet (<see cref="StyleSheetFiles"/>) under each document's own: colors and
+/// fonts set once for the game, which a document's sheets override where they are as specific. It is
+/// named by path and identity, so it is found after moving. The reference resolution is the screen a
+/// document is laid out for, scaled from there to the real one, matching width at
+/// <see cref="MatchHeight"/> zero and height at one; game code can change it during play
+/// (<see cref="World.SetUiReference"/>). A game without <c>ui.json</c> has no theme and lays out for 1920
+/// by 1080, matching height.
 /// </remarks>
 public sealed class UiSettings
 {

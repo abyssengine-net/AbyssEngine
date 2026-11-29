@@ -212,45 +212,45 @@ public enum ImportTangents : uint
 }
 
 /// <summary>
-/// How one file should be read, as twenty-four numbers.
+/// How one file should be imported, as twenty-four numbers.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>These belong to the file, not to whoever loads it.</b> A glTF is +Z forward; a PNG holds a color
-/// or a number a shader reads and does not say which. Each has one answer for every load, by a game,
-/// the editor or a scene years later, so it is written beside the file.
+/// These belong to the file, not to whoever loads it: a glTF is +Z forward, and a PNG may hold a color
+/// or a number a shader reads without saying which. Each has one answer for every load, by a game,
+/// the editor or a scene years later, so it is stored beside the file.
 /// </para>
 /// <para>
-/// <b>Zero means nothing was said</b>, in every field; <see cref="NothingSaid"/> is a file nobody
-/// configured. For a model: the file's scale, the index size each mesh needs, its own normals and
-/// tangents, made where missing, and 60 degrees for calculated normals. For an image: mipmaps by a box filter,
-/// no larger than <see cref="DefaultMaxSize"/>, bilinear, tiling, compressed at normal quality. The
+/// Zero means "not set" in every field; <see cref="NothingSaid"/> is a file nobody configured. For a
+/// model that means the file's scale, the index size each mesh needs, its own normals and tangents
+/// (generated where missing), and 60 degrees for calculated normals. For an image: box-filtered
+/// mipmaps, at most <see cref="DefaultMaxSize"/>, bilinear, tiling, compressed at normal quality. The
 /// engine fills these in, so a sidecar holds only what was chosen.
 /// </para>
 /// <para>
-/// Laid out as the engine's <c>ImportSettings</c>: twenty-four <c>uint</c>s in this order, ninety-six
-/// bytes, crossing by value as a <see cref="MaterialSpec"/> does, as Bevy's loader settings are Rust
+/// It matches the engine's <c>ImportSettings</c>: twenty-four <c>uint</c>s in this order, ninety-six
+/// bytes, passed by value as a <see cref="MaterialSpec"/> is, since Bevy's loader settings are Rust
 /// types of options and strings C# cannot write.
 /// </para>
 /// </remarks>
-/// <param name="Axes">What to do about a model's axes. Models only.</param>
-/// <param name="Color">What an image's numbers mean. Images only.</param>
+/// <param name="Axes">How to handle a model's axes. Models only.</param>
+/// <param name="Color">What an image's values mean. Images only.</param>
 /// <param name="Filter">How an image is sampled. Images only.</param>
 /// <param name="Wrap">What an image does past its edges. Images only.</param>
-/// <param name="Mipmaps">Whether an imported image has its mipmaps. Images only.</param>
+/// <param name="Mipmaps">Whether an imported image has mipmaps. Images only.</param>
 /// <param name="MipFilter">How each mipmap is made. Images only.</param>
 /// <param name="MaxSize">The longest side an imported image may have, a power of two from 32 to 8192, or zero for <see cref="DefaultMaxSize"/>. Images only.</param>
 /// <param name="Aniso">How many samples a slanted surface may take, 1 to 16, or zero for one. Images only.</param>
 /// <param name="TextureType">What an image is for. Images only.</param>
-/// <param name="Compression">Whether an imported image is block-compressed, and how well. Images only.</param>
-/// <param name="Scale">The Scale Factor a model's positions are multiplied by, as the bits of a <c>float</c> greater than zero, or zero for one; see <see cref="ScaleFactor"/>. Models only.</param>
-/// <param name="IndexFormat">How big each number of an imported mesh's index buffer is. Models only.</param>
+/// <param name="Compression">Whether an imported image is block-compressed, and at what quality. Images only.</param>
+/// <param name="Scale">The Scale Factor applied to a model's positions, as the bits of a positive <c>float</c>, or zero for one; see <see cref="ScaleFactor"/>. Models only.</param>
+/// <param name="IndexFormat">The size of each index in an imported mesh's index buffer. Models only.</param>
 /// <param name="Normals">Where an imported mesh's normals come from. Models only.</param>
-/// <param name="SmoothingAngle">The Smoothing Angle normals are calculated with, one more than its whole degrees so that zero can mean 60 degrees; see <see cref="SmoothingDegrees"/>. Models only.</param>
+/// <param name="SmoothingAngle">The Smoothing Angle for calculated normals, as whole degrees plus one so that zero means 60 degrees; see <see cref="SmoothingDegrees"/>. Models only.</param>
 /// <param name="Tangents">Where an imported mesh's tangents come from. Models only.</param>
-/// <param name="PreserveHierarchy">Whether a model's prefab keeps a root of its own, named after its file, above the one node at the top of the file (one) or makes that node its root (zero); see <see cref="KeepsHierarchy"/>. Models only, read by the prefab, not the mesh import.</param>
-/// <param name="BlendShapes">Whether a model's blend shapes, glTF's morph targets, are imported (zero or one) or left out (two); see <see cref="ImportsBlendShapes"/>. Models only.</param>
-/// <param name="BlendShapeNormals">Where a model's blend shapes' turns of its normals come from. Models only.</param>
+/// <param name="PreserveHierarchy">Whether a model's prefab keeps its own root, named after the file, above the file's single top node (one) or makes that node its root (zero); see <see cref="KeepsHierarchy"/>. Models only, read by the prefab, not the mesh import.</param>
+/// <param name="BlendShapes">Whether a model's blend shapes (glTF morph targets) are imported (zero or one) or left out (two); see <see cref="ImportsBlendShapes"/>. Models only.</param>
+/// <param name="BlendShapeNormals">Where the normal offsets of a model's blend shapes come from. Models only.</param>
 /// <param name="CastShadows">Whether a model's meshes cast shadows (zero or one) or not (<see cref="Off"/>); see <see cref="CastsShadows"/>. Models only, read by the prefab, not the mesh import.</param>
 /// <param name="ReceiveShadows">Whether shadows fall on a model's meshes (zero or one) or not (<see cref="Off"/>); see <see cref="ReceivesShadows"/>. Models only, read by the prefab, not the mesh import.</param>
 /// <param name="ImportCameras">Whether a model's cameras are imported (zero or one) or left out (<see cref="Off"/>); see <see cref="ImportsCameras"/>. Models only.</param>
@@ -399,27 +399,16 @@ public readonly record struct ImportSettings(
     public uint SliceRows => Math.Max(Rows, 1);
 
     /// <summary>
-    /// The settings that change an imported image's pixels, so two that differ only in how it is
-    /// filtered are one import, drawn two ways.
+    /// The settings that change an imported image's pixels, so two that differ only in filtering share
+    /// one import, drawn two ways.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// The wrap is one of them while there are mipmaps: each is made wrapping at its edges as the
-    /// texture does, so a tiling texture's smaller levels still tile.
-    /// </para>
-    /// <para>
-    /// A normal map is one once compressed, two channels where color as numbers is three; and the
-    /// compression only where it chooses another format - low quality is normal quality for now,
-    /// and high quality is BC7 for color alone.
-    /// </para>
-    /// <para>
-    /// A cubemap's are its own: it is always RGB9E5, whatever its compression, and sampled across its
-    /// faces' edges, whatever its wrap.
-    /// </para>
-    /// <para>
-    /// A 3D texture's are its grid, its type and whether it is sRGB: it is never scaled, compressed or
-    /// given mipmaps.
-    /// </para>
+    /// <list type="bullet">
+    /// <item>The wrap counts while there are mipmaps, since each level is made wrapping at its edges as the texture does, so a tiling texture's smaller levels still tile.</item>
+    /// <item>Normal map counts once compressed (two channels, where linear color has three), and compression only where it picks a different format: low quality is currently normal quality, and high quality is BC7 for color only.</item>
+    /// <item>A cubemap's are its own: always RGB9E5 whatever its compression, and sampled across face edges whatever its wrap.</item>
+    /// <item>A 3D texture's are its grid, its type and whether it is sRGB: it is never scaled, compressed or given mipmaps.</item>
+    /// </list>
     /// </remarks>
     public ImportSettings PixelSettings()
     {

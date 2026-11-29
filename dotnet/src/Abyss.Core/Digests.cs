@@ -5,22 +5,17 @@ using System.Security.Cryptography;
 namespace Abyss.Core;
 
 /// <summary>
-/// What the engine draws its identities from - SHA-256 for one that is the same wherever it is
-/// worked out, random bytes for one nothing has had - in a browser too.
+/// The engine's sources for identities, in a browser too: SHA-256 for ones that must be the same
+/// wherever they are computed, random bytes for new ones.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>.NET has no cryptography under WASI</b>: <c>System.Security.Cryptography</c> throws
-/// <see cref="PlatformNotSupportedException"/> there for everything, hashing included. An identity
-/// a game's default input actions are given, or a model's nodes, is worked out the same in the
-/// editor and in the built game, so in a browser it is worked out by the SHA-256 here, which is
-/// FIPS 180-4's word for word; everywhere else by .NET's.
-/// </para>
-/// <para>
-/// <b>Random bytes in a browser are <see cref="Random.Shared"/>'s</b>, seeded from what the page's
-/// crypto gives WASI's <c>random_get</c>: an identity needs to be unlike any other, not to be
-/// unguessable.
-/// </para>
+/// .NET has no cryptography under WASI: <c>System.Security.Cryptography</c> throws
+/// <see cref="PlatformNotSupportedException"/> there for everything, hashing included. Identities such
+/// as those of a game's default input actions or a model's nodes must match between the editor and
+/// the built game, so in a browser they are computed by the SHA-256 here, which follows FIPS 180-4
+/// exactly, and everywhere else by .NET's. Random bytes in a browser come from
+/// <see cref="Random.Shared"/>, seeded from what the page's crypto gives WASI's <c>random_get</c>: an
+/// identity must be unique, not unguessable.
 /// </remarks>
 internal static class Digests
 {

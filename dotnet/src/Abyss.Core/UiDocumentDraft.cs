@@ -3,20 +3,17 @@ using Abyss.Core.Scenes;
 namespace Abyss.Core;
 
 /// <summary>
-/// A UI document opened to be edited: built from its file into a draft scene, which an editor lists
-/// and edits as it does a scene's entities, and written back to its file from there.
+/// A UI document opened for editing: built from its file into a draft scene, which an editor lists
+/// and edits like a scene's entities, and written back to its file from there.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Built as a scene is</b>, by the same pieces (<see cref="SceneFile.Apply(World, SceneDocument, SceneId, AssetDatabase, IPrefabSource)"/>),
-/// into a scene made a draft before anything is put in it, so no element is ever seen by a query -
-/// not even for the frame it is built in. See <see cref="World.SetSceneDraft"/>.
-/// </para>
-/// <para>
-/// <b>Written as a scene is, its class kept.</b> What the scene's writer captures is the elements
-/// as they are; the class the build makes of the document is the file's, not an element's, so it is
-/// carried from the file opened to the file written.
-/// </para>
+/// It is built as a scene is, by the same steps
+/// (<see cref="SceneFile.Apply(World, SceneDocument, SceneId, AssetDatabase, IPrefabSource)"/>), into a
+/// scene made a draft before anything goes in, so no element is ever seen by a query, even in the
+/// frame it is built (<see cref="World.SetSceneDraft"/>). It is written as a scene is, keeping its
+/// class: the scene writer captures the elements as they are, but the class the build makes of the
+/// document belongs to the file, not to an element, so it is carried from the opened file to the
+/// written one.
 /// </remarks>
 public static class UiDocumentDraft
 {

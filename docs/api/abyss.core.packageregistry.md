@@ -52,7 +52,7 @@ Its folder, whole.
 public PackageChanges Revert(string id, string home, Action<string> putInTrash)
 ```
 
-Puts the game's copy of its package `id` in `home` back as the registry has its version: each file changed written as it was, each gone written again, each added taken out, and its hashes kept again. The game's own versions of what that changes or takes out go into the platform's trash first, by `putInTrash`, so nothing of the person's is lost; what it put back.
+Restores the game's copy of its package `id` in `home` to the registry's version: changed files rewritten, deleted ones restored, added ones removed, and its hashes stored again. The game's versions of what this changes or removes go to the system's trash first, through `putInTrash`, so nothing of the person's is lost. Returns what it restored.
 
 **Parameters**
 
@@ -62,11 +62,11 @@ Puts the game's copy of its package `id` in `home` back as the registry has its 
 
 **Exceptions**
 
-- `InvalidOperationException`: The game has no such package, or the registry has not its version, or cannot read it.
+- `InvalidOperationException`: The game has no such package, or the registry lacks its version or cannot read it.
 - [`PackageHeldException`](abyss.core.packageheldexception.md): A file it would change is held by another program; nothing was done.
-- `IOException`: The trash would not take the person's versions; nothing was done.
+- `IOException`: The trash refused the person's versions; nothing was done.
 
-**All of it, or nothing**: every file it changes or takes out is opened first, alone, so one another program holds is said before anything is done, the person's versions not yet in the trash. A project the engine wrote beside the package's files is none of them, and stays.
+All of it happens, or nothing: every file it changes or removes is opened exclusively first, so one held by another program is reported before anything is done and before anything goes to the trash. A project file the engine wrote beside the package's files is not one of them and stays.
 
 ### ArchiveOf
 
@@ -201,7 +201,7 @@ A copy made here keeps no original, so each file it and the version both have, d
 public UpdateDone Update(string id, string version, string home, IReadOnlySet<string> take, Action<string> putInTrash)
 ```
 
-Changes the game's copy of its package `id` to `version`: each file of [`PackageRegistry.PlanUpdate`](abyss.core.packageregistry.md#planupdate) in `take` written as the version has it, or taken out where it has none - the manifest always - and every other left as it is; the person's versions of those taken over their own changes put in the platform's trash first, by `putInTrash`; and the version's hashes kept as the copy's original, so what the person kept shows as their change of it.
+Changes the game's copy of its package `id` to `version`: each file of [`PackageRegistry.PlanUpdate`](abyss.core.packageregistry.md#planupdate) in `take` is written as the version has it, or removed where it has none (the manifest always), and the rest are left alone. The person's versions of files whose changes are overwritten go to the system's trash first, through `putInTrash`, and the version's hashes become the copy's original, so what the person kept shows as their change.
 
 **Parameters**
 
@@ -213,8 +213,8 @@ Changes the game's copy of its package `id` to `version`: each file of [`Package
 
 **Exceptions**
 
-- `InvalidOperationException`: As [`PackageRegistry.PlanUpdate`](abyss.core.packageregistry.md#planupdate), or the version needs a package the game has not at a version it takes.
+- `InvalidOperationException`: As for [`PackageRegistry.PlanUpdate`](abyss.core.packageregistry.md#planupdate), or the version needs a package the game lacks at a compatible version.
 - [`PackageHeldException`](abyss.core.packageheldexception.md): A file it would change is held by another program; nothing was done.
-- `IOException`: The trash would not take the person's versions; nothing was done.
+- `IOException`: The trash refused the person's versions; nothing was done.
 
-**All of it, or nothing**: every file it writes over or takes out is opened alone first, so one another program holds stops it before anything is done.
+All of it happens, or nothing: every file it overwrites or removes is opened exclusively first, so one held by another program stops it before anything is done.

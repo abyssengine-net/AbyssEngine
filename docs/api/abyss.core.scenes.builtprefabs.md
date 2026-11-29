@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core.Scenes`, from `Abyss.Core`.
 
-The prefabs a world's instances were built from, as they were then: what tells a prefab that has changed since from one that has not, and what an instance's changes are read against.
+The prefabs a world's instances were built from, as they were then: what tells a changed prefab from an unchanged one, and what an instance's overrides are compared with.
 
 ```csharp
 public sealed class BuiltPrefabs
@@ -10,7 +10,7 @@ public sealed class BuiltPrefabs
 
 ## Remarks
 
-**Kept because the file is not.** When a prefab changes - a model imported again, a `.prefab` written - its file says what it is now, and what the instances in the world were built of is gone from the disk. Telling what a scene changed inside an instance from what the prefab changed needs the prefab as the instance was built of it; so every document a build reads is kept the first time, and replaced only when the instances have been brought up to date with another ([`BuiltPrefabs.Settle`](abyss.core.scenes.builtprefabs.md#settle)).
+They are kept because the file is not: when a prefab changes (a model reimported, a `.prefab` written), its file holds the new version and the one the world's instances were built from is gone. Telling the scene's changes inside an instance from the prefab's needs the version the instance was built from, so every document a build reads is kept the first time and replaced only once the instances have been updated to another ([`BuiltPrefabs.Settle`](abyss.core.scenes.builtprefabs.md#settle)).
 
 Any thread.
 

@@ -8,33 +8,33 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// A game's languages and strings, and the language the player uses: <c>world.Localization</c>. A
-/// game asks for a string by its key, <c>Strings.Menu.Play</c>, which the build writes for each entry
-/// of each string table, and is given it in the player's language.
+/// A game's languages and strings, and the player's language: <c>world.Localization</c>. A game asks
+/// for a string by its key (<c>Strings.Menu.Play</c>), which the build writes for each entry of each
+/// string table, and gets it in the player's language.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The strings are the engine's, kept in Rust, so a string is the same text however it is asked
-/// for. One missing from the player's language is looked for in its shorter code's language
-/// (<c>pt-BR</c> to <c>pt</c>) where the game has it, then in the default; where none has it, its name
-/// shows, <c>Menu.Play</c>, so a gap is seen rather than hidden.
+/// The strings are kept by the engine, in Rust, so a string is the same text however it is
+/// requested. One missing from the player's language is looked up in the shorter code's language
+/// (<c>pt-BR</c> to <c>pt</c>) if the game has it, then in the default; if none has it, its name shows
+/// (<c>Menu.Play</c>), so a gap is visible rather than hidden.
 /// </para>
 /// <para>
-/// A game starts in the language the player last chose, else the system's where the game has it or
-/// one of the same language, else its default, as its Localization settings say. Setting
-/// <see cref="Language"/> keeps the player's choice for the next time.
+/// A game starts in the language the player last chose, else the system's language if the game has
+/// it or a variant of it, else its default, as its Localization settings say. Setting
+/// <see cref="Language"/> remembers the player's choice for next time.
 /// </para>
 /// <para>
-/// <b>A built game's strings are in its packs.</b> The main pack holds every language's strings of
-/// the tables that ship; a string table in an Addressables group that is an add-on is built into a
-/// pack for each language, <c>dialogs-ru.abypack</c>, an add-on of its own
-/// (<see cref="AddOnsFor"/>). Its strings are there as the add-on is attached and gone as it is
-/// detached, <see cref="Changed"/> raised where the language in use shows them; until then that
-/// language shows what it falls back to, or the strings' names, as the settings say.
+/// A built game's strings are in its packs. The main pack holds every language's strings of the
+/// tables that ship; a string table in an add-on Addressables group is built into one pack per
+/// language (<c>dialogs-ru.abypack</c>), each its own add-on (<see cref="AddOnsFor"/>). Its strings
+/// appear when the add-on is attached and disappear when detached, raising <see cref="Changed"/> when
+/// the current language shows them; until then the language shows its fallback, or the strings'
+/// names, as the settings say.
 /// </para>
 /// <para>
-/// Safe from systems running in parallel (<c>context.Localization</c>): it holds a lock round what
-/// it asks the engine and what it keeps.
+/// Safe from parallel systems (<c>context.Localization</c>): it holds a lock around its engine calls
+/// and what it caches.
 /// </para>
 /// </remarks>
 public sealed unsafe class Localization
@@ -146,10 +146,10 @@ public sealed unsafe class Localization
     public event Action<Language>? Changed;
 
     /// <summary>
-    /// The add-ons holding a language's strings that are not attached as the game's list names them:
-    /// what to download for the game to show it whole, its size by <see cref="PackAccess.SizeToDownload"/>.
-    /// Of a group with a pack of its own besides its strings, its strings are listed once that pack
-    /// is attached, as they are downloaded with it; none where every one is there.
+    /// The add-ons holding a language's strings that the game's list names but are not attached: what
+    /// to download to show the language completely, sized by <see cref="PackAccess.SizeToDownload"/>.
+    /// For a group that also has its own pack, its strings are listed once that pack is attached, since
+    /// they download with it. Empty when everything is there.
     /// </summary>
     /// <example>
     /// <code>

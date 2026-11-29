@@ -9,23 +9,21 @@ namespace Abyss.Core;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A mirror of <b>Bevy's</b> <c>Transform</c>, which is <c>#[repr(Rust)]</c>: <c>glam::Quat</c> is a
-/// 16-byte SIMD register, so the compiler hoists the quaternion to offset 0 and the struct is 48 bytes
-/// aligned to 16, not the 40 aligned to 4 the Rust definition suggests.
+/// A mirror of Bevy's <c>Transform</c>, which is <c>#[repr(Rust)]</c>: <c>glam::Quat</c> is a 16-byte
+/// SIMD register, so the compiler moves the quaternion to offset 0 and the struct is 48 bytes aligned
+/// to 16, not the 40 aligned to 4 the Rust definition suggests. The fields are in storage order, and
+/// <see cref="World.Transform"/> checks every offset against the table the engine got from the Rust
+/// compiler, so a Bevy, glam or optimization change that moves a field is a startup error naming it,
+/// not a silent misread.
 /// </para>
 /// <para>
-/// The fields are in <i>storage</i> order, and <see cref="World.Transform"/> checks every offset against
-/// the table the engine recovered from the Rust compiler, so a Bevy, glam or optimization change that
-/// moved a field is a startup error naming it, not a silent misread.
+/// The zero value is not the identity: components spawn zeroed, with zero scale and a zero
+/// quaternion, so fill a spawn batch with <see cref="Identity"/>.
 /// </para>
 /// <para>
-/// <b>The zero value is not the identity:</b> components spawn zeroed, with zero scale and a zero
-/// quaternion. Fill a spawn batch with <see cref="Identity"/>.
-/// </para>
-/// <para>
-/// <b>Propagation is not in your schedule.</b> <see cref="GlobalTransform"/> is computed in Bevy's
-/// <c>PostUpdate</c>, by <see cref="World.RunBevyFrame"/> or the windowed loop, not
-/// <see cref="Schedule.Run"/>; see <see cref="EngineSystems.ResolveTransforms"/>.
+/// <see cref="GlobalTransform"/> is computed in Bevy's <c>PostUpdate</c>, by
+/// <see cref="World.RunBevyFrame"/> or the windowed loop, not by <see cref="Schedule.Run"/>; see
+/// <see cref="EngineSystems.ResolveTransforms"/>.
 /// </para>
 /// </remarks>
 [StructLayout(LayoutKind.Sequential)]
@@ -127,20 +125,16 @@ public struct Transform
 }
 
 /// <summary>
-/// Where an entity is in world space, as an affine matrix, which is not the shape of
+/// An entity's placement in world space as an affine matrix, which is not the shape of
 /// <see cref="Transform"/>.
 /// </summary>
 /// <remarks>
-/// <para>
 /// Bevy stores it as <c>Affine3A</c>: three basis vectors and a translation, 64 bytes aligned to 16,
-/// cheaper to compose and the renderer's shape. <b>A world-space rotation is not a field:</b> it is taken
-/// apart from the axes, by <see cref="WorldSpace.Rotation"/> and <see cref="WorldSpace.Scale"/>. The
-/// world position is a field.
-/// </para>
-/// <para>
-/// Written by Bevy's propagation in <c>PostUpdate</c>: read it, do not write it. Each lane is a
-/// <c>Vec3A</c>, three floats and padding, so the fourth means nothing.
-/// </para>
+/// cheaper to compose and what the renderer uses. The world position is a field, but the world
+/// rotation is not: it is extracted from the axes by <see cref="WorldSpace.Rotation"/> and
+/// <see cref="WorldSpace.Scale"/>. Bevy's propagation writes it in <c>PostUpdate</c>, so read it and do
+/// not write it. Each lane is a <c>Vec3A</c>, three floats and padding, so the fourth float is
+/// meaningless.
 /// </remarks>
 [StructLayout(LayoutKind.Sequential)]
 public struct GlobalTransform
@@ -197,18 +191,18 @@ public struct GlobalTransform
     }
 }
 
-/// <summary>A scene: the entity that stands for everything one load built, or one script made.</summary>
+/// <summary>A scene: the entity that represents everything one load built, or one script made.</summary>
 /// <remarks>
 /// <para>
-/// <b>A scene is an entity.</b> It is called what its file is called, it knows the file, and the
-/// world lists every scene there is (<see cref="World.Scenes"/>). Each entity in it says so, and
-/// the engine keeps the scene's list of them from that, so an entity a system spawns into the
-/// scene is in it and one that dies is not, with nobody keeping a list. A child is always in its
-/// parent's scene; see <see cref="CommandBuffer.MoveToScene(ulong, SceneId)"/>.
+/// A scene is an entity, named after its file, which it knows, and the world lists every scene
+/// (<see cref="World.Scenes"/>). Each entity in it records its scene, and the engine builds the scene's
+/// member list from that, so an entity a system spawns into the scene is in it and one that despawns
+/// is not, with no list to maintain. A child is always in its parent's scene; see
+/// <see cref="CommandBuffer.MoveToScene(ulong, SceneId)"/>.
 /// </para>
 /// <para>
-/// <b>Never written to a file</b>: an entity id means nothing outside the run that made it, so a
-/// saved scene omits which scene its entities were in and a load makes a fresh one.
+/// It is never written to a file: an entity id means nothing outside the run that made it, so a saved
+/// scene omits it and a load makes a new one.
 /// </para>
 /// </remarks>
 /// <param name="Value">The scene's entity.</param>
@@ -264,21 +258,15 @@ internal static class EngineMirror
 public static class EngineSystems
 {
     /// <summary>
-    /// Recomputes every entity's <see cref="GlobalTransform"/> <b>now</b>, part way through your
-    /// schedule.
+    /// Recomputes every entity's <see cref="GlobalTransform"/> immediately, partway through your schedule.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Add it with <see cref="Schedule.AddHosted"/> between a system writing <see cref="Transform"/> and one
-    /// reading world space, which otherwise sees last frame's values, as propagation runs in Bevy's
-    /// <c>PostUpdate</c> after your schedule. Also how a game that runs no Bevy frame, a dedicated server,
-    /// resolves world transforms.
-    /// </para>
-    /// <para>
-    /// <b>The thorough form, not the cheap one:</b> it recomputes every entity from its ancestors with no
-    /// change detection, costing the whole hierarchy each run. <see cref="World.RunBevyFrame"/>'s pass skips
-    /// subtrees nothing moved, and still runs after this.
-    /// </para>
+    /// Add it with <see cref="Schedule.AddHosted"/> between a system that writes <see cref="Transform"/> and
+    /// one that reads world space, which would otherwise see last frame's values, since propagation runs
+    /// in Bevy's <c>PostUpdate</c> after your schedule. A game that runs no Bevy frame, such as a dedicated
+    /// server, also resolves world transforms this way. It recomputes every entity from its ancestors
+    /// without change detection, so it costs the whole hierarchy each run; <see cref="World.RunBevyFrame"/>'s
+    /// pass skips unchanged subtrees, and still runs after this.
     /// </remarks>
     public const string ResolveTransforms = "ResolveTransforms";
 }

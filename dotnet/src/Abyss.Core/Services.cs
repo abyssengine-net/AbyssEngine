@@ -3,23 +3,20 @@ using System.Diagnostics.CodeAnalysis;
 namespace Abyss.Core;
 
 /// <summary>
-/// The objects a game keeps that are no data of the ECS's - a web client, a save system, a store's
-/// SDK - one of each type, found by the type: <see cref="World.Services"/>.
+/// The objects a game keeps that are not ECS data (a web client, a save system, a store's SDK), one
+/// per type, found by type: <see cref="World.Services"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Beside the ECS, not in it.</b> A component or a resource is plain data the engine keeps in its
-/// own memory; an <see cref="System.Net.Http.HttpClient"/> is an object .NET keeps, with a lifetime
-/// and threads of its own. A plugin adds what it makes as it is built, and any code finds it after -
-/// another plugin's, a flow, a system through <see cref="SystemContext.Services"/>.
+/// They live beside the ECS, not in it: a component or resource is plain data in the engine's memory,
+/// while an <see cref="System.Net.Http.HttpClient"/> is a .NET object with its own lifetime and
+/// threads. A plugin adds what it makes while it is built, and any code finds it afterward: another
+/// plugin, a flow, or a system through <see cref="SystemContext.Services"/>.
 /// </para>
 /// <para>
-/// <b>A system may run beside others</b>, so what systems use from here has to be safe to use from
-/// several threads at once, as an <c>HttpClient</c> is. Adding and finding are.
-/// </para>
-/// <para>
-/// <b>What a game adds goes when it stops</b> in the editor: Stop takes away what was added since
-/// Play, disposing what is disposable, as it puts the world back.
+/// Systems may run in parallel, so anything they use from here must be thread-safe, as
+/// <c>HttpClient</c> is; adding and finding are. In the editor, Stop removes what was added since Play,
+/// disposing what is disposable, as it restores the world.
 /// </para>
 /// </remarks>
 public sealed class Services

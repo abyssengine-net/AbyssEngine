@@ -400,19 +400,17 @@ public sealed class SceneComponent
 
 /// <summary>One field of one component, with as many values as the field holds.</summary>
 /// <param name="Name">
-/// The field's name as the engine describes it, which for a flattened vector is dotted -
-/// <c>translation.x</c>.
+/// The field's name as the engine describes it, dotted for a flattened vector: <c>translation.x</c>.
 /// </param>
 /// <param name="Values">
-/// One value for a scalar, N for an array: a whole number exactly, every bit of a 64-bit one, and a
-/// fraction as a double; see <see cref="FieldValue"/>. Empty for an enum.
+/// One value for a scalar, N for an array: integers exactly, all 64 bits, and fractions as doubles; see
+/// <see cref="FieldValue"/>. Empty for an enum.
 /// </param>
 /// <param name="Choice">
-/// For an enum the component holds, its value as JSON as Bevy's reflection writes it -
-/// <c>"Hidden"</c>, or <c>{"Srgba":{"red":1.0,...}}</c> - with <see cref="Name"/> its path, which
-/// is empty for a component that is an enum itself. Null for a number. A scene may leave fields of
-/// its variant out, as it leaves out a field a load gives as it is:
-/// <c>{"Perspective":{"fov":0.5}}</c>; see <see cref="World.SetChoice"/>. See
+/// For an enum in the component, its value as JSON in Bevy's reflection format (<c>"Hidden"</c>, or
+/// <c>{"Srgba":{"red":1.0,...}}</c>), with <see cref="Name"/> its path, empty for a component that is
+/// itself an enum. Null for numbers. A scene may omit variant fields a load gives anyway
+/// (<c>{"Perspective":{"fov":0.5}}</c>); see <see cref="World.SetChoice"/> and
 /// <see cref="ComponentChoice"/>.
 /// </param>
 public sealed record SceneField(string Name, FieldValue[] Values, string? Choice = null)

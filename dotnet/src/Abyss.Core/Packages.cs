@@ -77,20 +77,15 @@ public static class PackagePath
 public sealed record PackageAuthor(string Name, string? Url = null, string? Email = null);
 
 /// <summary>
-/// What a package says of itself, in the <c>package.json</c> at its folder's top: its id and version,
-/// who made it and on what terms, what engine it is for and what other packages it needs.
+/// What a package says about itself in the <c>package.json</c> at the top of its folder: its id and
+/// version, author and license, the engine it targets and the packages it depends on.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Marked as a package's.</b> A file of that name is common, so it says
-/// <c>"abyssPackage": 1</c>, as every file of the engine's says what it is, and one that does not is
-/// not taken for a package.
-/// </para>
-/// <para>
-/// <b>Ranges.</b> A dependency's, <c>^1.2.0</c>, <c>~1.2.0</c> or <c>1.2.0</c>, is read as
-/// <see cref="PackageVersion.Satisfies"/> reads one, and installing a package installs the newest
-/// version the registry has that it takes; <see cref="Engine"/> is held as written.
-/// </para>
+/// Since <c>package.json</c> is a common file name, a package's says <c>"abyssPackage": 1</c>, as every
+/// engine file declares what it is, and a file without it is not taken for a package. A dependency's
+/// range (<c>^1.2.0</c>, <c>~1.2.0</c> or <c>1.2.0</c>) is read as <see cref="PackageVersion.Satisfies"/>
+/// reads one, and installing a package installs the newest registry version that satisfies it;
+/// <see cref="Engine"/> is kept as written.
 /// </remarks>
 public sealed class PackageManifest
 {

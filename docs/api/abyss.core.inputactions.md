@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A game's input actions in their maps: `settings/input.json` beside the game's assets, which a game's code reads through [`World.Input`](abyss.core.world.md#input).
+A game's input actions in their maps: `settings/input.json` beside the game's assets, which the game's code reads through [`World.Input`](abyss.core.world.md#input).
 
 ```csharp
 public sealed class InputActions
@@ -10,9 +10,9 @@ public sealed class InputActions
 
 ## Remarks
 
-A game asks whether Jump was pressed rather than whether Space or a gamepad's South button was. Each action is a [`ActionType.Button`](abyss.core.actiontype.md), [`ActionType.Axis`](abyss.core.actiontype.md) or [`ActionType.Vector2`](abyss.core.actiontype.md), bound to keys, mouse, gamepad buttons and sticks, the strongest binding winning each frame. Maps are switched on and off as a whole for each player; where two that are on bind one key, the one of higher [`InputMap.Priority`](abyss.core.inputmap.md#priority) claims it, so a menu's Cancel on Escape keeps a game's Pause on Escape from firing behind it.
+A game asks whether Jump was pressed, not whether Space or a gamepad's South button was. Each action is a [`ActionType.Button`](abyss.core.actiontype.md), [`ActionType.Axis`](abyss.core.actiontype.md) or [`ActionType.Vector2`](abyss.core.actiontype.md), bound to keys, the mouse, gamepad buttons and sticks, with the strongest binding winning each frame. Maps are enabled and disabled as a whole per player; when two enabled maps bind one key, the higher [`InputMap.Priority`](abyss.core.inputmap.md#priority) claims it, so a menu's Cancel on Escape keeps the game's Pause on Escape from firing behind it.
 
-A game with no `input.json` has [`InputActions.Default`](abyss.core.inputactions.md#default): Player - Move, Look, Jump, Interact - on, and UI - Navigate, Submit, Cancel, Point, Click, Scroll - off, above it. Every map, action and binding keeps an identity of sixteen hexadecimal digits, which stays with it as it is renamed. The engine checks a file as this does (`abyss_core::input::actions::ActionSet`).
+A game without `input.json` gets [`InputActions.Default`](abyss.core.inputactions.md#default): Player (Move, Look, Jump, Interact) enabled, and UI (Navigate, Submit, Cancel, Point, Click, Scroll) disabled, above it. Every map, action and binding has a sixteen-hex-digit identity that survives renaming. The engine validates a file the same way (`abyss_core::input::actions::ActionSet`).
 
 ## Constructors
 

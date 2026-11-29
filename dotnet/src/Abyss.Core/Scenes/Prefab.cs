@@ -3,25 +3,25 @@ using System.Runtime.InteropServices;
 namespace Abyss.Core.Scenes;
 
 /// <summary>
-/// The mark on an entity that came from a prefab, saying which one.
+/// The marker on an entity that came from a prefab, saying which one.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A component, not a list the loader kept</b>, as with which scene an entity is in
-/// (<see cref="SceneId"/>): a list goes stale once anything despawns or reparents, and a capture that
-/// asks the world cannot be wrong either way.
+/// It is a component, not a list the loader keeps, like an entity's scene (<see cref="SceneId"/>): a
+/// list goes stale once anything despawns or is reparented, while a capture that asks the world
+/// cannot be wrong.
 /// </para>
 /// <para>
-/// <b>An identity, not a path or an index:</b> a component is plain bytes, and an index means something
-/// only in the process that wrote it. An <see cref="AssetGuid"/> is sixteen bytes that mean the same
-/// everywhere, which a file writes down already. Two <c>ulong</c>s, as a <see cref="FieldValue"/> holds
-/// all 64 bits of each; only the Inspector's Debug view shows them.
+/// It holds an identity, not a path or an index: a component is plain bytes, and an index means
+/// something only in the process that wrote it. An <see cref="AssetGuid"/> is sixteen bytes that mean
+/// the same everywhere, and files already store it. It is two <c>ulong</c>s, since a
+/// <see cref="FieldValue"/> holds all 64 bits of each; only the Inspector's Debug view shows them.
 /// </para>
 /// <para>
-/// <b>Only an instance's root carries it.</b> What is under it is known by being under it, so a capture
-/// writes one reference instead of a subtree (see
-/// <see cref="SceneFile.Capture(World, ReadOnlySpan{ulong}, AssetDatabase, IPrefabSource)"/>); what the
-/// prefab supplied there, not the scene, carries <see cref="PrefabPart"/>.
+/// Only an instance's root has it. Its descendants are known by being under it, so a capture writes
+/// one reference instead of a subtree (see
+/// <see cref="SceneFile.Capture(World, ReadOnlySpan{ulong}, AssetDatabase, IPrefabSource)"/>); the
+/// entities the prefab supplied there, as opposed to the scene, have <see cref="PrefabPart"/>.
 /// </para>
 /// </remarks>
 [AbyssComponent]
@@ -47,20 +47,15 @@ public partial struct PrefabInstance
 }
 
 /// <summary>
-/// The mark on an entity a prefab supplied inside an instance, saying which prefab: what tells it
-/// from one the scene added there.
+/// The marker on an entity a prefab supplied inside an instance, saying which prefab: what tells it
+/// apart from one the scene added there.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>What an editor locks.</b> A prefab's own entities keep its arrangement (an instance cannot remove
-/// or move one, only change what it holds), while what a scene added inside is the scene's to move,
-/// copy or delete.
-/// </para>
-/// <para>
-/// Put on by a load and never written, as the file says it by what the prefab holds. The prefab is the
-/// one whose file holds the entity, an inner instance's own where it supplied it; two <c>ulong</c>s, as
-/// <see cref="PrefabInstance"/>'s are.
-/// </para>
+/// It is what an editor locks: a prefab's own entities keep its arrangement (an instance cannot
+/// remove or move one, only change its values), while what a scene added inside is the scene's to
+/// move, copy or delete. A load adds it and it is never written, since the file implies it from the
+/// prefab's contents. The prefab is the one whose file holds the entity (an inner instance's own, if
+/// it supplied it), stored as two <c>ulong</c>s like <see cref="PrefabInstance"/>'s.
 /// </remarks>
 [AbyssComponent]
 [StructLayout(LayoutKind.Sequential)]
@@ -97,21 +92,14 @@ public partial struct UiTemplate
 }
 
 /// <summary>
-/// The name a scene file gave this entity, carried in the world so a later save writes it again.
+/// The id a scene file gave this entity, kept in the world so a later save writes it again.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>An id must survive a save</b>, as overrides outside a document point inside it by id: one minted
-/// fresh at each capture would silently dangle every override naming it once the prefab is saved.
-/// </para>
-/// <para>
-/// <b>It is the id of the document owning the entity</b>, not always the one being saved: an entity a
-/// prefab supplied carries the prefab's id, as an override names that; one of the scene carries the
-/// scene's.
-/// </para>
-/// <para>
-/// One <c>ulong</c>, all 64 bits held exactly by a <see cref="FieldValue"/>.
-/// </para>
+/// An id must survive a save, since overrides outside a document point inside it by id: an id made
+/// fresh at each capture would silently break every override naming it once the prefab is saved. It
+/// is the id in the document that owns the entity, not always the one being saved: an entity a prefab
+/// supplied has the prefab's id, as overrides name it, and one of the scene has the scene's. One
+/// <c>ulong</c>, all 64 bits held exactly by a <see cref="FieldValue"/>.
 /// </remarks>
 [AbyssComponent]
 [StructLayout(LayoutKind.Sequential)]

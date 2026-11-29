@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-One entity's list, read and written where the engine keeps it: a view, which code holds while it works on the list and cannot keep.
+One entity's list, read and written where the engine keeps it: a view to hold while working on the list, not to keep.
 
 ```csharp
 public readonly ref struct DynamicList<T> where T : unmanaged
@@ -10,13 +10,11 @@ public readonly ref struct DynamicList<T> where T : unmanaged
 
 ## Remarks
 
-**Valid until the world's next structural change** - an entity spawned or despawned, a component added or taken away - as a [`Chunk`](abyss.core.chunk.md) is; used after one, it throws rather than reading memory the change may have moved. A span from [`DynamicList<T>.AsSpan`](abyss.core.dynamiclist-1.md#asspan) is valid until the list next needs more room, as one from `CollectionsMarshal.AsSpan` over a `List<T>` is.
-
-Growing asks the engine for room and touches only this list, so a system running over its chunks on several threads can grow the lists of its own rows on each of them.
+It is valid until the world's next structural change (an entity spawned or despawned, a component added or removed), like a [`Chunk`](abyss.core.chunk.md); used after one, it throws instead of reading memory the change may have moved. A span from [`DynamicList<T>.AsSpan`](abyss.core.dynamiclist-1.md#asspan) is valid until the list next grows, like one from `CollectionsMarshal.AsSpan` over a `List<T>`. Growing asks the engine for room and touches only this list, so a system running over its chunks on several threads can grow its own rows' lists on each.
 
 ## Type parameters
 
-- `T`: The plain-data struct one item is.
+- `T`: The plain-data struct of one item.
 
 ## Properties
 

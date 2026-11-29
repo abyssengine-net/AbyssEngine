@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-What a pack says of the assets it holds beside their bytes: each one's path and identity, and the address and labels of each addressable one.
+What a pack says about the assets it holds, besides their bytes: each one's path and identity, and each addressable one's address and labels.
 
 ```csharp
 public sealed class AssetCatalog
@@ -10,9 +10,7 @@ public sealed class AssetCatalog
 
 ## Remarks
 
-**What a built game finds an asset by**, with no folders and no sidecars to read: an address a game names, a label it asks for, or the identity a component's [`PrefabRef`](abyss.core.prefabref.md) holds. The editor finds the same things in its [`AssetDatabase`](abyss.core.assetdatabase.md), which this is written from.
-
-Words, as the build's settings are: `abyssCatalog` says which version, and each asset is an object of its path, its identity and, when it is addressable, its address and its labels.
+It is how a built game, which has no folders or sidecars to read, finds an asset: by an address the game names, a label it asks for, or the identity a component's [`PrefabRef`](abyss.core.prefabref.md) holds. The editor finds the same things in its [`AssetDatabase`](abyss.core.assetdatabase.md), which this is written from. It is JSON, like the build settings: `abyssCatalog` gives the version, and each asset is an object with its path, its identity and, if addressable, its address and labels.
 
 ## Properties
 

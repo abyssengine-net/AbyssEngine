@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The engine's importer of sound clips: a clip's file read whole, mixed to mono and its sample rate lowered if asked, and written again as Ogg Vorbis, IMA ADPCM or 16-bit PCM; see `abyss_core::audio::import`.
+The engine's sound clip importer: a clip's file read whole, optionally mixed to mono and downsampled, and written again as Ogg Vorbis, IMA ADPCM or 16-bit PCM; see `abyss_core::audio::import`.
 
 ```csharp
 public static class AudioImporter
@@ -10,9 +10,7 @@ public static class AudioImporter
 
 ## Remarks
 
-**Into the project's cache**, beside its textures and models: `cache/audio/2c/2c41....ogg`, or `.wav`, named by the clip's identity, so a clip renamed or moved keeps its import. The editor imports in the background and tells the world ([`World.UseImportedAudio`](abyss.core.world.md#useimportedaudio)), and a game played from its folders reads the imports it made ([`AudioImporter.UseCache`](abyss.core.audioimporter.md#usecache)).
-
-A clip As Encoded is not imported: it is played and packed as its file is.
+It writes into the project's cache beside textures and models (`cache/audio/2c/2c41....ogg`, or `.wav`), named by the clip's identity, so a renamed or moved clip keeps its import. The editor imports in the background and tells the world ([`World.UseImportedAudio`](abyss.core.world.md#useimportedaudio)), and a game played from its folders reads the imports the editor made ([`AudioImporter.UseCache`](abyss.core.audioimporter.md#usecache)). A clip set to As Encoded is not imported: it is played and packed as its file is.
 
 ## Properties
 

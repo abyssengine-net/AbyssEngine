@@ -6,21 +6,21 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// Marks a struct as a project's settings, declared in a game's or a package's code: a resource every
-/// world has from the start, which its systems read with <see cref="Res{T}"/>; a page of Project
-/// Settings by <see cref="Title"/>, its fields edited with the Inspector's rows; and
+/// Marks a struct in a game's or package's code as project settings: a resource every world has from
+/// the start, read by systems with <see cref="Res{T}"/>; a Project Settings page titled
+/// <see cref="Title"/>, its fields edited with the Inspector's rows; and
 /// <c>settings/&lt;file&gt;.json</c>, which a built game's pack carries.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What it starts as</b> is what its fields' initializers say, where the project's file says
-/// nothing of a field; a field the file names that the struct no longer has is passed over, and one
-/// renamed is found by <see cref="FormerlySerializedAsAttribute"/>.
+/// A field the project's file does not set starts at its initializer; a field the file names that
+/// the struct no longer has is skipped, and a renamed one is found through
+/// <see cref="FormerlySerializedAsAttribute"/>.
 /// </para>
 /// <para>
-/// <b>A game may change them as it plays</b>, with <see cref="ResMut{T}"/>, for that run: the file is
-/// the project's, written only by Project Settings, and Play and Stop in the editor put the project's
-/// values back.
+/// A game may change them while it runs, with <see cref="ResMut{T}"/>, for that run only: the file is
+/// the project's, written only by Project Settings, and Play and Stop in the editor restore the
+/// project's values.
 /// </para>
 /// </remarks>
 /// <code>
@@ -152,26 +152,26 @@ public sealed unsafe partial class World
     private readonly Dictionary<string, RegisteredSettings> _projectSettings = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Registers a project's settings struct: as a component nothing carries, so its fields are
-    /// described and shown as a component's are, and as the resource <typeparamref name="T"/>, which
-    /// it is from now on what it starts as. What the generator behind
-    /// <see cref="ProjectSettingsAttribute"/> calls; a game's or a package's registration calls that.
+    /// Registers a project settings struct: as a component nothing has, so its fields are described and
+    /// shown like a component's, and as the resource <typeparamref name="T"/>, set to its starting value.
+    /// The generator behind <see cref="ProjectSettingsAttribute"/> calls it from a game's or package's
+    /// registration.
     /// </summary>
     /// <remarks>
-    /// The same struct again is the registration it had. The same struct built again - a game's or a
-    /// package's scripts rebuilt, its full name the same - takes its place, whether or not
-    /// <see cref="ForgetTypesFrom"/> let go of the one it replaces.
+    /// The same struct again returns its existing registration. The same struct rebuilt (a game's or
+    /// package's scripts rebuilt, with the same full name) replaces it, whether or not
+    /// <see cref="ForgetTypesFrom"/> released the old one.
     /// </remarks>
     /// <typeparam name="T">The struct.</typeparam>
-    /// <param name="fields">Where its fields are, measured.</param>
-    /// <param name="hints">What its fields' attributes say of showing them.</param>
+    /// <param name="fields">Its measured field offsets.</param>
+    /// <param name="hints">What its fields' attributes say about showing them.</param>
     /// <param name="name">Its full name, which its component is registered by.</param>
     /// <param name="title">Its page's name in Project Settings.</param>
     /// <param name="file">Its file under <c>settings</c>, without <c>.json</c>.</param>
-    /// <param name="start">What it starts as.</param>
-    /// <returns>The resource it is, which <see cref="Resource{T}"/> finds too.</returns>
-    /// <exception cref="ArgumentException">The title or the file is the engine's, or no file's name.</exception>
-    /// <exception cref="InvalidOperationException">Other settings have the title or the file already.</exception>
+    /// <param name="start">Its starting value.</param>
+    /// <returns>The resource, which <see cref="Resource{T}"/> also finds.</returns>
+    /// <exception cref="ArgumentException">The title or file is reserved by the engine, or not a valid file name.</exception>
+    /// <exception cref="InvalidOperationException">Other settings already have the title or file.</exception>
     public ResourceType<T> RegisterSettings<T>(
         ReadOnlySpan<ComponentFieldSpec> fields,
         ReadOnlySpan<FieldHint> hints,

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The platform's trash: the Recycle Bin on Windows, the Trash elsewhere. What the editor deletes goes there rather than being deleted for good.
+The system's trash: the Recycle Bin on Windows, the Trash elsewhere. What the editor deletes goes there instead of being deleted permanently.
 
 ```csharp
 public static class Trash
@@ -10,9 +10,7 @@ public static class Trash
 
 ## Remarks
 
-**The engine's, not .NET's**, because .NET has none: a file is deleted or it is not. The engine asks the platform the way its own file manager does, which is where the file can be put back from - see `abyss_core::recycle` for how, on each platform.
-
-**It waits for the platform**, which for a folder of thousands of files is a while, on a thread the engine starts for the call. The caller waits too.
+It is the engine's, since .NET has none (a file is either deleted or not). The engine asks the system as its own file manager does, so the file can be restored from there; see `abyss_core::recycle` for each platform. It waits for the system, which takes a while for a folder of thousands of files, on a thread the engine starts for the call, and the caller waits too.
 
 ## Properties
 

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A game's clock: `settings/time.json` beside the game's assets, which Project Settings' Time page lays out - how often its fixed systems run, how far one frame may move the game's time on, and how fast that time runs.
+A game's clock: `settings/time.json` beside its assets, edited on Project Settings' Time page, with how often its fixed systems run, how far one frame may advance game time, and the time scale.
 
 ```csharp
 public sealed class TimeSettings
@@ -10,11 +10,11 @@ public sealed class TimeSettings
 
 ## Remarks
 
-**The fixed timestep** is the time between two runs of the game's fixed systems ([`Schedule.Fixed`](abyss.core.schedule.md#fixed)): a sixtieth of a second unless a game says otherwise, and the [`SystemContext.DeltaTime`](abyss.core.systemcontext.md#deltatime) each of them is given. They run as many times a frame as the game's time has moved on by a step, so a game runs them as often at 30 frames a second as at 144.
+The fixed timestep is the time between two runs of the game's fixed systems ([`Schedule.Fixed`](abyss.core.schedule.md#fixed)): a sixtieth of a second unless the game says otherwise, and their [`SystemContext.DeltaTime`](abyss.core.systemcontext.md#deltatime). They run once per step of game time that passed in the frame, so they run as often at 30 frames a second as at 144.
 
-**The maximum allowed timestep** is the most one frame may move the game's time on: a frame that took longer - a load, a breakpoint - moves it on by this much, and is followed by as many fixed steps as fit in it rather than in the whole frame.
+The maximum allowed timestep is the most one frame may advance game time: a longer frame (a load, a breakpoint) advances it by this much, followed by as many fixed steps as fit in it, not in the whole frame.
 
-**The time scale** is how fast the game's time runs as the game starts: 1 as fast as time passes, a half at half speed, 0 not at all. A game changes it as it plays with [`GameTime.Scale`](abyss.core.gametime.md#scale).
+The time scale is how fast game time runs when the game starts: 1 for real time, 0.5 for half speed, 0 for stopped. A game changes it during play with [`GameTime.Scale`](abyss.core.gametime.md#scale).
 
 ## Properties
 

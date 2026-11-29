@@ -34,23 +34,18 @@ public readonly struct ListType<T>
 }
 
 /// <summary>
-/// One entity's list, read and written where the engine keeps it: a view, which code holds while it
-/// works on the list and cannot keep.
+/// One entity's list, read and written where the engine keeps it: a view to hold while working on the
+/// list, not to keep.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Valid until the world's next structural change</b> - an entity spawned or despawned, a
-/// component added or taken away - as a <see cref="Chunk"/> is; used after one, it throws rather
-/// than reading memory the change may have moved. A span from <see cref="AsSpan"/> is valid until
-/// the list next needs more room, as one from <c>CollectionsMarshal.AsSpan</c> over a
-/// <see cref="List{T}"/> is.
-/// </para>
-/// <para>
-/// Growing asks the engine for room and touches only this list, so a system running over its
-/// chunks on several threads can grow the lists of its own rows on each of them.
-/// </para>
+/// It is valid until the world's next structural change (an entity spawned or despawned, a component
+/// added or removed), like a <see cref="Chunk"/>; used after one, it throws instead of reading memory
+/// the change may have moved. A span from <see cref="AsSpan"/> is valid until the list next grows, like
+/// one from <c>CollectionsMarshal.AsSpan</c> over a <see cref="List{T}"/>. Growing asks the engine for
+/// room and touches only this list, so a system running over its chunks on several threads can grow
+/// its own rows' lists on each.
 /// </remarks>
-/// <typeparam name="T">The plain-data struct one item is.</typeparam>
+/// <typeparam name="T">The plain-data struct of one item.</typeparam>
 public readonly unsafe ref struct DynamicList<T>
     where T : unmanaged
 {

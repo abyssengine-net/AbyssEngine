@@ -1,21 +1,16 @@
 namespace Abyss.Core;
 
 /// <summary>
-/// What a running system can do with the world's assets: load, make, copy, change and let go of
-/// them. Reached through <see cref="SystemContext.Assets"/>. A file is loaded by its key, which the build
-/// writes for each addressable asset and each shader, <c>Addresses.Pyramid</c>, or by its identity.
+/// What a running system can do with the world's assets: load, create, copy, change and release them,
+/// through <see cref="SystemContext.Assets"/>. A file is loaded by its key, which the build writes for
+/// each addressable asset and shader (<c>Addresses.Pyramid</c>), or by its identity.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Only the asset half of a world.</b> A system body never gets the world, as spawning mid-frame
+/// It is only the asset half of a world. A system body never gets the world, since spawning mid-frame
 /// would move the tables its chunks point into; an asset is in no table, so this is safe while systems
-/// run, each call under the lock the world holds round asset calls.
-/// </para>
-/// <para>
-/// Giving an asset to an entity changes the entity, so it is a command:
-/// <see cref="CommandBuffer.SetMesh(ulong, MeshId, MaterialId)"/> or
+/// run, each call taking the world's asset lock. Giving an asset to an entity changes the entity, so
+/// it is a command: <see cref="CommandBuffer.SetMesh(ulong, MeshId, MaterialId)"/> or
 /// <see cref="CommandBuffer.SetMaterial(ulong, MaterialId)"/>.
-/// </para>
 /// </remarks>
 public readonly struct AssetAccess
 {

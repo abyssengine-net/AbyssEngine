@@ -1,29 +1,26 @@
 namespace Abyss.Core;
 
 /// <summary>
-/// What the build calls a game's addressable assets in its code - <c>Addresses.Scenes.Moons</c>,
-/// <c>Addresses.Fox.Walk</c>, <c>Labels.Animals</c> - worked out here once, for the source generator
-/// that writes them and for what in the editor shows them.
+/// The code names the build gives a game's addressable assets (<c>Addresses.Scenes.Moons</c>,
+/// <c>Addresses.Fox.Walk</c>, <c>Labels.Animals</c>), computed here for both the source generator that
+/// writes them and the editor that shows them.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>From the address, not the path</b>: each folder of an address is a class inside the one before,
-/// and its last part, without its extension, is the key's name, written as words -
-/// <c>scenes/moons.scene</c> is <c>Scenes.Moons</c>, <c>pyramid</c> is <c>Pyramid</c>.
+/// Names come from the address, not the path: each folder of an address is a class nested in the one
+/// before, and the last part, without extension and written as words, is the key's name
+/// (<c>scenes/moons.scene</c> is <c>Scenes.Moons</c>, <c>pyramid</c> is <c>Pyramid</c>).
 /// </para>
 /// <para>
-/// <b>A name taken</b> - by a folder's class, by another file whose name differs only by its
-/// extension, or by the class it is in, which C# refuses (CS0542) - has the kind of the file after
-/// it, <c>FoxImage</c>, and a number after that where it is still taken.
+/// A taken name (by a folder's class, by another file differing only in extension, or by the enclosing
+/// class, which C# forbids, CS0542) gets the file's kind appended (<c>FoxImage</c>), then a number if
+/// still taken. A model's clips hang off its key: the model gets its own type, named after it with
+/// <c>Address</c> appended, which is a <c>PrefabAddress</c> with a <c>ClipAddress</c> per clip
+/// (<c>Fox.Walk</c>).
 /// </para>
 /// <para>
-/// <b>A model's clips are on its key</b>: the model has a type of its own, named for it with
-/// <c>Address</c> after, which is a <c>PrefabAddress</c> and has a <c>ClipAddress</c>
-/// for each clip, <c>Fox.Walk</c>.
-/// </para>
-/// <para>
-/// Written for the source generator too, which builds for .NET Standard 2.0: nothing here may need
-/// more than that has.
+/// The source generator also compiles this, for .NET Standard 2.0, so nothing here may need more than
+/// that.
 /// </para>
 /// </remarks>
 internal static class AddressCodeNames

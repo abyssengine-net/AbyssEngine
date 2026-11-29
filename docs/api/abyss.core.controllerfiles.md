@@ -10,7 +10,7 @@ public static class ControllerFiles
 
 ## Remarks
 
-**Named by an animator**, by its file's identity, in the Animator's Controller slot. While a game plays, the first of a layer's states whose condition holds plays, faded into from what played before; a condition reads a game's own fields, `Movement.Speed > 0.1`, on the animator's entity or the nearest parent with the component. A clip played from code plays over the list until done. A state plays a clip or a blend space, its points' clips mixed by where one field or two falls among them and kept in step. It is JSON:
+An Animator names it by its file's identity in its Controller slot. During play, the first state of a layer whose condition holds plays, faded in from what played before; a condition reads the game's own fields (`Movement.Speed > 0.1`) on the animator's entity or the nearest ancestor with the component. A clip played from code overrides the list until it finishes. A state plays a clip or a blend space, whose points' clips are mixed by where one or two fields fall among them, kept in step. It is JSON:
 
 ```csharp
 {
@@ -32,7 +32,7 @@ public static class ControllerFiles
 }
 ```
 
-A clip names its model by path and, under `model`, by identity, so a moved model is still found; a clip file, `sprites/coin.anim`, likewise (see [`AnimationClipFiles`](abyss.core.animationclipfiles.md)). **Layers stack**, the first at the bottom, each laid over what is under it as much as its `weight`: replacing it on the bones its `mask` names, or adding its clips' movement from their first frames, `"blending": "additive"`.
+A clip names its model by path and, under `model`, by identity, so a moved model is still found; a clip file (`sprites/coin.anim`) likewise (see [`AnimationClipFiles`](abyss.core.animationclipfiles.md)). Layers stack, the first at the bottom, each applied over the ones below by its `weight`: replacing them on the bones its `mask` names, or with `"blending": "additive"`, adding its clips' motion relative to their first frames.
 
 ## Properties
 

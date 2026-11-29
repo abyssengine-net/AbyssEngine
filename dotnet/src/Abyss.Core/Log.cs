@@ -35,19 +35,14 @@ public enum LogSeverity
 public sealed record LogEntry(long Sequence, LogSeverity Severity, DateTimeOffset Time, string Source, string Message);
 
 /// <summary>
-/// The engine's log: what Bevy, the libraries under it, the editor and a game have said.
+/// The engine's log: what Bevy, its libraries, the editor and the game have logged.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>One stream, and it is the engine's.</b> A message written here goes where Bevy's own go:
-/// into the log the engine keeps, which the editor's Logs panel reads, and onto standard error in
-/// the line a Bevy game prints, so a game run from a terminal says what it said in the editor.
-/// Because both kinds travel together they arrive in the order they were said.
-/// </para>
-/// <para>
-/// <b>Safe from any thread</b>, a system running in parallel included. Nothing here needs a
-/// <see cref="World"/>; the engine keeps the log for the whole process.
-/// </para>
+/// There is one stream, the engine's. A message written here goes where Bevy's go: into the log the
+/// engine keeps, which the editor's Logs panel reads, and to standard error in Bevy's line format, so
+/// a game run from a terminal prints what it showed in the editor, and both kinds of message arrive
+/// in order. Safe from any thread, including parallel systems; it needs no <see cref="World"/>, since
+/// the engine keeps the log for the whole process.
 /// </remarks>
 public static class Log
 {
@@ -131,19 +126,13 @@ public static class Log
 }
 
 /// <summary>
-/// Walks the engine's log from a place of its own, reading what has been said since.
+/// Reads the engine's log from its own position, returning what was logged since.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Reading takes nothing away.</b> Any number of readers walk the same log, each at its own
-/// pace - the editor's Logs panel is one, a test is another - so none of them can miss a message
-/// because another read it first.
-/// </para>
-/// <para>
-/// <b>The engine keeps a few thousand entries</b>, and a reader that falls further behind than
-/// that finds the oldest gone. It is told how many rather than left to wonder:
-/// <see cref="Missed"/>. One reader, one thread.
-/// </para>
+/// Reading removes nothing: any number of readers (the editor's Logs panel, a test) walk the same log
+/// at their own pace, so none misses a message another read first. The engine keeps a few thousand
+/// entries, and a reader that falls further behind finds the oldest gone and is told how many
+/// (<see cref="Missed"/>). One reader per thread.
 /// </remarks>
 public sealed class LogReader
 {

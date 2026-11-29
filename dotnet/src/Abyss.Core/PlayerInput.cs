@@ -79,20 +79,15 @@ public readonly record struct MapName(string Name, ulong Id = 0)
 }
 
 /// <summary>
-/// One player's input actions, asked about each frame: <c>context.Input.Pressed(Actions.Player.Jump)</c>,
+/// One player's input actions, queried each frame: <c>context.Input.Pressed(Actions.Player.Jump)</c>,
 /// <c>context.Input.Vector("Move")</c>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A frame's first question reads every action's state in one crossing; the rest are answered from
-/// that, so asking is cheap from any system, several at once included. Actions are named as
-/// <see cref="ActionName"/> says.
-/// </para>
-/// <para>
-/// Player zero reads every keyboard, mouse and gamepad; a player after it reads nothing until devices
-/// can be given to players. Each player has its own maps on and off, and its own bindings: see
-/// <see cref="Rebind"/>.
-/// </para>
+/// A frame's first query reads every action's state in one call to the engine, and later queries
+/// answer from that, so querying is cheap from any system, including several at once. Actions are
+/// named as <see cref="ActionName"/> describes. Player zero reads every keyboard, mouse and gamepad; later
+/// players read nothing until devices can be assigned to players. Each player has its own enabled
+/// maps and its own bindings (<see cref="Rebind"/>).
 /// </remarks>
 public sealed partial class PlayerInput
 {

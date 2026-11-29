@@ -84,20 +84,20 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// The entities seen in the rectangle from <paramref name="from"/> to <paramref name="to"/> of
-    /// the view <paramref name="lens"/> sees, each once, in no order: what a rectangle dragged in the
-    /// editor's Scene panel picks from.
+    /// The entities visible in the rectangle from <paramref name="from"/> to <paramref name="to"/> of the
+    /// view <paramref name="lens"/> sees, each once, in no order: what a rectangle dragged in the editor's
+    /// Scene panel selects from.
     /// </summary>
     /// <remarks>
-    /// An entity is seen where a pixel the rectangle covers shows it, nearer than anything else drawn
-    /// there; a part of it is enough, and what is hidden behind something else is not seen. What is
-    /// drawn is what a ray can hit (see <see cref="CastRay"/>), and nothing else hides anything; a
-    /// sprite hides what it is drawn over, as a ray finds it first. See <c>abyss_core::seen</c>.
+    /// An entity counts when some pixel in the rectangle shows it in front of everything else drawn there;
+    /// part of it is enough, and what is hidden behind something is not counted. What is drawn is what a
+    /// ray can hit (see <see cref="CastRay"/>), and only that hides anything; a sprite hides what it is
+    /// drawn over, since a ray hits it first. See <c>abyss_core::seen</c>.
     /// </remarks>
     /// <param name="lens">How the view sees.</param>
     /// <param name="from">One corner of the rectangle, from the view's top-left corner, in the lens's units.</param>
     /// <param name="to">The opposite corner.</param>
-    /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
+    /// <exception cref="AbyssException">In a game's executable, which is built without editor-only features (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
     public ulong[] SeenIn(in Lens lens, Vector2 from, Vector2 to)
     {
         ThrowIfDisposed();

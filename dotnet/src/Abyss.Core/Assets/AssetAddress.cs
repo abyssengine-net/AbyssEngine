@@ -1,24 +1,16 @@
 namespace Abyss.Core;
 
 /// <summary>
-/// What an addressable file is loaded by: its address, which a game names it by wherever the file is,
-/// and the labels it is found by among others.
+/// What an addressable file is loaded by: its address, which a game uses wherever the file is, and
+/// the labels that find it among others.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Kept in the file's sidecar</b>, beside its identity, so moving or renaming the file keeps both;
-/// see <see cref="AssetDatabase.SetAddress"/>. A file with none is not addressable, and is loaded by
-/// its path.
-/// </para>
-/// <para>
-/// <b>An address is matched exactly</b>, letter for letter and case for case, as a label is. It may
-/// not hold <c>#</c>, which is what names a piece of a file after its address -
-/// <c>pyramid#Mesh0/Primitive0</c> - as it does after a path.
-/// </para>
-/// <para>
-/// <b>Its group is the pack it is built into</b>: <see cref="DefaultGroup"/>, the game's main pack,
-/// unless it is put in another; see <see cref="AddressableSettings"/>.
-/// </para>
+/// It is stored in the file's sidecar beside its identity, so moving or renaming the file keeps both
+/// (<see cref="AssetDatabase.SetAddress"/>); a file without one is not addressable and loads by path.
+/// Addresses and labels match exactly, case included. An address may not contain <c>#</c>, which names
+/// a part of a file after its address (<c>pyramid#Mesh0/Primitive0</c>) as after a path. Its group is
+/// the pack it is built into: <see cref="DefaultGroup"/>, the main pack, unless assigned another (see
+/// <see cref="AddressableSettings"/>).
 /// </remarks>
 public sealed class AssetAddress : IEquatable<AssetAddress>
 {

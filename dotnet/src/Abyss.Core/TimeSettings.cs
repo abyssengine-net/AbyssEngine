@@ -5,27 +5,24 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// A game's clock: <c>settings/time.json</c> beside the game's assets, which Project Settings' Time
-/// page lays out - how often its fixed systems run, how far one frame may move the game's time on,
-/// and how fast that time runs.
+/// A game's clock: <c>settings/time.json</c> beside its assets, edited on Project Settings' Time page,
+/// with how often its fixed systems run, how far one frame may advance game time, and the time scale.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The fixed timestep</b> is the time between two runs of the game's fixed systems
-/// (<see cref="Schedule.Fixed"/>): a sixtieth of a second unless a game says otherwise, and the
-/// <see cref="SystemContext.DeltaTime"/> each of them is given. They run as many times a frame as
-/// the game's time has moved on by a step, so a game runs them as often at 30 frames a second as at
-/// 144.
+/// The fixed timestep is the time between two runs of the game's fixed systems
+/// (<see cref="Schedule.Fixed"/>): a sixtieth of a second unless the game says otherwise, and their
+/// <see cref="SystemContext.DeltaTime"/>. They run once per step of game time that passed in the frame,
+/// so they run as often at 30 frames a second as at 144.
 /// </para>
 /// <para>
-/// <b>The maximum allowed timestep</b> is the most one frame may move the game's time on: a frame
-/// that took longer - a load, a breakpoint - moves it on by this much, and is followed by as many
-/// fixed steps as fit in it rather than in the whole frame.
+/// The maximum allowed timestep is the most one frame may advance game time: a longer frame (a load, a
+/// breakpoint) advances it by this much, followed by as many fixed steps as fit in it, not in the whole
+/// frame.
 /// </para>
 /// <para>
-/// <b>The time scale</b> is how fast the game's time runs as the game starts: 1 as fast as time
-/// passes, a half at half speed, 0 not at all. A game changes it as it plays with
-/// <see cref="GameTime.Scale"/>.
+/// The time scale is how fast game time runs when the game starts: 1 for real time, 0.5 for half
+/// speed, 0 for stopped. A game changes it during play with <see cref="GameTime.Scale"/>.
 /// </para>
 /// </remarks>
 public sealed class TimeSettings

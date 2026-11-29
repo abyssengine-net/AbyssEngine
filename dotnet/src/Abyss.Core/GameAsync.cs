@@ -4,21 +4,21 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// Code of a game's that runs between frames on the engine thread - a flow, a plugin's start - and
-/// what it can wait for there: the next frame, seconds of the game's time, a load.
+/// Game code that runs between frames on the engine thread (a flow, a plugin's start hook), and what
+/// it can await there: the next frame, seconds of game time, a load.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Whatever it awaits, it comes back to the engine thread</b>, between frames, where the world is
-/// its own: after <c>await http.GetStringAsync(url)</c> it may spawn, load and write as freely as
-/// before it. The request itself goes on wherever .NET runs it; only what follows the <c>await</c>
-/// comes back, once a frame, before the systems run.
+/// Whatever it awaits, it resumes on the engine thread between frames, where it has the world to
+/// itself: after <c>await http.GetStringAsync(url)</c> it may spawn, load and write as freely as before.
+/// The request itself runs wherever .NET runs it; only the continuation comes back, once a frame,
+/// before the systems run.
 /// </para>
 /// <para>
-/// <b>It stops with the game.</b> <see cref="Stopping"/> is canceled when the game stops - Stop in
-/// the editor, quitting, the game's scripts built again - and what it was waiting for then never
-/// comes back: no line after an <c>await</c> runs against a world that has moved on. Pass the token
-/// to what takes one, as <see cref="System.Net.Http.HttpClient"/> does, so the wait ends too.
+/// It stops with the game: <see cref="Stopping"/> is canceled when the game stops (Stop in the editor,
+/// quitting, a script rebuild), and pending awaits never resume, so no line after an <c>await</c> runs
+/// against a world that has moved on. Pass the token to whatever accepts one, such as
+/// <see cref="System.Net.Http.HttpClient"/>, so the wait ends too.
 /// </para>
 /// </remarks>
 public abstract partial class GameCode

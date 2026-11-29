@@ -163,16 +163,17 @@ public sealed unsafe partial class World
     /// <remarks>
     /// <para>
     /// A WESL fragment shader whose entry point is <c>fragment</c>, taking Bevy's <c>VertexOutput</c>. Its
-    /// values are the struct at <c>@group(constants::MATERIAL_BIND_GROUP) @binding(0)</c>, up to 256 bytes
-    /// of 32-bit numbers, vectors of them and 4x4 matrices; its textures are <c>texture_2d&lt;f32&gt;</c> at
-    /// bindings 1, 3, 5 and 7, each with its sampler after it. A value starts as a comment after it says
-    /// (<c>roughness: f32, // = 0.5</c>), else at zero, a color white. It may <c>import</c> Bevy's shader
-    /// library (<c>bevy_pbr::render::pbr_functions</c> lights as Bevy's are lit) and the game's other
-    /// shader files by path, <c>import package::noise::noise;</c> for <c>noise.wesl</c>.
+    /// values are the struct at <c>@group(constants::MATERIAL_BIND_GROUP) @binding(0)</c>: up to 256 bytes of
+    /// 32-bit numbers, vectors of them and 4x4 matrices. Its textures are <c>texture_2d&lt;f32&gt;</c> at
+    /// bindings 1, 3, 5 and 7, each followed by its sampler. A value starts at what a comment after it says
+    /// (<c>roughness: f32, // = 0.5</c>), else at zero, or white for a color. It may <c>import</c> Bevy's
+    /// shader library (<c>bevy_pbr::render::pbr_functions</c> lights as Bevy does) and the game's other
+    /// shader files by path (<c>import package::noise::noise;</c> for <c>noise.wesl</c>).
     /// </para>
     /// <para>
-    /// <b>Read at once</b>, not on the asset server's time, so what it takes is known on the next line.
-    /// The renderer compiles it when first drawn with, and logs a mistake then. One file twice is one id.
+    /// It is read immediately, not when the asset server gets to it, so its values are known on the next
+    /// line. The renderer compiles it when it is first drawn with, and logs any error then. Loading one
+    /// file twice gives one id.
     /// </para>
     /// <code>
     /// ShaderId water = world.LoadShader(Shaders.Water);   // shaders/water.wesl, by the key the build writes

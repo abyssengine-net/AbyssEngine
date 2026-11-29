@@ -28,10 +28,10 @@ What a project that says nothing writes: only what a load would not give back.
 public bool ForceSerializeAllFields { get; init; }
 ```
 
-Whether every field of every component is written, even one a load would give the same value - what [`SerializeAllFieldsAttribute`](abyss.core.serializeallfieldsattribute.md) says of one component, said of all of them.
+Whether every field of every component is written, even one a load would give the same value: what [`SerializeAllFieldsAttribute`](abyss.core.serializeallfieldsattribute.md) does for one component, done for all.
 
-**Off, a scene writes what somebody chose**: a field holding what a load would give it is not stored. A file is short and a change to it is the change somebody made; but a default changed in a later build - the game's, or Bevy's in an upgrade - changes every scene that left that field out.
+Off, a scene records only what was chosen: a field holding its load-time default is not stored. Files are short and a diff shows only the change someone made, but a default changed in a later build (the game's, or Bevy's in an upgrade) changes every scene that omitted the field.
 
-**On, a scene writes every field it can hold**, and every component another would bring back: a value written down keeps its meaning whatever a later build starts it as. Longer files, and a team that would rather review them than find a scene changed under it.
+On, a scene writes every field it can hold, and every component another would add back, so a written value keeps its meaning whatever a later build defaults to: longer files, for a team that would rather review them than find a scene changed underneath it.
 
-The editor takes it from the game's project file, where the whole team shares it: `<AbyssForceSerializeAllFields>true</AbyssForceSerializeAllFields>`. Either way what a file cannot hold is left out, and a prefab's instance writes only what differs from the prefab.
+The editor reads it from the game's project file, shared by the whole team: `<AbyssForceSerializeAllFields>true</AbyssForceSerializeAllFields>`. Either way, what a file cannot hold is omitted, and a prefab instance writes only its differences from the prefab.

@@ -35,7 +35,7 @@ Read as text: the game's `assets`, `shaders`, `settings` and C\#, and every othe
 public static void Remove(string home, string id, Action<string> putInTrash)
 ```
 
-Takes the package `id` out of the game `home`: its folder into the platform's trash, by `putInTrash`, and its project's build files out of the game's `obj`. All of it goes, or none of it.
+Removes the package `id` from the game at `home`: its folder goes to the system's trash through `putInTrash`, and its project's build files are deleted from the game's `obj`. All of it goes, or none.
 
 **Parameters**
 
@@ -46,14 +46,10 @@ Takes the package `id` out of the game `home`: its folder into the platform's tr
 **Exceptions**
 
 - `InvalidOperationException`: The game has no package `id`.
-- [`PackageHeldException`](abyss.core.packageheldexception.md): A file or folder of it would not be let go of; it is as it was.
-- `IOException`: The trash would not take it; it is as it was.
+- [`PackageHeldException`](abyss.core.packageheldexception.md): A file or folder of it could not be released; nothing changed.
+- `IOException`: The trash refused it; nothing changed.
 
-**The trash moves a folder whole**, which fails while another program holds anything in it open, as a code editor with the solution open watches each package's scripts.
-
-**So it is copied, and the copy goes to the trash**, the folder deleted in place, which a watcher does not stop. A file that will not delete (open unshared) stops it: what was deleted is put back.
-
-**Its build files go as they can**: nothing reads them once the package is gone.
+Moving a folder to the trash fails while another program has anything in it open, as a code editor with the solution open watches each package's scripts. So the folder is copied, the copy goes to the trash, and the folder is deleted in place, which a watcher does not prevent. A file that cannot be deleted (open without sharing) stops it, and what was deleted is restored. The build files are deleted as far as possible, since nothing reads them once the package is gone.
 
 ### In
 

@@ -61,27 +61,22 @@ public sealed record PrefabApplied(AssetGuid Prefab, string File, string Before,
 public static partial class SceneFile
 {
     /// <summary>
-    /// What <paramref name="entity"/>, the top of an instance or a part a prefab supplied inside one,
-    /// holds otherwise than its prefab says: the fields a scene writes as the instance's changes,
-    /// read against the prefab as it is built, and the components it carries the prefab does not
-    /// give it. Null for an entity no prefab supplied - one of the scene's own, or one it added
-    /// inside an instance.
+    /// How <paramref name="entity"/>, the top of an instance or a part a prefab supplied inside one,
+    /// differs from its prefab: the fields a scene writes as the instance's overrides, compared with the
+    /// prefab as built, and the components it has that the prefab does not give. Null for an entity no
+    /// prefab supplied (one of the scene's own, or one added inside an instance).
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Where an instance's top is is no change</b>: it is where the instance was put, so its
-    /// Transform's translation, rotation and scale are left out, as a prefab's top has none.
-    /// </para>
-    /// <para>
-    /// <b>A component the prefab has not is the instance's own</b>, every field of it, and is said
-    /// among <see cref="PrefabDifferences.Added"/>, not as a change of one of the prefab's.
-    /// </para>
+    /// The instance top's position is not a difference, since it is where the instance was placed, so its
+    /// Transform's translation, rotation and scale are left out, as a prefab's top has none. A component
+    /// the prefab lacks is the instance's own, every field of it, and is listed in
+    /// <see cref="PrefabDifferences.Added"/> rather than as a change of the prefab's.
     /// </remarks>
     /// <param name="world">The world it is in.</param>
     /// <param name="entity">The entity.</param>
-    /// <param name="database">What every file under the asset root is called.</param>
-    /// <param name="prefabs">Where its prefab is read.</param>
-    /// <param name="writing">How the project writes its scenes, which a scene's changes are written as.</param>
+    /// <param name="database">The names of all files under the asset root.</param>
+    /// <param name="prefabs">Where its prefab is read from.</param>
+    /// <param name="writing">How the project writes its scenes, which the overrides are written as.</param>
     public static PrefabDifferences? Differences(World world, ulong entity, AssetDatabase database, IPrefabSource prefabs, SceneWriting writing)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -325,25 +320,25 @@ public static partial class SceneFile
     }
 
     /// <summary>
-    /// Applies <paramref name="item"/> of what the instance whose top is <paramref name="root"/> did (for
-    /// null, everything but where it was put) to <paramref name="into"/>, its prefab or one it is a variant
-    /// of: the prefab's file as it would be written had the change been made with the prefab open. Nothing
-    /// is written; the file's before and after are given, with the instance as it was. Null where
-    /// <paramref name="into"/> is not among <see cref="ApplicableTo"/>, lacks what the item is of (an entity a
-    /// variant added, applied to its base), or there is nothing to apply.
+    /// Applies <paramref name="item"/> of the overrides of the instance whose top is <paramref name="root"/>
+    /// (null for all of them except its placement) to <paramref name="into"/>, its prefab or one it is a
+    /// variant of: the prefab's file as it would be written had the change been made with the prefab open.
+    /// Nothing is written; the file's before and after are returned, with the instance unchanged. Null
+    /// when <paramref name="into"/> is not in <see cref="ApplicableTo"/>, lacks what the item refers to (an
+    /// entity a variant added, applied to its base), or there is nothing to apply.
     /// </summary>
     /// <remarks>
-    /// Built as an instance of the prefab with only that change, in a scene of its own, unpacked once (a
-    /// variant's top is then an instance of its base), the prefab's names for its entities given back,
-    /// and written as a scene: so a change inside a held instance or a variant's base is said where a
-    /// save of the prefab would say it. The scene goes after.
+    /// It builds an instance of the prefab with only that change in a scene of its own, unpacks it once (so
+    /// a variant's top becomes an instance of its base), restores the prefab's names for its entities, and
+    /// writes it as a scene, so a change inside a nested instance or a variant's base lands where saving
+    /// the prefab would put it. The scene is removed afterward.
     /// </remarks>
     /// <param name="world">The world it is in.</param>
     /// <param name="root">The instance's top entity.</param>
     /// <param name="item">What to apply, or null for everything.</param>
     /// <param name="into">The prefab to apply it to.</param>
-    /// <param name="database">What every file under the asset root is called.</param>
-    /// <param name="prefabs">Where its prefabs are read.</param>
+    /// <param name="database">The names of all files under the asset root.</param>
+    /// <param name="prefabs">Where its prefabs are read from.</param>
     /// <param name="writing">How the project writes its scenes, which its prefabs are written as.</param>
     public static PrefabApplied? ApplyTo(World world, ulong root, PrefabOverride? item, AssetGuid into, AssetDatabase database, IPrefabSource prefabs, SceneWriting writing)
     {

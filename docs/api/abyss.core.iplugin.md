@@ -10,9 +10,9 @@ public interface IPlugin
 
 ## Remarks
 
-**Bevy's shape, for the game's C\# half:** as a Bevy `Plugin`'s `build` adds systems to an app, this adds C\# systems to a [`Schedule`](abyss.core.schedule.md). Built each time the game starts playing (in its `Program`, and in the editor at every Play), so what it keeps starts fresh each time. One marked [`ExecuteAlwaysAttribute`](abyss.core.executealwaysattribute.md) runs while the game is edited too, one marked [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) only in the editor; the editor builds those as it opens the game and again at every Play.
+Bevy's plugin shape for the game's C\#: as a Bevy `Plugin`'s `build` adds systems to an app, this adds C\# systems to a [`Schedule`](abyss.core.schedule.md). It is built each time the game starts playing (in its `Program`, and in the editor at every Play), so its state starts fresh each time. One marked [`ExecuteAlwaysAttribute`](abyss.core.executealwaysattribute.md) also runs while the game is edited, and one marked [`EditorOnlyAttribute`](abyss.core.editoronlyattribute.md) only in the editor; the editor builds those when it opens the game and again at every Play.
 
-Its components are registered already: reach them with [`World.Component`](abyss.core.world.md#componentt) on `schedule.World`; registering again declares a second component nothing carries.
+Its components are already registered: get them with [`World.Component`](abyss.core.world.md#componentt) on `schedule.World`; registering again declares a second component that nothing has.
 
 ```csharp
 [assembly: AbyssPlugin<OrbitGame>]
@@ -24,7 +24,7 @@ internal sealed class OrbitGame : IPlugin
 }
 ```
 
-**Code that is no system's** has three optional places, each run between frames on the engine thread: [`IPlugin.BeforeFirstScene`](abyss.core.iplugin.md#beforefirstscene), which may await and choose the first scene; [`IPlugin.Started`](abyss.core.iplugin.md#started), once it is open; and [`IPlugin.Stopping`](abyss.core.iplugin.md#stopping). What it keeps outside the ECS goes in [`World.Services`](abyss.core.world.md#services), and what runs over frames in a flow, [`AddFlow`](abyss.core.schedule.md#addflow).
+Code outside systems has three optional hooks, each run between frames on the engine thread: [`IPlugin.BeforeFirstScene`](abyss.core.iplugin.md#beforefirstscene), which may await and choose the first scene; [`IPlugin.Started`](abyss.core.iplugin.md#started), once it is open; and [`IPlugin.Stopping`](abyss.core.iplugin.md#stopping). State kept outside the ECS goes in [`World.Services`](abyss.core.world.md#services), and work spread over frames in a flow ([`AddFlow`](abyss.core.schedule.md#addflow)).
 
 ## Methods
 

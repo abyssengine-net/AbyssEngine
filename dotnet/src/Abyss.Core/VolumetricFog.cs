@@ -25,20 +25,20 @@ public readonly record struct CameraVolumetricFog(Vector4 AmbientColor, float Am
 }
 
 /// <summary>
-/// A box of fog a unit across, placed, turned and sized by its entity's transform, which a camera with
-/// <see cref="CameraVolumetricFog"/> draws: as thick everywhere, or thicker where a 3D texture's red is
+/// A box of fog one unit across, placed, rotated and sized by its entity's transform, which a camera
+/// with <see cref="CameraVolumetricFog"/> draws: uniformly thick, or thicker where a 3D texture's red is
 /// brighter. Colors are sRGB with alpha.
 /// </summary>
-/// <remarks>Laid out as <c>abyss_core::volumetric::FogVolumeSettings</c> is, 72 bytes.</remarks>
-/// <param name="Color">The fog's color, which it shows only where light falls on it.</param>
+/// <remarks>Laid out as <c>abyss_core::volumetric::FogVolumeSettings</c>, 72 bytes.</remarks>
+/// <param name="Color">The fog's color, visible only where light falls on it.</param>
 /// <param name="Density">How thick it is, from 0.</param>
-/// <param name="Absorption">How much of the light it absorbs, from 0 to 1: more is darker.</param>
-/// <param name="Scattering">How much of the light it scatters, from 0 to 1.</param>
-/// <param name="ScatteringAsymmetry">How much of what it scatters goes on toward the camera, between -1 and 1: more makes shafts brighter looking toward the light.</param>
-/// <param name="LightTint">A color the light is tinted.</param>
-/// <param name="LightIntensity">How much brighter the light is made, from 0; 1 leaves it as it is.</param>
-/// <param name="DensityTextureOffset">How far <paramref name="DensityTexture"/> is moved through the box, in the box's own units, a side one across: change it each frame for fog drifting on the wind.</param>
-/// <param name="DensityTexture">The 3D texture whose red scales <paramref name="Density"/> at each point of the box, stretched across it, as <see cref="World.LoadVolume(ImageAddress)"/> gives it; none for fog as thick everywhere.</param>
+/// <param name="Absorption">How much light it absorbs, 0 to 1: more is darker.</param>
+/// <param name="Scattering">How much light it scatters, 0 to 1.</param>
+/// <param name="ScatteringAsymmetry">How much of the scattered light continues toward the camera, -1 to 1: more makes shafts brighter when looking toward the light.</param>
+/// <param name="LightTint">A tint applied to the light.</param>
+/// <param name="LightIntensity">A multiplier for the light, from 0; 1 leaves it unchanged.</param>
+/// <param name="DensityTextureOffset">How far <paramref name="DensityTexture"/> is shifted through the box, in box units (one per side): change it each frame for fog drifting in the wind.</param>
+/// <param name="DensityTexture">The 3D texture whose red scales <paramref name="Density"/> at each point of the box, stretched across it, as <see cref="World.LoadVolume(ImageAddress)"/> returns it; none for uniform fog.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct FogVolume(
     Vector4 Color,

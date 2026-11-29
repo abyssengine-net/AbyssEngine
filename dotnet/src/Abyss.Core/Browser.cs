@@ -3,24 +3,16 @@ using System.Runtime.CompilerServices;
 namespace Abyss.Core;
 
 /// <summary>
-/// A game in a browser, as the engine needs to know it: one thread, which the page lends it a frame
-/// at a time.
+/// What the engine needs to know about a game in a browser: it has one thread, which the page lends
+/// it a frame at a time.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Its C# is compiled to WebAssembly against WASI</b>, which the page answers (see the engine's
-/// <c>abyss_core::web</c>): <see cref="OperatingSystem.IsWasi"/> is what it is, the browser being
-/// the host WASI is given by.
-/// </para>
-/// <para>
-/// <b>There is no other thread.</b> What the engine hands to another one on a desktop - a scene
-/// read off the frame, a schedule's systems run side by side - is done on the one there is, as it
-/// is asked for (<see cref="OffFrame{T}"/>).
-/// </para>
-/// <para>
-/// <b>Its frame loop starts and returns</b>: the page draws its frames and calls the game for
-/// each, and the world lives on after <see cref="World.RunFrameLoop"/> has returned; see there.
-/// </para>
+/// Its C# is compiled to WebAssembly against WASI, which the page implements (see the engine's
+/// <c>abyss_core::web</c>), so <see cref="OperatingSystem.IsWasi"/> identifies it, the browser being
+/// the WASI host. There is no other thread: work a desktop hands to another thread (a scene read off
+/// the frame, a schedule's systems run in parallel) runs on the one thread when requested
+/// (<see cref="OffFrame{T}"/>). Its frame loop starts and returns: the page draws frames and calls the
+/// game for each, and the world lives on after <see cref="World.RunFrameLoop"/> returns.
 /// </remarks>
 internal static class Browser
 {
@@ -56,32 +48,30 @@ internal static class Browser
     });
 
     /// <summary>
-    /// What .NET has waiting, done on the frame: each timer that is due fired - a <c>Task.Delay</c>,
-    /// a <c>Timer</c>, a <c>CancelAfter</c> - then what it waits on the page for that has come, an
-    /// <c>HttpClient</c>'s response or more of its body, a <c>ClientWebSocket</c>'s message, then
-    /// the work queued for the thread pool run, a <c>Task.Run</c>'s, up to the pool's own 30 ms of
-    /// it. Once a frame, in a browser.
+    /// Runs what .NET has waiting, on the frame: every due timer (<c>Task.Delay</c>, <c>Timer</c>,
+    /// <c>CancelAfter</c>), then whatever it awaits from the page that has arrived (an <c>HttpClient</c>
+    /// response or more of its body, a <c>ClientWebSocket</c> message), then the work queued to the thread
+    /// pool (a <c>Task.Run</c>'s), up to the pool's own 30 ms. Once a frame, in a browser.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>The runtime waits on WASI, which a page cannot.</b> NativeAOT-LLVM's WASI runtime runs the
-    /// pool's work only as its host calls <c>ThreadPoolWorkQueue.Dispatch</c> (its
-    /// <c>ThreadPool.RequestWorkerThread</c> does nothing), and it waits for a timer with WASI's
-    /// <c>poll</c>, which blocks until one is due (<c>TimerQueue.SetNextTimer</c>, through
-    /// <c>WasiEventLoop</c>). A browser's one thread cannot block, so a web build compiles
-    /// <c>SetNextTimer</c> empty (player-web/runtime.substitutions.xml) and the frame asks for the
-    /// next timer here instead.
+    /// The runtime waits on WASI, which a page cannot. NativeAOT-LLVM's WASI runtime runs pool work only
+    /// when its host calls <c>ThreadPoolWorkQueue.Dispatch</c> (its <c>ThreadPool.RequestWorkerThread</c>
+    /// does nothing), and waits for a timer with WASI's <c>poll</c>, which blocks until one is due
+    /// (<c>TimerQueue.SetNextTimer</c>, through <c>WasiEventLoop</c>). A browser's single thread cannot
+    /// block, so a web build compiles <c>SetNextTimer</c> empty (player-web/runtime.substitutions.xml) and
+    /// the frame asks for the next timer here instead.
     /// </para>
     /// <para>
-    /// <b>What else it waits for, it checks with WASI's <c>poll</c> on the thread pool</b>, which
-    /// queues the check again for as long as anything is waited for (<c>ScheduleCheck</c>), so
-    /// the pool would never run dry. The build compiles that empty too, and the frame checks once
-    /// (<c>CheckPollables</c>): the page's <c>poll</c> says what has come, at once (abyss-web.js).
+    /// Everything else it waits for is checked with WASI's <c>poll</c> on the thread pool, which requeues
+    /// the check while anything is pending (<c>ScheduleCheck</c>), so the pool would never drain. The
+    /// build compiles that empty too, and the frame checks once (<c>CheckPollables</c>); the page's
+    /// <c>poll</c> reports what has arrived immediately (abyss-web.js).
     /// </para>
     /// <para>
-    /// <b>Reached by name</b>, as they are internal to System.Private.CoreLib: a runtime that moves
-    /// them would fail here at its first frame, so BrowserRuntimeTests reads each of them in the
-    /// runtime a web build compiles with.
+    /// These members are internal to System.Private.CoreLib and reached by name, so a runtime that moves
+    /// them fails at the first frame; BrowserRuntimeTests checks each of them in the runtime a web build
+    /// compiles with.
     /// </para>
     /// </remarks>
     public static void Step()

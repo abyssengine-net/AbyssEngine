@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-Trails, as a game drives them from its code: an entity's `Trail` turned on and off, what it has left cleared, points added to it, and read.
+Trails as a game controls them from code: an entity's `Trail` enabled and disabled, cleared, given points, and read.
 
 ```csharp
 public readonly struct WorldTrails
@@ -10,9 +10,7 @@ public readonly struct WorldTrails
 
 ## Remarks
 
-**A Trail leaves points as its entity moves**: one each time it has gone Minimum Vertex Distance from the last, each lasting Time seconds, where the entity was in the world. Its ribbon runs from the entity through them, the newest first.
-
-In the editor, every Trail is begun again, empty, as play starts and as it stops, and is held while the game is paused.
+A Trail leaves a point at the entity's world position each time it has moved Minimum Vertex Distance from the last, each lasting Time seconds, and its ribbon runs from the entity through them, newest first. In the editor every Trail restarts empty when play starts and stops, and freezes while the game is paused.
 
 ## Constructors
 
@@ -22,15 +20,13 @@ In the editor, every Trail is begun again, empty, as play starts and as it stops
 public WorldTrails(World world)
 ```
 
-Trails, as a game drives them from its code: an entity's `Trail` turned on and off, what it has left cleared, points added to it, and read.
+Trails as a game controls them from code: an entity's `Trail` enabled and disabled, cleared, given points, and read.
 
 **Parameters**
 
 - `world`: The world they are in.
 
-**A Trail leaves points as its entity moves**: one each time it has gone Minimum Vertex Distance from the last, each lasting Time seconds, where the entity was in the world. Its ribbon runs from the entity through them, the newest first.
-
-In the editor, every Trail is begun again, empty, as play starts and as it stops, and is held while the game is paused.
+A Trail leaves a point at the entity's world position each time it has moved Minimum Vertex Distance from the last, each lasting Time seconds, and its ribbon runs from the entity through them, newest first. In the editor every Trail restarts empty when play starts and stops, and freezes while the game is paused.
 
 ## Methods
 

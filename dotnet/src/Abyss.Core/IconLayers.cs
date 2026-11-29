@@ -4,21 +4,20 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// A game's icon in layers on a platform that cuts it to a shape of its own: macOS, which puts it on
-/// its rounded plate; Android, whose launcher masks it to its own shape; and iOS, which rounds the
-/// corners of a square that it fills. A <see cref="Background"/>
-/// image, or a <see cref="BackgroundColor"/>; a <see cref="Foreground"/> over it; and on Android a
-/// <see cref="Monochrome"/> layer, which a themed launcher tints. Each image is a whole layer, as
-/// each platform's own tools make them, a foreground keeping its own margin.
+/// A game's icon in layers, for platforms that cut it to their own shape: macOS, which puts it on a
+/// rounded plate; Android, whose launcher masks it; and iOS, which rounds the corners of a filled
+/// square. A <see cref="Background"/> image or <see cref="BackgroundColor"/>, a <see cref="Foreground"/>
+/// over it, and on Android a <see cref="Monochrome"/> layer that a themed launcher tints. Each image is
+/// a whole layer, as each platform's own tools make them, with the foreground keeping its own margin.
 /// </summary>
 /// <remarks>
 /// Until any layer is set, the platform's icon is the game's Default Icon filling its shape: the
 /// background, with nothing over it (<see cref="For"/>).
 /// </remarks>
-/// <param name="Background">The image under the rest, filling the shape; null for <see cref="BackgroundColor"/>.</param>
-/// <param name="BackgroundColor">The color under the rest where there is no image, <c>#rrggbb</c>; null for white.</param>
+/// <param name="Background">The bottom image, filling the shape; null for <see cref="BackgroundColor"/>.</param>
+/// <param name="BackgroundColor">The color under everything when there is no image, <c>#rrggbb</c>; null for white.</param>
 /// <param name="Foreground">The image over the background; null for none.</param>
-/// <param name="Monochrome">Android's layer a themed launcher tints, its alpha alone read; null for none.</param>
+/// <param name="Monochrome">Android's layer for themed launchers to tint, only its alpha read; null for none.</param>
 public sealed record IconLayers(SettingsImage? Background, string? BackgroundColor, SettingsImage? Foreground, SettingsImage? Monochrome = null)
 {
     /// <summary>No layer set.</summary>

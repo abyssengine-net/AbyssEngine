@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-What a running system can do with the world's assets: load, make, copy, change and let go of them. Reached through [`SystemContext.Assets`](abyss.core.systemcontext.md#assets). A file is loaded by its key, which the build writes for each addressable asset and each shader, `Addresses.Pyramid`, or by its identity.
+What a running system can do with the world's assets: load, create, copy, change and release them, through [`SystemContext.Assets`](abyss.core.systemcontext.md#assets). A file is loaded by its key, which the build writes for each addressable asset and shader (`Addresses.Pyramid`), or by its identity.
 
 ```csharp
 public readonly struct AssetAccess
@@ -10,9 +10,7 @@ public readonly struct AssetAccess
 
 ## Remarks
 
-**Only the asset half of a world.** A system body never gets the world, as spawning mid-frame would move the tables its chunks point into; an asset is in no table, so this is safe while systems run, each call under the lock the world holds round asset calls.
-
-Giving an asset to an entity changes the entity, so it is a command: [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh) or [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial).
+It is only the asset half of a world. A system body never gets the world, since spawning mid-frame would move the tables its chunks point into; an asset is in no table, so this is safe while systems run, each call taking the world's asset lock. Giving an asset to an entity changes the entity, so it is a command: [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh) or [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial).
 
 ## Methods
 
@@ -514,17 +512,17 @@ Whether a material running a shader is drawn from both sides; see [`World.SetDou
 public MaterialId CopyMaterial(MaterialId material)
 ```
 
-Makes a material that starts as another is, textures shared, so one entity can look different: every entity drawn with a material shares it, so [`World.UpdateMaterial`](abyss.core.world.md#updatematerial) changes them all. A copy of a file's material keeps the file's path until it is changed.
+Makes a material that starts as a copy of another, sharing its textures, so one entity can look different: every entity drawn with a material shares it, so [`World.UpdateMaterial`](abyss.core.world.md#updatematerial) changes them all. A copy of a file's material keeps the file's path until it is changed.
 
 **Parameters**
 
-- `material`: The material to start from.
+- `material`: The material to copy.
 
 **Returns** The copy's id.
 
 **Exceptions**
 
-- `AbyssException`: No material has that id, or it was released and has gone.
+- `AbyssException`: No material has that id, or it was released and is gone.
 
 ```csharp
 MaterialId shared = context.Assets.MaterialOf(cube)!.Value;

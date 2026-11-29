@@ -3,21 +3,17 @@ using System.Runtime.InteropServices;
 namespace Abyss.Core;
 
 /// <summary>
-/// A prefab a component names: a hand-made <c>.prefab</c> or a model, kept by its identity, which
-/// the inspector's slot is given by dragging the file onto it from the Project panel.
+/// A prefab a component refers to, a hand-made <c>.prefab</c> or a model, stored by identity; the
+/// Inspector's slot takes the file dragged from the Project panel.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>An identity, not a path</b>, so moving or renaming the file never breaks it: a scene writes
-/// the path beside it, which is what it falls back on when the identity is not found. Nothing is
-/// loaded by holding one; <see cref="AssetAccess.LoadPrefab(PrefabRef)"/> loads it, as a path or
-/// an address is loaded, and a built game finds it through its pack's <see cref="AssetCatalog"/>.
-/// </para>
-/// <para>
-/// <b>Sixteen bytes, described as one field of two whole numbers</b>: the identity's first eight
-/// bytes and its last, as <see cref="Scenes.PrefabInstance"/> holds one. A component holding one is
-/// copied, written and read back as any is.
-/// </para>
+/// It stores an identity, not a path, so moving or renaming the file never breaks it; a scene also
+/// writes the path, used when the identity is not found. Holding one loads nothing;
+/// <see cref="AssetAccess.LoadPrefab(PrefabRef)"/> loads it, as a path or address is loaded, and a
+/// built game finds it through its pack's <see cref="AssetCatalog"/>. It is sixteen bytes, described
+/// as one field of two integers (the identity's first and last eight bytes, as
+/// <see cref="Scenes.PrefabInstance"/> stores one), so a component holding one is copied, written and
+/// read like any other.
 /// </remarks>
 [StructLayout(LayoutKind.Sequential)]
 public readonly struct PrefabRef : IEquatable<PrefabRef>

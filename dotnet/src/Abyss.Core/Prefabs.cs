@@ -49,24 +49,18 @@ public sealed partial class World
     }
 
     /// <summary>
-    /// Starts loading a prefab to make instances of: a <c>.prefab</c> under the assets, or a model -
-    /// <c>models/pyramid.gltf</c> - whose prefab its import made. Read off the frame, with the meshes,
-    /// materials and images it is drawn with, so an instance made of it is drawn whole from its first
-    /// frame.
+    /// Starts loading a prefab to instantiate: a <c>.prefab</c> under the assets, or a model
+    /// (<c>models/pyramid.gltf</c>) whose import made a prefab. It is read off the frame with the meshes,
+    /// materials and images it is drawn with, so an instance is drawn complete from its first frame.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>The same prefab again is the same id, held once more</b>, as a mesh's path is: each load is
-    /// given back with <see cref="Release(PrefabId)"/>, and the prefab and what it is drawn with go
-    /// once the last load is, and the last instance waiting for it is built.
-    /// <see cref="StateOf(PrefabId)"/> says how far it is.
-    /// </para>
-    /// <para>
-    /// <b>From the pack a built game plays from</b> when one holds it, and from the folders beside it
-    /// otherwise - a model's prefab from the editor's cache.
-    /// </para>
+    /// Loading the same prefab again returns the same id, held once more, as for a mesh path: release each
+    /// load with <see cref="Release(PrefabId)"/>, and the prefab and what it is drawn with go once the last
+    /// load is released and the last pending instance is built. <see cref="StateOf(PrefabId)"/> reports
+    /// progress. It comes from the pack a built game plays from when the pack has it, and otherwise from
+    /// the folders beside it (a model's prefab from the editor's cache).
     /// </remarks>
-    /// <param name="path">The prefab or the model, under the assets.</param>
+    /// <param name="path">The prefab or model, under the assets.</param>
     public PrefabId LoadPrefab(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
@@ -146,22 +140,21 @@ public sealed partial class World
     public void Release(PrefabId prefab) => Prefabs.Release(prefab);
 
     /// <summary>
-    /// Makes an instance of a prefab now, between frames, and gives the entity at its top: at
-    /// <paramref name="position"/> and turned by <paramref name="rotation"/> - under
-    /// <paramref name="parent"/>, relative to it, when one is given - its scale the prefab's. A
-    /// prefab still loading is made once it has loaded, and the entity is there from then.
+    /// Instantiates a prefab now, between frames, and returns its top entity: at
+    /// <paramref name="position"/> with <paramref name="rotation"/>, relative to <paramref name="parent"/>
+    /// when given, at the prefab's scale. A prefab still loading is instantiated once loaded, and the
+    /// entity exists from then.
     /// </summary>
     /// <remarks>
-    /// What a system does is <see cref="CommandBuffer.Instantiate"/>; this is for what runs between
-    /// frames, where the world is the caller's alone. Despawning the entity it gives despawns all
-    /// of the instance.
+    /// Systems use <see cref="CommandBuffer.Instantiate"/>; this is for code between frames, where the
+    /// caller has the world to itself. Despawning the returned entity despawns the whole instance.
     /// </remarks>
-    /// <param name="prefab">A prefab loaded, or loading, and not given back.</param>
-    /// <param name="position">Where the instance is, relative to its parent if it has one.</param>
-    /// <param name="rotation">How it is turned, relative to its parent if it has one.</param>
-    /// <param name="parent">What it is put under; zero for nothing.</param>
-    /// <param name="scene">The scene it is in, and goes with when it is unloaded; <see cref="SceneId.None"/> for none.</param>
-    /// <exception cref="InvalidOperationException">The prefab was given back, or never loaded.</exception>
+    /// <param name="prefab">A prefab loaded or loading, and not released.</param>
+    /// <param name="position">Its position, relative to its parent if it has one.</param>
+    /// <param name="rotation">Its rotation, relative to its parent if it has one.</param>
+    /// <param name="parent">Its parent; zero for none.</param>
+    /// <param name="scene">The scene it belongs to and is unloaded with; <see cref="SceneId.None"/> for none.</param>
+    /// <exception cref="InvalidOperationException">The prefab was released, or never loaded.</exception>
     public ulong Instantiate(PrefabId prefab, Vector3 position, Quaternion rotation, ulong parent = 0, SceneId scene = default)
     {
         PrefabLoads prefabs = Prefabs;
@@ -175,25 +168,26 @@ public sealed partial class World
 internal readonly record struct InstanceAsk(ulong Root, PrefabId Prefab, Vector3 Position, Quaternion Rotation, ulong Parent, SceneId Scene);
 
 /// <summary>
-/// The prefabs a game loaded, each read off the frame and kept for as many loads as were asked, and
-/// the instances asked of each, built once it has loaded. See <see cref="World.LoadPrefab(string)"/>.
+/// The prefabs a game loaded, each read off the frame and held for as many loads as were requested,
+/// and the instances requested of each, built once it has loaded. See
+/// <see cref="World.LoadPrefab(string)"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Read as a scene's file is read</b>: out of the pack a built game plays from when one holds it -
-/// a hand-made prefab by its path, a model's beside the model's mesh, <c>models/pyramid.gltf#Prefab</c>
-/// - and otherwise from the folders, through a <see cref="PrefabFolder"/> of its own, every prefab it
-/// instances read with it. What it is drawn with is loaded next, and held while the prefab is.
+/// Prefabs are read as scene files are: from the pack a built game plays from when it has them (a
+/// hand-made prefab by path, a model's beside its mesh, <c>models/pyramid.gltf#Prefab</c>), otherwise
+/// from the folders through a <see cref="PrefabFolder"/> of its own, with every prefab it instances.
+/// What it is drawn with is loaded next and held while the prefab is.
 /// </para>
 /// <para>
-/// <b>An instance is built the way a scene is</b>, all at once: of the pack's image, or of a
-/// one-entity document naming the prefab, as the editor makes one - its top at the entity reserved
-/// when it was asked for, then put under its parent and placed. A build lets go of what it loaded
-/// once the instance holds it; the prefab's own load keeps it for the next.
+/// An instance is built as a scene is, all at once, from the pack's image or from a one-entity
+/// document naming the prefab, as the editor makes one: its top at the entity reserved when it was
+/// requested, then parented and placed. A build releases what it loaded once the instance holds it;
+/// the prefab's own load keeps it for the next.
 /// </para>
 /// <para>
-/// Loads, states and releases are safe from systems running in parallel; what builds - asking for
-/// an instance, <see cref="Step"/> - is the engine thread's, between frames.
+/// Loads, states and releases are safe from parallel systems; building (requesting an instance,
+/// <see cref="Step"/>) belongs to the engine thread, between frames.
 /// </para>
 /// </remarks>
 internal sealed class PrefabLoads

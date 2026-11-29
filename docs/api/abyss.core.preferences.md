@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A player's own data - the settings a game keeps for whoever plays it, the keys they rebound, later their saves - in a folder of theirs: [`World.Preferences`](abyss.core.world.md#preferences).
+A player's own data (the settings a game keeps for its player, rebound keys, later saves) in a folder of theirs: [`World.Preferences`](abyss.core.world.md#preferences).
 
 ```csharp
 public sealed class Preferences
@@ -10,11 +10,11 @@ public sealed class Preferences
 
 ## Remarks
 
-**Where it is** is the engine's to say, the same for every game on a platform: on Windows `%LOCALAPPDATA%\Company\Product`, from Project Settings' Player, which a game on its own is given as it starts. The editor keeps a game it plays apart, in the project's `cache/preferences`, so trying it changes nothing a player of the built game has.
+The engine chooses the folder, the same for every game on a platform: on Windows `%LOCALAPPDATA%\Company\Product`, from Project Settings' Player, which a standalone game gets at startup. The editor keeps a game it plays apart, in the project's `cache/preferences`, so testing changes nothing for a player of the built game.
 
-**A file is never half written**: it is written beside itself and moved over the old one once it is whole, so a game that stops while it saves leaves what was there before.
+A file is never half written: it is written beside itself and moved over the old one once complete, so a game that stops while saving leaves the previous file.
 
-Typed settings, a class of the game's marked [`PreferencesAttribute`](abyss.core.preferencesattribute.md), are [`Preferences.Load`](abyss.core.preferences.md#loadt)ed and [`Preferences.Save`](abyss.core.preferences.md#savet)d whole, no key typed anywhere; anything else is a file of a name of the game's choosing, read and written as bytes or text.
+Typed settings, a game class marked [`PreferencesAttribute`](abyss.core.preferencesattribute.md), are loaded ([`Preferences.Load`](abyss.core.preferences.md#loadt)) and saved ([`Preferences.Save`](abyss.core.preferences.md#savet)) whole, with no keys typed anywhere; anything else is a file with a name the game chooses, read and written as bytes or text.
 
 ## Properties
 

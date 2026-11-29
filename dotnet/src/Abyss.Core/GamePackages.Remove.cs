@@ -178,26 +178,20 @@ public static partial class GamePackages
     }
 
     /// <summary>
-    /// Takes the package <paramref name="id"/> out of the game <paramref name="home"/>: its folder
-    /// into the platform's trash, by <paramref name="putInTrash"/>, and its project's build files
-    /// out of the game's <c>obj</c>. All of it goes, or none of it.
+    /// Removes the package <paramref name="id"/> from the game at <paramref name="home"/>: its folder goes
+    /// to the system's trash through <paramref name="putInTrash"/>, and its project's build files are
+    /// deleted from the game's <c>obj</c>. All of it goes, or none.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>The trash moves a folder whole</b>, which fails while another program holds anything in it open,
-    /// as a code editor with the solution open watches each package's scripts.
-    /// </para>
-    /// <para>
-    /// <b>So it is copied, and the copy goes to the trash</b>, the folder deleted in place, which a watcher
-    /// does not stop. A file that will not delete (open unshared) stops it: what was deleted is put back.
-    /// </para>
-    /// <para>
-    /// <b>Its build files go as they can</b>: nothing reads them once the package is gone.
-    /// </para>
+    /// Moving a folder to the trash fails while another program has anything in it open, as a code
+    /// editor with the solution open watches each package's scripts. So the folder is copied, the copy
+    /// goes to the trash, and the folder is deleted in place, which a watcher does not prevent. A file
+    /// that cannot be deleted (open without sharing) stops it, and what was deleted is restored. The build
+    /// files are deleted as far as possible, since nothing reads them once the package is gone.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The game has no package <paramref name="id"/>.</exception>
-    /// <exception cref="PackageHeldException">A file or folder of it would not be let go of; it is as it was.</exception>
-    /// <exception cref="IOException">The trash would not take it; it is as it was.</exception>
+    /// <exception cref="PackageHeldException">A file or folder of it could not be released; nothing changed.</exception>
+    /// <exception cref="IOException">The trash refused it; nothing changed.</exception>
     public static void Remove(string home, string id, Action<string> putInTrash)
     {
         ArgumentException.ThrowIfNullOrEmpty(home);

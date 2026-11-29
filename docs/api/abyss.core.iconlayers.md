@@ -2,7 +2,7 @@
 
 Record in `Abyss.Core`, from `Abyss.Core`.
 
-A game's icon in layers on a platform that cuts it to a shape of its own: macOS, which puts it on its rounded plate; Android, whose launcher masks it to its own shape; and iOS, which rounds the corners of a square that it fills. A [`IconLayers.Background`](abyss.core.iconlayers.md#background) image, or a [`IconLayers.BackgroundColor`](abyss.core.iconlayers.md#backgroundcolor); a [`IconLayers.Foreground`](abyss.core.iconlayers.md#foreground) over it; and on Android a [`IconLayers.Monochrome`](abyss.core.iconlayers.md#monochrome) layer, which a themed launcher tints. Each image is a whole layer, as each platform's own tools make them, a foreground keeping its own margin.
+A game's icon in layers, for platforms that cut it to their own shape: macOS, which puts it on a rounded plate; Android, whose launcher masks it; and iOS, which rounds the corners of a filled square. A [`IconLayers.Background`](abyss.core.iconlayers.md#background) image or [`IconLayers.BackgroundColor`](abyss.core.iconlayers.md#backgroundcolor), a [`IconLayers.Foreground`](abyss.core.iconlayers.md#foreground) over it, and on Android a [`IconLayers.Monochrome`](abyss.core.iconlayers.md#monochrome) layer that a themed launcher tints. Each image is a whole layer, as each platform's own tools make them, with the foreground keeping its own margin.
 
 ```csharp
 public record IconLayers
@@ -20,14 +20,14 @@ Until any layer is set, the platform's icon is the game's Default Icon filling i
 public IconLayers(SettingsImage? Background, string? BackgroundColor, SettingsImage? Foreground, SettingsImage? Monochrome = null)
 ```
 
-A game's icon in layers on a platform that cuts it to a shape of its own: macOS, which puts it on its rounded plate; Android, whose launcher masks it to its own shape; and iOS, which rounds the corners of a square that it fills. A [`IconLayers.Background`](abyss.core.iconlayers.md#background) image, or a [`IconLayers.BackgroundColor`](abyss.core.iconlayers.md#backgroundcolor); a [`IconLayers.Foreground`](abyss.core.iconlayers.md#foreground) over it; and on Android a [`IconLayers.Monochrome`](abyss.core.iconlayers.md#monochrome) layer, which a themed launcher tints. Each image is a whole layer, as each platform's own tools make them, a foreground keeping its own margin.
+A game's icon in layers, for platforms that cut it to their own shape: macOS, which puts it on a rounded plate; Android, whose launcher masks it; and iOS, which rounds the corners of a filled square. A [`IconLayers.Background`](abyss.core.iconlayers.md#background) image or [`IconLayers.BackgroundColor`](abyss.core.iconlayers.md#backgroundcolor), a [`IconLayers.Foreground`](abyss.core.iconlayers.md#foreground) over it, and on Android a [`IconLayers.Monochrome`](abyss.core.iconlayers.md#monochrome) layer that a themed launcher tints. Each image is a whole layer, as each platform's own tools make them, with the foreground keeping its own margin.
 
 **Parameters**
 
-- `Background`: The image under the rest, filling the shape; null for [`IconLayers.BackgroundColor`](abyss.core.iconlayers.md#backgroundcolor).
-- `BackgroundColor`: The color under the rest where there is no image, `#rrggbb`; null for white.
+- `Background`: The bottom image, filling the shape; null for [`IconLayers.BackgroundColor`](abyss.core.iconlayers.md#backgroundcolor).
+- `BackgroundColor`: The color under everything when there is no image, `#rrggbb`; null for white.
 - `Foreground`: The image over the background; null for none.
-- `Monochrome`: Android's layer a themed launcher tints, its alpha alone read; null for none.
+- `Monochrome`: Android's layer for themed launchers to tint, only its alpha read; null for none.
 
 Until any layer is set, the platform's icon is the game's Default Icon filling its shape: the background, with nothing over it ([`IconLayers.For`](abyss.core.iconlayers.md#for)).
 
@@ -39,7 +39,7 @@ Until any layer is set, the platform's icon is the game's Default Icon filling i
 public SettingsImage? Background { get; init; }
 ```
 
-The image under the rest, filling the shape; null for [`IconLayers.BackgroundColor`](abyss.core.iconlayers.md#backgroundcolor).
+The bottom image, filling the shape; null for [`IconLayers.BackgroundColor`](abyss.core.iconlayers.md#backgroundcolor).
 
 ### BackgroundColor
 
@@ -47,7 +47,7 @@ The image under the rest, filling the shape; null for [`IconLayers.BackgroundCol
 public string? BackgroundColor { get; init; }
 ```
 
-The color under the rest where there is no image, `#rrggbb`; null for white.
+The color under everything when there is no image, `#rrggbb`; null for white.
 
 ### Foreground
 
@@ -63,7 +63,7 @@ The image over the background; null for none.
 public SettingsImage? Monochrome { get; init; }
 ```
 
-Android's layer a themed launcher tints, its alpha alone read; null for none.
+Android's layer for themed launchers to tint, only its alpha read; null for none.
 
 ### None
 

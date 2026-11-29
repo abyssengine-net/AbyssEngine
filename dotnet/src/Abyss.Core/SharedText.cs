@@ -4,24 +4,23 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// A text a component holds: a handle to a string the engine keeps, which never changes, so copies
-/// of it share it safely, as copies of a C# <see cref="string"/> do.
+/// Text a component holds: a handle to an immutable string the engine keeps, so copies share it
+/// safely, as copies of a C# <see cref="string"/> do.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A component is plain data, copied as bytes, so it cannot hold a <see cref="string"/>; it holds
-/// this instead. <see cref="World.Text"/> makes one, equal strings sharing a handle, and
-/// <see cref="World.TextOf"/> reads it. Setting a component's text is making another and putting
-/// it there; what was there is let go of once nothing holds it.
+/// A component is plain data copied as bytes, so it cannot hold a <see cref="string"/>; it holds this
+/// instead. <see cref="World.Text"/> makes one, with equal strings sharing a handle, and
+/// <see cref="World.TextOf"/> reads it. Changing a component's text means making another and storing
+/// it; the old one is released once nothing holds it.
 /// </para>
 /// <para>
-/// <b>A text lives while a component or a list's item holds it</b>, and through the frame it
-/// was made in. A handle kept anywhere else - a field of a class, a static, a resource - is not
-/// held, and reads as gone once its text is let go of: keep the <see cref="string"/> there, and
-/// make the text when it goes in a component. The build refuses a resource, an animation event,
-/// a project's settings, a data asset or a window's state holding one (<c>ABYSS041</c>). For a
-/// short text of a size known in advance, a <see cref="FixedText64"/> field holds its bytes in
-/// the component itself.
+/// A text lives while a component or list item holds it, and through the frame it was made in. A
+/// handle kept anywhere else (a class field, a static, a resource) does not hold it, and reads as gone
+/// once the text is released: keep the <see cref="string"/> there and make the text when it goes into a
+/// component. The build refuses a resource, animation event, project setting, data asset or window
+/// state holding one (<c>ABYSS041</c>). For short text of known size, a <see cref="FixedText64"/> field
+/// holds the bytes in the component itself.
 /// </para>
 /// </remarks>
 /// <param name="Handle">The engine's handle: zero for no text, which reads as empty.</param>

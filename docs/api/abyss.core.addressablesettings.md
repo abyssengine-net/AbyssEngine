@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A game's groups of addressable assets, each built into a pack of its own: `settings/addressables.json`.
+A game's groups of addressable assets, each built into its own pack: `settings/addressables.json`.
 
 ```csharp
 public sealed class AddressableSettings
@@ -10,9 +10,9 @@ public sealed class AddressableSettings
 
 ## Remarks
 
-**What is in a group is said by the asset**, in its sidecar or its folder's, as its address is ([`AssetAddress.Group`](abyss.core.assetaddress.md#group)), so moving the file keeps it in its group. This file holds the groups themselves, in the order Window \> Addressables lists them, so one with nothing in it yet is kept. [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup) is always there and is never listed: what is in it goes into the game's main pack, [`Pack.Main`](abyss.core.pack.md#main), with the build's scenes.
+Each asset records its group in its sidecar or its folder's, like its address ([`AssetAddress.Group`](abyss.core.assetaddress.md#group)), so moving the file keeps its group. This file lists the groups themselves, in Window \> Addressables order, so an empty group is kept. [`AssetAddress.DefaultGroup`](abyss.core.assetaddress.md#defaultgroup) always exists and is never listed: its contents go into the game's main pack, [`Pack.Main`](abyss.core.pack.md#main), with the build's scenes.
 
-**Each other group is a pack beside the main one**, named after it - `Level 2` is `level2.abypack` ([`PackNames`](abyss.core.addressablesettings.md#packnames)) - which a built game mounts as it starts; or, for one of [`AddressableSettings.AddOns`](abyss.core.addressablesettings.md#addons), a pack that does not ship with the game, built into a folder of its own for the game to attach later ([`AddOnList`](abyss.core.addonlist.md)).
+Every other group is a pack beside the main one, named after it (`Level 2` is `level2.abypack`; [`PackNames`](abyss.core.addressablesettings.md#packnames)), which a built game mounts at startup; or, for one of [`AddressableSettings.AddOns`](abyss.core.addressablesettings.md#addons), a pack that does not ship with the game, built into its own folder for the game to attach later ([`AddOnList`](abyss.core.addonlist.md)).
 
 ## Properties
 

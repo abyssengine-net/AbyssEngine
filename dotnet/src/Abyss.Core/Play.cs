@@ -116,21 +116,19 @@ public sealed unsafe partial class World
     }
 }
 
-/// <summary>What a world's entities held at one moment, to be put back onto the same entities.</summary>
+/// <summary>What a world's entities held at one moment, to restore onto the same entities.</summary>
 /// <remarks>
 /// <para>
-/// <b>Onto the same entities</b>, not a scene saved and reloaded, as a selection, the hierarchy's folds
-/// and the undo history refer to entity ids.
+/// It restores onto the same entities, not by saving and reloading a scene, since a selection, the
+/// hierarchy's folded rows and the undo history refer to entity ids.
 /// </para>
 /// <para>
-/// Every value that can be copied is kept: through Bevy's reflection for Bevy's and plugins' components,
-/// as bytes for C# ones; what cannot be is named in <see cref="Unkept"/>. Restoring despawns what
-/// appeared since, gives back what went, under a new id (<see cref="SnapshotRestore.Respawned"/>), and
-/// rebuilds the hierarchy's order if anything moved. See <c>abyss_core::snapshot</c>.
-/// </para>
-/// <para>
-/// <b>And the game's resources</b> (a score, a level), the same way: changes written back, what was made
-/// taken away, what was taken away given back. Only the game's; see <see cref="Resources"/>.
+/// Every copyable value is kept: through Bevy's reflection for Bevy's and plugins' components, and as
+/// bytes for C# ones; what cannot be copied is listed in <see cref="Unkept"/>. Restoring despawns what
+/// appeared since, recreates what was removed under new ids (<see cref="SnapshotRestore.Respawned"/>),
+/// and rebuilds the hierarchy's order if anything moved. See <c>abyss_core::snapshot</c>. The game's
+/// resources (a score, a level) are restored the same way: changes written back, new ones removed,
+/// removed ones restored. Only the game's; see <see cref="Resources"/>.
 /// </para>
 /// </remarks>
 public sealed unsafe class WorldSnapshot : IDisposable

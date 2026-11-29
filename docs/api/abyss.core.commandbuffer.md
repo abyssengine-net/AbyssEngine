@@ -65,21 +65,21 @@ Records the creation of `count` entities in a scene, there from the frame they a
 public ulong Instantiate(PrefabId prefab, Vector3 position, Quaternion rotation, ulong parent = 0, SceneId scene = default)
 ```
 
-Records an instance of a prefab, and gives the entity at its top: at `position` and turned by `rotation`, under `parent`, relative to it, when one is given; its scale the prefab's.
+Records instantiating a prefab and returns its top entity: at `position` with `rotation`, relative to `parent` when given, at the prefab's scale.
 
 **Parameters**
 
-- `prefab`: A prefab loaded, or loading, and not given back.
-- `position`: Where the instance is, relative to its parent if it has one.
-- `rotation`: How it is turned, relative to its parent if it has one.
-- `parent`: What it is put under; zero for nothing.
-- `scene`: The scene it is in, and goes with when it is unloaded; [`SceneId.None`](abyss.core.sceneid.md#none) for none.
+- `prefab`: A prefab loaded or loading, and not released.
+- `position`: Its position, relative to its parent if it has one.
+- `rotation`: Its rotation, relative to its parent if it has one.
+- `parent`: Its parent; zero for none.
+- `scene`: The scene it belongs to and is unloaded with; [`SceneId.None`](abyss.core.sceneid.md#none) for none.
 
 **Exceptions**
 
-- `InvalidOperationException`: The prefab was given back, or never loaded; or the system did not declare [`StructuralAccess.AndInstantiate`](abyss.core.structuralaccess.md#andinstantiate).
+- `InvalidOperationException`: The prefab was released or never loaded, or the system did not declare [`StructuralAccess.AndInstantiate`](abyss.core.structuralaccess.md#andinstantiate).
 
-Built as the buffer applies, where it was recorded, so what is recorded after it finds it; a prefab still loading is built once loaded, what was said of the top before passed over. The instance holds the prefab until built, so letting go of it at once is safe. See [`World.LoadPrefab`](abyss.core.world.md#loadprefab).
+It is built when the buffer applies, at its place in the recording, so later commands find it. A prefab still loading is built once loaded, and commands on the top entity before then are skipped. The instance holds the prefab until built, so releasing the prefab at once is safe. See [`World.LoadPrefab`](abyss.core.world.md#loadprefab).
 
 ### MoveToScene
 
@@ -273,22 +273,22 @@ Not an [`AddComponents`](abyss.core.commandbuffer.md#addcomponents): the compone
 public void Play(ulong entity, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0)
 ```
 
-Records playing a clip on an animator: faded in from what it was playing over `fade` seconds, or cut to at once for zero; looping, or once, as `loop` says, or as the clip's own Loop setting says for null.
+Records playing a clip on an animator: faded in from what it was playing over `fade` seconds, or cut to at once for zero; looping or once as `loop` says, or as the clip's own Loop setting says for null.
 
 **Parameters**
 
 - `entity`: The animator.
 - `clip`: The clip.
-- `fade`: How long it takes to come in, in seconds; zero or more.
-- `loop`: Whether it loops; null for as the clip says.
-- `layer`: The controller's layer it plays on, by its name; null for the first.
-- `priority`: How much it matters: one playing on its layer is replaced only by one as high or higher.
+- `fade`: The fade-in time in seconds; zero or more.
+- `loop`: Whether it loops; null for the clip's setting.
+- `layer`: The controller layer it plays on, by name; null for the first.
+- `priority`: Its priority: a clip playing on its layer is replaced only by one of equal or higher priority.
 
 **Exceptions**
 
-- `ArgumentOutOfRangeException`: The fade is negative, or not a number.
+- `ArgumentOutOfRangeException`: The fade is negative or not a number.
 
-Playing what already plays carries it on, so a system may record it every frame. An animator gone is skipped; one not one yet, a prefab's instance this frame, plays it once it is. Under a controller, on `layer` at `priority` ([`World.Play`](abyss.core.world.md#play)). Needs [`StructuralAccess.AndAnimate`](abyss.core.structuralaccess.md#andanimate).
+Playing what is already playing continues it, so a system may record it every frame. A removed animator is skipped, and one that does not exist yet (a prefab instance made this frame) plays it once it does. Under a controller it plays on `layer` at `priority` ([`World.Play`](abyss.core.world.md#play)). Needs [`StructuralAccess.AndAnimate`](abyss.core.structuralaccess.md#andanimate).
 
 ### Stop
 

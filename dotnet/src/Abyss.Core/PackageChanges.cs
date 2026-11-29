@@ -106,20 +106,20 @@ public sealed partial class PackageFiles
 public sealed partial class PackageRegistry
 {
     /// <summary>
-    /// Puts the game's copy of its package <paramref name="id"/> in <paramref name="home"/> back as the
-    /// registry has its version: each file changed written as it was, each gone written again, each
-    /// added taken out, and its hashes kept again. The game's own versions of what that changes or
-    /// takes out go into the platform's trash first, by <paramref name="putInTrash"/>, so nothing of
-    /// the person's is lost; what it put back.
+    /// Restores the game's copy of its package <paramref name="id"/> in <paramref name="home"/> to the
+    /// registry's version: changed files rewritten, deleted ones restored, added ones removed, and its
+    /// hashes stored again. The game's versions of what this changes or removes go to the system's trash
+    /// first, through <paramref name="putInTrash"/>, so nothing of the person's is lost. Returns what it
+    /// restored.
     /// </summary>
     /// <remarks>
-    /// <b>All of it, or nothing</b>: every file it changes or takes out is opened first, alone, so one
-    /// another program holds is said before anything is done, the person's versions not yet in the
-    /// trash. A project the engine wrote beside the package's files is none of them, and stays.
+    /// All of it happens, or nothing: every file it changes or removes is opened exclusively first, so one
+    /// held by another program is reported before anything is done and before anything goes to the
+    /// trash. A project file the engine wrote beside the package's files is not one of them and stays.
     /// </remarks>
-    /// <exception cref="InvalidOperationException">The game has no such package, or the registry has not its version, or cannot read it.</exception>
+    /// <exception cref="InvalidOperationException">The game has no such package, or the registry lacks its version or cannot read it.</exception>
     /// <exception cref="PackageHeldException">A file it would change is held by another program; nothing was done.</exception>
-    /// <exception cref="IOException">The trash would not take the person's versions; nothing was done.</exception>
+    /// <exception cref="IOException">The trash refused the person's versions; nothing was done.</exception>
     public PackageChanges Revert(string id, string home, Action<string> putInTrash)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);

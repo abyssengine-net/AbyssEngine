@@ -16,8 +16,6 @@ public static class EngineSystems
 public const string ResolveTransforms = "ResolveTransforms"
 ```
 
-Recomputes every entity's [`GlobalTransform`](abyss.core.globaltransform.md) **now**, part way through your schedule.
+Recomputes every entity's [`GlobalTransform`](abyss.core.globaltransform.md) immediately, partway through your schedule.
 
-Add it with [`Schedule.AddHosted`](abyss.core.schedule.md#addhosted) between a system writing [`Transform`](abyss.core.transform.md) and one reading world space, which otherwise sees last frame's values, as propagation runs in Bevy's `PostUpdate` after your schedule. Also how a game that runs no Bevy frame, a dedicated server, resolves world transforms.
-
-**The thorough form, not the cheap one:** it recomputes every entity from its ancestors with no change detection, costing the whole hierarchy each run. [`World.RunBevyFrame`](abyss.core.world.md#runbevyframe)'s pass skips subtrees nothing moved, and still runs after this.
+Add it with [`Schedule.AddHosted`](abyss.core.schedule.md#addhosted) between a system that writes [`Transform`](abyss.core.transform.md) and one that reads world space, which would otherwise see last frame's values, since propagation runs in Bevy's `PostUpdate` after your schedule. A game that runs no Bevy frame, such as a dedicated server, also resolves world transforms this way. It recomputes every entity from its ancestors without change detection, so it costs the whole hierarchy each run; [`World.RunBevyFrame`](abyss.core.world.md#runbevyframe)'s pass skips unchanged subtrees, and still runs after this.

@@ -3,22 +3,21 @@ using System.Text.Json;
 namespace Abyss.Core;
 
 /// <summary>
-/// A game's groups of addressable assets, each built into a pack of its own:
-/// <c>settings/addressables.json</c>.
+/// A game's groups of addressable assets, each built into its own pack: <c>settings/addressables.json</c>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What is in a group is said by the asset</b>, in its sidecar or its folder's, as its address is
-/// (<see cref="AssetAddress.Group"/>), so moving the file keeps it in its group. This file holds the
-/// groups themselves, in the order Window > Addressables lists them, so one with nothing in it yet is
-/// kept. <see cref="AssetAddress.DefaultGroup"/> is always there and is never listed: what is in it
-/// goes into the game's main pack, <see cref="Pack.Main"/>, with the build's scenes.
+/// Each asset records its group in its sidecar or its folder's, like its address
+/// (<see cref="AssetAddress.Group"/>), so moving the file keeps its group. This file lists the groups
+/// themselves, in Window > Addressables order, so an empty group is kept.
+/// <see cref="AssetAddress.DefaultGroup"/> always exists and is never listed: its contents go into the
+/// game's main pack, <see cref="Pack.Main"/>, with the build's scenes.
 /// </para>
 /// <para>
-/// <b>Each other group is a pack beside the main one</b>, named after it - <c>Level 2</c> is
-/// <c>level2.abypack</c> (<see cref="PackNames"/>) - which a built game mounts as it starts; or, for
-/// one of <see cref="AddOns"/>, a pack that does not ship with the game, built into a folder of its
-/// own for the game to attach later (<see cref="AddOnList"/>).
+/// Every other group is a pack beside the main one, named after it (<c>Level 2</c> is
+/// <c>level2.abypack</c>; <see cref="PackNames"/>), which a built game mounts at startup; or, for one of
+/// <see cref="AddOns"/>, a pack that does not ship with the game, built into its own folder for the game
+/// to attach later (<see cref="AddOnList"/>).
 /// </para>
 /// </remarks>
 public sealed class AddressableSettings

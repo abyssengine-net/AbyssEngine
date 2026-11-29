@@ -82,28 +82,26 @@ public readonly record struct SafeArea(float Top, float Right, float Bottom, flo
 }
 
 /// <summary>
-/// How the game is shown as it plays, as a settings screen offers it: its window framed or across
-/// the screen (<see cref="Mode"/>) on one of the screens (<see cref="Screen"/>), waiting for the display to refresh before it shows a frame
-/// (<see cref="VSync"/>), and no more frames a second than <see cref="FrameRateCap"/>, among the
-/// rates the display refreshes at (<see cref="RefreshRates"/>); and how many it is drawing
-/// (<see cref="FrameRate"/>), as a debug screen shows. <see cref="World.Display"/>.
+/// How the game is displayed, as a settings screen offers it: windowed or fullscreen
+/// (<see cref="Mode"/>) on which screen (<see cref="Screen"/>), whether frames wait for the display's
+/// refresh (<see cref="VSync"/>), and a frame rate cap (<see cref="FrameRateCap"/>) among the rates
+/// the display supports (<see cref="RefreshRates"/>); and the current frame rate
+/// (<see cref="FrameRate"/>), for a debug overlay. <see cref="World.Display"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>In a game on its own</b> a setting applies from the next frame: the window's mode and present mode
-/// as Bevy changes a window's, and the cap by holding each frame's end until its share of a second has
-/// passed. It starts as the Player settings opened the window.
+/// In a standalone game a setting applies from the next frame: the window mode and present mode as
+/// Bevy changes a window's, and the cap by holding each frame's end until its share of a second has
+/// passed. It starts as the Player settings opened the window. In the editor the Game panel's window
+/// and pacing are the editor's, so settings are stored and read back but not applied
+/// (<see cref="Applies"/> is false); <see cref="FrameRate"/> is measured in both.
 /// </para>
 /// <para>
-/// <b>In the editor</b> the Game panel's window and pace are the editor's: a setting is kept and read
-/// back, not applied (<see cref="Applies"/> is false). <see cref="FrameRate"/> is counted in both.
-/// </para>
-/// <para>
-/// <b>On a phone</b> a cap at one of <see cref="RefreshRates"/> asks the display to refresh at it, so 60
-/// on a 90 Hz display is not shown unevenly; another cap, such as 30, asks for its lowest whole
-/// multiple there, and no cap leaves the rate to the phone. A phone starts capped at
-/// <see cref="PhoneFrameRateCap"/>: steadier and cooler than the display's most, at which a phone soon
-/// lowers its GPU's clock and drops frames. A desktop's display is never asked.
+/// On a phone, a cap matching one of <see cref="RefreshRates"/> asks the display to refresh at that
+/// rate, so 60 on a 90 Hz display is not shown unevenly; another cap, such as 30, asks for its lowest
+/// whole multiple there, and no cap leaves the rate to the phone. A phone starts capped at
+/// <see cref="PhoneFrameRateCap"/>, steadier and cooler than the display's maximum, at which a phone
+/// soon throttles its GPU and drops frames. A desktop display's rate is never changed.
 /// </para>
 /// </remarks>
 public sealed unsafe class GameDisplay

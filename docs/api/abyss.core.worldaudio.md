@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-Sound, as a game plays it from its code: a clip played as a 2D sound, at a place in the world, or on an entity, and each sound asked to stop, pause, resume or change. What [`World.Audio`](abyss.core.world.md#audio) gives.
+Sound as a game plays it from code: a clip played as a 2D sound, at a point in the world or on an entity, and each sound stopped, paused, resumed or changed. What [`World.Audio`](abyss.core.world.md#audio) returns.
 
 ```csharp
 public readonly struct WorldAudio
@@ -10,15 +10,11 @@ public readonly struct WorldAudio
 
 ## Remarks
 
-**A sound is given its [`Sound`](abyss.core.sound.md) at once** and starts at the next frame its clip has landed by; sounds asked for in one frame start together.
+A sound gets its [`Sound`](abyss.core.sound.md) at once and starts on the next frame after its clip has loaded; sounds requested in the same frame start together.
 
-**A 3D sound** pans by its side of the listener and falls off with distance by [`PlayOptions.Rolloff`](abyss.core.playoptions.md#rolloff) between [`PlayOptions.MinDistance`](abyss.core.playoptions.md#mindistance) and [`PlayOptions.MaxDistance`](abyss.core.playoptions.md#maxdistance), as much as [`PlayOptions.SpatialBlend`](abyss.core.playoptions.md#spatialblend) says. It is heard from the first entity with an `AudioListener`, else from the game's first camera.
+A 3D sound pans by its side of the listener and falls off with distance by [`PlayOptions.Rolloff`](abyss.core.playoptions.md#rolloff) between [`PlayOptions.MinDistance`](abyss.core.playoptions.md#mindistance) and [`PlayOptions.MaxDistance`](abyss.core.playoptions.md#maxdistance), as much as [`PlayOptions.SpatialBlend`](abyss.core.playoptions.md#spatialblend) says. It is heard from the first entity with an `AudioListener`, else from the game's first camera.
 
-**An entity's `AudioSource`** plays its clip on the entity at play start where it plays on awake, and whenever [`WorldAudio.Play`](abyss.core.worldaudio.md#play-1) asks, following what it says as that changes.
-
-**Every sound plays on a bus of the game's mix** ([`AudioMix`](abyss.core.audiomix.md)): Master, or the one its options or its Audio Source's Output name. Code turns and mutes a bus by name until play ends.
-
-In the editor, sounds pause while play is paused and stop when it stops.
+An entity's `AudioSource` plays its clip on the entity when play starts if it plays on awake, and whenever [`WorldAudio.Play`](abyss.core.worldaudio.md#play-1) asks, following its settings as they change. Every sound plays on a bus of the game's mix ([`AudioMix`](abyss.core.audiomix.md)): Master, or the one its options or its Audio Source's Output name. Code can change a bus's volume and mute it by name until play ends. In the editor, sounds pause while play is paused and stop when it stops.
 
 ## Constructors
 
@@ -28,21 +24,17 @@ In the editor, sounds pause while play is paused and stop when it stops.
 public WorldAudio(World world)
 ```
 
-Sound, as a game plays it from its code: a clip played as a 2D sound, at a place in the world, or on an entity, and each sound asked to stop, pause, resume or change. What [`World.Audio`](abyss.core.world.md#audio) gives.
+Sound as a game plays it from code: a clip played as a 2D sound, at a point in the world or on an entity, and each sound stopped, paused, resumed or changed. What [`World.Audio`](abyss.core.world.md#audio) returns.
 
 **Parameters**
 
 - `world`: The world it plays in.
 
-**A sound is given its [`Sound`](abyss.core.sound.md) at once** and starts at the next frame its clip has landed by; sounds asked for in one frame start together.
+A sound gets its [`Sound`](abyss.core.sound.md) at once and starts on the next frame after its clip has loaded; sounds requested in the same frame start together.
 
-**A 3D sound** pans by its side of the listener and falls off with distance by [`PlayOptions.Rolloff`](abyss.core.playoptions.md#rolloff) between [`PlayOptions.MinDistance`](abyss.core.playoptions.md#mindistance) and [`PlayOptions.MaxDistance`](abyss.core.playoptions.md#maxdistance), as much as [`PlayOptions.SpatialBlend`](abyss.core.playoptions.md#spatialblend) says. It is heard from the first entity with an `AudioListener`, else from the game's first camera.
+A 3D sound pans by its side of the listener and falls off with distance by [`PlayOptions.Rolloff`](abyss.core.playoptions.md#rolloff) between [`PlayOptions.MinDistance`](abyss.core.playoptions.md#mindistance) and [`PlayOptions.MaxDistance`](abyss.core.playoptions.md#maxdistance), as much as [`PlayOptions.SpatialBlend`](abyss.core.playoptions.md#spatialblend) says. It is heard from the first entity with an `AudioListener`, else from the game's first camera.
 
-**An entity's `AudioSource`** plays its clip on the entity at play start where it plays on awake, and whenever [`WorldAudio.Play`](abyss.core.worldaudio.md#play-1) asks, following what it says as that changes.
-
-**Every sound plays on a bus of the game's mix** ([`AudioMix`](abyss.core.audiomix.md)): Master, or the one its options or its Audio Source's Output name. Code turns and mutes a bus by name until play ends.
-
-In the editor, sounds pause while play is paused and stop when it stops.
+An entity's `AudioSource` plays its clip on the entity when play starts if it plays on awake, and whenever [`WorldAudio.Play`](abyss.core.worldaudio.md#play-1) asks, following its settings as they change. Every sound plays on a bus of the game's mix ([`AudioMix`](abyss.core.audiomix.md)): Master, or the one its options or its Audio Source's Output name. Code can change a bus's volume and mute it by name until play ends. In the editor, sounds pause while play is paused and stop when it stops.
 
 ## Properties
 

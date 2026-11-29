@@ -3,13 +3,13 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// What a world has from the moment it is made: a window, assets, a renderer.
+/// What a world has from the moment it is created: a window, assets, a renderer.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Set up when made, as a game's Rust plugins are installed last and find what is there</b>, as a
-/// Bevy game's plugins come after <c>DefaultPlugins</c>: a plugin checking for Bevy's clock or a
-/// renderer is answered by what went in before it. Nothing adds these afterwards.
+/// These are set at creation because a game's Rust plugins are installed last and find what is
+/// already there, as a Bevy game's plugins come after <c>DefaultPlugins</c>: a plugin checking for
+/// Bevy's clock or a renderer sees what was added before it. Nothing adds these later.
 /// </para>
 /// <para>
 /// A part left <see langword="null"/> is one the world does not have. A world with none is headless
@@ -60,16 +60,12 @@ public sealed record WorldSetup
 
 /// <summary>The engine's window.</summary>
 /// <remarks>
-/// <para>
-/// <b>A window hands the frame loop to the platform:</b> afterwards only
-/// <see cref="World.RunFrameLoop(Func{float, bool}, Action{float})"/> advances the app, as
-/// <see cref="World.RunBevyFrame"/> would not pump the window's messages and it would stop responding.
-/// </para>
-/// <para>
-/// <b>Make a world with one, and run the loop, from the main thread</b>, as the platform's event loop
-/// expects; anywhere else is a native panic, arriving as <see cref="AbyssStatus.Panic"/> with the
-/// reason. So no unit test opens a window.
-/// </para>
+/// A window hands the frame loop to the system: afterward only
+/// <see cref="World.RunFrameLoop(Func{float, bool}, Action{float})"/> advances the app, since
+/// <see cref="World.RunBevyFrame"/> does not pump the window's messages and it would stop responding.
+/// Create a world with a window, and run the loop, on the main thread, as the system's event loop
+/// requires; anywhere else is a native panic, reported as <see cref="AbyssStatus.Panic"/> with the
+/// reason. That is why no unit test opens a window.
 /// </remarks>
 /// <param name="Title">Text in the title bar.</param>
 /// <param name="Width">Width in logical pixels.</param>

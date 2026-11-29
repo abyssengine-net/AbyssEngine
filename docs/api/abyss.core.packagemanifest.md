@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-What a package says of itself, in the `package.json` at its folder's top: its id and version, who made it and on what terms, what engine it is for and what other packages it needs.
+What a package says about itself in the `package.json` at the top of its folder: its id and version, author and license, the engine it targets and the packages it depends on.
 
 ```csharp
 public sealed class PackageManifest
@@ -10,9 +10,7 @@ public sealed class PackageManifest
 
 ## Remarks
 
-**Marked as a package's.** A file of that name is common, so it says `"abyssPackage": 1`, as every file of the engine's says what it is, and one that does not is not taken for a package.
-
-**Ranges.** A dependency's, `^1.2.0`, `~1.2.0` or `1.2.0`, is read as [`PackageVersion.Satisfies`](abyss.core.packageversion.md#satisfies) reads one, and installing a package installs the newest version the registry has that it takes; [`PackageManifest.Engine`](abyss.core.packagemanifest.md#engine) is held as written.
+Since `package.json` is a common file name, a package's says `"abyssPackage": 1`, as every engine file declares what it is, and a file without it is not taken for a package. A dependency's range (`^1.2.0`, `~1.2.0` or `1.2.0`) is read as [`PackageVersion.Satisfies`](abyss.core.packageversion.md#satisfies) reads one, and installing a package installs the newest registry version that satisfies it; [`PackageManifest.Engine`](abyss.core.packagemanifest.md#engine) is kept as written.
 
 ## Properties
 

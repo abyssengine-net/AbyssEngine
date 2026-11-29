@@ -1,14 +1,14 @@
 namespace Abyss.Core;
 
 /// <summary>
-/// Marks a static method as a system, so its access is derived from its signature instead of
-/// declared a second time by hand.
+/// Marks a static method as a system, so its access is derived from its signature instead of being
+/// declared again by hand.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Declared by hand, access is written twice (the query terms, and the body using the spans) and
-/// nothing checks they agree: declaring <c>position.Read()</c> and writing the column is the one
-/// mistake the engine cannot catch, as it trusts the declaration.
+/// Declared by hand, access is written twice (the query terms and the body using the spans) and
+/// nothing checks they agree: declaring <c>position.Read()</c> and then writing the column is a
+/// mistake the engine cannot catch, since it trusts the declaration.
 /// </para>
 /// <para>
 /// The generator recognizes parameters by ref kind and type:
@@ -22,13 +22,10 @@ namespace Abyss.Core;
 /// <item><term><c>in SystemContext</c></term><description>Delta time, frame number, and the raw chunks</description></item>
 /// </list>
 /// <para>
-/// The per-entity and per-chunk forms cannot be mixed in one signature: the first is a loop body
-/// and the second is the loop itself.
-/// </para>
-/// <para>
-/// For each marked method the generator emits an <c>Add&lt;Name&gt;</c> helper on the containing type,
-/// which registers the system with a <see cref="Schedule"/>. The containing type, and every type
-/// enclosing it, must be <c>partial</c>.
+/// Per-entity and per-chunk forms cannot be mixed in one signature: the first is a loop body and the
+/// second is the loop. For each marked method the generator emits an <c>Add&lt;Name&gt;</c> helper on
+/// the containing type, which registers the system with a <see cref="Schedule"/>; the containing type
+/// and every type enclosing it must be <c>partial</c>.
 /// </para>
 /// <example>
 /// <code>
@@ -55,20 +52,20 @@ public sealed class AbyssSystemAttribute : Attribute
     public string? Name { get; set; }
 
     /// <summary>
-    /// Whether the system's chunks are run a slice at a time across the machine's cores, through
-    /// <see cref="SystemContext.ForEachChunkParallel"/>, rather than one after another on one
-    /// thread.
+    /// Whether the system's chunks run in slices across the machine's cores, through
+    /// <see cref="SystemContext.ForEachChunkParallel"/>, instead of one after another on one thread.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// For many entities that each stand alone, reading and writing only their own row. With a few
-    /// hundred, handing out slices costs more than it saves.
+    /// For many independent entities that each read and write only their own row; with a few hundred,
+    /// splitting the work costs more than it saves.
     /// </para>
     /// <para>
     /// A parallel system may read resources (<c>Res&lt;T&gt;</c>) but not write them, and cannot use
     /// <c>context.Commands</c>, <c>Gizmos</c>, <c>Assets</c>, <c>Scenes</c>, <c>Services</c>, <c>Events</c> or
-    /// <c>ResourceMut</c>, as each slice would write them from another thread. The generator refuses them
-    /// where it can see them, and the context where it cannot; do that in a system that runs after.
+    /// <c>ResourceMut</c>, since each slice would write them from another thread. The generator refuses
+    /// them where it can see them, and the context where it cannot; do that work in a system that runs
+    /// after.
     /// </para>
     /// <code>
     /// [AbyssSystem(Parallel = true)]
@@ -82,14 +79,14 @@ public sealed class AbyssSystemAttribute : Attribute
     public bool Parallel { get; set; }
 
     /// <summary>
-    /// Whether the system runs at the game's fixed rate rather than once a frame: its generated
-    /// <c>Add</c> puts it in the schedule's <see cref="Schedule.Fixed"/> systems, run once for each
-    /// step of the game's fixed clock, with the step - a sixtieth of a second unless the project's
-    /// Time settings say otherwise - as its <see cref="SystemContext.DeltaTime"/>.
+    /// Whether the system runs at the game's fixed rate instead of once a frame: its generated <c>Add</c>
+    /// puts it in the schedule's <see cref="Schedule.Fixed"/> systems, run once per step of the game's
+    /// fixed clock with the step (a sixtieth of a second unless the project's Time settings say
+    /// otherwise) as its <see cref="SystemContext.DeltaTime"/>.
     /// </summary>
     /// <remarks>
-    /// For what must move the same however fast the game draws: forces, velocities, and anything a
-    /// physics step reads or writes.
+    /// For what must behave the same at any frame rate: forces, velocities, and anything a physics step
+    /// reads or writes.
     /// <code>
     /// [AbyssSystem(Fixed = true)]
     /// [MethodImpl(MethodImplOptions.AggressiveInlining)]

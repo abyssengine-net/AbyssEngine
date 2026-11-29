@@ -12,21 +12,20 @@ namespace Abyss.Core;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The source generator writes how it is kept, so nothing is found by reflection, which a built
-/// game, compiled ahead of time, does not have. Its public fields and properties with a getter and
-/// a setter are kept: numbers, <c>bool</c>, <c>string</c>, enums, <c>Vector2</c> to <c>Vector4</c>
-/// and <c>Quaternion</c>, arrays and lists of those, and other classes marked
-/// <see cref="PreferencesAttribute"/>; anything else is not kept, and the build warns where it is declared (<c>ABYSS020</c>).
+/// The source generator writes its serializer, so nothing relies on reflection, which an ahead-of-time
+/// compiled game lacks. Public fields, and properties with a getter and a setter, are kept if they are
+/// numbers, <c>bool</c>, <c>string</c>, enums, <c>Vector2</c> to <c>Vector4</c>, <c>Quaternion</c>, arrays
+/// and lists of those, or other classes marked <see cref="PreferencesAttribute"/>; anything else is not
+/// kept, and the build warns where it is declared (<c>ABYSS020</c>).
 /// </para>
 /// <para>
-/// <b>A file written before the class changed still reads</b>: a member it does not have keeps the
-/// value the class starts it with, and one it has that the class does not is passed over. A member
-/// renamed keeps its value where it says its old name, with
-/// <see cref="FormerlySerializedAsAttribute"/>.
+/// A file written before the class changed still reads: a member the file lacks keeps its initial
+/// value, and one the class no longer has is skipped. A renamed member keeps its value if it names its
+/// old name with <see cref="FormerlySerializedAsAttribute"/>.
 /// </para>
 /// <para>
-/// <b>The name is the file's</b>, kept as the class is renamed: <c>graphics</c> is
-/// <c>graphics.json</c>. A class kept only inside another's needs none.
+/// The name is the file's, and stays when the class is renamed: <c>graphics</c> is <c>graphics.json</c>.
+/// A class stored only inside another needs none.
 /// </para>
 /// </remarks>
 /// <code>
@@ -75,24 +74,24 @@ public interface IPreferences : IPreferencesData
 }
 
 /// <summary>
-/// A player's own data - the settings a game keeps for whoever plays it, the keys they rebound,
-/// later their saves - in a folder of theirs: <see cref="World.Preferences"/>.
+/// A player's own data (the settings a game keeps for its player, rebound keys, later saves) in a
+/// folder of theirs: <see cref="World.Preferences"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Where it is</b> is the engine's to say, the same for every game on a platform: on Windows
-/// <c>%LOCALAPPDATA%\Company\Product</c>, from Project Settings' Player, which a game on its own
-/// is given as it starts. The editor keeps a game it plays apart, in the project's
-/// <c>cache/preferences</c>, so trying it changes nothing a player of the built game has.
+/// The engine chooses the folder, the same for every game on a platform: on Windows
+/// <c>%LOCALAPPDATA%\Company\Product</c>, from Project Settings' Player, which a standalone game gets
+/// at startup. The editor keeps a game it plays apart, in the project's <c>cache/preferences</c>, so
+/// testing changes nothing for a player of the built game.
 /// </para>
 /// <para>
-/// <b>A file is never half written</b>: it is written beside itself and moved over the old one once
-/// it is whole, so a game that stops while it saves leaves what was there before.
+/// A file is never half written: it is written beside itself and moved over the old one once
+/// complete, so a game that stops while saving leaves the previous file.
 /// </para>
 /// <para>
-/// Typed settings, a class of the game's marked <see cref="PreferencesAttribute"/>, are
-/// <see cref="Load{T}"/>ed and <see cref="Save{T}"/>d whole, no key typed anywhere; anything else is
-/// a file of a name of the game's choosing, read and written as bytes or text.
+/// Typed settings, a game class marked <see cref="PreferencesAttribute"/>, are loaded
+/// (<see cref="Load{T}"/>) and saved (<see cref="Save{T}"/>) whole, with no keys typed anywhere;
+/// anything else is a file with a name the game chooses, read and written as bytes or text.
 /// </para>
 /// </remarks>
 public sealed unsafe class Preferences

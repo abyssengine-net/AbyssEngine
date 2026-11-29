@@ -4,19 +4,15 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// The platform's trash: the Recycle Bin on Windows, the Trash elsewhere. What the editor deletes
-/// goes there rather than being deleted for good.
+/// The system's trash: the Recycle Bin on Windows, the Trash elsewhere. What the editor deletes goes
+/// there instead of being deleted permanently.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The engine's, not .NET's</b>, because .NET has none: a file is deleted or it is not. The
-/// engine asks the platform the way its own file manager does, which is where the file can be put
-/// back from - see <c>abyss_core::recycle</c> for how, on each platform.
-/// </para>
-/// <para>
-/// <b>It waits for the platform</b>, which for a folder of thousands of files is a while, on a
-/// thread the engine starts for the call. The caller waits too.
-/// </para>
+/// It is the engine's, since .NET has none (a file is either deleted or not). The engine asks the
+/// system as its own file manager does, so the file can be restored from there; see
+/// <c>abyss_core::recycle</c> for each platform. It waits for the system, which takes a while for a
+/// folder of thousands of files, on a thread the engine starts for the call, and the caller waits
+/// too.
 /// </remarks>
 public static class Trash
 {

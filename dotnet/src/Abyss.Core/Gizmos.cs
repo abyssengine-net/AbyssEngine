@@ -362,21 +362,21 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// The outline of what <paramref name="picked"/> draws, and of what is under it, seen through
-    /// <paramref name="lens"/>: round the shape each group makes on the screen, through whatever is
-    /// in front of it. Written into <paramref name="buffer"/>, which is made bigger when it is too
-    /// small, so a caller asking every frame asks once a frame.
+    /// The outline of what <paramref name="picked"/> draws and of its descendants, as seen through
+    /// <paramref name="lens"/>: around the screen shape of each group, through whatever is in front.
+    /// Written into <paramref name="buffer"/>, which grows when too small, so a caller asking every frame
+    /// allocates rarely.
     /// </summary>
     /// <remarks>
-    /// What is under what is picked is every entity below it that is not picked itself, whose edges
-    /// say so (<see cref="OutlineEdge.Child"/>) to be drawn in a second color. What is not drawn is
+    /// The descendants are every entity below the selection that is not selected itself; their edges
+    /// are marked (<see cref="OutlineEdge.Child"/>) to be drawn in a second color. What is not drawn is
     /// not outlined. See <c>abyss_core::gizmo</c>.
     /// </remarks>
-    /// <param name="picked">The entities picked, packed as the engine packs them.</param>
+    /// <param name="picked">The selected entities, packed as the engine packs them.</param>
     /// <param name="lens">How the view they are outlined in sees.</param>
-    /// <param name="buffer">Where the edges are written; null is a buffer of none.</param>
+    /// <param name="buffer">Where the edges are written; null is an empty buffer.</param>
     /// <returns>How many edges there are, from the start of <paramref name="buffer"/>.</returns>
-    /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
+    /// <exception cref="AbyssException">In a game's executable, which is built without editor-only features (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
     public int Outline(ReadOnlySpan<ulong> picked, in Lens lens, ref OutlineEdge[]? buffer)
     {
         ThrowIfDisposed();

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A game's languages and strings, and the language the player uses: `world.Localization`. A game asks for a string by its key, `Strings.Menu.Play`, which the build writes for each entry of each string table, and is given it in the player's language.
+A game's languages and strings, and the player's language: `world.Localization`. A game asks for a string by its key (`Strings.Menu.Play`), which the build writes for each entry of each string table, and gets it in the player's language.
 
 ```csharp
 public sealed class Localization
@@ -10,13 +10,13 @@ public sealed class Localization
 
 ## Remarks
 
-The strings are the engine's, kept in Rust, so a string is the same text however it is asked for. One missing from the player's language is looked for in its shorter code's language (`pt-BR` to `pt`) where the game has it, then in the default; where none has it, its name shows, `Menu.Play`, so a gap is seen rather than hidden.
+The strings are kept by the engine, in Rust, so a string is the same text however it is requested. One missing from the player's language is looked up in the shorter code's language (`pt-BR` to `pt`) if the game has it, then in the default; if none has it, its name shows (`Menu.Play`), so a gap is visible rather than hidden.
 
-A game starts in the language the player last chose, else the system's where the game has it or one of the same language, else its default, as its Localization settings say. Setting [`Localization.Language`](abyss.core.localization.md#language) keeps the player's choice for the next time.
+A game starts in the language the player last chose, else the system's language if the game has it or a variant of it, else its default, as its Localization settings say. Setting [`Localization.Language`](abyss.core.localization.md#language) remembers the player's choice for next time.
 
-**A built game's strings are in its packs.** The main pack holds every language's strings of the tables that ship; a string table in an Addressables group that is an add-on is built into a pack for each language, `dialogs-ru.abypack`, an add-on of its own ([`Localization.AddOnsFor`](abyss.core.localization.md#addonsfor)). Its strings are there as the add-on is attached and gone as it is detached, [`Localization.Changed`](abyss.core.localization.md#changed) raised where the language in use shows them; until then that language shows what it falls back to, or the strings' names, as the settings say.
+A built game's strings are in its packs. The main pack holds every language's strings of the tables that ship; a string table in an add-on Addressables group is built into one pack per language (`dialogs-ru.abypack`), each its own add-on ([`Localization.AddOnsFor`](abyss.core.localization.md#addonsfor)). Its strings appear when the add-on is attached and disappear when detached, raising [`Localization.Changed`](abyss.core.localization.md#changed) when the current language shows them; until then the language shows its fallback, or the strings' names, as the settings say.
 
-Safe from systems running in parallel (`context.Localization`): it holds a lock round what it asks the engine and what it keeps.
+Safe from parallel systems (`context.Localization`): it holds a lock around its engine calls and what it caches.
 
 ## Properties
 
@@ -114,7 +114,7 @@ Shows every string in a language of the game's from now on, as [`Localization.La
 public IReadOnlyList<AddOn> AddOnsFor(Language language)
 ```
 
-The add-ons holding a language's strings that are not attached as the game's list names them: what to download for the game to show it whole, its size by [`SizeToDownload`](abyss.core.packaccess.md#sizetodownload). Of a group with a pack of its own besides its strings, its strings are listed once that pack is attached, as they are downloaded with it; none where every one is there.
+The add-ons holding a language's strings that the game's list names but are not attached: what to download to show the language completely, sized by [`SizeToDownload`](abyss.core.packaccess.md#sizetodownload). For a group that also has its own pack, its strings are listed once that pack is attached, since they download with it. Empty when everything is there.
 
 **Parameters**
 

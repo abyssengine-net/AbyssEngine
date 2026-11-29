@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core.Scenes`, from `Abyss.Core`.
 
-The mark on an entity a prefab supplied inside an instance, saying which prefab: what tells it from one the scene added there.
+The marker on an entity a prefab supplied inside an instance, saying which prefab: what tells it apart from one the scene added there.
 
 ```csharp
 public struct PrefabPart
@@ -10,9 +10,7 @@ public struct PrefabPart
 
 ## Remarks
 
-**What an editor locks.** A prefab's own entities keep its arrangement (an instance cannot remove or move one, only change what it holds), while what a scene added inside is the scene's to move, copy or delete.
-
-Put on by a load and never written, as the file says it by what the prefab holds. The prefab is the one whose file holds the entity, an inner instance's own where it supplied it; two `ulong`s, as [`PrefabInstance`](abyss.core.scenes.prefabinstance.md)'s are.
+It is what an editor locks: a prefab's own entities keep its arrangement (an instance cannot remove or move one, only change its values), while what a scene added inside is the scene's to move, copy or delete. A load adds it and it is never written, since the file implies it from the prefab's contents. The prefab is the one whose file holds the entity (an inner instance's own, if it supplied it), stored as two `ulong`s like [`PrefabInstance`](abyss.core.scenes.prefabinstance.md)'s.
 
 ## Fields
 

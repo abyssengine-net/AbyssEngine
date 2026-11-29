@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-A file a component names that the engine has no kind of its own for - what a package bakes and reads back itself, a navmesh - kept by its identity, which the inspector's slot is given by dragging the file onto it from the Project panel, or by the code that made the file.
+A file a component refers to that the engine has no asset kind for (what a package bakes and reads back itself, such as a navmesh), stored by identity; the Inspector's slot takes the file dragged from the Project panel, or the code that made the file sets it.
 
 ```csharp
 public readonly struct FileRef
@@ -10,9 +10,7 @@ public readonly struct FileRef
 
 ## Remarks
 
-**An identity, not a path**, so moving or renaming the file never breaks it: a scene writes the path beside it, which is what it falls back on when the identity is not found. A built game's pack carries every file a scene's reference reaches, as it is, and [`World.ReadFile`](abyss.core.world.md#readfile) reads it from there, or from the project's folders while the game is edited or played from them.
-
-**Which files a slot takes** is said by [`FileKindAttribute`](abyss.core.filekindattribute.md) on the field: those ending in its extension. Sixteen bytes, described as one field of two whole numbers, as a [`PrefabRef`](abyss.core.prefabref.md) is.
+It stores an identity, not a path, so moving or renaming the file never breaks it; a scene also writes the path, used when the identity is not found. A built game's pack carries every file a scene's references reach, as is, and [`World.ReadFile`](abyss.core.world.md#readfile) reads it from there, or from the project folders while the game is edited or played from them. [`FileKindAttribute`](abyss.core.filekindattribute.md) on the field sets which files a slot accepts: those with its extension. It is sixteen bytes, described as one field of two integers, like a [`PrefabRef`](abyss.core.prefabref.md).
 
 ## Constructors
 

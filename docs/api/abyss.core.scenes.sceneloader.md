@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core.Scenes`, from `Abyss.Core`.
 
-Loads scenes into a world and unloads them while a game plays, a slice at a time, so that no frame pays for a whole scene.
+Loads scenes into a world and unloads them while a game plays, a slice at a time, so no frame pays for a whole scene.
 
 ```csharp
 public sealed class SceneLoader
@@ -10,11 +10,11 @@ public sealed class SceneLoader
 
 ## Remarks
 
-**Three phases.** The file (text, or a built game's [`SceneImage`](abyss.core.scenes.sceneimage.md)) is read and parsed on the thread pool. The scene is built in slices, as many pieces a frame as fit [`SceneLoader.Budget`](abyss.core.scenes.sceneloader.md#budget), into a loading scene nothing of which is seen ([`World.SetSceneLoading`](abyss.core.world.md#setsceneloading)). Then it is shown all at once, or held [`SceneState.Ready`](abyss.core.scenestate.md) until [`SceneLoader.Activate`](abyss.core.scenes.sceneloader.md#activate), or shown a few entities a frame ([`ScenePace.Gradual`](abyss.core.scenepace.md)). An unload hides the scene at once and despawns it in slices, children first; a gradual one only despawns.
+A load has three phases. The file (text, or a built game's [`SceneImage`](abyss.core.scenes.sceneimage.md)) is read and parsed on the thread pool. The scene is built in slices, as much each frame as fits [`SceneLoader.Budget`](abyss.core.scenes.sceneloader.md#budget), into a loading scene that is not seen ([`World.SetSceneLoading`](abyss.core.world.md#setsceneloading)). Then it is shown at once, or held [`SceneState.Ready`](abyss.core.scenestate.md) until [`SceneLoader.Activate`](abyss.core.scenes.sceneloader.md#activate), or shown a few entities per frame ([`ScenePace.Gradual`](abyss.core.scenepace.md)). An unload hides the scene at once and despawns it in slices, children first; a gradual one only despawns.
 
-**Asked from anywhere, done in one place.** [`SceneLoader.Load`](abyss.core.scenes.sceneloader.md#load), [`SceneLoader.Unload`](abyss.core.scenes.sceneloader.md#unload) and [`SceneLoader.Activate`](abyss.core.scenes.sceneloader.md#activate) may be called from systems running in parallel, as [`SystemContext.Scenes`](abyss.core.systemcontext.md#scenes) does: each is queued and the scene's id handed back at once. [`SceneLoader.Step`](abyss.core.scenes.sceneloader.md#step) does the work once a frame, between frames, on the thread that runs them.
+[`SceneLoader.Load`](abyss.core.scenes.sceneloader.md#load), [`SceneLoader.Unload`](abyss.core.scenes.sceneloader.md#unload) and [`SceneLoader.Activate`](abyss.core.scenes.sceneloader.md#activate) may be called from parallel systems, as [`SystemContext.Scenes`](abyss.core.systemcontext.md#scenes) does: each is queued and the scene's id returned at once. [`SceneLoader.Step`](abyss.core.scenes.sceneloader.md#step) does the work once a frame, between frames, on the thread that runs them.
 
-**A path is under the world's assets** ([`World.AssetRoot`](abyss.core.world.md#assetroot)): `scenes/level.scene`, looked for first in a pack mounted on the world ([`World.MountPack`](abyss.core.world.md#mountpack)). A failure (no file, one this build cannot read) is logged under `scene` and the scene is gone; what a file could not say exactly is a warning when it is shown.
+A path is under the world's assets ([`World.AssetRoot`](abyss.core.world.md#assetroot)), such as `scenes/level.scene`, looked up first in packs mounted on the world ([`World.MountPack`](abyss.core.world.md#mountpack)). A failure (a missing file, one this build cannot read) is logged under `scene` and the scene is gone; what a file could not say exactly is a warning when it is shown.
 
 ## Properties
 
@@ -76,16 +76,16 @@ Whether anything is being loaded or unloaded, or is held ready.
 public SceneId Load(string path, SceneMode mode = Single, bool hold = false, ScenePace pace = AtOnce)
 ```
 
-Starts loading a scene, and says which it is: at once, before any of it is read.
+Starts loading a scene and returns it at once, before any of it is read.
 
 **Parameters**
 
 - `path`: The scene's file, under the world's assets: `scenes/level.scene`.
 - `mode`: [`SceneMode.Single`](abyss.core.scenemode.md) to unload every other scene when this one is shown; [`SceneMode.Additive`](abyss.core.scenemode.md) to keep them.
-- `hold`: Whether to hold it once it is built, [`SceneState.Ready`](abyss.core.scenestate.md), until [`SceneLoader.Activate`](abyss.core.scenes.sceneloader.md#activate): for a game that shows a loading screen until the player presses on.
-- `pace`: Whether it is shown all at once, the default, or over several frames, a few entities at a time, for a scene big enough that all at once would be felt; see [`ScenePace`](abyss.core.scenepace.md). A single one unloads the others at the same pace.
+- `hold`: Whether to hold it once built, [`SceneState.Ready`](abyss.core.scenestate.md), until [`SceneLoader.Activate`](abyss.core.scenes.sceneloader.md#activate): for a loading screen that waits for the player.
+- `pace`: Whether it is shown at once, the default, or a few entities per frame over several frames, for a scene large enough that showing it at once would hitch; see [`ScenePace`](abyss.core.scenepace.md). A single-mode load unloads the others at the same pace.
 
-**Returns** The scene, which [`SceneLoader.StateOf`](abyss.core.scenes.sceneloader.md#stateof) and [`SceneLoader.ProgressOf`](abyss.core.scenes.sceneloader.md#progressof) follow.
+**Returns** The scene, which [`SceneLoader.StateOf`](abyss.core.scenes.sceneloader.md#stateof) and [`SceneLoader.ProgressOf`](abyss.core.scenes.sceneloader.md#progressof) track.
 
 ### Load
 

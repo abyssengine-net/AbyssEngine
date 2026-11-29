@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-Marks a struct as a project's settings, declared in a game's or a package's code: a resource every world has from the start, which its systems read with [`Res<T>`](abyss.core.res-1.md); a page of Project Settings by [`ProjectSettingsAttribute.Title`](abyss.core.projectsettingsattribute.md#title), its fields edited with the Inspector's rows; and `settings/<file>.json`, which a built game's pack carries.
+Marks a struct in a game's or package's code as project settings: a resource every world has from the start, read by systems with [`Res<T>`](abyss.core.res-1.md); a Project Settings page titled [`ProjectSettingsAttribute.Title`](abyss.core.projectsettingsattribute.md#title), its fields edited with the Inspector's rows; and `settings/<file>.json`, which a built game's pack carries.
 
 ```csharp
 public sealed class ProjectSettingsAttribute : Attribute
@@ -10,9 +10,9 @@ public sealed class ProjectSettingsAttribute : Attribute
 
 ## Remarks
 
-**What it starts as** is what its fields' initializers say, where the project's file says nothing of a field; a field the file names that the struct no longer has is passed over, and one renamed is found by [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
+A field the project's file does not set starts at its initializer; a field the file names that the struct no longer has is skipped, and a renamed one is found through [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
 
-**A game may change them as it plays**, with [`ResMut<T>`](abyss.core.resmut-1.md), for that run: the file is the project's, written only by Project Settings, and Play and Stop in the editor put the project's values back.
+A game may change them while it runs, with [`ResMut<T>`](abyss.core.resmut-1.md), for that run only: the file is the project's, written only by Project Settings, and Play and Stop in the editor restore the project's values.
 
 ## Constructors
 

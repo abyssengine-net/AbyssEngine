@@ -2,29 +2,29 @@ namespace Abyss.Core;
 
 /// <summary>
 /// What a component's author said about one of its fields: how it is shown (<c>[Range]</c>,
-/// <c>[Tooltip]</c>, <c>[HideInInspector]</c>) and what it was called before (<c>[FormerlySerializedAs]</c>).
+/// <c>[Tooltip]</c>, <c>[HideInInspector]</c>) and its former names (<c>[FormerlySerializedAs]</c>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Kept on this side, never sent to the engine</b>, which has no use for it. <see cref="World"/> keeps
-/// them with their component; an Inspector asks by the component's id (<see cref="World.HintsOf"/>), and
-/// a move between builds of a component tells the engine the old names (<see cref="World.MoveComponent"/>).
-/// A Rust component's are on its type, and the engine says them (<see cref="FromEngine"/>).
+/// Hints stay on the C# side; the engine has no use for them. <see cref="World"/> keeps them with their
+/// component, an Inspector asks by component id (<see cref="World.HintsOf"/>), and a move between
+/// builds of a component passes the former names to the engine (<see cref="World.MoveComponent"/>). A
+/// Rust component's hints are on its type, and the engine reports them (<see cref="FromEngine"/>).
 /// </para>
 /// <para>
-/// <b>A hint names a field or a part of one.</b> The field table is flattened (<c>Linear.X</c>,
-/// <c>Linear.Y</c>), and a hint on <c>Linear</c> is the row's, one on <c>Linear.X</c> that box's; hiding
-/// <c>Linear</c> hides both. Bevy's reflection gives a field of a field attributes of its own the same
-/// way (bevy_reflect 0.19.1, <c>src/attributes.rs:11-35</c>), so a Rust component says the same by the
-/// same names: <c>#[reflect(@Range(0.0, 10.0))]</c>, <c>@Tooltip("...")</c>, <c>@HideInInspector</c>,
+/// A hint names a field or part of one. The field table is flattened (<c>Linear.X</c>, <c>Linear.Y</c>),
+/// so a hint on <c>Linear</c> applies to the row and one on <c>Linear.X</c> to that box; hiding
+/// <c>Linear</c> hides both. Bevy's reflection lets a field's field carry attributes the same way
+/// (bevy_reflect 0.19.1, <c>src/attributes.rs:11-35</c>), so a Rust component uses the same names:
+/// <c>#[reflect(@Range(0.0, 10.0))]</c>, <c>@Tooltip("...")</c>, <c>@HideInInspector</c>,
 /// <c>@FormerlySerializedAs("...")</c>.
 /// </para>
 /// <para>
-/// Write them as attributes and let the generator behind <see cref="AbyssComponentAttribute"/> make the
-/// table. A hand-written table is checked when registered, as the field table is.
+/// Write them as attributes and let the generator behind <see cref="AbyssComponentAttribute"/> build the
+/// table; a hand-written table is checked at registration, like the field table.
 /// </para>
 /// </remarks>
-/// <param name="Field">The field's name as the table names it, or the part before one of its dots.</param>
+/// <param name="Field">The field's name in the table, or the part before one of its dots.</param>
 public sealed record FieldHint(string Field)
 {
     /// <summary>The slider's ends, from <see cref="RangeAttribute"/>; for a number only.</summary>
@@ -154,22 +154,18 @@ public sealed record FieldHint(string Field)
         && (name.Length == Field.Length || name[Field.Length] is '.' or '[');
 
     /// <summary>
-    /// What a field that had <paramref name="name"/> is called now, by what the component's fields
-    /// say they were called before - or null if none of them says it had that name.
+    /// The current name of a field formerly called <paramref name="name"/>, according to the component's
+    /// former-name hints, or null if none claims that name.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Outermost first, so a struct renamed carries what is inside it and a field inside it renamed
-    /// too is found under the struct's new name: <c>Velocity.Y</c>, with <c>Velocity</c> now
-    /// <c>Linear</c> and <c>Y</c> now <c>X</c>, is <c>Linear.Y</c> and then <c>Linear.X</c>.
-    /// </para>
-    /// <para>
-    /// Only what the old names say. Whether the component still has a field by that name - which
-    /// comes first - is the caller's to ask; see <see cref="FormerlySerializedAsAttribute"/>.
-    /// </para>
+    /// Outermost first, so a renamed struct carries its contents, and a field inside it renamed too is
+    /// found under the struct's new name: <c>Velocity.Y</c>, with <c>Velocity</c> now <c>Linear</c> and
+    /// <c>Y</c> now <c>X</c>, becomes <c>Linear.Y</c> and then <c>Linear.X</c>. It looks only at the former
+    /// names; whether the component still has a field with that name, which takes precedence, is for the
+    /// caller to check (see <see cref="FormerlySerializedAsAttribute"/>).
     /// </remarks>
     /// <param name="hints">The component's hints, as registered.</param>
-    /// <param name="name">A field's dotted name as it was.</param>
+    /// <param name="name">A field's former dotted name.</param>
     public static string? Renamed(IReadOnlyList<FieldHint> hints, string name)
     {
         ArgumentNullException.ThrowIfNull(hints);

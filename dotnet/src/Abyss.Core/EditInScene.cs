@@ -168,22 +168,22 @@ public sealed partial class Schedule
     private readonly List<ComponentId> _editInScene = [];
 
     /// <summary>
-    /// Has the editor edit a <typeparamref name="T"/> in its Scene view: a button called
-    /// <paramref name="button"/> in its section of the Inspector, which, on, draws the handles
-    /// <paramref name="handles"/> says on each picked entity carrying one, and changes it as
-    /// <paramref name="edited"/> says as they are dragged, added and deleted - each drag one step of
-    /// the undo. For an <see cref="EditorOnlyAttribute"/> plugin's <see cref="IPlugin.Build"/>; let go
-    /// of with this schedule.
+    /// Has the editor edit a <typeparamref name="T"/> in its Scene view: a button named
+    /// <paramref name="button"/> in its Inspector section which, when on, draws the handles
+    /// <paramref name="handles"/> describes on each selected entity that has one, and changes it as
+    /// <paramref name="edited"/> says when they are dragged, added or deleted, each drag one undo step.
+    /// For an <see cref="EditorOnlyAttribute"/> plugin's <see cref="IPlugin.Build"/>; released with this
+    /// schedule.
     /// </summary>
     /// <remarks>
-    /// The ECS way: the component stays plain data, and what its handles are and do is the plugin's.
-    /// The handles are on the entity's XY plane, in its own units, where its GlobalTransform puts
-    /// them, so a turned or scaled entity's turn and scale with it. Either delegate that throws is
-    /// said in the logs, and the component left as it was.
+    /// The component stays plain data, and the plugin defines what its handles are and do. Handles are on
+    /// the entity's XY plane, in its own units, placed by its GlobalTransform, so they rotate and scale
+    /// with the entity. If either delegate throws, the exception is logged and the component left as it
+    /// was.
     /// </remarks>
-    /// <param name="button">What the Inspector's button reads.</param>
+    /// <param name="button">The Inspector button's label.</param>
     /// <param name="handles">Where the handles are.</param>
-    /// <param name="edited">What a handle dragged, added or deleted does.</param>
+    /// <param name="edited">What dragging, adding or deleting a handle does.</param>
     /// <returns>This schedule, for chaining.</returns>
     public Schedule EditInScene<T>(string button, SceneHandlesOf<T> handles, SceneEdited<T> edited)
         where T : unmanaged

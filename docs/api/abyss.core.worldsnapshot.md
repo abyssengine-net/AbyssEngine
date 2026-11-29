@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-What a world's entities held at one moment, to be put back onto the same entities.
+What a world's entities held at one moment, to restore onto the same entities.
 
 ```csharp
 public sealed class WorldSnapshot : IDisposable
@@ -10,11 +10,9 @@ public sealed class WorldSnapshot : IDisposable
 
 ## Remarks
 
-**Onto the same entities**, not a scene saved and reloaded, as a selection, the hierarchy's folds and the undo history refer to entity ids.
+It restores onto the same entities, not by saving and reloading a scene, since a selection, the hierarchy's folded rows and the undo history refer to entity ids.
 
-Every value that can be copied is kept: through Bevy's reflection for Bevy's and plugins' components, as bytes for C\# ones; what cannot be is named in [`WorldSnapshot.Unkept`](abyss.core.worldsnapshot.md#unkept). Restoring despawns what appeared since, gives back what went, under a new id ([`SnapshotRestore.Respawned`](abyss.core.snapshotrestore.md#respawned)), and rebuilds the hierarchy's order if anything moved. See `abyss_core::snapshot`.
-
-**And the game's resources** (a score, a level), the same way: changes written back, what was made taken away, what was taken away given back. Only the game's; see [`WorldSnapshot.Resources`](abyss.core.worldsnapshot.md#resources).
+Every copyable value is kept: through Bevy's reflection for Bevy's and plugins' components, and as bytes for C\# ones; what cannot be copied is listed in [`WorldSnapshot.Unkept`](abyss.core.worldsnapshot.md#unkept). Restoring despawns what appeared since, recreates what was removed under new ids ([`SnapshotRestore.Respawned`](abyss.core.snapshotrestore.md#respawned)), and rebuilds the hierarchy's order if anything moved. See `abyss_core::snapshot`. The game's resources (a score, a level) are restored the same way: changes written back, new ones removed, removed ones restored. Only the game's; see [`WorldSnapshot.Resources`](abyss.core.worldsnapshot.md#resources).
 
 ## Properties
 

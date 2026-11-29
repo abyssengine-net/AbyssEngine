@@ -20,19 +20,17 @@ A file holds no number that only means something in the process that wrote it (a
 public static PrefabDifferences? Differences(World world, ulong entity, AssetDatabase database, IPrefabSource prefabs, SceneWriting writing)
 ```
 
-What `entity`, the top of an instance or a part a prefab supplied inside one, holds otherwise than its prefab says: the fields a scene writes as the instance's changes, read against the prefab as it is built, and the components it carries the prefab does not give it. Null for an entity no prefab supplied - one of the scene's own, or one it added inside an instance.
+How `entity`, the top of an instance or a part a prefab supplied inside one, differs from its prefab: the fields a scene writes as the instance's overrides, compared with the prefab as built, and the components it has that the prefab does not give. Null for an entity no prefab supplied (one of the scene's own, or one added inside an instance).
 
 **Parameters**
 
 - `world`: The world it is in.
 - `entity`: The entity.
-- `database`: What every file under the asset root is called.
-- `prefabs`: Where its prefab is read.
-- `writing`: How the project writes its scenes, which a scene's changes are written as.
+- `database`: The names of all files under the asset root.
+- `prefabs`: Where its prefab is read from.
+- `writing`: How the project writes its scenes, which the overrides are written as.
 
-**Where an instance's top is is no change**: it is where the instance was put, so its Transform's translation, rotation and scale are left out, as a prefab's top has none.
-
-**A component the prefab has not is the instance's own**, every field of it, and is said among [`PrefabDifferences.Added`](abyss.core.scenes.prefabdifferences.md#added), not as a change of one of the prefab's.
+The instance top's position is not a difference, since it is where the instance was placed, so its Transform's translation, rotation and scale are left out, as a prefab's top has none. A component the prefab lacks is the instance's own, every field of it, and is listed in [`PrefabDifferences.Added`](abyss.core.scenes.prefabdifferences.md#added) rather than as a change of the prefab's.
 
 ### OverridesOf
 
@@ -106,7 +104,7 @@ The prefabs what the instance whose top is `root` did can be applied to: its own
 public static PrefabApplied? ApplyTo(World world, ulong root, PrefabOverride? item, AssetGuid into, AssetDatabase database, IPrefabSource prefabs, SceneWriting writing)
 ```
 
-Applies `item` of what the instance whose top is `root` did (for null, everything but where it was put) to `into`, its prefab or one it is a variant of: the prefab's file as it would be written had the change been made with the prefab open. Nothing is written; the file's before and after are given, with the instance as it was. Null where `into` is not among [`SceneFile.ApplicableTo`](abyss.core.scenes.scenefile.md#applicableto), lacks what the item is of (an entity a variant added, applied to its base), or there is nothing to apply.
+Applies `item` of the overrides of the instance whose top is `root` (null for all of them except its placement) to `into`, its prefab or one it is a variant of: the prefab's file as it would be written had the change been made with the prefab open. Nothing is written; the file's before and after are returned, with the instance unchanged. Null when `into` is not in [`SceneFile.ApplicableTo`](abyss.core.scenes.scenefile.md#applicableto), lacks what the item refers to (an entity a variant added, applied to its base), or there is nothing to apply.
 
 **Parameters**
 
@@ -114,11 +112,11 @@ Applies `item` of what the instance whose top is `root` did (for null, everythin
 - `root`: The instance's top entity.
 - `item`: What to apply, or null for everything.
 - `into`: The prefab to apply it to.
-- `database`: What every file under the asset root is called.
-- `prefabs`: Where its prefabs are read.
+- `database`: The names of all files under the asset root.
+- `prefabs`: Where its prefabs are read from.
 - `writing`: How the project writes its scenes, which its prefabs are written as.
 
-Built as an instance of the prefab with only that change, in a scene of its own, unpacked once (a variant's top is then an instance of its base), the prefab's names for its entities given back, and written as a scene: so a change inside a held instance or a variant's base is said where a save of the prefab would say it. The scene goes after.
+It builds an instance of the prefab with only that change in a scene of its own, unpacks it once (so a variant's top becomes an instance of its base), restores the prefab's names for its entities, and writes it as a scene, so a change inside a nested instance or a variant's base lands where saving the prefab would put it. The scene is removed afterward.
 
 ### Capture
 

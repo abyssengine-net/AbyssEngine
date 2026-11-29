@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A project's 32 layers by name: `settings/layers.json` beside the game's assets, which Project Settings' Layers page lays out. An entity is on one of them ([`World.SetLayer`](abyss.core.world.md#setlayer)), Default unless it says otherwise, and a camera draws those its culling mask has ([`World.SetCullingMask`](abyss.core.world.md#setcullingmask)).
+A project's 32 layers by name: `settings/layers.json` beside the game's assets, edited on Project Settings' Layers page. An entity is on one layer ([`World.SetLayer`](abyss.core.world.md#setlayer)), Default unless set, and a camera draws the layers in its culling mask ([`World.SetCullingMask`](abyss.core.world.md#setcullingmask)).
 
 ```csharp
 public sealed class LayerSettings
@@ -10,9 +10,7 @@ public sealed class LayerSettings
 
 ## Remarks
 
-**Layer 0 is Default**, always and by that name; the other 31 are the project's to name, and one with no name is there all the same, unnamed. Two layers are never called the same, whatever their letters' case.
-
-**A game's code names a layer by a constant the build writes** - `Layers.Player`, the layer's number - so a layer renamed or taken away is a compile error, not a name looked for and not found as the game plays; [`LayerSettings.CodeNames`](abyss.core.layersettings.md#codenames) says what each is called.
+Layer 0 is always named Default; the other 31 are the project's to name, and an unnamed one still exists. No two layers share a name, ignoring case. Game code names a layer by a constant the build writes (`Layers.Player`, the layer's number), so renaming or removing a layer is a compile error, not a failed lookup during play; [`LayerSettings.CodeNames`](abyss.core.layersettings.md#codenames) gives each constant's name.
 
 ## Constructors
 
