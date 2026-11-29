@@ -196,7 +196,6 @@ public sealed class ProjectBrowserTests : IDisposable
     [Theory]
     [InlineData("t:image", new[] { "abyss_128.png", "abyss_16.png", "checker.png" })]
     [InlineData("t:Texture", new[] { "abyss_128.png", "abyss_16.png", "checker.png" })]
-    [InlineData("t:texture2D", new[] { "abyss_128.png", "abyss_16.png", "checker.png" })]
     [InlineData("t:model", new[] { "pyramid.gltf" })]
     [InlineData("t:mesh", new[] { "pyramid.gltf" })]
     [InlineData("t:scene", new string[0])]

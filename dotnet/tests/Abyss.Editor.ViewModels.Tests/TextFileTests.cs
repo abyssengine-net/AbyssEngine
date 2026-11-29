@@ -73,7 +73,7 @@ public sealed class TextFileTests : IDisposable
         Assert.True(entry.Usable);
         Assert.True(entry.OpensOutside);
         Assert.False(entry.Loadable);
-        Assert.Equal(["Text", "TextAsset"], entry.Kinds);
+        Assert.Equal(["Text"], entry.Kinds);
 
         Assert.Equal("Text", inspected.Kind);
         Assert.Null(inspected.Address);
@@ -84,7 +84,7 @@ public sealed class TextFileTests : IDisposable
         Assert.Equal(["Copyright 2026 The Bytesized Authors", "SIL Open Font License, Version 1.1"], inspected.Text.Lines.Where(line => line.Length > 0));
         Assert.Equal(["None", "License"], TextFileViewModel.Imports.Select(TextFileViewModel.NameOf));
 
-        editor.Project.Search = "t:textasset ofl";
+        editor.Project.Search = "t:text ofl";
         Assert.Equal(["assets/fonts/Bytesized/OFL.txt"], editor.Project.Contents.Select(each => each.Path));
         editor.Project.Search = "t:text";
         Assert.Equal(["assets/fonts/Bytesized/OFL.txt", "assets/notes.md"], editor.Project.Contents.Select(each => each.Path).Order(StringComparer.Ordinal));

@@ -115,7 +115,7 @@ public sealed class DataAssetViewModelTests : IDisposable
 
         AssetEntryViewModel ruby = project.Entries.Single(entry => entry.Path == "assets/gems/Ruby.asset");
         Assert.Equal((AssetFlavor.DataAsset, true, true, false), (ruby.Flavor, ruby.IsDataAsset, ruby.Usable, ruby.HasAction));
-        Assert.Equal(["DataAsset", "ScriptableObject"], ruby.Kinds);
+        Assert.Equal(["DataAsset"], ruby.Kinds);
         Assert.Equal(Kind, project.DataAssetKindOf(ruby));
         Assert.Equal(["gems/Ruby.asset"], project.DataAssets(Kind));
 

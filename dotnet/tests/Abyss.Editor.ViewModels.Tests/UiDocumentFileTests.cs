@@ -69,7 +69,7 @@ public sealed class UiDocumentFileTests : IDisposable
         Assert.True(picked.IsUiDocument);
         Assert.True(picked.Usable);
         Assert.False(picked.Loadable);
-        Assert.Equal(["UiDocument", "VisualTreeAsset"], picked.Kinds);
+        Assert.Equal(["UiDocument"], picked.Kinds);
         Assert.Equal("a UI document: a UI Document shows it as the game plays; opens in the code editor", picked.Report);
 
         project.RenameText = "main menu";

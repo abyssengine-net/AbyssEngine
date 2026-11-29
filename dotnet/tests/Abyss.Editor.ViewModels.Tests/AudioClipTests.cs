@@ -173,7 +173,7 @@ public sealed class AudioClipTests : IDisposable
         Assert.Equal(AssetFlavor.Audio, entry.Flavor);
         Assert.True(entry.IsAudio);
         Assert.True(entry.Loadable);
-        Assert.Equal(["Audio", "AudioClip"], entry.Kinds);
+        Assert.Equal(["Audio"], entry.Kinds);
         Assert.Equal(["audio/hit.wav", "audio/theme.wav"], editor.Project.AudioClips);
 
         Assert.Equal("Audio Clip", inspected.Kind);
@@ -185,7 +185,7 @@ public sealed class AudioClipTests : IDisposable
             ["Decompress On Load", "Compressed In Memory", "Streaming"],
             AudioClipViewModel.LoadTypes.Select(AudioClipViewModel.NameOf));
 
-        editor.Project.Search = "t:audioclip hit";
+        editor.Project.Search = "t:audio hit";
         Assert.Equal(["assets/audio/hit.wav"], editor.Project.Contents.Select(each => each.Path));
         editor.Project.Search = "t:image";
         Assert.Empty(editor.Project.Contents);

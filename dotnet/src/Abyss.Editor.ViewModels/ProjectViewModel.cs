@@ -153,37 +153,31 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
 
     /// <summary>What a search's <c>t:</c> finds this file as.</summary>
     /// <remarks>
-    /// <para>
-    /// A file carries no components, so the hierarchy's <c>t:</c> is asked about what the file
-    /// is instead: <c>t:image</c> finds the textures. Each kind also answers to a class's name: an
-    /// image is Texture2D as well, so <c>t:texture</c> finds it too, and a script is a MonoScript.
-    /// </para>
-    /// <para>
-    /// The others are the words this engine uses: a glTF file is a model and holds meshes, a scene
-    /// file is a SceneAsset as well, and a prefab file is instanced. A file the engine cannot read
-    /// is no kind at all, and any <c>t:</c> leaves it out.
-    /// </para>
+    /// A file carries no components, so the hierarchy's <c>t:</c> is asked about what the file is
+    /// instead, in the words this engine uses: <c>t:image</c> and <c>t:texture</c> find the images,
+    /// a glTF file is a model and holds meshes. A file the engine cannot read is no kind at all, and
+    /// any <c>t:</c> leaves it out.
     /// </remarks>
     public IReadOnlyList<string> Kinds => Flavor switch
     {
-        AssetFlavor.Image => ["Image", "Texture2D"],
+        AssetFlavor.Image => ["Image", "Texture"],
         AssetFlavor.Model => ["Model", "Mesh"],
-        AssetFlavor.Scene => ["Scene", "SceneAsset"],
+        AssetFlavor.Scene => ["Scene"],
         AssetFlavor.Prefab => ["Prefab"],
-        AssetFlavor.Script => ["Script", "MonoScript"],
+        AssetFlavor.Script => ["Script"],
         AssetFlavor.Shader => ["Shader"],
         AssetFlavor.Material => ["Material"],
-        AssetFlavor.Audio => ["Audio", "AudioClip"],
+        AssetFlavor.Audio => ["Audio"],
         AssetFlavor.Controller => ["Controller", "AnimatorController"],
         AssetFlavor.AnimationClip => ["AnimationClip", "Animation"],
-        AssetFlavor.UiDocument => ["UiDocument", "VisualTreeAsset"],
+        AssetFlavor.UiDocument => ["UiDocument"],
         AssetFlavor.StyleSheet => ["StyleSheet", "Css"],
         AssetFlavor.Rust => ["Rust", "Crate"],
         AssetFlavor.NativeLibrary => ["NativeLibrary", "Plugin"],
         AssetFlavor.WebScript => ["WebScript", "JavaScript"],
-        AssetFlavor.DataAsset => ["DataAsset", "ScriptableObject"],
+        AssetFlavor.DataAsset => ["DataAsset"],
         AssetFlavor.Font => ["Font"],
-        AssetFlavor.Text => ["Text", "TextAsset"],
+        AssetFlavor.Text => ["Text"],
         AssetFlavor.StringTable => ["StringTable", "Strings"],
         AssetFlavor.Localized => ["Localized", "LocalizedAsset"],
         _ => [],

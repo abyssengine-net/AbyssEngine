@@ -539,8 +539,8 @@ public sealed class ProjectScriptsTests : IDisposable
     }
 
     /// <summary>
-    /// A search looks through every top-level folder: <c>t:script</c> finds the scripts, and so
-    /// does <c>t:MonoScript</c>, the other name a script answers to.
+    /// A search looks through every top-level folder: <c>t:script</c> finds the scripts, and a word
+    /// after it narrows them by name.
     /// </summary>
     [Fact]
     public void ASearchLooksThroughEveryTopLevelFolder()
@@ -551,7 +551,7 @@ public sealed class ProjectScriptsTests : IDisposable
         Assert.Equal(["Spin.cs", "Program.cs", "Wobble.cs"], Names(project.Contents));
         Assert.Equal("Found 3 of 6 files, in every folder", project.Found);
 
-        project.Search = "t:monoscript wob";
+        project.Search = "t:script wob";
         Assert.Equal(["Wobble.cs"], Names(project.Contents));
 
         project.Search = "l";
