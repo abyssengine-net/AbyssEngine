@@ -5,20 +5,14 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// The engine half of the inspector, against a real world.
+/// The engine half of the Inspector, against a real world.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Everything else in this project is tested against captures written by hand, which is what makes
-/// those tests fast and total. These are the ones that check the captures are true - that what the
-/// engine says an entity carries is what the panel is given, at the offsets the Rust compiler
-/// chose.
-/// </para>
-/// <para>
-/// <c>Transform</c> is the example worth having because it is the one that would catch a mirror:
-/// it declares translation, rotation and scale in that order and stores them at 16, 0 and 28,
-/// because a quaternion is a SIMD register and rustc hoisted it to the front.
-/// </para>
+/// The rest of this project tests against hand-written captures, which keeps those tests fast and
+/// complete; these check that the captures are true: what the engine says an entity carries reaches
+/// the panel, at the offsets the Rust compiler chose. <c>Transform</c> is the useful example, since it
+/// would catch a mirror: it declares translation, rotation and scale in that order and stores them at
+/// 16, 0 and 28, because rustc put the SIMD quaternion first.
 /// </remarks>
 public sealed class WorldInspectorTests
 {

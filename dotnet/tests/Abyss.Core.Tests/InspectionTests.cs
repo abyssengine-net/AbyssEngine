@@ -8,17 +8,12 @@ namespace Abyss.Core.Tests;
 /// Looking at a world: what is in it, what each entity carries, and what is inside a component.
 /// </summary>
 /// <remarks>
-/// <para>
-/// This is the one boundary in the engine shaped for a person rather than for a frame. Everything
-/// else crosses in bulk because the alternative is an FFI call per entity; an inspector asks about
-/// one entity, a handful of components and a few dozen fields, once a frame, and the questions it
-/// asks - what is this called, where are its fields - are ones no query has any way to answer.
-/// </para>
-/// <para>
-/// The tests worth reading are the last few: a component's bytes come back, a field is decoded at
-/// the offset the engine gave rather than one C# assumed, an edit reaches the world and
-/// propagates, and a component the engine cannot vouch for is refused rather than corrupted.
-/// </para>
+/// This boundary is shaped for a person rather than a frame. Everything else crosses in bulk to avoid
+/// an FFI call per entity; an inspector asks about one entity, a few components and a few dozen
+/// fields once a frame, with questions no query answers (what is this called, where are its fields).
+/// The last few tests matter most: a component's bytes come back, a field is decoded at the engine's
+/// offset rather than one C# assumed, an edit reaches the world and propagates, and a component the
+/// engine cannot vouch for is refused rather than corrupted.
 /// </remarks>
 public sealed class InspectionTests
 {

@@ -189,20 +189,19 @@ public sealed class SdkTests : IDisposable
     }
 
     /// <summary>
-    /// A game anywhere with Rust of its own and a package with Rust, built with the SDK: the build
-    /// writes their workspace at the game's root from the SDK's, naming the SDK's crates, and builds
-    /// the game's library from both and the engine; the game's crate names the package's as the
-    /// workspace offers it, and what each exports is in the library; built again as where the
-    /// engine's library is published for no runtime, nothing of the engine's is built. Then a game
-    /// of no Rust of its own, built so: the engine's is built from the SDK's Rust into the version's
-    /// target folder, and that is the one beside the game.
+    /// A game anywhere with its own Rust and a package with Rust, built with the SDK: the build writes
+    /// their workspace at the game's root from the SDK's, naming the SDK's crates, and builds the game's
+    /// library from both and the engine; the game's crate uses the package's as the workspace provides
+    /// it, and each one's exports are in the library; built again as if the engine's library were
+    /// published for no runtime, nothing of the engine's is built. Then a game without Rust: the engine's
+    /// library is built from the SDK's Rust into the version's target folder, and that is the one beside
+    /// the game.
     /// </summary>
     /// <remarks>
-    /// At a version of its own that is the same every run, its crates then always where they were,
-    /// and built in a target folder of its own that is the same every run too, so Bevy is compiled
-    /// there once and the engine's crates again from the SDK each time. Not the repository's: every
-    /// build of <c>abyss-ffi</c> links one file there, <c>abyss_ffi.dll</c>, which is the engine's
-    /// own library the repository's tests load.
+    /// It uses a fixed version, so its crates are always in the same place, and a fixed target folder of
+    /// its own, so Bevy compiles there once and only the engine's crates rebuild from the SDK each run.
+    /// Not the repository's target folder: every <c>abyss-ffi</c> build links <c>abyss_ffi.dll</c> there,
+    /// the engine library the repository's tests load.
     /// </remarks>
     [Fact]
     public void AGameAnywhereHasRustOfItsOwnAndItsPackages()

@@ -8,17 +8,11 @@ namespace Abyss.Core.Tests;
 /// wrong.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The clipping arithmetic itself is the engine's and is tested there, on a function that needs no
-/// world at all. What is covered here is the crossing - that the two structs really are the shapes
-/// both compilers think they are, that a frame reaches a mesh, and that a malformed one is refused
-/// rather than read past.
-/// </para>
-/// <para>
-/// That last part is the reason these tests are worth having twice. The buffers are filled on this
-/// side of the boundary and indexed on the other, so an index one past the end is a managed bug
-/// that becomes an out-of-bounds native read.
-/// </para>
+/// The clipping math is the engine's and is tested there, without a world. These cover the crossing:
+/// that both structs have the shapes both compilers expect, that a frame reaches a mesh, and that a
+/// malformed one is refused instead of read past. The buffers are filled on this side and indexed on
+/// the other, so an index one past the end is a managed bug that becomes an out-of-bounds native
+/// read.
 /// </remarks>
 public sealed unsafe class PaintingTests
 {

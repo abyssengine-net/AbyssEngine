@@ -4,20 +4,14 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Finding an entity by what it carries, rather than by what it is called.
+/// Finding an entity by what it carries, rather than by its name.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The question somebody has in front of four hundred entities is "which of these has a
-/// <c>Spin</c> on it", and the answer to that is in the world rather than in anything a person
-/// typed onto the entity.
-/// </para>
-/// <para>
-/// The syntax is <c>t:</c> for part of a component's name, <c>t=</c> for all of it, spaces between
-/// terms and every term required, and <see cref="EntityQuery"/> says why each piece is as it is.
-/// These tests are about the behavior a person sees; the last one is about the cost, because a
-/// search that asked about every row every capture would be the thing that made the panel slow.
-/// </para>
+/// In front of four hundred entities the question is usually which ones have a <c>Spin</c>, and the
+/// answer is in the world, not in anything typed onto the entity. The syntax is <c>t:</c> for part of
+/// a component's name, <c>t=</c> for all of it, and spaces between terms, all of which must match;
+/// <see cref="EntityQuery"/> explains each piece. These test what a person sees; the last one tests
+/// the cost, since a search that checked every row on every capture would make the panel slow.
 /// </remarks>
 public sealed class HierarchyQueryTests
 {

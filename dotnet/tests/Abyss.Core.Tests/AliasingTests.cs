@@ -496,20 +496,13 @@ public sealed class AliasingTests
     }
 
     /// <summary>
-    /// Being called compatible is worth nothing if the checker then refuses to let it happen.
+    /// Provably disjoint writers really run together under the borrow checker.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// This is the companion to <see cref="ProvablyDisjointWritersAreCompatible"/>, which only
-    /// asked the analysis a question. Here the two systems actually run at the same time with the
-    /// development-time ledger on - and before borrows were keyed by <c>(table, component)</c>,
-    /// this failed: the checker rejected the exact case the engine advertises.
-    /// </para>
-    /// <para>
-    /// The bodies linger so that the two really are in flight together. A sequential run would
-    /// pass either way, because each system releases before the next resolves, which is why the
-    /// gap survived as long as it did.
-    /// </para>
+    /// The companion to <see cref="ProvablyDisjointWritersAreCompatible"/>, which only asks the analysis.
+    /// Here the two systems run at the same time with the development-time ledger on, which requires
+    /// borrows keyed by <c>(table, component)</c>. The bodies linger so both are really in flight together;
+    /// a sequential run would pass either way, since each system releases before the next resolves.
     /// </remarks>
     [Fact]
     public void ProvablyDisjointWritersAlsoRunTogether()

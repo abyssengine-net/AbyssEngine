@@ -3,21 +3,14 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Finding something in a panel with four hundred rows in it.
+/// Finding something in a panel of four hundred rows.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Two halves of one problem. A <b>search</b> narrows the list to what somebody asked for, and a
-/// <b>reveal</b> puts a row on screen that was named from somewhere else - a viewport pick, a
-/// reference followed, a search result jumped to. Both run into the same obstacle, which is that a
-/// row can be hidden for three unrelated reasons: its parent is closed, a search is filtering it
-/// out, or it belongs to the engine and those are off.
-/// </para>
-/// <para>
-/// So the rule that most of these are about is: <b>a search hides rows without changing the tree,
-/// and a reveal changes whatever it has to.</b> One is a view of the tree and the other is a
-/// request to see something.
-/// </para>
+/// A search narrows the list to what was asked for, and a reveal shows a row named from elsewhere (a
+/// viewport pick, a followed reference, a search result). Both meet the same obstacle: a row can be
+/// hidden because its parent is closed, a search filters it, or it is the engine's and those are
+/// hidden. Most tests here check the rule that a search hides rows without changing the tree, while a
+/// reveal changes whatever it must.
 /// </remarks>
 public sealed class HierarchySearchTests
 {

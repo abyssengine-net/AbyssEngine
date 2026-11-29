@@ -4,22 +4,15 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// What happens when a person is editing a number that the world is also writing.
+/// What happens when a person edits a number the world is also writing.
 /// </summary>
 /// <remarks>
-/// <para>
-/// This is the part of an inspector that decides whether it can be used at all, and it is
-/// invisible in every screenshot. A cube is spinning: its rotation is rewritten sixty times a
-/// second and re-read ten times a second. Bound naively, the box cannot be typed into - each
-/// keystroke is overwritten before the next arrives - and the bug reads as "the editor is broken"
-/// rather than as anything a stack trace would point at.
-/// </para>
-/// <para>
-/// The rule under test: an edited value is held until the world reports it back, and released
-/// when it does or when patience runs out. Both halves matter. Without the first the panel cannot
-/// be typed into; without the second a refused write leaves the panel showing a number that is not
-/// in the world.
-/// </para>
+/// This decides whether an inspector is usable at all, and no screenshot shows it. A spinning cube's
+/// rotation is rewritten every frame and re-read ten times a second; bound naively, the box cannot be
+/// typed into, as each keystroke is overwritten before the next. The rule under test: an edited value
+/// is held until the world reports it back, and released when it does or when patience runs out.
+/// Without the first the panel cannot be typed into; without the second a refused write leaves the
+/// panel showing a number that is not in the world.
 /// </remarks>
 public sealed class HeldValueTests
 {

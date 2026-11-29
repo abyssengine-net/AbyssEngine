@@ -3,26 +3,18 @@ using System.Text.RegularExpressions;
 namespace Abyss.Editor.App.Tests;
 
 /// <summary>
-/// The editor's source is held to the one way it makes a button, so that what a button shows is in
-/// its middle wherever a new one is added: no button of the library's own, no square selectable that
-/// is an icon alone, and no icon put where it is drawn by its advance rather than its picture. And to
-/// the one way a row is highlighted: no selectable, menu item, menu or tree node of the library's
-/// own, whose highlight is square, where the editor's has a frame's corners.
+/// Holds the editor's source to its one way of making a button, so a new button's content is
+/// centered: no library button, no icon-only square selectable, and no icon placed by its advance
+/// instead of its picture. And to its one way of highlighting a row: no library selectable, menu
+/// item, menu or tree node, whose highlight is square, where the editor's has rounded corners.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Why the source, and not the screen.</b> A button the library draws is not one the editor can
-/// find on the screen to measure, and the mistake comes back each time a new icon button is
-/// written: Dear ImGui puts a label too wide for the room its padding leaves at the room's left, so
-/// an icon in a square button sat three pixels right of its middle - the hierarchy's +, the Logs
-/// panel's buttons, the Audio tab's timer, each found by the person and fixed one at a time. Each
-/// way that is wrong is a way of writing it, which is refused here; how
-/// <c>Abyss.Editor.Gui.Buttons</c> centers each is held by the Gui tests.
-/// </para>
-/// <para>
-/// A line that must do one of these on purpose says why on the line before, with
+/// It checks the source, not the screen, because a library-drawn button cannot be found on screen to
+/// measure, and the mistake recurs with each new icon button: Dear ImGui left-aligns a label too wide
+/// for its padded space, putting an icon in a square button three pixels right of center. Each wrong
+/// way of writing it is refused here; the Gui tests check how <c>Abyss.Editor.Gui.Buttons</c> centers
+/// each. A line that must do one of these on purpose says why on the line before, with
 /// <c>// Left on purpose:</c>.
-/// </para>
 /// </remarks>
 public sealed partial class ButtonsAreTheEditorsOwnTests
 {

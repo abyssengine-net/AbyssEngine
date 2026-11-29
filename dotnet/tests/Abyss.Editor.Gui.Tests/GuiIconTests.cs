@@ -133,21 +133,15 @@ public sealed partial class GuiIconTests
     }
 
     /// <summary>
-    /// An icon is as tall as the text, and its middle is the middle of the text's capitals, at any
-    /// scale.
+    /// An icon is as tall as the text, and its middle is the middle of the text's capitals, at any scale.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// A merged glyph stands on the text's baseline. Phosphor's em reaches a sixteenth of the size
-    /// below its baseline, so its middle is seven sixteenths of the size up, not half; an icon moved
-    /// as though it were half sat a pixel low. And the library truncates the size, which at 1.7
-    /// (25.5 pixels) moves the icons by a pixel if the move is worked out from the size as given.
-    /// </para>
-    /// <para>
-    /// Measured by the glyphs' own boxes: every Phosphor icon's box is its whole em, and a capital
-    /// H's runs from its top to the baseline. Within half a pixel, because a glyph moves by whole
-    /// ones.
-    /// </para>
+    /// A merged glyph stands on the text's baseline. Phosphor's em reaches a sixteenth of the size below
+    /// its baseline, so its middle is seven sixteenths of the size up, not half; treating it as half puts
+    /// the icon a pixel low. The library also truncates the size, which at scale 1.7 (25.5 pixels) moves
+    /// the icons a pixel if computed from the given size. Measured by the glyphs' boxes (every Phosphor
+    /// icon's box is its whole em, and a capital H's runs from its top to the baseline), within half a
+    /// pixel, since glyphs move by whole pixels.
     /// </remarks>
     [Theory]
     [InlineData(1f)]
@@ -175,30 +169,14 @@ public sealed partial class GuiIconTests
     }
 
     /// <summary>
-    /// The atlas stays within its budget with the icons in it: 512 wide and at most 1152 tall at
-    /// the editor's size, of which the text and its icons are 512 by 512 - about a megapixel less
-    /// than the whole font made it.
+    /// The atlas with the icons in it stays within its budget: at most 1024 wide and 1024 x 1226 texels.
     /// </summary>
     /// <remarks>
-    /// The icons are rasterized one by one as <see cref="Icons"/> names them, not all 1,530 the
-    /// font has, which at this size made it 1024 by 1024. The big ones are an icon for each kind of
-    /// item in the project browser at four sizes, a strip under the text; rounded up to a power of
-    /// two it doubled the atlas, and the atlas is now as tall as what is in it: 740 with five, 805
-    /// with the sixth, a script's, and 900 with two texels between glyphs rather than one. The Scene
-    /// panel's four lights and cameras, at the four sizes too, took it past the budget of 1024 then;
-    /// at the one size they are drawn, in a face of their own, it is 968. The seventh kind, a
-    /// shader's, is about 65 texels more, as each kind is, and took it to 1044: the budget was that
-    /// and room for one more kind, a material's, rather than a reason to shrink every big icon. The
-    /// ninth, a sound clip's, took what the library packs past seven tenths of 1024 squared, where
-    /// it makes the atlas 1024 wide rather than 512, and it is 1024 by 662: as many texels as 512 by
-    /// 1324. The budget is now a count of texels, that and room for one more kind. An animation
-    /// clip's film strip took it to 1024 by 742, and the budget is again that and room for one more.
-    /// A crate's Rust took it to 1024 by 796, and the budget is that and room for one more again.
-    /// Project Settings' Time page's timer, a small icon, began a row of its own and took it to
-    /// 1024 by 874, and the budget is that and room for one more. A font's text-aa took it to 1024
-    /// by 974, and the budget is that and room for one more. A text file's file-txt and file-md took
-    /// it to 1024 by 1060, and the budget is that and room for one more. A string table's Translate
-    /// took it to 1024 by 1160, and the budget is that and room for one more.
+    /// The icons are rasterized one by one as <see cref="Icons"/> names them, not all 1,530 the font has,
+    /// which would make the atlas 1024 by 1024 at this size. Most of the rest is the large icons: one per
+    /// project browser item kind at four sizes, plus the Scene panel's light and camera icons in a face
+    /// of their own. The budget is the current size plus room for one more large-icon kind; an addition
+    /// that passes it should raise the budget only if the icon is worth its texels.
     /// </remarks>
     [Fact]
     public void TheAtlasWithTheIconsStaysWithinItsBudget()

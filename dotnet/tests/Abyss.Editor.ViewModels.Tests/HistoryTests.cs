@@ -4,19 +4,13 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
-/// Taking back what somebody did.
+/// Undoing what a person did.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Neither of the editor's writes needed a command object, and that is the whole design.</b>
-/// Both are "set this thing to that value", so the thing that undoes one is the same write with
-/// the value it had before - which means an entry is plain data, and a test can read exactly what
-/// would be posted rather than running it to find out.
-/// </para>
-/// <para>
-/// The other half of these is about where the "before" comes from, because getting that wrong is
-/// silent: an undo that put back the wrong number would look like an undo.
-/// </para>
+/// The editor's writes need no command objects: each sets a thing to a value, so its undo is the same
+/// write with the previous value. An entry is plain data, so a test reads exactly what would be
+/// posted instead of running it. The rest test where the previous value comes from, since getting
+/// that wrong is silent: an undo that restored the wrong number would still look like an undo.
 /// </remarks>
 public sealed class HistoryTests
 {

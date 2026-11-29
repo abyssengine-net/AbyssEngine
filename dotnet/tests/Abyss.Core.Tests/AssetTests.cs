@@ -3,19 +3,14 @@ using Abyss.Native;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// Covers assets, which are the first thing to cross the boundary that is not plain data.
+/// Covers assets, the first thing crossing the boundary that is not plain data.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Everything else this engine carries is a number at a byte offset. A Bevy asset handle is
-/// reference-counted and has a destructor, so it cannot be one - the engine holds the handle and
-/// hands back an id. These tests are mostly asking whether that indirection actually connects: a
-/// number goes across, and an entity ends up carrying a real handle to the thing the number named.
-/// </para>
-/// <para>
-/// None of it needs a GPU, which is the reason assets can be enabled without a renderer. Whether
-/// any of it is <i>drawn</i> is a different question and one only the sample can answer.
-/// </para>
+/// Everything else is a number at a byte offset, but a Bevy asset handle is reference-counted and has
+/// a destructor, so the engine holds the handle and returns an id. These check that the indirection
+/// connects: a number goes across, and an entity ends up with a real handle to what it named. None of
+/// it needs a GPU, which is why assets work without a renderer; whether anything is drawn is for the
+/// sample to show.
 /// </remarks>
 public sealed class AssetTests
 {

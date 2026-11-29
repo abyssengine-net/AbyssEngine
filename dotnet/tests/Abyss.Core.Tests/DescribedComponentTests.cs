@@ -44,20 +44,13 @@ public partial struct Padded
 }
 
 /// <summary>
-/// A component C# declares, described to the engine well enough to inspect and edit.
+/// A C#-declared component, described to the engine well enough to inspect and edit.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The engine has always been able to <i>store</i> these. What it could not do was say anything
-/// about them: an inspector saw a size and an alignment, so a game's own components were the one
-/// thing its editor could not show. These check the other half - that the table crosses, that the
-/// engine keeps it, and that it is good enough to read and write a field through.
-/// </para>
-/// <para>
-/// The offsets are the interesting part, and none of them is written down anywhere. They are
-/// measured from the addresses of the fields inside a real value, which is the same rule the
-/// engine applies to its own components from the other side.
-/// </para>
+/// Without a description an inspector sees only a size and an alignment. These check that the field
+/// table crosses, that the engine keeps it, and that it is good enough to read and write a field
+/// through. No offset is written anywhere: each is measured from a field's address in a real value,
+/// the same rule the engine applies to its own components from the other side.
 /// </remarks>
 public sealed class DescribedComponentTests
 {

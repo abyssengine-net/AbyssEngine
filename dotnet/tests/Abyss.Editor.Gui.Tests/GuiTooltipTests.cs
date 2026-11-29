@@ -3,19 +3,14 @@ using System.Numerics;
 namespace Abyss.Editor.Gui.Tests;
 
 /// <summary>
-/// Where a tooltip goes: beside the pointer, and always wholly inside the window it belongs to.
+/// Where a tooltip goes: beside the pointer, and always wholly inside its window.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A tooltip hanging past its window's edge is given an OS window of its own by the library,
-/// every time it appears.
-/// </para>
-/// <para>
-/// Tested as geometry because a headless world cannot show the fault: with no monitors it describes
-/// the main window as the one monitor there is, and the library keeps a tooltip on a monitor, so
-/// one never hangs past the window here whatever this does. The editor on a real desktop is where
-/// it is seen.
-/// </para>
+/// A tooltip past its window's edge gets a system window of its own from the library each time it
+/// appears. This is tested as geometry because a headless world cannot show the fault: with no
+/// monitors it reports the main window as the only monitor, and the library keeps tooltips on a
+/// monitor, so none ever hangs past the window here. The fault is visible only in the editor on a
+/// real desktop.
 /// </remarks>
 public sealed class GuiTooltipTests
 {

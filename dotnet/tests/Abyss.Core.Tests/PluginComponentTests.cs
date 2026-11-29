@@ -10,23 +10,16 @@ public struct Shadowing
 }
 
 /// <summary>
-/// Covers components the engine names nowhere: Bevy's own, and - through the probe that stands in
-/// for one - a plugin's.
+/// Covers components the engine names nowhere: Bevy's own and, through a probe standing in for one, a
+/// plugin's.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Until now a Rust component was reachable from C# only if the engine listed it, and the list
-/// was the transforms and three probes. Bevy's light, camera and visibility were on an entity and
-/// the inspector could say how big they were and nothing else. Every test here uses a component
-/// that is on no list: the name is found through Bevy's type registry, which holds every type
-/// that derives <c>Reflect</c>, and the table is recovered the way the transform's was.
-/// </para>
-/// <para>
-/// What a component with a Rust type of its own <i>cannot</i> do is be made out of bytes, and
-/// half of these tests are that rule: a spawn, a command buffer and a whole-row span refuse it,
-/// and <see cref="World.AddComponent"/> gives it its own default instead. A scene uses the same
-/// door; see <see cref="ScenePluginComponentTests"/>.
-/// </para>
+/// Every test here uses a component on no engine list: its name is found through Bevy's type
+/// registry, which holds every type deriving <c>Reflect</c>, and its table is recovered as the
+/// transform's is. A component with its own Rust type cannot be made from bytes, and half of these
+/// tests check that rule: spawns, command buffers and whole-row spans refuse it, and
+/// <see cref="World.AddComponent"/> gives it its own default instead. A scene uses the same path; see
+/// <see cref="ScenePluginComponentTests"/>.
 /// </remarks>
 public sealed class PluginComponentTests
 {

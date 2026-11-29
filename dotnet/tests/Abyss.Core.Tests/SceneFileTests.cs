@@ -14,17 +14,11 @@ public struct Bare
 /// A world written to a file, and the file built back into a world.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The claim under test is narrow and load-bearing: <b>a scene file contains no number that only
-/// means something in the process that wrote it.</b> Entity ids, component ids and asset ids are
-/// all of that kind, so a capture that leaked one would produce a file that loads into the world
-/// that saved it and nowhere else - which is exactly the bug a round trip through a second world
-/// catches and a round trip through the same world does not.
-/// </para>
-/// <para>
-/// So most of these save from one world and load into another. The strongest of them compares the
-/// file the second world writes against the file the first one did.
-/// </para>
+/// The claim under test is that a scene file contains no number that means something only in the
+/// process that wrote it. Entity, component and asset ids are all of that kind, so a capture leaking
+/// one would load into the world that saved it and nowhere else, which a round trip through a second
+/// world catches and one through the same world does not. So most tests save from one world and load
+/// into another, and the strongest compares the file the second world writes with the first one's.
 /// </remarks>
 public sealed class SceneFileTests
 {

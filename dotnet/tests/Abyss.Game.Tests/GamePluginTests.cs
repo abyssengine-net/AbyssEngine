@@ -7,19 +7,16 @@ using Abyss.Native;
 namespace Abyss.Game.Tests;
 
 /// <summary>
-/// A game that brings its own Rust plugin, seen from the game's C#.
+/// A game with its own Rust plugin, seen from the game's C#.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The plugin is the sample's, in its <c>rust</c> folder: an <c>Orbit</c> component and the system
-/// that moves what carries it round a circle. The build links its crate into the game's library
-/// with the engine, and this project's file names the sample's folder as its game's - so this
-/// process loads that library in place of the engine's, and every world it makes has the plugin
-/// installed. The component is the crate's, <c>abyss_sample_orbit</c>; the library is the game's,
-/// <c>abyss_game_abyss_orbit</c>. Nothing here declares <c>Orbit</c>: it is
-/// found by name, described, added, written, moved by Rust and kept in a scene the way Bevy's own
-/// light is, which is the claim that a plugin's components "then need nothing further".
-/// </para>
+/// The plugin is the sample's, in its <c>rust</c> folder: an <c>Orbit</c> component and the system that
+/// moves its entities around a circle. The build links its crate (<c>abyss_sample_orbit</c>) into the
+/// game's library (<c>abyss_game_abyss_orbit</c>) with the engine, and this project names the sample's
+/// folder as its game, so this process loads that library instead of the engine's and every world
+/// has the plugin installed. Nothing here declares <c>Orbit</c>: it is found by name, described, added,
+/// written, moved by Rust and kept in a scene like Bevy's own light, which shows a plugin's components
+/// need nothing further.
 /// </remarks>
 public sealed class GamePluginTests
 {

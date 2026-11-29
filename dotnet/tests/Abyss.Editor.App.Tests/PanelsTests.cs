@@ -10,19 +10,11 @@ namespace Abyss.Editor.App.Tests;
 /// The editor's own panels, drawn and clicked, with no window and no GPU.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>What this covers that the view model tests cannot.</b> Everything about what a panel
-/// <i>means</i> - selection, holds, what a search matches - is tested without a toolkit in
-/// <c>Abyss.Editor.ViewModels.Tests</c>. What is left over is the drawing: the rules an
-/// immediate-mode view has to follow that have nothing to do with the model behind it. The first
-/// of those, and the one that cost a crash, is that a view must not restructure a collection in
-/// the middle of walking it.
-/// </para>
-/// <para>
-/// Dear ImGui is pure processor work and the engine's painting path was built to run headless, so
-/// what is under test here is the real editor: the real panels, the real dock arrangement, and the
-/// library's own hit testing.
-/// </para>
+/// What a panel means (selection, holds, search matches) is tested without a toolkit in
+/// <c>Abyss.Editor.ViewModels.Tests</c>. What is left is drawing: the rules an immediate-mode view must
+/// follow regardless of its model, above all not restructuring a collection while walking it. Dear
+/// ImGui is pure CPU work and the engine's painting path runs headless, so these test the real
+/// editor: the real panels, the real dock arrangement and the library's own hit testing.
 /// </remarks>
 [Collection(GuiCollection.Name)]
 public sealed partial class PanelsTests

@@ -4,19 +4,13 @@ using Abyss.Native;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// Loading a file the way the file says it should be read.
+/// Loading a file with its import settings.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>What the managed side can check is the crossing, not the pixels.</b> Whether a converted
-/// mesh really came back with its axes turned is asserted in the engine's own tests, where the
-/// vertex data is reachable; what is asserted here is that the settings survive the boundary,
-/// that a number this build does not name is refused rather than guessed at, and that a file
-/// nobody configured is loaded exactly as it was before any of this existed.
-/// </para>
-/// <para>
-/// Headless, like every other asset test.
-/// </para>
+/// The managed side can check the crossing, not the pixels: whether a converted mesh's axes really
+/// turned is asserted in the engine's own tests, where the vertex data is reachable. These assert that
+/// the settings survive the boundary, that an unknown value is refused instead of guessed at, and that
+/// an unconfigured file loads with the defaults. Headless, like every asset test.
 /// </remarks>
 public sealed class ImportLoadTests
 {

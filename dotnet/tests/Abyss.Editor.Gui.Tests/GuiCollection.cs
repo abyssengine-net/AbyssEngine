@@ -28,17 +28,11 @@ public sealed class GuiCollection
 /// Builds an <see cref="InputState"/> for a test to feed in.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <see cref="InputState"/>'s fields are private, because a game reads it through properties and
-/// the engine is what fills it. A test that wants to pretend the mouse is somewhere therefore
-/// writes the bytes.
-/// </para>
-/// <para>
-/// That is less fragile than it looks: the layout is already a contract - it is the one the engine
-/// writes across the ABI, mirrored in Rust - so it cannot drift quietly. The size is asserted here
-/// anyway, so that a field added to the middle of it fails as this helper rather than as an
-/// interface that thinks the cursor is somewhere else.
-/// </para>
+/// <see cref="InputState"/>'s fields are private, since a game reads it through properties and the
+/// engine fills it, so a test that fakes the mouse writes the bytes. The layout is already a contract,
+/// written by the engine across the ABI and mirrored in Rust, so it cannot drift silently; the size is
+/// asserted here anyway, so a field added in the middle fails as this helper instead of as an
+/// interface that thinks the cursor is elsewhere.
 /// </remarks>
 internal static class GuiInputProbe
 {

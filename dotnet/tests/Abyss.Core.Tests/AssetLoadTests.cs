@@ -4,19 +4,13 @@ using Abyss.Native;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// Reading an asset off a disk, which is the first thing the engine does that takes time.
+/// Reading an asset from disk, the first engine operation that takes time.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Everything the asset boundary carried before this was already in memory: a mesh is vertex data
-/// the caller had, a material is six numbers. A file is different in one way that changes the
-/// shape of the API - <b>it is not there yet</b> - so an id has to mean something before the bytes
-/// arrive, and the caller needs a way to ask whether they have.
-/// </para>
-/// <para>
-/// These run headless. An image is bytes until something uploads it, so nothing here needs a GPU,
-/// which is the same reason a world can be made with assets and no renderer.
-/// </para>
+/// A mesh from code or a material is already in memory; a file is not there yet, so an id must mean
+/// something before the bytes arrive, and the caller needs a way to ask whether they have. These run
+/// headless: an image is bytes until uploaded, so nothing here needs a GPU, which is also why a world
+/// can have assets without a renderer.
 /// </remarks>
 public sealed class AssetLoadTests
 {

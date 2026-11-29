@@ -7,18 +7,11 @@ namespace Abyss.Core.Tests;
 /// Changing a surface after it has been made.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The only write in the asset boundary, and the only call in this engine that reaches more
-/// than one entity.</b> Everything else here is create-and-keep: an id names a handle, the handle
-/// names bytes, the bytes never move. A material is the first asset somebody can sit in front of
-/// and change, and because the entities drawn with it share the handle rather than each holding a
-/// copy, one call changes all of them - which is right, and is worth a test saying so out loud.
-/// </para>
-/// <para>
-/// The other half is what happens to a surface that came out of a file. It stops being that
-/// file's, because carrying on calling it the file's would mean a scene writing the path and
-/// quietly discarding the edit the next time it was opened.
-/// </para>
+/// A material edit is the only write in the asset boundary and the only call that reaches more than
+/// one entity: the entities drawn with a material share its handle instead of holding copies, so one
+/// call changes them all, which these confirm. A surface loaded from a file stops being that file's
+/// once edited, since otherwise a scene would write the path and silently drop the edit the next time
+/// it was opened.
 /// </remarks>
 public sealed class MaterialEditTests
 {

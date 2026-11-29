@@ -7,17 +7,10 @@ namespace Abyss.Core.Tests;
 /// Covers running a frame of Bevy's own schedule from the managed side.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The world is a Bevy <c>App</c> rather than a bare <c>World</c>, because everything Bevy
-/// supplies above the ECS - windowing, rendering, assets, audio - is a plugin, and a plugin has
-/// nowhere to live except an app. <see cref="World.RunBevyFrame"/> is what advances the schedules
-/// those plugins install.
-/// </para>
-/// <para>
-/// The thing worth testing from here is that it stayed <i>a call</i>. C# still decides when a
-/// frame happens and what is in it; nothing in the engine took the loop. These tests are the
-/// managed half of that claim.
-/// </para>
+/// The world is a Bevy <c>App</c>, not a bare <c>World</c>, since everything Bevy adds above the ECS
+/// (windowing, rendering, assets, audio) is a plugin, and plugins live in an app;
+/// <see cref="World.RunBevyFrame"/> advances the schedules they install. What these test is that it is
+/// still a call: C# decides when a frame happens and what is in it.
 /// </remarks>
 public sealed class BevyFrameTests
 {
@@ -75,16 +68,10 @@ public sealed class BevyFrameTests
     /// The managed host drives its frames from inside Bevy's loop, using the same world.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// This is the shape a windowed game runs in: Bevy owns the thread, and the game's frame is a
-    /// callback. What the test is really asking is whether the world is usable from in there -
-    /// the callback fires from inside a Bevy system that holds the world, and the first thing this
-    /// managed code does is reach straight back through the same handle for it.
-    /// </para>
-    /// <para>
-    /// That it works is not luck. Nothing holds a Rust borrow across the callback, and the whole
-    /// arrangement is checked under Miri on the Rust side. Here it is checked end to end.
-    /// </para>
+    /// This is how a windowed game runs: Bevy owns the thread and the game's frame is a callback. The
+    /// callback fires from inside a Bevy system that holds the world, and the managed code immediately
+    /// reaches back through the same handle. It is sound because nothing holds a Rust borrow across the
+    /// callback, which Miri checks on the Rust side; this checks it end to end.
     /// </remarks>
     [Fact]
     public void TheHostDrivesItsFramesFromInsideBevysLoop()

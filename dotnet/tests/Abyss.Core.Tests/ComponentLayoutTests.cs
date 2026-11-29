@@ -4,21 +4,15 @@ using Abyss.Native;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// Covers reading a component whose layout C# is not allowed to assume.
+/// Covers reading a component whose layout C# must not assume.
 /// </summary>
 /// <remarks>
-/// <para>
-/// This is the answer to the one thing blocking every Bevy plugin. Their components are
-/// <c>#[repr(Rust)]</c>: the compiler may reorder fields and pad them however it likes, so a
-/// managed struct that looks like the Rust one is relying on an accident. The engine reports where
-/// the fields actually are - every offset taken from the compiler rather than written down - and
-/// C# reads them there.
-/// </para>
-/// <para>
-/// <c>LayoutProbe</c> exists in the engine for these tests. Its fields are declared byte, double,
-/// byte, float, which Rust reorders to avoid padding, so any test that passes here would have
-/// failed against a mirror written in declaration order.
-/// </para>
+/// Bevy plugins' components are <c>#[repr(Rust)]</c>: the compiler may reorder and pad fields freely,
+/// so a managed struct that looks like the Rust one works only by accident. The engine reports where
+/// the fields are, every offset from the compiler, and C# reads them there. <c>LayoutProbe</c> exists
+/// in the engine for these tests: its fields are declared byte, double, byte, float, which Rust
+/// reorders to avoid padding, so every passing test here would fail against a mirror written in
+/// declaration order.
 /// </remarks>
 public sealed class ComponentLayoutTests
 {
@@ -166,19 +160,13 @@ public sealed class ComponentLayoutTests
     }
 
     /// <summary>
-    /// The two ways of reaching the same bytes agree, on a component whose layout nobody wrote
-    /// down.
+    /// The two ways of reaching the same bytes agree, on a component whose layout nobody wrote down.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Values are written through the offsets the engine reported and read back through the
-    /// managed mirror. That the two agree is what says the field table describes the memory the
-    /// mirror sits on rather than something adjacent to it.
-    /// </para>
-    /// <para>
-    /// It is worth more on Bevy's <c>Transform</c> than it was on the engine's own: this one is
-    /// <c>#[repr(Rust)]</c>, and the compiler moved its fields.
-    /// </para>
+    /// Values are written through the offsets the engine reported and read back through the managed
+    /// mirror; their agreement shows the field table describes the memory the mirror sits on, not
+    /// something next to it. Bevy's <c>Transform</c> is <c>#[repr(Rust)]</c> and its fields really were
+    /// moved by the compiler, which makes the check meaningful.
     /// </remarks>
     [Fact]
     public void FieldViewsAndTheMirrorDescribeTheSameBytes()

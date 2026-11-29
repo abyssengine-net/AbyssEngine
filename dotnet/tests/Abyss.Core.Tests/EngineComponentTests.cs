@@ -9,17 +9,10 @@ namespace Abyss.Core.Tests;
 /// Covers the components the engine binds from Rust, and the propagation that gives them meaning.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Everywhere else in the engine C# declares a component and Rust stores it. These go the other
-/// way, which is the only way a subsystem written in Rust and a script written in C# can agree on
-/// what a transform is. The tests here are mostly asking whether that agreement is real: the same
-/// column, the same layout, one conflict graph.
-/// </para>
-/// <para>
-/// The transforms are <b>Bevy's</b> types now, not twins the engine declared, so "the same layout"
-/// is a claim with teeth for the first time: Bevy's are <c>#[repr(Rust)]</c> and the compiler
-/// really does reorder them.
-/// </para>
+/// Elsewhere C# declares a component and Rust stores it. These go the other way, which is how a Rust
+/// subsystem and a C# script agree on what a transform is: the same column, the same layout, one
+/// conflict graph. The transforms are Bevy's own types, which are <c>#[repr(Rust)]</c> and really
+/// reordered by the compiler, so "the same layout" is a real check.
 /// </remarks>
 public sealed partial class EngineComponentTests
 {
@@ -81,21 +74,15 @@ public sealed partial class EngineComponentTests
     }
 
     /// <summary>
-    /// The size check is not enough on its own, and this is the case that proves it.
+    /// A mirror of the right size with fields in the wrong places is rejected: the size check alone is
+    /// not enough.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <see cref="DeclarationOrderTransform"/> is what a mirror of Bevy's <c>Transform</c> looks
-    /// like if you write it out in the order the Rust source declares the fields. It is 48 bytes
-    /// aligned to 16 - <b>exactly the right size and alignment</b> - and it puts translation at
-    /// byte 0, where the quaternion actually lives. Every read through it would be wrong, and
-    /// nothing about its shape would say so.
-    /// </para>
-    /// <para>
-    /// So the offsets are checked too, field by field, against the table the engine recovered from
-    /// the Rust compiler. This is that check refusing the mirror the size check would have waved
-    /// through.
-    /// </para>
+    /// <see cref="DeclarationOrderTransform"/> mirrors Bevy's <c>Transform</c> in the Rust source's
+    /// declaration order. It is 48 bytes aligned to 16, exactly the right size and alignment, and puts
+    /// translation at byte 0, where the quaternion actually lives, so every read through it would be
+    /// wrong. The offsets are therefore checked field by field against the table the engine got from the
+    /// Rust compiler, and this is that check refusing a mirror the size check would accept.
     /// </remarks>
     [Fact]
     public void AMirrorOfTheRightSizeWithTheFieldsInTheWrongPlaceIsAlsoRejected()

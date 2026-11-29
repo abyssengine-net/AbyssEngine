@@ -8,17 +8,12 @@ namespace Abyss.Editor.Gui.Tests;
 /// A panel dragged out of the main window becomes a window of its own.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Dear ImGui decides when a panel needs a window - a floating panel that is not wholly inside the
-/// main one does - and asks its platform to make it. These tests are the engine being that
-/// platform: the window the library asks for is one the engine opens, at the place and size it
-/// was asked for, the panel is painted into it, and it closes when the panel goes back inside.
-/// </para>
-/// <para>
-/// Headless, so no real window appears and nothing here depends on the desktop. What is proven is
-/// every step the engine and the runtime take; what a real window looks like is the driving
-/// script's to show.
-/// </para>
+/// Dear ImGui decides when a panel needs a window (a floating panel not wholly inside the main one)
+/// and asks its platform to make it. Here the engine is that platform: the requested window is one the
+/// engine opens at the requested place and size, the panel is painted into it, and it closes when the
+/// panel goes back inside. The tests are headless, so no real window appears and nothing depends on
+/// the desktop; they prove every step the engine and the runtime take, and the driving script shows
+/// what a real window looks like.
 /// </remarks>
 [Collection(GuiCollection.Name)]
 public sealed class GuiViewportTests
@@ -390,20 +385,15 @@ public sealed class GuiViewportTests
     }
 
     /// <summary>
-    /// Asked to, every floating panel is a window of its own - even one wholly inside the main
-    /// window, which would otherwise be merged into it.
+    /// When asked, every floating panel is its own window, even one wholly inside the main window, which
+    /// would otherwise be merged into it.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Of two panels torn off, one hanging off the editor's edge gets a window, and one put down
-    /// inside the editor would be merged into the main window and never be a window at all. The
-    /// first is owned by the main window, which keeps it above the main window and so above the
-    /// second, whichever of them was clicked.
-    /// </para>
-    /// <para>
-    /// Both panels here are inside the main window, and both get one. Which window is in front is
-    /// the platform's to decide once they are windows, and the driving script checks that it does.
-    /// </para>
+    /// Of two torn-off panels, one hanging off the editor's edge gets a window, and one inside the editor
+    /// would be merged into the main window. The first is owned by the main window, which keeps it above
+    /// the main window and so above the second, whichever was clicked. Here both panels are inside the
+    /// main window and both get one; which is in front is then the system's to decide, and the driving
+    /// script checks it.
     /// </remarks>
     [Fact]
     public void AskedToEveryFloatingPanelIsAWindow()
@@ -434,19 +424,15 @@ public sealed class GuiViewportTests
     }
 
     /// <summary>
-    /// Closing the interface when its windows can no longer be closed does not end the process.
+    /// Closing the interface after its windows can no longer be closed does not end the process.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Closing the editor with a panel torn off: by the time the interface is disposed the frame
-    /// loop has taken the world with it, so closing a panel's window throws. The platform callback
-    /// tells the library the viewport is released before anything that can throw, as the library
-    /// checks the moment the callback returns, with a fail-fast.
-    /// </para>
-    /// <para>
-    /// Here the window is closed behind the interface's back instead, which makes closing it throw
-    /// the same way. If the order ever regresses, this test does not fail: the test run ends.
-    /// </para>
+    /// When the editor closes with a panel torn off, the frame loop has already taken the world by the
+    /// time the interface is disposed, so closing the panel's window throws. The platform callback tells
+    /// the library the viewport is released before anything that can throw, since the library checks as
+    /// soon as the callback returns and fails fast. Here the window is closed behind the interface's back
+    /// instead, which makes closing it throw the same way. If that order regresses, this test does not
+    /// fail: the test run ends.
     /// </remarks>
     [Fact]
     public void ClosingAfterTheWindowsAreGoneDoesNotEndTheProcess()

@@ -1,26 +1,23 @@
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// Covers reading a component <i>nobody described by hand</i>.
+/// Covers reading a component nobody described by hand.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="ComponentLayoutTests"/> proves the boundary carries a field table correctly, using a
-/// component whose table was written in the engine's own repository. That cannot be the answer for
-/// Bevy's ecosystem: a plugin's components have no such table and their authors are never going to
-/// add one.
+/// <see cref="ComponentLayoutTests"/> uses a component whose field table is written in the engine's
+/// repository, which cannot work for Bevy's ecosystem: plugin components have no such table, and
+/// their authors will not add one.
 /// </para>
 /// <para>
-/// <c>ReflectProbe</c> is the stand-in. It carries only what a plugin author already writes -
-/// <c>#[derive(Component, Reflect)]</c> and <c>#[reflect(Component, Default)]</c> - it is on no
-/// list the engine keeps, so its name is found through Bevy's type registry, and its offsets were
-/// recovered in Rust by taking a value and subtracting addresses. It owns a string, so it reaches
-/// an entity through <see cref="World.AddComponent"/> rather than out of zeroes; see
-/// <see cref="ReflectProbes"/>. Everything below goes through the same <see cref="World.LayoutOf"/>,
-/// the same <see cref="ComponentLayout"/> and the same <see cref="FieldView{T}"/> as a hand-written
-/// table would, which is the point: <b>not one line of managed code knows the difference.</b> If
-/// any test here needed an API the other file does not use, the seam would have been drawn in the
-/// wrong place.
+/// <c>ReflectProbe</c> stands in for one. It carries only what a plugin author already writes
+/// (<c>#[derive(Component, Reflect)]</c>, <c>#[reflect(Component, Default)]</c>) and is on no engine
+/// list, so its name is found through Bevy's type registry and its offsets were recovered in Rust by
+/// subtracting addresses in a real value. It owns a string, so it reaches an entity through
+/// <see cref="World.AddComponent"/> instead of from zeroes; see <see cref="ReflectProbes"/>. Everything
+/// goes through the same <see cref="World.LayoutOf"/>, <see cref="ComponentLayout"/> and
+/// <see cref="FieldView{T}"/> as a hand-written table, so no managed code knows the difference; a test
+/// here needing an API the other file does not use would mean the seam is in the wrong place.
 /// </para>
 /// </remarks>
 public sealed class ReflectedLayoutTests

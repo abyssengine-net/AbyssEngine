@@ -4,20 +4,13 @@ using Abyss.Native;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// The other half of a model: the surface somebody authored, rather than the shape.
+/// The other half of a model: the authored surface, rather than the shape.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>What is worth testing here is how little is new.</b> A loaded material lands in the same
-/// list as one created from a <see cref="MaterialSpec"/>, takes an id from the same range, is
-/// attached by the same command, and - the part that took work - can be <i>described</i> in the
-/// same terms. So these check that it really is indistinguishable downstream, and that what the
-/// engine says about it is what the file said.
-/// </para>
-/// <para>
-/// Headless, like every other asset test: a surface is numbers and image handles until something
-/// uploads it.
-/// </para>
+/// A loaded material lands in the same list as one created from a <see cref="MaterialSpec"/>, takes an
+/// id from the same range, is attached by the same command and can be described in the same terms.
+/// These check that it is indistinguishable downstream, and that what the engine says about it matches
+/// the file. Headless, like every asset test: a surface is numbers and image handles until uploaded.
 /// </remarks>
 public sealed class MaterialLoadTests
 {

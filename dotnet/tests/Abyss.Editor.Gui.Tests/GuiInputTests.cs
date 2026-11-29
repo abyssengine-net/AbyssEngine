@@ -8,16 +8,10 @@ namespace Abyss.Editor.Gui.Tests;
 /// The engine's input snapshot reaching Dear ImGui.
 /// </summary>
 /// <remarks>
-/// <para>
-/// This is the half of the bridge that is not geometry, and it is the half that fails silently:
-/// an interface that draws perfectly and does not respond looks like a rendering success. Nothing
-/// in the drawing tests would notice.
-/// </para>
-/// <para>
-/// A snapshot is not a stream, which is the awkward part - see <c>GuiInput</c>. What is checked
-/// here is that the translation between them produces the behavior a person expects: hovering
-/// lights a control, and pressing and releasing over one activates it.
-/// </para>
+/// This half of the bridge fails silently: an interface that draws perfectly but does not respond
+/// looks like a rendering success, and the drawing tests would not notice. A snapshot is not a stream
+/// (see <c>GuiInput</c>); these check that the translation gives the expected behavior: hovering
+/// highlights a control, and pressing and releasing over one activates it.
 /// </remarks>
 [Collection(GuiCollection.Name)]
 public sealed class GuiInputTests

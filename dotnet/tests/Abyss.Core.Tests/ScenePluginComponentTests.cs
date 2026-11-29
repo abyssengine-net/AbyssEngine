@@ -3,21 +3,16 @@ using Abyss.Core.Scenes;
 namespace Abyss.Core.Tests;
 
 /// <summary>
-/// A scene keeps Bevy's and a plugin's components, and leaves out what Bevy works out for itself.
+/// A scene keeps Bevy's and plugins' components, and leaves out what Bevy computes.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A load builds entities out of bytes, and bytes are not a value of a component that holds a
-/// handle, an enum or a string. So these components travel another way: the file holds the fields
-/// the engine can describe and the value of every enum by name, and a load adds the component with
-/// its type's own default and writes both into it - the same doors <see cref="World.AddComponent"/>
-/// and <see cref="World.SetChoice"/> are for a script.
-/// </para>
-/// <para>
-/// What a scene leaves out is what Bevy works out for itself - visibility, bounds, cascades.
-/// Keeping them would make a file change whenever the camera moved, and keeping <c>Aabb</c> would
-/// be wrong: Bevy never recomputes bounds it finds already there.
-/// </para>
+/// A load builds entities from bytes, and bytes cannot make a component holding a handle, an enum or a
+/// string. So these are stored differently: the file holds the fields the engine can describe and
+/// every enum's value by name, and a load adds the component with its type's default and writes both
+/// into it, through the same calls a script uses (<see cref="World.AddComponent"/>,
+/// <see cref="World.SetChoice"/>). A scene omits what Bevy computes (visibility, bounds, cascades):
+/// keeping them would change the file whenever the camera moved, and keeping <c>Aabb</c> would be wrong,
+/// since Bevy never recomputes bounds it finds already present.
 /// </remarks>
 public sealed class ScenePluginComponentTests
 {
@@ -299,19 +294,14 @@ public sealed class ScenePluginComponentTests
     }
 
     /// <summary>
-    /// A camera comes back as it was set - its order, whether it draws - and nothing Bevy works out
-    /// about it is in the file: not its projection matrix, not where it draws.
+    /// A camera comes back as it was set (its order, whether it is active), and nothing Bevy computes
+    /// about it is in the file: not its projection matrix, not its render target.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// A camera is what a scene brings so a game is seen from where it chose. An <c>Option</c>
-    /// holding nothing is written as <c>null</c>, which a load must not read as a number; and the
-    /// projection matrix beside <c>is_active</c> is Bevy's, not somebody's to save.
-    /// </para>
-    /// <para>
-    /// Where it draws is decided by whatever shows the world, a window or an editor's Game view,
-    /// so it is neither kept nor mentioned.
-    /// </para>
+    /// A scene brings a camera so the game is seen from where it chose. An empty <c>Option</c> is written
+    /// as <c>null</c>, which a load must not read as a number, and the projection matrix next to
+    /// <c>is_active</c> is Bevy's to compute, not to save. The render target is decided by whatever shows
+    /// the world (a window or an editor's Game view), so it is neither kept nor written.
     /// </remarks>
     [Fact]
     public void ACameraComesBackAsItWasSetAndWhatBevyWorksOutStaysOut()

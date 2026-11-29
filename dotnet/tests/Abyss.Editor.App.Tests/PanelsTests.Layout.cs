@@ -18,16 +18,10 @@ public sealed partial class PanelsTests
     /// A closed panel is not drawn, and comes back in the dock it left.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Asked for</b>: panels could be torn off and docked again but not closed, and so not
-    /// opened again either. Every panel has a close button now, and the Window menu brings one back.
-    /// </para>
-    /// <para>
-    /// <b>Where it comes back is the library's</b>, and it is the right place: Dear ImGui keeps a
-    /// dock node alive while a closed window still names it, so the hierarchy's space is given to
-    /// the scene while it is closed and taken back when it opens. Measured by where the scene
-    /// starts, which is where the hierarchy ends.
-    /// </para>
+    /// Every panel has a close button, and the Window menu reopens it. Where it comes back is the
+    /// library's choice, and the right one: Dear ImGui keeps a dock node alive while a closed window still
+    /// names it, so the hierarchy's space goes to the scene while it is closed and returns when it opens.
+    /// Measured by where the scene starts, which is where the hierarchy ends.
     /// </remarks>
     [Fact]
     public void AClosedPanelComesBackWhereItWas()

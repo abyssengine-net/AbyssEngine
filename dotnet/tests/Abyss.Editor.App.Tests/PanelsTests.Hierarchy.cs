@@ -970,21 +970,17 @@ public sealed partial class PanelsTests
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Opening or closing a row rebuilds the list of visible rows, and the panel is in the middle of
-    /// walking that list when the arrow is clicked - so doing it where it is clicked would throw, and
-    /// the editor would go down. The fold is remembered and applied after the rows are drawn, which
-    /// is the same rule the engine queue follows.
+    /// Opening or closing a row rebuilds the list of visible rows, which the panel is walking when the
+    /// arrow is clicked, so applying it on the spot would throw and take the editor down. The fold is
+    /// recorded and applied after the rows are drawn, the same rule the engine queue follows.
     /// </para>
     /// <para>
-    /// <b>Why it clicks rather than calling something.</b> The defect would be the enumeration, so a
-    /// test that set <c>IsExpanded</c> itself would not catch it. This one is a mouse.
-    /// </para>
-    /// <para>
-    /// <b>Why it scans.</b> A row's exact place depends on the style - the font's height, a panel's
-    /// padding, how tall a search box is - and pinning a coordinate here would turn a change of
-    /// look into a failure that reads as an input bug. The band it scans is well below the
-    /// hierarchy's toolbar and well inside a list of forty-eight rows, so a click in it lands on a
-    /// row or on nothing at all.
+    /// It clicks instead of calling, since the defect would be in the enumeration and setting
+    /// <c>IsExpanded</c> directly would not catch it. It scans for a row instead of pinning a coordinate,
+    /// since a row's place depends on the style (font height, padding, search box height) and a pinned
+    /// coordinate would turn a style change into what looks like an input bug. The band it scans is well
+    /// below the hierarchy's toolbar and inside a list of forty-eight rows, so a click there lands on a
+    /// row or on nothing.
     /// </para>
     /// </remarks>
     [Fact]
@@ -1058,21 +1054,13 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A row is the whole width of the panel: a click anywhere across it, edge to edge, selects it.
+    /// A row spans the panel's whole width: a click anywhere across it, edge to edge, selects it.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Asked for, with a screenshot.</b> The highlight began where a row's indentation ended -
-    /// one step further in at every level - and the panel's edges were never part of any row. A row
-    /// the width of the panel at every depth is where a row's own buttons go (visibility, above
-    /// all), so the space was wanted as well as the look.
-    /// </para>
-    /// <para>
-    /// <b>Proven by clicking</b>, because the library draws a selectable's highlight over exactly
-    /// the rectangle it hit-tests: where a click selects is where the highlight is. The left edge
-    /// is the one that failed - two pixels in from it is the panel's own margin, which belonged to
-    /// no row. The right edge stops at the scroll bar, which is the scroll bar's.
-    /// </para>
+    /// Full-width rows at every depth leave room for a row's own buttons and look consistent. It is
+    /// proven by clicking, since the library draws a selectable's highlight over exactly the rectangle it
+    /// hit-tests. The left edge is the one at risk: two pixels in from it is the panel's own margin,
+    /// which must belong to the row. The right edge stops at the scroll bar, which owns its own space.
     /// </remarks>
     [Fact]
     public void ARowIsTheWholeWidthOfThePanel()
