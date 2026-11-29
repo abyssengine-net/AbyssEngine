@@ -289,6 +289,35 @@ public sealed class JSGeneratorTests
     }
 
     /// <summary>
+    /// The packages' exports are read from the whole compilation, so again at every edit, and an edit
+    /// that leaves them as they were leaves what is made of them cached.
+    /// </summary>
+    [Fact]
+    public void AnEditLeavesThePackagesExportsUnchanged()
+    {
+        (Assembly package, _, _, _) = Build(PortalAds, web: true, packageId: "portal.kit");
+        MetadataReference reference = MetadataReference.CreateFromImage(Images.GetValue(package, _ => throw new InvalidOperationException("no image")));
+        var parse = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: ["ABYSS_WEB"]);
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            "JSGeneratorTests" + Guid.NewGuid().ToString("N"),
+            [CSharpSyntaxTree.ParseText("public static class Game { }", parse)],
+            [.. MetadataReferences, reference],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            [new JSGenerator().AsSourceGenerator()],
+            parseOptions: parse,
+            optionsProvider: new Options(new Dictionary<string, string> { ["build_property.RootNamespace"] = "Space.Game", ["build_property.AbyssGame"] = "true" }),
+            driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
+        driver = driver.RunGenerators(compilation);
+        driver = driver.RunGenerators(compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText("public static class Elsewhere { }", parse)));
+
+        IncrementalGeneratorRunStep step = Assert.Single(driver.GetRunResult().Results[0].TrackedSteps["Referenced"]);
+        Assert.NotEmpty(((System.Collections.IEnumerable)Assert.Single(step.Outputs).Value).Cast<object>());
+        Assert.All(step.Outputs, output => Assert.Contains(output.Reason, (IncrementalStepRunReason[])[IncrementalStepRunReason.Cached, IncrementalStepRunReason.Unchanged]));
+    }
+
+    /// <summary>
     /// A game's game.js names its packages' <c>[JSExport]</c> methods after its own; a class two of them
     /// export by one name stops the build, naming both, as the page could reach only one.
     /// </summary>

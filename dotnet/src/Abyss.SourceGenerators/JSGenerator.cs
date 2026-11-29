@@ -44,6 +44,9 @@ public sealed class JSGenerator : IIncrementalGenerator
     private const string ExportAttribute = "Abyss.Core.JSExportAttribute";
     private const string StandInAttribute = "Abyss.Core.JSStandInAttribute";
     private const string ExportsAttribute = "Abyss.Core.JSExportsAttribute";
+
+    /// <summary>The step the referenced packages' exports come out of, named for the tests that check it is cached.</summary>
+    private const string ReferencedStep = "Referenced";
     private const string Calls = "global::Abyss.Core.JSCalls";
     private const string Json = "global::System.Text.Json";
     private const string Helper = "global::__AbyssJS";
@@ -87,8 +90,11 @@ public sealed class JSGenerator : IIncrementalGenerator
                 Exported(text.GetText(token)?.ToString() ?? string.Empty)));
         IncrementalValueProvider<Project> project = context.AnalyzerConfigOptionsProvider
             .Select(static (options, _) => new Project(Projects.KindOf(options.GlobalOptions), Projects.PackageIdOf(options.GlobalOptions)));
+        // Read from the whole compilation, so asked again at every edit, and compared by its items.
         IncrementalValueProvider<ImmutableArray<Referenced>> referenced = context.CompilationProvider
-            .Select(static (compilation, _) => ReferencedExports(compilation));
+            .Select(static (compilation, _) => ReferencedExports(compilation))
+            .WithComparer(SameItems<Referenced>.Instance)
+            .WithTrackingName(ReferencedStep);
 
         var all = imports.Collect()
             .Combine(exports.Collect())
@@ -120,7 +126,7 @@ public sealed class JSGenerator : IIncrementalGenerator
                 {
                     found.Add(new Referenced(
                         assembly.Name,
-                        ((string)attribute.ConstructorArguments[0].Value!).Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).ToImmutableArray(),
+                        (string)attribute.ConstructorArguments[0].Value!,
                         (string)attribute.ConstructorArguments[1].Value!,
                         (string)attribute.ConstructorArguments[2].Value!));
                 }
@@ -1221,6 +1227,23 @@ public sealed class JSGenerator : IIncrementalGenerator
     /// <summary>What the project is: a game, a package and its id, or neither.</summary>
     private sealed record Project(ProjectKind Kind, string? PackageId);
 
-    /// <summary>A referenced package's <c>[JSExport]</c> methods, as its generator wrote them: by assembly, <c>Class.method</c> each, and its parts of game.js and game.d.ts.</summary>
-    private sealed record Referenced(string Assembly, ImmutableArray<string> Names, string Script, string Types);
+    /// <summary>A referenced package's <c>[JSExport]</c> methods, as its generator wrote them: by assembly, <c>Class.method</c> a line each, and its parts of game.js and game.d.ts.</summary>
+    private sealed record Referenced(string Assembly, string Lines, string Script, string Types)
+    {
+        /// <summary>Its methods, <c>Class.method</c> each.</summary>
+        public IEnumerable<string> Names => Lines.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    /// <summary>
+    /// Arrays equal when their items are, in order: what a step building a new array at each edit is
+    /// compared by, so one equal to the last leaves what follows it cached.
+    /// </summary>
+    private sealed class SameItems<T> : IEqualityComparer<ImmutableArray<T>>
+    {
+        public static readonly SameItems<T> Instance = new();
+
+        public bool Equals(ImmutableArray<T> x, ImmutableArray<T> y) => x.SequenceEqual(y);
+
+        public int GetHashCode(ImmutableArray<T> obj) => obj.Length;
+    }
 }
