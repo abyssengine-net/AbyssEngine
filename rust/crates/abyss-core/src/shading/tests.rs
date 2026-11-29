@@ -80,6 +80,39 @@ fn a_value_starts_as_its_comment_says() {
     assert_eq!(start("from_world"), [0; 16]);
 }
 
+/// A color is three or four floats whose name holds `color` in any case: not two of them, not
+/// integers, and not a name without it.
+#[test]
+fn a_color_is_three_or_four_floats_named_for_one() {
+    let read = layout::read(
+        "import bevy_pbr::render::forward_io::VertexOutput;
+
+struct Params {
+    rim_Color: vec3<f32>,
+    TINT_COLOR: vec4<f32>,
+    uv_color: vec2<f32>,
+    id_color: vec4<i32>,
+    tint: vec4<f32>,
+}
+
+@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
+
+@fragment
+fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
+    return params.tint;
+}
+",
+    )
+    .unwrap();
+    let color = |name: &str| read.param(name).unwrap().color;
+
+    assert!(color("rim_Color"));
+    assert!(color("TINT_COLOR"));
+    assert!(!color("uv_color"));
+    assert!(!color("id_color"));
+    assert!(!color("tint"));
+}
+
 /// Textures are named by their bindings, commented-out ones are not there, and a sampler is not a
 /// texture.
 #[test]

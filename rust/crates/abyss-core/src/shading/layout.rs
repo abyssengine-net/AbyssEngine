@@ -347,9 +347,7 @@ fn params(source: &str, bare: &str, ty: &str) -> AbyssResult<(Vec<ShaderParam>, 
         };
 
         let lower = name.to_ascii_lowercase();
-        let color = floats
-            && (count == 3 || count == 4)
-            && (lower.contains("color") || lower.contains("color"));
+        let color = floats && (count == 3 || count == 4) && lower.contains("color");
 
         let start = match starts.iter().find(|(said, _)| *said == name) {
             Some((_, numbers)) => words(kind, count, numbers),
