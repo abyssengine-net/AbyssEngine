@@ -4,27 +4,25 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>One entity, as a panel can show it.</summary>
 /// <remarks>
-/// The index is the stable half of an identity - the generation is what changes when the slot is
-/// reused - which is why both are carried rather than only the packed id. The parent and the kind
-/// come across in the same crossing that listed the entity, so a tree costs nothing beyond the
-/// list it is built from.
+/// Both the index and the generation are carried: the index is stable, and the generation changes
+/// when the slot is reused. The parent and kind come with the listing, so building the tree costs no
+/// further calls.
 /// </remarks>
-/// <param name="Id">The packed identity, as every engine call wants it.</param>
-/// <param name="Index">The slot, which is what a person sees when nothing named the entity.</param>
-/// <param name="Generation">How many times that slot has been reused.</param>
-/// <param name="Name">What it is called, or null if nothing named it.</param>
-/// <param name="Parent">The packed identity of its parent, or zero.</param>
-/// <param name="Kind">Whether this is a game's entity or the engine's own bookkeeping.</param>
+/// <param name="Id">The packed entity id, as engine calls take it.</param>
+/// <param name="Index">The slot, which is what a person sees for an unnamed entity.</param>
+/// <param name="Generation">How many times the slot has been reused.</param>
+/// <param name="Name">Its name, or null.</param>
+/// <param name="Parent">Its parent's packed id, or zero.</param>
+/// <param name="Kind">Whether it is a game's entity or the engine's own.</param>
 /// <param name="Carries">
-/// The names of the components it carries, or null if the capture did not say. The same list
-/// object for every entity carrying the same components - see <see cref="WorldInspector"/> - which
-/// is what lets a search ask about a list once rather than once per row.
+/// The names of its components, or null if the capture did not say. Entities with the same components
+/// share one list object (see <see cref="WorldInspector"/>), so a search checks each list once.
 /// </param>
 /// <param name="Order">
-/// Where it comes among its siblings, from zero, or <see cref="uint.MaxValue"/> for one with no
-/// order, which comes after those that have one, by index; see <see cref="EntityRow.Order"/>.
+/// Its place among its siblings from zero, or <see cref="uint.MaxValue"/> for none, which sorts after
+/// the ordered ones by index; see <see cref="EntityRow.Order"/>.
 /// </param>
-/// <param name="Scene">The scene it is in, or <see cref="SceneId.None"/> for none; see <see cref="EntityRow.Scene"/>.</param>
+/// <param name="Scene">Its scene, or <see cref="SceneId.None"/>; see <see cref="EntityRow.Scene"/>.</param>
 public readonly record struct EntitySnapshot(
     ulong Id,
     uint Index,
@@ -69,51 +67,45 @@ public sealed record FieldSnapshot(string Name, int Offset, FieldKind Kind, IRea
 
 /// <summary>One component of the selected entity.</summary>
 /// <remarks>
-/// <b>A component the engine cannot describe is still reported.</b> Most of what an entity carries
-/// is Bevy's own and is not a set of numbers at byte offsets - <c>Mesh3d</c> holds an asset
-/// handle - and an inspector that hid those would be hiding what is actually on the entity. They arrive with their size, no fields, and <paramref name="Described"/>
-/// false, so a panel can say so instead of pretending.
+/// A component the engine cannot describe is still reported, with its size, no fields and
+/// <paramref name="Described"/> false: most of Bevy's components are not numbers at byte offsets
+/// (<c>Mesh3d</c> holds an asset handle), and hiding them would hide what the entity carries.
 /// </remarks>
 /// <param name="Id">Which component.</param>
 /// <param name="Name">Its short name, from the engine.</param>
-/// <param name="Size">How many bytes it occupies.</param>
+/// <param name="Size">Its size in bytes.</param>
 /// <param name="Described">Whether the engine could say where its fields are.</param>
-/// <param name="Readable">Whether its bytes could be read this time round.</param>
+/// <param name="Readable">Whether its bytes could be read this time.</param>
 /// <param name="Fields">Its fields, empty unless <paramref name="Described"/>.</param>
 /// <param name="Computed">
-/// Whether Bevy or a plugin works it out for itself, so its fields are shown and not edited; see
+/// Whether Bevy or a plugin computes it, so its fields are shown read-only; see
 /// <see cref="ComponentTraits.Computed"/>.
 /// </param>
 /// <param name="Required">
-/// Whether another component on the same entity requires it, so Bevy put it there along with that
-/// one; see <see cref="World.Requires"/>.
+/// Whether another component on the entity requires it, so Bevy added it with that one; see
+/// <see cref="World.Requires"/>.
 /// </param>
-/// <param name="RequiredBy">
-/// Which of the entity's other components require it, by name - what would be left without it if
-/// it were taken off. Null when the capture did not say.
-/// </param>
+/// <param name="RequiredBy">The names of the entity's components that require it; null when the capture did not say.</param>
 /// <param name="Hints">
-/// What the component's author said about showing its fields - <c>[Range]</c>, <c>[Tooltip]</c>,
-/// <c>[HideInInspector]</c> - by dotted name; see <see cref="World.HintsOf"/>. Null or empty for a
-/// component that said nothing, which is every one Bevy or a plugin declared.
+/// What the component's author said about showing its fields (<c>[Range]</c>, <c>[Tooltip]</c>,
+/// <c>[HideInInspector]</c>), by dotted name; see <see cref="World.HintsOf"/>. Null or empty when it
+/// said nothing, as for every Bevy or plugin component.
 /// </param>
 /// <param name="Choices">
-/// The enums it holds and what each holds now - <c>Visibility</c> is one, a light's color is one -
-/// which no field table can describe; see <see cref="ComponentChoice"/>. Null or empty for a
-/// component that holds none.
+/// The enums it holds and their current values (<c>Visibility</c>, a light's color), which no field
+/// table can describe; see <see cref="ComponentChoice"/>. Null or empty for none.
 /// </param>
 /// <param name="ComputedFields">
-/// The paths of the fields inside it that Bevy works out for itself - <c>computed</c> for a camera -
-/// each covering everything under it; see <see cref="World.ComputedFieldsOf"/>. Null or empty for
-/// most.
+/// The paths of the fields in it that Bevy computes (<c>computed</c> for a camera), each covering
+/// everything under it; see <see cref="World.ComputedFieldsOf"/>. Null or empty for most.
 /// </param>
 /// <param name="Missing">
-/// Whether no code declares it any more, so what it holds is kept until something does: shown and
-/// not edited; see <see cref="World.KeepMissing(ComponentId)"/>.
+/// Whether no code declares it any more, so its value is kept, shown read-only, until something does;
+/// see <see cref="World.KeepMissing(ComponentId)"/>.
 /// </param>
 /// <param name="Said">
-/// What a plugin has the Inspector say under it, from what its entity is now, a line each; empty
-/// for nothing. See <see cref="Schedule.NoteInEditor{T}"/>.
+/// The lines a plugin shows under it in the Inspector, from the entity's current state; empty for
+/// none. See <see cref="Schedule.NoteInEditor{T}"/>.
 /// </param>
 public sealed record ComponentSnapshot(
     ComponentId Id,
@@ -171,36 +163,32 @@ public readonly record struct TextureSnapshot(string Name, ulong Image, string P
 /// <summary>The material the selected entity is drawn with.</summary>
 /// <remarks>
 /// <para>
-/// <b>An asset rather than a component, and that is the whole difference.</b> Every other thing in
-/// a capture belongs to one entity; this belongs to as many entities as are drawn with it, so
-/// changing it changes all of them at once. The inspector shows it under the selected entity
-/// because that is where somebody looks for it, and says whose it is rather than implying it is
-/// this entity's alone.
+/// A material is an asset, not a component: every entity drawn with it changes when it does. The
+/// Inspector shows it under the selected entity, where people look for it, and says whose it is.
 /// </para>
 /// <para>
-/// <paramref name="Spec"/> is meaningless unless <paramref name="Described"/> is true. A material
-/// loaded from a file exists from the moment it is asked for and is Bevy's white placeholder until
-/// the bytes land, so describing it early would answer with white - a plausible-looking lie about
-/// what is in the file. The panel waits instead.
+/// <paramref name="Spec"/> means nothing unless <paramref name="Described"/> is true. A material
+/// loaded from a file is Bevy's white placeholder until its bytes arrive, so describing it early
+/// would show white instead of what the file holds.
 /// </para>
 /// </remarks>
 /// <param name="Id">Which material.</param>
-/// <param name="Path">The file it was read from, or empty for one created here.</param>
-/// <param name="State">How far along its load is.</param>
+/// <param name="Path">The file it was read from, or empty for one made here.</param>
+/// <param name="State">How far its load has got.</param>
 /// <param name="Described">Whether <paramref name="Spec"/> holds anything.</param>
-/// <param name="Spec">What the surface is.</param>
+/// <param name="Spec">The surface.</param>
 /// <param name="Textures">Its five texture slots, filled or not.</param>
 /// <param name="Shader">
-/// The shader file it runs, for a material running a game's shader rather than being Bevy's own
-/// surface; null for Bevy's. Such a material has no spec, so it is never described; what it holds
-/// is <paramref name="Values"/>, and its <paramref name="Textures"/> are named by the shader.
+/// The shader file of a material running a game's shader; null for Bevy's own surface. Such a
+/// material has no spec, so it is never described: it holds <paramref name="Values"/>, and the
+/// shader names its <paramref name="Textures"/>.
 /// </param>
-/// <param name="Values">What a material running a shader holds, value by value; null for Bevy's own.</param>
+/// <param name="Values">The values of a material running a shader; null for Bevy's own.</param>
 /// <param name="Problem">
-/// Why a material file could not be read, in the engine's words; null for one that was. A file
-/// picked in the Project panel that says what cannot be is shown as this, and nothing to edit.
+/// Why a material file could not be read, in the engine's words; null when it was. A file selected in
+/// the Project panel shows this instead of anything to edit.
 /// </param>
-/// <param name="ShaderTransparency">How a material running a shader is drawn over what is behind it; opaque for Bevy's own, whose <paramref name="Spec"/> says.</param>
+/// <param name="ShaderTransparency">How a material running a shader blends with what is behind it; opaque for Bevy's own, whose <paramref name="Spec"/> says.</param>
 /// <param name="ShaderDoubleSided">Whether a material running a shader is drawn from both sides; false for Bevy's own, whose <paramref name="Spec"/> says.</param>
 public sealed record MaterialSnapshot(
     MaterialId Id,
@@ -236,91 +224,74 @@ public sealed record MeshSnapshot(MeshId Id, string Key);
 public sealed record ShaderValueSnapshot(ShaderValue Value, IReadOnlyList<double> Numbers);
 
 /// <summary>
-/// Everything the inspector shows, as one value captured on the engine thread.
+/// Everything the Inspector shows, as one value captured on the engine thread.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>This is the boundary.</b> The world is not thread-safe and never leaves the thread that owns
-/// the frame loop; what crosses to the interface is this, copied whole, and what crosses back is a
-/// <see cref="FieldEdit"/>, as with the input snapshot and the frame readout one level down.
-/// </para>
-/// <para>
-/// A flat value, not a live view: a panel bound to the world would read component storage from the
-/// UI thread while systems write it, and the first symptom would be a torn transform, not a crash.
-/// </para>
+/// The world is not thread-safe and stays on the thread that runs the frame loop. This is copied
+/// whole to the interface thread, and edits come back as <see cref="FieldEdit"/>s; a live view would
+/// read component storage while systems write it and show torn values.
 /// </remarks>
 /// <param name="Sequence">Which capture this is; rises by one each time.</param>
-/// <param name="Selected">The entity the components belong to, or zero; the one picked last, when several are.</param>
-/// <param name="Total">How many entities the world holds altogether.</param>
-/// <param name="Skip">How many were passed over to reach this page.</param>
+/// <param name="Selected">The entity the components belong to, or zero; the active one when several are selected.</param>
+/// <param name="Total">How many entities the world holds.</param>
+/// <param name="Skip">How many were skipped to reach this page.</param>
 /// <param name="Entities">The page of entities the list shows.</param>
-/// <param name="Components">What the selected entity carries.</param>
-/// <param name="Material">The surface it is drawn with, or null if it is not drawn.</param>
-/// <param name="SelectedName">
-/// What the selected entity is called, or null if nothing named it - asked of the entity rather
-/// than found on the page, which it may not be on.
-/// </param>
+/// <param name="Components">The selected entity's components.</param>
+/// <param name="Material">The material it is drawn with, or null if it is not drawn.</param>
+/// <param name="SelectedName">The selected entity's name, or null; read from the entity, since it may not be on the page.</param>
 /// <param name="Addable">
-/// Every component that could be added, when this capture was asked to read them; null otherwise,
-/// since the list is the same from one capture to the next and costs a walk of the type registry.
+/// Every component that could be added, when this capture was asked for them; null otherwise, since
+/// the list rarely changes and costs a walk of the type registry.
 /// </param>
 /// <param name="Also">
-/// The other entities picked with the selected one, each as a capture of its own with its own
-/// <see cref="Selected"/>, <see cref="Components"/>, <see cref="Material"/> and
-/// <see cref="SelectedName"/>; null or empty when one is picked. See
-/// <see cref="WorldInspector.Also"/>.
+/// The other selected entities, each as a capture of its own (<see cref="Selected"/>,
+/// <see cref="Components"/>, <see cref="Material"/>, <see cref="SelectedName"/>); null or empty when
+/// one is selected. See <see cref="WorldInspector.Also"/>.
 /// </param>
 /// <param name="File">
-/// The material of the material file picked in the Project panel, read as it is now; null when no
-/// material file is picked. See <see cref="WorldInspector.MaterialFile"/>.
+/// The material of the material file selected in the Project panel, as it is now; null when none is.
+/// See <see cref="WorldInspector.MaterialFile"/>.
 /// </param>
 /// <param name="Scenes">
-/// Every scene in the world, in the order they were made, which the hierarchy heads its groups
-/// with; null or empty for none. A scene is an entity, and is not among <see cref="Entities"/>.
+/// Every scene in the world, in the order they were made, for the hierarchy's headings; null or empty
+/// for none. A scene is an entity but is not in <see cref="Entities"/>.
 /// </param>
-/// <param name="Animator">What the picked entity's animator plays; null for one with no animator.</param>
-/// <param name="AnimationEvents">The game's animation events, described, when they changed since the last capture; null otherwise.</param>
+/// <param name="Animator">What the selected entity's animator plays; null without an animator.</param>
+/// <param name="AnimationEvents">The game's animation events, when they changed since the last capture; null otherwise.</param>
 /// <param name="CurveFields">The fields a clip's curve can write, when they changed since the last capture; null otherwise.</param>
-/// <param name="Mesh">The mesh the selected entity carries, material or no material; null for one with no <c>Mesh3d</c>.</param>
-/// <param name="SpriteSize">The size its sprite takes from its image, in world units; null for one with no <c>Sprite</c>.</param>
-/// <param name="HiddenBy">What above the selected entity hides it, whatever it is set to itself; 0 where nothing does. See <see cref="World.HiddenBy"/>.</param>
-/// <param name="HiddenByName">What that is called, as the hierarchy calls it; null where nothing hides it.</param>
+/// <param name="Mesh">The selected entity's mesh, with or without a material; null without <c>Mesh3d</c>.</param>
+/// <param name="SpriteSize">Its sprite's size from its image, in world units; null without <c>Sprite</c>.</param>
+/// <param name="HiddenBy">The ancestor that hides the selected entity whatever its own setting; 0 for none. See <see cref="World.HiddenBy"/>.</param>
+/// <param name="HiddenByName">That ancestor's name as the hierarchy shows it; null for none.</param>
 /// <param name="AnimatorAbove">
-/// The nearest entity above the selected one carrying an Animator, where it carries none itself:
-/// whose clips the Animation window shows, as a part of what it animates is picked. Null where none is.
+/// The nearest ancestor with an Animator when the selected entity has none: whose clips the Animation
+/// window shows when part of what it animates is selected. Null for none.
 /// </param>
 /// <param name="DataAssets">
-/// The kinds of data asset the game's and its packages' code declare, described, when they have
-/// changed since the last capture said them - what Create offers and a data asset's inspector shows;
-/// null otherwise.
+/// The data asset kinds the game's and packages' code declare, when they changed since the last
+/// capture: what Create offers and a data asset's Inspector shows. Null otherwise.
 /// </param>
 /// <param name="ProjectSettings">
-/// The project's settings the game's and its packages' code declare, described, when they have
-/// changed since the last capture said them - a page of Project Settings each; null otherwise.
+/// The project settings the game's and packages' code declare, one Project Settings page each, when
+/// they changed since the last capture; null otherwise.
 /// </param>
 /// <param name="Bakers">
-/// The bakers the game's and its packages' plugins registered, when they have changed since the last
-/// capture said them - a tick each in a model's import settings; null otherwise.
+/// The bakers the game's and packages' plugins registered, one tick each in a model's import
+/// settings, when they changed since the last capture; null otherwise.
 /// </param>
-/// <param name="BakesWanted">The models plugins asked to be baked since the last capture, which the editor ticks; null for none.</param>
-/// <param name="SubEmitters">The sub-emitters of the picked entity's Particle Emitter, in the order they are under it; null where it carries none.</param>
+/// <param name="BakesWanted">The models plugins asked to bake since the last capture, which the editor ticks; null for none.</param>
+/// <param name="SubEmitters">The sub-emitters of the selected entity's Particle Emitter, in order; null for none.</param>
 /// <param name="Changed">
-/// What the picked entity holds otherwise than its prefab says, each field as its component's name,
-/// a slash and the field's - <c>Transform/translation.y</c>; null for an entity no prefab supplied.
-/// See <see cref="Abyss.Core.Scenes.SceneFile.Differences"/>.
+/// The fields the selected entity holds differently from its prefab, as component/field
+/// (<c>Transform/translation.y</c>); null for an entity not from a prefab. See
+/// <see cref="Abyss.Core.Scenes.SceneFile.Differences"/>.
 /// </param>
-/// <param name="Added">
-/// The components the picked entity carries that its prefab does not give it, by name: what its
-/// instance added; null for an entity no prefab supplied.
-/// </param>
-/// <param name="Removed">
-/// The components its prefab gives the picked entity that it no longer carries, as a scene says it
-/// took them off: what its instance took off; null for an entity no prefab supplied.
-/// </param>
-/// <param name="DropdownOptions">The words of each of the picked dropdown's options, in order, which its Picked is listed by; null for an entity that is no dropdown.</param>
-/// <param name="BlendShapeNames">The names of the blend shapes of the picked node's mesh, in the order its Blend Shapes list holds their weights; null for an entity carrying none.</param>
-/// <param name="BlendShapeRanges">The weights each of those shapes reaches from and to, in the same order: its row's slider's ends; null for an entity carrying none.</param>
-/// <param name="CurveTurns">The game's turns a clip's curves key by their angles, <c>Component.Field</c>, with <see cref="CurveFields"/>; null when they did not change.</param>
+/// <param name="Added">The components the instance added to what its prefab gives, by name; null for an entity not from a prefab.</param>
+/// <param name="Removed">The components the instance removed from what its prefab gives, by name; null for an entity not from a prefab.</param>
+/// <param name="DropdownOptions">The text of each option of the selected dropdown, in order, as its Picked indexes them; null for no dropdown.</param>
+/// <param name="BlendShapeNames">The blend shape names of the selected node's mesh, in the order of its Blend Shapes weights; null for none.</param>
+/// <param name="BlendShapeRanges">Each shape's weight range, in the same order: its slider's ends; null for none.</param>
+/// <param name="CurveTurns">The game's quaternion fields that clip curves key by angles, as <c>Component.Field</c>, with <see cref="CurveFields"/>; null when they did not change.</param>
 public sealed record InspectionSnapshot(
     long Sequence,
     ulong Selected,

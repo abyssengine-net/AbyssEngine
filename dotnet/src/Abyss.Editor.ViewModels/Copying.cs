@@ -4,20 +4,15 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A value in the inspector that Copy and Paste reach: a right-click on it, and Control+C and
-/// Control+V while it has the keyboard.
+/// An Inspector value that Copy and Paste reach: through a right-click on it, and Ctrl+C and Ctrl+V
+/// while it has the keyboard.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>What each does</b>: Copy puts the value on the platform's clipboard as text, and is
-/// grayed while the entities picked differ in it; Paste is grayed unless the clipboard holds a value
-/// of its kind, and the field can be set. The text is written and read by <see cref="CopiedText"/>.
-/// </para>
-/// <para>
-/// <b>A row's name and its boxes are each one</b>: a right-click on Position's name copies the
-/// three numbers, and one on its X box copies that one, which is also what Control+C copies once
-/// the box has been clicked.
-/// </para>
+/// Copy puts the value on the clipboard as text, and is grayed while the selected entities differ in
+/// it; Paste is grayed unless the clipboard holds a value of its kind and the field can be set
+/// (<see cref="CopiedText"/>). A row's name and each of its boxes are separate values: a right-click
+/// on Position's name copies all three numbers, and one on its X box copies that one, as Ctrl+C does
+/// once the box is clicked.
 /// </remarks>
 public interface ICopyable
 {
@@ -46,20 +41,14 @@ internal static class Copying
 }
 
 /// <summary>
-/// A value as text on the clipboard, and read back from it, in one form for each kind of value.
+/// A value as clipboard text, and read back from it, in one form per kind of value.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The forms</b>: a number as it is; <c>True</c> or <c>False</c>; <c>Vector3(1,2,3)</c>, and
-/// <c>Vector2</c> and <c>Vector4</c> alike; <c>Quaternion(x,y,z,w)</c>; a color as
-/// <c>#RRGGBB</c>, <c>#RRGGBBAA</c> or <c>Color(r,g,b,a)</c>; and <c>Enum:</c> before a variant's
-/// name.
-/// </para>
-/// <para>
-/// <b>Each number as short as reads back the same</b>, a single number and each of a vector's:
-/// <c>Vector3(0.1,2,3)</c> rather than <c>Vector3(0.100000001,2,3)</c>, which is the same number
-/// to a 32-bit float and reads as one.
-/// </para>
+/// The forms: a number as is; <c>True</c> or <c>False</c>; <c>Vector3(1,2,3)</c>, and <c>Vector2</c>
+/// and <c>Vector4</c> alike; <c>Quaternion(x,y,z,w)</c>; a color as <c>#RRGGBB</c>, <c>#RRGGBBAA</c>
+/// or <c>Color(r,g,b,a)</c>; and <c>Enum:</c> before a variant's name. Each number is written as
+/// short as reads back the same: <c>Vector3(0.1,2,3)</c>, not <c>Vector3(0.100000001,2,3)</c>, which
+/// is the same 32-bit float.
 /// </remarks>
 public static class CopiedText
 {

@@ -24,21 +24,16 @@ public enum NewBinding
 }
 
 /// <summary>
-/// Project Settings' Input page: the game's maps, actions and bindings - <c>settings/input.json</c> -
-/// read as a game opens and as the file changes on disk, changed a step of the editor's undo at a
-/// time, and told to the world as each change is made, a playing game keeping what each player has.
+/// Project Settings' Input page: the game's maps, actions and bindings (<c>settings/input.json</c>),
+/// read when a game opens and when the file changes on disk, changed one undo step at a time, and
+/// sent to the world with each change, a running game keeping each player's state.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A change is the file's text before and after</b> (<see cref="InputFileChange"/>), raised with
-/// <see cref="Changed"/>; the editor does it - and undoes it - through <see cref="Write"/>, which
-/// writes the file, reads it back and tells the world, as an animator controller's change is.
-/// </para>
-/// <para>
-/// <b>Listen</b> (<see cref="Listen"/>) asks the world to hear the next key, mouse button, gamepad
-/// button or stick pushed past halfway, and binds what it hears to the binding picked; each frame
-/// <see cref="Step"/> asks whether it has.
-/// </para>
+/// A change is the file's text before and after (<see cref="InputFileChange"/>), raised with
+/// <see cref="Changed"/>; the editor applies and undoes it through <see cref="Write"/>, which writes
+/// the file, rereads it and tells the world, as for an animator controller. <see cref="Listen"/> asks
+/// the world for the next key, mouse button, gamepad button or stick pushed past halfway and binds it
+/// to the selected binding; <see cref="Step"/> checks each frame whether it has heard one.
 /// </remarks>
 public sealed class InputActionsViewModel
 {

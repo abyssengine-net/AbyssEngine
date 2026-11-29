@@ -26,28 +26,28 @@ public sealed record CachedTexture(
     ImportTarget Target = default);
 
 /// <summary>
-/// The project's <c>cache</c> folder, beside its <c>assets</c>, <c>scripts</c> and <c>shaders</c>:
-/// each texture as the GPU takes it, made from its source by the engine's importer, and a record
-/// of what each was made from.
+/// The project's <c>cache</c> folder, beside its <c>assets</c>, <c>scripts</c> and <c>shaders</c>: each
+/// texture as the GPU takes it, made by the engine's importer, and a record of what each was made
+/// from.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The editor's, and nobody else's.</b> The Project panel does not show it, and nothing in it is
-/// a source: delete it, and every texture is imported again. A <c>.gitignore</c> inside it holding
-/// <c>*</c> keeps it out of version control without touching the game's own.
+/// It belongs to the editor alone: the Project panel does not show it and nothing in it is a source,
+/// so deleting it reimports every texture. A <c>.gitignore</c> inside it holding <c>*</c> keeps it out
+/// of version control without touching the game's own.
 /// </para>
 /// <para>
-/// <b>One file a texture, by its identity</b>, <c>textures/2c/2c41....ktx2</c>, so a texture renamed
-/// or moved keeps its import; and <c>imports.json</c> beside them, saying what each was made from.
-/// A texture is <b>current</b> when its import was made by this importer, with the settings it
-/// has, from the source as it is - told by its length and when it was written, and by its hash
-/// when those differ, so a file touched and not changed is not imported again.
+/// One file per texture, by identity (<c>textures/2c/2c41....ktx2</c>), so a renamed or moved texture
+/// keeps its import, and <c>imports.json</c> beside them records what each was made from. A texture is
+/// current when this importer made it with its current settings from its source as it is, compared
+/// by length and write time and then by hash when those differ, so a touched but unchanged file is
+/// not reimported.
 /// </para>
 /// <para>
-/// <b>And a platform's</b>, in a folder of its own inside it - <c>cache/android</c>, each texture
-/// as a game built for Android ships it - laid out as the editor's is; see <see cref="PlatformTextures"/>.
+/// A platform's textures (<c>cache/android</c>, as an Android build ships them) are in a folder of
+/// their own inside it, laid out the same way; see <see cref="PlatformTextures"/>.
 /// </para>
-/// <para>Interface thread; a platform's, the thread that builds for it.</para>
+/// <para>Interface thread; a platform's cache, the thread that builds for it.</para>
 /// </remarks>
 public sealed class TextureCache
 {

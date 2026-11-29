@@ -186,37 +186,33 @@ public sealed record GameBuilt(string Folder, string? Executable, PackBuilt? Pac
 
 /// <summary>
 /// Builds a game into a folder: its pack, <c>game.abypack</c>, and beside it the executable that
-/// plays it, named after the game - everything a player needs, and nothing else.
+/// plays it, named after the game; everything a player needs and nothing else.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The packs first</b>, as Build Packs builds them, their imports made current before; then the
-/// executable, which <see cref="Publisher"/> makes with the platform's tools - the game's C# compiled
+/// First the packs, as Build Packs makes them, with their imports brought up to date; then the
+/// executable, which <see cref="Publisher"/> makes with the platform's tools, the game's C# compiled
 /// ahead of time and linked with the engine and the game's Rust (<c>dotnet/build/Abyss.Game.targets</c>).
-/// A pack that could not be made stops it there.
+/// A pack that cannot be made stops the build.
 /// </para>
 /// <para>
-/// <b>Named after the game</b>: what its build's settings call it, or its folder where they call it
-/// nothing, with what a file name cannot hold taken out.
+/// The executable takes the name the build settings give the game, or its folder's name, without the
+/// characters a file name cannot hold. It goes into the game's <c>builds</c> folder unless told
+/// otherwise, one folder per platform (<c>builds/win64</c>, <c>builds/linux64</c>, <c>builds/macos</c>)
+/// with its own <c>.gitignore</c>, so nobody is asked where to put each build
+/// (<see cref="StartDefault"/>). The command line can name another folder.
 /// </para>
 /// <para>
-/// <b>Into the game's own <c>builds</c> folder</b> unless told otherwise - <c>builds/win64</c>,
-/// <c>builds/linux64</c> or <c>builds/macos</c>, a folder a platform, as the editor keeps its imports
-/// in <c>cache</c>, and with a <c>.gitignore</c> of its own - so nobody is asked where to put a build
-/// each time (<see cref="StartDefault"/>). The command line can name another folder.
+/// It builds for the editor's own platform (<see cref="GamePlatform.Host"/>): on Windows the
+/// executable carries its details and icon, and on a Mac the result is a signed app with the packs
+/// inside (<see cref="MacBundle"/>). It also builds for the web, as a page; for Android, as an APK
+/// with the packs inside, after checking for a package name and Android's tools
+/// (<see cref="AndroidBuildSupport"/>); and on a Mac for iOS, as an app with the packs inside
+/// (<see cref="IOSBundle"/>), after checking for a bundle identifier and Xcode
+/// (<see cref="IOSBuildSupport"/>), signed ad hoc for the Simulator or, for a device, for Player's team
+/// with a provisioning profile found or made (<see cref="IOSSigning"/>).
 /// </para>
-/// <para>
-/// <b>For the platform the editor runs on</b> (<see cref="GamePlatform.Host"/>): on Windows the
-/// executable carries its details and its icon; on a Mac what was built is made an app, its packs
-/// inside it, and signed (<see cref="MacBundle"/>). <b>Or for the web</b>, a page; <b>or for
-/// Android</b>, an APK with the packs inside it, which asks for a package name and Android's tools
-/// (<see cref="AndroidBuildSupport"/>) before anything is built; <b>or, on a Mac, for iOS</b>, an
-/// app with the packs inside it (<see cref="IOSBundle"/>), which asks for a bundle identifier and
-/// Xcode (<see cref="IOSBuildSupport"/>) before anything is built: for the Simulator, signed ad hoc;
-/// for an iPhone or an iPad, signed for Player's team with a provisioning profile found or made
-/// (<see cref="IOSSigning"/>).
-/// </para>
-/// <para>Interface thread, but for the executable's build; what it made reaches the interface at <see cref="Pump"/>.</para>
+/// <para>Interface thread, except for building the executable; results reach the interface at <see cref="Pump"/>.</para>
 /// </remarks>
 public sealed class GameBuilder
 {

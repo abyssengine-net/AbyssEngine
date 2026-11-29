@@ -3,32 +3,27 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The top of the inspector for an entity: what it is called, whether it is switched on, and
-/// whether it is drawn.
+/// The top of the Inspector for an entity: its name, whether it is enabled, and whether it is drawn.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Every entity has one</b>, whatever it carries. An entity with no <c>Name</c> shows an empty
-/// field, and typing into it gives it one; emptying the field takes the name away again, so the
-/// file does not keep a name nobody gave it. The checkbox is Bevy's <c>Disabled</c>, absent while
-/// it is ticked, and unticking it switches off what is under the entity too - see
-/// <c>abyss_core::active</c>.
+/// Every entity has one. An entity without a <c>Name</c> shows an empty field, and typing gives it
+/// one; emptying the field removes it again, so the file does not keep a name nobody gave. The
+/// checkbox is Bevy's <c>Disabled</c>, absent while ticked; unticking it disables the entity's
+/// descendants too (see <c>abyss_core::active</c>). <c>Name</c>, <c>Disabled</c> and the engine's
+/// <c>DisabledByParent</c> appear only here in the normal view.
 /// </para>
 /// <para>
-/// <b>It is the entity's, not an editor's.</b> <c>Name</c>, <c>Disabled</c> and the
-/// <c>DisabledByParent</c> the engine keeps are shown here and nowhere else in the normal view.
+/// The eye is Bevy's <c>Visibility</c>: Inherited, Hidden or Visible. An entity without one is drawn
+/// as Inherited, and the first change adds one in the same undo step, which it then keeps. Hidden
+/// only stops drawing it; unlike the checkbox, its systems still see it. Visible draws it even under
+/// a hidden parent, so a click only hides and shows (<see cref="ToggleVisibility"/>), and Visible is
+/// chosen on purpose.
 /// </para>
 /// <para>
-/// <b>The eye is Bevy's <c>Visibility</c></b>: Inherited, Hidden or Visible. An entity with none is
-/// drawn as Inherited, and the first change gives it one, in the same step of the undo history;
-/// it keeps it after. Hidden only stops it being drawn: unlike the checkbox, its systems still see
-/// it. Visible draws it even under a hidden parent, so a click only hides and shows again
-/// (<see cref="ToggleVisibility"/>), and Visible is picked on purpose.
-/// </para>
-/// <para>
-/// Both values are held the way a number in a field is: nothing a capture says changes the name
-/// while somebody is typing it, and a value somebody set stays on screen until the world reports
-/// it back, or until <see cref="FieldValueViewModel.Patience"/> captures have said otherwise.
+/// Both values are held like a field's number: captures do not change the name while it is being
+/// typed, and a set value stays until the world reports it back or
+/// <see cref="FieldValueViewModel.Patience"/> captures disagree.
 /// </para>
 /// </remarks>
 public sealed class EntityHeaderViewModel

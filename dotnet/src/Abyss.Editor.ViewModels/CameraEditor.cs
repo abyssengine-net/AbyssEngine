@@ -10,31 +10,23 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>One section for what Bevy keeps in three components</b>: <c>Camera3d</c>, which is what Add
-/// Component puts on an entity and brings the other two, <c>Camera</c>, and <c>Projection</c>.
-/// A 2D camera, Bevy's <c>Camera2d</c> in place of <c>Camera3d</c>, is shown in the same section,
-/// its header saying 2D: orthographic, a world unit to a pixel until a Size is set.
+/// One section for what Bevy keeps in three components: <c>Camera3d</c> (what Add Component adds,
+/// bringing the other two), <c>Camera</c> and <c>Projection</c>. A 2D camera (<c>Camera2d</c> instead
+/// of <c>Camera3d</c>) uses the same section with a 2D header: orthographic, one world unit to a
+/// pixel until a Size is set. See <see cref="ProjectionRow"/> for the projection's rows.
 /// </para>
 /// <para>
-/// <b>The projection's rows</b>: the list, then Size when it is orthographic or Field of View when
-/// it is perspective, then Clipping Planes, Near above Far. See <see cref="ProjectionRow"/>.
+/// Below them: Exposure, Bevy's <c>Exposure</c> component that the renderer adds to a 3D camera, as
+/// its EV100, which the engine's table names since reflection cannot see into it. Then how it draws,
+/// which Bevy keeps in components every camera gets when made (bevy_render 0.19.1,
+/// <c>src/camera.rs:65-68</c>; bevy_core_pipeline 0.19.1, <c>src/core_3d/mod.rs:104-108</c>,
+/// <c>src/core_2d/mod.rs:53-57</c>): MSAA, Tonemapping and Deband Dither as lists, and a 3D camera's
+/// Color Grading.
 /// </para>
 /// <para>
-/// <b>Exposure</b> under them, Bevy's <c>Exposure</c>, a component of its own that the renderer
-/// brings to a 3D camera: its EV100, which the engine's table for it names, since reflection cannot
-/// see into it.
-/// </para>
-/// <para>
-/// <b>And how it draws</b>, which Bevy keeps in components of their own that every camera is given
-/// as it is made (bevy_render 0.19.1, <c>src/camera.rs:65-68</c>; bevy_core_pipeline 0.19.1,
-/// <c>src/core_3d/mod.rs:104-108</c>, <c>src/core_2d/mod.rs:53-57</c>): MSAA, Tonemapping and Deband
-/// Dither, each a list, and a 3D camera's Color Grading, headed, under the camera's own fields.
-/// </para>
-/// <para>
-/// The rest of <c>Camera</c> and <c>Camera3d</c> follows as it was, a field at a time; what else a
-/// projection holds of Bevy's - an orthographic one's scale and origin, a perspective one's oblique
-/// clip plane - is in the Debug view, as the whole of a component always is, and so is what Bevy
-/// works out for itself, a camera's matrices and the size of what it draws into.
+/// The rest of <c>Camera</c> and <c>Camera3d</c> follows field by field. The rest of a projection (an
+/// orthographic one's scale and origin, a perspective one's oblique clip plane) and what Bevy
+/// computes (the matrices, the target size) are in the Debug view.
 /// </para>
 /// </remarks>
 public sealed class CameraEditor : ComponentEditor
@@ -106,40 +98,36 @@ public sealed class CameraEditor : ComponentEditor
 }
 
 /// <summary>
-/// Bevy's <c>Projection</c> as the inspector shows one: which projection, then its field of view
-/// in degrees or its size, then its clipping planes.
+/// Bevy's <c>Projection</c> as the Inspector shows it: which projection, then its field of view in
+/// degrees or its size, then its clipping planes.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Field of View is degrees</b>, top to bottom, where Bevy keeps radians (bevy_camera 0.19.1,
-/// <c>src/projection.rs:284-287</c>), and slides between a hundred-thousandth of a degree and 179.
+/// Field of View is vertical, in degrees, where Bevy keeps radians (bevy_camera 0.19.1,
+/// <c>src/projection.rs:284-287</c>), from a hundred-thousandth of a degree to 179.
 /// </para>
 /// <para>
-/// <b>Size is half the height the camera sees, in world units.</b> Bevy keeps no such number: an
-/// orthographic projection has a scaling mode and a scale, and works out from them and the view
-/// the area it sees (<c>src/projection.rs:613</c>, <c>:625</c>, <c>:633</c> and <c>:693-738</c>).
-/// Setting a size makes the scaling mode <c>FixedVertical</c>, whose height is kept whatever the
-/// view's size (<c>:546-550</c>), at twice the size over the scale, so the scale a game zooms by is
-/// kept. Read back, a <c>FixedVertical</c> is its height times the scale over two, and any other
-/// mode is half the height of the area Bevy worked out.
+/// Size is half the height the camera sees, in world units. Bevy has no such number: an orthographic
+/// projection has a scaling mode and a scale, and computes its area from them and the view
+/// (<c>src/projection.rs:613</c>, <c>:625</c>, <c>:633</c> and <c>:693-738</c>). Setting a size sets
+/// the scaling mode to <c>FixedVertical</c> (<c>:546-550</c>) at twice the size over the scale, so
+/// the scale a game zooms by is kept. Read back, a <c>FixedVertical</c> is its height times the scale
+/// over two, and any other mode is half the height of the area Bevy computed.
 /// </para>
 /// <para>
-/// <b>Orthographic starts at a Size of 5</b>, ten world units top to bottom. Bevy's own 3D
-/// orthographic projection is one world unit to a pixel (<c>src/projection.rs:524-534</c> and
-/// <c>:782-791</c>), which shows a scene a few units across as a speck. Perspective starts as
-/// Bevy's, a working camera already.
+/// Orthographic starts at a Size of 5, ten world units high. Bevy's own 3D orthographic projection
+/// is one world unit to a pixel (<c>src/projection.rs:524-534</c> and <c>:782-791</c>), which shows
+/// a scene a few units across as a speck. Perspective starts as Bevy's.
 /// </para>
 /// <para>
-/// <b>The clipping planes carry over</b> from one projection to the other, so a camera keeps one
-/// near plane and one far plane whatever the projection, where Bevy's two projections each have
-/// their own: a far plane set to 500 stays 500. A near plane at or behind the camera, which an
-/// orthographic projection may have and a perspective one cannot draw with, is Bevy's own for the
-/// perspective one instead.
+/// The clipping planes carry over when the projection changes, so a far plane of 500 stays 500,
+/// where Bevy's two projections each have their own. A near plane at or behind the camera, which
+/// orthographic allows and perspective cannot draw with, becomes Bevy's perspective default.
 /// </para>
 /// <para>
-/// Each is written as the whole projection, by name, as any enum is (<see cref="ChoiceViewModel"/>),
-/// in the engine's 32-bit numbers so the world writes back the text it was given, and held as any
-/// enum is while somebody is choosing or dragging.
+/// It writes the whole projection by name, as any enum (<see cref="ChoiceViewModel"/>), in the
+/// engine's 32-bit numbers so the world writes back the text it was given, and holds it like any
+/// enum while a person is choosing or dragging.
 /// </para>
 /// </remarks>
 public sealed class ProjectionRow : InspectorRow

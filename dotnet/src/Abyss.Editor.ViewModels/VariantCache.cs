@@ -19,26 +19,24 @@ public sealed record CachedVariant(string Switches, string Stamp, CompiledShader
 }
 
 /// <summary>
-/// The variants of the game's shaders: each set of switches drawing has asked a shader for, kept
-/// with the game's settings as the editor draws (<see cref="ShaderVariantList"/>), and the SPIR-V
-/// compiled for each, kept in the project's cache.
+/// The variants of the game's shaders: each set of switches drawing has asked of a shader, kept with
+/// the game's settings as the editor draws (<see cref="ShaderVariantList"/>), and the SPIR-V compiled
+/// for each, kept in the project's cache.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Which variants there are is the game's</b>, in <c>settings/shader-variants.json</c>, so a
-/// build with no cache compiles them all. A game whose file is not there yet has it written from
-/// what its cache collected before there was one.
+/// The list belongs to the game, in <c>settings/shader-variants.json</c>, so a build without a cache
+/// compiles them all; a game without the file gets it written from what its cache collected.
 /// </para>
 /// <para>
-/// <b>What was compiled is the cache's</b> (<see cref="TextureCache"/>), and as disposable: delete it
-/// and the variants are compiled again. One file a variant, <c>shaders/9c/9c41....spv</c>, named by a
-/// hash of the shader's path and its switches; and <c>shaders.json</c> beside the textures' record,
-/// saying what each was compiled from.
+/// The compiled code belongs to the cache (<see cref="TextureCache"/>) and is as disposable: deleting
+/// it recompiles the variants. One file per variant, <c>shaders/9c/9c41....spv</c>, named by a hash of
+/// the shader's path and switches, and <c>shaders.json</c> beside the textures' record says what each
+/// was compiled from.
 /// </para>
 /// <para>
-/// <b>A file that cannot be read is left as it is</b> - a merge that left it half one side's and
-/// half the other's, say - and said; the variants drawn meanwhile are kept until the editor closes,
-/// and not written over it.
+/// An unreadable list (say, a merge left it half one side's and half the other's) is left alone and
+/// logged; the variants drawn meanwhile are kept until the editor closes and not written over it.
 /// </para>
 /// <para>Interface thread.</para>
 /// </remarks>

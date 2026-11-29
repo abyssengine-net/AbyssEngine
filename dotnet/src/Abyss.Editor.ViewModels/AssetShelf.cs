@@ -79,21 +79,14 @@ public enum AssetFlavor
 public readonly record struct AssetStatus(ulong Id, AssetState State, string? Complaint = null);
 
 /// <summary>
-/// Asks the engine for files and keeps track of what came back.
+/// Asks the engine for files and tracks what came back.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The same shape as <see cref="WorldInspector"/> one door along: <see cref="Pump"/> touches a
-/// <see cref="World"/> and runs on the engine thread, everything else is a queue in and a snapshot
-/// out. What is different is that this boundary has <b>time</b> in it - a load takes frames, so
-/// the snapshot is not just values but progress, and a panel has something to show while nothing
-/// has happened yet.
-/// </para>
-/// <para>
-/// <b>Failure is a state and not an exception.</b> A missing file, a corrupt one, a path that
-/// tried to leave the asset root: all of them end up as something the panel can say. An editor
-/// that threw on a bad file would be an editor that could not open a folder containing one.
-/// </para>
+/// Shaped like <see cref="WorldInspector"/>: <see cref="Pump"/> touches a <see cref="World"/> and
+/// runs on the engine thread, and everything else is a queue in and a snapshot out. A load takes
+/// frames, so the snapshot holds progress as well as values. A failure (a missing or corrupt file, a
+/// path outside the asset root) is a state the panel can show, not an exception, so one bad file
+/// never stops a folder from opening.
 /// </remarks>
 public sealed class AssetShelf
 {

@@ -8,40 +8,24 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The hard part of an inspector is not showing a value, it is not stealing one.</b> The world
-/// is running: a spinning cube rewrites its rotation sixty times a second, and the panel re-reads
-/// it ten times a second. Bind that naively and a person cannot type into the box at all - every
-/// keystroke is overwritten before the next one lands.
+/// The world keeps running while a person edits: a spinning cube rewrites its rotation every frame
+/// and the panel re-reads it ten times a second, so a box bound naively could not be typed into. Two
+/// holds prevent that.
 /// </para>
 /// <para>
-/// <b>There are two holds, for the two halves of that sentence, and they are not the same
-/// mechanism.</b> A box is frozen while somebody is <i>in</i> it, and a committed value is held
-/// until the world reports it back. Having only the second is what "the editor is broken" looks
-/// like: a value commits on losing focus, so while a person is still typing nothing has been
-/// written yet, there is nothing to hold, and every capture wipes the half-typed number out of the
-/// box.
+/// <see cref="Editing"/>: while a box is being edited, captures do not change it, with no timeout.
+/// The world's latest value is remembered and shown the moment the edit ends.
 /// </para>
 /// <para>
-/// <b>The first hold is <see cref="Editing"/>.</b> While a box has focus the world may not change
-/// it - no timeout, because the person is right there and the only thing that ends it is them
-/// leaving. What the world said meanwhile is remembered and applied the moment they do, so a box
-/// somebody focused and thought better of is correct again immediately rather than at the next
-/// capture.
+/// The committed hold: after a write, captures cannot change the value until the world reports the
+/// same value back. If it never does (the engine refused the write, or a system overwrote it), the
+/// hold expires after <see cref="Patience"/> captures and the world wins, so nothing needs undoing.
+/// It outlasts the edit so a person can watch a typed number take effect.
 /// </para>
 /// <para>
-/// <b>The second hold is the committed one.</b> Once a person writes a value, captures stop being
-/// allowed to change it until the world reports that same value back, at which point the write has
-/// visibly landed and the field goes back to following the world. If the world never reports it -
-/// the engine refused the write, or a system overwrote it immediately - the hold expires after
-/// <see cref="Patience"/> captures and the world wins. The panel corrects itself either way, and
-/// nothing has to be undone. It outlives the focus deliberately: a person who types a number and
-/// tabs away has to be able to watch it take effect.
-/// </para>
-/// <para>
-/// "Reports that same value back" is exact rather than approximate: the held value is pushed
-/// through the field's own kind and read out again before comparing, so a double typed into an
-/// <c>f32</c> is checked against what an <c>f32</c> can actually hold. Comparing the raw numbers
-/// would leave every float field held until its patience ran out.
+/// "The same value" is exact: the held value is converted to the field's kind and back before
+/// comparing, so a double typed into an <c>f32</c> is checked against what an <c>f32</c> holds.
+/// Comparing the raw numbers would hold every float field until its patience ran out.
 /// </para>
 /// </remarks>
 public sealed class FieldValueViewModel : ICopyable
@@ -273,21 +257,10 @@ public sealed class FieldValueViewModel : ICopyable
 
     /// <summary>The number as a box shows it, and as a person types it.</summary>
     /// <remarks>
-    /// <para>
-    /// <b>Six significant figures, because the alternative is unreadable.</b> A float holding 6.3
-    /// prints as 6.30000019073486 at full precision, and a row of those is a row nobody can scan -
-    /// the digits that carry the meaning are lost among the digits that carry the representation.
-    /// </para>
-    /// <para>
-    /// The rounding is in the display only. <see cref="Value"/> keeps what the world said, and an
-    /// edit writes exactly what was typed; what a person sees is a shortened rendering of a number
-    /// they did not choose, and what they type is the number they did.
-    /// </para>
-    /// <para>
-    /// Text that is not a number is refused by restoring the box, which is what makes a
-    /// half-finished edit - a lone minus sign, an empty box - harmless rather than a write of
-    /// zero.
-    /// </para>
+    /// Shown to six significant figures, since a float holding 6.3 prints as 6.30000019073486 at full
+    /// precision. Only the display is rounded: <see cref="Value"/> keeps what the world said, and an edit
+    /// writes exactly what was typed. Text that is not a number restores the box, so a half-typed edit
+    /// (a lone minus sign, an empty box) writes nothing instead of zero.
     /// </remarks>
     public string Text
     {
@@ -400,21 +373,13 @@ public sealed class FieldValueViewModel : ICopyable
 }
 
 /// <summary>
-/// One row of the inspector: a name, and the numbers that belong under it.
+/// One row of the Inspector: a name, and the numbers under it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A row is not the same thing as a field.</b> Reflection flattens a vector, so a transform
-/// arrives from the engine as ten separate scalars called <c>translation.x</c>,
-/// <c>translation.y</c> and so on. Shown as they arrive, that is ten stacked boxes with long
-/// names; grouped on the part before the last dot, it is three rows of <c>x y z</c> and one of
-/// <c>x y z w</c>, which is what an inspector is supposed to look like.
-/// </para>
-/// <para>
-/// The grouping is the only presentational decision in this layer, and it is a safe one because
-/// <b>every value keeps its own offset</b>. Rows are how the numbers are arranged on screen;
-/// offsets are how they are written back, and those never pass through the name.
-/// </para>
+/// A row is not a field. Reflection flattens vectors, so a transform arrives as ten scalars named
+/// <c>translation.x</c> and so on; grouping on the part before the last dot gives three rows of
+/// <c>x y z</c> and one of <c>x y z w</c>. Each value keeps its own offset, which is what is written
+/// back, so the grouping never affects a write.
 /// </remarks>
 public sealed class FieldViewModel : ICopyable
 {

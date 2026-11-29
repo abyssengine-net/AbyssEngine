@@ -10,20 +10,14 @@ public abstract class ProjectItemViewModel
     }
 
     /// <summary>
-    /// Where it is, from the project's folder, with forward slashes: the name of the top-level
-    /// folder it is in first, <c>assets/models/pyramid.gltf</c> or <c>scripts/Wobble.cs</c>.
+    /// Its path from the project's folder with forward slashes, starting with its top-level folder:
+    /// <c>assets/models/pyramid.gltf</c> or <c>scripts/Wobble.cs</c>.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>From the top-level folder</b>, so a file of one is never taken for a file of another. What
-    /// the engine calls an asset is where it is under <c>assets</c>; see
-    /// <see cref="AssetEntryViewModel.AssetPath"/>.
-    /// </para>
-    /// <para>
-    /// Forward slashes because that is what the engine resolves against and what a saved scene
-    /// would record. A path that reads differently on two machines is a path that breaks a project
-    /// when it moves. The project's own, above the top-level folders, is empty.
-    /// </para>
+    /// Starting at the top-level folder means files in different top-level folders never collide; the
+    /// engine's asset path is the part under <c>assets</c> (<see cref="AssetEntryViewModel.AssetPath"/>).
+    /// Forward slashes are what the engine resolves and what a saved scene records, so a project reads
+    /// the same on every machine. The project folder itself, above the top-level folders, is empty.
     /// </remarks>
     public string Path { get; }
 

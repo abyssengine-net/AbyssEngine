@@ -14,20 +14,14 @@ public enum SaveAnswer
 }
 
 /// <summary>
-/// The question asked before something that would lose the open scene's changes - opening another
-/// scene, quitting: save them first, lose them, or do neither.
+/// The question asked before something that would lose the open scene's changes (opening another
+/// scene, quitting): save them first, discard them, or cancel.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Three answers, as every editor of documents gives</b>, because two are not enough: "no" to
-/// saving is not "no" to quitting, and somebody who did not mean to quit needs a way back that
-/// does not throw anything away.
-/// </para>
-/// <para>
-/// <b>Answered once.</b> The panel may hear the same answer twice - a click and a key in one frame,
-/// or a close button and the Escape it is taken as - and an answer acted on twice is a save written
-/// twice or a quit after a cancel.
-/// </para>
+/// Three answers, since "no" to saving is not "no" to quitting, and someone who did not mean to quit
+/// needs a way back that discards nothing. It is answered once: the panel may hear the same answer
+/// twice (a click and a key in one frame, or the close button and the Escape it maps to), and acting
+/// twice would save twice or quit after a cancel.
 /// </remarks>
 public sealed class SaveQuestion
 {

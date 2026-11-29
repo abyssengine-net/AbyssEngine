@@ -73,36 +73,30 @@ public sealed record RectState(IReadOnlyList<Placed> Placed, IReadOnlyList<RectS
 }
 
 /// <summary>
-/// The Rect tool: the rectangle round what is picked, in the plane it lies in, and what a drag of its
-/// corners, its sides, its inside, the corners' outsides and its pivot does.
+/// The Rect tool: the rectangle around the selection in its plane, and what dragging its corners,
+/// sides, inside, the area just outside its corners and its pivot does.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Its plane</b> is a sprite's own, the X and Y it is drawn across, however the camera looks; and
-/// for anything else the plane of two of its own axes, the two the camera sees most of. What is
-/// picked last decides it for all that is picked.
+/// The plane is a sprite's own XY, however the camera looks, and for anything else the plane of the
+/// two local axes the camera sees most of; the active entity decides it for the whole selection. The
+/// rectangle bounds what each selected entity draws in that plane (a sprite's rectangle, a mesh's
+/// box), or what is under one that draws nothing, or its position when nothing is drawn.
 /// </para>
 /// <para>
-/// <b>Its size</b> is the box round what each picked draws itself, in that plane - a sprite's
-/// rectangle, a mesh's box - or round what is under it where it draws nothing itself, or where it is
-/// where nothing is drawn; together, one rectangle round them all.
+/// A resize moves the side or corner held while the opposite one stays, or around the pivot with Alt;
+/// Shift keeps the proportions. Each entity moves within the rectangle as its sides do and is
+/// stretched: a sprite by its size, whatever its draw mode, keeping its scale, with what follows its
+/// size (a 2D collider) following; anything else by its scale, a sprite too with Space held. Dragging
+/// just outside a corner rotates about the pivot in the plane, in 15 degree steps with Shift. The
+/// inside moves everything in the plane. With one sprite selected, the pivot moves its
+/// <c>Anchor</c>, the image staying put and the sprite's position moving under it, and snaps to the
+/// nine named places when near one; otherwise it moves the point the tool rotates and resizes about,
+/// until the selection changes.
 /// </para>
 /// <para>
-/// <b>A resize</b> moves the side or the corner held, the opposite one staying, or the pivot with
-/// Alt; Shift keeps the proportions. Each entity moves within the rectangle as its sides do, and is
-/// stretched: a sprite by its size, whatever it is drawn as, its scale left as it is and what
-/// follows its size on it - a 2D collider - following; everything else by its scale, and with Space
-/// held a sprite too, its size left as the drag found it. <b>A turn</b>,
-/// just outside a corner, turns about the pivot in the plane, Shift in steps of fifteen degrees.
-/// <b>The inside</b> moves everything in the plane.
-/// <b>The pivot</b> of one sprite picked moves its <c>Anchor</c>, the image staying where it is and
-/// the sprite's position moving under it, and keeps to the nine named places when it comes near
-/// one; of anything else, it moves where the tool turns and resizes about, until what is picked
-/// changes.
-/// </para>
-/// <para>
-/// The rectangle fades out as its plane turns edge on, and shows nothing and cannot be held past
-/// a tenth of the way to square on.
+/// The rectangle fades out as its plane turns edge-on, and is hidden and cannot be grabbed within a
+/// tenth of the way from edge-on to face-on.
 /// </para>
 /// </remarks>
 public static class SceneRect

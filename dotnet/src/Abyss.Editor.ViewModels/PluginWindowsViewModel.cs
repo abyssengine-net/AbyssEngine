@@ -10,22 +10,22 @@ namespace Abyss.Editor.ViewModels;
 public sealed record PluginWindowGroup(string? Package, IReadOnlyList<EditorWindowItem> Windows);
 
 /// <summary>
-/// The windows the game's plugins and its packages' give the editor (<see cref="Schedule.EditorWindow(string, EditorWindowDraw)"/>):
-/// listed in the Window menu, the game's own first, then each package's under its name; which are
-/// open; and each one's state - kept for this person in the project's <c>cache/windows.json</c>, as
-/// the Scene camera's place is, so a window opens again as it was left, from one start to the next and
-/// across the scripts built again.
+/// The windows the game's and its packages' plugins add to the editor
+/// (<see cref="Schedule.EditorWindow(string, EditorWindowDraw)"/>): listed in the Window menu, the
+/// game's first, then each package's under its name; which are open; and each one's state, kept for
+/// this person in the project's <c>cache/windows.json</c> like the Scene camera's position, so a window
+/// reopens as it was left across restarts and script rebuilds.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>By its key</b> (<see cref="EditorWindowItem.Key"/>), the plugin's full name and its path, and
-/// each state by its fields' names, as a project's settings are kept (<see cref="ProjectSettingsFile"/>):
-/// a field gone is passed over, one new starts as its initializer says. Nothing of the game's code is
-/// held between its builds but the windows the world gives, read again as they change.
+/// Windows are keyed by <see cref="EditorWindowItem.Key"/> (the plugin's full name and the path), and
+/// state by field names, as project settings are (<see cref="ProjectSettingsFile"/>): a removed field
+/// is skipped and a new one starts at its initializer. Nothing of the game's code is held between
+/// builds except the windows the world reports, reread as they change.
 /// </para>
 /// <para>
-/// <b>A file that cannot be read</b> is no record: every window is closed and starts as its state's
-/// initializers say, and what was wrong is said.
+/// An unreadable file counts as no record: every window is closed and starts at its initializers, and
+/// the problem is logged.
 /// </para>
 /// <para>Interface thread.</para>
 /// </remarks>

@@ -7,19 +7,14 @@ using System.Text.Json;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The Abyss Engine website, abyssengine.net, which the editor signs in through and, signed in, asks of what the
-/// account has.
+/// The Abyss Engine website, abyssengine.net, which the editor signs in through and, once signed in,
+/// asks about the account.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Another site for trying the website out</b>, a backend run on this computer, is named by the environment
-/// variable <c>ABYSS_SITE</c> (<see cref="FromEnvironment"/>); each site has its own sign-in
-/// (<see cref="CredentialName"/>).
-/// </para>
-/// <para>
-/// <b>Read as JSON documents</b>, not into types through reflection, which the editor's ahead-of-time compiled parts
-/// do without.
-/// </para>
+/// Another site, such as a backend running on this computer for testing, is set with the
+/// <c>ABYSS_SITE</c> environment variable (<see cref="FromEnvironment"/>); each site has its own
+/// sign-in (<see cref="CredentialName"/>). Answers are read as JSON documents, not deserialized
+/// through reflection, which the editor's ahead-of-time compiled parts avoid.
 /// </remarks>
 public sealed partial class AbyssSite
 {

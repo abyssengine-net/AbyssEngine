@@ -24,21 +24,19 @@ public enum AboutTab
 public sealed record AboutComponent(string Name, string License, Uri Page);
 
 /// <summary>
-/// Help > About: the engine's name, the editor's version and the copyright, the website, and three
-/// tabs - the versions of what it runs on, which Copy Version Info copies for a bug report; the
-/// main things it is built on that are other people's, each with its license and its page; and the
-/// engine's own license.
+/// Help > About: the engine's name, the editor's version and copyright, the website, and three tabs:
+/// the versions of what it runs on, which Copy Version Info copies for a bug report; the main
+/// third-party projects it is built on, each with its license and page; and the engine's license.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The copyright is the assembly's own</b>, which every assembly of the engine is given from one
-/// place (<c>dotnet/Directory.Build.props</c>), so the window and the executable's details never
-/// say two things.
+/// The copyright is the assembly's own, which every engine assembly gets from one place
+/// (<c>dotnet/Directory.Build.props</c>), so the window and the executable's details always agree.
 /// </para>
 /// <para>
-/// <b>Not every crate and package</b>: the list is what a person would know the editor by, each
-/// link the project's page with its license in full. Every one, with its license's text, is in the
-/// editor's own <c>THIRD-PARTY-NOTICES.txt</c>, which a shipped editor carries and the tab opens
+/// The list is what a person would know the editor by, not every crate and package; each link is the
+/// project's page with its full license. Every one, with its license text, is in the editor's own
+/// <c>THIRD-PARTY-NOTICES.txt</c>, which a shipped editor carries and the tab opens
 /// (<see cref="Notices"/>), as a built game carries its own.
 /// </para>
 /// </remarks>

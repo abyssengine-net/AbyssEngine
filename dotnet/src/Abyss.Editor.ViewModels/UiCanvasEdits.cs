@@ -153,22 +153,22 @@ public enum UiFlow
 }
 
 /// <summary>
-/// A drag on the canvas of a UI document open on its own that moves elements placed by their insets,
-/// or sizes one: begun from what the element's sheets make of it, its own <c>Node</c> written as the
-/// pointer goes on, one change each frame for everything it holds, which the history folds into one
-/// while the canvas is held. Engine thread, where the overlay is asked.
+/// A drag on the canvas of a UI document opened on its own that moves inset-placed elements or
+/// resizes one. It starts from what the element's stylesheets make of it and writes its own
+/// <c>Node</c> as the pointer moves, one change a frame, which the history folds into one while the
+/// canvas is held. Engine thread, where the overlay is asked.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Moved by the inset that places it.</b> An absolute element is moved by its left - or by its
-/// right, where its left is worked out by the layout and its right is not - and by its top or its
-/// bottom alike: each in what it was measured in, and in pixels where the layout worked it out.
+/// An absolute element is moved by its left inset, or by its right where the layout computes the left
+/// and not the right, and likewise by its top or bottom; each in its own unit, or in pixels where the
+/// layout computed it.
 /// </para>
 /// <para>
-/// <b>Sized by its width and its height</b>, from what they were, or from its size where the layout
-/// worked them out; an absolute element's left or top going with the edge on that side, where that
-/// is what places it, so the other edge stays where it was. One in its parent's flow is sized by its
-/// right and its bottom edges alone, as the layout places its left and its top.
+/// It is resized by its width and height, from their values or from its size where the layout
+/// computed them. An absolute element's left or top moves with the edge on that side when that inset
+/// places it, so the opposite edge stays. An element in its parent's flow is resized by its right and
+/// bottom edges only, since the layout places its left and top.
 /// </para>
 /// </remarks>
 public sealed class UiCanvasDrag
@@ -425,20 +425,15 @@ public sealed class UiCanvasDrag
 public sealed record CanvasDrop(HierarchyDrop Drop, Vector2 From, Vector2 To, Vector2[]? Into);
 
 /// <summary>
-/// Where what is dragged on the canvas of a UI document open on its own goes in the flow of what it
-/// is over. Engine thread, where the overlay is asked.
+/// Where an element dragged on the canvas of a UI document opened on its own goes in the flow of what
+/// it is over. Engine thread, where the overlay is asked.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Into what it is over, or beside it.</b> Over the middle half of an element that can hold
-/// others, along the way its parent lays it out, it goes into it; over either end, or over text,
-/// beside it - before it or after it, as the half it is over says. Over the document's top element
-/// it goes into that.
-/// </para>
-/// <para>
-/// <b>Among what is in it by where the pointer is</b>: beside the one nearest the pointer, on the side
-/// it is over, along the way the element lays out what it holds; last where it holds nothing.
-/// </para>
+/// Over the middle half of an element that can hold others, along its parent's layout direction, it
+/// goes inside; over either end, or over text, it goes before or after it, by the half it is over.
+/// Over the document's top element it goes inside. Inside, it goes beside the child nearest the
+/// pointer, on the side the pointer is, along the element's layout direction, or last when the
+/// element is empty.
 /// </remarks>
 public static class UiCanvasFlow
 {

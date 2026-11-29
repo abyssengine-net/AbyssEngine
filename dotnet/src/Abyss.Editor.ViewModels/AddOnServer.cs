@@ -7,20 +7,20 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The editor's add-on server: a folder - the game's <c>builds</c> - served on this computer alone,
-/// at <c>http://127.0.0.1:8790/</c>, as a host serves a game's add-ons and its web build, so they are
-/// tried before anything is uploaded: Build And Run points the game it starts at it.
+/// The editor's add-on server: a folder (the game's <c>builds</c>) served to this computer only at
+/// <c>http://127.0.0.1:8790/</c>, as a host serves a game's add-ons and web build, so they can be
+/// tried before uploading. Build And Run points the game at it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// As a host does: a request for a range is answered with the rest of the file, which a download
-/// cut off goes on with; a browser keeps each file and asks on each visit whether it changed,
-/// answered 304 where it has not; and a list of add-ons is never kept, so a new one is seen at once.
-/// A folder asked for is its <c>index.html</c>, a web build's page.
+/// It behaves like a host: a range request gets the rest of the file, so an interrupted download
+/// resumes; a browser caches each file and revalidates on each visit, answered 304 when unchanged; and
+/// add-on lists are never cached, so a new add-on is seen at once. A folder request returns its
+/// <c>index.html</c>, a web build's page.
 /// </para>
 /// <para>
-/// <b>Slowed down</b> to <see cref="Speed"/> bytes a second, as a weak connection is, so a download's
-/// bar can be watched. Each request is said in the log.
+/// It is throttled to <see cref="Speed"/> bytes a second, like a weak connection, so a download's
+/// progress bar can be watched. Each request is logged.
 /// </para>
 /// </remarks>
 public sealed class AddOnServer : IDisposable

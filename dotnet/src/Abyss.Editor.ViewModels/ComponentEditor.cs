@@ -1,31 +1,28 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// An editor for a component and the components that come with it: what the inspector shows in
-/// their place, one section instead of one for each.
+/// An editor for a component and the components that come with it: one Inspector section in place of
+/// one for each.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A custom editor.</b> Every component is shown by the generic editor - its fields, in
-/// the order the engine describes them - until one of these is registered for it, which takes it
-/// on instead. The generic one is not a class per component: a component from Bevy or a plugin has
-/// no C# type for a generator to write one from, and an editor written in editor-only code is out
-/// of a game's generator's sight. So the choice between them is made here, when the inspector is
-/// shown, and the generator's part is what it says about a field rather than how to draw it.
+/// Every component is shown by the generic editor, its fields in the engine's order, until one of
+/// these is registered for it. The generic editor is not a class per component: a Bevy or plugin
+/// component has no C# type to generate one from, and an editor in editor-only code is out of the
+/// game's generator's reach. So the choice is made here when the Inspector is shown, and the
+/// generator only describes fields, not how to draw them.
 /// </para>
 /// <para>
-/// <b>What it is for and what comes with it are both named</b>, by the names the engine gives
-/// them. The first is the one it is for: what Add Component will put on an entity, under the
-/// editor's title. The rest are shown in its section rather than on their own, and Add Component
-/// does not offer them, since they come with the first - a camera's <c>Camera</c> and
-/// <c>Projection</c> with its <c>Camera3d</c> - so only what the first brings belongs there. What
-/// Bevy puts on an entity alongside, and works out for itself, needs no naming here - the
-/// inspector leaves that out of its normal view whichever editor shows the rest.
+/// It names its components by their engine names. The first is the one it is for, which Add
+/// Component adds under the editor's title. The rest are shown in its section, not on their own, and
+/// Add Component does not offer them, since they come with the first (a camera's <c>Camera</c> and
+/// <c>Projection</c> with its <c>Camera3d</c>). What Bevy adds and computes alongside needs no naming:
+/// the normal view hides it whichever editor shows the rest.
 /// </para>
 /// <para>
-/// <b>What it shows is rows it asks for</b>, through <see cref="Build"/>: a field's numbers under a
-/// name of its own, a rotation as angles. An editor that asks for none shows the fields of what it
-/// takes on, under its title.
+/// It shows the rows it asks for through <see cref="Build"/>, such as a field's numbers under a name
+/// of its own or a rotation as angles. One that asks for none shows the fields of its components
+/// under its title.
 /// </para>
 /// </remarks>
 public abstract class ComponentEditor

@@ -44,30 +44,29 @@ public sealed record ProvisioningProfile(string Path, string Name, string Team, 
 public sealed record IOSSigned(SigningIdentity Identity, ProvisioningProfile Profile, string Device);
 
 /// <summary>
-/// What an iOS app for an iPhone or an iPad is signed with: the team's Apple Development identity in
-/// this Mac's keychain, and a development provisioning profile that lets the app run on the device,
-/// made by Xcode where there is none (<see cref="MakeProfile"/>).
+/// What an iOS app for an iPhone or iPad is signed with: the team's Apple Development identity in this
+/// Mac's keychain, and a development provisioning profile that lets it run on the device, made by
+/// Xcode when there is none (<see cref="MakeProfile"/>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The identity</b> is one <c>security find-identity</c> finds valid, its certificate's subject
-/// naming the team as its organizational unit: Xcode makes one under Settings &gt; Accounts &gt;
-/// Manage Certificates, and its automatic signing makes one where there is none.
+/// The identity is one <c>security find-identity</c> reports valid whose certificate subject names the
+/// team as its organizational unit. Xcode makes one under Settings &gt; Accounts &gt; Manage
+/// Certificates, and its automatic signing makes one when there is none.
 /// </para>
 /// <para>
-/// <b>The profile</b> is one of those Xcode keeps (<see cref="ProfileFolders"/>), read with
-/// <c>security cms -D</c>, which unwraps the plist Apple signed: the team's, for the app's
-/// identifier or a wildcard taking it, with the device among its devices, not expired, and the
-/// identity's certificate among those it lets sign; the one for the app itself before a wildcard,
-/// then the one that lasts longest.
+/// The profile is one Xcode keeps (<see cref="ProfileFolders"/>), read with <c>security cms -D</c>,
+/// which unwraps Apple's signed plist. It must be the team's, for the app's identifier or a wildcard
+/// covering it, list the device, not be expired, and allow the identity's certificate; one for the
+/// app itself beats a wildcard, then the longest-lasting wins.
 /// </para>
 /// <para>
-/// <b>Made where there is none</b>, by Xcode's automatic signing: a project of an empty app with
-/// the app's identifier and team, built for the device with <c>-allowProvisioningUpdates</c> and
-/// <c>-allowProvisioningDeviceRegistration</c>, which registers the device with the team, makes the
-/// app's identifier and a profile for it, and a certificate where the team has none on this Mac,
-/// with the intermediate certificates Apple issues it under. Xcode needs the developer's Apple
-/// Account signed in under Settings &gt; Accounts.
+/// When there is none, Xcode's automatic signing makes one: an empty app project with the app's
+/// identifier and team is built for the device with <c>-allowProvisioningUpdates</c> and
+/// <c>-allowProvisioningDeviceRegistration</c>, which registers the device with the team and makes
+/// the app identifier, a profile, and a certificate if the team has none on this Mac, with Apple's
+/// intermediate certificates. Xcode needs the developer's Apple Account signed in under Settings &gt;
+/// Accounts.
 /// </para>
 /// </remarks>
 public static class IOSSigning

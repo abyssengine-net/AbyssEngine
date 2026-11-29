@@ -1,19 +1,15 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Project Settings > Version Control's Large Files: where the game's Git LFS files are kept and which kinds, and
-/// how much the website keeps of them.
+/// Project Settings > Version Control's Large Files: where the game's Git LFS files are kept, which
+/// kinds, and how much of the website's storage they use.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The website's storage is offered</b> where the game is linked to an online project and the website says the
-/// storage is open to the account; a game that keeps its files there already shows it all the same.
-/// </para>
-/// <para>
-/// <b>Git's credential store holds the computer's sign-in</b> while the game keeps its large files on the website,
-/// so a push from the editor, the command line or another Git client signs in; it is taken back as the computer signs
-/// out.
-/// </para>
+/// The website's storage is offered when the game is linked to an online project and the website says
+/// the storage is open to the account; a game already keeping its files there shows it regardless.
+/// While the game keeps its large files on the website, Git's credential store holds the computer's
+/// sign-in, so a push from the editor, the command line or another Git client is authenticated; it is
+/// removed when the computer signs out.
 /// </remarks>
 public sealed class LargeFilesViewModel
 {

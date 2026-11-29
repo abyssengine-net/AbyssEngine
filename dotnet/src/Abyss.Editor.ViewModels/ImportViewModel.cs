@@ -4,27 +4,24 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// How one file says it should be read, the controls that change it, and - for a texture - what
-/// its import into the project's cache made, and a preview of it.
+/// A file's import settings, the controls that change them and, for a texture, what its import into
+/// the project's cache made and a preview of it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A file on disk is a source, and what the engine makes of it is decided by settings beside it,
-/// not by whichever code loads it. This is what the inspector shows for a picked asset.
+/// A file on disk is a source, and what the engine makes of it is set by the settings beside it, not
+/// by the code that loads it. This is what the Inspector shows for a selected asset.
 /// </para>
 /// <para>
-/// <b>A texture's settings are its import's</b>, laid out in sections - Texture, Mipmaps,
-/// Sampling, Size and Compression. Applied, a change of its pixels imports it again in the
-/// background and the world swaps it in place when that lands; a change of how it is filtered only
-/// draws it with a new sampler. See <see cref="TextureImports"/>. <b>A model's are its meshes'
-/// import</b>, in two sections, Scene and Geometry; applied, it is imported again in the background
-/// and the world reads its meshes again in place. Under them, what the import made: a row for each
-/// mesh. See <see cref="ModelImports"/>.
+/// A texture's settings are in sections: Texture, Mipmaps, Sampling, Size and Compression. Applying a
+/// change to its pixels reimports it in the background, and the world swaps it in place when that
+/// lands; a filtering change only gives it a new sampler (<see cref="TextureImports"/>). A model's
+/// are in Scene and Geometry; applying reimports it in the background and the world reloads its
+/// meshes in place, and a row per mesh shows what the import made (<see cref="ModelImports"/>).
 /// </para>
 /// <para>
-/// <b>Apply is a button rather than a binding</b>: trying a Max Size or a mipmap filter costs
-/// nothing until one is chosen, an import of a large texture takes seconds, and Revert drops what
-/// was tried.
+/// Apply is a button, not a binding: trying a Max Size or mipmap filter costs nothing until it is
+/// applied, a large texture takes seconds to import, and Revert drops what was tried.
 /// </para>
 /// </remarks>
 public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSettings, IModelImportSettings

@@ -7,29 +7,24 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// One enum a component holds, as a person chooses it: which variant, and the numbers the variant
-/// holds.
+/// One enum a component holds, as a person chooses it: which variant, and the numbers it holds.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A list of its variants</b>, which is what a person expects of a field that is one of several
-/// things - <c>Visibility</c> is Inherited, Hidden or Visible - and under it, the numbers of the
-/// variant chosen, as the generic editor shows any other numbers: a light's color in sRGB is red,
+/// A list of its variants (<c>Visibility</c> is Inherited, Hidden or Visible), and under it the
+/// chosen variant's numbers, shown as the generic editor shows numbers: an sRGB light color is red,
 /// green, blue and alpha.
 /// </para>
 /// <para>
-/// <b>Everything is written as a whole value, by name.</b> An enum has no offsets anybody can
-/// trust - its variants' fields sit wherever the variant puts them - so choosing a variant writes
-/// the value the engine said it starts as, and changing a number writes the value it was with that
-/// number changed. Both are JSON as Bevy's reflection writes it; see <see cref="ComponentChoice"/>.
-/// That is also what makes undo plain data here, as it is for a number: the value before and the
-/// value after.
+/// Everything is written as a whole value, by name, since an enum's fields have no reliable offsets:
+/// choosing a variant writes the value the engine says it starts as, and changing a number writes the
+/// value with that number changed. Both are JSON as Bevy's reflection writes it
+/// (<see cref="ComponentChoice"/>), so undo is plain data: the value before and after.
 /// </para>
 /// <para>
-/// Held the way every value the panel shows is held: while the list is open nothing the world says
-/// moves it, and a value somebody chose stays on screen until the world reports it back or has
-/// disagreed for long enough. The world is agreeing when it reports the same value, not the same
-/// text - the engine writes <c>1.0</c> where this wrote <c>1</c>.
+/// It is held like every value the panel shows: while the list is open the world does not move it,
+/// and a chosen value stays until the world reports it back or disagrees long enough. Agreement is
+/// the same value, not the same text, since the engine writes <c>1.0</c> where this wrote <c>1</c>.
 /// </para>
 /// </remarks>
 public sealed class ChoiceViewModel : IFieldOwner, ICopyable

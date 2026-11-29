@@ -5,27 +5,23 @@ using Abyss.Core.Scenes;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A UI document picked in the Project panel, as the Inspector shows it: the class the build makes of
-/// it, what that class has - its elements by name and the handlers its game's half can implement -
-/// and the script that half is written in, opened or made from here; the stylesheets it is styled
-/// by, and each element's classes, which those sheets select it by; and how focus moves between the
-/// elements that can have it - the one that has it first, and where a direction goes from each.
+/// A UI document selected in the Project panel, as the Inspector shows it: the class the build makes
+/// of it, with its elements by name and the handlers the game's half can implement, and the script
+/// for that half, opened or made from here; its stylesheets and each element's classes; and its
+/// focus navigation (the element focused first, and where each direction goes from each element).
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The class is the link</b>: a document keeps its class's name, the build writes half of that
-/// class from it, and the game's script declares the other half; C# joins the two by their name.
-/// The files' names are free.
+/// The class is the link: a document keeps its class's name, the build writes one half of the class
+/// from it, the game's script declares the other, and C# joins them by name, so the file names are
+/// free. Renaming it here renames the document's class and the one its script declares, so the
+/// halves still meet; other references are the game's to change, and the build says where.
 /// </para>
 /// <para>
-/// <b>Renamed here</b>, the document's class is renamed and so is the class its script declares, so
-/// the two halves still meet; what else names it is the game's to change, and the build says where.
-/// </para>
-/// <para>
-/// <b>Its sheets and its elements' classes are written to the document as each is changed</b>: a
-/// sheet added, taken away or moved, a class box let go of. A later sheet's rule is above an earlier
-/// one's as specific, and all of them above the project's theme. So are its navigation's: the element
-/// ticked first, one a document, and each direction picked.
+/// Stylesheets, element classes and navigation are written to the document as each changes (a sheet
+/// added, removed or moved, a class box released, the first element ticked, a direction chosen). A
+/// later sheet's rule beats an earlier one of equal specificity, and all of them beat the project's
+/// theme.
 /// </para>
 /// </remarks>
 public sealed class UiDocumentFileViewModel : InspectedFileViewModel

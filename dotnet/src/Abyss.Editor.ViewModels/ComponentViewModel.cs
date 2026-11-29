@@ -4,19 +4,13 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// One component of the inspected entity, and the fields the engine could describe.
+/// One component of the inspected entity, with the fields the engine could describe.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A component that cannot be described is still listed.</b> Most of what an entity carries is
-/// Bevy's own and is not a set of numbers at byte offsets - <c>Mesh3d</c> holds an asset handle -
-/// and an inspector that hid those would be hiding what is actually on the entity. They appear with their size and a note saying why there is
-/// nothing to edit, which is the useful answer rather than an empty one.
-/// </para>
-/// <para>
-/// Whether a component is expanded is remembered here and not in the control, so it survives the
-/// capture that arrives a tenth of a second later.
-/// </para>
+/// A component that cannot be described is still listed, with its size and a note saying why there
+/// is nothing to edit: most of Bevy's components are not numbers at byte offsets (<c>Mesh3d</c> holds
+/// an asset handle), and hiding them would hide what the entity carries. Whether it is expanded is
+/// stored here, not in the control, so it survives the next capture.
 /// </remarks>
 public sealed class ComponentViewModel : IFieldOwner
 {

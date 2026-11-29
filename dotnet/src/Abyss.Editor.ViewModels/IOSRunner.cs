@@ -31,31 +31,29 @@ public sealed record IOSSimulator(string Udid, string Name, string System, strin
 public sealed record IOSDevice(string Identifier, string Name, string Udid, string Model, bool Connected, bool DeveloperMode);
 
 /// <summary>
-/// Build And Run for iOS: the app installed on a simulated iPhone, or on the iPhone or iPad plugged
-/// in, the game started on it, and what it writes said in the Console as it plays, until it ends or
-/// the next Build And Run.
+/// Build And Run for iOS: installs the app on a simulated iPhone or on a connected iPhone or iPad,
+/// starts the game, and shows its output in the Console until it ends or the next Build And Run.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>With <c>simctl</c></b>, Xcode's, with <c>DEVELOPER_DIR</c> naming the Xcode the build used:
-/// the iPhone already started, else the one Apple's newest small iPhone stands for,
-/// <see cref="Preferred"/>, else the newest iPhone, else any; started and shown in Simulator; the app
-/// installed over the one there, and started again.
+/// On the Simulator it uses Xcode's <c>simctl</c>, with <c>DEVELOPER_DIR</c> naming the Xcode the build
+/// used. It picks the iPhone already booted, else the one <see cref="Preferred"/> names (Apple's newest
+/// small iPhone), else the newest iPhone, else any; boots it and shows it in Simulator; and installs
+/// the app over the old one and starts it.
 /// </para>
 /// <para>
-/// <b>Its output</b> goes to two files in the simulated device's own folder, which the Simulator
-/// lets it write, where <c>simctl launch --console</c> would end the game with the editor's
-/// following of it. The game is a process of this Mac's, so it is watched as one, and the files
-/// are read as they grow: the engine's log on standard error, an error and a warning as its levels
-/// say them, and the game's own lines on standard output.
+/// Its output goes to two files in the simulated device's folder, since <c>simctl launch --console</c>
+/// would end the game when the editor stops following it. The game is a process of this Mac, so it
+/// is watched as one, and the files are read as they grow: the engine's log on standard error, with
+/// errors and warnings at their levels, and the game's own lines on standard output.
 /// </para>
 /// <para>
-/// <b>On a device, with <c>devicectl</c></b>: the first iPhone or iPad this Mac reaches, its
-/// Developer Mode asked for; the app installed, and started with its console, whose lines are said
-/// as the engine's log says them.
+/// On a device it uses <c>devicectl</c>: the first iPhone or iPad this Mac reaches, asking for
+/// Developer Mode; it installs the app and starts it with its console, whose lines are logged as the
+/// engine's log is.
 /// </para>
 /// <para>
-/// Off the interface thread, from start to end; the Console takes a line from any thread.
+/// Runs off the interface thread throughout; the Console takes lines from any thread.
 /// </para>
 /// </remarks>
 public sealed partial class IOSRunner : IDisposable

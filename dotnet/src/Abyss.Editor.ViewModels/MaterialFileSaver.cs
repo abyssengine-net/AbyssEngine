@@ -5,21 +5,15 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Writes a material file's material back to the file when it is edited, and remembers what it
-/// wrote, so the file heard saved is not taken for somebody else's change.
+/// Writes a material file's material back to the file as it is edited, and remembers what it wrote,
+/// so the resulting file change is not taken for someone else's.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>An edit is saved as it is made</b>, as the inspector writes a component as it is typed: the
-/// file is the material, and a material that says one thing in the world and another on the disk
-/// would be lost the moment the editor closed. A drag writes the file once a frame it changes it,
-/// which for a file of a few hundred bytes is nothing a disk notices; one whose text would not
-/// change is not written at all.
-/// </para>
-/// <para>
-/// <b>Any thread.</b> The engine thread saves after it writes the material; the interface asks
-/// <see cref="Wrote"/> when the platform says the file changed.
-/// </para>
+/// An edit is saved as it is made, as the Inspector writes a component as it is typed: the file is the
+/// material, and a material that differed in the world and on disk would be lost when the editor
+/// closed. A drag writes the file once per frame that changes it, trivial for a few hundred bytes, and
+/// unchanged text is not written. Any thread: the engine thread saves after writing the material, and
+/// the interface asks <see cref="Wrote"/> when the system reports the file changed.
 /// </remarks>
 public sealed class MaterialFileSaver
 {

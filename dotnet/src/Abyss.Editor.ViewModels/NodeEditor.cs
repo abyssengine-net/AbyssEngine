@@ -4,30 +4,29 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// Bevy's <c>Node</c>, a UI element's layout, as foldable groups in the order a layout is thought
-/// through - Display, Position, Flex, Align, Size, Margin &amp; Padding, Border, Grid - rather than
-/// forty-odd rows in the order Bevy declares them.
+/// through (Display, Position, Flex, Align, Size, Margin &amp; Padding, Border, Grid) instead of
+/// forty-odd rows in Bevy's declaration order.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Two of a kind side by side</b>: Width and Height under their names on one row, Min and Max
-/// folded below them in the same two columns, Grow beside Shrink, a row gap beside a column gap.
-/// <b>A rectangle's four sides as one length</b> - Margin, Padding, the border's width and the
-/// corners' radius - with a dash where they differ and a fold opening each; see
-/// <see cref="SidesRow"/>. <b>Direction, Wrap and the alignments as pictures</b> of what each value
-/// does, drawn along the element's own direction; see <see cref="IconsRow"/>.
+/// Pairs sit side by side: Width and Height on one row with Min and Max folded below them, Grow
+/// beside Shrink, row gap beside column gap. A rectangle's four sides (margin, padding, border width,
+/// corner radius) show as one length, with a dash where they differ and a fold to open each
+/// (<see cref="SidesRow"/>). Direction, Wrap and the alignments are pictures of what each value does,
+/// drawn along the element's direction (<see cref="IconsRow"/>).
 /// </para>
 /// <para>
-/// <b>Nothing of Node's is left out</b>: what no group names - a field a later Bevy adds - is shown
-/// after them as the generic editor shows it. Position opens on its own for an element placed
-/// absolutely and Grid for one laid out as a grid; every other group starts open.
+/// Fields no group names, such as one a later Bevy adds, follow as the generic editor shows them.
+/// Position starts open only for an absolutely placed element and Grid only for a grid; the other
+/// groups start open.
 /// </para>
 /// <para>
-/// <b>What fills and edges the element is in it too</b>: a Background group of its color, its
-/// gradients and its image - Bevy's <c>BackgroundColor</c>, <c>BackgroundGradient</c> and
-/// <c>ImageNode</c>, drawn in that order - and the border's color and gradients in Border, each a
-/// layer the element carries or not; see <see cref="LayerRow"/> and <see cref="GradientsRow"/>. They stay
-/// the components they are, so a script and a stylesheet see no change, and are no sections of their
-/// own, nor offered by Add Component, as they come with Node.
+/// The element's fill and edges are here too: a Background group of its color, gradients and image
+/// (Bevy's <c>BackgroundColor</c>, <c>BackgroundGradient</c> and <c>ImageNode</c>, drawn in that
+/// order), and the border's color and gradients in Border, each a layer the element has or not
+/// (<see cref="LayerRow"/>, <see cref="GradientsRow"/>). They stay separate components, so scripts
+/// and stylesheets see no change, but have no sections of their own and are not in Add Component,
+/// since they come with Node.
 /// </para>
 /// </remarks>
 public sealed class NodeEditor : ComponentEditor
@@ -424,22 +423,16 @@ public sealed class GroupRow : InspectorRow
 }
 
 /// <summary>
-/// One of what an element is filled or edged with - its color, its image, its border's color - a
-/// component of its own the element carries or not: its rows while it does, put on by its group's
-/// + and taken off by its x.
+/// One of an element's fills or edges (its color, its image, its border's color): a component the
+/// element has or not, showing its rows while it does, added by its group's + and removed by its x.
 /// </summary>
 /// <remarks>
-/// <para>
-/// What it is stays what it was, so a script and a stylesheet see it as they always did; only where
-/// the Inspector shows it changes. An image is a component the element carries or not: put on, it
-/// starts stretched across the element, and taken off, it goes with what Bevy worked out for it
-/// alone. A color is a component every element carries, clear unless set: there while it shows,
-/// put on as white and taken away by making it clear.
-/// </para>
-/// <para>
-/// With several picked it is put on each that lacks it and taken off each that has it, as one
-/// change; while only some have it, it says so and shows none of its rows.
-/// </para>
+/// The components are unchanged, so scripts and stylesheets see them as before; only the Inspector's
+/// layout differs. An image is added stretched across the element, and removed with what Bevy
+/// computed for it alone. A color is a component every element has, clear unless set: it shows while
+/// it is not clear, is added as white and is removed by making it clear. With several selected, it is
+/// added to each that lacks it or removed from each that has it, as one change; while only some have
+/// it, the row says so and shows none of its fields.
 /// </remarks>
 public sealed class LayerRow : InspectorRow
 {
@@ -627,22 +620,21 @@ public enum IconKind
 }
 
 /// <summary>
-/// One of Node's layout lists - Direction, Wrap, Align Items, Justify Content, Align Self, Align
-/// Content - as a row of buttons, each a small picture of what its value does to the element, the
-/// one it holds lit; the values seldom used behind three dots at the row's end, lit while one of them is.
+/// One of Node's layout lists (Direction, Wrap, Align Items, Justify Content, Align Self, Align
+/// Content) as a row of buttons, each a picture of what its value does, with the current one lit and
+/// the rarely used values behind three dots at the end.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The pictures follow the element's direction</b>: drawn for a row, a column's are turned across
-/// their diagonal, so a column's Justify Content packs boxes from the top; a reversed direction runs
-/// Justify Content's the other way, and wrapping reversed runs Align Items' and Align Content's the
-/// other way - what each value does to this element, not to a row in general. Align Self's are drawn
-/// for a row: it is the parent's direction that turns them.
+/// The pictures follow the element's direction. They are drawn for a row; for a column they are
+/// flipped across the diagonal, so a column's Justify Content packs boxes from the top. A reversed
+/// direction reverses Justify Content's, and reversed wrapping reverses Align Items' and Align
+/// Content's. Align Self's are drawn for a row, since the parent's direction is what turns them.
 /// </para>
 /// <para>
-/// The enum is the component's own, so it is chosen, held, copied and undone as any is, and with
-/// several picked, given to each. Shown here are Bevy's Flex Start and Flex End, as Start and End;
-/// its Start and End, which follow the writing direction instead, are behind the three dots.
+/// The enum is the component's own, so it is chosen, held, copied and undone like any enum, and set
+/// on each selected entity. The buttons show Bevy's Flex Start and Flex End as Start and End; Bevy's
+/// Start and End, which follow the writing direction, are behind the three dots.
 /// </para>
 /// </remarks>
 public sealed class IconsRow : InspectorRow

@@ -42,21 +42,21 @@ public sealed record SheetImport(StringTable Table, IReadOnlyDictionary<string, 
 }
 
 /// <summary>
-/// A string table as a spreadsheet for translators, and one read back into it: what Window >
-/// Localization's Export and Import do.
+/// A string table as a spreadsheet for translators, and read back from one: Window > Localization's
+/// Export and Import.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A row an entry, a column a language</b>, as the Localization window's sheet: <c>Id</c>,
-/// <c>Key</c>, <c>Form</c>, the <c>Note</c> where notes are kept, then each language by its code. A
-/// string with a count has a row for each plural form any of the game's languages takes, its
-/// <c>Form</c> the form's name, <c>one</c>; a language that does not take it has the cell empty.
+/// One row per entry and one column per language, like the Localization window's sheet: <c>Id</c>,
+/// <c>Key</c>, <c>Form</c>, <c>Note</c> where notes are kept, then each language by code. A string
+/// with a count has a row for each plural form any of the game's languages uses, its <c>Form</c> the
+/// form's name (<c>one</c>), with the cell empty for a language that lacks the form.
 /// </para>
 /// <para>
-/// <b>Written as Excel reads it</b>: UTF-8 with its byte-order mark, lines ended as RFC 4180 ends
-/// them, a cell quoted where it holds the separator, a quote or a line. Read back whatever separated
-/// it - a comma, a semicolon or a tab, told from its first line - and a row is matched by its
-/// identity, else its key; a cell with words sets the text, and an empty one leaves it as it is.
+/// It is written as Excel reads it: UTF-8 with a byte-order mark, RFC 4180 line endings, and a cell
+/// quoted when it holds the separator, a quote or a line break. On import the separator (comma,
+/// semicolon or tab) is detected from the first line, a row is matched by its id, else its key, and a
+/// cell with text sets the string while an empty one leaves it alone.
 /// </para>
 /// </remarks>
 public static class StringTableSheet

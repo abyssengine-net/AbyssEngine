@@ -8,28 +8,29 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Build Settings' Cloud Build: the game built for a platform on abyssengine.net's machines, from its files as they are
-/// on this computer, for the online project <c>settings/project.json</c> links it to; the project's latest builds; a
-/// built game downloaded into <c>builds</c>, by itself for a build this editor asked for.
+/// Build Settings' Cloud Build: the game built for a platform on abyssengine.net's machines from its
+/// files as they are on this computer, for the online project <c>settings/project.json</c> links it
+/// to; the project's latest builds; and a built game downloaded into <c>builds</c>, automatically for
+/// a build this editor requested.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Off the interface thread</b>: packing, uploading, asking and downloading each land in <see cref="Pump"/>. While a
-/// build of the project's has not ended, the website is asked again every few seconds.
+/// Packing, uploading, asking and downloading run off the interface thread and land in
+/// <see cref="Pump"/>. While a build of the project is running, the website is polled every few
+/// seconds. A build requested here is downloaded when it finishes, as <see cref="Download"/> does,
+/// while the game stays open; one requested elsewhere, or before the editor started, is downloaded
+/// on request.
 /// </para>
 /// <para>
-/// <b>A build asked for here is waited for</b> while the game stays open: once it is built, its game is downloaded as
-/// <see cref="Download"/> does, after whatever is being done ends. One asked for elsewhere, or before the editor was
-/// started, is downloaded when it is asked to be.
+/// Removing a build removes it from this list only, recorded in the game's
+/// <c>cache/cloud-builds.json</c> on this computer; it stays on the website for the project's other
+/// members and its page.
 /// </para>
 /// <para>
-/// <b>A build removed is removed from this list alone</b>, kept in the game's <c>cache/cloud-builds.json</c> on this
-/// computer: it stays on the website, for the project's other members and its page.
-/// </para>
-/// <para>
-/// <b>What is sent is what a clone has</b>: the game's files but its <c>cache</c> and <c>builds</c>, Git's folder, C#'s
-/// <c>bin</c> and <c>obj</c>, and the engine's packages a build puts back from the registry. The machine imports every
-/// asset from its source, as a command-line build of a fresh clone does.
+/// What is sent is what a clone has: the game's files except <c>cache</c>, <c>builds</c>, Git's
+/// folder, C#'s <c>bin</c> and <c>obj</c>, and the engine packages a build restores from the
+/// registry. The machine imports every asset from source, as a command-line build of a fresh clone
+/// does.
 /// </para>
 /// </remarks>
 public sealed class CloudBuildViewModel

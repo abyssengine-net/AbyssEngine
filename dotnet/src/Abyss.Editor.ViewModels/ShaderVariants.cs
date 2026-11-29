@@ -6,32 +6,30 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Collects the variants drawing asks the game's shaders for, compiles each to SPIR-V in the
-/// background, and draws from them instead of the text while <see cref="UseCompiled"/> is on; see
+/// Collects the variants drawing asks of the game's shaders, compiles each to SPIR-V in the
+/// background, and draws from them instead of the source while <see cref="UseCompiled"/> is on; see
 /// <see cref="VariantCache"/> and <see cref="ShaderCompiler"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Why variants.</b> Bevy composes a shader for each set of switches a draw asks for - the
-/// mesh's attributes, the camera's settings, the lights, the pass - and a built game ships no WGSL,
-/// only the SPIR-V compiled for each set. Which sets a game needs is Bevy's to decide as it draws,
-/// so the editor writes down every one it draws (<see cref="World.DrawnVariants"/>), keeps them in
-/// the game's list of them (<see cref="ShaderVariantList"/>), and compiles them into its cache.
+/// Bevy composes a shader for each set of switches a draw needs (mesh attributes, camera settings,
+/// lights, pass), and a built game ships no WGSL, only SPIR-V for each set. Bevy decides which sets
+/// are needed as it draws, so the editor records every one drawn (<see cref="World.DrawnVariants"/>),
+/// keeps them in the game's list (<see cref="ShaderVariantList"/>) and compiles them into its cache.
 /// </para>
 /// <para>
-/// <b>When.</b> A shader's variants are looked at the first time it is drawn in a session - by
-/// then Bevy's shader library is loaded, which compiling one needs - whenever a new variant of it
-/// is drawn, and whenever a shader file is saved (<see cref="Changed"/>), as any of them may import
-/// the one saved. Each is compiled again only if what it is made from changed
-/// (<see cref="ShaderCompiler.Stamp"/>). One compile at a time, on a thread of its own, every due
-/// shader in turn; the status bar says how far along it is.
+/// A shader's variants are checked the first time it is drawn in a session (by then Bevy's shader
+/// library, which compiling needs, is loaded), whenever a new variant is drawn, and whenever a shader
+/// file is saved (<see cref="Changed"/>), since any shader may import the saved one. A variant is
+/// recompiled only if its inputs changed (<see cref="ShaderCompiler.Stamp"/>). One compile runs at a
+/// time on its own thread, shader by shader; the status bar shows progress.
 /// </para>
 /// <para>
-/// <b>Use Compiled Shaders</b>, in the Edit menu, draws the game's shaders as a built game does:
-/// from these variants only, a variant nobody compiled magenta and said in the log. One collected
-/// meanwhile is compiled and given to the world as it lands, so it is magenta only until then.
+/// Use Compiled Shaders, in the Edit menu, draws the game's shaders as a built game does: from these
+/// variants only, with an uncompiled variant drawn magenta and logged. One collected meanwhile is
+/// compiled and handed to the world as it lands, so it is magenta only until then.
 /// </para>
-/// <para>Interface thread, but for the compiling itself; what it makes reaches the interface at <see cref="Pump"/>.</para>
+/// <para>Interface thread, except for compiling; results reach the interface at <see cref="Pump"/>.</para>
 /// </remarks>
 public sealed class ShaderVariants
 {

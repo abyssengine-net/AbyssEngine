@@ -5,29 +5,25 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Imports the project's sound clips into its cache in the background - each one its settings ask
-/// to be Vorbis, ADPCM or PCM - and tells the world of each as it lands; see <see cref="AudioCache"/>
+/// Imports the project's sound clips into its cache in the background, as Vorbis, ADPCM or PCM as
+/// each one's settings ask, and tells the world of each as it lands; see <see cref="AudioCache"/>
 /// and <see cref="AudioImporter"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>As a texture is imported</b>: the editor stays usable while a clip imports and plays its file
-/// meanwhile; when the import lands, the world is told (<see cref="World.UseImportedAudio"/>) and
-/// reads the clip again from it, under the id it has. The status bar says how many are left, and
-/// the clip's row in the Project panel and its inspector say it is importing.
+/// As with textures, the editor stays usable and plays a clip from its file while it imports; when
+/// the import lands, the world is told (<see cref="World.UseImportedAudio"/>) and reloads the clip
+/// from it under its id. The status bar counts what is left, and the clip's row and Inspector show it
+/// importing. A clip set back to As Encoded plays from its file again, and its import stays in the
+/// cache in case it is set back.
 /// </para>
 /// <para>
-/// <b>A clip set back to As Encoded</b> is played from its file again; its import stays in the
-/// cache, for a clip set back to what it was.
+/// Up to half the processor's cores import at once, since an import depends only on two files and
+/// no world. A clip asked for again while it imports is imported again afterward, and only the last
+/// result is used.
 /// </para>
 /// <para>
-/// <b>As many at once as half the processor's cores</b>: an import is a function of two files and
-/// no world. A clip asked for again while it imports is imported again after, and only the last
-/// one's result is used.
-/// </para>
-/// <para>
-/// Interface thread, but for the imports themselves; what they make reaches the interface at
-/// <see cref="Pump"/>.
+/// Interface thread, except for the imports; results reach the interface at <see cref="Pump"/>.
 /// </para>
 /// </remarks>
 public sealed class AudioImports

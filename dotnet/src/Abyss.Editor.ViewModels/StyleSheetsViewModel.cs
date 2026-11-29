@@ -22,20 +22,16 @@ public sealed class WorldStyleSheets(World world)
 }
 
 /// <summary>
-/// The Style Sheets panel: the sheets in reach and their rules - added, renamed, duplicated, moved
-/// and deleted there - and the rule picked, whose properties the Inspector edits.
+/// The Style Sheets panel: the sheets in reach and their rules, added, renamed, duplicated, moved and
+/// deleted there, and the selected rule, whose properties the Inspector edits.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>What is in reach</b> is what the editor says (<see cref="InReach"/>): with a UI document open on
-/// its own, the sheets it names and the project's theme; otherwise a stylesheet picked in the Project
-/// panel. Each is read from its file, and again as its file changes, by whatever changed it.
-/// </para>
-/// <para>
-/// <b>Each change is written at once</b>, the least text changed (<c>abyss_core::ui::sheet</c>), and
-/// is one step of Ctrl+Z (<see cref="Edited"/>): the sheet's text before and after. The engine reads
-/// the sheet again as its file changes, so the canvas and a playing game show it.
-/// </para>
+/// The editor says what is in reach (<see cref="InReach"/>): with a UI document opened on its own, the
+/// sheets it names and the project's theme; otherwise a stylesheet selected in the Project panel. Each
+/// is read from its file, and reread when the file changes, whatever changed it. Each change is
+/// written at once with the smallest text change (<c>abyss_core::ui::sheet</c>) and is one Ctrl+Z
+/// step (<see cref="Edited"/>), the sheet's text before and after. The engine rereads the sheet when
+/// its file changes, so the canvas and a running game show it.
 /// </remarks>
 public sealed class StyleSheetsViewModel
 {

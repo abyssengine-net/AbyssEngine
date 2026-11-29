@@ -34,37 +34,36 @@ public readonly record struct SceneEditSpot(ulong Entity, bool Line, int Index, 
 }
 
 /// <summary>
-/// A component edited in the Scene view by the handles its plugin says it has
-/// (<see cref="Schedule.EditInScene{T}"/>): a 2D collider, its button in the Inspector on. Its dots
-/// are drawn on each picked entity carrying it, and are dragged, added on a line and deleted with
-/// Ctrl, each one step of the undo.
+/// A component edited in the Scene view by the handles its plugin declares
+/// (<see cref="Schedule.EditInScene{T}"/>), such as a 2D collider with its Inspector button on. Its
+/// dots are drawn on each selected entity that has it; they are dragged, added on a line and deleted
+/// with Ctrl, each one undo step.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>On until something says otherwise</b>: its button again, Escape, a tool chosen, or something
-/// else picked; and while it is on, the Move, Rotate, Scale and Rect tools draw no handle, so a box
-/// fitted to its sprite has its sides' dots where the Rect tool's would be.
+/// It stays on until its button is pressed again, Escape, a tool is chosen or the selection changes.
+/// While it is on, the Move, Rotate, Scale and Rect tools draw no handle, so a box fitted to its
+/// sprite has its side dots where the Rect tool's would be.
 /// </para>
 /// <para>
-/// <b>A dot dragged</b> is where the pointer is on the entity's XY plane, as far from it as it was
-/// pressed, and the plugin is told of each step from the component as the drag found it. A place
-/// on a line pressed adds a dot there and drags it on; a dot pressed with Ctrl held is deleted. A
-/// dot is pressed within five pixels of its square, as a light's dots are, a line within five
-/// pixels of it; dots before lines.
+/// A dragged dot follows the pointer on the entity's XY plane, keeping the offset it was pressed at,
+/// and the plugin gets each step from the component as the drag found it. Pressing on a line adds a
+/// dot there and drags it; Ctrl+press deletes a dot. A dot is hit within five pixels of its square
+/// and a line within five pixels; dots take precedence.
 /// </para>
 /// <para>
-/// <b>Points picked one at a time</b> - a Line's in 3D - are each a dot until a press picks one,
-/// and only the one picked has its handle; a press on a line between two adds one there and picks
-/// it, and a dot pressed with Ctrl held is deleted. A component edited as a choice (a Line's points)
-/// is changed as one, its JSON written, each change one step of the undo as a byte one is.
+/// Points selected one at a time (a 3D Line's) are dots until a press selects one, and only that one
+/// gets a handle; pressing on a line between two adds a point and selects it, and Ctrl+press deletes
+/// one. A component edited as a choice (a Line's points) changes as a whole, its JSON written, each
+/// change one undo step like a byte edit.
 /// </para>
 /// <para>
-/// <b>A point</b> has a handle of the Move tool's of its own, turned as <see cref="Space"/> says:
-/// its arrows and squares, and with Shift its middle, move it as they move what is picked, snapped
-/// as they are, and the plugin is told where it is in the entity's own units at each step. Points
-/// are before dots; Ctrl, which deletes dots, takes none. A point that slides along a line is drawn
-/// and taken as a dot, and dragged along its line alone, the pointer's place taken on it as the Scale
-/// tool's cubes are, snapped to the move step along it in the entity's own units.
+/// A point gets its own Move handle, oriented by <see cref="Space"/>: its arrows and squares, and its
+/// middle with Shift, move it as they move a selection, with the same snapping, and the plugin gets
+/// its position in the entity's own units at each step. Points take precedence over dots, and Ctrl
+/// deletes no point. A point that slides along a line is drawn and grabbed as a dot and moves along
+/// its line only, the pointer projected onto it as for the Scale tool's cubes, snapped to the move
+/// step in the entity's own units.
 /// </para>
 /// </remarks>
 public sealed class SceneEditing

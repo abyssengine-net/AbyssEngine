@@ -3,21 +3,16 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Several images' import settings, edited at once: what the inspector shows with more than one
-/// image picked in the Project panel and nothing else.
+/// Several images' import settings edited at once: what the Inspector shows when only images are
+/// selected in the Project panel.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A file's view model each</b> (<see cref="ImportViewModel"/>), the first read and every one
-/// written: a setting shows the first file's value, and a dash where any other differs
-/// (<see cref="Differs"/>); changed, it is changed in every file, each taking what its own setter
-/// takes with it - a Texture Type its mipmaps and wrap. Apply writes down every file whose settings
-/// changed, each imported again or drawn anew as one alone would be, and Revert puts every one back.
-/// </para>
-/// <para>
-/// What one file alone has - its preview, its format as imported, its Sprite Editor and slices - is
-/// not shown for several.
-/// </para>
+/// It holds one <see cref="ImportViewModel"/> per file, reading the first and writing all: a setting
+/// shows the first file's value, with a dash where another differs (<see cref="Differs"/>), and a
+/// change goes to every file with whatever its own setter changes along with it (a Texture Type its
+/// mipmaps and wrap). Apply writes every changed file, each reimported or redrawn as on its own, and
+/// Revert restores them all. What only one file has (its preview, imported format, Sprite Editor and
+/// slices) is not shown.
 /// </remarks>
 public sealed class ImportsViewModel : SeveralImports, ITextureImportSettings
 {

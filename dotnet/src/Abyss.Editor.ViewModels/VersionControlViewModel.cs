@@ -38,30 +38,27 @@ public sealed record VersionControlRow(GitChange Change, bool Ticked, IReadOnlyL
 }
 
 /// <summary>
-/// Window > Version Control: Git in the editor - the files changed since the last commit, a tick each
-/// for what the next commit takes, its message and Commit; the branch, switched or made; Fetch, Pull
-/// and Push; and each file's state for the Project panel to show on it.
+/// Window > Version Control: Git in the editor. The files changed since the last commit, each with
+/// a tick for the next commit, its message and Commit; the branch, switched or made; Fetch, Pull and
+/// Push; and each file's state for the Project panel.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The computer's own Git</b> (<see cref="GitClient"/>), so its identity, remotes and sign-ins are
-/// the person's. A game in a larger repository - a sample in the engine's - shows its own files
-/// alone, by their paths from its folder.
+/// It runs the computer's own Git (<see cref="GitClient"/>), so the identity, remotes and sign-ins
+/// are the person's. A game inside a larger repository (a sample in the engine's) shows only its own
+/// files, by their paths from its folder.
 /// </para>
 /// <para>
-/// <b>A tick is all there is to staging</b>: every file is ticked until it is unticked, and Commit
-/// commits what is ticked and nothing else (<c>git commit --only</c>), whatever another tool staged.
+/// The tick is all there is to staging: every file starts ticked, and Commit commits exactly the
+/// ticked files (<c>git commit --only</c>), whatever another tool staged. A sidecar has no row: it is
+/// ticked, committed and discarded with its file, so no other computer gets one without the other,
+/// and a file whose sidecar alone changed (import settings, identity) is listed as changed.
 /// </para>
 /// <para>
-/// <b>A sidecar goes with its file</b>: it has no row of its own, and is ticked, committed and
-/// discarded with the file it names, so another computer never has the one without the other; a
-/// file whose sidecar alone changed - its import settings, its identity - is listed as changed.
+/// It rereads when the project's files change (<see cref="Changed"/>), every few seconds and after
+/// each action, and fetches every few minutes so Pull's count is current.
 /// </para>
-/// <para>
-/// <b>Read again</b> as the project's files change (<see cref="Changed"/>), every few seconds, and
-/// after each thing it does; fetched by itself every few minutes, so Pull's count is current.
-/// </para>
-/// <para>Interface thread; Git runs on a thread of its own, one thing at a time, and what it did lands at <see cref="Pump"/>.</para>
+/// <para>Interface thread; Git runs on its own thread, one command at a time, and results land at <see cref="Pump"/>.</para>
 /// </remarks>
 public sealed partial class VersionControlViewModel
 {

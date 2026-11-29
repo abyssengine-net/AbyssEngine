@@ -264,22 +264,18 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Two columns</b>: the folders as a tree down the left, the open folder's contents on the
-/// right as icons that a slider makes bigger or smaller and, all the way to the left, turns into a
-/// list. The contents' folders come before their files. Above them is the path to the open
-/// folder, a button for each folder along it, and a search that looks through every folder; below
-/// them, what is picked, what the engine makes of it and the button that loads it.
+/// Two columns: the folder tree on the left, and the open folder's contents on the right, folders
+/// first, as icons a slider resizes and, at its far left, turns into a list. Above them are the path
+/// to the open folder as buttons and a search through every folder; below them, the selection, what
+/// the engine makes of it and the button that loads it.
 /// </para>
 /// <para>
-/// <b>More than one folder at the top</b>: the assets, and beside them a game's scripts. Each is a
-/// folder of its own on the disk, side by side in the project's folder, and what is in one is not
-/// moved into another from here.
+/// There can be several top-level folders: the assets, and beside them a game's scripts. Each is its
+/// own folder on disk, side by side in the project's folder, and nothing is moved between them here.
 /// </para>
 /// <para>
-/// <b>Scanning is this panel's own work and the engine knows nothing about it.</b> The engine
-/// resolves a path against its asset root; what files exist under that root is a question for
-/// whoever is browsing, and keeping it here means the panel can be tested against a folder a test
-/// made.
+/// The scan is this panel's own: the engine only resolves paths against its asset root. That keeps the
+/// panel testable against a folder a test made.
 /// </para>
 /// </remarks>
 public sealed class ProjectViewModel
@@ -1307,31 +1303,24 @@ public sealed class ProjectViewModel
     public void Scan(string root, AssetDatabase database) => Scan(root, database, []);
 
     /// <summary>
-    /// Reads the asset root and the folders beside it that are shown too, and lists what is in
-    /// them, with what each asset is called.
+    /// Reads the asset root and the folders shown beside it, and lists what is in them with each asset's
+    /// name.
     /// </summary>
     /// <param name="root">The asset root, the first top-level folder.</param>
     /// <param name="database">
-    /// What every file under the root is called and how it says it should be read. Without one the
-    /// panel lists files and shows no import settings.
+    /// The name and import settings of every file under the root. Without one, the panel lists files and
+    /// shows no import settings.
     /// </param>
     /// <param name="beside">
-    /// The names of folders in the same folder as the asset root that are top-level folders too,
-    /// after it: a game's <c>scripts</c>. One that is not there is not shown.
+    /// The names of the folders next to the asset root that are also top-level folders, after it: a
+    /// game's <c>scripts</c>. One that does not exist is not shown.
     /// </param>
-    /// <exception cref="ArgumentException">A name in <paramref name="beside"/> is not a folder's name alone.</exception>
+    /// <exception cref="ArgumentException">A name in <paramref name="beside"/> is not a plain folder name.</exception>
     /// <remarks>
-    /// <para>
-    /// Read again, the tree keeps which folders were open and which one was being looked at, by
-    /// path - the Refresh that re-reads it is somebody wanting to see what changed, not to be sent
-    /// back to the top.
-    /// </para>
-    /// <para>
-    /// <b>And what was picked stays picked</b>, while it is still there: a file keeps its row, the
-    /// same one, so the inspector showing its import settings - and anything half-edited in them -
-    /// is not replaced because another file arrived in the folder. A different root or database is
-    /// a different project, and lets go of it.
-    /// </para>
+    /// A rescan keeps which folders were open, which one was shown and the selection, by path, while they
+    /// still exist. A selected file keeps the same row, so the Inspector showing its import settings, and
+    /// anything half-edited in them, survives another file arriving. A different root or database is a
+    /// different project, and clears the selection.
     /// </remarks>
     public void Scan(string root, AssetDatabase database, IReadOnlyList<string> beside)
     {
@@ -2397,19 +2386,14 @@ public sealed class ProjectViewModel
     }
 
     /// <summary>
-    /// Whether <paramref name="item"/> can be put in <paramref name="into"/>: it is not there
-    /// already, a folder is not put inside itself, and neither leaves its top-level folder.
+    /// Whether <paramref name="item"/> can be moved into <paramref name="into"/>: it is not there
+    /// already, a folder is not moved into itself, and neither leaves its top-level folder.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// What lights a folder up as somewhere to let go of a dragged item. A file already in the
-    /// folder is left out rather than moved to where it is.
-    /// </para>
-    /// <para>
-    /// <b>Not from one top-level folder into another</b>, and a top-level folder is not moved at
-    /// all: an image under <c>scripts</c> is one the engine cannot load, and keeping the game's C#
-    /// apart from what the engine loads is what the two folders are for.
-    /// </para>
+    /// What highlights a folder as a drop target for a dragged item. Nothing moves between top-level
+    /// folders, and a top-level folder does not move at all: an image under <c>scripts</c> is one the
+    /// engine cannot load, and keeping the game's C# apart from what the engine loads is what the two
+    /// folders are for.
     /// </remarks>
     public bool CanMove(ProjectItemViewModel item, FolderViewModel into)
     {
@@ -2906,21 +2890,14 @@ public sealed class ProjectViewModel
     public string? WhyNotCut(ProjectItemViewModel? item = null) => WhyNotHeld(Them(item), "cut");
 
     /// <summary>
-    /// Copies everything picked into the folder each is in, as Ctrl+D does - Cmd+D on a Mac - and
-    /// picks the copies.
+    /// Copies each selected item into its own folder, as Ctrl+D (Cmd+D on a Mac) does, and selects the
+    /// copies.
     /// </summary>
     /// <returns>What happened to each, or nothing when there was nothing to duplicate; see <see cref="WhyNotDuplicated"/>.</returns>
     /// <remarks>
-    /// <para>
-    /// It copies what is picked, pastes each copy where it is, and picks them; a folder with
-    /// everything in it. Each copy is named as it is made, and can be renamed after.
-    /// </para>
-    /// <para>
-    /// <b>It lets go of what was copied or cut</b>: a duplicate is a copy and a paste, and what it
-    /// copied is not held after. What a copy is called, and what a script's holds, is
-    /// <see cref="AssetFiles.Copy"/>'s. What is in a folder picked is copied with it, and not again
-    /// beside itself.
-    /// </para>
+    /// A copy and a paste in one, but it clears what was copied or cut. A folder is copied with
+    /// everything in it, and what is in a selected folder is not copied again beside itself.
+    /// <see cref="AssetFiles.Copy"/> names each copy and decides what a script's copy holds.
     /// </remarks>
     public IReadOnlyList<FileChange> Duplicate() => DuplicateAll(Them(null));
 
@@ -3054,20 +3031,14 @@ public sealed class ProjectViewModel
     }
 
     /// <summary>
-    /// Puts what is held into the open folder, as Ctrl+V does - Cmd+V on a Mac - and picks it: a copy
-    /// of each of what was copied, or what was cut itself, which is pasted once.
+    /// Pastes into the open folder, as Ctrl+V (Cmd+V on a Mac) does, and selects the result: a copy of
+    /// each copied item, or the cut items themselves, which paste once.
     /// </summary>
     /// <returns>What happened to each, or nothing when there was nothing to paste; see <see cref="WhyNotPasted(FolderViewModel)"/>.</returns>
     /// <remarks>
-    /// <para>
-    /// Into the folder whose contents are shown, and all of it picked there. A copy is named as a
-    /// duplicate is (see <see cref="AssetFiles.Copy"/>), and can be pasted again; what was cut is
-    /// moved, with a number if its name is taken there, and is let go of once any of it has gone.
-    /// What cannot go there is left where it is.
-    /// </para>
-    /// <para>
-    /// A search ends, so what is pasted is where it can be seen.
-    /// </para>
+    /// A copy is named as a duplicate is (<see cref="AssetFiles.Copy"/>) and can be pasted again. A cut
+    /// item is moved, numbered if its name is taken there, and the cut is cleared once any of it has
+    /// moved. What cannot go there stays where it is. A search ends, so what was pasted is visible.
     /// </remarks>
     public IReadOnlyList<FileChange> Paste()
     {

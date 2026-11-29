@@ -24,22 +24,21 @@ public sealed record XcodeToolchain(string Xcode, string XcodeBuild, string SdkB
 public delegate IOSTools? IOSToolsFinder(out IReadOnlyList<string> missing);
 
 /// <summary>
-/// What building a game for iOS needs on a Mac: Xcode, with its SDKs for iOS and the Simulator; and
-/// Rust's two iOS targets, which a build adds where they are not (<see cref="AddRustTargets"/>).
+/// What an iOS build needs on a Mac: Xcode with its iOS and Simulator SDKs, and Rust's two iOS
+/// targets, which a build adds when missing (<see cref="AddRustTargets"/>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Xcode</b> is the one <c>DEVELOPER_DIR</c> names, then the one <c>xcode-select</c> names, then
-/// the newest in <c>/Applications</c>: the first with both SDKs. <c>xcode-select</c> often names the
-/// Command Line Tools, which have no SDK for iOS, and nobody need switch it: the build names the
+/// Xcode is the first with both SDKs of: the one <c>DEVELOPER_DIR</c> names, the one
+/// <c>xcode-select</c> names, and the newest in <c>/Applications</c>. <c>xcode-select</c> often names
+/// the Command Line Tools, which have no iOS SDK, and nobody needs to switch it: the build passes the
 /// Xcode found to NativeAOT, rustc and cc in <c>DEVELOPER_DIR</c>, which <c>xcrun</c> reads first.
 /// </para>
 /// <para>
-/// <b>Any iOS SDK</b>: an app built with the iOS 27 SDK or a later one launches only with UIKit's
-/// scene life cycle ("UIScene life cycle is required for apps built with this SDK"), which every app
-/// the editor builds adopts, its <c>Info.plist</c> declaring a scene manifest
-/// (<see cref="IOSBundle.InfoPlist"/>) and its winit attaching the window to the scene
-/// (<c>rust/patches/winit</c>).
+/// Any iOS SDK works: an app built with the iOS 27 SDK or later launches only with UIKit's scene life
+/// cycle ("UIScene life cycle is required for apps built with this SDK"), which every app the editor
+/// builds adopts, its <c>Info.plist</c> declaring a scene manifest (<see cref="IOSBundle.InfoPlist"/>)
+/// and its winit attaching the window to the scene (<c>rust/patches/winit</c>).
 /// </para>
 /// </remarks>
 public static class IOSBuildSupport

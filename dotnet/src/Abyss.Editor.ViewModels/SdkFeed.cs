@@ -4,29 +4,28 @@ using System.Xml.Linq;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The engine's SDK offered to every game on the machine: the packages each editor build makes
-/// beside itself, <c>sdk/AbyssEngine.Sdk.&lt;version&gt;.nupkg</c> and the engine's library for the
-/// machine, <c>sdk/AbyssEngine.Sdk.Native.&lt;runtime&gt;.&lt;version&gt;.nupkg</c>, put into one
-/// folder of the person's that NuGet is told of, so a game names
-/// <c>&lt;Project Sdk="AbyssEngine.Sdk/0.1.0"&gt;</c> with no <c>nuget.config</c> of its own and is
-/// built offline.
+/// Offers the engine's SDK to every game on the machine: each editor build's packages
+/// (<c>sdk/AbyssEngine.Sdk.&lt;version&gt;.nupkg</c> and the native library's
+/// <c>sdk/AbyssEngine.Sdk.Native.&lt;runtime&gt;.&lt;version&gt;.nupkg</c>) go into one folder of the
+/// person's that NuGet knows, so a game names <c>&lt;Project Sdk="AbyssEngine.Sdk/0.1.0"&gt;</c> with
+/// no <c>nuget.config</c> and builds offline.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>One folder for every editor</b>, <see cref="Folder"/>: each version's package stays there as
-/// another editor puts its own beside it, so a game made with one is built with it whichever editor
-/// opens it, as long as that one has been run here.
+/// All editors share one folder, <see cref="Folder"/>, and each version's package stays as others
+/// arrive, so a game builds with the version it was made with in any editor, as long as that version
+/// has run on this machine.
 /// </para>
 /// <para>
-/// <b>Told once</b>, as a source of the person's own NuGet settings named <see cref="Source"/>,
-/// which <c>dotnet</c> and every code editor read: a source of that name somewhere else is moved
-/// here, and one the person has disabled is left so. Settings not there yet are written as
-/// <c>dotnet</c> would write them, with nuget.org, which a file naming no source would take away.
+/// It is registered once as a source named <see cref="Source"/> in the person's NuGet settings, which
+/// <c>dotnet</c> and code editors read. A source of that name pointing elsewhere is repointed, and a
+/// disabled one stays disabled. Missing settings are written as <c>dotnet</c> would, with nuget.org,
+/// which a file naming no source would drop.
 /// </para>
 /// <para>
-/// <b>A package that changed</b> at a version already offered - the engine's own builds between
-/// releases - is copied over the last, and what NuGet kept of that version is
-/// let go of, as packing it does, so the next game built reads it.
+/// A package that changed at a version already offered (the engine's own builds between releases)
+/// replaces the old one, and NuGet's cached copy of that version is removed, as packing does, so the
+/// next game build reads it.
 /// </para>
 /// </remarks>
 public static partial class SdkFeed

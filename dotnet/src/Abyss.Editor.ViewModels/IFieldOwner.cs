@@ -4,18 +4,10 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>Whatever a row of editable numbers belongs to.</summary>
 /// <remarks>
-/// <para>
-/// <b>One method, and it exists because there are now two things with fields in them.</b> A
-/// component's rows are written back into a table by offset; a material's are written back as a
-/// whole new description. Everything between the number in a box and that choice - the grouping
-/// into rows, the labeling, the two holds that stop the world yanking a value out from under
-/// somebody typing it - is identical, and was already written once.
-/// </para>
-/// <para>
-/// So the fields do not know what they belong to. They report an offset, a kind and a value, and
-/// whoever owns them decides what that means. That is the same seam the inspector already has one
-/// level up, where nothing names a component.
-/// </para>
+/// A component's rows are written back into a table by offset, and a material's as a whole new
+/// description, but everything between the box and that choice (grouping into rows, labels, the two
+/// holds) is the same. So fields report an offset, a kind and a value, and their owner decides what
+/// that means, as the Inspector one level up names no component.
 /// </remarks>
 internal interface IFieldOwner
 {
@@ -48,24 +40,16 @@ internal interface IFieldOwner
 
 /// <summary>One number a person changed, on its way up to whatever owns the row.</summary>
 /// <remarks>
-/// <para>
-/// <b><see cref="Previous"/> is here for undo and nothing else.</b> It is what the box held the
-/// instant before, which is either what the world last reported or the last thing the same person
-/// typed - and both are right, because going back one step should go back one step rather than
-/// all the way to whatever the world happened to say.
-/// </para>
-/// <para>
-/// <b><see cref="What"/> is here so a menu can say what it is about to take back.</b> It is built
-/// on the way up - the box knows its label, the row knows its name, the component knows its own -
-/// which is the only place each of those is known, and it costs a string per commit rather than
-/// per capture.
-/// </para>
+/// <see cref="Previous"/> is for undo: what the box held just before, either the world's last value
+/// or the same person's last entry, so undo goes back one step. <see cref="What"/> lets a menu name
+/// what it will undo; it is built on the way up, since the box knows its label, the row its name and
+/// the component its own, at the cost of a string per commit.
 /// </remarks>
-/// <param name="Offset">Byte offset of the value, from the start of whatever holds it.</param>
-/// <param name="Kind">What kind of value sits there.</param>
-/// <param name="Value">The number they wrote, a whole one exactly.</param>
+/// <param name="Offset">The value's byte offset from the start of whatever holds it.</param>
+/// <param name="Kind">The kind of value there.</param>
+/// <param name="Value">The number written; a whole number exactly.</param>
 /// <param name="Previous">The number it replaced.</param>
-/// <param name="What">What to call it, as far up as it has been named so far.</param>
+/// <param name="What">Its name, as far up as it has been named so far.</param>
 internal readonly record struct ValueEdit(
     int Offset,
     FieldKind Kind,

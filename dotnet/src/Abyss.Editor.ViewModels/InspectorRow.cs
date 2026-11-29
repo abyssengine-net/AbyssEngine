@@ -7,26 +7,22 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The small set of controls an editor is built from</b>, which the panel knows how to draw:
-/// an editor says which rows it wants, through <see cref="InspectorRows"/>, and never draws. So an
-/// editor is tested with no window, as every other panel here is, and what several selected
-/// entities disagree about can be shown once, in these, rather than in every editor.
+/// The small set of controls editors are built from, which the panel knows how to draw: an editor
+/// lists the rows it wants (<see cref="InspectorRows"/>) and never draws, so it is tested without a
+/// window, and differences between selected entities are shown once, here, not in every editor.
 /// </para>
 /// <para>
-/// Among them: <see cref="FieldRow"/>, a field's numbers under a name of the editor's choosing;
-/// <see cref="AnglesRow"/>, a rotation as three angles; <see cref="TurnRow"/>, a rotation in a
-/// plane as one; <see cref="ProjectionRow"/>, a camera's
-/// projection, its field of view or size and its clipping planes; <see cref="FieldsRow"/>, the
-/// rest of a component as the generic editor shows it; <see cref="AssetSlotRow"/>, the mesh or the
-/// material an entity is drawn with; <see cref="MarkerSwitchRow"/>, a switch that is on while the
-/// entity does not carry a marker; <see cref="ChoiceRow"/>, an enum under another name;
-/// <see cref="TicksRow"/>, switches on one line; and a sprite's own, <see cref="SpriteImageRow"/>,
-/// <see cref="SpriteSizeRow"/> and <see cref="PivotRow"/>.
+/// The rows: <see cref="FieldRow"/>, a field's numbers under a name; <see cref="AnglesRow"/>, a
+/// rotation as three angles; <see cref="TurnRow"/>, a 2D rotation as one; <see cref="ProjectionRow"/>,
+/// a camera's projection; <see cref="FieldsRow"/>, the rest of a component as the generic editor
+/// shows it; <see cref="AssetSlotRow"/>, the mesh or material an entity is drawn with;
+/// <see cref="MarkerSwitchRow"/>, a switch that is on while the entity lacks a marker;
+/// <see cref="ChoiceRow"/>, an enum under another name; <see cref="TicksRow"/>, switches on one line;
+/// and a sprite's <see cref="SpriteImageRow"/>, <see cref="SpriteSizeRow"/> and <see cref="PivotRow"/>.
 /// </para>
 /// <para>
-/// <b>So every editor edits several entities at once</b>, without having to say it can: each row
-/// does what it is asked to the same row on every entity picked, by that entity's own values, and
-/// says where they differ.
+/// Every editor therefore edits several entities at once: each row applies an edit to the same row
+/// on every selected entity, by that entity's own values, and shows where they differ.
 /// </para>
 /// </remarks>
 public abstract class InspectorRow
@@ -260,25 +256,21 @@ public sealed class FieldsRow : InspectorRow
 }
 
 /// <summary>
-/// A rotation as three angles in degrees - about X, Y and Z, in the order
-/// <see cref="EulerAngles"/> applies them - over a quaternion field.
+/// A rotation as three angles in degrees, about X, Y and Z in the order <see cref="EulerAngles"/>
+/// applies them, over a quaternion field.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What somebody typed stays what they typed.</b> A rotation has many sets of angles, and the
-/// one read back out of a quaternion is not always the one that went in: type 190 about Y and the
-/// quaternion reads back as -170. So the row keeps the angles somebody set, and shows them for as
-/// long as the world's rotation is still the one they make; when something else turns the entity -
-/// a script, an undo - the row reads the angles out of the quaternion again.
+/// Typed angles stay as typed. Many sets of angles make one rotation, and the set read back from a
+/// quaternion is not always the one that went in: 190 about Y reads back as -170. So the row keeps
+/// the angles set while the world's rotation is still the one they make, and reads the quaternion
+/// again when something else rotates the entity (a script, an undo).
 /// </para>
 /// <para>
-/// The two holds every value in the panel has apply too: nothing a capture says moves the angles
-/// while somebody is dragging or typing one, and angles set stay on screen until the world reports
-/// the rotation back, or until <see cref="FieldValueViewModel.Patience"/> captures have not.
-/// </para>
-/// <para>
-/// An edit writes all four numbers of the quaternion as one change, so a frame never sees three of
-/// them new and one old, and one undo puts all four back.
+/// The panel's two holds apply (<see cref="FieldValueViewModel"/>): captures do not move the angles
+/// during a drag or typing, and set angles stay until the world reports the rotation back or
+/// <see cref="FieldValueViewModel.Patience"/> captures pass. An edit writes all four quaternion
+/// numbers as one change, so no frame sees them half written and one undo restores all four.
 /// </para>
 /// </remarks>
 public sealed class AnglesRow : InspectorRow, ICopyable
@@ -575,21 +567,15 @@ public sealed class AnglesRow : InspectorRow, ICopyable
 }
 
 /// <summary>
-/// A rotation in a plane as one angle in degrees, over a field Bevy keeps as its cosine and sine -
-/// a <c>Rot2</c>, as a UI element's <c>UiTransform</c> is turned by.
+/// A 2D rotation as one angle in degrees, over a field Bevy keeps as its cosine and sine: a
+/// <c>Rot2</c>, as in a UI element's <c>UiTransform</c>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>An angle, not two numbers that must agree.</b> Set apart, a cosine and a sine turn and size
-/// at once - a sine of 0.15 beside a cosine of 1 is 8.5 degrees and a hundredth bigger, as Bevy
-/// makes a matrix of them as they are. The angle shown is the one they make; one set writes both,
-/// as one change, one long.
-/// </para>
-/// <para>
-/// <b>What somebody typed stays what they typed</b>, as <see cref="AnglesRow"/>'s: 190 reads back
-/// as -170, so the row shows what was typed while the world's rotation is still the one it makes,
-/// and holds it a few captures for the world to say it.
-/// </para>
+/// One angle instead of two numbers that must agree: set apart, a cosine and a sine rotate and scale
+/// at once (a sine of 0.15 beside a cosine of 1 is 8.5 degrees and 1% bigger), since Bevy builds a
+/// matrix from them as they are. Setting the angle writes both as one change. Typed angles stay as
+/// typed, as in <see cref="AnglesRow"/>: 190 reads back as -170, so the row shows what was typed
+/// while the world's rotation still matches it.
 /// </remarks>
 public sealed class TurnRow : InspectorRow, ICopyable
 {

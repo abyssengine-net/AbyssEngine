@@ -28,19 +28,16 @@ public sealed class GooglePlayException : Exception
 }
 
 /// <summary>
-/// Uploads an App Bundle to a track of Google Play through its Developer API, as the service account a
-/// <see cref="GooglePlayKey"/> is: a token asked for with a JWT the key signs, an edit made, the bundle uploaded into it,
-/// the track given a release of the bundle's version code, and the edit committed.
+/// Uploads an App Bundle to a Google Play track through the Developer API, as the service account a
+/// <see cref="GooglePlayKey"/> holds: a token requested with a JWT the key signs, an edit created, the
+/// bundle uploaded into it, the track given a release of the bundle's version code, and the edit
+/// committed.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Uploaded in one resumable session</b>, which Google Play takes for a file of any size, where its simple upload
-/// is meant for small ones.
-/// </para>
-/// <para>
-/// <b>A draft app</b>, one Google Play has not published yet, takes draft releases alone. Told so, the release is made
-/// a draft, which Play Console rolls out once the app is set up there.
-/// </para>
+/// The upload is one resumable session, which takes a file of any size, where the simple upload is
+/// meant for small ones. A draft app (one Google Play has not published yet) accepts only draft
+/// releases; when told so, the release is made a draft, which Play Console rolls out once the app is
+/// set up there.
 /// </remarks>
 public sealed class GooglePlayUpload
 {

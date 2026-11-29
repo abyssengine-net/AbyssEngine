@@ -60,20 +60,16 @@ public readonly record struct SnapSteps(float Move, float Rotate, float Scale)
 }
 
 /// <summary>
-/// The steps the Scene view's handles snap to in the project open, <c>settings/snapping.json</c>: kept
-/// with the project, for everyone working on it, as its tiles are as big for each of them; and read by
-/// the editor alone, which a built game never carries.
+/// The steps the Scene view's handles snap to in the open project, <c>settings/snapping.json</c>: kept
+/// with the project for everyone working on it, as its tile size is, and read only by the editor; a
+/// built game never carries it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The file</b> is <c>{"abyssSnapping": 1, "move": 0.25, "rotate": 15, "scale": 0.1}</c>, written
-/// the first time a step is changed; a project without one snaps to <see cref="SnapSteps.Default"/>.
-/// One that cannot be read is left as it is, the defaults used, and <see cref="Problem"/> says why.
-/// </para>
-/// <para>
-/// <b>Whether a drag snaps</b> is not the project's but whoever is dragging's: Ctrl held, or the
-/// Scene row's magnet on (<see cref="SceneViewModel.Snap"/>), which is kept with the layout.
-/// </para>
+/// The file is <c>{"abyssSnapping": 1, "move": 0.25, "rotate": 15, "scale": 0.1}</c>, written when a
+/// step is first changed; without one the project snaps to <see cref="SnapSteps.Default"/>. An
+/// unreadable file is left alone, the defaults are used, and <see cref="Problem"/> says why. Whether
+/// a drag snaps is the person's choice, not the project's: Ctrl held, or the Scene row's magnet on
+/// (<see cref="SceneViewModel.Snap"/>), kept with the layout.
 /// </remarks>
 public sealed class SceneSnapping
 {

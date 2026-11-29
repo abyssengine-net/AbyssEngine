@@ -3,20 +3,14 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A scene's heading in the hierarchy, over the entities in it; or the heading of the entities in
-/// no scene.
+/// A scene's heading in the hierarchy, over its entities; or the heading of the entities in no scene.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A heading, not a row.</b> A scene is an entity, but nothing a row does - picking, dragging,
-/// renaming, deleting - is something to do to a scene, so the hierarchy lists the entities as rows
-/// and heads each scene's with this. The panel draws it before the row it comes before
-/// (<see cref="At"/>), and folding it hides the scene's rows.
-/// </para>
-/// <para>
-/// The entities in no scene are headed too, when there are any: what a game spawned without a
-/// scene, which no unload takes, and the engine's own when they are shown.
-/// </para>
+/// A scene is an entity, but nothing a row does (selecting, dragging, renaming, deleting) applies to
+/// a scene, so the hierarchy lists entities as rows and heads each scene's with this. The panel draws
+/// it before the row at <see cref="At"/>, and folding it hides the scene's rows. The entities in no
+/// scene get a heading too, when there are any: those a game spawned outside a scene, which no unload
+/// removes, and the engine's own when they are shown.
 /// </remarks>
 public sealed class SceneHeadingViewModel
 {

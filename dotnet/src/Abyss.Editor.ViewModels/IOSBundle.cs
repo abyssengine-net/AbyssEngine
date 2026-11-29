@@ -5,26 +5,22 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A game built for iOS as iOS takes one: an app, <c>Orbit.app</c>, made of what the build put in a
-/// plain folder, for the Simulator or for an iPhone or an iPad.
+/// A game built for iOS in the form iOS takes: an app, <c>Orbit.app</c>, made from what the build put
+/// in a plain folder, for the Simulator or for an iPhone or iPad.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Flat</b>, as iOS lays an app out, unlike a Mac's: the executable, the packs, the notices and
-/// <c>Info.plist</c> side by side. The executable finds its packs beside it
-/// (<see cref="Player.HomeOf"/>).
+/// It is flat, as iOS lays apps out (unlike a Mac): the executable, packs, notices and
+/// <c>Info.plist</c> side by side, and the executable finds its packs beside it
+/// (<see cref="Player.HomeOf"/>). <c>Info.plist</c> gives its name and version from Player, its
+/// bundle identifier, the oldest iOS it runs on, iPhone and iPad, its orientations, whether the
+/// status bar shows, and the SDK it was built with. It names an empty launch screen, since without
+/// one iOS runs the app at an old iPhone's size with bars around it.
 /// </para>
 /// <para>
-/// <b>Its <c>Info.plist</c></b> says what it is: its name and its version from Player, its bundle
-/// identifier, the oldest iOS it runs on, iPhone and iPad, which way it is held, whether the status
-/// bar shows, and which SDK it was built with. It names a launch screen of nothing: without one, iOS
-/// runs an app at an old iPhone's size, with bars round it.
-/// </para>
-/// <para>
-/// <b>Signed</b> after, by whoever made it: ad hoc for the Simulator, which takes that
-/// (<see cref="IPlayerPublisher.Sign"/>); for a device, by the team's identity, with the entitlements
-/// its provisioning profile grants, the profile inside it (<see cref="IPlayerPublisher.SignForDevice"/>,
-/// <see cref="IOSSigning"/>).
+/// The caller signs it afterward: ad hoc for the Simulator (<see cref="IPlayerPublisher.Sign"/>), or
+/// for a device with the team's identity, the entitlements its provisioning profile grants and the
+/// profile inside (<see cref="IPlayerPublisher.SignForDevice"/>, <see cref="IOSSigning"/>).
 /// </para>
 /// </remarks>
 public static class IOSBundle

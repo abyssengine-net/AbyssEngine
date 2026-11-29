@@ -248,28 +248,27 @@ public sealed class WorldTileSurface(World world) : ITileSurface
 }
 
 /// <summary>
-/// The Scene panel's tools for a Tilemap - Select, Paint, Rectangle, Fill, Erase and Pick - and the
-/// brush they lay, chosen in the Tile Palette.
+/// The Scene panel's Tilemap tools (Select, Paint, Rectangle, Fill, Erase and Pick) and the brush they
+/// lay, chosen in the Tile Palette.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Offered while a Tilemap is picked</b>, after the Move, Rotate, Scale and Rect tools, on S, B,
-/// U, G, D and I; while one is chosen, a press in the Scene panel paints rather than picks, and the
-/// transform tools draw no handle. Choosing one of them, or a Tilemap no longer picked, sets the
-/// painting aside.
+/// Offered while a Tilemap is selected, after the Move, Rotate, Scale and Rect tools, on S, B, U, G, D
+/// and I. While one is chosen, a press in the Scene panel paints instead of selecting, and the
+/// transform tools draw no handle. Choosing a transform tool, or deselecting the Tilemap, ends
+/// painting.
 /// </para>
 /// <para>
-/// <b>A stroke is one step of the undo</b>: the tiles are laid as the pointer goes, and the
-/// Tilemap's tiles before and after are one change of its <c>tiles</c> choice, put back whole by an
-/// undo. Escape during a stroke puts them back as they were.
+/// A stroke is one undo step: tiles are laid as the pointer moves, and the Tilemap's tiles before and
+/// after are one change of its <c>tiles</c> choice, restored whole by undo. Escape during a stroke
+/// restores them.
 /// </para>
 /// <para>
-/// <b>Select picks cells</b>, empty or not, kept while it is chosen and the Tilemap picked, and
-/// Ctrl+A every cell holding a tile: a drag from one of them moves their tiles, laid as the pointer
-/// goes over what is there and what was there put back as it goes on, one step of the undo; Delete
-/// takes them away, Ctrl+C takes them up as the brush, Ctrl+X does both, Ctrl+V chooses Paint to lay
-/// the brush, and the Tile Palette's flips mirror them. An undo of a move or a flip, and a redo,
-/// pick the cells again where they were.
+/// Select selects cells, empty or not, kept while it is chosen and the Tilemap selected; Ctrl+A
+/// selects every cell with a tile. Dragging from a selected cell moves their tiles, laid over what is
+/// there and restoring what was there as they pass, as one undo step. Delete removes them, Ctrl+C
+/// picks them up as the brush, Ctrl+X does both, Ctrl+V switches to Paint with the brush, and the Tile
+/// Palette's flips mirror them. Undoing or redoing a move or flip selects the cells where they were.
 /// </para>
 /// </remarks>
 public sealed class TilePainting

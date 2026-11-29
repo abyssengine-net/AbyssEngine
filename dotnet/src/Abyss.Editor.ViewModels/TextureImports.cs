@@ -5,25 +5,23 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Imports the project's textures into its cache in the background, and tells the world of each
-/// as it lands; see <see cref="TextureCache"/> and <see cref="TextureImporter"/>.
+/// Imports the project's textures into its cache in the background, and tells the world of each as it
+/// lands; see <see cref="TextureCache"/> and <see cref="TextureImporter"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>In the background.</b> The editor stays usable
-/// while a texture imports and draws its source meanwhile; when the import lands, the world is
-/// told (<see cref="World.UseImported"/>) and swaps the texture in place, under the id and handle
-/// it has, so nothing drawn with it notices but the picture. The status bar says how many are
-/// left, and the texture's row in the Project panel and its inspector say it is importing.
+/// The editor stays usable while a texture imports and draws its source meanwhile. When the import
+/// lands, the world is told (<see cref="World.UseImported"/>) and swaps the texture in place under
+/// its id and handle, so only the picture changes for what is drawn with it. The status bar counts
+/// what is left, and the texture's row and Inspector show it importing.
 /// </para>
 /// <para>
-/// <b>As many at once as half the processor's cores</b>, each on a thread of its own: an import is
-/// a function of two files and no world. A texture asked for again while it imports - its
-/// settings applied again - is imported again after, and only the last one's result is used.
+/// Up to half the processor's cores import at once, each on its own thread, since an import depends
+/// only on two files and no world. A texture asked for again while it imports (its settings applied
+/// again) is imported again afterward, and only the last result is used.
 /// </para>
 /// <para>
-/// Interface thread, but for the imports themselves; what they make reaches the interface at
-/// <see cref="Pump"/>.
+/// Interface thread, except for the imports; results reach the interface at <see cref="Pump"/>.
 /// </para>
 /// </remarks>
 public sealed class TextureImports

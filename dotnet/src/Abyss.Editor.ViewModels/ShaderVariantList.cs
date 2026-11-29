@@ -7,21 +7,20 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// The variants of the game's shaders that drawing has asked for: <c>settings/shader-variants.json</c>,
-/// beside the game's other settings and kept with them, so a build anywhere - another computer, a
-/// build machine with no GPU, a folder with no <c>cache</c> - compiles the variants the game draws
-/// with. The editor adds each new one as it draws it; see <see cref="VariantCache"/>.
+/// kept with the game's other settings, so a build anywhere (another computer, a build machine
+/// without a GPU, a folder without <c>cache</c>) compiles the variants the game draws with. The editor
+/// adds each new one as it draws it; see <see cref="VariantCache"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>One for every platform.</b> A variant is the switches a draw asked a shader for in the
-/// editor; what a phone or a browser asks for instead follows from it by rule, as the build
-/// compiles it (<see cref="ShaderCompiler.VariantsFor"/>).
+/// One list serves every platform: a variant is the switches a draw asked for in the editor, and what
+/// a phone or browser needs instead follows from it by rule when the build compiles it
+/// (<see cref="ShaderCompiler.VariantsFor"/>).
 /// </para>
 /// <para>
-/// <b>Written to be read as it changes</b>: each shader by its path in the game's folder - a
-/// package's after its id, <c>acme.demo://noise.wesl</c> - in order, and each of its variants on a
-/// line of its own, its switches in name order, as the engine writes them, so a variant drawn for
-/// the first time is a line added.
+/// It is written to diff well: shaders by path in the game's folder (a package's after its id,
+/// <c>acme.demo://noise.wesl</c>), in order, and each variant on its own line with its switches in
+/// name order, as the engine writes them, so a new variant is one added line.
 /// </para>
 /// </remarks>
 public sealed class ShaderVariantList

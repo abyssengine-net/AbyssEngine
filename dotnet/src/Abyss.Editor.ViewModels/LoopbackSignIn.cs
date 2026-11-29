@@ -7,23 +7,25 @@ using System.Text;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// One sign-in through the website, as RFC 8252 has a native app do it: a secret of its own, whose SHA-256 the
-/// website is shown (PKCE, RFC 7636); a port on the loopback address, listened on until the browser comes back to
-/// it with a code; and a state, which the browser must bring back too.
+/// One sign-in through the website, as RFC 8252 has a native app do it: a secret whose SHA-256 the
+/// website is shown (PKCE, RFC 7636); a loopback port listened on until the browser returns to it
+/// with a code; and a state the browser must return too.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Only the computer itself reaches the port</b>, and only for as long as the sign-in waits. The code is no use
-/// without the secret, which never leaves the editor until it asks for its token.
+/// Only this computer can reach the port, and only while the sign-in waits. The code is useless
+/// without the secret, which stays in the editor until it asks for its token.
 /// </para>
 /// <para>
-/// <b>A plain socket, not <c>HttpListener</c></b>: on Windows that goes through http.sys, which takes an address
-/// from a user who is not an administrator only once it is reserved for them. The browser's one request is read as
-/// far as its first line, which says everything: <c>GET /signed-in?code=...&amp;state=... HTTP/1.1</c>.
+/// It uses a plain socket, not <c>HttpListener</c>: on Windows that goes through http.sys, which gives
+/// a non-administrator an address only once it is reserved for them. Only the first line of the
+/// browser's request is read, since it says everything:
+/// <c>GET /signed-in?code=...&amp;state=... HTTP/1.1</c>.
 /// </para>
 /// <para>
-/// <b>Whatever else reaches the port is answered and waited past</b>: the browser asking for an icon, a request
-/// with another state. Only the code with this sign-in's state, or the website saying the user said no, ends it.
+/// Anything else that reaches the port (the browser asking for an icon, a request with another state)
+/// is answered and ignored. Only the code with this sign-in's state, or the website reporting that the
+/// user declined, ends it.
 /// </para>
 /// </remarks>
 internal sealed class LoopbackSignIn : IDisposable

@@ -1,22 +1,21 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// What a click picks in a list of rows shown in order, by one rule for the hierarchy's rows and the
-/// Project panel's items alike; and what a rectangle dragged out picks, there and in the Scene panel.
+/// What a click selects in a list of rows shown in order, by one rule for the hierarchy's rows and
+/// the Project panel's items; and what a dragged rectangle selects, there and in the Scene panel.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Shift adds to what is picked, where Explorer starts again.</b> A plain click picks the row
-/// alone; Ctrl, or Cmd on a Mac, adds it or takes it away; Shift picks from the row clicked last, and
-/// adds to what is picked rather than starting again: with two rows picked apart, one below them adds
-/// itself and the rows between it and the lower one, and one between them adds the rows between it
-/// and the one on the far side of the row clicked last, gaps and all. A Shift+click with Ctrl is a
-/// Shift+click.
+/// A plain click selects the row alone; Ctrl (Cmd on a Mac) toggles it. Shift selects from the anchor
+/// (the row clicked last) to the row and, unlike Explorer, adds to the selection instead of replacing
+/// it: with two rows selected apart, a row below both adds itself and the rows up to the lower one,
+/// and a row between them adds the rows up to the one on the far side of the anchor, gaps kept.
+/// Shift+Ctrl+click is a Shift+click.
 /// </para>
 /// <para>
-/// <b>A key picks by it too</b>, as a click on the row it moves to, with Shift or Ctrl both meaning
-/// Shift, since a key adds no one row alone; and a row reached by Up or Down adds nothing to rows
-/// picked apart, which become one run of rows instead.
+/// A key selects like a click on the row it moves to, with Shift or Ctrl both acting as Shift, since a
+/// key never toggles one row. A row reached by Up or Down does not add to rows selected apart: they
+/// become one run instead.
 /// </para>
 /// </remarks>
 internal static class Picking
@@ -64,20 +63,18 @@ internal static class Picking
     }
 
     /// <summary>
-    /// What a rectangle dragged out picks: what it covers, <paramref name="covered"/>, with what was
-    /// picked as it was pressed, <paramref name="before"/>, as <paramref name="how"/> says. What was
-    /// looked at then, the last picked, is looked at still, while it is picked; otherwise the last of
-    /// what it covers is.
+    /// What a dragged rectangle selects: what it covers, <paramref name="covered"/>, combined with the
+    /// selection at the press, <paramref name="before"/>, as <paramref name="how"/> says. The item active
+    /// at the press stays active while it is selected; otherwise the last covered item becomes active.
     /// </summary>
     /// <remarks>
-    /// Worked out from what was picked at the press every time the rectangle changes, never from
-    /// what it picked a moment before, so a rectangle that grows over something and shrinks off it
-    /// again leaves it as it was.
+    /// Always computed from the selection at the press, never from the last result, so a rectangle that
+    /// grows over an item and shrinks off it again leaves it as it was.
     /// </remarks>
-    /// <typeparam name="T">What a row is known by.</typeparam>
-    /// <param name="before">What was picked as the rectangle was pressed, in the order it was.</param>
-    /// <param name="covered">What it covers, in the order shown.</param>
-    /// <param name="how">What it does with them.</param>
+    /// <typeparam name="T">What identifies a row.</typeparam>
+    /// <param name="before">The selection when the rectangle was pressed, in its order.</param>
+    /// <param name="covered">What it covers, in display order.</param>
+    /// <param name="how">How it combines them.</param>
     public static List<T> Boxed<T>(IReadOnlyList<T> before, IReadOnlyList<T> covered, BoxPick how)
         where T : notnull
     {

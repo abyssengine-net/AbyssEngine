@@ -6,22 +6,17 @@ namespace Abyss.Editor.ViewModels;
 public sealed record MeshChoice(string Key, string Shown);
 
 /// <summary>
-/// Bevy's <c>Mesh3d</c> as a slot, Mesh, holding the mesh an entity carries - a built-in one, or
-/// one of a model's - and whether it casts and receives shadows, as two switches.
+/// Bevy's <c>Mesh3d</c> as a Mesh slot holding the entity's mesh (a built-in one or a model's), and
+/// whether it casts and receives shadows, as two switches.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The component holds an asset and nothing else, which the engine's field tables cannot describe,
-/// so without this it is named at the foot of the inspector as not shown. A mesh dropped or picked
-/// is given to every entity picked, what each is drawn with staying; see
-/// <see cref="EditorViewModel.SetMesh"/>.
-/// </para>
-/// <para>
-/// <b>Cast Shadows and Receive Shadows</b> stand for Bevy's markers <c>NotShadowCaster</c> and
-/// <c>NotShadowReceiver</c> (bevy_light 0.19.1, <c>src/lib.rs:261-272</c>), on while the entity does
-/// not carry them, putting them on and taking them off as they are switched; the markers are this
-/// section's, so neither is a section of its own nor offered by Add Component.
-/// </para>
+/// The component holds only an asset, which the engine's field tables cannot describe, so without
+/// this editor it would be listed as not shown. A mesh dropped or chosen goes to every selected
+/// entity, each keeping its material (<see cref="EditorViewModel.SetMesh"/>). Cast Shadows and
+/// Receive Shadows stand for Bevy's <c>NotShadowCaster</c> and <c>NotShadowReceiver</c> markers
+/// (bevy_light 0.19.1, <c>src/lib.rs:261-272</c>): on while the entity lacks them, adding and removing
+/// them as they are switched. The markers belong to this section, so neither has a section of its
+/// own or is offered by Add Component.
 /// </remarks>
 public sealed class MeshEditor : ComponentEditor
 {
@@ -53,20 +48,14 @@ public sealed class MeshEditor : ComponentEditor
 }
 
 /// <summary>
-/// Bevy's <c>MeshMaterial3d</c> as one slot, Material, holding the material an entity is drawn
-/// with: Bevy's own surface, or one running a game's shader, the header saying which.
+/// Bevy's <c>MeshMaterial3d</c> as one Material slot holding the material the entity is drawn with:
+/// Bevy's own surface or one running a game's shader, as the header says.
 /// </summary>
 /// <remarks>
-/// <para>
-/// One section for either of the engine's two kinds - an entity carries one or the other, since
-/// giving it either takes the other away - headed in words without the type it is of, which the
-/// header says on its right.
-/// </para>
-/// <para>
-/// What the material holds is not here but at the foot of the inspector, under the material's
-/// name, where it was before: a material is an asset of its own that other entities may be drawn
-/// with too, and is edited as itself.
-/// </para>
+/// One section for either of the engine's two kinds, since an entity has one or the other and setting
+/// one removes the other; the header names the type on its right. The material's contents are at the
+/// foot of the Inspector under its name, since a material is an asset other entities may share and is
+/// edited as itself.
 /// </remarks>
 public sealed class MeshMaterialEditor : ComponentEditor
 {

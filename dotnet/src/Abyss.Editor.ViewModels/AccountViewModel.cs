@@ -21,24 +21,25 @@ public enum AccountState
 }
 
 /// <summary>
-/// The editor signed in to the Abyss Engine website, from the bar across the top: Sign In opens the website's page in
-/// the browser, where the user says yes, and the access token it gives the computer is kept in the platform's secret
-/// store, which the Hub and every editor version share.
+/// The editor's sign-in to the Abyss Engine website, from the top bar: Sign In opens the website in
+/// the browser, where the user approves, and the access token it gives is kept in the system's
+/// secret store, shared by the Hub and every editor version.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>One sign-in a computer</b>, under <see cref="AbyssSite.CredentialName"/>: signing in here signs the Hub and
-/// every other editor version in, and signing out signs them all out. The token is the website's, named after the
-/// computer, and it is revoked when the editor signs out, as on the website's Access tokens page.
+/// One sign-in per computer, under <see cref="AbyssSite.CredentialName"/>: signing in or out here does
+/// so for the Hub and every editor version. The token is the website's, named after the computer, and
+/// signing out revokes it, as the website's Access tokens page does.
 /// </para>
 /// <para>
-/// <b>Read when the editor starts and when the menu opens</b>: another editor or the Hub may have signed in or out
-/// meanwhile, and what the store holds is the answer. The website is then asked whom the sign-in is for; a computer
-/// that cannot reach it stays signed in, unverified, and one whose sign-in the website no longer takes - revoked on
-/// the website, expired - is signed out.
+/// The store is read when the editor starts and when the menu opens, since another editor or the Hub
+/// may have signed in or out. Then the website is asked who the sign-in belongs to: without a
+/// connection it stays signed in, unverified, and one the website rejects (revoked or expired) is
+/// signed out.
 /// </para>
 /// <para>
-/// Interface thread, but for the website and the browser; what they say reaches the interface at <see cref="Pump"/>.
+/// Interface thread, except for the website and the browser; their answers reach the interface at
+/// <see cref="Pump"/>.
 /// </para>
 /// </remarks>
 public sealed class AccountViewModel

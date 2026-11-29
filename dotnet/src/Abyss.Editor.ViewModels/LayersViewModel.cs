@@ -3,22 +3,20 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Project Settings' Layers, its layers: the project's 32 by name, Default first and fixed,
-/// each of the others named by typing it in, with what the game's code calls it.
+/// Project Settings' Layers: the project's 32 layers by name, Default first and fixed, each other
+/// one named by typing, with the name the game's code uses for it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>They are <c>settings/layers.json</c></b> (<see cref="LayerSettings"/>), read as a game opens,
-/// written as each name is let go of, and told to the world, whose <see cref="World.Layers"/> the
-/// game's code reads them by. A file that cannot be read is left as it is, and the page says why and
-/// changes nothing.
+/// The layers are <c>settings/layers.json</c> (<see cref="LayerSettings"/>): read when a game opens,
+/// written as each name is released, and sent to the world, whose <see cref="World.Layers"/> the
+/// game's code reads. An unreadable file is left alone, and the page says why and changes nothing.
 /// </para>
 /// <para>
-/// <b>What the game's code calls each</b> is the constant the build writes, <c>Layers.Player</c>
-/// (<see cref="CodeNameOf"/>), so the page says it beside the name: a layer renamed is a constant
-/// renamed, which the game's code is built against.
+/// The code name is the constant the build writes, <c>Layers.Player</c> (<see cref="CodeNameOf"/>),
+/// shown beside the name since renaming a layer renames a constant the game's code builds against.
 /// </para>
-/// <para>Interface thread, but for the work it posts to the engine.</para>
+/// <para>Interface thread, except for the work it posts to the engine.</para>
 /// </remarks>
 public sealed class LayersViewModel
 {

@@ -36,20 +36,21 @@ public sealed record DraftSwitch(string Switch, string Shown, bool Kept, bool Ad
 public sealed record SwitchSuggestion(string Switch, string Shown, string Where);
 
 /// <summary>
-/// Project Settings' Shader Variants: <c>settings/shader-variants.json</c>, a section a shader and a
-/// row a variant, its own switches on it and what every variant of the shader shares folded into
-/// one line, as the shader's Inspector shows them (<see cref="ShaderViewModel"/>).
+/// Project Settings' Shader Variants: <c>settings/shader-variants.json</c>, one section per shader and
+/// one row per variant, with its own switches on the row and the switches every variant of the
+/// shader shares folded into one line, as the shader's Inspector shows them
+/// (<see cref="ShaderViewModel"/>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A variant is added by copying one</b> and changing its switches: each a chip clicked to drop
-/// it or give it back, and + Switch offering every switch the game's variants have, searched as it
-/// is typed, or a name of its own. For one the editor never draws - what a game's code makes on one
-/// platform only, say. A copy the same as a variant there already says which, and is not added.
+/// A variant is added by copying one and changing its switches: each switch is a chip clicked to drop
+/// or restore it, and + Switch offers every switch of the game's variants, filtered as typed, or a new
+/// name. This is for variants the editor never draws, such as one a game's code makes on one platform
+/// only. A copy identical to an existing variant names it and is not added.
 /// </para>
 /// <para>
-/// <b>Clear All asks first</b>, on the page, as it empties what a team commits. A row's remove and
-/// a section's Clear do not.
+/// Clear All asks first, on the page, since it empties a file the team commits; a row's remove and a
+/// section's Clear do not.
 /// </para>
 /// <para>Interface thread.</para>
 /// </remarks>

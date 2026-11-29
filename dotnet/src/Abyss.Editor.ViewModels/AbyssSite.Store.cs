@@ -267,19 +267,19 @@ public sealed record StoreListing(IReadOnlyList<StoreItem> Items, int Page, int 
 
 /// <summary>One of the store's packages, as the website lists it.</summary>
 /// <param name="Id">Its id, <c>maker.name</c>.</param>
-/// <param name="Name">What a person reads it as.</param>
+/// <param name="Name">Its display name.</param>
 /// <param name="Description">What it is, in a line or two.</param>
 /// <param name="Publisher">Who publishes it.</param>
 /// <param name="ByEngine">Whether it is the engine's own.</param>
-/// <param name="LatestVersion">Its newest version listed; null for none.</param>
-/// <param name="EngineRange">The engine versions it is made for; null where it says none.</param>
-/// <param name="Price">What it costs; null for a free one.</param>
+/// <param name="LatestVersion">Its newest listed version; null for none.</param>
+/// <param name="EngineRange">The engine versions it is made for; null when it names none.</param>
+/// <param name="Price">Its price; null when free.</param>
 /// <param name="Currency">The price's currency.</param>
-/// <param name="Owned">Whether the account owns it: acquired, bought, granted, or its publisher's.</param>
+/// <param name="Owned">Whether the account owns it: acquired, bought, granted, or published by it.</param>
 /// <param name="Downloads">How many times it was downloaded.</param>
-/// <param name="Blocked">Whether nobody downloads it: blocked for malware, abuse or a legal reason.</param>
-/// <param name="Versions">Its versions listed, newest first; only read with the package alone.</param>
-/// <param name="Needs">What its newest needs; only read with the package alone.</param>
+/// <param name="Blocked">Whether downloads are blocked, for malware, abuse or a legal reason.</param>
+/// <param name="Versions">Its listed versions, newest first; only read for a single package.</param>
+/// <param name="Needs">The newest version's dependencies; only read for a single package.</param>
 public sealed record StoreItem(
     string Id,
     string Name,

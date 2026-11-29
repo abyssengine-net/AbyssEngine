@@ -6,20 +6,16 @@ using Abyss.Core.Scenes;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// What a game's folder tells VS Code: that the engine's own files are JSON, and which extensions
-/// the game's code wants - <c>.vscode/settings.json</c> and <c>.vscode/extensions.json</c>, kept in
-/// step as the editor opens the game.
+/// What a game's folder tells VS Code: that the engine's own files are JSON, and which extensions the
+/// game's code wants. Kept in <c>.vscode/settings.json</c> and <c>.vscode/extensions.json</c>, and
+/// updated when the editor opens the game.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Merged, never overwritten.</b> Only what is missing is added: an ending another setting already
-/// maps keeps its mapping, an extension someone listed as unwanted is not suggested, and nothing else
-/// in either file is touched. A file with nothing missing is not written at all.
-/// </para>
-/// <para>
-/// <b>A file with comments is left as it is</b> where something is missing, as VS Code allows them and
-/// writing the file again would lose them; the log says what to add.
-/// </para>
+/// The files are merged, never overwritten: only what is missing is added, so a file ending another
+/// setting already maps keeps its mapping, an extension listed as unwanted is not suggested, and
+/// nothing else is touched; a file with nothing missing is not written. A file with comments, which
+/// VS Code allows, is left alone even when something is missing, since rewriting it would lose them;
+/// the log says what to add.
 /// </remarks>
 public static class CodeEditorSettings
 {

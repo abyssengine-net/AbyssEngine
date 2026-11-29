@@ -4,21 +4,21 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The Layers page's Sorting Layers: the game's sorting layers, top to bottom in the order they are
-/// drawn - Default first, each other drawn over those above it - added, renamed, dragged into place
-/// and taken away, and the axis that decides between two sprites of one layer and one order.
+/// The Layers page's Sorting Layers: the game's sorting layers top to bottom in drawing order (Default
+/// first, each later one drawn over those above), added, renamed, dragged into place and removed; and
+/// the axis that orders two sprites with the same layer and order.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The list is <c>settings/sorting.json</c></b> (<see cref="SortingLayers"/>), read as a game opens,
-/// written as each change is finished - a name typed, a row let go of, a button pressed - and told to
-/// the world as it changes, so the Scene and Game panels draw by it at once, a game playing or not.
-/// A file that cannot be read is left as it is, and the page says why and changes nothing.
+/// The list is <c>settings/sorting.json</c> (<see cref="SortingLayers"/>): read when a game opens,
+/// written as each change finishes (a name typed, a row released, a button pressed), and sent to the
+/// world as it changes, so the Scene and Game panels follow it at once, during play or not. An
+/// unreadable file is left alone, and the page says why and changes nothing.
 /// </para>
 /// <para>
-/// A sprite's Sorting Layer is a list of these by their names (<see cref="FieldViewModel.IsSortingLayer"/>).
+/// A sprite's Sorting Layer is a list of these by name (<see cref="FieldViewModel.IsSortingLayer"/>).
 /// </para>
-/// <para>Interface thread, but for the work it posts to the engine.</para>
+/// <para>Interface thread, except for the work it posts to the engine.</para>
 /// </remarks>
 public sealed class SortingLayersViewModel
 {

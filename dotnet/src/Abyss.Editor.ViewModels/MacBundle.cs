@@ -6,26 +6,26 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A game built on a Mac as macOS expects one: an app, <c>Orbit.app</c>, a folder the Finder and the
-/// Dock show as one thing, made of what the build put in a plain folder.
+/// A game built on a Mac in the form macOS expects: an app, <c>Orbit.app</c>, a folder the Finder and
+/// the Dock show as one thing, made from what the build put in a plain folder.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Inside it</b>, as Apple lays an app out: in <c>Contents/MacOS</c> the executable and the
-/// packages' libraries, the code; in <c>Contents/Resources</c> the packs, the notices and the icon;
-/// and <c>Contents/Info.plist</c>, which says what it is - its name and its version from Player, its
-/// bundle identifier, its icon, that it is a game, and the oldest macOS it runs on. The executable
-/// finds its packs there (<see cref="Player.HomeOf"/>).
+/// Laid out as Apple lays out apps: the executable and the packages' libraries in
+/// <c>Contents/MacOS</c>; the packs, notices and icon in <c>Contents/Resources</c>; and
+/// <c>Contents/Info.plist</c> with its name and version from Player, bundle identifier, icon, the game
+/// category and the oldest macOS it runs on. The executable finds its packs there
+/// (<see cref="Player.HomeOf"/>).
 /// </para>
 /// <para>
-/// <b>Its icon</b> is Player's macOS layers on Apple's plate, or its Default Icon filling the plate
-/// (<see cref="IconLayers"/>), as an <c>.icns</c> file holding it at each size the Finder and the Dock
-/// ask for, each a PNG; an app with no icon in Player has macOS's own.
+/// The icon is Player's macOS layers on Apple's plate, or its Default Icon filling the plate
+/// (<see cref="IconLayers"/>), as an <c>.icns</c> file with a PNG at each size the Finder and the
+/// Dock use; without one in Player, the app has macOS's default.
 /// </para>
 /// <para>
-/// <b>Signed</b> after, by whoever made it (<see cref="IPlayerPublisher.Sign"/>): ad hoc, which a Mac
-/// with Apple Silicon needs to run anything; one that is notarized as well, which a game downloaded
-/// needs to open without macOS asking, comes later, with a developer's own Apple account.
+/// The caller signs it afterward (<see cref="IPlayerPublisher.Sign"/>): ad hoc, which Apple Silicon
+/// requires to run anything. Notarization, which a downloaded game needs to open without a warning,
+/// needs a developer's own Apple account and comes later.
 /// </para>
 /// </remarks>
 public static class MacBundle

@@ -20,20 +20,15 @@ public readonly record struct DraggedFrame(string Image, SpriteSlice? Slice)
 public sealed record MadeAnimation(string Clip, string Controller, AssetGuid ControllerId, DraggedFrame First);
 
 /// <summary>
-/// Images or slices dragged together and let go of in the Scene panel or the hierarchy, made into a
-/// sprite that plays them: a clip of them, a sample each at twelve a second, looping, and a
-/// controller with one state playing it, both made beside the first image, with no name to type.
+/// Images or slices dragged together and dropped in the Scene panel or the hierarchy, made into a
+/// sprite that plays them: a looping clip of them, one sample each at twelve a second, and a controller
+/// with one state playing it, both made beside the first image without asking for a name.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Frames in the natural order of their names</b>, a number in a name read as a number:
-/// <c>walk_2</c> before <c>walk_10</c>, whatever order they were picked in.
-/// </para>
-/// <para>
-/// <b>Named after the first image</b>, a number at the end of its name left off - <c>walk.anim</c>
-/// for <c>walk_0.png</c> to <c>walk_7.png</c> - and numbered where a file of that name is there, as
-/// a file made in the Project panel is.
-/// </para>
+/// Frames go in natural name order, numbers read as numbers (<c>walk_2</c> before <c>walk_10</c>),
+/// whatever order they were selected in. The files are named after the first image without its
+/// trailing number (<c>walk.anim</c> for <c>walk_0.png</c> to <c>walk_7.png</c>), numbered if the name
+/// is taken, as for a file made in the Project panel.
 /// </remarks>
 public static partial class SpriteAnimation
 {

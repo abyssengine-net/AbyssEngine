@@ -1,20 +1,15 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The question asked as a build of the game changes its Rust: restart the editor, which loads it,
-/// or go on with the engine the editor started with and restart later.
+/// The question asked when a game build changes its Rust: restart the editor to load it, or keep the
+/// engine the editor started with and restart later.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Why it is asked.</b> The engine a process runs is the library it loaded first - the game's,
-/// with its Rust and its packages' in it - and a library cannot be loaded a second time into the
-/// same process soundly, so a build whose Rust changed is loaded only by an editor started again.
-/// Its C# is loaded at once as ever; only the Rust waits.
-/// </para>
-/// <para>
-/// <b>Answered once</b>, as <see cref="SaveQuestion"/> is: a click and the key it is taken as in one
-/// frame are one answer.
-/// </para>
+/// A process runs the engine library it loaded first (the game's, with its own and its packages'
+/// Rust), and a library cannot be soundly loaded a second time into the same process, so a build
+/// whose Rust changed loads only in a restarted editor. Its C# still loads at once; only the Rust
+/// waits. It is answered once, as <see cref="SaveQuestion"/> is: a click and the key it maps to in
+/// one frame are one answer.
 /// </remarks>
 public sealed class RestartQuestion
 {

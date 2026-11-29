@@ -4,26 +4,26 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Project Settings' Add-ons: the content address a built game downloads its add-ons from, and
-/// whether it reads the list there as it starts; and how they are tried on this computer, by the
-/// editor's server and by Play.
+/// Project Settings' Add-ons: the content address a built game downloads add-ons from, whether it
+/// reads the list there at startup, and how they are tried on this computer by the editor's server
+/// and by Play.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>They are <c>settings/addons.json</c></b> (<see cref="AddOnSettings"/>), read as a game opens and
-/// written as each field is let go of. A file that cannot be read is left as it is, and the page says
-/// why and changes nothing.
+/// The settings are <c>settings/addons.json</c> (<see cref="AddOnSettings"/>), read when a game opens
+/// and written as each field is released. An unreadable file is left alone, and the page says why
+/// and changes nothing.
 /// </para>
 /// <para>
-/// <b>The Test Server</b> is this computer's, kept in the project's cache folder
-/// (<see cref="TestingFile"/>), not the game's: Serve Add-ons has the editor's <see cref="Server"/>
-/// serve the game's <c>builds</c> folder, which Build And Run points the game at
-/// (<see cref="RunOf"/>), and its Speed slows each add-on sent, and each one Play downloads.
+/// The Test Server is this computer's, kept in the project's cache folder (<see cref="TestingFile"/>),
+/// not the game's. Serve Add-ons has the editor's <see cref="Server"/> serve the game's <c>builds</c>
+/// folder, which Build And Run points the game at (<see cref="RunOf"/>); its Speed throttles each
+/// add-on sent, including those Play downloads.
 /// </para>
 /// <para>
-/// <b>Play</b> has the project's add-on groups as the game's add-ons (<see cref="ProjectAddOns"/>),
-/// every one attached, or none at the Game panel's To Download (<see cref="PlayToDownload"/>), as a
-/// new player has them: <see cref="Retell"/> tells the world as Play starts and stops.
+/// Play uses the project's add-on groups as the game's add-ons (<see cref="ProjectAddOns"/>), all
+/// attached, or none with the Game panel's To Download (<see cref="PlayToDownload"/>), as a new player
+/// has them; <see cref="Retell"/> tells the world when Play starts and stops.
 /// </para>
 /// <para>Interface thread.</para>
 /// </remarks>

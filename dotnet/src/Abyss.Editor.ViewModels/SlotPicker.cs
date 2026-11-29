@@ -44,27 +44,26 @@ public readonly record struct SlotRow(SlotRowKind Kind, SlotChoice? Choice, stri
 }
 
 /// <summary>
-/// The list a slot's pick button opens, as it stands while it is open: a search that narrows it, the
-/// row the keyboard is on, and for a nested list - a skeleton's bones - which branches are open.
+/// The list a slot's pick button opens, while it is open: a search that narrows it, the row the
+/// keyboard is on, and for a nested list (a skeleton's bones) which branches are open.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Names.</b> A row names a choice by its own name and dims where it is beside it: a file by its
-/// name without its extension, in its folder; a model's part - a key with a <c>#</c> - by the part's
-/// name, in its model; a nested key by its last segment, under the segments before it. A name the
-/// slot gives a choice is used as it is, but for a model's part only what follows its last
-/// <see cref="PartMark"/>, the model being said by the folder.
+/// A row shows a choice's own name, with where it is dimmed beside it: a file by its name without
+/// extension, in its folder; a model part (a key with a <c>#</c>) by the part's name, in its model; a
+/// nested key by its last segment, under the ones before it. A name the slot gives is used as is,
+/// except a model part's, cut to what follows its last <see cref="PartMark"/>, since the folder
+/// already shows the model.
 /// </para>
 /// <para>
-/// <b>Search.</b> Every word typed must be in a choice's name or its folder - or its heading, where
-/// <see cref="SearchesGroups"/> says so - in any case, as the Project panel's search reads words. A
-/// search shows the choices it keeps flat, nested or not; the empty choice stays first whatever is
-/// typed.
+/// Every typed word must appear in a choice's name or folder (or its heading, when
+/// <see cref="SearchesGroups"/> is on), ignoring case, as in the Project panel's search. A search
+/// shows its matches flat, nested or not, and the empty choice stays first.
 /// </para>
 /// <para>
-/// <b>A nested list</b> shows its choices as a tree, each under its parent - a key whose segments
-/// but its last are another choice's key - in the order they were given among their siblings. It
-/// opens with its two top levels open and every choice above the one the slot holds.
+/// A nested list is a tree, each choice under its parent (the choice whose key is all its segments
+/// but the last), siblings in the given order. It opens with the top two levels open and every
+/// ancestor of the slot's current choice.
 /// </para>
 /// </remarks>
 public sealed class SlotPicker

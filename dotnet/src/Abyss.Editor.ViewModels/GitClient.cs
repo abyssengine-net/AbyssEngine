@@ -63,19 +63,16 @@ public sealed record GitRun(int Exit, string Output, string Error)
 }
 
 /// <summary>
-/// Runs the computer's own <c>git</c> in a game's folder: what the Version Control panel does, the
-/// way the person's Git does it, with their identity, their remotes and their sign-ins.
+/// Runs the computer's own <c>git</c> in a game's folder: what the Version Control panel does, the way
+/// the person's Git does it, with their identity, remotes and sign-ins.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Never waits on a question</b>: git asks nothing in a terminal (<c>GIT_TERMINAL_PROMPT=0</c>),
-/// so a push whose sign-in is not kept fails and says so rather than hanging; a credential helper
-/// with a window of its own still shows it.
-/// </para>
-/// <para>
-/// <b>A path is a path</b> (<c>GIT_LITERAL_PATHSPECS=1</c>): a file named with <c>*</c> or <c>[</c>
-/// is that file, not a pattern. Many paths go in a file rather than the command line, which has a
-/// length it cannot pass.
+/// It never waits on a prompt: git asks nothing in a terminal (<c>GIT_TERMINAL_PROMPT=0</c>), so a push
+/// without stored credentials fails with a message instead of hanging; a credential helper with its
+/// own window still shows it. Paths are literal (<c>GIT_LITERAL_PATHSPECS=1</c>), so a file named
+/// with <c>*</c> or <c>[</c> is that file, not a pattern, and many paths go through a file, since the
+/// command line has a length limit.
 /// </para>
 /// <para>Any thread; one run at a time per caller.</para>
 /// </remarks>

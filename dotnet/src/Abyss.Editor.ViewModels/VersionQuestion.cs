@@ -3,19 +3,14 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The question asked as a project last opened with another version of the engine is opened: open
-/// it with this one, which writes its files from now on, or quit and open it with that one.
+/// The question asked when opening a project last opened with another engine version: open it with
+/// this one, which writes its files from now on, or quit and open it with that one.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Asked before anything is written.</b> The project is read behind it - its scenes, its
-/// assets, its scripts built - but nothing of it is saved until the answer is Open, and the stamp
-/// that says which engine opened it last is written then.
-/// </para>
-/// <para>
-/// <b>Answered once</b>, as <see cref="SaveQuestion"/> is: a click and the key it is taken as in one
+/// It is asked before anything is written: the project is loaded behind it (scenes, assets, scripts
+/// built), but nothing is saved until the answer is Open, and the stamp of the last engine is written
+/// then. It is answered once, as <see cref="SaveQuestion"/> is: a click and the key it maps to in one
 /// frame are one answer.
-/// </para>
 /// </remarks>
 public sealed class VersionQuestion
 {

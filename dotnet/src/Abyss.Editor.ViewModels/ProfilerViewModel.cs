@@ -126,27 +126,26 @@ public sealed class ProfileFrame
 }
 
 /// <summary>
-/// The Profiler: where each frame's time went while the game plays in the editor, or while it is
-/// edited - the game's C# systems by name, the physics packages', Bevy's schedules, the editor's
-/// own work and the wait for the display - with what the game allocated, C#'s collections and the
-/// counters, for the last <see cref="Kept"/> frames, and the render thread beside them.
+/// The Profiler: where each frame's time went while the game plays or is edited in the editor (the
+/// game's C# systems by name, the physics packages', Bevy's schedules, the editor's own work and the
+/// wait for the display), with the game's allocations, C# garbage collections and the counters, for
+/// the last <see cref="Kept"/> frames, and the render thread beside them.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A frame is put together from three sides.</b> The game's systems are timed as the schedule
-/// runs them (<see cref="Schedule.Timings"/>, this), from whatever thread; what the editor's frame
-/// took of it is said as the frame ends (<see cref="HostFrameEnded"/>); and the engine's record of
-/// the frame, Bevy's schedules and the host's calls within them, comes a frame later, once the next
-/// one has started (<see cref="EngineFrame"/>). The render thread's comes later still.
+/// A frame is assembled from three sources. The game's systems are timed as the schedule runs them,
+/// on any thread (<see cref="Schedule.Timings"/>, this); the editor's part of the frame is reported
+/// as it ends (<see cref="HostFrameEnded"/>); and the engine's record (Bevy's schedules and the host
+/// calls inside them) arrives a frame later, once the next has started (<see cref="EngineFrame"/>).
+/// The render thread's arrives later still.
 /// </para>
 /// <para>
-/// <b>The kinds add up to the frame.</b> The game's C# is everything its frame and fixed steps took -
-/// systems, commands, and the rest, its async code among it - the physics packages' systems told
-/// apart; the editor is the host's frame without the game's; the engine is Bevy's schedules without
-/// the host's calls; and waiting is the rest of the frame, between its schedules and the next
-/// frame's.
+/// The categories add up to the frame. The game's C# is everything its frame and fixed steps took
+/// (systems, commands and the rest, async code included), with the physics packages' systems
+/// separate; the editor is the host's frame minus the game's; the engine is Bevy's schedules minus
+/// the host calls; and waiting is the rest, between one frame's schedules and the next's.
 /// </para>
-/// <para>Interface thread, but for <see cref="Ran"/>.</para>
+/// <para>Interface thread, except for <see cref="Ran"/>.</para>
 /// </remarks>
 public sealed class ProfilerViewModel : ISystemTimings
 {

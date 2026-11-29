@@ -3,31 +3,21 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Watches the project's top-level folders - the assets, and a game's scripts - for files and
-/// folders coming, going and being renamed, so the project browser is read again when something
-/// else changes it.
+/// Watches the project's top-level folders (the assets, and a game's scripts) for files and folders
+/// being added, removed and renamed, so the project browser rescans when something else changes them.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What changes on disk shows by itself.</b> A texture saved from a paint program, a folder
-/// copied in with the platform's own file browser, a file deleted there: each shows in the browser
-/// without a Refresh.
+/// A texture saved from a paint program, or a folder copied in or a file deleted in the system's file
+/// browser, shows without a Refresh. Only names are watched, not contents, since the browser shows
+/// what exists. Sidecars are ignored, since the editor writes one for every new file and would
+/// otherwise rescan right after scanning.
 /// </para>
 /// <para>
-/// <b>Only names, not contents.</b> The browser shows what is there, and a file written again under
-/// the same name is still there; so a change inside a file is not listened for at all.
-/// </para>
-/// <para>
-/// <b>A sidecar coming or going is not a change.</b> The editor writes one for every file it has
-/// just been given, and hearing that as a change would read the project again because it had just
-/// been read.
-/// </para>
-/// <para>
-/// <b>Read once things are quiet.</b> The platform reports a folder of a thousand files copied in
-/// as a thousand events, on a thread of its own. Each one only notes when it came; the browser asks
-/// <see cref="Due"/> from its own thread, which says yes once, after <see cref="Quiet"/> has passed
-/// with nothing new. A report the platform had to drop because too many came at once is heard as a
-/// change too, since what was dropped is not known.
+/// It rescans once things are quiet. The system reports a thousand files copied in as a thousand
+/// events on its own thread; each only records its time, and the browser asks <see cref="Due"/> from
+/// its own thread, which answers yes once <see cref="Quiet"/> has passed with nothing new. An
+/// overflow, where the system dropped events, counts as a change, since what was dropped is unknown.
 /// </para>
 /// </remarks>
 public sealed class ProjectWatcher : IDisposable

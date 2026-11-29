@@ -5,22 +5,22 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The Audio tab: the game's mix, a strip for each bus side by side, Master first - its name, Solo
-/// and Mute, its fader and the meters of what leaves it, and the bus it sends to - and Add Bus.
+/// The Audio tab: the game's mix as side-by-side bus strips, Master first, each with its name, Solo
+/// and Mute, fader, output meters and the bus it sends to; and Add Bus.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The mix is <c>settings/audio.json</c></b> (<see cref="AudioMix"/>), read as a game opens,
-/// written as each change is finished - a fader let go of, a button pressed, a name typed - and told
-/// to the world as it changes, so a fader dragged is heard as it moves, a game playing or not. A
-/// file that cannot be read is left as it is, and the tab says why and changes nothing.
+/// The mix is <c>settings/audio.json</c> (<see cref="AudioMix"/>): read when a game opens, written as
+/// each change finishes (a fader released, a button pressed, a name typed), and sent to the world as
+/// it changes, so a dragged fader is heard as it moves, during play or not. An unreadable file is left
+/// alone, and the tab says why and changes nothing.
 /// </para>
 /// <para>
-/// <b>A fader is tapered</b> as a logarithmic potentiometer is, most of its travel in the loudness
-/// a mix is made in (<see cref="Taper"/>). <b>A meter</b> shows the loudest of what left the bus
-/// since the frame before, and falls from it at <see cref="MeterFall"/>.
+/// A fader has a logarithmic taper, like a log potentiometer, with most of its travel in the range
+/// mixes are made in (<see cref="Taper"/>). A meter shows the peak since the previous frame and falls
+/// from it at <see cref="MeterFall"/>.
 /// </para>
-/// <para>Interface thread, but for the work it posts to the engine.</para>
+/// <para>Interface thread, except for the work it posts to the engine.</para>
 /// </remarks>
 public sealed class AudioMixViewModel
 {

@@ -5,28 +5,28 @@ using Abyss.Core.Scenes;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The controls the hierarchy's UI menu makes in a UI document open on its own, each whole - a
-/// button with its label, a toggle with its box and its label, a slider with its rail and its
-/// handle, a scroll view with an item in it - and the rules the project's theme styles each by.
+/// The controls the hierarchy's UI menu makes in a UI document opened on its own, each complete (a
+/// button with its label, a toggle with its box and label, a slider with its rail and handle, a
+/// scroll view with an item), and the theme rules that style them.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Where each part is, its own; what it looks like, the theme's.</b> A control is made with the
-/// layout that makes it work - a slider's handle placed along its track, a toggle's box beside its
-/// label - and a class for each part: <c>button</c>, <c>button-label</c>. Its colors, corners and
-/// text are the theme's rules for those classes, so a theme changed restyles every control of every
-/// document, and what differs for one element is its own value, beneath the rules.
+/// Layout is the control's, looks are the theme's. A control is made with the layout that makes it
+/// work (a slider's handle placed along its track, a toggle's box beside its label) and a class per
+/// part (<c>button</c>, <c>button-label</c>). Colors, corners and text come from the theme's rules for
+/// those classes, so changing the theme restyles every control in every document, and a single
+/// element's differences are its own values, under the rules.
 /// </para>
 /// <para>
-/// <b>A theme is given a control's rules the first time one is made</b> (<see cref="RulesOf"/>,
-/// <see cref="Styles"/>): appended to the project's theme sheet where it has none for that class, or
-/// written into a theme sheet made for it where the project names none.
+/// The theme gets a control's rules the first time one is made (<see cref="RulesOf"/>,
+/// <see cref="Styles"/>): appended to the project's theme sheet if it has none for that class, or
+/// written into a new theme sheet if the project names none.
 /// </para>
 /// <para>
-/// The structures are those Bevy's headless controls are worked by: a <c>Checkbox</c> is turned by
-/// a click anywhere on it, so the whole row is the toggle; a <c>Slider</c> moves the entity with
-/// <c>SliderThumb</c> along what holds it, so the handle is in a track as wide as the slider less
-/// its own width (bevy_ui_widgets 0.19.1, <c>src/slider.rs</c>).
+/// The structures are what Bevy's headless controls need: a <c>Checkbox</c> toggles on a click
+/// anywhere on it, so the whole row is the toggle, and a <c>Slider</c> moves its <c>SliderThumb</c>
+/// entity along its parent, so the handle sits in a track as wide as the slider minus the handle
+/// (bevy_ui_widgets 0.19.1, <c>src/slider.rs</c>).
 /// </para>
 /// </remarks>
 public static class UiControls

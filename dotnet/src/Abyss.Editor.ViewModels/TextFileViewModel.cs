@@ -3,20 +3,15 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A text file in the inspector, a <c>.txt</c> or a <c>.md</c>: what it is imported as - nothing, or a
-/// license - and, for a license, what it covers, the license's name and where what it covers comes
-/// from, written into its sidecar by Apply; and its text, under them.
+/// A text file (<c>.txt</c> or <c>.md</c>) in the Inspector: what it is imported as, nothing or a
+/// license, and for a license what it covers, the license's name and the source of what it covers,
+/// written into its sidecar by Apply; and its text below.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A license</b> is written by every build into the third-party notices beside the game
-/// (<see cref="ThirdPartyNotices.FromAssets"/>), under what it covers: the folder it is in until
-/// something else is typed, so a font's <c>OFL.txt</c> beside it covers the font's folder.
-/// </para>
-/// <para>
-/// A fresh one per selection, as every inspected file is, so a change made and not applied goes no
-/// further than the file it was made on.
-/// </para>
+/// Every build writes a license into the third-party notices beside the game
+/// (<see cref="ThirdPartyNotices.FromAssets"/>), under what it covers: its folder unless something
+/// else is typed, so a font's <c>OFL.txt</c> covers the font's folder. A new instance is made per
+/// selection, as for every inspected file, so an unapplied change goes no further than its file.
 /// </remarks>
 public sealed class TextFileViewModel : InspectedFileViewModel, IImportSettings
 {

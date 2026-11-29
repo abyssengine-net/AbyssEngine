@@ -3,20 +3,19 @@ using System.Numerics;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A rotation as three angles in degrees, and back: what a person reads and types in place of a
+/// A rotation as three angles in degrees and back: what a person reads and types instead of a
 /// quaternion.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The order.</b> The rotation is about Z, then X, then Y, each about the axes as they stand in
-/// the world. As a product it is <c>Ry * Rx * Rz</c>, which is glam's <c>EulerRot::YXZ</c> and
+/// The rotation is about Z, then X, then Y, each about the world axes: the product
+/// <c>Ry * Rx * Rz</c>, which is glam's <c>EulerRot::YXZ</c> and
 /// <see cref="Quaternion.CreateFromYawPitchRoll"/>.
 /// </para>
 /// <para>
-/// <b>Three angles are not one rotation.</b> A rotation has many sets of angles - 190 about Y is
-/// -170 - and at +/-90 about X the other two turn about the same axis and only their difference
-/// counts. Reading angles back out of a quaternion therefore gives <i>a</i> set, not the one that
-/// was typed; see <see cref="AnglesRow"/> for how the inspector keeps what somebody typed.
+/// Many sets of angles make one rotation (190 about Y is -170), and at +/-90 about X the other two
+/// turn about the same axis and only their difference counts. So reading a quaternion gives one
+/// valid set, not necessarily the one typed; <see cref="AnglesRow"/> keeps what was typed.
 /// </para>
 /// </remarks>
 public static class EulerAngles

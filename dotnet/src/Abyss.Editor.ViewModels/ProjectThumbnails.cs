@@ -17,25 +17,20 @@ public sealed record Thumbnail(int Width, int Height, byte[] Pixels, bool Exact,
 
 /// <summary>
 /// Pictures of the project's images for the Project panel's tiles, each read from its file in the
-/// background as a tile asks for it, and read again once the image is imported again.
+/// background when a tile asks, and read again after the image is reimported.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Read where the tile is drawn, made elsewhere.</b> <see cref="Of"/> answers at once: the
-/// picture made, or null while it is being made - the tile shows its icon meanwhile - and the
-/// last picture while a newer one is. The file is read on a pool thread, two at a time, by the
-/// engine's own reader (<see cref="TextureImporter.Source"/>), which needs no world.
+/// <see cref="Of"/> answers at once: the picture, or null while it is being made (the tile shows its
+/// icon meanwhile), or the previous picture while a newer one is made. Files are read on pool threads,
+/// two at a time, by the engine's reader (<see cref="TextureImporter.Source"/>), which needs no world.
 /// </para>
 /// <para>
-/// <b>Small kept, large made smaller.</b> An image or slice no wider or taller than
-/// <see cref="Largest"/> is kept as it is, to be enlarged by whole pixels; a larger one is made
-/// smaller to fit it, each pixel of the picture the average of the image's pixels under it, weighed
-/// by how opaque each is so a sprite's edge does not darken (<see cref="Fit"/>).
-/// </para>
-/// <para>
-/// <b>A slice is cut from the image as it is</b>, at the image's own pixels, so a sheet's frames
-/// are each their own crisp picture; the image last read is kept, for the next slice of the same
-/// sheet.
+/// An image or slice no larger than <see cref="Largest"/> either way is kept as is, to be enlarged by
+/// whole pixels; a larger one is shrunk to fit, each pixel the alpha-weighted average of the pixels
+/// under it, so a sprite's edge does not darken (<see cref="Fit"/>). A slice is cut at the image's
+/// own pixels, so each frame of a sheet is crisp; the last image read is kept for the next slice of
+/// the same sheet.
 /// </para>
 /// </remarks>
 public sealed class ProjectThumbnails

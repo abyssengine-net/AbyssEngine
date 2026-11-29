@@ -25,20 +25,15 @@ public enum CloudKeyState
 }
 
 /// <summary>
-/// Player's Cloud Key: the key a platform's builds are signed with on this computer, Android's release key or iOS's App
-/// Store Connect API key, sent to the online project's secrets for its cloud builds; and whether the website has it as
-/// this computer does, told by the fingerprints it keeps of each part.
+/// Player's Cloud Key: the key a platform's builds are signed with on this computer (Android's release
+/// key, or iOS's App Store Connect API key), sent to the online project's secrets for cloud builds;
+/// and whether the website's copy matches this computer's, by the fingerprints it keeps of each part.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Off the interface thread</b>: asking the website, working out fingerprints and sending each land in
-/// <see cref="Pump"/>. A fingerprint takes a moment to work out, so each is worked out once for a value.
-/// </para>
-/// <para>
-/// <b>Asked while it is shown</b>: <see cref="Watch"/> is called as the row is drawn, which reads the key on this
-/// computer again every half second, and asks the website again every <see cref="AskEvery"/>, as another member may
-/// send another key.
-/// </para>
+/// Asking the website, computing fingerprints and sending run off the interface thread and land in
+/// <see cref="Pump"/>; a fingerprint takes a moment, so each is computed once per value. While the row
+/// is shown, <see cref="Watch"/> (called as it is drawn) rereads the local key every half second and
+/// asks the website every <see cref="AskEvery"/>, since another member may send another key.
 /// </remarks>
 public sealed class CloudKeysViewModel
 {

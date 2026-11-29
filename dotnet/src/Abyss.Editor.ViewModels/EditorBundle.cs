@@ -7,29 +7,29 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// The editor as a Mac app, <c>Abyss Engine.app</c>, which the Finder, the Dock and the menu bar show
-/// by its name and its icon: made of the folder the editor was built into, as <c>tools/mac-editor.cs</c>
-/// makes it for the Hub.
+/// by its name and icon; made from the editor's build folder, as <c>tools/mac-editor.cs</c> makes it
+/// for the Hub.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Inside it</b>, the program alone is in <c>Contents/MacOS</c>, and the rest of the editor - its
-/// assemblies and .NET runtime, its libraries, assets, SDK and packages - in <c>Contents/Resources</c>,
-/// the program bound to its assembly there (<see cref="BoundTo"/>): .NET's host runs the assembly at
-/// the path written into it, relative to itself, and finds the runtime beside that assembly
-/// (dotnet/runtime, src/native/corehost/corehost.cpp, <c>exe_start</c>). Code signing takes every file
-/// in a folder for code as code, and an assembly is no Mach-O file, so one in <c>Contents/MacOS</c>
-/// would carry its signature in extended attributes, which a zip does not keep; in
-/// <c>Contents/Resources</c> each is sealed by its hash, in the app's own files.
+/// Only the program is in <c>Contents/MacOS</c>; the rest (assemblies, .NET runtime, libraries,
+/// assets, SDK and packages) is in <c>Contents/Resources</c>, with the program bound to its assembly
+/// there (<see cref="BoundTo"/>). .NET's host runs the assembly at the path written into it, relative
+/// to itself, and finds the runtime beside that assembly (dotnet/runtime,
+/// src/native/corehost/corehost.cpp, <c>exe_start</c>). Code signing treats every file in a code
+/// folder as code, and an assembly is not a Mach-O file, so in <c>Contents/MacOS</c> it would carry
+/// its signature in extended attributes, which a zip loses; in <c>Contents/Resources</c> each is
+/// sealed by its hash in the app's own files.
 /// </para>
 /// <para>
-/// <b>Signed</b> after, each Mach-O file in it (<see cref="Code"/>) and then the app, with the company's
-/// Developer ID under the hardened runtime and <see cref="Entitlements"/>, and notarized; ad hoc where
-/// no identity is given, without the hardened runtime, as a game built on a Mac is. The code inside the
-/// NuGet packages it carries is signed before it is made (<see cref="SignInside"/>), in the editor's
-/// folder, so the SDK published from there is the same.
+/// Each Mach-O file in it (<see cref="Code"/>) and then the app are signed with the company's
+/// Developer ID under the hardened runtime with <see cref="Entitlements"/>, and notarized; without
+/// an identity they are signed ad hoc without the hardened runtime, as a game built on a Mac is. The
+/// code inside the NuGet packages it carries is signed first, in the editor's folder
+/// (<see cref="SignInside"/>), so the SDK published from there matches.
 /// </para>
 /// <para>
-/// <b>Nothing is written in it</b> as it runs, which would break its seal: the windows' layout is the
+/// Nothing is written inside it while it runs, which would break its seal: the window layout is the
 /// person's own (<see cref="EditorPreferences.LayoutFile"/>).
 /// </para>
 /// </remarks>

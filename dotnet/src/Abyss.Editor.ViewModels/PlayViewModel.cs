@@ -15,19 +15,14 @@ public enum PlayState
 
 /// <summary>
 /// Play, Pause and Step: Play switches the editor to playing the game, Pause holds it, and Step
-/// moves it on by one frame.
+/// advances it one frame.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The buttons, not the game.</b> Pressing one raises a request; whatever plays the game decides
-/// what it means and says where it got to with <see cref="Report"/>, which is what the buttons show.
-/// A Play the editor refuses - a game that did not build - therefore leaves the button up rather
-/// than showing a game that is not running.
-/// </para>
-/// <para>
-/// Play stops the game when it is playing, and Step from the scene plays the game held on its first
-/// frame.
-/// </para>
+/// These are the buttons, not the game: pressing one raises a request, whatever plays the game
+/// decides what it means and reports the result through <see cref="Report"/>, which the buttons show.
+/// So a refused Play (a game that did not build) leaves the button up instead of showing a game that
+/// is not running. Play stops a playing game, and Step from the scene plays the game paused on its
+/// first frame.
 /// </remarks>
 public sealed class PlayViewModel
 {

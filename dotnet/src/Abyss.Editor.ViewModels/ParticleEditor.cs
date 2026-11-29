@@ -6,22 +6,20 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The engine's Particle Emitter, its settings in sections as they work together: Main, Emission and
+/// The engine's Particle Emitter, its settings in sections that work together: Main, Emission and
 /// Shape; a module for each thing that changes over a particle's life, switched on by its heading;
-/// and how it is drawn.
+/// and rendering.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A number a particle is given is one of four kinds</b> (<see cref="ParticleNumberRow"/>): one
-/// for every particle, one picked between two for each, a curve - over the emitter's cycle as it sends
-/// particles out, over a particle's life as it lives - or one picked between two curves; a color the
-/// same with gradients (<see cref="ParticleColorRow"/>). The generic editor shows an enum's numbers and
-/// no curve, so these are drawn as curves and gradients here.
+/// A particle number is one of four kinds (<see cref="ParticleNumberRow"/>): a constant, a random
+/// value between two, a curve (over the emitter's cycle, or over a particle's life), or a random value
+/// between two curves; a color is the same with gradients (<see cref="ParticleColorRow"/>). The
+/// generic editor would show an enum's numbers and no curve, so these are drawn here.
 /// </para>
 /// <para>
-/// <b>A module is the emitter's field that is there or not</b> - <c>Option</c> in the engine - so its
-/// heading's box puts it there, starting as a module usually starts, and takes it away
-/// (<see cref="ParticleModuleRow"/>).
+/// A module is an optional field of the emitter (<c>Option</c> in the engine), so its heading's box
+/// adds it, with its usual starting values, and removes it (<see cref="ParticleModuleRow"/>).
 /// </para>
 /// </remarks>
 public sealed class ParticleEmitterEditor : ComponentEditor

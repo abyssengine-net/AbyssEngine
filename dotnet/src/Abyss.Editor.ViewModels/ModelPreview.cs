@@ -5,26 +5,22 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The model a model's inspector shows a picture of: an instance of its prefab, apart from every
-/// scene, held where its picked clip's playhead is, and turned round by dragging.
+/// The model a model's Inspector previews: an instance of its prefab outside every scene, posed at the
+/// chosen clip's playhead, and turned by dragging.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Apart, in the same world.</b> The instance is built from the prefab the model's import made,
-/// into no scene, and handed to the engine's preview (<see cref="World.AdoptPreview"/>): the
-/// hierarchy does not list it, a scene does not save it, Play's snapshot does not keep it, and only
-/// the preview's camera draws it. It is built again when the model's import changes, and let go of
-/// when the inspector shows something else.
+/// The instance is built from the prefab the model's import made, in no scene, and handed to the
+/// engine's preview (<see cref="World.AdoptPreview"/>): the hierarchy does not list it, scenes do not
+/// save it, Play's snapshot does not keep it, and only the preview camera draws it. It is rebuilt when
+/// the model's import changes and released when the Inspector shows something else.
 /// </para>
 /// <para>
-/// <b>Held, not played.</b> The picked clip is posed at the playhead's time
-/// (<see cref="World.Pose"/>), whatever the game's clock does, so the timeline alone moves it; with
-/// none picked, the instance is built again, as the model was bound.
-/// </para>
-/// <para>
-/// <b>On its Skeleton</b>, where the model names one (<see cref="ImportViewModel.Skeleton"/>): an
-/// animation exported on its own has no mesh to show, so the instance is that model's, and the
-/// clips are the inspected model's, played on it as an animator over it plays them.
+/// The chosen clip is posed at the playhead (<see cref="World.Pose"/>) whatever the game's clock
+/// does, so only the timeline moves it; with no clip chosen, the instance is rebuilt in its bind pose.
+/// Where the model names a Skeleton (<see cref="ImportViewModel.Skeleton"/>), as an animation
+/// exported alone has no mesh, the instance is that model's, and the inspected model's clips play on
+/// it as an animator would play them.
 /// </para>
 /// </remarks>
 public sealed class ModelPreview

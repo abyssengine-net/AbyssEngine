@@ -3,20 +3,16 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A fixed list a component holds - a <see cref="FixedList8{T}"/> and the sizes above - as the
-/// inspector shows it: its size, which is set as a number is, and the items it holds, each a row of
-/// its own; what its room holds past them is not shown.
+/// A fixed list a component holds (a <see cref="FixedList8{T}"/> or larger) as the Inspector shows
+/// it: its size, set like a number, and its items, a row each; the unused capacity is not shown.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Made bigger, each new item is a copy of the last</b>, and the first is zero; <b>made smaller, what it no longer holds is zeroed</b>, as
-/// <see cref="FixedList8{T}.RemoveAt"/> leaves it, so a scene never keeps an item a list does not
-/// hold. Each is one change, the size and every item it touched together, on every entity picked.
-/// </para>
-/// <para>
-/// Its rows are the component's own: its count is the row named as it is, <c>Points</c>, holding
-/// <c>Count</c>, and its items the rows <c>Points[0]</c>, <c>Points[1]</c>, as the field table names them.
-/// </para>
+/// Growing it makes each new item a copy of the last, or zero for the first; shrinking it zeroes the
+/// items dropped, as <see cref="FixedList8{T}.RemoveAt"/> does, so a scene never keeps an item the
+/// list does not hold. Each resize is one change, the size and every item touched, on every selected
+/// entity. Its rows are the component's own as the field table names them: the count is the row
+/// named after the list (<c>Points</c>, holding <c>Count</c>), and the items are <c>Points[0]</c>,
+/// <c>Points[1]</c> and so on.
 /// </remarks>
 public sealed class FieldListViewModel
 {

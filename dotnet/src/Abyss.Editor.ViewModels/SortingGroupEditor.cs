@@ -1,19 +1,14 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The engine's <c>SortingGroup</c> as one section: its Sorting Layer, its Order in Layer and Sort At
-/// Root, named as a sprite's sorting is.
+/// The engine's <c>SortingGroup</c> as one section: Sorting Layer, Order in Layer and Sort At Root,
+/// named as for a sprite.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Everything under the entity carrying it - its own sprite too - is drawn together: sorted among the
-/// rest as one, by its <b>Sorting Layer</b> and <b>Order in Layer</b> at the entity's place along the
-/// project's Sort Axis, and among themselves by their own. Groups inside groups nest.
-/// </para>
-/// <para>
-/// <b>Sort At Root</b> leaves out the groups above it, so the group sorts among everything at the
-/// top as if it had no parent.
-/// </para>
+/// Everything under the entity, its own sprite included, is drawn together: sorted among the rest as
+/// one by its Sorting Layer and Order in Layer at the entity's position along the project's Sort Axis,
+/// and among itself by its own values. Groups nest. Sort At Root ignores the groups above, so the group
+/// sorts at the top level as if it had no parent.
 /// </remarks>
 public sealed class SortingGroupEditor : ComponentEditor
 {

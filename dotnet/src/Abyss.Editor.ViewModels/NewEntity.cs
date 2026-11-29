@@ -5,52 +5,34 @@ using Abyss.Core.Scenes;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Something the hierarchy makes: what it is called, and what it carries as it is made.
+/// Something the hierarchy makes: its name, and the components it starts with.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>An empty entity and six lights.</b> Create Empty makes one called "Entity", which is what
-/// it is; Light makes a "Directional Light", a "Point Light" and a "Spot Light", each with Bevy's
-/// component of that kind and Bevy's own values for everything else, and a "Point Light 2D", a
-/// "Spot Light 2D" and a "Global Light 2D", which light what 2D cameras draw.
+/// Create Empty makes "Entity". The Light menu makes a Directional, Point and Spot Light, each with
+/// Bevy's component and Bevy's defaults, and a Point, Spot and Global Light 2D, which light what 2D
+/// cameras draw. A Bevy light shines along its -Z, so the directional light is rotated X -50, Y 30
+/// to shine down at a slant, and the spot light X -90 to point straight down (in
+/// <see cref="EulerAngles"/> order). Under a parent, a light takes its parent's rotation instead.
+/// The directional light casts shadows, which Bevy's lights start without, since a scene with no
+/// light is lit by the engine's own, which casts none.
 /// </para>
 /// <para>
-/// <b>The lights are turned to shine down.</b> A Bevy light shines along its -Z: the directional
-/// light is at X -50 and Y 30, so it shines down at a slant, and the spot light at X -90 points
-/// straight down. Both are in the order the inspector shows angles in; see
-/// <see cref="EulerAngles"/>. That is at the top: made under a parent, it is put where its parent
-/// is, turned as it is, whatever it had set.
+/// The 3D Object menu makes a Cube, Sphere, Capsule, Cylinder, Plane and Quad, each drawn with the
+/// engine's mesh of that name (<see cref="World.MeshByName"/>) and a white
+/// <c>StandardMaterial</c> of its own, so changing one's surface changes only that one.
 /// </para>
 /// <para>
-/// <b>The directional light casts shadows.</b> A scene with no light is lit by the engine's own,
-/// which casts none, so the first thing a light made here is for is its shadows. Bevy starts every
-/// light without them.
+/// The Audio menu makes an Audio Source with no clip yet, playing on awake as a 2D sound. The 2D
+/// Object menu makes a Sprite drawing nothing yet, and a Square, Circle, Capsule, Triangle and
+/// Hexagon, each a sprite of the engine's white image of that shape (<see cref="World.ImageByName"/>),
+/// tinted by its Color and seen through a 2D camera. The UI menu makes a UI Document, shown on the
+/// screen, and a UI Panel, shown in the world on a 1.6 x 0.9 quad with the UI Document it needs,
+/// both naming no document yet.
 /// </para>
 /// <para>
-/// <b>And six 3D objects</b>: the 3D Object menu makes a Cube, a Sphere, a Capsule, a Cylinder, a
-/// Plane and a Quad, each named as its type. Each is drawn with the engine's mesh of that name,
-/// which any world with assets has (<see cref="World.MeshByName"/>), and a white surface of its
-/// own - Bevy's <c>StandardMaterial</c> as it starts, which is white - so changing one's surface in
-/// the inspector changes that one, as a surface is changed in place for everything drawn with it.
-/// </para>
-/// <para>
-/// <b>And an Audio Source</b>: the Audio menu makes one with the engine's <c>AudioSource</c> as it
-/// starts, which names no clip yet, plays on awake and is a 2D sound.
-/// </para>
-/// <para>
-/// <b>And 2D objects</b>: the 2D Object menu makes a Sprite, Bevy's <c>Sprite</c> drawing nothing yet,
-/// and a Square, a Circle, a Capsule, a Triangle and a Hexagon, each a sprite drawing the engine's
-/// white image of that shape, named as its type (<see cref="World.ImageByName"/>), which its Color
-/// tints. Each is seen through a 2D camera, which the Camera menu makes beside a 3D one.
-/// </para>
-/// <para>
-/// <b>And a game's interface</b>: the UI menu makes a UI Document, which shows the document it names
-/// on the screen, and a UI Panel, which shows it in the world, on a quad 1.6 by 0.9 units - its UI
-/// Document beside it, as the panel needs one - each naming no document yet.
-/// </para>
-/// <para>
-/// <b>What a file would say of it</b> (<see cref="Document"/>), so it is made the way a scene's
-/// entities are: marked as the scene's, and saved with it.
+/// It is made from what a file would say of it (<see cref="Document"/>), so it is marked as the
+/// scene's and saved with it like the scene's other entities.
 /// </para>
 /// </remarks>
 public sealed class NewEntity
@@ -543,20 +525,14 @@ public sealed class NewEntity
     }
 
     /// <summary>
-    /// What a scene made in the Project panel starts with: a Main Camera and a Directional Light,
-    /// so it is seen and lit from the first time it is opened.
+    /// What a scene made in the Project panel starts with: a Main Camera and a Directional Light, so it
+    /// is seen and lit when first opened.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>The camera</b> is Bevy's <c>Camera3d</c> with Bevy's own projection, a unit up and ten
-    /// back along +Z, looking along its -Z at the middle of the scene: where a thing made at the
-    /// origin is in front of it. Sound is heard from it: it carries the engine's <c>AudioListener</c>.
-    /// </para>
-    /// <para>
-    /// <b>The light</b> is <see cref="DirectionalLight"/>, as the hierarchy's Light menu makes it -
-    /// shining down at a slant, casting shadows - put three units up, so its icon is not inside
-    /// whatever is made at the origin. Where a directional light is changes nothing it lights.
-    /// </para>
+    /// The camera is Bevy's <c>Camera3d</c> with Bevy's projection, one unit up and ten back along +Z,
+    /// looking along its -Z at the origin, and carries the engine's <c>AudioListener</c>. The light is
+    /// <see cref="DirectionalLight"/> as the Light menu makes it, three units up so its icon is not
+    /// inside what is made at the origin; a directional light's position changes nothing it lights.
     /// </remarks>
     public static SceneDocument NewScene()
     {

@@ -4,23 +4,22 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// What the Scene panel draws over the scene for the skins' bones while its Bones button is on: a
-/// bone from each joint to each joint under it, and a dot at every joint; and the joint under a
-/// point of the view, which a click there picks.
+/// What the Scene panel draws for the skins' bones while its Bones button is on (a bone from each
+/// joint to each child joint, and a dot at every joint), and the joint under a point of the view,
+/// which a click there selects.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A bone is an octahedron, outlined</b>: from the joint it starts from to the one it ends at,
-/// widest a fifth of the way along, where it is a square reaching a tenth of its length out from
-/// its middle, and pointed at both joints. The square is turned as the joint it starts from is
-/// turned, so a joint turned about its bone shows it. Every bone is drawn over whatever is in front
-/// of it, as the outline of what is picked is.
+/// A bone is an outlined octahedron from its start joint to its end joint, widest a fifth of the way
+/// along, where it is a square reaching out a tenth of its length, and pointed at both ends. The
+/// square follows the start joint's rotation, so twisting a joint about its bone shows. Bones are
+/// drawn over whatever is in front of them, like the selection outline.
 /// </para>
 /// <para>
-/// <b>A bone is its joint's.</b> A click on one picks the joint it starts from, and a click on a
-/// dot picks its joint, which is the only way to a joint no bone starts from: the end of a chain,
-/// a hand or a head. A dot is under the pointer before any bone, being the smaller. A bone and its
-/// dot are lit under the pointer, and orange while their joint is picked.
+/// A bone belongs to its start joint: clicking it selects that joint, and clicking a dot selects its
+/// joint, the only way to reach a joint no bone starts from (the end of a chain, a hand, a head).
+/// Dots are hit before bones, being smaller. A bone and its dot highlight under the pointer, and turn
+/// orange while their joint is selected.
 /// </para>
 /// </remarks>
 public static class SceneBones

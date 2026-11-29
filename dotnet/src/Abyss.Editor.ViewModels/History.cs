@@ -260,24 +260,17 @@ public sealed record SceneEditChange(ulong Entity, ComponentId Component, byte[]
 }
 
 /// <summary>
-/// What a plugin's command in the Tools menu did to the world (<see cref="Schedule.ToolsMenu"/>):
-/// undone by putting the world back as the command found it, and done again by putting it back as
-/// the command left it.
+/// What a plugin's Tools menu command did to the world (<see cref="Schedule.ToolsMenu"/>): undone by
+/// restoring the world as the command found it, redone by restoring it as the command left it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Whatever it did</b>, as a command can do anything, so neither it nor whoever wrote it says
-/// what: the world is kept as it runs (<see cref="World.Snapshot"/>), and it is a change only if
-/// the world holds anything otherwise after (<see cref="WorldSnapshot.Changed"/>). A command that
-/// only says something in the logs is no change, and leaves the scene as it was saved.
-/// </para>
-/// <para>
-/// Forgotten by a reload of the game's scripts, with what came before it, since what it keeps of
-/// their components is of the components as they were; see <see cref="History.Move"/>.
-/// </para>
+/// A command can do anything, so the world is snapshotted around it (<see cref="World.Snapshot"/>),
+/// and it is a change only if the world differs afterward (<see cref="WorldSnapshot.Changed"/>); a
+/// command that only logs leaves the scene saved. A reload of the game's scripts drops it and
+/// everything before it, since the snapshot holds the old components; see <see cref="History.Move"/>.
 /// </remarks>
-/// <param name="Name">What a menu reads: the command's name, <c>Bake Roads</c>.</param>
-/// <param name="Kept">The world on the side of it the history is not on.</param>
+/// <param name="Name">The command's name as a menu shows it: <c>Bake Roads</c>.</param>
+/// <param name="Kept">The world on the other side of the change from where the history is.</param>
 public sealed record ToolChange(string Name, KeptWorld Kept) : Change
 {
     /// <inheritdoc/>
@@ -450,19 +443,16 @@ public sealed class MovedFrom
 }
 
 /// <summary>
-/// An entity made in the hierarchy: undone by taking it out of the world, and done again by making
-/// it again.
+/// An entity made in the hierarchy: undone by removing it, redone by making it again. Its menu text
+/// names it: "Undo create Cube".
 /// </summary>
-/// <remarks>
-/// Its menu text names what was made: "Undo create Cube".
-/// </remarks>
 /// <param name="What">What was made.</param>
-/// <param name="Called">What it was called, unique among the entities beside it.</param>
-/// <param name="To">Where: its parent, zero for none, and the sibling it goes before, zero for last.</param>
+/// <param name="Called">Its name, unique among its siblings.</param>
+/// <param name="To">Its parent (zero for none) and the sibling it goes before (zero for last).</param>
 /// <param name="Made">The entity it made, learned when it is done; see <see cref="MadeEntity"/>.</param>
 /// <param name="At">
-/// Where it is made at the top, in place of <see cref="NewEntity.Position"/>: the middle of the Scene
-/// panel's view as it was made, so a redo makes it there again; null for its own place.
+/// Where a top-level entity is made instead of <see cref="NewEntity.Position"/>: the middle of the
+/// Scene panel's view at the time, so a redo makes it there again; null for its own place.
 /// </param>
 public sealed record CreateChange(NewEntity What, string Called, Placement To, MadeEntity Made, Vector3? At = null) : Change
 {
@@ -471,23 +461,15 @@ public sealed record CreateChange(NewEntity What, string Called, Placement To, M
 }
 
 /// <summary>
-/// The entity a creation made, learned from the world when it is done, and the one it was made as
-/// before.
+/// The entity a creation made, learned from the world when it is done, and the one it was before.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Done again, it is another entity.</b> Bevy gives an entity a new generation even when it
-/// keeps its slot for somebody to spawn into again: <c>despawn_no_free</c> "still increases the
-/// generation to differentiate different spawns of the same row" (bevy_ecs 0.19.1,
-/// <c>src/world/entity_access/world_mut.rs:1598</c>). So what was done to it after it was
-/// made, and is done again after it, names an entity that is no longer there; the editor records
-/// the one it was as the one it is now, and follows every entity a change names from what it was
-/// to what it is.
-/// </para>
-/// <para>
-/// Filled in on the engine thread by the creation, and read there by its undo, its redo and
-/// everything done again after it, which come after it in the same queue.
-/// </para>
+/// A redo makes a different entity: Bevy raises an entity's generation even when the slot is kept
+/// for reuse, as <c>despawn_no_free</c> "still increases the generation to differentiate different
+/// spawns of the same row" (bevy_ecs 0.19.1, <c>src/world/entity_access/world_mut.rs:1598</c>). So
+/// the editor maps the old entity to the new one, and every later change follows that mapping. It
+/// is written on the engine thread by the creation and read there by its undo, its redo and later
+/// changes, which come after it in the same queue.
 /// </remarks>
 public sealed class MadeEntity
 {
@@ -512,23 +494,18 @@ public sealed class MadeEntity
 }
 
 /// <summary>
-/// An entity deleted in the hierarchy, with everything under it: undone by putting all of it back
-/// where it was, as it was, and done again by taking it out again.
+/// An entity deleted in the hierarchy with everything under it: undone by putting it all back as it
+/// was, redone by deleting it again. Its menu text is its name: "Undo delete Cube 212".
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The engine keeps what went</b>, under <paramref name="Token"/>, every value whole, as Stop
-/// keeps a world's; see <see cref="World.TakeEntities"/>. What comes back is another entity, as a
-/// creation done again is, which the editor follows every change to it to.
-/// </para>
-/// <para>
-/// Its menu text is its name, as a creation's is: "Undo delete Cube 212".
-/// </para>
+/// The engine keeps what was deleted under <paramref name="Token"/>, every value whole, as Stop keeps
+/// a world (<see cref="World.TakeEntities"/>). What comes back is a new entity, as for a redone
+/// creation, and the editor maps later changes onto it.
 /// </remarks>
 /// <param name="Entity">Which entity.</param>
-/// <param name="Title">What a menu reads after "delete": what the row read.</param>
+/// <param name="Title">What a menu shows after "delete": the row's text.</param>
 /// <param name="Token">What the engine keeps it under.</param>
-/// <param name="Taken">Where it was, and what it is back as, learned as it goes and comes back.</param>
+/// <param name="Taken">Where it was and what it came back as, learned as it goes and comes back.</param>
 public sealed record DeleteChange(ulong Entity, string Title, ulong Token, DeletedEntity Taken) : Change
 {
     /// <inheritdoc/>
@@ -660,29 +637,20 @@ public sealed class UnpackedInstance
 }
 
 /// <summary>
-/// An entity duplicated in the hierarchy, with everything under it: undone by taking the copy out
-/// of the world, as a delete takes an entity, and done again by putting it back where it was, as a
-/// delete's undo does.
+/// An entity duplicated in the hierarchy with everything under it: undone by removing the copy, as a
+/// delete does, and redone by putting it back, as a delete's undo does. Its menu text is its name:
+/// "Undo duplicate Cube".
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The copy is made once.</b> The engine keeps the entity and what is under it where they are,
-/// and puts what it kept back as new entities beside them (<see cref="World.KeepEntities"/>); after
-/// that the copy is what is taken and put back, under <paramref name="Token"/>, every value whole,
-/// so a redo brings back the copy as it was, not a copy of the original as it is then.
-/// </para>
-/// <para>
-/// Its menu text is its name, as a delete's is: "Undo duplicate Cube".
-/// </para>
+/// The copy is made once (<see cref="World.KeepEntities"/>). After that the copy itself is taken and
+/// put back under <paramref name="Token"/>, so a redo restores the copy as it was, not a new copy of
+/// the original as it is then.
 /// </remarks>
 /// <param name="Entity">The entity copied.</param>
-/// <param name="Title">What a menu reads after "duplicate": what the row read.</param>
-/// <param name="Called">
-/// What the copy is called, unique among the entities beside it; null for a copy of an entity with no
-/// name, which has none either.
-/// </param>
-/// <param name="Token">What the engine keeps the copy under, while it is undone.</param>
-/// <param name="Copy">The copy, and where it was, learned as it is made, taken and put back.</param>
+/// <param name="Title">What a menu shows after "duplicate": the row's text.</param>
+/// <param name="Called">The copy's name, unique among its siblings; null when the original has none.</param>
+/// <param name="Token">What the engine keeps the copy under while it is undone.</param>
+/// <param name="Copy">The copy and where it was, learned as it is made, taken and put back.</param>
 public sealed record DuplicateChange(ulong Entity, string Title, string? Called, ulong Token, CopiedEntity Copy) : Change
 {
     /// <inheritdoc/>
@@ -734,24 +702,20 @@ public sealed class CopiedEntity
 }
 
 /// <summary>
-/// What was copied, pasted in the hierarchy by Paste or Paste as Child: a copy of it and everything
-/// under it as they were when they were copied, last under where it goes. Undone by taking the copy
-/// out of the world, and done again by putting it back where it was, as a duplicate is.
+/// A paste in the hierarchy (Paste or Paste as Child): a copy of what was copied, with everything
+/// under it as it was when copied, made last under its new parent. Undone and redone as a duplicate
+/// is; its menu text is "Undo paste Cube".
 /// </summary>
-/// <remarks>Its menu text names what was copied, as a duplicate's does: "Undo paste Cube".</remarks>
-/// <param name="Title">What a menu reads after "paste": what the row copied read.</param>
-/// <param name="Called">
-/// What the copy is called: its name, or that numbered where the entities beside it already have
-/// it; null for a copy of an entity with no name.
-/// </param>
-/// <param name="Parent">What it goes under, last among what is there; zero for the top.</param>
+/// <param name="Title">What a menu shows after "paste": the copied row's text.</param>
+/// <param name="Called">The copy's name, numbered if a sibling has it; null when the original has none.</param>
+/// <param name="Parent">The new parent, zero for the top level.</param>
 /// <param name="KeepWorld">
-/// Whether the copy is where what was copied was in the world when it was copied, rather than
-/// holding the transform it held.
+/// Whether the copy keeps the original's place in the world when it was copied, instead of its local
+/// transform.
 /// </param>
 /// <param name="From">What was copied, and what the engine keeps it under.</param>
-/// <param name="Token">What the engine keeps the copy under, while it is undone.</param>
-/// <param name="Copy">The copy, and where it was, learned as it is made, taken and put back.</param>
+/// <param name="Token">What the engine keeps the copy under while it is undone.</param>
+/// <param name="Copy">The copy and where it was, learned as it is made, taken and put back.</param>
 public sealed record PasteChange(
     string Title,
     string? Called,
@@ -773,23 +737,15 @@ public sealed record PasteChange(
 }
 
 /// <summary>
-/// Several changes made at once, as one: what a person did to every entity picked in the hierarchy -
-/// dragged, cut and pasted, pasted, duplicated or deleted together - done in order, and undone the
-/// other way round, the last first.
+/// Several changes as one undo step: an edit to every selected entity (drag, cut and paste, paste,
+/// duplicate or delete), done in order and undone in reverse.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>One entry</b>, holding every entity picked, so one undo takes back what was done to all of
-/// them together.
-/// </para>
-/// <para>
-/// <b>Undone last first</b>, so that where each was is where it was when it went: an entity deleted
-/// after its neighbor was deleted records the place beside what is left, and is put back there before
-/// its neighbor is put back beside it.
-/// </para>
+/// Undoing in reverse puts each entity back where it was when it went: an entity deleted after its
+/// neighbor recorded its place beside what was left, so it goes back before the neighbor does.
 /// </remarks>
 /// <param name="Changes">Each change, in the order it is done.</param>
-/// <param name="Title">What a menu reads: <c>delete 3 entities</c>.</param>
+/// <param name="Title">What a menu shows: <c>delete 3 entities</c>.</param>
 public sealed record ManyChange(IReadOnlyList<Change> Changes, string Title) : Change
 {
     /// <inheritdoc/>
@@ -1003,26 +959,22 @@ public sealed record AssignChange(IReadOnlyList<ulong> Entities, string File, As
 }
 
 /// <summary>
-/// What a person has done, and how to take it back.
+/// The undo and redo stacks of what a person has done.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>It holds plain data and applies nothing.</b> Which write to post, on which thread, is the
-/// editor's business; this decides only what the two stacks contain and raises a change when one
-/// of them should be replayed, so it is tested with no engine behind it.
+/// It holds plain data and applies nothing: the editor decides which write to post on which thread,
+/// so this is tested without an engine.
 /// </para>
 /// <para>
-/// <b>A drag is one entry.</b> A number dragged is written at every frame it moves, so that the
-/// world moves with it, and each write is a change; recorded one by one, taking a drag back would
-/// be Ctrl+Z pressed once for every frame it lasted. So a change made while the control that made
-/// the last one is still held, to the same values, folds into it: the entry keeps what the first
-/// replaced and takes what the latest asked for. So a drag, from the press to the release, is one
-/// undo, however long it is held still, and two drags in quick succession are two. Which control
-/// is held is the panel's to say, through <see cref="Hold"/>.
+/// A drag is one entry. A dragged number is written every frame so the world follows it, so a change
+/// made while the control that made the last one is still held, to the same values, folds into that
+/// entry: it keeps the first change's old value and the latest new one. The panel says which control
+/// is held through <see cref="Hold"/>.
 /// </para>
 /// <para>
-/// The controls that are <i>not</i> in here are the ones that move a view rather than the world -
-/// the camera distance - and Play, Pause and Step, for the same reason no editor undoes scrolling.
+/// Controls that move a view rather than the world, such as the camera distance, and Play, Pause and
+/// Step are not recorded.
 /// </para>
 /// </remarks>
 public sealed class History
@@ -1092,23 +1044,18 @@ public sealed class History
     /// <summary>How many changes are remembered.</summary>
     public int Count => _done.Count;
 
-    /// <summary>Whether the world has changed since it was last saved, or opened.</summary>
+    /// <summary>Whether the world has changed since it was last saved or opened.</summary>
     /// <remarks>
     /// <para>
-    /// <b>Where the history is, not whether anything was done.</b> Undoing back to where the scene
-    /// was saved leaves nothing to save, and doing it again something: each change done counts one
-    /// away from the save, and each undone one back. Doing something new after undoing past the save
-    /// throws away the way back to it, as it throws away what could be done again, so nothing but
-    /// another save makes it saved after that - nor after the oldest change on the way back to it is
-    /// forgotten, past <see cref="Depth"/>.
+    /// It follows the position in the history: each change done moves one step away from the save and
+    /// each undo one step back, so undoing to the save leaves nothing to save. A new change after undoing
+    /// past the save discards the way back, and so does dropping the oldest change on that way past
+    /// <see cref="Depth"/>; after either, only a save makes it saved again.
     /// </para>
     /// <para>
-    /// <b>A change that stays changed is not counted</b> - a material file's, saved to its file as
-    /// it is made (<see cref="Change.Lasting"/>): saving the scene would not save it, and it is
-    /// saved already.
-    /// </para>
-    /// <para>
-    /// What changes the world without being a change in here says so through <see cref="MarkUnsaved"/>.
+    /// A change saved as it is made, such as a material file's (<see cref="Change.Lasting"/>), does not
+    /// count, since saving the scene would not save it. A change made outside the history is reported
+    /// through <see cref="MarkUnsaved"/>.
     /// </para>
     /// </remarks>
     public bool Unsaved => _lost || _sinceSaved != 0;
@@ -1120,23 +1067,14 @@ public sealed class History
     /// </summary>
     public int Edits { get; private set; }
 
-    /// <summary>Remembers a change a person just made.</summary>
+    /// <summary>Records a change a person just made.</summary>
     /// <remarks>
-    /// <para>
-    /// <b>Recording clears the redo stack</b>, which is the ordinary rule and is worth stating
-    /// because the alternative is a branching history nobody asked for: once somebody has undone
-    /// three things and then done something else, the three are not a future any more.
-    /// </para>
-    /// <para>
-    /// <b>Or folds it into the last one</b>, when the control that made that one is still held and
-    /// this is to the same values; see <see cref="Hold"/>.
-    /// </para>
-    /// <para>
-    /// <b>A fold back to where the entry began forgets it</b>, as there is nothing left to take
-    /// back: a color picked and then put back with Escape leaves no entry.
-    /// </para>
+    /// Recording clears the redo stack; the history does not branch. A change made while the control
+    /// that made the last one is still held, to the same values, folds into it (<see cref="Hold"/>), and
+    /// a fold back to where the entry began removes it: a color picked and then put back with Escape
+    /// leaves no entry.
     /// </remarks>
-    /// <param name="change">What they did.</param>
+    /// <param name="change">The change.</param>
     public void Record(Change change)
     {
         ArgumentNullException.ThrowIfNull(change);
@@ -1184,19 +1122,16 @@ public sealed class History
     /// <summary>Says which control is held at the end of a frame: zero for none. Interface thread.</summary>
     /// <remarks>
     /// <para>
-    /// Called by the panel once a frame, after everything in it has been drawn, with whatever
-    /// number its toolkit gives the control a person is holding - pressing a number box, or typing
-    /// into one - so long as a control keeps its number from one frame to the next and no two have
-    /// the same. That is the one thing about a drag this layer cannot find out for itself.
+    /// The panel calls it once a frame, after drawing, with the toolkit's id for the control being held
+    /// (a number box pressed or typed in). The id must be stable across frames and unique. This layer
+    /// cannot see a drag any other way.
     /// </para>
     /// <para>
-    /// <b>An entry belongs to the control held when the frame it was made in ends</b>, not the one
-    /// held when it was made, because a control can change a value in the frame it is taken, before
-    /// the frame has said so: a slider jumps to where it was pressed. It stays open for the next
-    /// change to fold into for as long as every frame after ends with that control still held.
-    /// Letting go closes it, and so does taking another control, so two drags of the same box are
-    /// two entries: the frame between them ended with nothing held. An undo closes it too, and so
-    /// does Stop, through <see cref="ReturnTo"/>.
+    /// An entry belongs to the control held when its frame ends, not when it was made, since a control
+    /// can change a value in the frame it is pressed (a slider jumps to the press). The entry stays open
+    /// to folding while every later frame ends with that control held. Letting go, taking another
+    /// control, an undo and Stop (<see cref="ReturnTo"/>) close it, so two drags of the same box are two
+    /// entries.
     /// </para>
     /// </remarks>
     /// <param name="control">The control held, or zero.</param>
@@ -1286,23 +1221,21 @@ public sealed class History
     }
 
     /// <summary>
-    /// Puts the history back as it was at a <see cref="Mark"/>, forgetting what came since but what
-    /// stays changed: see <see cref="Change.Lasting"/>.
+    /// Puts the history back as it was at a <see cref="Mark"/>, dropping what came since except what
+    /// stays changed (<see cref="Change.Lasting"/>).
     /// </summary>
     /// <remarks>
     /// <para>
-    /// What Stop does. Everything changed while the game played is put back, so a change recorded
-    /// then is one whose "before" is gone - undoing it would write over the scene with a value from
-    /// the middle of a game. And what was there when Play was pressed is still good, because the
-    /// entities it names are the same entities, holding what they held then.
+    /// What Stop does. Stop restores everything changed during play, so a change recorded then has lost
+    /// its "before": undoing it would write a value from the middle of a game into the scene. The entries
+    /// from before Play still hold, since they name the same entities, holding the same values.
     /// </para>
     /// <para>
-    /// <b>Except a material file's changes</b>, which Stop does not put back: each was saved to the
-    /// file as it was made, and a material asset changed while the game plays stays changed. Those
-    /// are kept after what was there, in the order they were made, so undoing goes back through
-    /// them first; forgotten, an undo after Stop would take back a change from before Play, and with
-    /// it, a surface being written whole, every change of the file made while the game played.
-    /// What could be done again at the mark cannot be once one is kept, as after anything done.
+    /// Material file changes are kept: each was saved to its file as it was made, and Stop does not undo
+    /// them. They go after the older entries, in order, so undo goes through them first; without them, an
+    /// undo of a change from before Play, which writes the whole surface, would also erase every change
+    /// made to the file during play. Once one is kept, the redo stack at the mark is gone, as after any
+    /// new change.
     /// </para>
     /// </remarks>
     public void ReturnTo(Bookmark mark)
@@ -1336,29 +1269,26 @@ public sealed class History
     }
 
     /// <summary>
-    /// Moves every entry that names a component registered again onto the component as it is now,
-    /// and forgets what cannot be moved.
+    /// Moves every entry that names a re-registered component onto the component as it is now, and drops
+    /// what cannot be moved.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// What loading a game's rebuilt scripts does to the history. A game's component is registered
-    /// again under the same name, and an entry holds the old one's id and its fields' offsets, so
-    /// each is moved as the values were: a number to wherever its field is now, an add to the
-    /// component it added, under the name it has now if it was renamed. A number whose field is gone
-    /// cannot be undone, and nor can a component taken off, whose kept value is of the old one, or
-    /// an entity deleted that carried one, or a copy an undo took out that did, duplicated or pasted,
-    /// for the same reason.
+    /// Used when a game's rebuilt scripts load. A component is registered again under the same name, but
+    /// an entry holds the old id and field offsets, so each is moved: a number to wherever its field is
+    /// now, an add to the component under its current name. What cannot be moved: a number whose field
+    /// is gone, and anything that kept a value of the old component (a component removed, or an entity
+    /// deleted, or a copy an undo removed, that carried one).
     /// </para>
     /// <para>
-    /// <b>What cannot be moved is forgotten with everything further from now than it</b> - older,
-    /// for what can be undone, and further ahead, for what can be redone - so what is left still
-    /// steps back and forward in the order it happened. Undoing past a hole would be putting back
-    /// a world nobody ever had.
+    /// An entry that cannot be moved is dropped with everything further from now (older on the undo side,
+    /// newer on the redo side), so the rest still steps in the order it happened: undoing past a hole
+    /// would restore a world nobody ever had.
     /// </para>
     /// </remarks>
-    /// <param name="moves">Each component registered again, and where its values went.</param>
+    /// <param name="moves">Each re-registered component, and where its values went.</param>
     /// <param name="gone">Each component the rebuilt scripts no longer declare.</param>
-    /// <returns>How many entries were forgotten.</returns>
+    /// <returns>How many entries were dropped.</returns>
     public int Move(IReadOnlyList<ComponentMove> moves, IReadOnlyCollection<ComponentId> gone)
     {
         ArgumentNullException.ThrowIfNull(moves);

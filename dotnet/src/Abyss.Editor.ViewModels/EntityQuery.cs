@@ -1,30 +1,21 @@
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>What somebody typed into the hierarchy's search box, taken apart once.</summary>
+/// <summary>The text typed into the hierarchy's search box, parsed once.</summary>
 /// <remarks>
 /// <para>
-/// <b>Terms are separated by spaces and every one of them has to hold</b>, whatever its case. A
-/// plain term is looked for in what the row reads - its name, or <c>#412</c> for an entity nothing
-/// named. <c>t:</c> or <c>type:</c> followed by some text is looked for in the names of the
-/// components the entity carries, and <c>t=</c> names one exactly. So <c>t:spin</c> is "which of
-/// these has a <c>Spin</c> on it", and <c>t:spin lamp</c> narrows that to the ones whose name says
-/// lamp.
+/// Terms are separated by spaces and all must match, ignoring case. A plain term is matched against
+/// the row's text: its name, or <c>#412</c> for an unnamed entity. <c>t:</c> or <c>type:</c> followed
+/// by text is matched against the names of the entity's components, and <c>t=</c> names one exactly,
+/// so <c>t:spin lamp</c> finds entities with a <c>Spin</c> whose name contains lamp.
 /// </para>
 /// <para>
-/// <b>A type term matches the component's own name</b>, and nothing above it: a Bevy component
-/// has no parent class, so there is nothing to walk up to. A game's component is named in full,
-/// <c>Abyss.Orbit.Wobble</c>, and <c>t=Wobble</c> names it too.
+/// A type term matches the component's own name only; Bevy components have no base class to walk up
+/// to. A game's component's full name is <c>Abyss.Orbit.Wobble</c>, and <c>t=Wobble</c> names it too.
 /// </para>
 /// <para>
-/// <b>A prefix this does not know is text.</b> It is looked for in the row, because
-/// <c>Door:Left</c> is a name somebody can give an entity and a search box that could not find it
-/// would be wrong about the one thing it is for. A mistyped prefix then finds nothing, and the
-/// header says so.
-/// </para>
-/// <para>
-/// <b>An empty type term asks nothing.</b> <c>t:</c> on its own is somebody about to type a
-/// component name, so it leaves the tree as it was rather than flashing "nothing matches" between
-/// two keystrokes.
+/// An unknown prefix is plain text, since <c>Door:Left</c> is a valid entity name; a mistyped prefix
+/// then finds nothing, and the header says so. A lone <c>t:</c> matches everything, since a person
+/// is about to type a component name, so the tree does not flash "nothing matches" between keys.
 /// </para>
 /// </remarks>
 public sealed class EntityQuery

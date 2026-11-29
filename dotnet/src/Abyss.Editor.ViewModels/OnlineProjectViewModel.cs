@@ -5,20 +5,16 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Project Settings' Services: the online project the game is linked to, <c>"onlineProject"</c> in
-/// <c>settings/project.json</c>, which everyone working on the game shares, and the website's services belong to.
-/// Linked, it is shown as the website tells the account of it, or as one the account has none of; not linked, one
-/// is made, or one of the account's linked.
+/// Project Settings' Services: the online project the game is linked to (<c>"onlineProject"</c> in
+/// <c>settings/project.json</c>), shared by everyone working on the game and owning the website's
+/// services. When linked, it shows the project as the website describes it to the account, or as one
+/// the account has no access to; when not, a project can be made or one of the account's linked.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Asked of the website off the interface thread</b>, with the computer's sign-in; what it answers lands in
-/// <see cref="Pump"/>. Asked again as the sign-in changes, and as the link does.
-/// </para>
-/// <para>
-/// <b>The link is the file's</b>: written at once, so it is committed with the game, and read again as the game
-/// opens. The website is never told of a link or an unlink: a project is the game's for whoever has the file.
-/// </para>
+/// The website is asked off the interface thread with the computer's sign-in, and answers land in
+/// <see cref="Pump"/>; it is asked again when the sign-in or the link changes. The link lives in the
+/// file, written at once so it is committed with the game and reread when the game opens. The website
+/// is never told of a link or unlink: the project belongs to the game for whoever has the file.
 /// </remarks>
 public sealed class OnlineProjectViewModel
 {

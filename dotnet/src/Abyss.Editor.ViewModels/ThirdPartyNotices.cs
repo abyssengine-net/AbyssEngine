@@ -14,40 +14,31 @@ namespace Abyss.Editor.ViewModels;
 public sealed record ThirdPartyNotice(string Name, string Version, string License, string? Url, IReadOnlyList<string> Texts);
 
 /// <summary>
-/// What a built game carries of other people's code, and the notices their licenses ask to go with it:
+/// The other people's code a built game contains, and the notices their licenses require:
 /// <c>THIRD-PARTY-NOTICES.txt</c>, written beside the executable, which it does not change.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Every crate Cargo links into the player</b> (<see cref="FromCargo"/>): what <c>cargo metadata</c>
-/// says the player's crate depends on as code for the game's target - not a build script's or a test's
-/// dependencies, and not a procedural macro, which run as it is compiled and are not in it - less the
-/// player's own crate and the game's, which are the game's code. Each with the license files its package
-/// ships; the engine's own crates, whose packages ship none, with the engine's, found above them; and
-/// a crate that ships none with the standard text of its license, which the editor carries.
+/// It covers every crate Cargo links into the player (<see cref="FromCargo"/>): the player's code
+/// dependencies for the game's target according to <c>cargo metadata</c>, without build-script and
+/// test dependencies and procedural macros (which run at compile time and are not linked), and
+/// without the player's and the game's own crates. Each comes with the license files its package
+/// ships; the engine's crates, which ship none, with the engine's license found above them; and any
+/// other crate that ships none with the standard text of its license, which the editor carries.
 /// </para>
 /// <para>
-/// <b>And the .NET runtime</b> (<see cref="DotNet"/>), linked in as the game's C# is compiled ahead of
-/// time: its MIT license, and the notices of what it carries, as its NativeAOT package ships them.
+/// It also covers the .NET runtime (<see cref="DotNet"/>), linked in since the game's C# is compiled
+/// ahead of time, with its MIT license and the notices its NativeAOT package ships; the sources of the
+/// packages' native libraries (<see cref="FromPackages"/>), as each package's manifest names them,
+/// with their license files; Roboto (<see cref="Roboto"/>), the default UI font compiled into the
+/// engine, with its SIL Open Font License; and the licenses of the game's own and its packages'
+/// assets (<see cref="FromAssets"/>), each text file imported as a license (<see cref="TextImport"/>),
+/// listed after the software under what it covers.
 /// </para>
 /// <para>
-/// <b>And what its packages' native libraries are built from</b> (<see cref="FromPackages"/>), which
-/// the build puts beside it: each as the package's manifest names it, with the license file it
-/// carries.
-/// </para>
-/// <para>
-/// <b>And Roboto</b> (<see cref="Roboto"/>), the font a game's interface is drawn in until it names its
-/// own, which the engine compiles in: its SIL Open Font License, which goes wherever the font goes.
-/// </para>
-/// <para>
-/// <b>And the game's own assets' licenses</b> (<see cref="FromAssets"/>): each text file its assets, and
-/// its packages', import as a license (<see cref="TextImport"/>), under what it covers, listed after the
-/// software.
-/// </para>
-/// <para>
-/// <b>Written once for each text</b> (<see cref="Compose"/>): a list of every piece and its license, then
-/// each text with what ships it word for word, so the Apache license two hundred crates carry is in it
-/// once. Player's Third-Party Notices leaves the file out.
+/// Each text is written once (<see cref="Compose"/>): a list of every component and its license, then
+/// each text with what ships it, so the Apache license two hundred crates carry appears once.
+/// Player's Third-Party Notices option leaves the file out.
 /// </para>
 /// </remarks>
 public static class ThirdPartyNotices

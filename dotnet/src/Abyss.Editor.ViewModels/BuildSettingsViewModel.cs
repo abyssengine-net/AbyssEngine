@@ -15,21 +15,21 @@ public sealed record BuildSceneRow(string Path, AssetGuid Guid, bool Enabled, in
 }
 
 /// <summary>
-/// File > Build Settings: the scenes in a game's build, which it opens the first of, and Build and
-/// Build And Run - the game built into its own <c>builds/win64</c>, or the folder of the platform the
-/// editor runs on, as <see cref="GameBuilder"/> builds it.
+/// File > Build Settings: the scenes in a game's build, of which it opens the first, and Build and
+/// Build And Run, building the game into its own <c>builds/win64</c> (or the editor's platform's
+/// folder) as <see cref="GameBuilder"/> does.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The list is <c>settings/build.json</c></b>, read when the window opens and written at every
-/// change, as a material file is written as it is edited; the game's name and its window, which the
-/// file said before Player did, are kept until Player has a file of its own. Each scene is shown
-/// where it is now and written so, with its identity, so a scene moved since is the one it was.
+/// The list is <c>settings/build.json</c>, read when the window opens and written on every change, as
+/// a material file is written while edited. The game's name and window, which the file held before
+/// Player did, are kept until Player has its own file. Each scene is shown and written at its current
+/// path, with its identity, so a moved scene stays the same entry.
 /// </para>
 /// <para>
-/// <b>Scenes come in</b> dropped from the Project panel, where they go, or as the scenes open in the
-/// hierarchy, at the end; only <c>.scene</c> files, and none twice. They are ticked, untick, dragged
-/// to another place and taken out.
+/// Scenes are added by dropping them from the Project panel where they should go, or with the scenes
+/// open in the hierarchy, at the end; only <c>.scene</c> files, each once. They can be ticked and
+/// unticked, dragged to another place and removed.
 /// </para>
 /// <para>Interface thread.</para>
 /// </remarks>

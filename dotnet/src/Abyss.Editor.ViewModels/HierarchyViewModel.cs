@@ -252,66 +252,29 @@ public sealed class EntityViewModel
 }
 
 /// <summary>
-/// What is in the world, as a tree, and which of them are picked.
+/// The world's entities as a tree of rows, and which of them are selected.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Several can be picked, and the last is the one looked at.</b> A click picks a row, Ctrl+click
-/// adds it or takes it away, and Shift+click picks the rows between it and what is picked; see
-/// <see cref="Click"/>. Up, Down, Home, End, Page Up and Page Down move it, and grow it with Shift,
-/// and Left and Right close and open it; see <see cref="Up"/> and <see cref="Left"/>. What is picked
-/// is moved, cut, copied, pasted, duplicated and deleted together, as one change that one Ctrl+Z
-/// takes back; a picked entity under another picked one goes with that one. The last picked is
-/// also what a new child goes under and what a paste goes beside.
+/// Several entities can be selected. The last one selected is the active one: the one the
+/// Inspector shows, a new child goes under and a paste goes beside. An edit to a selection is one
+/// undo step, and an entity under another selected one goes with it.
 /// </para>
 /// <para>
-/// <b>A tree projected onto a flat list, rather than a tree control.</b> The rows are the
-/// <i>visible</i> ones in depth-first order, each carrying its own depth, so the control stays an
-/// ordinary virtualising list: a world with everything collapsed is a handful of rows however many
-/// entities are under them, and a hundred thousand expanded ones recycle containers the way a list
-/// does. A nested control would have to materialize a container per expanded node instead.
+/// The rows are the visible ones in depth-first order, each with its depth, so the panel draws only
+/// what is on screen and a collapsed subtree costs nothing. A refresh splices them in place and
+/// keeps one <see cref="EntityViewModel"/> per entity while it exists, so the selection and open
+/// subtrees stay with their entities.
 /// </para>
 /// <para>
-/// <b>Rows are spliced rather than rebuilt.</b> Clearing the collection and refilling it ten times
-/// a second would be simpler to write and unusable to hold: the selection is lost, the scroll
-/// position jumps to the top, and a list a person is reading rearranges itself under them. So a
-/// refresh walks the wanted sequence against the rows already there and inserts, moves or removes
-/// only where they differ - which on a world that is not spawning anything is no change at all.
+/// A capture lags a frame or two behind the clicks, so a refresh never changes the selection except
+/// to drop rows that left the list.
 /// </para>
 /// <para>
-/// <b>A row object outlives its position.</b> The same <see cref="EntityViewModel"/> is reused for
-/// an entity for as long as the entity exists, so reparenting it, collapsing its parent and
-/// opening it again all move one object rather than making a new one. That is what keeps a
-/// selection and an expanded subtree pointing at the same thing.
-/// </para>
-/// <para>
-/// <b>The engine's own entities are hidden by default, and the header says how many.</b> A Bevy
-/// world holds a resource per entity and a good deal else besides - four hundred cubes arrive in a
-/// world of five hundred and eighty - so a panel listing everything buries the scene. Which ones
-/// those are is the engine's answer, from upstream's own markers, and not a rule invented here;
-/// nothing is removed from the count, so a person can see what is being left out and ask for it.
-/// </para>
-/// <para>
-/// <b>A capture never overrules a person.</b> Captures lag - a click lands between one and the
-/// next - so the snapshot's idea of what is selected is a frame or two old and taking it literally
-/// would undo the click that had just been made. The only thing a refresh may do to the selection
-/// is drop it when the row it points at has left the list, which is what despawning looks like
-/// from here.
-/// </para>
-/// <para>
-/// <b>A search filters the tree without changing it.</b> Rows that match are shown along with the
-/// ancestors that lead to them, and every one of those ancestors is descended into whether or not
-/// it was open - otherwise a match inside a closed subtree would be a match nobody can see, which
-/// is the opposite of searching. Nothing writes to <see cref="EntityViewModel.IsExpanded"/> while
-/// this is happening, so clearing the box puts back exactly the tree that was there.
-/// </para>
-/// <para>
-/// <b>A search asks what an entity carries as well as what it is called.</b> The question somebody
-/// has in front of four hundred cubes is rarely "which one reads <i>Cube 212</i>" and usually
-/// "which of these has a <c>Spin</c> on it", and <c>t:spin</c> answers it - see
-/// <see cref="EntityQuery"/> for the syntax. The answer comes from the world rather than from
-/// anything a person wrote on the entity, and it is live: an entity that gains a spin joins the
-/// result on the next capture.
+/// The engine's own entities (those Bevy's markers name) are hidden by default, and the header
+/// counts them. A search shows the matches with their ancestors opened, without writing
+/// <see cref="EntityViewModel.IsExpanded"/>, so clearing it restores the tree. It matches
+/// components too; see <see cref="EntityQuery"/>.
 /// </para>
 /// </remarks>
 public sealed class HierarchyViewModel
@@ -490,20 +453,14 @@ public sealed class HierarchyViewModel
     public const string GamesInterface = "Game's Interface";
 
     /// <summary>
-    /// The scenes' headings, in order, each coming before the row at its <see cref="SceneHeadingViewModel.At"/>;
-    /// and last, when there are any entities in no scene, theirs. Empty in a world with no scene,
-    /// whose rows are listed as they always were.
+    /// The scene headings in order, each shown before the row at its
+    /// <see cref="SceneHeadingViewModel.At"/>, then one for the entities in no scene, if there are
+    /// any. Empty in a world with no scene.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Every scene is headed, an empty one too</b>, in the order the scenes were made, with its
-    /// entities under it in their order. While a search runs, only a scene with something listed
-    /// is.
-    /// </para>
-    /// <para>
-    /// <b>The entities in no scene come last</b>: what a game spawned without one, which no unload
-    /// takes, and the engine's own when they are shown.
-    /// </para>
+    /// Every scene has a heading, an empty one too, in the order the scenes were made; during a search
+    /// only the scenes with a listed row do. The entities in no scene are those a game spawned outside
+    /// one, which no unload removes, and the engine's own when they are shown.
     /// </remarks>
     public IReadOnlyList<SceneHeadingViewModel> Headings => _shownHeadings;
 
@@ -627,26 +584,17 @@ public sealed class HierarchyViewModel
     public void Deselect() => Pick([], _anchor);
 
     /// <summary>
-    /// Picks what a click on <paramref name="row"/> picks: that row alone; with
-    /// <paramref name="toggle"/> - Ctrl, or Cmd on a Mac - it added to what is picked, or taken away
-    /// when it is picked; with <paramref name="range"/> - Shift - the rows between it and what is
-    /// picked.
+    /// Selects what a click on <paramref name="row"/> selects: the row alone; with
+    /// <paramref name="toggle"/>, the selection with the row added or removed; with
+    /// <paramref name="range"/>, the selection plus the rows from the anchor to this one.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>A Shift+click adds, which Explorer's does not.</b> It picks from the row clicked last, and
-    /// adds to what is picked rather than starting again: with two rows picked apart, one below them
-    /// adds itself and the rows between it and the lower one, and one between them adds the rows
-    /// between it and the one on the far side of the row clicked last, gaps and all. A Shift+click
-    /// with Ctrl is a Shift+click too.
-    /// </para>
-    /// <para>
-    /// Every click is the row clicked last after it, a Shift+click too, which the next Shift+click
-    /// picks from; the last row the click picked is the one looked at.
-    /// </para>
+    /// Unlike Explorer, Shift+click adds to the selection instead of replacing it, and Shift wins over
+    /// Ctrl. Every click, Shift+click included, makes the row the anchor the next Shift+click starts
+    /// from; the last row it selects becomes the active one.
     /// </remarks>
     /// <param name="row">The row clicked.</param>
-    /// <param name="toggle">Whether Ctrl, or Cmd on a Mac, was held.</param>
+    /// <param name="toggle">Whether Ctrl (Cmd on a Mac) was held.</param>
     /// <param name="range">Whether Shift was held.</param>
     public void Click(EntityViewModel row, bool toggle = false, bool range = false)
     {
@@ -669,20 +617,13 @@ public sealed class HierarchyViewModel
     }
 
     /// <summary>
-    /// The rows a drag begun on <paramref name="row"/> carries, in the order they are shown: what is
-    /// picked, when the row is one of it, or what a click on it would pick; nothing under another of
-    /// them, which goes with it. What is picked does not change until they are let go of.
+    /// The rows a drag starting on <paramref name="row"/> carries, in display order: the selection if
+    /// the row is in it, otherwise what a click on the row would select. A row under another carried
+    /// row is left out, since it moves with that one. The selection does not change until the drop.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// A press on a picked row keeps what is picked for the drag and picks on the release, if
-    /// nothing was dragged; a drag with Ctrl held carries the row too; what is dragged goes in the
-    /// order it is shown, so the rows keep that order where they are dropped, and a row not among it
-    /// is dragged alone.
-    /// </para>
-    /// <para>
-    /// Nothing under another of them is carried by itself, as it goes with the one it is under.
-    /// </para>
+    /// A press on a selected row keeps the selection for the drag and selects on release if nothing
+    /// was dragged. With Ctrl held, the row is carried too.
     /// </remarks>
     public IReadOnlyList<EntityViewModel> Dragged(EntityViewModel row, bool toggle = false, bool range = false)
     {
@@ -704,21 +645,16 @@ public sealed class HierarchyViewModel
     public void PickAll() => Pick([.. _rows.Select(row => row.Id)], _anchor);
 
     /// <summary>
-    /// Picks the row above the one clicked last; with <paramref name="range"/> - Shift or Ctrl, or
-    /// Cmd on a Mac - the rows from what is picked to it, as one run.
+    /// Selects the row above the anchor; with <paramref name="range"/>, extends the selection to it as
+    /// one run.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// A key moves from the row clicked last, which a key sets as a click does, and from above the
-    /// first row when that is not shown; no further than the first row or the last; and picks the
-    /// row it reaches as a click on it with Shift does when either key is held, except that a row Up
-    /// or Down reaches adds nothing to rows picked apart; see <see cref="Picking"/>.
-    /// </para>
-    /// <para>
-    /// The row reached is scrolled to, if it is not on screen; see <see cref="KeepInView"/>.
-    /// </para>
+    /// The arrow keys move from the anchor, or from above the first row when the anchor is not listed,
+    /// and set it as a click does. They stop at the first and last rows and scroll the row reached into
+    /// view (<see cref="KeepInView"/>). Unlike Shift+click, a range by arrow key does not add to rows
+    /// selected apart; see <see cref="Picking"/>.
     /// </remarks>
-    /// <param name="range">Whether Shift or Ctrl, or Cmd on a Mac, was held.</param>
+    /// <param name="range">Whether Shift or Ctrl (Cmd on a Mac) was held.</param>
     public void Up(bool range = false) => Offset(-1, range, arrow: true);
 
     /// <summary>
@@ -833,29 +769,28 @@ public sealed class HierarchyViewModel
     }
 
     /// <summary>
-    /// Picks what a click in the Scene panel picks, from what is under the pointer,
-    /// <paramref name="under"/>: the topmost, on a first click; and clicked again at the same spot,
-    /// each below it in turn. With <paramref name="add"/> - Shift - it is added, or taken away when
-    /// it is what is looked at; with <paramref name="toggle"/> - Ctrl, or Cmd on a Mac - taken away
-    /// when it or what it is part of is picked, and added otherwise.
+    /// Selects what a click in the Scene panel selects from <paramref name="under"/>, the entities
+    /// under the pointer: the topmost on the first click, then each one below it on further clicks at
+    /// the same spot. With <paramref name="add"/> it is added, or removed if it is the active entity;
+    /// with <paramref name="toggle"/> it is removed if it or its prefab instance is selected, and
+    /// added otherwise.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// An entity in an instance of a prefab is picked as the instance first - its outermost root -
-    /// and as itself on the next click there; each after that picks the next entity below what is
-    /// picked, past the root, and the bottom goes back to the top. A click on nothing lets go of what
-    /// is picked, and one with Shift or Ctrl on nothing leaves it. Shift or Ctrl adds the instance
-    /// too, or the entity itself where what is looked at is part of that instance. A root that is the
-    /// topmost itself is not picked first and again, which would pick the same entity twice.
+    /// An entity in a prefab instance is selected as the instance's outermost root first, and as itself
+    /// on the next click; further clicks go down the list and wrap to the top. A root that is itself
+    /// the topmost is selected once, not twice. Shift and Ctrl act on the instance, or on the entity
+    /// itself when the active entity is in that instance. A click on nothing clears the selection
+    /// unless Shift or Ctrl is held.
     /// </para>
     /// <para>
-    /// What is picked is uncovered and scrolled to in the hierarchy. What the hierarchy does not
-    /// hold, and the engine's own entities while they are left out, cannot be picked.
+    /// The selection is revealed and scrolled to in the hierarchy. Entities the hierarchy does not
+    /// list, such as the engine's own while they are hidden, cannot be selected.
     /// </para>
     /// </remarks>
     /// <param name="under">The entities under the pointer, topmost first.</param>
     /// <param name="add">Whether Shift was held.</param>
-    /// <param name="toggle">Whether Ctrl, or Cmd on a Mac, was held.</param>
+    /// <param name="toggle">Whether Ctrl (Cmd on a Mac) was held.</param>
     public void PickInScene(IReadOnlyList<ulong> under, bool add = false, bool toggle = false)
     {
         ArgumentNullException.ThrowIfNull(under);
@@ -918,27 +853,21 @@ public sealed class HierarchyViewModel
     }
 
     /// <summary>
-    /// Picks what a rectangle dragged out in the Scene panel picks: what is seen in it,
-    /// <paramref name="seen"/>, with what was picked as it was pressed, <paramref name="before"/>, as
-    /// <paramref name="how"/> says - alone, or added with Shift, or taken away with Ctrl, or Cmd on a
-    /// Mac. What was looked at as it was pressed is looked at still, while it is picked.
+    /// Selects what a rectangle dragged in the Scene panel selects: the entities seen in it,
+    /// <paramref name="seen"/>, combined with the selection at the press, <paramref name="before"/>,
+    /// as <paramref name="how"/> says. The entity active at the press stays active while it is
+    /// selected.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// An entity in an instance of a prefab is covered as the instance, its outermost root, as a
-    /// click picks it first; taken away, the entity goes too, where it was picked itself. What the
-    /// hierarchy does not hold, and the engine's own entities while they are left out, cannot be
-    /// picked, as by a click.
-    /// </para>
-    /// <para>
-    /// What it picks is uncovered in the hierarchy, in the order the hierarchy lists it, and the one
-    /// looked at is scrolled to when it changes. Asked again as the rectangle changes, each time
-    /// from <paramref name="before"/>.
-    /// </para>
+    /// Called again each time the rectangle changes, always from <paramref name="before"/>. An entity
+    /// in a prefab instance counts as the instance's outermost root, as for a first click; removing the
+    /// instance removes the entity too if it was selected itself. Entities the hierarchy does not list
+    /// cannot be selected. The result is revealed in the hierarchy in its order, and the active entity
+    /// is scrolled to when it changes.
     /// </remarks>
-    /// <param name="before">What was picked as the rectangle was pressed, in the order it was.</param>
-    /// <param name="seen">What is seen in the rectangle, in any order.</param>
-    /// <param name="how">What the rectangle does with it.</param>
+    /// <param name="before">The selection when the rectangle was pressed, in its order.</param>
+    /// <param name="seen">The entities seen in the rectangle, in any order.</param>
+    /// <param name="how">How the rectangle combines them.</param>
     public void PickInBox(IReadOnlyList<ulong> before, IReadOnlyList<ulong> seen, BoxPick how)
     {
         ArgumentNullException.ThrowIfNull(before);
@@ -1499,31 +1428,17 @@ public sealed class HierarchyViewModel
         Rebuild();
     }
 
-    /// <summary>Puts an entity on screen, selects it, and scrolls to it.</summary>
+    /// <summary>Shows an entity's row, selects it and scrolls to it.</summary>
     /// <remarks>
-    /// <para>
-    /// <b>This is what "selected from somewhere other than the list" means.</b> Picking an entity
-    /// in the viewport, following a reference, jumping to a search result - each of those names an
-    /// entity whose row may be inside a closed subtree, filtered out by a search, or a hundred
-    /// rows below the fold, and in every one of those cases setting the selection alone leaves a
-    /// panel that looks like nothing happened.
-    /// </para>
-    /// <para>
-    /// <b>So it clears whatever is hiding the row rather than failing quietly.</b> Ancestors are
-    /// opened, a search is emptied, and the engine's own entities are switched on if the row is
-    /// one of them. Each of those is a visible change to a control a person can see and put back -
-    /// which is strictly better than a call that silently did not reveal anything.
-    /// </para>
-    /// <para>
-    /// <b>Only what is hiding it.</b> A search the row is listed under - matched, or the way to
-    /// something that matched - is left alone, so undoing a rename, which reveals the entity
-    /// renamed, keeps a search that was showing it.
-    /// </para>
+    /// For selections made outside the list (the Scene panel, a reference, a search result), whose row
+    /// may be hidden. It opens the ancestors, clears a search that hides the row, and shows the
+    /// engine's own entities if the row is one of them, so the selection is never invisible. A search
+    /// that lists the row is kept, so undoing a rename keeps a search that was showing it.
     /// </remarks>
-    /// <param name="entity">The packed identity to show.</param>
+    /// <param name="entity">The packed entity id.</param>
     /// <returns>
-    /// <see langword="false"/> if no row is held for that entity, which means it was not in the
-    /// last capture - despawned, or beyond the page the list is showing.
+    /// <see langword="false"/> if no row is held for the entity: it was not in the last capture
+    /// (despawned, or past the page the list shows).
     /// </returns>
     public bool Reveal(ulong entity) => Reveal([entity]);
 
@@ -2411,27 +2326,23 @@ public sealed class HierarchyViewModel
         : null;
 
     /// <summary>
-    /// Makes <paramref name="what"/> under <paramref name="under"/>, last among its children, or last
-    /// among the entities with no parent for null.
+    /// Makes <paramref name="what"/> as the last child of <paramref name="under"/>, or last at the top
+    /// level for null.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Where it goes is where the menu was opened.</b> A menu opened on a row makes it that row's
-    /// child; one opened on empty space, or the + button, makes it at the top. Made under a parent it
-    /// is where its parent is, turned as it is, at its scale - a light's own turn included; at the
-    /// top it is where the Scene panel looks (<see cref="MadeAt"/>), but for what was dropped, which
-    /// says where itself.
+    /// A menu opened on a row makes a child of it; one opened on empty space, or the + button, makes it
+    /// at the top level. A child sits at its parent with the parent's rotation and scale, a light too,
+    /// whatever its own rotation. At the top level it goes where the Scene panel looks
+    /// (<see cref="MadeAt"/>), unless it was dropped, which gives its own place.
     /// </para>
     /// <para>
-    /// <b>Its name is its own among the entities beside it.</b> A name one of them has already gets
-    /// the first number in brackets after it that none of them has: <i>Point Light (1)</i>.
-    /// </para>
-    /// <para>
-    /// The parent is opened so the new row is on screen; the entity is picked when it arrives, which
-    /// is the editor's to see to, since only the world knows what it is.
+    /// A name a sibling already has gets the first free number in brackets: <i>Point Light (1)</i>. The
+    /// parent is opened so the new row is on screen; the editor selects the entity when it arrives,
+    /// since only the world knows its id.
     /// </para>
     /// </remarks>
-    /// <returns>Whether anything was asked of the world: not under the engine's own.</returns>
+    /// <returns>Whether anything was asked of the world: nothing is made under the engine's own.</returns>
     public bool Create(NewEntity what, EntityViewModel? under)
     {
         ArgumentNullException.ThrowIfNull(what);
@@ -2531,23 +2442,15 @@ public sealed class HierarchyViewModel
     }
 
     /// <summary>
-    /// Starts typing a new name for <paramref name="row"/>, or for the picked row on screen, where its name
-    /// is in the list: from its name, or from nothing for an entity with none.
+    /// Starts renaming <paramref name="row"/>, or the selected row on screen, from its name (empty for
+    /// an unnamed entity).
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>F2, or Enter on a Mac, and Rename on a row's menu.</b> An entity made here is named as it
-    /// arrives, too.
-    /// </para>
-    /// <para>
-    /// <b>While the list is searched too</b>: a row renamed out of what the search finds leaves the
-    /// list, as any row it does not find, and stays picked.
-    /// </para>
-    /// <para>
-    /// Only a row on screen: one a search or a closed parent hides has nowhere to type its name. And
-    /// with none given, only while one picked row is on screen, as one name is typed at a time. A
-    /// row given that is not picked is picked alone.
-    /// </para>
+    /// F2 (Enter on a Mac) or Rename in a row's menu; an entity made here is renamed as it arrives.
+    /// Only a row on screen can be renamed, since a hidden one has nowhere to type, and with no
+    /// <paramref name="row"/> only while exactly one selected row is on screen. A given row that is not
+    /// selected becomes the only selection. During a search, a row renamed out of the results leaves
+    /// the list and stays selected.
     /// </remarks>
     /// <returns>Whether a name is being typed now.</returns>
     /// <seealso cref="WhyNotRenamed"/>
@@ -2712,21 +2615,13 @@ public sealed class HierarchyViewModel
     public string? WhyNotDeleted() => WhyNotPicked(WhyNotDeleted);
 
     /// <summary>
-    /// Deletes <paramref name="row"/>'s entity, or the picked rows' on screen, and everything under
-    /// them: gone at once, and one Ctrl+Z puts all of it back.
+    /// Deletes <paramref name="row"/>'s entity, or the selected rows' on screen, with everything under
+    /// them, as one undo step.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Delete, or Cmd+Backspace on a Mac, and Delete on a row's menu.</b> This asks nothing, since
-    /// one Ctrl+Z puts it back.
-    /// </para>
-    /// <para>
-    /// What was picked, if it goes, is let go of at once, rather than when a capture no longer lists
-    /// it.
-    /// </para>
-    /// <para>
-    /// <b>Several are one change</b>, and nothing of them is deleted when one of them cannot be.
-    /// </para>
+    /// Delete (Cmd+Backspace on a Mac) or Delete in a row's menu. It asks nothing, since Ctrl+Z puts it
+    /// back. A deleted selection is cleared at once, not when a capture stops listing it. Nothing is
+    /// deleted when one of several cannot be.
     /// </remarks>
     /// <returns>Whether anything was asked of the world.</returns>
     public bool Delete(EntityViewModel? row = null)
@@ -2821,27 +2716,19 @@ public sealed class HierarchyViewModel
     public string? WhyNotDuplicated() => WhyNotPicked(WhyNotDuplicated);
 
     /// <summary>
-    /// Duplicates <paramref name="row"/>'s entity, or the picked rows' on screen, with everything
-    /// under them: a copy beside it, named as a copy, and picked; one Ctrl+Z takes the copy out again.
+    /// Duplicates <paramref name="row"/>'s entity, or the selected rows' on screen, with everything
+    /// under them, as one undo step; the copies are selected.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Ctrl+D, or Cmd+D on a Mac, and Duplicate on a row's menu.</b>
+    /// Ctrl+D (Cmd+D on a Mac) or Duplicate in a row's menu. A copy has the same components and parent
+    /// and goes right after its original; the copies of several under one parent go after the last of
+    /// them, in order (<see cref="DuplicateChange.Before"/>). The editor selects them once they exist.
     /// </para>
     /// <para>
-    /// <b>The copy is what it copies, and everything under it</b>, components and all, under the same
-    /// parent as the original. It goes right after the original; and it is picked, which is the
-    /// editor's to see to once it is there.
-    /// </para>
-    /// <para>
-    /// <b>Its name is numbered</b>, counting on from the number in brackets it has - see
-    /// <see cref="CopyName(string, ulong)"/>. What is under it keeps its names; an entity with no name
-    /// has a copy with none.
-    /// </para>
-    /// <para>
-    /// <b>Several are one change</b>, and the copies of those under one parent go after the last of
-    /// them, in their order; see <see cref="DuplicateChange.Before"/>. Each is named as a copy beside
-    /// what is there and the copies named before it, and every copy is picked.
+    /// A copy's name counts on from its number in brackets (<see cref="CopyName(string, ulong)"/>),
+    /// unique among its siblings and the copies named before it. The entities under it keep their
+    /// names, and an unnamed entity's copy has no name.
     /// </para>
     /// </remarks>
     /// <returns>Whether anything was asked of the world.</returns>
@@ -2930,21 +2817,14 @@ public sealed class HierarchyViewModel
     public string? WhyNotCopied() => WhyNotPicked(WhyNotCopied);
 
     /// <summary>
-    /// Copies <paramref name="row"/>'s entity, or the picked rows' on screen, with everything under
-    /// them: kept as it is now, to paste as often as is asked.
+    /// Copies <paramref name="row"/>'s entity, or the selected rows' on screen, with everything under
+    /// them, as they are now, to paste any number of times.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Ctrl+C, or Cmd+C on a Mac, and Copy on a row's menu.</b>
-    /// </para>
-    /// <para>
-    /// <b>What was copied or cut before is let go of.</b> A name being typed is given first, as for a
-    /// duplicate. Nothing is asked of the world that anybody could undo: a copy changes nothing there.
-    /// </para>
-    /// <para>
-    /// <b>Several are kept in the order they are shown</b>, which a paste pastes them in; nothing
-    /// under another of them, which is kept with it.
-    /// </para>
+    /// Ctrl+C (Cmd+C on a Mac) or Copy in a row's menu. It replaces what was copied or cut before and
+    /// commits a name being typed first. It changes nothing in the world, so there is nothing to undo.
+    /// Several are kept in display order, which a paste keeps, without the rows under another copied
+    /// row, which come with it.
     /// </remarks>
     /// <returns>Whether it was copied.</returns>
     public bool Copy(EntityViewModel? row = null) => Keep(row, cut: false);
@@ -2994,19 +2874,13 @@ public sealed class HierarchyViewModel
     public string? WhyNotCut() => WhyNotPicked(WhyNotCut);
 
     /// <summary>
-    /// Cuts <paramref name="row"/>'s entity, or the picked rows' on screen, with everything under them:
-    /// it stays where it is, marked, and the next paste moves it there.
+    /// Cuts <paramref name="row"/>'s entity, or the selected rows' on screen, with everything under
+    /// them: they stay where they are, marked, until the next paste moves them.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Ctrl+X, or Cmd+X on a Mac, and Cut on a row's menu.</b> A cut keeps the entities and marks
-    /// them and what is under them, and lets go of what was copied; Escape lets go of what was cut,
-    /// and so does Copy, a duplicate and the paste that moves it. A name being typed is given first.
-    /// </para>
-    /// <para>
-    /// <b>Several are kept in the order they were picked</b>, and only the top of what is picked:
-    /// nothing under another of them, which goes with it.
-    /// </para>
+    /// Ctrl+X (Cmd+X on a Mac) or Cut in a row's menu. It replaces what was copied and commits a name
+    /// being typed first. Escape, Copy, Duplicate and the paste that moves them clear the cut. Several
+    /// are kept in selection order, without the rows under another cut row, which go with it.
     /// </remarks>
     /// <returns>Whether it was cut.</returns>
     public bool Cut(EntityViewModel? row = null) => Keep(row, cut: true);
@@ -3049,19 +2923,14 @@ public sealed class HierarchyViewModel
     private bool IsCut => _clipboard.Count > 0 && _clipboard[0].IsCut;
 
     /// <summary>
-    /// Why nothing is pasted where Paste puts it - after the picked entity's siblings, or last at the
-    /// top when nothing is picked - or, with <paramref name="asChild"/>, last under the picked entity;
-    /// null when it can be.
+    /// Why Paste cannot paste after the selected entity's siblings (or last at the top level with
+    /// nothing selected), or with <paramref name="asChild"/> as the selected entity's last child; null
+    /// when it can.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// A copy goes wherever something can be made. What was cut goes wherever it could be dragged,
-    /// and not beside or under itself, nor anything under it or above it.
-    /// </para>
-    /// <para>
-    /// Of several cut, those that cannot go are left where they are and the rest are moved; nothing
-    /// is pasted only when none can go, and then it says why the first cannot.
-    /// </para>
+    /// A copy goes wherever an entity can be made. A cut entity goes wherever it could be dragged: not
+    /// beside or under itself, or anything under or above it. Of several cut, those that cannot go stay
+    /// and the rest move; only when none can go is the first one's reason returned.
     /// </remarks>
     public string? WhyNotPasted(bool asChild = false)
     {
@@ -3114,34 +2983,24 @@ public sealed class HierarchyViewModel
     }
 
     /// <summary>
-    /// Pastes what was copied or cut after the picked entity's siblings, or last at the top when
-    /// nothing is picked: a copy of what was copied, which is picked and named as a copy is where it
-    /// lands; or what was cut, moved there.
+    /// Pastes after the selected entity's siblings, or last at the top level with nothing selected: a
+    /// copy of what was copied, or what was cut, moved there.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Ctrl+V, or Cmd+V on a Mac, and Paste on a row's menu.</b> What was cut goes beside the
-    /// picked entity, last among its siblings, or last at the top when nothing is picked; a copy goes
-    /// where what was cut would.
+    /// Ctrl+V (Cmd+V on a Mac) or Paste in a row's menu. Under a parent an entity keeps its local
+    /// transform; at the top level it keeps its place in the world. A copy is placed where the original
+    /// was when it was copied.
     /// </para>
     /// <para>
-    /// <b>Under a parent, it holds the transform it holds; at the top, it stays where it is in the
-    /// world.</b> A copy is where what was copied was when it was copied.
+    /// A copy keeps its name unless a sibling has it, then it is numbered as for Duplicate. Each paste
+    /// of a copy is its own undo step, and pasting several is one. Everything pasted is selected, and a
+    /// cut is cleared once it has moved.
     /// </para>
     /// <para>
-    /// <b>A copy keeps its name, or is numbered as a duplicate is where the entities beside it
-    /// already have it.</b> It is picked when it arrives; what was cut is picked as it moves, and is
-    /// let go of. A copy is pasted as often as is asked, each a change of its own that one Ctrl+Z
-    /// takes out.
-    /// </para>
-    /// <para>
-    /// <b>Several are one change</b>, each last where it goes in the order it was kept, and every one
-    /// is picked. Copies are named beside what is there and the copies named before them.
-    /// </para>
-    /// <para>
-    /// <b>At the top, into the picked entity's scene</b>, or with nothing picked a copy into the scene
-    /// the editor makes what it makes in; what was copied may be of a scene closed since, or another
-    /// one open. What was cut, with nothing picked, stays in its own.
+    /// At the top level a paste goes into the selected entity's scene. With nothing selected, a copy
+    /// goes into the scene the editor makes new entities in, since the original's scene may be closed,
+    /// and a cut entity stays in its own scene.
     /// </para>
     /// </remarks>
     /// <returns>Whether anything was asked of the world.</returns>

@@ -14,28 +14,25 @@ public enum ColorSliders
 }
 
 /// <summary>
-/// A color being picked: what the picker shows, from the moment it opens to the moment it closes.
+/// A color being picked: what the picker shows, from when it opens until it closes.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What the picker shows</b>: the color it opened with beside the color now, the first putting
-/// it back when clicked; a square of saturation and value with the hue beside it; sliders in one of
-/// three ways (<see cref="ColorSliders"/>); the color in hexadecimal; and for an HDR color its
-/// intensity in stops from -10 to +10, with swatches a stop or two either side. Escape puts back
-/// the color it opened with, and Enter closes it.
+/// It shows the starting color beside the current one (clicking the first restores it), a
+/// saturation and value square with the hue beside it, sliders in one of three modes
+/// (<see cref="ColorSliders"/>), the hexadecimal value, and for an HDR color its intensity in stops
+/// from -10 to +10 with swatches a stop or two either side. Escape restores the starting color, and
+/// Enter closes it.
 /// </para>
 /// <para>
-/// <b>An HDR color is an ordinary color and an intensity</b> (<see cref="ColorSpace.Split"/>), so
-/// the sliders and the hexadecimal always hold the ordinary color, and the intensity alone takes it
-/// past 1: what the sliders say means the same whether the color is HDR or not.
+/// An HDR color is an ordinary color and an intensity (<see cref="ColorSpace.Split"/>): the sliders
+/// and the hexadecimal hold the ordinary color and only the intensity takes it past 1, so the sliders
+/// mean the same with or without HDR. The hue is kept apart from the channels, since gray and black
+/// have no hue and reading it back would jump to red.
 /// </para>
 /// <para>
-/// <b>The hue is kept</b> apart from the channels: a color dragged to gray or to black has no hue
-/// of its own, and a picker that read it back from the channels would jump to red.
-/// </para>
-/// <para>
-/// Every change is written at once, so the scene shows it as it is made; the panel folds those from
-/// the picker's opening to its closing into one entry to take back.
+/// Every change is written at once, so the scene shows it, and the panel folds them into one undo
+/// entry from opening to closing.
 /// </para>
 /// </remarks>
 public sealed class ColorPickerViewModel

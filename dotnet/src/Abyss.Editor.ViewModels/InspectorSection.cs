@@ -1,20 +1,19 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// One section of the inspector's normal view: an editor's, or one component's in the generic
-/// editor.
+/// One section of the Inspector's normal view: an editor's, or one component's in the generic editor.
 /// </summary>
 /// <param name="Title">
-/// Which it is, as the code names it: an editor's title, or the component's name. What an undo is
-/// named by, as a field's name is; <see cref="Header"/> is what the panel reads.
+/// Its name in code: the editor's title, or the component's name. Undo entries use it, as they use a
+/// field's name; <see cref="Header"/> is what the panel shows.
 /// </param>
 /// <param name="Components">
-/// What it shows, never empty: the one component for the generic editor, and for a registered one
-/// what it takes on that the entity carries, the component it is for first.
+/// What it shows, never empty: the one component for the generic editor; for a registered editor,
+/// the components it takes on that the entity has, its own component first.
 /// </param>
 /// <param name="Editor">The editor it belongs to, or null for the generic one.</param>
 /// <param name="Rows">
-/// What the editor shows in place of the fields, or null to show the fields; see
+/// What the editor shows instead of the fields, or null to show the fields; see
 /// <see cref="ComponentEditor.Build"/>.
 /// </param>
 public sealed record InspectorSection(

@@ -11,20 +11,14 @@ namespace Abyss.Editor.ViewModels;
 public sealed record AddableEntry(string Title, string Component, string Module, ComponentEditor? Editor, string? WhyNot = null);
 
 /// <summary>
-/// Add Component: a list of what can be put on the entity, found by typing.
+/// Add Component: a list of what can be added to the entity, filtered by typing.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>What is on it</b> is what the engine can make a value of - Bevy's components, a plugin's, a
-/// game's own - less what the entity already carries, what Bevy works out for itself, and the
-/// entity's own parts, which the header and the hierarchy set. A component an editor is for is
-/// listed under the editor's title.
-/// </para>
-/// <para>
-/// <b>The list is read when it is opened</b>, not at every capture: it is a walk of Bevy's type
-/// registry, and it is the same from one capture to the next. <see cref="CatalogWanted"/> asks for
-/// it, and it arrives with the next capture, a frame or two later.
-/// </para>
+/// It lists what the engine can create a value of (Bevy's, plugins' and the game's components),
+/// minus what the entity has, what Bevy computes and the entity's own parts, which the header and the
+/// hierarchy set; a component an editor is for is listed under the editor's title. The list is read
+/// when opened, not on every capture, since it is a walk of Bevy's type registry and rarely changes:
+/// <see cref="CatalogWanted"/> asks for it, and it arrives with the next capture.
 /// </remarks>
 public sealed class AddComponentViewModel
 {

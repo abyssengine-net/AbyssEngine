@@ -77,19 +77,17 @@ public sealed record FileChange(FileChangeKind Kind, string From, string To, str
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A file goes with its sidecar, always</b>, because the sidecar is who the file is: a file
-/// parted from its sidecar is given a new identity, and whatever referred to it by the old one is
-/// broken. A folder's sidecars are inside it, and go with it. A move whose sidecar cannot follow is
-/// put back.
+/// A file always goes with its sidecar, since the sidecar holds its identity: a file parted from it
+/// gets a new identity, and everything that referred to the old one breaks. A folder's sidecars are
+/// inside it and go with it. A move whose sidecar cannot follow is undone.
 /// </para>
 /// <para>
-/// <b>Nothing is replaced.</b> A name that is taken in the folder, ignoring case, is a refusal. A
-/// sidecar left behind by a file that has gone takes its name too, since a file given that name
-/// would be given that sidecar's identity.
+/// Nothing is replaced: a name taken in the folder, ignoring case, is refused. So is the name of a
+/// sidecar left by a deleted file, since a file given that name would take its identity.
 /// </para>
 /// <para>
-/// Every method says why it did nothing, in words, rather than throwing: a file another program
-/// has open is something to tell somebody, not a crash.
+/// Every method returns why it did nothing instead of throwing: a file another program has open is
+/// something to tell the person, not a crash.
 /// </para>
 /// </remarks>
 public static class AssetFiles
@@ -156,21 +154,15 @@ public static class AssetFiles
         "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9", "LPT¹", "LPT²", "LPT³",
     };
 
-    /// <summary>Why <paramref name="name"/> cannot be a file's or a folder's in the project, or null if it can.</summary>
+    /// <summary>Why <paramref name="name"/> cannot name a file or folder in the project, or null if it can.</summary>
     /// <remarks>
-    /// <para>
     /// Windows' rules, on every platform, since a project is shared between them (Microsoft Learn,
     /// <i>Naming Files, Paths, and Namespaces</i>, "Naming Conventions"): none of
-    /// <see cref="Forbidden"/>, nothing below a space, none of the device names "CON, PRN, AUX,
-    /// NUL, COM1 ... LPT9" and COM or LPT with a superscript 1, 2 or 3, even "followed immediately
-    /// by an extension", and not "end a file or
-    /// directory name with a space or a period".
-    /// </para>
-    /// <para>
-    /// And one of this engine's: not a name ending in <see cref="AssetDatabase.Sidecar"/>, which is
-    /// what a sidecar is called, so the file would vanish from the browser and be read as somebody
-    /// else's identity.
-    /// </para>
+    /// <see cref="Forbidden"/>, nothing below a space, none of the device names "CON, PRN, AUX, NUL,
+    /// COM1 ... LPT9" or COM and LPT with a superscript 1, 2 or 3, even "followed immediately by an
+    /// extension", and not "end a file or directory name with a space or a period". Also not a name
+    /// ending in <see cref="AssetDatabase.Sidecar"/>: the file would vanish from the browser and be read
+    /// as another file's identity.
     /// </remarks>
     public static string? Unfit(string name)
     {
@@ -251,41 +243,36 @@ public static class AssetFiles
     }
 
     /// <summary>
-    /// Copies a file of the project into a folder of it, with a sidecar of its own, or a folder with
+    /// Copies a project file into a project folder, with a sidecar of its own, or a folder with
     /// everything in it, under a name nothing there has.
     /// </summary>
     /// <param name="root">The asset root.</param>
     /// <param name="path">What to copy, relative to the root.</param>
-    /// <param name="folder">Where to put the copy, relative to the root: the folder it is in, for a duplicate.</param>
+    /// <param name="folder">Where to put the copy, relative to the root: the original's folder, for a duplicate.</param>
     /// <param name="scripts">
-    /// What a script's copy is called and holds, whose <see cref="ScriptTemplate.Folder"/> is relative
-    /// to the root; or null to copy a script as any file is copied.
+    /// What a script's copy is called and holds, with <see cref="ScriptTemplate.Folder"/> relative to the
+    /// root; or null to copy a script like any other file.
     /// </param>
     /// <param name="copied">The copy's path, relative to the root; empty when nothing was copied.</param>
-    /// <param name="notes">What there is to say of the copy: why a script's copy stops the game building, and a sidecar not given.</param>
+    /// <param name="notes">What to tell the person: why a script's copy will not build, and a sidecar not written.</param>
     /// <returns>Why nothing was copied, or null when it was.</returns>
     /// <remarks>
     /// <para>
-    /// <b>Named as the original</b>, with a number after the name where it is taken (see
-    /// <see cref="AssetCopy.Unique"/>), for a duplicate into the folder the original is in as for a
-    /// paste anywhere else.
+    /// The copy takes the original's name, numbered if it is taken (<see cref="AssetCopy.Unique"/>). Each
+    /// file copied gets a sidecar with the original's import settings and a new identity
+    /// (<see cref="AssetDatabase.CopySidecar"/>); if that fails, the file is still copied and gets an
+    /// identity when the project is next read.
     /// </para>
     /// <para>
-    /// <b>Each file copied is given a sidecar of its own</b>, with how the original says it is read
-    /// and an identity of its own (see <see cref="AssetDatabase.CopySidecar"/>). One that cannot be
-    /// given it is still copied, and given an identity when the project is next read.
+    /// A script's copy declares a component of its own name, since two structs of one name in one
+    /// namespace do not build. It is named without a space, as a new script is (<see cref="MakeScript"/>),
+    /// numbered against every script of the game, and holds what <see cref="ScriptTemplate.Copy"/> makes
+    /// of the original, which renames its component. Anything else that stops the copy building, such as
+    /// another type it declares, is noted. A script whose copy would be unchanged is copied byte for
+    /// byte. Scripts inside a copied folder are treated the same way.
     /// </para>
     /// <para>
-    /// <b>A script's copy declares a component of its own name</b>, since two structs of one name in
-    /// one namespace are a build that fails: the copy is named without a space, as a new script is
-    /// (see <see cref="MakeScript"/>), counting on from the number the name has, against every script
-    /// of the game; and holds what <see cref="ScriptTemplate.Copy"/> makes of the script, which
-    /// renames its component. What stops a copy building, a type it declares as the script does, is
-    /// noted, and a script whose copy is as it was is copied byte for byte. Each script in a folder
-    /// copied is a script's copy too.
-    /// </para>
-    /// <para>
-    /// A folder is copied whole or not at all: one whose copy fails part way is taken out again.
+    /// A folder is copied whole or not at all: one whose copy fails part way is removed again.
     /// </para>
     /// </remarks>
     public static string? Copy(string root, string path, string folder, ScriptTemplate? scripts, out string copied, out IReadOnlyList<string> notes)
@@ -456,20 +443,20 @@ public static class AssetFiles
     }
 
     /// <summary>
-    /// Makes a C# file called <see cref="NewScriptName"/> in a folder of the project, holding what
-    /// <paramref name="text"/> writes for that name, and numbered, <c>NewComponent1</c>, where a
-    /// script under <paramref name="within"/> is called that already.
+    /// Makes a C# file named <see cref="NewScriptName"/> in a project folder, holding what
+    /// <paramref name="text"/> writes for that name, numbered (<c>NewComponent1</c>) when a script under
+    /// <paramref name="within"/> already has the name.
     /// </summary>
     /// <param name="root">The asset root.</param>
     /// <param name="folder">Where to make it, relative to the root.</param>
-    /// <param name="within">The folder every script of the game is in, relative to the root.</param>
-    /// <param name="text">What a script declaring a component of the name it is given holds.</param>
+    /// <param name="within">The folder all of the game's scripts are in, relative to the root.</param>
+    /// <param name="text">What a script declaring a component of the given name holds.</param>
     /// <param name="made">Its path, relative to the root; empty when nothing was made.</param>
     /// <returns>Why nothing was made, or null when it was.</returns>
     /// <remarks>
-    /// <b>Numbered with no space</b>, unlike a folder or a copy, since the name is the component's
-    /// too, and a struct's name has none. <b>Against every script of the game</b> rather than the
-    /// folder's, since two structs of one name in one namespace are a build that fails.
+    /// Numbered without a space, unlike a folder or a copy, since the name is also the component's, and
+    /// numbered against all of the game's scripts, since two structs of one name in one namespace do
+    /// not build.
     /// </remarks>
     public static string? MakeScript(string root, string folder, string within, Func<string, string> text, out string made)
     {

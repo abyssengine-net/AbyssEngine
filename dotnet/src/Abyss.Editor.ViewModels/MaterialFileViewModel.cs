@@ -4,22 +4,20 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A material file picked in the Project panel: the shader it runs, picked from a list, and what
-/// its material holds, edited where it is shown.
+/// A material file selected in the Project panel: the shader it runs, chosen from a list, and its
+/// material's values, edited in place.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What is edited is the material the world has</b>, read from the file the way anything else
-/// asking for it would read it - one file, one material - so a value changed here changes
-/// everything drawn with it at once, and is saved to the file as it is changed; see
-/// <see cref="MaterialFileSaver"/>. Its rows are <see cref="Material"/>'s, filled in by the captures
-/// the inspector takes while it is picked.
+/// It edits the world's material, loaded from the file as anything else would load it (one file, one
+/// material), so a change reaches everything drawn with it at once and is saved to the file as made
+/// (<see cref="MaterialFileSaver"/>). Its rows are <see cref="Material"/>'s, filled by the captures
+/// the Inspector takes while it is selected.
 /// </para>
 /// <para>
-/// <b>Picking a shader rewrites the file and reads it again</b> (<see cref="MaterialFileChange"/>):
-/// Bevy's own surface and a game's shader are two kinds of material, and only a file read again
-/// can be one instead of the other. What it said that the new shader does not take is kept in it,
-/// so picking the old shader again brings it back.
+/// Choosing a shader rewrites the file and reloads it (<see cref="MaterialFileChange"/>), since Bevy's
+/// surface and a game's shader are different material types and only a reload can switch. Values the
+/// new shader does not take stay in the file, so choosing the old shader again brings them back.
 /// </para>
 /// </remarks>
 public sealed class MaterialFileViewModel : InspectedFileViewModel

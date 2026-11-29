@@ -30,20 +30,16 @@ public sealed record AddressGroup(string Name, string Pack, IReadOnlyList<Addres
 }
 
 /// <summary>
-/// Every group of addressable entries in the project, with what is in each: Window > Addressables,
-/// searched by an address, a file, a label or a group, its groups made, renamed and deleted there, made
-/// add-ons, and an entry moved into another by dragging it onto the group.
+/// Every group of addressable entries in the project and what each holds: Window > Addressables,
+/// searchable by address, file, label or group, where groups are made, renamed, deleted and made
+/// add-ons, and an entry moves to another group by dragging it there.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Read from the project's files as they are now, and listed again whenever an address changes,
-/// wherever it was changed. An address two files have is marked: a load finds the first by path.
-/// </para>
-/// <para>
-/// <b>The groups are kept in <c>settings/addressables.json</c></b> (<see cref="AddressableSettings"/>),
-/// and what is in one in each file's or folder's sidecar, so a group renamed or deleted writes the
-/// sidecars of what was in it - a deleted group's go to <see cref="AssetAddress.DefaultGroup"/>.
-/// </para>
+/// It reads the project's files as they are and relists whenever an address changes, wherever it
+/// changed. An address two files share is marked, since a load finds the first by path. The groups
+/// are in <c>settings/addressables.json</c> (<see cref="AddressableSettings"/>) and membership in each
+/// file's or folder's sidecar, so renaming or deleting a group rewrites its members' sidecars (a
+/// deleted group's go to <see cref="AssetAddress.DefaultGroup"/>).
 /// </remarks>
 public sealed class AddressablesViewModel
 {

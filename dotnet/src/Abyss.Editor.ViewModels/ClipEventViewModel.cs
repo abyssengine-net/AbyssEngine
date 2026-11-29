@@ -3,19 +3,14 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The event picked on a clip's timeline: its struct's fields, edited with the rows a component's
-/// get - sliders, tooltips and all - and written back into the clip's settings as each changes.
+/// The event selected on a clip's timeline: its struct's fields, edited with a component's rows
+/// (sliders, tooltips and all) and written back into the clip's settings as each changes.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>What it starts as, where the settings say nothing.</b> A field an event's JSON does not name
-/// shows what the struct starts as, and a game gets that; a field edited is written, with every
-/// other field of the struct beside it, so what the timeline shows is what the game is given.
-/// </para>
-/// <para>
-/// <b>A type no script declares</b> - renamed, or the game not built - has no rows: its fields are
-/// kept as they were written, and the timeline says it is not known.
-/// </para>
+/// A field the event's JSON does not name shows the struct's default, which is what the game gets;
+/// editing a field writes it with every other field of the struct, so the timeline shows what the
+/// game is given. A type no script declares (renamed, or the game not built) has no rows: its fields
+/// are kept as written, and the timeline marks it unknown.
 /// </remarks>
 public sealed class ClipEventViewModel : IFieldOwner
 {

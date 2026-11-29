@@ -19,25 +19,25 @@ public sealed record AndroidTools(string Sdk, string Ndk, string JavaHome, strin
 }
 
 /// <summary>
-/// What building a game for Android needs beyond a desktop's tools: Google's Android SDK and NDK and a
-/// Java, found where Android Studio or another installer put them, or installed by Install Android
-/// Build Support where they are not; and Gradle, at the version the engine's Android project is
-/// written for, and Rust's Android targets, which it always downloads and adds.
+/// What an Android build needs beyond the desktop's tools: Google's Android SDK and NDK and a Java,
+/// found where Android Studio or another installer put them or installed by Install Android Build
+/// Support; and Gradle, at the version the engine's Android project is written for, and Rust's
+/// Android targets, which it always downloads and adds.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The SDK</b> where <c>ANDROID_HOME</c> or <c>ANDROID_SDK_ROOT</c> says, or where Android Studio
-/// and Visual Studio install it. <b>The NDK</b> where <c>ANDROID_NDK_HOME</c> says, or the newest of
-/// <see cref="OldestNdk"/> or later in the SDK's <c>ndk</c> folder, as Android Studio's SDK Manager puts
-/// it. <b>Java</b> where <c>JAVA_HOME</c> says, or Android Studio's own, or the newest installed of
-/// <see cref="OldestJava"/> or later.
+/// The SDK is where <c>ANDROID_HOME</c> or <c>ANDROID_SDK_ROOT</c> says, or where Android Studio and
+/// Visual Studio install it. The NDK is where <c>ANDROID_NDK_HOME</c> says, or the newest version of
+/// at least <see cref="OldestNdk"/> in the SDK's <c>ndk</c> folder, where Android Studio's SDK Manager
+/// puts it. Java is where <c>JAVA_HOME</c> says, or Android Studio's own, or the newest installed of
+/// at least <see cref="OldestJava"/>.
 /// </para>
 /// <para>
-/// <b>Gradle</b> is the release's own archive, checked against the SHA-256 it was released with and
-/// unpacked into <see cref="Folder"/>; its folder there is Gradle installed. So are Java, Eclipse
-/// Temurin's, and the SDK, its command-line tools as Google released them (checked against the SHA-1
-/// its list gives) whose <c>sdkmanager</c> installs the rest, where they are not found: no
-/// administrator is asked, and an installer's own SDK is never written to.
+/// Gradle is the release's archive, checked against its published SHA-256 and unpacked into
+/// <see cref="Folder"/>, which is what installed means. Java (Eclipse Temurin's) and the SDK (Google's
+/// command-line tools, checked against the SHA-1 in its list, whose <c>sdkmanager</c> installs the
+/// rest) go there too when not found. No administrator rights are needed, and an installer's own SDK
+/// is never written to.
 /// </para>
 /// </remarks>
 public static partial class AndroidBuildSupport

@@ -38,29 +38,29 @@ public enum VideoPhase
 public sealed record VideoRequest(string Path, uint Fps, RecordingQuality Quality, bool Steady, bool Sound);
 
 /// <summary>
-/// The Game panel's videos: recorded by its Record button or Shift+F12 as the game plays, at the Game
-/// view's own size or one set here, so many pictures a second and of a quality, steady or as it
-/// plays, with the game's sound or without, and saved as an MP4 in the person's Videos folder (a WebM
-/// on a Linux with no MP4 encoder).
+/// The Game panel's videos: recorded with its Record button or Shift+F12 while the game plays, at the
+/// Game view's size or one set here, at a set frame rate and quality, at a steady rate or as played,
+/// with or without sound, and saved as an MP4 in the person's Videos folder (WebM on a Linux without
+/// an MP4 encoder).
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Saved where videos are looked for</b>, outside the project, as screenshots are: <c>Videos/AbyssEngine/&lt;game&gt;</c>,
-/// <c>Movies/AbyssEngine/&lt;game&gt;</c> on a Mac, each file by when it was started; Edit > Preferences sets another folder in its place
-/// (<see cref="EditorPreferences.Videos"/>). What is set here is the person's, kept with the
-/// editor's layout.
+/// Saved outside the project, as screenshots are: in <c>Videos/AbyssEngine/&lt;game&gt;</c>
+/// (<c>Movies/AbyssEngine/&lt;game&gt;</c> on a Mac), each file named by its start time; Edit >
+/// Preferences can set another folder (<see cref="EditorPreferences.Videos"/>). The settings here
+/// are the person's, kept with the editor's layout.
 /// </para>
 /// <para>
-/// <b>A video is of the game playing</b>: asked for while it is not, the game is played first, and
-/// Stop ends the video. While it is recorded the Game view is held at its size
-/// (<see cref="Held"/>) - the panel's own as it was, or the size set here - so each picture is the
-/// same size, the panel fitting it into itself; the video starts the frame after it is held.
+/// A video is of the game playing: asked for while it is not, the game is played first, and Stop
+/// ends the video. While recording, the Game view is held at its size (<see cref="Held"/>), the
+/// panel's own or the one set here, so every frame is the same size; recording starts the frame
+/// after it is held.
 /// </para>
 /// <para>
-/// <b>The editor's frame loop drives it</b>: <see cref="Record"/> and <see cref="Stop"/> only ask,
-/// and the loop holds the Game view (<see cref="Hold"/>), starts it (<see cref="Request"/>,
-/// <see cref="Started"/>), stops it (<see cref="StopAsked"/>, <see cref="Stopping"/>) and says
-/// what became of it (<see cref="Finished"/>).
+/// The editor's frame loop drives it: <see cref="Record"/> and <see cref="Stop"/> only ask, and the
+/// loop holds the view (<see cref="Hold"/>), starts (<see cref="Request"/>, <see cref="Started"/>)
+/// and stops (<see cref="StopAsked"/>, <see cref="Stopping"/>) the recording, and reports the
+/// result (<see cref="Finished"/>).
 /// </para>
 /// </remarks>
 public sealed class VideoViewModel

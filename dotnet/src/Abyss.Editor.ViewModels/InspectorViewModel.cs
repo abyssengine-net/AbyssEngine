@@ -4,32 +4,26 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// What the selected thing is, and the way a person changes it.
+/// What the selected thing is, and how a person changes it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>No component is shown by special code.</b> The engine says what an entity carries, what each
-/// of those is called and where its fields are; this arranges the answer into rows. A component
-/// added by a Bevy plugin, or by a game, is inspected by the same code as a transform, until a
-/// <see cref="ComponentEditor"/> is registered for it. The names this does know are the entity's
-/// own: its <c>Name</c> and whether it is switched off, which the header shows, and its place in the
-/// tree and in a scene, which the hierarchy does.
+/// No component is shown by special code. The engine says what an entity carries, what each
+/// component is called and where its fields are, and this arranges that into rows, so a Bevy
+/// plugin's or a game's component is inspected like a transform until a
+/// <see cref="ComponentEditor"/> is registered for it. The only names this knows are the entity's
+/// own: its <c>Name</c> and whether it is disabled, which the header shows, and its place in the tree
+/// and in a scene, which the hierarchy shows.
 /// </para>
 /// <para>
-/// <b>Two views.</b> The normal one, <see cref="Sections"/>, is what a person edits: it leaves out
-/// what Bevy works out for itself and the markers that came along with something shown, and lists
-/// at the bottom, by name, what the engine cannot describe yet (<see cref="Unshown"/>).
-/// <see cref="Debug"/> shows everything the entity carries, one component to a section.
+/// <see cref="Sections"/> is the normal view: it leaves out what Bevy computes and the markers that
+/// came with a shown component, and lists by name what the engine cannot describe
+/// (<see cref="Unshown"/>). <see cref="Debug"/> shows every component, one per section.
 /// </para>
 /// <para>
-/// <b>Components are matched by id and updated in place</b>, for the same reason the hierarchy
-/// splices its rows: a panel that rebuilt itself ten times a second could not be typed into, and
-/// every group a person had opened would close under them.
-/// </para>
-/// <para>
-/// <b>An entity is not the only thing that can be selected.</b> Picking a file in the Project panel
-/// shows that file's import settings here, and picking an entity puts the components back: one
-/// panel, one selection, whichever kind it is.
+/// Components are matched by id and updated in place, so a half-typed number and the groups a person
+/// opened survive the ten captures a second. A file selected in the Project panel shows its import
+/// settings here instead: one panel, one selection.
 /// </para>
 /// </remarks>
 public sealed class InspectorViewModel : IComponentHost
@@ -58,21 +52,14 @@ public sealed class InspectorViewModel : IComponentHost
     private readonly InspectorViewModel? _front;
 
     /// <summary>
-    /// One inspector for each other entity picked, in the order they were picked; empty while one is.
+    /// One inspector for each other selected entity, in selection order; empty while one is selected.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>Several entities are edited as each one is, alone.</b> Each other entity picked is shown
-    /// to an inspector of its own, which nothing draws; the panel draws this one, the entity
-    /// picked last, with what they all carry. Whatever a person does to a value here is done to
-    /// the same value in each of them, by that inspector's own rules: a rotation's angle typed is
-    /// turned into each one's quaternion with its own other two angles, and a number in an enum's
-    /// variant is set in each one's own value.
-    /// </para>
-    /// <para>
-    /// <b>One change, however many it reaches</b>: what they do is gathered into one
-    /// <see cref="ManyChange"/>, undone at once. See <see cref="Together"/>.
-    /// </para>
+    /// Each entity is edited by its own rules. The panel draws this inspector, the active entity's, with
+    /// what they all carry, and nothing draws the others; an edit here is made to the same value in each
+    /// of them. A typed rotation angle becomes each one's quaternion with its own other two angles, and a
+    /// number in an enum's variant is set in each one's own value. All of it is one
+    /// <see cref="ManyChange"/>; see <see cref="Together"/>.
     /// </remarks>
     private readonly List<InspectorViewModel> _peers = [];
 
@@ -226,14 +213,14 @@ public sealed class InspectorViewModel : IComponentHost
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Rebuilt when the entity gains or loses a component, not at every capture: the components in
-    /// it are the same objects <see cref="Components"/> holds, updated in place, so a half-typed
-    /// number survives a capture here as it does there.
+    /// Rebuilt when the entity gains or loses a component, not on every capture. Its components are the
+    /// objects <see cref="Components"/> holds, updated in place, so a half-typed number survives a
+    /// capture.
     /// </para>
     /// <para>
-    /// <b>With several picked, only the sections every one of them has</b>, since only those can be
-    /// edited together; the rest are named in <see cref="Partial"/>. None until each of them has been
-    /// captured, so a section is never shown for a frame and then taken away.
+    /// With several selected, only the sections they all have, since only those can be edited together;
+    /// <see cref="Partial"/> names the rest. Empty until each has been captured, so a section never
+    /// shows for a frame and then goes.
     /// </para>
     /// </remarks>
     public IReadOnlyList<InspectorSection> Sections
@@ -430,20 +417,12 @@ public sealed class InspectorViewModel : IComponentHost
 
     /// <summary>Shows a file's import settings instead of an entity, or goes back to entities.</summary>
     /// <remarks>
-    /// <para>
-    /// <b>The entity side goes at the same moment, rather than when a capture next says so.</b>
-    /// Captures are a tenth of a second apart, so waiting for one meant the importer appeared on
-    /// top of the last entity's components and the components left a frame or two later - one
-    /// click changing the panel's shape twice, which is what it looks like when two things are
-    /// describing a panel and neither is in charge of it.
-    /// </para>
-    /// <para>
-    /// A race with a capture in flight is settled by <see cref="_subject"/>: a
-    /// capture that still names an entity was taken before the file was picked, and
-    /// <see cref="Apply"/> refuses it.
-    /// </para>
+    /// The entity side goes at once, not at the next capture; otherwise the importer would appear on top
+    /// of the last entity's components for a frame or two. A capture in flight that still names an
+    /// entity was taken before the file was selected, and <see cref="Apply"/> refuses it through
+    /// <see cref="_subject"/>.
     /// </remarks>
-    /// <param name="file">What to show of the file, or null to show whatever entity is selected.</param>
+    /// <param name="file">What to show of the file, or null to show the selected entity.</param>
     public void Inspect(InspectedFileViewModel? file)
     {
         if (ReferenceEquals(_file, file))
@@ -467,25 +446,18 @@ public sealed class InspectorViewModel : IComponentHost
     }
 
     /// <summary>
-    /// Shows an entity, from the moment it is picked rather than from the next capture.
+    /// Shows an entity from the moment it is selected, not from the next capture.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>What is being looked at is decided here; a capture only fills it in.</b> The other way
-    /// round, clicking an entity would leave the previous one's components on screen until a
-    /// capture lands, and then swap them under somebody who has already moved on.
-    /// </para>
-    /// <para>
-    /// <b>A capture that names something else is therefore stale, and is ignored.</b> That is
-    /// sound rather than optimistic: the engine is told which entity to capture in the same breath
-    /// this is told to show it, so a capture disagreeing with it was taken before the click.
-    /// </para>
+    /// What is shown is decided here and a capture only fills it in; otherwise a click would leave the
+    /// previous entity's components on screen until a capture lands. The engine is told which entity to
+    /// capture at the same time, so a capture that names another entity was taken before the click and
+    /// is ignored.
     /// </remarks>
-    /// <param name="entity">The packed identity to show, or zero for nothing.</param>
+    /// <param name="entity">The packed entity id, or zero for nothing.</param>
     /// <returns>
-    /// Whether this changed what the panel is showing. False means the entity was already the
-    /// subject, which is worth knowing to the caller: it is the case where there is nothing new to
-    /// fill in and therefore nothing to ask the engine for.
+    /// Whether this changed what the panel shows. False when the entity was already shown, so there is
+    /// nothing new to ask the engine for.
     /// </returns>
     public bool Inspect(ulong entity) => Inspect(entity, []);
 
@@ -861,20 +833,15 @@ public sealed class InspectorViewModel : IComponentHost
     }
 
     /// <summary>
-    /// Gathers what is done to every entity picked, until it is disposed of, into one change: a
-    /// <see cref="ManyChange"/> while several are picked, and the one change alone while one is.
+    /// Gathers what is done to the selected entities, until disposed, into one change: a
+    /// <see cref="ManyChange"/> while several are selected, the single change while one is.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>A <see cref="ManyChange"/> while several are picked even when only one of them changed</b>:
-    /// a number dragged from where one of them already was leaves that one alone for the first
-    /// frame and moves it with the rest from the second, and the drag stays one entry only while
-    /// each frame's change folds into the first's; see <see cref="ManyChange"/>.
-    /// </para>
-    /// <para>
-    /// Named for what was done and to how many: by <paramref name="title"/> where one is given - a
-    /// row pasted whole, whose numbers are several changes - and otherwise by the first change.
-    /// </para>
+    /// A <see cref="ManyChange"/> even when only one of several changed: a number dragged from one
+    /// entity's current value leaves that one alone in the first frame and moves it from the second, and
+    /// the drag stays one entry only while each frame's change folds into the first. It is named by
+    /// <paramref name="title"/> when given (a row pasted whole, whose numbers are several changes), and
+    /// otherwise by the first change.
     /// </remarks>
     internal IDisposable Together(string? title = null)
     {
@@ -1095,33 +1062,30 @@ public sealed class InspectorViewModel : IComponentHost
     }
 
     /// <summary>
-    /// What taking a section off would do: refuse, saying what depends on it, or take it off with
-    /// what came along with it that nothing left needs.
+    /// What removing a section would do: refuse, naming what depends on it, or remove it with what came
+    /// with it that nothing left needs.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Refused when something else on the entity requires it</b>, since Bevy would not take the
-    /// other off, and the entity would be left with a component missing what it cannot work without.
-    /// What Bevy works out for itself does not count as depending on it: it is worked out from what
-    /// is there, and goes too.
+    /// Refused when another component on the entity requires it, since Bevy would leave that one
+    /// missing what it needs. What Bevy computes does not count: it is computed from what is there, and
+    /// goes too.
     /// </para>
     /// <para>
-    /// <b>What goes with it is what Bevy works out for it</b> that nothing staying requires. What a
-    /// person can see stays - taking a light off leaves its transform - and so do the entity's own
-    /// parts. Bevy's <c>remove_with_requires</c> would take everything required, whatever else still
-    /// needed it (bevy_ecs 0.19.1, <c>src/world/entity_access/world_mut.rs:1337-1343</c>), which is
-    /// why this is worked out here.
+    /// What goes with it is what Bevy computes for it that nothing staying requires. What a person can
+    /// see stays (removing a light keeps its transform), and so do the entity's own parts. Bevy's
+    /// <c>remove_with_requires</c> would remove everything required, whatever else still needs it
+    /// (bevy_ecs 0.19.1, <c>src/world/entity_access/world_mut.rs:1337-1343</c>), so this works it out
+    /// itself.
     /// </para>
     /// <para>
-    /// <b>Markers that came along stay:</b> the link to the renderer, <see cref="RendererLink"/>,
-    /// "should persist throughout the entity's entire lifecycle" (bevy_extract 0.20.1,
-    /// <c>src/sync_world.rs:116</c>), and putting it back on an entity that still has its
-    /// <c>RenderEntity</c>, as an undo would, is a panic (<c>:233</c>). A marker costs nothing left
-    /// where it is.
+    /// Markers that came with it stay. <see cref="RendererLink"/> "should persist throughout the
+    /// entity's entire lifecycle" (bevy_extract 0.20.1, <c>src/sync_world.rs:116</c>), and adding it back
+    /// to an entity that still has its <c>RenderEntity</c>, as an undo would, panics (<c>:233</c>).
     /// </para>
     /// <para>
-    /// <b>With several picked, refused when any of them would refuse</b>, saying so, since it is
-    /// taken off all of them or none.
+    /// With several selected, it is refused when any of them would refuse, since it is removed from all
+    /// of them or none.
     /// </para>
     /// </remarks>
     public Removal RemovalOf(InspectorSection section)
@@ -1569,24 +1533,22 @@ public sealed class InspectorViewModel : IComponentHost
 
     /// <summary>Works out <see cref="Sections"/> and <see cref="Unshown"/> from what the entity carries.</summary>
     /// <remarks>
-    /// <para>In this order, first rule that applies:</para>
+    /// <para>The first rule that applies wins:</para>
     /// <list type="number">
-    /// <item>The entity's own parts are the header's and the hierarchy's.</item>
-    /// <item>What Bevy works out for itself is nobody's to edit, and hides in the normal view.</item>
+    /// <item>The entity's own parts belong to the header and the hierarchy.</item>
+    /// <item>What Bevy computes is not editable, and is hidden in the normal view.</item>
     /// <item>A component an editor takes on goes to that editor's section.</item>
     /// <item>
-    /// A marker - no bytes at all - that another component required came along with it, and hides
-    /// too; one somebody put there shows, as a section with nothing in it, because being there is
-    /// all a marker says.
+    /// A marker (no bytes) that another component required came with it, and is hidden; one added on
+    /// purpose shows as an empty section, since being there is all a marker says.
     /// </item>
-    /// <item>What the engine cannot describe yet is listed by name at the bottom.</item>
-    /// <item>Everything else has a section of its own, in the generic editor.</item>
+    /// <item>What the engine cannot describe is listed by name at the bottom.</item>
+    /// <item>Everything else gets a section of its own in the generic editor.</item>
     /// </list>
     /// <para>
-    /// A transform comes first whatever the engine's order: it is on nearly everything, and it is
-    /// what somebody reaches for first. On a UI document's element, what it shows comes first - its
-    /// text, the stylesheets and the classes it is styled by - before how it is laid out and filled,
-    /// a section of dozens of rows that holds its image too.
+    /// The transform comes first, whatever the engine's order, since nearly everything has one. On a UI
+    /// element, what it shows (its text, stylesheets and classes) comes before its layout and fill
+    /// section, which has dozens of rows.
     /// </para>
     /// </remarks>
     private void Regroup()

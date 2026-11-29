@@ -42,44 +42,41 @@ public sealed record PropertyChoice(UiAnimated Of, string Name, string Component
 public sealed record AnimateRequest(ulong Entity, string Controller, AssetGuid Id, bool Unscaled = false);
 
 /// <summary>
-/// The Animation window: the clips of the picked entity's Animator, or a clip file opened on its own,
-/// and the picked one's timeline - its frames, events, sync markers and curves - edited, played, and
-/// shown on the entity's sprite at the playhead.
+/// The Animation window: the clips of the selected entity's Animator, or a clip file opened on its
+/// own, and the chosen clip's timeline (frames, events, sync markers and curves), edited, played and
+/// shown on the entity at the playhead.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What it follows.</b> The entity picked in the hierarchy: the clips of the controller its
-/// Animator names, its states' and their blend spaces', a clip file each to edit and a model's clip
-/// grayed, which its model's import settings edit. A clip file double-clicked in the Project panel
-/// is followed on its own, with no entity.
+/// It follows the entity selected in the hierarchy: the clips of its Animator's controller, its
+/// states and their blend spaces, each clip file editable and a model's clip grayed, since the
+/// model's import settings edit it. A clip file double-clicked in the Project panel is followed on
+/// its own, without an entity.
 /// </para>
 /// <para>
-/// <b>An edit is the file written</b>: each changes a copy of the clip and raises an
-/// <see cref="AnimationClipFileChange"/>, the text before and after, which the editor writes, has the
-/// world read again, and keeps for an undo, as the Animator panel's edits are.
+/// An edit writes the file: it changes a copy of the clip and raises an
+/// <see cref="AnimationClipFileChange"/> with the text before and after, which the editor writes,
+/// reloads into the world and keeps for undo, as the Animator panel does.
 /// </para>
 /// <para>
-/// <b>Frames on a ruler of the clip's samples.</b> A frame is a key, shown until the next. Frames
-/// dropped on the Sprite lane are put a sample apart from where they were let go of, in the natural
-/// order of their names, each replacing a frame at its time; frames dragged along land on whole
-/// samples, replacing what is there.
+/// Frames sit on a ruler of the clip's samples; a frame is a key, shown until the next. Frames
+/// dropped on the Sprite lane go one sample apart from the drop, in natural name order, each
+/// replacing a frame at its time; dragged frames land on whole samples, replacing what is there.
 /// </para>
 /// <para>
-/// <b>The sprite follows the playhead</b> while the window is shown and follows an entity: drawn at
-/// the frame there by a stand-in the engine owns (<see cref="World.PreviewSpriteFrame"/>), which is
-/// never saved, and taken away when the window lets go.
+/// While the window is shown and follows an entity, the sprite shows the frame at the playhead
+/// through a stand-in the engine owns (<see cref="World.PreviewSpriteFrame"/>), never saved and
+/// removed when the window lets go.
 /// </para>
 /// <para>
-/// <b>A UI document's element</b> is animated as anything else is, and what its Animator moves is
-/// what is under it: Add Property lists each element's values a clip animates
-/// (<see cref="UiAnimation"/>), its curves keyed from what the canvas shows, and the canvas shows
-/// the clip at the playhead (<see cref="World.PoseUiCanvas"/>), the document itself untouched.
-/// <b>While the clip is shown</b>, on the canvas or on the scene, an edit in the Inspector, on the
-/// canvas or by a handle of a value it animates is keyed at the playhead, in place of the edit the clip
-/// would draw over (<see cref="Key"/>, <see cref="KeyTransform"/>); <b>Record</b> keys every value
-/// changed.
+/// A UI element is animated like anything else, its Animator moving what is under it: Add Property
+/// lists the element values a clip can animate (<see cref="UiAnimation"/>), and the canvas shows the
+/// clip at the playhead (<see cref="World.PoseUiCanvas"/>) without touching the document. While the
+/// clip is shown, an edit of an animated value in the Inspector, on the canvas or by a handle is
+/// keyed at the playhead instead of being drawn over (<see cref="Key"/>,
+/// <see cref="KeyTransform"/>); Record keys every value changed.
 /// </para>
-/// <para>Interface thread, but for the work it posts to the engine.</para>
+/// <para>Interface thread, except for the work it posts to the engine.</para>
 /// </remarks>
 public sealed class AnimationWindowViewModel
 {
@@ -1237,21 +1234,23 @@ public sealed class AnimationWindowViewModel
 
     /// <summary>
     /// Keys at the playhead what an edit did to a scene object's transform while the window poses the
-    /// scene, from <paramref name="before"/>, as the window drew it, to <paramref name="after"/>: each
-    /// axis of its place and size, and each angle of its turn, that the edit changed and the picked
-    /// clip has a curve of - or, with Record on, any it changed, a curve made for it from its value
-    /// before at the clip's start - and its orientations, where the clip turns it so. A key already
-    /// there is given the value, and goes on as it did. Angles are keyed at <paramref name="angles"/>
-    /// where given, as the Inspector typed them; else at those of <paramref name="after"/> nearest the
-    /// clip's there (<see cref="RotationKeys.Nearest"/>).
+    /// scene, from <paramref name="before"/> (as the window drew it) to <paramref name="after"/>.
     /// </summary>
+    /// <remarks>
+    /// It keys each position and scale axis and each rotation angle the edit changed that the clip has
+    /// a curve for, or with Record on any it changed, making a curve from the old value at the clip's
+    /// start; and the orientation keys where the clip rotates it that way. An existing key takes the
+    /// value and keeps its shape. Angles are keyed as <paramref name="angles"/> when given (as the
+    /// Inspector typed them), otherwise as those of <paramref name="after"/> nearest the clip's
+    /// (<see cref="RotationKeys.Nearest"/>).
+    /// </remarks>
     /// <param name="own">The object's transform in the scene, under the clip.</param>
     /// <param name="before">Its transform as the window drew it.</param>
-    /// <param name="after">Its transform as the edit leaves it.</param>
-    /// <param name="angles">The angles typed, in degrees; null for an edit of the turn itself.</param>
+    /// <param name="after">Its transform after the edit.</param>
+    /// <param name="angles">The angles typed, in degrees; null for an edit of the rotation itself.</param>
     /// <returns>
-    /// The scene's transform with what of the edit was not keyed, <paramref name="own"/> where it was all,
-    /// and whether anything was keyed.
+    /// The scene's transform with the part of the edit that was not keyed (<paramref name="own"/> when
+    /// all of it was), and whether anything was keyed.
     /// </returns>
     public (Placed Scene, bool Keyed) KeyTransform(Placed own, Placed before, Placed after, Vector3? angles = null)
     {

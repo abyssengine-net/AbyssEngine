@@ -9,27 +9,22 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Everything here runs on the engine thread.</b> <see cref="Capture"/> and both
-/// <see cref="Apply(World, FieldEdit)"/> overloads touch a <see cref="World"/> and must be called
-/// from inside the frame callback - in practice by posting them. What the interface touches is <see cref="Latest"/>, <see cref="Selected"/> and
-/// the paging properties, which are read and written under <see cref="Volatile"/> so that a
-/// capture published on one thread is visible on the other.
+/// <see cref="Capture"/> and both <see cref="Apply(World, FieldEdit)"/> overloads touch a
+/// <see cref="World"/>, so they run on the engine thread, inside the frame callback, by posting. The
+/// interface touches only <see cref="Latest"/>, <see cref="Selected"/> and the paging properties,
+/// read and written through <see cref="Volatile"/> so a capture published on one thread is seen on
+/// the other.
 /// </para>
 /// <para>
-/// <b>Nothing here knows about any particular component.</b> It asks an entity what it carries,
-/// asks the engine what each of those is called and where its fields are, and reads a number per
-/// field at the offset it was given. That is the claim the field tables were built for, and what
-/// makes it true is that <b>every offset came from the Rust compiler</b> rather than from anyone
-/// writing one down: <c>Transform</c> stores translation, rotation and scale at 16, 0 and 28,
-/// because a quaternion is a SIMD register and rustc hoisted it. An inspector built on a
-/// hand-written mirror would show a quaternion's first three lanes as a position, on every entity,
-/// silently.
+/// Nothing here knows any particular component. It asks an entity what it carries, asks the engine
+/// for each component's name and field offsets, and reads each field at its offset. The offsets come
+/// from the Rust compiler, never from a hand-written mirror: <c>Transform</c> stores translation,
+/// rotation and scale at 16, 0 and 28 because rustc put the SIMD quaternion first.
 /// </para>
 /// <para>
-/// <b>A capture allocates.</b> Roughly a list per component and a small array per field, ten times
-/// a second. That is deliberate: the alternative is a pool whose buffers the interface reads while
-/// the engine thread refills them, which is the exact bug this arrangement exists to avoid. The
-/// cost is a few kilobytes against a frame that uploads megabytes.
+/// A capture allocates, about a list per component and an array per field, ten times a second. A
+/// pool would have the interface read buffers the engine thread is refilling, which is the bug this
+/// design avoids; the cost is a few kilobytes a capture.
 /// </para>
 /// </remarks>
 public sealed class WorldInspector
@@ -60,23 +55,11 @@ public sealed class WorldInspector
 
     /// <summary>What every entity in an archetype carries, by name, asked once per archetype.</summary>
     /// <remarks>
-    /// <para>
-    /// <b>The same bargain as <see cref="_described"/>, and it rests on upstream rather than on
-    /// hope.</b> Bevy never removes an archetype and never changes what one holds, so an answer
-    /// here cannot go stale while the world lives. A world with four hundred cubes in it has a few
-    /// dozen archetypes, so the first capture crosses that many times and every capture after it
-    /// crosses not at all.
-    /// </para>
-    /// <para>
-    /// <b>One list per archetype, shared by every row in it.</b> That is the other half of the
-    /// saving: a search asking whether a row carries a <c>Spin</c> can remember the answer per list
-    /// rather than work it out per entity.
-    /// </para>
-    /// <para>
-    /// Like <see cref="_described"/>, this assumes one inspector watches one world. The editor
-    /// makes one world for its whole life and opening a scene despawns into it rather than
-    /// replacing it.
-    /// </para>
+    /// Bevy never removes an archetype or changes what one holds, so an answer cannot go stale while the
+    /// world lives; a world of four hundred cubes has a few dozen archetypes, asked once each. Every row
+    /// of an archetype shares its list, so a search can remember its answer per list instead of per
+    /// entity. Like <see cref="_described"/>, this assumes one inspector watches one world, which holds:
+    /// the editor keeps one world for its whole life, and opening a scene despawns into it.
     /// </remarks>
     private readonly Dictionary<uint, string[]> _archetypes = [];
 
@@ -123,21 +106,15 @@ public sealed class WorldInspector
     }
 
     /// <summary>
-    /// How long a capture reads the others picked for, at most, before leaving the rest to the
-    /// next; at least one is read each time.
+    /// The most time a capture spends reading the other selected entities before leaving the rest to the
+    /// next one; at least one is read each time.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>A capture runs inside a frame.</b> Four hundred entities picked with Ctrl+A, each read
-    /// whole ten times a second, would make every sixth frame late by however long that takes -
-    /// milliseconds, for entities that carry what a drawn cube does. So a capture reads on from
-    /// where the last one stopped until this is spent, every one of them is read within a few
-    /// captures, and the panel keeps what it last had of one a capture left out.
-    /// </para>
-    /// <para>
-    /// Two milliseconds reads a few dozen of them at once, which is every one of any pick made by
-    /// hand; the panel shows what they share once each has been read.
-    /// </para>
+    /// A capture runs inside a frame. Four hundred entities selected with Ctrl+A, each read whole ten
+    /// times a second, would make every sixth frame late by milliseconds. So each capture reads on from
+    /// where the last stopped until this is spent, all of them are read within a few captures, and the
+    /// panel keeps the last reading of any one skipped. Two milliseconds covers a few dozen, which is
+    /// any selection made by hand; the panel shows what they share once each has been read.
     /// </remarks>
     internal TimeSpan OthersBudget { get; set; } = TimeSpan.FromMilliseconds(2);
 
@@ -688,17 +665,12 @@ public sealed class WorldInspector
 
     /// <summary>Writes a changed surface back into the world. Engine thread only.</summary>
     /// <remarks>
-    /// <b>One call, and it reaches every entity drawn with the material.</b> That is the asset
-    /// boundary's only write and the only one in this engine that moves more than one thing: the
-    /// entities share the engine's handle, so nothing here has to find them.
-    /// <para>
-    /// A refusal is an outcome rather than a failure, as it is for a field: the engine will not
-    /// build a surface from a texture id that names nothing or a transparency rule it does not
-    /// name, and when it refuses, the next capture reads the old description back and the panel
-    /// corrects itself.
-    /// </para>
+    /// One call reaches every entity drawn with the material, since they share the engine's handle. A
+    /// refusal is an outcome, as for a field: the engine will not build a surface from a texture id that
+    /// names nothing or an unknown transparency mode, and the next capture reads the old description
+    /// back, so the panel corrects itself.
     /// </remarks>
-    /// <param name="world">The world, reachable because this is running inside its frame.</param>
+    /// <param name="world">The world; this runs inside its frame.</param>
     /// <param name="edit">What a person changed.</param>
     /// <returns><see langword="true"/> if the world took it.</returns>
     public bool Apply(World world, MaterialEdit edit)

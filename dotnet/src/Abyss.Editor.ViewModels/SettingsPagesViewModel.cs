@@ -3,25 +3,23 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The pages of Project Settings that a game's and its packages' code declare - a struct marked
-/// <see cref="ProjectSettingsAttribute"/>, Physics 2D's - a page each, its fields edited with the
-/// Inspector's own rows, each edit a step of the undo, written to its file at once and told to the
-/// world.
+/// The Project Settings pages that a game's and its packages' code declare (a struct marked
+/// <see cref="ProjectSettingsAttribute"/>, such as Physics 2D's), one page each, edited with the
+/// Inspector's rows; each edit is an undo step, written to its file at once and sent to the world.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The file is the project's</b>: what a page shows is what <c>settings/&lt;file&gt;.json</c>
-/// says over what the struct starts as, not what a playing game has made the resource since; Play
-/// and Stop tell the world the file again (<see cref="Retell"/>), so a value a game set does not
-/// outlive its run. A file that cannot be read is left as it is: its page says why and changes
-/// nothing.
+/// A page shows the project's file, <c>settings/&lt;file&gt;.json</c> over the struct's defaults, not
+/// what a running game has done to the resource. Play and Stop send the file to the world again
+/// (<see cref="Retell"/>), so a value a game set does not outlive its run. An unreadable file is left
+/// alone, and its page says why and changes nothing.
 /// </para>
 /// <para>
-/// <b>What pages there are</b> is what the world registered, told with a capture as it changes -
-/// the game's scripts built, or built again - each kept by its file, so a struct whose fields
-/// changed keeps its page and what its file says.
+/// The pages are what the world registered, sent with a capture when they change (the game's scripts
+/// built or rebuilt), each keyed by its file, so a struct whose fields changed keeps its page and its
+/// file's values.
 /// </para>
-/// <para>Interface thread, but for the work it posts to the engine.</para>
+/// <para>Interface thread, except for the work it posts to the engine.</para>
 /// </remarks>
 public sealed class SettingsPagesViewModel
 {

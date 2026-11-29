@@ -4,23 +4,23 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Project Settings' Time: how often the game's fixed systems run, how far one frame may move the
-/// game's time on, and how fast that time runs as the game starts.
+/// Project Settings' Time: how often the game's fixed systems run, how far one frame may advance the
+/// game's time, and the time scale the game starts with.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>They are <c>settings/time.json</c></b> (<see cref="TimeSettings"/>), read as a game opens,
-/// written as each field is let go of, and told to the world as they change - so what always runs
-/// goes by them at once - and again at every Play and Stop, so a game that changed its time scale as
-/// it played starts and ends at the project's. A file that cannot be read is left as it is, and the
-/// page says why and changes nothing.
+/// The settings are <c>settings/time.json</c> (<see cref="TimeSettings"/>): read when a game opens,
+/// written as each field is released, and sent to the world when they change, so what always runs
+/// follows them at once, and again at every Play and Stop, so a game that changed its time scale
+/// starts and ends at the project's. An unreadable file is left alone, and the page says why and
+/// changes nothing.
 /// </para>
 /// <para>
-/// <b>Each number is held to what a clock can be given</b>: a fixed timestep from a ten-thousandth of
-/// a second to a second, a largest frame no shorter than a step and no longer than a second - made
-/// as long as a new step where it was shorter - and a scale from 0 to 100.
+/// Each number is kept to what a clock accepts: a fixed timestep from a ten-thousandth of a second to
+/// a second; a maximum frame from one step to a second, lengthened when a new step exceeds it; and a
+/// scale from 0 to 100.
 /// </para>
-/// <para>Interface thread, but for the work it posts to the engine.</para>
+/// <para>Interface thread, except for the work it posts to the engine.</para>
 /// </remarks>
 public sealed class TimeSettingsViewModel
 {

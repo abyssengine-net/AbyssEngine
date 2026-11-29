@@ -63,25 +63,20 @@ public sealed class ScriptComponentViewModel
 }
 
 /// <summary>
-/// A script, as the inspector shows one picked in the Project panel: the assembly it is built
-/// into, the components it declares, and its text, which is not edited here.
+/// A script selected in the Project panel, as the Inspector shows it: the assembly it builds into, the
+/// components it declares, and its text, read-only here.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The assembly and the text.</b> The inspector names the assembly the script belongs to and
-/// shows a preview of what it says, which cannot be edited there; <b>Open</b> does what a double
-/// click on the script in the Project panel does. A game's scripts are built into the game's assembly,
-/// and a package's into its package's, so that is the one named.
+/// The Inspector names the script's assembly (the game's for a game script, the package's for a
+/// package's) and previews its text, which cannot be edited there; Open does what double-clicking it
+/// in the Project panel does.
 /// </para>
 /// <para>
-/// <b>The components it declares</b>, because here a script is a file of components rather than
-/// one: each struct marked <c>[AbyssComponent]</c>, by what a scene calls it, read from the text as
-/// it is on disk, and marked when the build the editor has loaded does not have it yet.
-/// </para>
-/// <para>
-/// <b>Read again when the file changes</b> (<see cref="Refresh"/>): a script is edited in another
-/// program, or rewritten by a rename of its component, and a preview of what it said when it was
-/// picked would be a preview of nothing.
+/// A script is a file of components, so it lists each struct marked <c>[AbyssComponent]</c> by its
+/// scene name, read from the text on disk and marked when the build the editor has loaded lacks it.
+/// It rereads when the file changes (<see cref="Refresh"/>), since scripts are edited in another
+/// program or rewritten by a component rename.
 /// </para>
 /// </remarks>
 public sealed class ScriptViewModel : InspectedFileViewModel

@@ -15,23 +15,24 @@ namespace Abyss.Editor.ViewModels;
 public sealed record StoreRow(string Id, string Name, string Publisher, string? Version, string Price, string? Has);
 
 /// <summary>
-/// The Package Manager's Store: the packages of the Abyss Engine website, the most downloaded first, searched by
-/// what is typed; one picked shown with its versions and what it needs; Get or Install puts it in the game.
+/// The Package Manager's Store: the Abyss Engine website's packages, most downloaded first, filtered
+/// by the search text; a chosen one is shown with its versions and dependencies, and Get or Install
+/// adds it to the game.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Got through the registry</b>, which is the editor's cache of what it downloaded: a version and each package
-/// it needs that the registry has no version of to do are downloaded, each checked against the size and SHA-256
-/// the website signed, added to the registry as Add from File adds one, and the package installed from there as
-/// the Abyss Registry's are, with what it needs. A free package the account does not own yet is added to its My
-/// Assets first, and so is a free one it needs; a paid one is bought on the website.
+/// Packages come through the registry, the editor's cache of downloads. The version and each
+/// dependency the registry lacks are downloaded, checked against the size and SHA-256 the website
+/// signed, added to the registry as Add from File adds one, and installed from there with their
+/// dependencies, as the Abyss Registry's packages are. A free package the account does not own yet,
+/// or a free dependency, is added to its My Assets first; a paid one is bought on the website.
 /// </para>
 /// <para>
-/// <b>Browsed signed in or not</b>: signed out, the store shows what anyone sees and the engine's packages install
-/// as they are; anything else asks to sign in first. Signed in, it is the account's view, as the website's is.
+/// Signed out, the store shows what anyone sees and the engine's packages install as they are;
+/// anything else asks to sign in. Signed in, it shows the account's view, as the website does.
 /// </para>
 /// <para>
-/// Interface thread, but for the website; what it says reaches the interface at <see cref="Pump"/>.
+/// Interface thread, except for the website; its answers reach the interface at <see cref="Pump"/>.
 /// </para>
 /// </remarks>
 public sealed class StoreViewModel

@@ -35,27 +35,24 @@ public enum ScreenshotFormat
 public sealed record ScreenshotRequest(uint Width, uint Height, uint Supersample, string? Path, bool Copy);
 
 /// <summary>
-/// The Game panel's screenshots: taken by its camera button or F12, at the Game view's own size or
-/// one set here, supersampled or not, and saved as a PNG or a JPEG in the person's Pictures folder,
-/// put on the clipboard, or both.
+/// The Game panel's screenshots: taken with its camera button or F12, at the Game view's size or one
+/// set here, supersampled or not, and saved as PNG or JPEG in the person's Pictures folder, put on
+/// the clipboard, or both.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Saved where pictures are looked for</b>, outside the project, so a screenshot never ends up in
-/// the game's repository: <c>Pictures/AbyssEngine/&lt;game&gt;</c>, the game named as a build names
-/// its executable (<see cref="GameBuilder.NameOf"/>), and each file by when it was taken, which sorts
-/// them in order. Pictures is the folder the platform says (a Windows Pictures folder moved to
-/// OneDrive or another drive is followed); Edit > Preferences sets another in its place
-/// (<see cref="EditorPreferences.Screenshots"/>), the game's folder still made in it, so it is said
-/// once for every game.
+/// Saved outside the project, so screenshots never end up in the game's repository:
+/// <c>Pictures/AbyssEngine/&lt;game&gt;</c>, the game named as a build names its executable
+/// (<see cref="GameBuilder.NameOf"/>), each file named by its time so they sort in order. Pictures is
+/// the folder the system names (a Windows Pictures folder moved to OneDrive or another drive is
+/// followed); Edit > Preferences can set another (<see cref="EditorPreferences.Screenshots"/>), with
+/// the game's folder still made inside it. The settings here are the person's, kept with the
+/// editor's layout, never the project's.
 /// </para>
 /// <para>
-/// <b>What is set here is the person's</b>, kept with the editor's layout, never the project's.
-/// </para>
-/// <para>
-/// <b>The engine takes it</b>, a few frames on: <see cref="Take"/> only asks, and the editor's frame
-/// loop hands what is asked to the engine (<see cref="NextRequest"/>, <see cref="Started"/>) and
-/// what the engine finished back (<see cref="Finished"/>), which the status line says.
+/// The engine takes the shot a few frames later: <see cref="Take"/> only asks, and the editor's frame
+/// loop hands requests to the engine (<see cref="NextRequest"/>, <see cref="Started"/>) and results
+/// back (<see cref="Finished"/>), which the status line reports.
 /// </para>
 /// </remarks>
 public sealed class ScreenshotViewModel

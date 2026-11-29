@@ -43,21 +43,21 @@ public sealed class SecretStoreException : Exception
 }
 
 /// <summary>
-/// The secret stores there are, one for each platform.
+/// The secret stores, one per platform.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>One entry for the computer, which the Hub and every editor version read.</b> An entry is named by the caller
-/// (<see cref="AbyssSite.CredentialName"/>), its secret is the text kept, UTF-8, and nothing else is in it: on
-/// Windows a generic credential of that target name, persisted for the user on this computer and never roaming; on
-/// macOS a generic password of that service and the account <c>sign-in</c>, in the login keychain; on Linux an item
-/// of the Secret Service whose attribute <c>service</c> is the name. Another program that keeps to this reads what
-/// one of them kept, which is the point.
+/// One entry per computer, which the Hub and every editor version read. The caller names it
+/// (<see cref="AbyssSite.CredentialName"/>), and its secret is the stored text as UTF-8, nothing
+/// else. On Windows it is a generic credential with that target name, persisted for the user on this
+/// computer and never roaming; on macOS a generic password with that service and the account
+/// <c>sign-in</c> in the login keychain; on Linux a Secret Service item whose <c>service</c> attribute
+/// is the name. Any program that follows this reads what another stored, which is the point.
 /// </para>
 /// <para>
-/// <b>Linux through <c>secret-tool</c></b>, libsecret's own program: libsecret's functions take a schema built of
-/// GLib types and variadic arguments, which a program of its own spares. A computer without it is told to install
-/// it (<c>libsecret-tools</c>); untested, as the Linux editor is.
+/// Linux goes through <c>secret-tool</c>, libsecret's own program, since libsecret's functions take a
+/// schema of GLib types and variadic arguments. A computer without it is told to install
+/// <c>libsecret-tools</c>. Untested, as the Linux editor is.
 /// </para>
 /// </remarks>
 public static class SecretStores

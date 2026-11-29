@@ -53,25 +53,20 @@ public sealed class TextureViewModel
 }
 
 /// <summary>
-/// The surface the selected entity is drawn with, and the way a person changes it.
+/// The surface the selected entity is drawn with, and how a person changes it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>An edit here reaches more than one entity.</b> A material is an asset, not a component: the
-/// entities drawn with it share the engine's handle, so changing it changes all of them at once.
-/// The panel says whose material it is for that reason: a person who has picked one cube and is
-/// about to recolor four hundred should be able to tell.
+/// An edit here can reach many entities: a material is an asset, shared through the engine's handle
+/// by every entity drawn with it. So the panel says whose material it is; a person about to recolor
+/// four hundred cubes should be able to tell.
 /// </para>
 /// <para>
-/// <b>The numbers go through the same rows a component's do</b>, down to the byte offsets:
-/// <see cref="FieldViewModel"/> groups them, labels them and holds them while somebody is typing,
-/// and <see cref="MaterialSpec.Fields"/> says where each one sits. What is not a number (three
-/// flags, the transparency rule, five texture slots) is named here, which one material type
-/// affords.
-/// </para>
-/// <para>
-/// <b>What crosses back is the whole description</b>, not the field that changed: a material is
-/// rebuilt from a spec, so the smallest thing that can be asked for is a whole spec.
+/// The numbers use the same rows as a component's, down to the byte offsets:
+/// <see cref="FieldViewModel"/> groups, labels and holds them, and <see cref="MaterialSpec.Fields"/>
+/// gives each one's place. The rest (three flags, the transparency mode, five texture slots) is named
+/// here, which a single material type allows. What goes back is the whole description, since a
+/// material is rebuilt from a spec.
 /// </para>
 /// </remarks>
 public sealed class MaterialViewModel : IFieldOwner

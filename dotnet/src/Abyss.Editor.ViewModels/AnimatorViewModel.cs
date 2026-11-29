@@ -45,23 +45,22 @@ public enum StateMotion
 
 /// <summary>
 /// The Animator panel: an animator controller's layers and their states in order, edited as a list,
-/// and, while the game plays, what the animator it follows plays lit up.
+/// and during play the state its animator is playing, highlighted.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What it follows.</b> The controller an entity picked in the hierarchy names in its Animator's
-/// Controller slot, and that entity, whose animator it shows live; or a controller file picked in
-/// the Project panel. An entity or a file with no controller leaves it where it was, and a row or a
-/// layer picked in it - which the Inspector shows, one selection with entities and files - leaves
-/// it following what it did.
+/// It follows the controller named in the Controller slot of the selected entity's Animator, showing
+/// that entity's animator live, or a controller file selected in the Project panel. Selecting an
+/// entity or file with no controller leaves it where it was, and so does selecting one of its rows or
+/// layers, which the Inspector shows as part of the one selection.
 /// </para>
 /// <para>
-/// <b>An edit is the file written</b>: each changes a copy of what the file says and raises a
-/// <see cref="ControllerFileChange"/>, the text before and after, which the editor writes, has the
-/// world read again, and keeps for an undo, as a material file's change is.
+/// An edit writes the file: it changes a copy of the file's contents and raises a
+/// <see cref="ControllerFileChange"/> with the text before and after, which the editor writes, reloads
+/// into the world and keeps for undo, as for a material file.
 /// </para>
 /// <para>
-/// Interface thread, but for the work it posts to the engine.
+/// Interface thread, except for the work it posts to the engine.
 /// </para>
 /// </remarks>
 public sealed class AnimatorViewModel

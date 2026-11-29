@@ -11,30 +11,29 @@ namespace Abyss.Editor.ViewModels;
 public sealed record CachedBeside(string Path, long Length, DateTime Written);
 
 /// <summary>
-/// What the cache holds of one model: the source it was imported from and the files it read
-/// beside it, as they were then, the settings that made its meshes, the importer that made them,
-/// what it made, and the prefab made of it.
+/// What the cache holds of one model: its source and the files read beside it, as they were then,
+/// the settings and importer that made its meshes, what they made, and the prefab made from it.
 /// </summary>
-/// <param name="Source">The source, by its path under the asset root.</param>
+/// <param name="Source">The source's path under the asset root.</param>
 /// <param name="Length">The source's length then, in bytes.</param>
-/// <param name="Written">When the source was last written then.</param>
-/// <param name="Beside">The files it read beside the source then.</param>
-/// <param name="Hash">The SHA-256 of the source and each file beside it then, in hexadecimal.</param>
+/// <param name="Written">When the source had last been written.</param>
+/// <param name="Beside">The files read beside the source.</param>
+/// <param name="Hash">The SHA-256 of the source and each file beside it, in hexadecimal.</param>
 /// <param name="Meshes">The settings that made its meshes; see <see cref="ImportSettings.MeshSettings"/>.</param>
 /// <param name="Importer">The importer's version; see <see cref="ModelImporter.Version"/>.</param>
 /// <param name="Made">What the import made.</param>
-/// <param name="KeepsHierarchy">Whether its prefab keeps a root of its own above the one node at the top of its file; see <see cref="ImportSettings.KeepsHierarchy"/>.</param>
-/// <param name="Prefab">What made its prefab, <see cref="Abyss.Core.Scenes.ModelPrefab.Version"/>; zero where none could be made.</param>
-/// <param name="Clips">How its clips were imported, as <see cref="ClipSettings.ToJson"/> writes them; empty for the defaults.</param>
-/// <param name="Materials">What its prefab drew its materials as, as <see cref="MaterialRemap.ToJson"/> writes it; empty for the model's own.</param>
-/// <param name="Baked">What baked its meshes, beside it, as <see cref="ModelCache.BakedKey"/> says it; empty for nothing.</param>
-/// <param name="Unfound">The images its prefab was made without, as the model names them, a line each, which are made again into it as one is put in the project; empty for none.</param>
+/// <param name="KeepsHierarchy">Whether its prefab keeps its own root above the file's single top node; see <see cref="ImportSettings.KeepsHierarchy"/>.</param>
+/// <param name="Prefab">The <see cref="Abyss.Core.Scenes.ModelPrefab.Version"/> that made its prefab; zero when none could be made.</param>
+/// <param name="Clips">Its clip import settings, as <see cref="ClipSettings.ToJson"/> writes them; empty for the defaults.</param>
+/// <param name="Materials">The material remap its prefab used, as <see cref="MaterialRemap.ToJson"/> writes it; empty for the model's own.</param>
+/// <param name="Baked">What baked its meshes, as <see cref="ModelCache.BakedKey"/> writes it; empty for nothing.</param>
+/// <param name="Unfound">The images its prefab was made without, as the model names them, one per line, rebuilt in when one is added to the project; empty for none.</param>
 /// <param name="CastsShadows">Whether its prefab's meshes cast shadows; see <see cref="ImportSettings.CastsShadows"/>.</param>
 /// <param name="ReceivesShadows">Whether shadows fall on its prefab's meshes; see <see cref="ImportSettings.ReceivesShadows"/>.</param>
 /// <param name="Scene">
-/// The scene format its prefab is written in, <see cref="Abyss.Core.Scenes.SceneDocument.CurrentVersion"/> as it was made; zero
-/// where none was made, or the record is older than the field. A prefab in another is made again: the reader takes its
-/// own format alone.
+/// The scene format its prefab was written in (<see cref="Abyss.Core.Scenes.SceneDocument.CurrentVersion"/>
+/// at the time); zero when none was made or the record predates the field. A prefab in another format
+/// is made again, since the reader takes only its own.
 /// </param>
 public sealed record CachedModel(
     string Source,
@@ -70,20 +69,19 @@ public sealed record CachedModel(
 }
 
 /// <summary>
-/// The models of the project's <c>cache</c> folder: each model's meshes as Bevy keeps them, made
-/// from its source by the engine's importer, and a record of what each was made from - the
-/// textures' cache's, <see cref="TextureCache"/>, for a model.
+/// The models in the project's <c>cache</c> folder: each model's meshes as Bevy keeps them, made by
+/// the engine's importer, and a record of what each was made from. <see cref="TextureCache"/> for
+/// models.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>One file a model, by its identity</b>, <c>models/b6/b612....abymesh</c>, so a model renamed or
-/// moved keeps its import - and beside it the engine's description of its nodes, materials and
-/// textures, each texture it carries, and the prefab the editor makes of them; see
-/// <see cref="ModelImporter"/> - and <c>models.json</c> beside the textures' record, saying what
-/// each was made from. A model is <b>current</b> when its import was made by this importer, with
-/// the settings it has, from the source and the files beside it as they are - told by each one's
-/// length and when it was written, and by their hash when those differ - and its prefab by this
-/// build, as its settings say.
+/// One file per model, by identity (<c>models/b6/b612....abymesh</c>), so a renamed or moved model
+/// keeps its import. Beside it are the engine's description of its nodes, materials and textures,
+/// each texture it carries, and the editor's prefab of it (<see cref="ModelImporter"/>);
+/// <c>models.json</c>, beside the textures' record, says what each was made from. A model is current
+/// when this importer made it with its current settings from its source and side files as they are
+/// (compared by length and write time, then by hash when those differ), and this build made its
+/// prefab with its current settings.
 /// </para>
 /// <para>Interface thread.</para>
 /// </remarks>

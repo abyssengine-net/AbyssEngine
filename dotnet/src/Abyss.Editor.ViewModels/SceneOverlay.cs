@@ -4,21 +4,16 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// What the Scene panel draws over the scene, asked of the world as each frame of the interface is
-/// drawn: the lights and cameras it marks, and the outline of what is picked; and where what is
-/// picked is, for its handles, and what they move it to.
+/// What the Scene panel draws over the scene, asked of the world each interface frame: the lights and
+/// cameras it marks, the selection outline, and where the selection is for its handles and what they
+/// move it to.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>Asked, not posted.</b> Everything else the panels learn of the world arrives a capture behind,
-/// which a panel of rows cannot tell. An outline can: drawn from where the camera was a frame ago, it
-/// would trail what it goes round by a frame while the camera flies. The editor draws its interface
-/// inside the engine's frame, on the engine's thread, so it asks then, with the camera where the
-/// frame draws the scene from.
-/// </para>
-/// <para>
-/// An interface, so the panels hold no world: a test gives them one, or none, which draws nothing.
-/// </para>
+/// It is asked, not posted. Everything else reaches the panels a capture late, which rows cannot
+/// show, but an outline drawn from last frame's camera would trail its object while the camera flies.
+/// The editor draws its interface inside the engine's frame, on the engine thread, so it asks then,
+/// with the camera where the frame draws from. It is an interface so panels hold no world: a test
+/// gives one, or none, which draws nothing.
 /// </remarks>
 public interface ISceneOverlay
 {

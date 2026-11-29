@@ -5,20 +5,19 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The sound clip a clip's inspector lets be heard: its waveform, what its file holds, and a sound
-/// of it played from the start or from where the waveform is clicked, looping or not.
+/// The sound a clip's Inspector lets a person hear: its waveform, what its file holds, and playback
+/// from the start or from where the waveform is clicked, looping or not.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What the game plays.</b> The waveform is read from the file the world plays the clip from -
-/// its import where it is imported, its own file where it is As Encoded - and read again as its
-/// import changes; the sound is the clip the world loads by its path, so it is the import too. Read
-/// in the background, a long clip taking as long as it takes to decode.
+/// It plays what the game plays. The waveform is read from the file the world plays (the import, or
+/// the source when As Encoded) and reread when the import changes, and the sound is the clip the
+/// world loads by its path, so the import too. Reading runs in the background; a long clip takes as
+/// long as it takes to decode.
 /// </para>
 /// <para>
-/// <b>A sound of the game's.</b> It plays as a 2D sound with the game's others, so Mute Audio mutes
-/// it and the end of a play stops it. It stops, and the clip is let go of, when the inspector shows
-/// something else.
+/// It plays as a 2D game sound, so Mute Audio mutes it and the end of play stops it. It stops, and the
+/// clip is released, when the Inspector shows something else.
 /// </para>
 /// </remarks>
 public sealed class SoundPreview

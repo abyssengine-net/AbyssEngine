@@ -3,17 +3,17 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A shader a material's Shader list offers: what <see cref="MaterialFileViewModel.PickShader"/>
-/// takes, its file's name as words, and what it is under - its folders in the game's shaders, or its
-/// package's name and its folders there.
+/// A shader a material's Shader list offers: what <see cref="MaterialFileViewModel.PickShader"/> takes,
+/// its file name as words, and where it sits (its folders in the game's shaders, or its package's name
+/// and folders there).
 /// </summary>
 /// <param name="Shader">
-/// What the list picks: <see cref="MaterialFileViewModel.StandardName"/>, a path in the game's
-/// shaders, <c>effects/glow.wesl</c>, or a package's after its id, <c>acme.demo://glow.wesl</c>.
+/// What the list picks: <see cref="MaterialFileViewModel.StandardName"/>, a path in the game's shaders
+/// (<c>effects/glow.wesl</c>), or a package's after its id (<c>acme.demo://glow.wesl</c>).
 /// </param>
 /// <param name="Name">
-/// Its file's name as words, without its extension: <c>New Lit Shader</c>; the file's whole name
-/// where another beside it would read the same.
+/// Its file name as words, without the extension (<c>New Lit Shader</c>); the full file name when
+/// another beside it would read the same.
 /// </param>
 /// <param name="Under">Its folders as words, its package's name first for a package's.</param>
 /// <param name="Packaged">Whether it is a package's.</param>

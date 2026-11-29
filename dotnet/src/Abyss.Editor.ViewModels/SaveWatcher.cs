@@ -5,20 +5,15 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Watches a folder for a file of one kind being saved - a game's shaders, its material files - so
-/// the engine reads it again and what is drawn with it changes while the editor is open.
+/// Watches a folder for saves of one kind of file (a game's shaders, its material files), so the
+/// engine reloads it and what is drawn with it updates while the editor is open.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>What is in a file, unlike <see cref="ProjectWatcher"/></b>, which hears files coming and
-/// going: saving a shader or a material writes the file it was, and that is the change that matters here.
-/// </para>
-/// <para>
-/// <b>Read once things are quiet.</b> A code editor saving a file is several writes - some write a
-/// file beside it and rename it over - so each change only notes the file and when it came, and
-/// <see cref="Due"/>, asked from the editor's own thread, gives the files once
+/// Unlike <see cref="ProjectWatcher"/>, which watches files appear and disappear, this watches
+/// contents, since saving a shader or material rewrites the same file. A code editor's save is
+/// several writes (some write a temporary file and rename it over), so each change only records the
+/// file and its time, and <see cref="Due"/>, asked from the editor's thread, returns the files once
 /// <see cref="ProjectWatcher.Quiet"/> has passed with nothing new.
-/// </para>
 /// </remarks>
 public sealed class SaveWatcher : IDisposable
 {

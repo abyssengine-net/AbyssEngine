@@ -4,26 +4,24 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The Tile Palette: the picked Tilemap's tile set, its slices drawn on its picture, a click picking
-/// one as the brush and a drag a block of them.
+/// The Tile Palette: the selected Tilemap's tile set, its slices drawn over its picture; a click
+/// picks one as the brush and a drag picks a block of them.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Its tiles are the image's slices</b>, as the Sprite Editor cut it; an image not cut into any
-/// has none to pick, and its Sprite Editor is a button away. Read again as the image or its slices
-/// change.
+/// Its tiles are the image's slices as the Sprite Editor cut them; an image without slices has none,
+/// and its Sprite Editor is a button away. It rereads when the image or its slices change.
 /// </para>
 /// <para>
-/// <b>How a tile is met</b> by Physics 2D's Tilemap Collider 2D - Solid, None or One-Way - and
-/// <b>what of its cell it fills</b> - Full, Traced or Drawn - are its slice's, set here for the
-/// brush's slices and written into the image's sidecar at once, the world told as the Sprite
-/// Editor's Apply tells it. A slice made Drawn starts from what of its art shows; its points are
-/// dragged in the Sprite Editor.
+/// How Physics 2D's Tilemap Collider 2D treats a tile (Solid, None or One-Way) and how much of its
+/// cell it fills (Full, Traced or Drawn) belong to its slice. They are set here for the brush's slices
+/// and written to the image's sidecar at once, and the world is told as by the Sprite Editor's Apply.
+/// A slice made Drawn starts from its visible art; its points are dragged in the Sprite Editor.
 /// </para>
 /// <para>
-/// <b>A block</b> is the slices a drag covers, placed as they are in the image: a slice's place in
-/// the block is how many of the smallest of them it is from the block's left, and down from its top,
-/// so a tree cut in two by four is painted as a tree.
+/// A block is the slices a drag covers, placed as they are in the image: each slice's place is how
+/// many of the smallest slice it is from the block's left and top, so a tree cut two by four paints
+/// as a tree.
 /// </para>
 /// </remarks>
 public sealed class TilePaletteViewModel

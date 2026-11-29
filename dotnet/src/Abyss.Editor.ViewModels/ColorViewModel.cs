@@ -161,23 +161,22 @@ public static class ColorSpace
 }
 
 /// <summary>
-/// A color in the inspector: its name, and a swatch that opens a picker.
+/// A color in the Inspector: its name, and a swatch that opens a picker.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>One row for the color</b>, in place of a row for each channel: a swatch that a click opens a
-/// picker from. The picker is <see cref="ColorPickerViewModel"/>.
+/// One row for the color instead of one per channel: a swatch that opens
+/// <see cref="ColorPickerViewModel"/> when clicked.
 /// </para>
 /// <para>
-/// <b>HDR when it is said to be, or holds light past 1.</b> A field is said to be one by its
-/// <c>ColorUsage</c> - a Rust field with <c>#[reflect(@ColorUsage(true, true))]</c> - and a
-/// surface's emission is one, with no alpha, as it is light the surface gives off. A color that
-/// holds a channel past 1 is one whatever was said, so opening its picker cannot cut its light
-/// down to 1.
+/// It is HDR when declared so or when it holds light past 1. A field is declared HDR by its
+/// <c>ColorUsage</c> (in Rust, <c>#[reflect(@ColorUsage(true, true))]</c>), and a surface's emission
+/// is HDR without alpha, being light the surface gives off. A color with a channel past 1 is HDR
+/// regardless, so opening its picker cannot clamp it to 1.
 /// </para>
 /// <para>
-/// Whoever holds the color - an enum of Bevy's, a surface - writes it back in the space it keeps
-/// it in, and holds it on screen while it is being picked, as a number is held while it is dragged.
+/// The color's owner (a Bevy enum, a surface) writes it back in the color space it stores, and holds
+/// it on screen while it is picked, as a dragged number is held.
 /// </para>
 /// </remarks>
 public sealed class ColorViewModel : ICopyable

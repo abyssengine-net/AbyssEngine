@@ -24,19 +24,15 @@ public enum CrashReportState
 }
 
 /// <summary>
-/// The dialog the editor opens with when its last session never ended - it crashed, froze, or was killed - which
-/// sends the website a report of it or nothing; and Help > Report a Bug and Show Log Folder.
+/// The dialog the editor opens with when its last session never ended (it crashed, froze or was
+/// killed), which sends the website a report or nothing; and Help > Report a Bug and Show Log Folder.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>What is sent is what is shown</b>: <see cref="Facts"/> and <see cref="Log"/>, and the note where one is typed.
-/// The log has the home folder written <c>~</c>, so a path names no one; signed in, the report is the account's, and
-/// Facts says so.
-/// </para>
-/// <para>
-/// <b>A long log</b> is sent as its first <see cref="HeadLimit"/> and its last lines, <see cref="LogLimit"/> in all,
-/// with a line saying how many were left out between: what began the session and what ended it.
-/// </para>
+/// What is sent is what is shown: <see cref="Facts"/>, <see cref="Log"/> and any typed note. The log
+/// writes the home folder as <c>~</c>, so paths name no one; signed in, the report is tied to the
+/// account, and Facts says so. A long log is cut to its first <see cref="HeadLimit"/> and last lines,
+/// <see cref="LogLimit"/> in all, with a line counting what was left out: what began the session and
+/// what ended it.
 /// </remarks>
 public sealed class CrashReportViewModel
 {

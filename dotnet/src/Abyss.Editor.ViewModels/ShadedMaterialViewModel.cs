@@ -4,20 +4,15 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// What a material running a game's shader holds, as rows a person edits: each value its shader
-/// takes, by the name the shader gives it, and each texture.
+/// The values of a material running a game's shader, as rows to edit: each value the shader takes, by
+/// the shader's name for it, and each texture.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The rows a component's numbers get</b>, as Bevy's own surface's are: a value is a row of as
-/// many boxes as it has numbers, a color - a <c>vec3</c> or <c>vec4</c> whose name says color - a
-/// swatch, and a 4x4 matrix four rows of its columns. What the shader says is all there is to know
-/// about them; nothing here names a shader.
-/// </para>
-/// <para>
-/// <b>An edit is one value, by name</b>, which is what the engine's write takes; see
-/// <see cref="ShaderValueChange"/>. It is held until a capture reports it back, as a surface's is.
-/// </para>
+/// The rows are a component's, as for Bevy's own surface: a value is a row with a box per number, a
+/// color (a <c>vec3</c> or <c>vec4</c> whose name says color) a swatch, and a 4x4 matrix four rows of
+/// its columns. The shader's description is all there is; nothing here names a shader. An edit is
+/// one value by name, which is what the engine's write takes (<see cref="ShaderValueChange"/>), held
+/// until a capture reports it back, as for a surface.
 /// </remarks>
 public sealed class ShadedMaterialViewModel : IFieldOwner
 {

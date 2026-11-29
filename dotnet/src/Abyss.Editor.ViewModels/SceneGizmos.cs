@@ -10,29 +10,25 @@ namespace Abyss.Editor.ViewModels;
 public readonly record struct GizmoLine(Vector3 From, Vector3 To, Vector4 Color);
 
 /// <summary>
-/// What the Scene panel draws over the scene for its lights, cameras and sources of sound: an icon
-/// where each is, and the shape of what is picked of them - a light's reach, a camera's view, the
-/// distances a sound is heard over.
+/// What the Scene panel draws over the scene for lights, cameras and sound sources: an icon where
+/// each is, and the shape of the selected ones (a light's range, a camera's view, a sound's
+/// distances).
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The shapes.</b> A directional light picked is a disc, its radius a fifth of a handle, with eight
-/// rays a handle long the way it shines, a handle being eighty pixels wherever it is. A point light
-/// is its reach as a sphere: the circle its edge makes seen from the camera, and three circles round
-/// it, one about each axis, the part of each on the far side of the sphere a fifth as strong. A spot
-/// light is four lines out to its reach and the circle there. All three in a light yellow. A camera
-/// is what it sees, from its near plane to its far, in a light gray. An Audio Source is two spheres
-/// drawn as a point light's reach is, at its minimum distance and its maximum, in a light blue. A
-/// Particle Emitter is the shape its particles come from, in a light aqua.
+/// A selected directional light is a disc a fifth of a handle across with eight rays a handle long
+/// along its direction, a handle being eighty pixels wherever it is. A point light is its range as
+/// a sphere: its outline as the camera sees it and a circle about each axis, the far side of each at
+/// a fifth of the strength. A spot light is four lines out to its range and the circle there. All
+/// three are light yellow. A camera is its view from near plane to far plane in light gray. An Audio
+/// Source is two spheres, drawn like a point light's, at its minimum and maximum distance in light
+/// blue. A Particle Emitter is its emission shape in light aqua. The handles that drag these shapes
+/// belong to the transform handles, not here.
 /// </para>
 /// <para>
-/// <b>Not the handles on them.</b> The handles that drag a light's reach, a spot light's angle and a
-/// camera's field of view come with the handles that move, turn and scale what is picked.
-/// </para>
-/// <para>
-/// <b>An icon a light's own color, as bright as it can be</b>, so a light can be told from another
-/// by its icon and a dim one is not lost. A camera's is the light gray of its shape, and an Audio
-/// Source's the light blue of its, a Particle Plane's and a Particle Emitter's their shapes' too.
+/// A light's icon is the light's own color at full brightness, so lights can be told apart and a dim
+/// one is not lost. A camera's, an Audio Source's, a Particle Plane's and a Particle Emitter's icons
+/// are their shapes' colors.
 /// </para>
 /// </remarks>
 public static class SceneGizmos

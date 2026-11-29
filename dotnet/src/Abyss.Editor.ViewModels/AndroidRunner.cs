@@ -15,25 +15,24 @@ public sealed record AndroidDevice(string Serial, string Model, string State)
 }
 
 /// <summary>
-/// Build And Run for Android: the APK installed on the phone plugged in, the game started on it, and
-/// what it logs said in the Console as it plays, until it ends or the next Build And Run.
+/// Build And Run for Android: installs the APK on the connected phone, starts the game, and shows its
+/// log in the Console until it ends or the next Build And Run.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>With adb</b>, the SDK's: the first device ready of those it sees, <c>adb install -r</c> to
-/// replace the game that is there keeping its data, then the game stopped and started again, its
-/// activity the engine's, <c>net.abyssengine.AbyssActivity</c>.
+/// It uses the SDK's adb with the first ready device: <c>adb install -r</c> replaces the installed
+/// game and keeps its data, then the game is stopped and started again through the engine's activity,
+/// <c>net.abyssengine.AbyssActivity</c>.
 /// </para>
 /// <para>
-/// <b>Its log</b> is <c>adb logcat</c> of the game's process alone: everything it says under
-/// <see cref="Tag"/> - the engine's log, its console, .NET's errors - and how it crashed, where it
-/// does: Java's exception (<c>AndroidRuntime</c>), or the signal that ended it (<c>libc</c>'s
-/// fatal lines). Not every other error in the process: a phone's drivers say dozens of their own
-/// as a game starts. Each line in the Console as <see cref="Source"/>, an error and a warning as
-/// the log says them.
+/// The log is <c>adb logcat</c> of the game's process only: everything under <see cref="Tag"/> (the
+/// engine's log, its console, .NET's errors) and how it crashed, if it does (Java's exception from
+/// <c>AndroidRuntime</c>, or the fatal signal lines from <c>libc</c>), but not the process's other
+/// errors, since a phone's drivers log dozens as a game starts. Each line goes to the Console as
+/// <see cref="Source"/>, with errors and warnings at their log levels.
 /// </para>
 /// <para>
-/// Off the interface thread, from start to end; the Console takes a line from any thread.
+/// Runs off the interface thread throughout; the Console takes lines from any thread.
 /// </para>
 /// </remarks>
 public sealed class AndroidRunner : IDisposable

@@ -51,36 +51,35 @@ public sealed record PackBuilt(string File, PackWritten? Written, IReadOnlyList<
 public sealed record ReachedScene(string Path, string? From, string? Group);
 
 /// <summary>
-/// Writes a project's packs, as a build makes them and Window > Addressables' Build Packs makes them
-/// again: what the build's scenes reach, every UI document, which the game's code may show by its
-/// class, and every addressable asset, in the engine's own forms, into the files a built game reads
-/// in place of the folders.
+/// Writes a project's packs, for a build and for Window > Addressables > Build Packs: what the
+/// build's scenes reach, every UI document (game code may show one by its class) and every
+/// addressable asset, in the engine's own formats, into the files a built game reads instead of the
+/// folders.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>What goes in, by its path.</b> Each image as its import, with the settings it was imported
-/// with; each model's meshes as its import, and each image it carries; each material file packed,
-/// every file it names by its identity; each game shader as its layout and every variant of it
-/// compiled so far - no WGSL; and each scene, prefab and UI document as its column image, its prefab instances
-/// built into it and a model's material it names made its own; each stylesheet a document or the
-/// theme names as it is, with the sheets it imports and the fonts its <c>@font-face</c> rules name.
-/// Anything else under the assets is left out, and said to be. Last, the build's settings - <c>settings/build.json</c>, each scene
-/// named where it is now - which a game playing from the pack reads first.
+/// What goes in, by path: each image as its import, with its import settings; each model's meshes
+/// as their import, with the images it carries; each material file, packed, with every file it names
+/// by identity; each game shader as its layout and every variant compiled so far (no WGSL); each
+/// scene, prefab and UI document as its column image, with its prefab instances built in and any
+/// model material it names made its own; and each stylesheet a document or the theme names, with
+/// its imports and the fonts its <c>@font-face</c> rules name. Anything else under the assets is left
+/// out, and logged. Last come the build settings (<c>settings/build.json</c>, each scene at its
+/// current path), which a game playing from the pack reads first.
 /// </para>
 /// <para>
-/// <b>Its imports current first.</b> Building asks for every image and model whose import is not
-/// current, and starts once none is importing and no shader is compiling; then it reads the cache as
-/// it is. A variant nobody has drawn is not compiled, so it is not in the pack: the shader draws it
-/// magenta there, as Use Compiled Shaders draws it.
+/// Imports are brought up to date first: it requests every image and model whose import is not
+/// current, and starts once nothing is importing and no shader is compiling, then reads the cache.
+/// A variant nobody has drawn is not compiled, so it is not in the pack and draws magenta there, as
+/// with Use Compiled Shaders.
 /// </para>
 /// <para>
-/// <b>In the background, a piece at a time on the engine's thread</b> where a piece needs the game's
-/// world - a material packed, a shader's layout, a scene's image laid out as the game lays its
-/// components out - and the rest off it. The pack is written beside where it goes and put there
-/// whole, so one that fails halfway leaves the one before as it was. The status bar says how far
-/// along it is.
+/// It runs in the background, a piece at a time on the engine thread where a piece needs the game's
+/// world (packing a material, a shader's layout, a scene's image laid out as the game lays out its
+/// components) and off it otherwise. The pack is written next to its destination and moved there
+/// whole, so a failure leaves the previous pack intact. The status bar shows progress.
 /// </para>
-/// <para>Interface thread, but for the building itself; what it made reaches the interface at <see cref="Pump"/>.</para>
+/// <para>Interface thread, except for the build itself; results reach the interface at <see cref="Pump"/>.</para>
 /// </remarks>
 public sealed partial class PackBuilder
 {
@@ -165,30 +164,30 @@ public sealed partial class PackBuilder
     }
 
     /// <summary>
-    /// Starts building the packs - the main one at <paramref name="file"/>, each other group's beside
-    /// it - their imports made current first; nothing while one is being built.
+    /// Starts building the packs (the main one at <paramref name="file"/>, each other group's beside it),
+    /// bringing their imports up to date first; does nothing while a build is running.
     /// </summary>
-    /// <param name="file">The main pack, its whole path: <c>.../game.abypack</c>.</param>
+    /// <param name="file">The main pack's full path: <c>.../game.abypack</c>.</param>
     /// <param name="clean">
-    /// Whether to take away a pack an earlier build left beside it, which a game playing from there
-    /// would mount too: what a game's own builds folder wants, and a folder somebody picked does not.
+    /// Whether to delete packs an earlier build left beside it, which a game playing from there would
+    /// also mount: right for the game's own builds folder, wrong for a folder a person chose.
     /// </param>
     /// <param name="targets">
-    /// What the game's shaders are drawn on where it plays: a desktop's GPU, whose variants the
-    /// editor collected and compiled; or in a browser WebGPU and WebGL2, whose are worked out from
-    /// those and compiled as the pack is built, side by side; a desktop's for none.
+    /// The GPUs the game's shaders run on where it plays: a desktop's, whose variants the editor
+    /// collected and compiled; or, in a browser, WebGPU and WebGL2, whose variants are derived from those
+    /// and compiled during the build. Null for a desktop's.
     /// </param>
     /// <param name="addOns">
-    /// The folder the add-ons go into, with their <c>catalog.json</c>; null for the one beside the
-    /// main pack's folder (<see cref="AddOnsBeside"/>).
+    /// The folder for the add-ons and their <c>catalog.json</c>; null for the one beside the main pack's
+    /// folder (<see cref="AddOnsBeside"/>).
     /// </param>
     /// <param name="textures">
-    /// Which tab of each texture's Inspector says how it is imported where the game plays: on
-    /// Android every texture is imported for a phone's GPUs, a model's too, and elsewhere each whose
-    /// tab overrides its Default, each as the build starts where its cache does not hold it already
-    /// (<see cref="PlatformTextures"/>); a desktop's for none, the editor's own imports packed.
+    /// Which tab of each texture's Inspector sets its import where the game plays: on Android every
+    /// texture, a model's too, is imported for phone GPUs, and elsewhere each whose tab overrides
+    /// Default, when the build starts and its cache lacks it (<see cref="PlatformTextures"/>). Null for a
+    /// desktop's, packing the editor's own imports.
     /// </param>
-    /// <param name="overrides">What a game's build is told past Player, which the Player it packs says: its Version; none unless given.</param>
+    /// <param name="overrides">What the build overrides beyond the Player settings it packs: its Version; none unless given.</param>
     public void Start(string file, bool clean = false, IReadOnlyList<ShaderTarget>? targets = null, string? addOns = null, TexturePlatform textures = TexturePlatform.Desktop, BuildOverrides? overrides = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(file);

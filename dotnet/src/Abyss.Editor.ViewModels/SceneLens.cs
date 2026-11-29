@@ -4,35 +4,32 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// How the Scene panel's camera sees: the ray through a point of the view, which is what a click
-/// there picks along, where a point of the world is on the screen, and how the engine's camera is
-/// to project to see as this says.
+/// How the Scene panel's camera sees: the ray through a point of the view, which a click selects
+/// along, where a world point is on the screen, and how the engine's camera should project to match.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Bevy's perspective, as the engine's camera is made</b>: a field of view of pi/4 from top to
-/// bottom (bevy_camera 0.19.1, <c>src/projection.rs:284-287</c>), across the view's own width and
-/// height. <see cref="FlyCamera"/> says where it is, which way it looks and how far it has gone
-/// toward orthographic, and this says the rest, so the editor works out a ray without asking and
-/// tells the engine's camera how to project (<see cref="Projection"/>).
+/// Bevy's perspective, as the engine's camera is made: a vertical field of view of pi/4 (bevy_camera
+/// 0.19.1, <c>src/projection.rs:284-287</c>) over the view's own width and height.
+/// <see cref="FlyCamera"/> gives the position, direction and how far it has gone toward
+/// orthographic, and this gives the rest, so the editor computes rays itself and tells the engine's
+/// camera how to project (<see cref="Projection"/>).
 /// </para>
 /// <para>
-/// <b>Its near and far planes go with its size</b>: the far plane two thousand times the size out
-/// and never nearer than a thousand units, and the near plane five millionths of that, never nearer
-/// than a hundred-thousandth of a unit - a tenth of a unit at the size a camera starts at. So a
-/// camera zoomed out over a large world culls none of it, and one zoomed in on something small
-/// draws it whole.
+/// The clipping planes scale with the size: the far plane at two thousand times the size and at least
+/// a thousand units, and the near plane at five millionths of that and at least a hundred-thousandth
+/// of a unit (a tenth of a unit at the starting size). So a camera zoomed out over a large world culls
+/// none of it, and one zoomed in on something small draws it whole.
 /// </para>
 /// <para>
-/// <b>Orthographic</b> once its field of view has narrowed below three degrees: the pivot's sphere
-/// fills the view's shorter side, and its near plane is as far behind it as its far plane is in
-/// front, as Bevy's own 2D camera's is, so nothing between the camera and what it looks at is cut
-/// away.
+/// Below three degrees of field of view it is orthographic: the pivot's sphere fills the view's
+/// shorter side, and the near plane is as far behind as the far plane is in front, as with Bevy's 2D
+/// camera, so nothing between the camera and its target is cut away.
 /// </para>
 /// <para>
-/// A ray starts on the near plane, as Bevy's <c>Camera::viewport_to_world</c> starts one
-/// (bevy_camera 0.19.1, <c>src/camera.rs:612</c>), so what is nearer than anything is drawn is not
-/// in the way; and a point of the view is measured from its top-left corner, down being down.
+/// A ray starts on the near plane, as Bevy's <c>Camera::viewport_to_world</c> does (bevy_camera
+/// 0.19.1, <c>src/camera.rs:612</c>), so what is too near to draw is not hit. View points are
+/// measured from the top-left corner, with Y down.
 /// </para>
 /// </remarks>
 public static class SceneLens

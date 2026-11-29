@@ -1,20 +1,14 @@
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A file's name, broken into the lines it takes under its icon, with an ellipsis where it is cut.
+/// A file's name broken into the lines it takes under its icon, with an ellipsis where it is cut.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A name breaks where a person would break it</b>: after an underscore, a dash or a space, and
-/// before the extension, so <c>abyss_128.png</c> is <c>abyss_128</c> over <c>.png</c> rather than
-/// <c>abyss_12</c> over <c>8.png</c>. Only a piece too wide for a line on its own is broken
-/// between letters, since there is nowhere better.
-/// </para>
-/// <para>
-/// <b>What does not fit in the lines there are is cut, with an ellipsis</b>, on the last one; the
-/// whole name is in the path along the bottom of the panel and in the item's tooltip. The width is
-/// measured by the caller, so this knows nothing of fonts and is tested with a ruler of its own.
-/// </para>
+/// A name breaks after an underscore, a dash or a space, and before the extension, so
+/// <c>abyss_128.png</c> is <c>abyss_128</c> over <c>.png</c>, not <c>abyss_12</c> over <c>8.png</c>;
+/// only a piece too wide for a line is broken between letters. What does not fit is cut with an
+/// ellipsis on the last line; the full name is in the path at the bottom of the panel and in the
+/// tooltip. The caller measures widths, so this knows no fonts and is tested with its own ruler.
 /// </remarks>
 public static class NameLines
 {

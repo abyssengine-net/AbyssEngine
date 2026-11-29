@@ -28,32 +28,30 @@ public enum SpriteEditorMode
 }
 
 /// <summary>
-/// The Sprite Editor: an image of the Sprite type cut into slices - by a grid, automatically, or by
-/// hand - each named, placed, given a pivot and a border, and written into its sidecar by Apply.
+/// The Sprite Editor: a Sprite-type image cut into slices (by a grid, automatically or by hand), each
+/// named, placed and given a pivot and border, and written into its sidecar by Apply.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Slice cuts the image again</b>: what it makes replaces what was there, but a new slice over
-/// an old one - covering most of it, or most of the new one - keeps the old one's identity, pivot
-/// and border, so the sprites drawing it stay on it. Each is named after the image and its place
-/// in the cut, from the top left, <c>coins_0</c>, <c>coins_1</c>; one over a slice whose name was
-/// typed keeps that name. A slice drawn by hand is named after the image and a number no other
-/// slice has.
+/// Slice cuts the image again and replaces the slices, but a new slice over an old one (covering most
+/// of either) keeps the old one's identity, pivot and border, so sprites drawing it stay on it. Slices
+/// are named after the image and their place in the cut from the top left (<c>coins_0</c>,
+/// <c>coins_1</c>), except that one over a slice with a typed name keeps that name. A slice drawn by
+/// hand is named after the image and an unused number.
 /// </para>
 /// <para>
-/// <b>Kept in the source image's pixels</b>, from its top left corner, whole numbers, inside it.
-/// A slice drawn by hand smaller than a pixel each way is not made.
+/// Slices are in the source image's pixels from its top-left corner, whole numbers, inside the image;
+/// one drawn by hand smaller than a pixel either way is not made.
 /// </para>
 /// <para>
-/// <b>A slice's shape</b> - what of its cell a tile of it fills, as Physics 2D meets it and its
-/// light casts from it - is Full, Traced or Drawn (<see cref="TileShape"/>), edited in the Shape
-/// mode: a Drawn shape's corners dragged, snapped to the image's pixels and kept inside the slice,
-/// a double-click on a line adding one and on a corner taking it out; Trace and Box start it from
-/// what of the art shows.
+/// A slice's shape (the part of its cell a tile fills, for Physics 2D and for shadows from lights) is
+/// Full, Traced or Drawn (<see cref="TileShape"/>), edited in Shape mode: a Drawn shape's corners are
+/// dragged, snapped to pixels and kept inside the slice; a double-click on a line adds a corner and
+/// on a corner removes it; Trace and Box start it from the visible art.
 /// </para>
 /// <para>
-/// <b>Nothing is written until Apply</b>, as the import settings' are; Revert puts back what the
-/// sidecar says, and the editor's own undo takes back each edit until then - a drag one step.
+/// Nothing is written until Apply, as with import settings; Revert restores the sidecar's version,
+/// and the editor's undo takes back each edit until then, a drag as one step.
 /// </para>
 /// </remarks>
 public sealed class SpriteEditorViewModel

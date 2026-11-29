@@ -3,21 +3,19 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The Scene panel's particle overlay: while the game is edited, the engine plays the emitters on
-/// and under what is picked (<c>abyss_core::particles::ParticlePreview</c>), each from its start, so
-/// an effect is seen as it is made; this says how they are, and pauses, plays, stops and starts them
-/// again.
+/// The Scene panel's particle overlay: while the game is edited, the engine plays the emitters on and
+/// under the selection (<c>abyss_core::particles::ParticlePreview</c>), each from its start, so an
+/// effect is seen as it is made; this reports their state and pauses, plays, stops and restarts them.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Told what is picked as it changes</b>, which starts them from nothing, and nothing while the
-/// game plays, whose particles are the game's own. Asked each frame how they are while something is
-/// picked, one question at a time.
+/// The engine is told the selection when it changes, which restarts them, and nothing during play,
+/// whose particles are the game's. While something is selected it is asked their state each frame,
+/// one question at a time.
 /// </para>
 /// <para>
-/// <b>A click is heard over a frame's answer</b>: the answer to a poll posted before a click, and
-/// run after it, says how they were, not how they are, and is not heard
-/// (<see cref="SoundPreview"/> the same).
+/// A click wins over a frame's answer: a poll posted before a click but run after it reports the old
+/// state, so it is ignored (as in <see cref="SoundPreview"/>).
 /// </para>
 /// </remarks>
 public sealed class ParticlePreview

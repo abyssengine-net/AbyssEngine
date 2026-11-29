@@ -19,24 +19,24 @@ public enum StageKind
 }
 
 /// <summary>
-/// A file opened on its own - a UI document, a prefab, or a model's prefab to look at: the open scene set
-/// aside, the file's entities what the hierarchy lists and the inspector edits, and the Scene panel
-/// drawing them alone.
+/// A file opened on its own (a UI document, a prefab, or a model's prefab to look at): the open scene
+/// set aside, the file's entities listed by the hierarchy and edited by the Inspector, and the Scene
+/// panel drawing them alone.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A UI document's elements are a draft scene</b> (<see cref="World.SetSceneDraft"/>), built from the
-/// file as a scene is, so everything the hierarchy does to a scene's entities it does to them - renaming,
-/// duplicating, copying, dragging rows, adding components, Ctrl+Z - and the scene's writer saves it. A
-/// prefab's and a model's entities are an ordinary scene, which the Scene panel draws as it draws any;
-/// the scene set aside is the draft meanwhile, so nothing of it is drawn, picked or met by a system.
+/// A UI document's elements are a draft scene (<see cref="World.SetSceneDraft"/>) built from the file
+/// as a scene is, so everything the hierarchy does to a scene's entities works on them (renaming,
+/// duplicating, copying, dragging rows, adding components, Ctrl+Z), and the scene writer saves it. A
+/// prefab's or model's entities are an ordinary scene, drawn as any scene is, while the set-aside
+/// scene becomes the draft, so none of it is drawn, selected or seen by a system.
 /// </para>
 /// <para>
-/// <b>The scene set aside is still loaded</b>, its changes kept, and its history with it, given back
-/// as the file is closed; see <see cref="EditorViewModel.EnterStage"/>.
+/// The set-aside scene stays loaded, with its changes and its history, and is given back when the
+/// file closes; see <see cref="EditorViewModel.EnterStage"/>.
 /// </para>
 /// </remarks>
-/// <param name="Path">The file, under the asset root: <c>ui/main-menu.ui</c>, <c>prefabs/tower.prefab</c>.</param>
+/// <param name="Path">The file under the asset root: <c>ui/main-menu.ui</c>, <c>prefabs/tower.prefab</c>.</param>
 /// <param name="Scene">The scene its entities are in.</param>
 public sealed record DocumentStage(string Path, SceneId Scene)
 {

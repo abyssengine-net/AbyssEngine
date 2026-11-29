@@ -24,18 +24,11 @@ public interface IEngineGateway
 /// The editor's panels, and the one place that moves data between them and the engine.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>The whole arrangement is two one-way trips.</b> A capture is taken on the engine thread and
-/// read here; an edit is made here and posted back. Nothing holds a <see cref="World"/> across the
-/// boundary and nothing waits on the other side, so a stalled frame makes the panels stale rather
-/// than making the interface hang - which is the behavior an editor wants when the thing it is
-/// inspecting is a game that can hitch.
-/// </para>
-/// <para>
-/// <b>Refreshing is asked for, not awaited.</b> <see cref="Refresh"/> shows the capture that has
-/// arrived and requests the next one, so the panels always run one capture behind. At ten a second
-/// that is invisible, and it is what keeps the interface thread from ever blocking on a frame.
-/// </para>
+/// Data moves in two one-way trips: a capture is taken on the engine thread and read here, and an
+/// edit is made here and posted back. Nothing holds a <see cref="World"/> across the boundary or
+/// waits on the other side, so a stalled frame makes the panels stale instead of hanging the
+/// interface. <see cref="Refresh"/> shows the capture that has arrived and requests the next, so the
+/// panels run one capture behind, which at ten a second is not visible.
 /// </remarks>
 public sealed class EditorViewModel
 {
@@ -1410,24 +1403,18 @@ public sealed class EditorViewModel
     public Action<Action>? SaveThen { get; set; }
 
     /// <summary>
-    /// Goes on with something that would lose the open scene's changes - opening another, quitting -
-    /// asking first whether to save them, when there are any.
+    /// Goes on with something that would lose the open scene's changes (opening another, quitting),
+    /// first asking whether to save them, if there are any.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// With nothing unsaved it goes on at once. Otherwise <see cref="SaveQuestion"/> asks, and
-    /// Save saves through <see cref="SaveThen"/> and goes on once the scene is saved; Don't Save goes
-    /// on; Cancel does nothing, and the scene stays open as it is.
-    /// </para>
-    /// <para>
-    /// <b>One question at a time.</b> Asked again while one is up - the window's close button
-    /// clicked twice - it is the question already up that is answered, and the second ask does
-    /// nothing.
-    /// </para>
+    /// With nothing unsaved it goes on at once. Otherwise <see cref="SaveQuestion"/> asks: Save saves
+    /// through <see cref="SaveThen"/> and goes on once saved, Don't Save goes on, and Cancel keeps the
+    /// scene open as it is. Only one question is up at a time; asking again while it is up (the close
+    /// button clicked twice) does nothing.
     /// </remarks>
-    /// <param name="before">What it is, as the question ends: <c>before quitting</c>.</param>
+    /// <param name="before">How the question ends: <c>before quitting</c>.</param>
     /// <param name="then">What to go on with.</param>
-    /// <returns>Whether it went on at once, or asked; false when a question was already up.</returns>
+    /// <returns>Whether it went on at once or asked; false when a question was already up.</returns>
     public bool Leave(string before, Action then)
     {
         ArgumentNullException.ThrowIfNull(before);
@@ -1466,22 +1453,16 @@ public sealed class EditorViewModel
     public VersionQuestion? VersionQuestion { get; private set; }
 
     /// <summary>
-    /// Stamps the open project with this engine's version - <c>settings/project.json</c> - asking
-    /// first when it was last opened with another: <see cref="VersionQuestion"/>, whose Open writes
-    /// the stamp and whose Quit calls <paramref name="quit"/>.
+    /// Stamps the open project with this engine's version in <c>settings/project.json</c>, first asking
+    /// through <see cref="VersionQuestion"/> when it was last opened with another; Open writes the
+    /// stamp, and Quit calls <paramref name="quit"/>.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>A project never stamped is stamped</b> without a question, as a new one is. A stamp that
-    /// cannot be read is said in the log and written again. A game with no identity is given one
-    /// (<see cref="ProjectStamp.Game"/>), which it keeps.
-    /// </para>
-    /// <para>
-    /// <b>Not asked</b> where nobody is there to answer - a build run from a script - and said in the
-    /// log instead, as a warning, before it is stamped.
-    /// </para>
+    /// A project never stamped is stamped without asking, as a new one is. An unreadable stamp is logged
+    /// and written again. A game with no identity is given one (<see cref="ProjectStamp.Game"/>). With
+    /// nobody to answer, as in a build run from a script, it logs a warning instead of asking.
     /// </remarks>
-    /// <param name="ask">Whether to ask about another version, or only say so.</param>
+    /// <param name="ask">Whether to ask about another version, or only log it.</param>
     /// <param name="quit">What Quit does: quits the editor.</param>
     /// <returns>Whether a question is up.</returns>
     public bool Stamp(bool ask, Action quit)
@@ -2940,19 +2921,19 @@ public sealed class EditorViewModel
     }
 
     /// <summary>
-    /// Picks what a rectangle dragged out in the Scene panel from <paramref name="from"/> to
-    /// <paramref name="to"/> picks: what is seen in it, found by the engine, and picked by
-    /// <see cref="HierarchyViewModel.PickInBox"/> once <see cref="Show"/> runs next. Asked again
-    /// whenever the rectangle changes, and the last asked is what is picked. Interface thread.
+    /// Selects what a rectangle dragged in the Scene panel from <paramref name="from"/> to
+    /// <paramref name="to"/> selects: the engine finds what is seen in it, and
+    /// <see cref="HierarchyViewModel.PickInBox"/> selects it when <see cref="Show"/> next runs. Called
+    /// again whenever the rectangle changes; the last call wins. Interface thread.
     /// </summary>
     /// <param name="from">Where it was pressed, from the view's top-left corner.</param>
     /// <param name="to">Where the pointer is now, in the same units.</param>
-    /// <param name="size">How big the view is.</param>
-    /// <param name="how">What it does with what it covers: alone, added with Shift, taken away with Ctrl.</param>
-    /// <param name="before">What was picked as it was pressed.</param>
+    /// <param name="size">The view's size.</param>
+    /// <param name="how">How it combines with the selection: alone, added with Shift, removed with Ctrl.</param>
+    /// <param name="before">The selection when it was pressed.</param>
     /// <param name="icons">
-    /// The entities whose icons it touches, drawn over the scene and so seen whatever is behind
-    /// them. See <see cref="SceneGizmos.Within"/>.
+    /// The entities whose icons it touches; icons are drawn over the scene, so they count whatever is
+    /// behind them. See <see cref="SceneGizmos.Within"/>.
     /// </param>
     public void PickInBox(
         Vector2 from,
@@ -3802,21 +3783,19 @@ public sealed class EditorViewModel
     }
 
     /// <summary>
-    /// Gives what a handle in the Scene panel is dragging the transforms it has taken them to, at
-    /// once, and remembers them as one change with the rest of the drag: a handle writes as it is
-    /// drawn, so what is drawn over the scene after it, the outline, is where the scene is drawn.
-    /// Engine thread, which the interface is drawn on.
+    /// Writes the transforms a Scene panel handle is dragging to at once, and records them as one change
+    /// with the rest of the drag. A handle writes while it is drawn, so the outline drawn after it shows
+    /// the scene where it is. Engine thread, which the interface is drawn on.
     /// </summary>
     /// <remarks>
-    /// The one change written rather than posted, and so the one that is written and remembered here
-    /// rather than through <see cref="Post"/>: the same rule, that nothing is changed that is not
-    /// remembered, kept the other way round. Undone and done again, it is posted as every change is.
+    /// The one change written here instead of posted through <see cref="Post"/>, so it is recorded here
+    /// too: nothing changes that is not recorded. Its undo and redo are posted like any other change.
     /// </remarks>
     /// <param name="overlay">The world, as the Scene panel reaches it.</param>
-    /// <param name="tool">Which tool did it, which names it: <c>move</c>, <c>rotate</c> or <c>scale</c>.</param>
+    /// <param name="tool">The tool that did it, which names it: <c>move</c>, <c>rotate</c> or <c>scale</c>.</param>
     /// <param name="before">Each entity's transform before the drag.</param>
-    /// <param name="after">Each one's now.</param>
-    /// <returns>False, remembering nothing, when the world would not take them: one has gone.</returns>
+    /// <param name="after">Each one's transform now.</param>
+    /// <returns>False, recording nothing, when the world refused them because an entity is gone.</returns>
     public bool Handled(ISceneOverlay overlay, SceneTool tool, IReadOnlyList<Placed> before, IReadOnlyList<Placed> after)
     {
         ArgumentNullException.ThrowIfNull(overlay);
@@ -4257,20 +4236,12 @@ public sealed class EditorViewModel
 
     /// <summary>Selects an entity as though it had been clicked in the list.</summary>
     /// <remarks>
-    /// <para>
-    /// <b>Through the hierarchy, not around it.</b> Revealing the row there opens whatever subtree
-    /// it is inside, clears a search that was hiding it, scrolls it into view, and raises the same
-    /// <c>SelectionChanged</c> a click raises - which is what reaches the inspector. Setting the
-    /// inspector's selection directly would leave the list highlighting one row while the panel
-    /// beside it described another.
-    /// </para>
-    /// <para>
-    /// The fallback is for an entity the list has never heard of: despawned, or past the end of
-    /// the page it is showing. The inspector can still show it, and saying nothing at all would be
-    /// worse than a panel and a list that disagree.
-    /// </para>
+    /// It goes through the hierarchy, which opens the row's subtree, clears a search hiding it, scrolls
+    /// to it and raises the <c>SelectionChanged</c> that reaches the Inspector; setting the Inspector
+    /// directly would leave the list showing another selection. An entity the list does not hold
+    /// (despawned, or past the page it shows) is still shown in the Inspector.
     /// </remarks>
-    /// <param name="entity">The packed identity to select.</param>
+    /// <param name="entity">The packed entity id.</param>
     public void Select(ulong entity)
     {
         if (!Hierarchy.Reveal(entity))
@@ -5120,20 +5091,20 @@ public sealed class EditorViewModel
     }
 
     /// <summary>
-    /// Copies an entity and what is under it, puts the copy right after it among its siblings,
-    /// names it, and records it. Engine thread.
+    /// Copies an entity and what is under it, puts the copy right after it among its siblings, names it,
+    /// and records it. Engine thread.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The engine keeps them where they are and puts what it kept back as new entities, which is a
-    /// copy; what it kept is let go of at once. Each copy leaves behind the name a scene file knows
-    /// its original by, but inside a copy of a prefab's instance, and a save gives it its own; see
+    /// The engine keeps the entities where they are and puts what it kept back as new entities, which is
+    /// the copy; what it kept is released at once. A copy does not keep the name a scene file knows its
+    /// original by, except inside a copied prefab instance, and a save gives it its own; see
     /// <see cref="SceneFile.Copied"/>.
     /// </para>
     /// <para>
-    /// What the engine could not keep is said, since the copy is made without it: a Rust component
-    /// that owns something and is not reflected. Refused for the engine's own, which the hierarchy
-    /// never offers, and kept quiet, as a despawn is.
+    /// What the engine could not keep is logged, since the copy is made without it: a Rust component that
+    /// owns data and is not reflected. The engine's own entities are refused quietly, as a despawn is;
+    /// the hierarchy never offers them.
     /// </para>
     /// </remarks>
     private bool Copy(World world, DuplicateChange duplicated)

@@ -3,20 +3,14 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// One entity of what was copied or cut in the hierarchy, to paste, and everything under it; see
+/// One entity copied or cut in the hierarchy, with everything under it, to paste; see
 /// <see cref="HierarchyViewModel.Clipboard"/>, which holds one of these for each.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>A copy is kept as it was when it was copied.</b> The engine keeps the entity and what is under
-/// it under <see cref="Token"/>, every value whole, and leaves them where they are
-/// (<see cref="World.KeepEntities"/>); each paste puts what it kept back as new entities, so it is
-/// pasted as often as it is asked for, each a copy of it as it was.
-/// </para>
-/// <para>
-/// <b>What is cut is kept nowhere.</b> It stays where it is, marked, until a paste moves it; it is
-/// pasted once.
-/// </para>
+/// A copy is kept as it was when copied: the engine keeps the entity and its descendants under
+/// <see cref="Token"/>, every value whole, and leaves them in place (<see cref="World.KeepEntities"/>),
+/// and each paste puts that back as new entities, so it can be pasted any number of times. A cut is
+/// kept nowhere: it stays in place, marked, until a paste moves it, once.
 /// </remarks>
 public sealed class Clipboard
 {

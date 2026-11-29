@@ -4,15 +4,18 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// What one build is told past what the game's Player says, and never writes back: its Version, its
-/// Android version code and its iOS build number. A build server gives them on the editor's command
-/// line - <c>--version 1.4.0</c>, <c>--android-version-code 57</c>, <c>--ios-build-number 57</c> - or
-/// in the environment, <see cref="VersionVariable"/>, <see cref="AndroidVersionCodeVariable"/> and
-/// <see cref="IOSBuildNumberVariable"/>; the command line first, then the environment, then Player.
-/// Each says where it came from, for the build's log. A build server has an iOS build made for App
-/// Store Connect and sent there with <c>--ios-upload</c>, and an Android App Bundle uploaded to Google Play with
-/// <c>--google-play-upload [track]</c>, whatever Build Settings say.
+/// What one build overrides in the game's Player settings without writing back: its Version, Android
+/// version code and iOS build number.
 /// </summary>
+/// <remarks>
+/// A build server passes them on the editor's command line (<c>--version 1.4.0</c>,
+/// <c>--android-version-code 57</c>, <c>--ios-build-number 57</c>) or in the environment
+/// (<see cref="VersionVariable"/>, <see cref="AndroidVersionCodeVariable"/>,
+/// <see cref="IOSBuildNumberVariable"/>); the command line wins over the environment, which wins over
+/// Player. Each records its source for the build log. <c>--ios-upload</c> sends an App Store Connect
+/// build there, and <c>--google-play-upload [track]</c> uploads an Android App Bundle to Google Play,
+/// whatever Build Settings say.
+/// </remarks>
 /// <param name="Version">The Version the build is made with; null for Player's.</param>
 /// <param name="VersionFrom">Where it was given: <c>--version</c>, or <see cref="VersionVariable"/>.</param>
 /// <param name="AndroidVersionCode">The version code an Android build is made with; null for Player's.</param>

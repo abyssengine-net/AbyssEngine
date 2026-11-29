@@ -73,30 +73,29 @@ public sealed record OrientationLayout(
     float Shown);
 
 /// <summary>
-/// The Scene panel's orientation gizmo, in the view's top-right corner: a cone on each side of a
-/// cube, the three on the positive axes in the handles' colors and lettered, the three opposite
-/// gray; a click on one turns the camera round its pivot to look from that side.
+/// The Scene panel's orientation gizmo in the view's top-right corner: a cone on each side of a cube,
+/// the three positive axes in the handles' colors and lettered and the three opposite ones gray. A
+/// click on one turns the camera around its pivot to look from that side.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A cone keeps the projection</b>: the view from that side in perspective stays in perspective,
-/// unless Shift is held or the middle button clicks it, which make it orthographic; the move is
-/// eased as every move to a place is. The two cones of the axis the view looks along fade out,
-/// within about twenty-six degrees of it, and cannot be clicked while they show a tenth or less.
+/// A cone keeps the projection, unless Shift is held or it is middle-clicked, which make it
+/// orthographic; the move eases like every move to a place. The two cones along the view axis fade
+/// out within about 26 degrees of it and cannot be clicked at a tenth opacity or less.
 /// </para>
 /// <para>
-/// <b>The cube and the word under it switch</b> perspective and orthographic; Shift or the middle
-/// button on the cube turns to a view from a little above, in perspective; a double-click on it
-/// frames what is picked. The word says the side looked from where the view looks straight along
-/// an axis, and Persp or Iso otherwise. A right-click anywhere on it lists the views.
+/// The cube and the label under it toggle perspective and orthographic; Shift or a middle click on
+/// the cube turns to a perspective view from a little above, and a double-click frames the selection.
+/// The label names the side looked from when the view looks straight along an axis, and says Persp or
+/// Iso otherwise. A right-click anywhere on the gizmo lists the views.
 /// </para>
 /// <para>
-/// <b>The lock</b> keeps the view from turning: the gizmo dims to four tenths and does nothing, and
-/// the right button and Alt with the left pan the view rather than turning it.
+/// The lock stops the view from turning: the gizmo dims to 40% and does nothing, and the right button
+/// and Alt with the left button pan instead of turning.
 /// </para>
 /// <para>
-/// It is laid out a hundred pixels square, with the word over its foot, from where the Scene panel
-/// puts its corner; nothing here draws, and nothing touches the engine.
+/// It is laid out a hundred pixels square, with the label over its foot, from the corner the Scene
+/// panel gives it; nothing here draws or touches the engine.
 /// </para>
 /// </remarks>
 public sealed class SceneOrientation

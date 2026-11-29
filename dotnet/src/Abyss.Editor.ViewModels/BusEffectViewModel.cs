@@ -3,19 +3,14 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The effect picked in the Audio panel, as the Inspector shows it: its kind, whether it is on, and
-/// each of its settings, changed as they are dragged and saved with the mix as they are let go of.
+/// The effect selected in the Audio panel, as the Inspector shows it: its kind, whether it is on, and
+/// its settings, applied as they are dragged and saved with the mix when released.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <b>One for the mix, following what is picked</b>: the effect it shows is whichever
-/// <see cref="AudioMixViewModel.Picked"/> names, so moving it in its bus's list keeps it shown, and
-/// another picked shows that one.
-/// </para>
-/// <para>
-/// It is a setting of the game's mix, so it is what the Inspector shows in place of a file or an
-/// entity: picking one of those puts it down, and picking it puts them down.
-/// </para>
+/// One instance serves the mix and shows whichever effect <see cref="AudioMixViewModel.Picked"/> names,
+/// so moving the effect within its bus keeps it shown, and selecting another shows that one. Being a
+/// setting of the game's mix, it takes the Inspector's place of a file or entity: selecting one of
+/// those deselects it, and selecting it deselects them.
 /// </remarks>
 public sealed class BusEffectViewModel : InspectedFileViewModel
 {

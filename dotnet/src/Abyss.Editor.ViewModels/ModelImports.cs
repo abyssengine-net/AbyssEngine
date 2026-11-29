@@ -6,40 +6,36 @@ using Abyss.Native;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Imports the project's models into its cache in the background, and tells the world of each as
-/// it lands; see <see cref="ModelCache"/> and <see cref="ModelImporter"/>. The textures' imports,
-/// <see cref="TextureImports"/>, for a model.
+/// Imports the project's models into its cache in the background, and tells the world of each as it
+/// lands; see <see cref="ModelCache"/> and <see cref="ModelImporter"/>. <see cref="TextureImports"/>
+/// for models.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>In the background, as a texture's.</b> The editor stays usable while a model imports, and
-/// draws nothing of it meanwhile, a model never being read from its source; when the import lands,
-/// the world is told
-/// (<see cref="World.UseImportedModel"/>), reads its meshes on the engine's IO threads and puts each
-/// in place under the id it has. The status bar says how many are left, and the model's tile in the
-/// Project panel and its inspector say it is importing.
+/// The editor stays usable while a model imports and draws nothing of it meanwhile, since a model is
+/// never read from its source. When the import lands, the world is told
+/// (<see cref="World.UseImportedModel"/>) and reads the meshes on the engine's IO threads, each under
+/// its id. The status bar counts what is left, and the model's tile and Inspector show it importing.
 /// </para>
 /// <para>
-/// <b>Each lands as a prefab too.</b> Once an import has landed, the model's prefab is made of what
-/// the engine says of its nodes, materials and textures (<see cref="ModelPrefab"/>) and kept beside
-/// it, which a scene instancing the model builds; and the world is told of each texture the model
-/// carries, under the model's path and its label, <c>models/crate.gltf#Texture0</c>. A change of
-/// Preserve Hierarchy makes the prefab again and leaves the meshes as they are.
+/// Once an import lands, the model's prefab is made from the engine's description of its nodes,
+/// materials and textures (<see cref="ModelPrefab"/>) and kept beside it for scenes that instance
+/// the model, and the world is told of each texture the model carries under its path and label
+/// (<c>models/crate.gltf#Texture0</c>). Changing Preserve Hierarchy remakes only the prefab.
 /// </para>
 /// <para>
-/// <b>As many at once as half the processor's cores</b>, sharing nothing with the textures' but the
-/// folder. A model asked for again while it imports - its settings applied again - is imported
-/// again after, and only the last one's result is used.
+/// Up to half the processor's cores import at once, sharing only the folder with the texture
+/// imports. A model asked for again while it imports (its settings applied again) is imported again
+/// afterward, and only the last result is used.
 /// </para>
 /// <para>
-/// <b>Then baked</b>, where its sidecar ticks it for a baker a package registered
-/// (<see cref="Schedule.BakeInEditor"/>): once its import is current, the world runs each baker on its
-/// meshes in the background, and what they made is kept beside the import, recorded with the bakers'
-/// versions, so a tick, or a baker's version, changed bakes it again.
+/// A model whose sidecar ticks a package's baker (<see cref="Schedule.BakeInEditor"/>) is then baked:
+/// once its import is current, the world runs each baker on its meshes in the background, and the
+/// result is kept beside the import with the bakers' versions, so changing a tick or a baker's
+/// version bakes it again.
 /// </para>
 /// <para>
-/// Interface thread, but for the imports themselves; what they make reaches the interface at
-/// <see cref="Pump"/>.
+/// Interface thread, except for the imports; results reach the interface at <see cref="Pump"/>.
 /// </para>
 /// </remarks>
 public sealed class ModelImports

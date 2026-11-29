@@ -57,40 +57,37 @@ public enum ShapeDotKind
 public readonly record struct ShapeDot(ulong Entity, ShapeDotKind Kind, int Index, Vector3 At, Vector3 Slide, Vector4 Color);
 
 /// <summary>
-/// The dots on a picked light's, camera's or Audio Source's shape that drag its reach, its angle, its
-/// view or its distances, on the shape the Scene panel draws for it.
+/// The dots on a selected light's, camera's or Audio Source's shape in the Scene panel that drag its
+/// range, angle, view or distances.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A point light's reach has a dot where each of the world's six directions leaves the sphere, not
-/// drawn within five degrees of the way the camera looks at it, and fainter on the far side;
-/// dragged along that direction, the reach is how far the dot is from the light. A spot light has
-/// one at the middle of the circle at its reach, dragged along the way it shines, and four round
-/// the circle, dragged across it, which set its angle; the whole cone is kept to 179 degrees, and
-/// Bevy's outer angle is half of it, so to 89.5. A camera has one at the middle of each side of
-/// its far plane, dragged out from its middle, which sets how high it sees there: its field of
-/// view, or an orthographic one's size. An Audio Source has a point light's six on each of its two
-/// spheres, which set its minimum and its maximum distance; the minimum is kept below the maximum
-/// by a hundredth of it, and the maximum from a hundredth to a million. A dot is three hundredths of
-/// a handle across each way from its middle, facing the camera, in the shape's color at twice its
-/// alpha; a dragged one moves as an arrow of the Move handle does.
+/// A point light has a dot where each world axis leaves its range sphere, hidden within five degrees
+/// of the view direction and fainter on the far side; dragging one along its axis sets the range to
+/// its distance from the light. A spot light has one at the middle of the circle at its range,
+/// dragged along its direction, and four around that circle, dragged across it, which set its angle;
+/// the cone is kept to 179 degrees, so Bevy's outer angle, half of it, to 89.5. A camera has one at
+/// the middle of each side of its far plane, dragged out from the middle, which sets the height it
+/// sees there: its field of view, or its orthographic size. An Audio Source has a point light's six
+/// on each of its two spheres, for its minimum and maximum distance; the minimum stays a hundredth
+/// of the maximum below it, and the maximum between a hundredth and a million. A dot is three
+/// hundredths of a handle across, faces the camera, is the shape's color at twice its alpha, and
+/// drags like an arrow of the Move handle.
 /// </para>
 /// <para>
-/// <b>A Particle Emitter's shape</b> has its dots where it is drawn, in its own space, its scale with
-/// it, each dragged along one of its axes: a cone one at each side of its disc, which sets its
-/// radius, and one at each side of the circle above, which sets its angle, from none to 89.9
-/// degrees; a sphere one where each of its axes leaves it, a hemisphere those over the circle it
-/// stands on, and a circle one on each of its axes within its arc, which set the radius; a box one
-/// at the middle of each side, which sets how big it is along that side's axis, from its middle as
-/// it is sent from; an edge one at each end, which sets its length the same way; and a circle one
-/// where its arc ends, dragged round in its plane, which sets its arc, from none to 360 degrees,
-/// not round past either. Drawn flat, its shape has only the dots in its XY plane. A dot writes
-/// its emitter's shape, as the Inspector does.
+/// A Particle Emitter's shape has its dots where it is drawn, in its own space and scale, each
+/// dragged along one of its axes: a cone has one at each side of its disc (radius) and of the circle
+/// above (angle, up to 89.9 degrees); a sphere one where each axis leaves it, a hemisphere those over
+/// its base, and a circle one on each axis within its arc (radius); a box one at the middle of each
+/// side (its size along that axis, from its middle); an edge one at each end (its length); and a
+/// circle one where its arc ends, dragged around its plane (the arc, 0 to 360 degrees, not past
+/// either). Drawn flat, a shape has only its XY dots. A dot writes the emitter's shape, as the
+/// Inspector does.
 /// </para>
 /// <para>
-/// <b>A dot changes its own light or camera</b>, not every one picked; and the inner angle of a
-/// spot light whose outer angle is made smaller than it comes in with it, as Bevy asks (bevy_light
-/// 0.19.1, MIT OR Apache-2.0, <c>src/spot_light.rs:118-127</c>).
+/// A dot changes only its own light or camera, not every selected one. A spot light's inner angle
+/// shrinks with an outer angle made smaller than it, as Bevy requires (bevy_light 0.19.1, MIT OR
+/// Apache-2.0, <c>src/spot_light.rs:118-127</c>).
 /// </para>
 /// </remarks>
 public sealed class SceneShapeHandles

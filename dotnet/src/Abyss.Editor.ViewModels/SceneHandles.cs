@@ -136,24 +136,23 @@ public readonly record struct HandleStroke(StrokeKind Kind, IReadOnlyList<Vector
 public readonly record struct HandleFrame(Vector3 Position, Quaternion Rotation);
 
 /// <summary>
-/// The handles the Scene panel's Move, Rotate and Scale tools draw over what is picked: what is
-/// drawn, which part is under the pointer, and what a drag of one does to each entity picked.
+/// The handles the Scene panel's Move, Rotate and Scale tools draw over the selection: what is drawn,
+/// which part is under the pointer, and what dragging it does to each selected entity.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A handle is eighty pixels</b>, wherever it is: its size in the world is what eighty pixels
-/// are at its depth (see <see cref="SceneLens.Across"/>).
+/// A handle is eighty pixels wherever it is: its world size is what eighty pixels are at its depth
+/// (<see cref="SceneLens.Across"/>).
 /// </para>
 /// <para>
-/// <b>The part nearest the pointer, within five pixels, is held by a press</b>, the later of two as
-/// near in the order the parts are laid out: a square before an arrow, so the arrow wins; the inside
-/// of the circles before anything, at five pixels however near, so any circle wins. A circle counts
-/// a third as far as it is, so it is easy to take.
+/// A press takes the part nearest the pointer within five pixels; of two as near, the later in
+/// layout order, so an arrow beats a square. The inside of the circles comes first and counts as five
+/// pixels however near, so any circle beats it. A circle counts as a third of its distance, so it is
+/// easy to grab.
 /// </para>
 /// <para>
-/// <b>What is moved is the topmost of what is picked</b>: what is under something else picked moves
-/// with it already. Each is moved in the world by what the handle did and written back as its own
-/// transform, from its parent.
+/// Only the topmost selected entities are moved, since those under another selected one move with
+/// it. Each is moved in the world by what the handle did and written back as its local transform.
 /// </para>
 /// </remarks>
 public sealed class SceneHandles
@@ -539,20 +538,20 @@ public sealed class SceneHandles
     }
 
     /// <summary>
-    /// Takes the drag to <paramref name="at"/>, and gives each entity it moves the transform that puts
-    /// it where the handle has taken it. None when nothing is held.
+    /// Takes the drag to <paramref name="at"/>, and returns the transform that puts each moved entity
+    /// where the handle has taken it. None when nothing is held.
     /// </summary>
     /// <param name="at">Where the pointer is.</param>
     /// <param name="camera">The Scene panel's camera.</param>
     /// <param name="size">The view's size.</param>
     /// <param name="snap">
-    /// The steps the drag snaps to, or null for none - asked afresh each frame, so Ctrl let go of
-    /// halfway lets it go free. Snapped, what is picked first lands on a step as the Inspector has it,
-    /// the rest moved with it: its Position on a multiple of <see cref="SnapSteps.Move"/> along each
-    /// axis it is moved along that lies along one of its parent's, and by whole steps along one that
-    /// does not; its turn about a circle's axis on a multiple of <see cref="SnapSteps.Rotate"/>
-    /// degrees; its scale along an axis on one of <see cref="SnapSteps.Scale"/>, and scaled evenly, its
-    /// largest. The inside of the circles turns it free.
+    /// The snapping steps, or null for none; asked each frame, so releasing Ctrl midway stops snapping.
+    /// When snapping, the first selected entity lands on a step as the Inspector shows it and the rest
+    /// move with it: its Position on a multiple of <see cref="SnapSteps.Move"/> along each moved axis
+    /// that matches one of its parent's, and by whole steps along one that does not; its rotation about
+    /// a circle's axis on a multiple of <see cref="SnapSteps.Rotate"/> degrees; its scale along an axis
+    /// on a multiple of <see cref="SnapSteps.Scale"/>, its largest when scaled evenly. The inside of the
+    /// circles rotates freely.
     /// </param>
     public IReadOnlyList<Placed> DragTo(Vector2 at, FlyCamera camera, Vector2 size, SnapSteps? snap = null)
     {

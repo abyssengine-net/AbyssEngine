@@ -3,30 +3,23 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// A platform a game is built for: what it is called, the folder in a game's <c>builds</c> its builds
-/// go in, the .NET runtime and the Rust target its executable is compiled for, and what that
-/// executable is - a file, <c>Orbit.exe</c> or <c>Orbit</c>, or on a Mac an app, <c>Orbit.app</c>.
+/// A platform a game is built for: its name, its folder in a game's <c>builds</c>, the .NET runtime
+/// and Rust target its executable is compiled for, and what the executable is: a file
+/// (<c>Orbit.exe</c> or <c>Orbit</c>) or, on a Mac, an app (<c>Orbit.app</c>).
 /// </summary>
 /// <remarks>
 /// <para>
-/// An editor builds for the platform it runs on alone (<see cref="Host"/>): a game's C# is compiled
-/// ahead of time by NativeAOT, which compiles for the system it runs on, and a Mac's tools - its SDK
-/// to link against, its signing - run on a Mac alone. A game for Linux is built in an editor on Linux,
-/// and one for macOS in an editor on a Mac.
+/// An editor builds desktop games only for its own platform (<see cref="Host"/>): NativeAOT compiles
+/// a game's C# for the system it runs on, and a Mac's SDK and signing tools run only on a Mac. So a
+/// Linux game is built in an editor on Linux, and a macOS game in one on a Mac.
 /// </para>
 /// <para>
-/// <b>And for the web</b> (<see cref="Web"/>) on Windows and Linux: a page any browser plays, the
-/// game's C# compiled to WebAssembly by .NET's experimental NativeAOT for it, which runs on those two.
-/// </para>
-/// <para>
-/// <b>And for Android</b> (<see cref="Android"/>) on any of the three: an APK, the game's C#
-/// compiled by NativeAOT for Android's C library and linked by the NDK's tools, which every desktop
-/// has (<see cref="AndroidBuildSupport"/>).
-/// </para>
-/// <para>
-/// <b>And for iOS</b> (<see cref="IOS"/>) on a Mac: an app for an iPhone or an iPad, or for the
-/// Simulator (<see cref="IOSChoice"/>), with Xcode's SDK and tools, which a Mac alone runs
-/// (<see cref="IOSBuildSupport"/>).
+/// It also builds for the web (<see cref="Web"/>) on Windows and Linux: a page any browser plays,
+/// the C# compiled to WebAssembly by .NET's experimental NativeAOT, which runs on those two. For
+/// Android (<see cref="Android"/>) on all three: an APK, the C# compiled by NativeAOT for Android's
+/// C library and linked with the NDK, which every desktop has (<see cref="AndroidBuildSupport"/>).
+/// For iOS (<see cref="IOS"/>) on a Mac: an app for an iPhone or iPad or for the Simulator
+/// (<see cref="IOSChoice"/>), built with Xcode's SDK and tools (<see cref="IOSBuildSupport"/>).
 /// </para>
 /// </remarks>
 public sealed class GamePlatform

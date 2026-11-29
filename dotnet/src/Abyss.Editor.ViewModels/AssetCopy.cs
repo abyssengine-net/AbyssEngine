@@ -15,26 +15,20 @@ public sealed record CopyReport(IReadOnlyList<string> Copied, IReadOnlyList<stri
 }
 
 /// <summary>
-/// Copies files and folders from anywhere into a folder of the project, as a drop from the desktop
-/// does.
+/// Copies files and folders from anywhere into a project folder, as a drop from the desktop does.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A copy, not a move</b>: what was dropped stays where it was.
+/// A copy, not a move: the originals stay. A taken name gets a number after a space, the first free
+/// one from 1, before the extension, which starts at the first dot: <c>material.mat</c> becomes
+/// <c>material 1.mat</c>, and <c>pylon.prefab</c> <c>pylon 1.prefab</c>. A name with a number counts
+/// on from it (<see cref="Numbered"/>). Names are compared ignoring case, since project paths are
+/// compared that way on every platform, even where the disk would hold both.
 /// </para>
 /// <para>
-/// <b>A name that is taken gets a number</b>, after a space: 1, and the next until the name is
-/// free, so <c>material.mat</c> becomes <c>material 1.mat</c>. The number goes before the
-/// extension, which is from the first dot, so <c>pylon.prefab</c> becomes <c>pylon 1.prefab</c>
-/// and is still a prefab. A name with a number already counts on from it
-/// (see <see cref="Numbered"/>). Taken ignoring case, since the project's paths are compared that
-/// way on every platform, where a disk that is not would hold both.
-/// </para>
-/// <para>
-/// <b>Sidecars are not copied.</b> A copy is another asset, and a sidecar copied with it would give
-/// the two one identity, which is what an identity is there to prevent; the copy is given its own
-/// when the project is next read. A sidecar dropped on its own is refused, and one inside a folder
-/// dropped is left out of the copy.
+/// Sidecars are not copied: a copy is another asset, and a copied sidecar would give both one
+/// identity. The copy gets its own when the project is next read. A sidecar dropped on its own is
+/// refused, and one inside a dropped folder is left out.
 /// </para>
 /// </remarks>
 public static class AssetCopy

@@ -38,20 +38,19 @@ public readonly record struct GradientStop(LinearColor Color, double At, bool Pl
 public sealed record GradientShown(GradientKind Kind, string Space, double Degrees, double CenterX, double CenterY, string Shape, IReadOnlyList<GradientStop> Stops);
 
 /// <summary>
-/// An element's gradients - Bevy's <c>BackgroundGradient</c>, or its border's - as rows: each
-/// gradient's kind, its angle or its center, and its stops along a bar, a stop added, moved, taken
-/// away and given a color there.
+/// An element's gradients (Bevy's <c>BackgroundGradient</c>, or its border's) as rows: each gradient's
+/// kind, angle or center, and its stops along a bar, which can be added, moved, removed and colored.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The gradients are a list the engine keeps whole (<c>abyss_core::choice</c>), as Bevy's reflection
-/// writes it, so each edit writes the list again: held, undone and given to every element picked as
-/// any enum is, each element's own list changed as this one's is.
+/// The engine keeps the gradients as one list (<c>abyss_core::choice</c>), as Bevy's reflection writes
+/// it, so every edit writes the whole list: held, undone and applied to every selected element like
+/// any enum, each element's own list changed the same way.
 /// </para>
 /// <para>
-/// <b>A stop is placed as it is moved</b>: Bevy, as a browser, puts a stop with no position between
-/// the ones either side, and a stop moved or added sets every stop of its gradient where it is
-/// drawn, so nothing else moves under it. Stops are kept in the order they are along the gradient.
+/// Bevy, like a browser, places a stop with no position between its neighbors, so moving or adding a
+/// stop writes every stop of the gradient at its drawn position, and nothing else moves. Stops are
+/// kept in order along the gradient.
 /// </para>
 /// </remarks>
 public sealed class GradientsRow : InspectorRow

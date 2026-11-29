@@ -26,25 +26,26 @@ public enum SceneBackupMode
 public sealed record SceneBackup(string Key, string Path, DateTime Written);
 
 /// <summary>
-/// Backups of the open scene's unsaved changes, kept in the project's cache, so a crash, or a game that
-/// hangs the editor as it plays, loses ten minutes of work at most; see <see cref="SceneBackupMode"/>.
+/// Backups of the open scene's unsaved changes, kept in the project's cache, so a crash, or a game
+/// that hangs the editor during play, loses at most ten minutes of work; see
+/// <see cref="SceneBackupMode"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>One file a scene</b>, an ordinary scene file at <c>cache/backups/&lt;id&gt;.scene</c>, named by
-/// the scene file's identity so a scene moved or renamed keeps its backup; <c>untitled.scene</c> for a
-/// scene no file holds. See <see cref="KeyOf"/>.
+/// One ordinary scene file per scene, <c>cache/backups/&lt;id&gt;.scene</c>, named by the scene file's
+/// identity so a moved or renamed scene keeps its backup, or <c>untitled.scene</c> for a scene with no
+/// file (<see cref="KeyOf"/>).
 /// </para>
 /// <para>
-/// <b>Written off the engine thread.</b> The scene is captured where the world is, and the document
-/// written by the thread pool into a file beside the backup, then moved over it, so a crash in the middle
-/// leaves the backup before. A write still going finishes before anything else here touches the folder:
-/// a save's delete never comes before the write it follows.
+/// The scene is captured on the engine thread and written by the thread pool to a file beside the
+/// backup, then moved over it, so a crash midway leaves the previous backup. A running write finishes
+/// before anything else here touches the folder, so a save's delete never comes before the write it
+/// follows.
 /// </para>
 /// <para>
-/// <b>A backup lasts as long as its changes are unsaved.</b> A save deletes it, so does a scene left
-/// without saving and a quit, which asks about the changes first. One found as a scene opens is what a
-/// crash or a hang left.
+/// A backup lasts while its changes are unsaved: a save deletes it, and so does leaving the scene
+/// without saving or quitting, which asks about the changes first. One found when a scene opens was
+/// left by a crash or a hang.
 /// </para>
 /// </remarks>
 public sealed class SceneBackups

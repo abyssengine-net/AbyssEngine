@@ -3,24 +3,24 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Whether an asset or a folder is addressable, the address a game loads it by, its labels and its
-/// group: the row under the inspector's header for a file a pack holds, and for a folder.
+/// Whether an asset or folder is addressable, the address a game loads it by, its labels and its
+/// group: the row under the Inspector's header for a file a pack holds, and for a folder.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Written to the sidecar at once</b>, as each is changed: there is nothing to import again, so
-/// no Apply. Ticked, an address is the path, which <see cref="Simplify"/> makes the name; unticked,
-/// there is no address and no labels.
+/// Each change is written to the sidecar at once, since there is nothing to reimport, so there is no
+/// Apply. Ticked, the address starts as the path, which <see cref="Simplify"/> shortens to the name;
+/// unticked, there is no address and no labels.
 /// </para>
 /// <para>
-/// <b>A folder ticked makes every file inside it addressable</b>, each by the folder's address and
-/// its path inside, with the folder's labels and group. A file inside one is shown ticked and is not
-/// changed here (<see cref="Through"/>): the folder is.
+/// A ticked folder makes every file in it addressable, each by the folder's address plus its path
+/// inside, with the folder's labels and group; such a file shows ticked and is changed through the
+/// folder, not here (<see cref="Through"/>).
 /// </para>
 /// <para>
-/// <b>A label is any word a file is given</b>, and the project's labels are the ones its files and
-/// folders have: <see cref="AllLabels"/>, which a new one joins by being given. The groups are the
-/// project's (<see cref="AddressableSettings"/>), <see cref="AssetAddress.DefaultGroup"/> first.
+/// A label is any word given to a file, and the project's labels are those its files and folders have
+/// (<see cref="AllLabels"/>), so a new one joins by being given. The groups are the project's
+/// (<see cref="AddressableSettings"/>), <see cref="AssetAddress.DefaultGroup"/> first.
 /// </para>
 /// </remarks>
 public sealed class AddressViewModel

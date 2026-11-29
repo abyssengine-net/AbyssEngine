@@ -36,43 +36,34 @@ public enum FlyAxis
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A pivot and a size</b>: the camera looks at a point, its <see cref="Pivot"/>, from far enough
-/// back that a sphere <see cref="Size"/> across round it fills its view, top to bottom
-/// (<see cref="Distance"/>). Orbiting turns it round the pivot, panning slides the pivot across the
-/// view, the wheel and a zoom drag change the size, and framing takes the pivot to what is picked
-/// and the size to its sphere. Where the camera is, <see cref="Position"/>, is what is kept: the
-/// pivot is the point that far in front of it, so flying, which moves the camera, carries the pivot
-/// with it.
+/// The camera looks at its <see cref="Pivot"/> from far enough back that a sphere
+/// <see cref="Size"/> across fills its view top to bottom (<see cref="Distance"/>). Orbiting turns
+/// it around the pivot, panning slides the pivot across the view, the wheel and a zoom drag change
+/// the size, and framing moves the pivot to the selection and the size to its bounding sphere.
+/// <see cref="Position"/> is what is stored, with the pivot that far in front, so flying carries the
+/// pivot along.
 /// </para>
 /// <para>
-/// <b>The fly mode</b>: while the right mouse button is held over the view, the mouse turns the
-/// view, W and S move the camera forward and back, A and D left and right, Q and E down and up,
-/// Shift moves it faster, and the wheel changes the speed it moves at. The arrow keys move it
-/// forward, back and to the sides as W, S, A and D do, without the button.
+/// Fly mode: while the right mouse button is held over the view, the mouse turns the view, W/S move
+/// forward and back, A/D left and right, Q/E down and up, Shift moves faster and the wheel changes
+/// the speed. The arrow keys move like W, S, A and D without the button. Moves are along the camera's
+/// own axes, Q and E included; the camera looks along its -Z. A move starts at 9 m/s and speeds up
+/// 1.8x every second until all keys are released, with no easing in or out.
 /// </para>
 /// <para>
-/// <b>A move is along the camera's own axes</b>, Q and E included: the keys' direction is turned by
-/// the view's rotation. This engine's camera looks along its -Z, so Forward is -Z here.
+/// Moves to a place (framing, turning to a view, switching to orthographic and back) ease out over
+/// half a second, the pivot and size along a line and the rotation the short way round
+/// (<see cref="Animate"/>); any move by hand stops them where they are.
 /// </para>
 /// <para>
-/// <b>Acceleration</b>: a move starts at 9 meters a second and grows 1.8 times over every second it
-/// goes on, until every key is let go. Nothing eases a move in or out: it starts and stops at once.
+/// Switching to orthographic narrows the field of view to nothing as the camera backs away, so the
+/// pivot's sphere still fills the view, and below three degrees it is drawn without perspective
+/// (<see cref="SceneLens"/>). Orthographic, it sits twice its size back from the pivot, and the
+/// right button orbits instead of flying.
 /// </para>
 /// <para>
-/// <b>A move to a place is eased</b> - framing, turning to a view, and going orthographic or back -
-/// over half a second, fast at first and slowing to a stop, the pivot and the size along a line and
-/// the turn the short way round; see <see cref="Animate"/>. Any move made by hand stops it where it
-/// has got to.
-/// </para>
-/// <para>
-/// <b>Orthographic</b>: going there, the field of view narrows to nothing as the camera backs away,
-/// so the pivot's sphere still fills the view, and below three degrees it is drawn without
-/// perspective (see <see cref="SceneLens"/>); coming back, the other way. Drawn so, it sits twice
-/// its size back from the pivot, and the right button orbits it rather than flying it.
-/// </para>
-/// <para>
-/// Nothing here touches the engine: the Scene panel feeds it input, and the editor puts the
-/// engine's camera where it says every frame.
+/// Nothing here touches the engine: the Scene panel feeds it input, and the editor puts the engine's
+/// camera where it says every frame.
 /// </para>
 /// </remarks>
 public sealed class FlyCamera
@@ -568,22 +559,17 @@ public sealed class FlyCamera
     }
 
     /// <summary>
-    /// The pointer moved during a zoom drag: down or right zooms in, up or left out, by how far it
-    /// moved along whichever way it moves most.
+    /// The pointer moved during a zoom drag: down or right zooms in, up or left out, by how far it moved
+    /// along its main direction.
     /// </summary>
     /// <param name="right">How far the pointer moved right, in pixels.</param>
     /// <param name="down">How far it moved down.</param>
     /// <param name="faster">Whether Shift is down, which zooms twelve times as fast.</param>
     /// <remarks>
-    /// <para>
-    /// Which of the two ways is read is kept until the other is clearly more, a tenth of the larger,
-    /// so a drag that goes both ways at once does not jitter in and out.
-    /// </para>
-    /// <para>
-    /// In, it shrinks the size it began at by a thousandth for each unit dragged in all, so it slows
-    /// as it nears the pivot and never reaches it; out, it grows by three thousandths of the larger
-    /// of that size and 0.3 for each unit dragged.
-    /// </para>
+    /// The direction read is kept until the other is clearly larger, by a tenth, so a diagonal drag does
+    /// not jitter in and out. Zooming in shrinks the starting size by a thousandth per unit dragged in
+    /// total, so it slows near the pivot and never reaches it; zooming out grows it by three thousandths
+    /// of the larger of that size and 0.3 per unit.
     /// </remarks>
     public void ZoomBy(float right, float down, bool faster)
     {

@@ -59,35 +59,29 @@ public sealed class LogLineViewModel
 }
 
 /// <summary>
-/// The Logs panel: what the engine, the editor and the game have said, filtered by how serious it
-/// was and by what it says, the same message said again shown once where asked.
+/// The Logs panel: what the engine, the editor and the game logged, filtered by severity and text,
+/// with repeated messages optionally shown once.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>A button for each severity</b> that shows or hides it and says how many there are, and a
-/// Clear. The counts are of what the panel holds, whichever are hidden, so a hidden error still
-/// says it is there.
+/// A button per severity shows or hides it and shows its count, and Clear empties the panel. Counts
+/// include hidden lines, so a hidden error still shows it is there.
 /// </para>
 /// <para>
-/// <b>It keeps its own copy</b>, of up to <see cref="Capacity"/> lines, rather than reading the
-/// engine's each time: the engine keeps a few thousand for every reader, and a panel somebody
-/// scrolls back through wants more than that and wants them to stay put. What either let go of is
-/// counted in <see cref="Dropped"/>, so a panel that is not showing everything says so.
+/// It keeps its own copy of up to <see cref="Capacity"/> lines instead of reading the engine's each
+/// time: the engine keeps a few thousand for every reader, and a panel scrolled back through wants
+/// more, and wants them to stay put. Lines either dropped are counted in <see cref="Dropped"/>.
 /// </para>
 /// <para>
-/// <b>Searched</b> by what a line says or who said it, ignoring case. <b>Collapsed</b>, a message
-/// said again - its severity, who said it and every word the same - is one line, at the first one's
-/// place, which counts them (<see cref="Repeats"/>); the details are the first one's.
+/// The search matches a line's text or source, ignoring case. Collapse shows a message repeated with
+/// the same severity, source and text as one line at the first one's place, with a count
+/// (<see cref="Repeats"/>) and the first one's details. Stack traces and compiler or Rust errors name
+/// files, and <see cref="Open(LogLocation)"/> asks for one to be opened at its line.
 /// </para>
 /// <para>
-/// <b>A line names files</b> where it is a stack trace or a compiler's or Rust's error, and
-/// <see cref="Open(LogLocation)"/> asks for one of them to be opened at its line.
-/// </para>
-/// <para>
-/// <b>A line can be picked</b>, and the details under the list show all of it. Picking it again
-/// lets go, and so does anything that takes it off the list - its filter, Clear, or its being the
-/// oldest past the capacity - because details of a line nobody can see on the list would be
-/// details of nothing that is there.
+/// A selected line shows in full under the list. Clicking it again deselects it, and so does anything
+/// that removes it from the list (its filter, Clear, or dropping past the capacity), since details of
+/// a line not in the list would describe nothing visible.
 /// </para>
 /// </remarks>
 public sealed class LogViewModel
