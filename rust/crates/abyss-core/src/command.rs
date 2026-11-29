@@ -393,117 +393,8 @@ pub unsafe fn apply(
 
     // Pass 1: validate everything. Nothing is applied until the whole buffer is known good.
     for header in headers {
-        let kind =
-            CommandKind::from_abi(header.kind).ok_or(AbyssError::UnknownCommand(header.kind))?;
-        let offset = header.data_offset as usize;
-        let count = header.count as usize;
-
-        let required = match kind {
-            CommandKind::Spawn | CommandKind::AddComponents => {
-                let archetype = world.archetypes().get(header.archetype)?;
-
-                // Values travel in these two, as bytes, and a component with a Rust type of its
-                // own is not made of bytes. Refused here, in the pass that changes nothing, so a
-                // buffer that asks for one is rejected whole rather than half applied.
-                if let Some(component) = archetype.not_plain {
-                    return Err(AbyssError::ComponentNotPlainData(component));
-                }
-
-                archetype.column_offsets(count).1
-            }
-            CommandKind::RemoveComponents => {
-                // No values travel, but the archetype still has to be real: it is what says which
-                // components to take away.
-                world.archetypes().get(header.archetype)?;
-                count * size_of::<u64>()
-            }
-            // Child ids then parent ids, so the generic "ids first" slice below still names the
-            // entities the command is about.
-            CommandKind::SetParent => count * 2 * size_of::<u64>(),
-            // Entity ids, then a mesh id and a material id for each.
-            CommandKind::SetMesh => count * 3 * size_of::<u64>(),
-            // Entity ids, then a material id for each.
-            CommandKind::SetMaterial => count * 2 * size_of::<u64>(),
-            // Entity ids, then a scene for each.
-            CommandKind::SetScene => count * 2 * size_of::<u64>(),
-            // Entity ids, then a clip, a play, a layer and a priority for each.
-            CommandKind::PlayClip => count * 5 * size_of::<u64>(),
-            // Entity ids, then a layer for each.
-            CommandKind::StopClips => count * 2 * size_of::<u64>(),
-            // Entity ids, then a layer and a weight for each.
-            CommandKind::SetLayerWeight => count * 3 * size_of::<u64>(),
-            CommandKind::Despawn | CommandKind::ClearParent => count * size_of::<u64>(),
-            // The entity and how many bytes, then the bytes, which must be UTF-8.
-            CommandKind::SetName => {
-                if count != 1 || offset.checked_add(16).is_none_or(|end| end > data_len) {
-                    return Err(AbyssError::CommandOutOfBounds { offset: header.data_offset });
-                }
-
-                // SAFETY: the check above proved the payload holds the entity and the length.
-                let length = unsafe { data.add(offset + 8).cast::<u64>().read_unaligned() };
-                let required = usize::try_from(length)
-                    .ok()
-                    .and_then(|length| length.checked_add(16))
-                    .filter(|&required| {
-                        offset.checked_add(required).is_some_and(|end| end <= data_len)
-                    })
-                    .ok_or(AbyssError::CommandOutOfBounds { offset: header.data_offset })?;
-
-                // SAFETY: the check above proved the payload holds the name's bytes.
-                let bytes =
-                    unsafe { core::slice::from_raw_parts(data.add(offset + 16), required - 16) };
-                core::str::from_utf8(bytes).map_err(|_| AbyssError::InvalidUtf8)?;
-                required
-            }
-            // The entity and how many items, then the items.
-            CommandKind::SetList => {
-                let item = world
-                    .list_item(header.archetype)
-                    .ok_or(AbyssError::ComponentNotAList(header.archetype))?;
-                if count != 1 || offset.checked_add(16).is_none_or(|end| end > data_len) {
-                    return Err(AbyssError::CommandOutOfBounds { offset: header.data_offset });
-                }
-
-                // SAFETY: the check above proved the payload holds the entity and the count.
-                let items = unsafe { data.add(offset + 8).cast::<u64>().read_unaligned() };
-                usize::try_from(items)
-                    .ok()
-                    .and_then(|items| items.checked_mul(item.size as usize))
-                    .and_then(|bytes| bytes.checked_add(16))
-                    .ok_or(AbyssError::CommandOutOfBounds { offset: header.data_offset })?
-            }
-        };
-
-        if offset.checked_add(required).is_none_or(|end| end > data_len) {
-            return Err(AbyssError::CommandOutOfBounds { offset: header.data_offset });
-        }
-
-        // Spawn ids are checked here rather than while spawning, so that applying is genuinely
-        // all-or-nothing. If a bad id were only caught mid-apply, earlier commands would already
-        // have run and the caller could not tell which of its reserved ids became live entities
-        // and which are still free to release. The other commands name entities the caller did not
-        // choose the ids for, so they are tolerant instead - see the module docs.
-        // `count > 0` is not redundant: an empty command is legal, and `from_raw_parts` requires a
-        // non-null pointer even for a zero-length slice, which `data` is allowed to be here.
-        if kind == CommandKind::Spawn && count > 0 {
-            // SAFETY: the bounds check above proved the payload holds `count` packed ids.
-            let ids = unsafe { core::slice::from_raw_parts(data.add(offset).cast::<u64>(), count) };
-
-            for &packed in ids {
-                let Some(entity) = Entity::try_from_bits(packed) else {
-                    return Err(AbyssError::MalformedEntityId(packed));
-                };
-
-                // Not `contains`, which only asks whether the id is *valid* - a reserved id is,
-                // which is the whole point of reserving. `get` distinguishes the three cases:
-                // spawned already, valid but not yet spawned, or not a real id at all.
-                match world.bevy_world().entities().get(entity) {
-                    Err(_) => return Err(AbyssError::MalformedEntityId(packed)),
-                    Ok(Some(_)) => return Err(AbyssError::EntityAlreadyExists(packed)),
-                    Ok(None) => {}
-                }
-            }
-        }
+        // SAFETY: forwarded to the caller's obligation on `data`.
+        unsafe { check(world, header, data, data_len) }?;
     }
 
     // Pass 2: apply.
@@ -536,247 +427,53 @@ pub unsafe fn apply(
                 outcome.spawned += count as u32;
             }
             CommandKind::SetList => {
-                let size = world.list_item(header.archetype).map_or(0, |item| item.size as usize);
-                // SAFETY: pass 1 proved the payload holds the entity, the count and the items.
-                let items = unsafe {
-                    let base = data.add(header.data_offset as usize);
-                    let length = base.add(8).cast::<u64>().read_unaligned() as usize * size;
-                    core::slice::from_raw_parts(base.add(16), length)
-                };
-                if world.set_list(ids[0], header.archetype, items).is_ok() {
-                    outcome.added += 1;
-                }
+                // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
+                outcome.added += unsafe { apply_set_list(world, header, data, ids) }?;
             }
             CommandKind::SetName => {
-                // SAFETY: pass 1 proved the payload holds the entity, the length and the bytes,
-                // and that the bytes are UTF-8.
-                let name = unsafe {
-                    let base = data.add(header.data_offset as usize);
-                    let length = base.add(8).cast::<u64>().read_unaligned() as usize;
-                    core::str::from_utf8_unchecked(core::slice::from_raw_parts(
-                        base.add(16),
-                        length,
-                    ))
-                };
-                if matches!(
-                    world.set_entity_name(ids[0], (!name.is_empty()).then_some(name)),
-                    Ok(true)
-                ) {
-                    outcome.added += 1;
-                }
+                // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
+                outcome.added += unsafe { apply_set_name(world, header, data, ids) }?;
             }
             CommandKind::Despawn => {
-                for &packed in ids {
-                    // A skipped id is not an error: the buffer may legitimately name an entity
-                    // that a previous command in the same frame already removed - and not a warning
-                    // either, which is why `AbyssWorld::despawn` does not pass on the one Bevy's
-                    // own would write into the log.
-                    if let Some(entity) = Entity::try_from_bits(packed)
-                        && world.despawn(entity)
-                    {
-                        outcome.despawned += 1;
-                    }
-                }
+                outcome.despawned += apply_despawn(world, ids)?;
             }
             CommandKind::AddComponents => {
                 // SAFETY: as above, and pass 1 proved the columns follow the ids.
                 outcome.added += unsafe { apply_add(world, header, data)? };
             }
             CommandKind::RemoveComponents => {
-                let components = world.archetypes().get(header.archetype)?.components().to_vec();
-
-                for &packed in ids {
-                    let Some(entity) = Entity::try_from_bits(packed) else {
-                        continue;
-                    };
-
-                    let Ok(mut target) = world.bevy_world_mut().get_entity_mut(entity) else {
-                        continue;
-                    };
-
-                    // Cannot panic: `remove_by_ids` panics only on a `ComponentId` the world does
-                    // not know or an entity despawned underneath it (bevy_ecs 0.20.1,
-                    // `src/world/entity_access/world_mut.rs:1555`). The ids were validated when the
-                    // archetype was registered against this world, and the fetch above proved the
-                    // entity is live. Components the entity does not have are skipped rather than
-                    // rejected - Bevy builds the remover with `require_all: false`.
-                    target.remove_by_ids(&components);
-                    outcome.removed += 1;
-                }
+                outcome.removed += apply_remove_components(world, header, ids)?;
             }
             CommandKind::SetParent => {
-                // The parent block follows the child block, both `count` long.
-                // SAFETY: pass 1 proved the payload holds `count * 2` packed ids.
-                let parents =
-                    unsafe { core::slice::from_raw_parts(ids.as_ptr().add(count), count) };
-
-                for (&child, &parent) in ids.iter().zip(parents) {
-                    let (Some(child), Some(parent)) =
-                        (Entity::try_from_bits(child), Entity::try_from_bits(parent))
-                    else {
-                        continue;
-                    };
-
-                    // A parent that is not alive would leave `Children` pointing at nothing, so
-                    // the pair is skipped rather than half-applied. Same rule as everywhere else:
-                    // the caller did not choose when these entities died.
-                    if !world.bevy_world().entities().contains(parent) {
-                        continue;
-                    }
-
-                    if let Ok(mut entity) = world.bevy_world_mut().get_entity_mut(child) {
-                        entity.insert(ChildOf(parent));
-                        outcome.added += 1;
-                    }
-                }
+                // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
+                outcome.added += unsafe { apply_set_parent(world, ids) }?;
             }
             CommandKind::ClearParent => {
-                for &packed in ids {
-                    let Some(entity) = Entity::try_from_bits(packed) else {
-                        continue;
-                    };
-
-                    if let Ok(mut entity) = world.bevy_world_mut().get_entity_mut(entity) {
-                        // Removing a `ChildOf` an entity does not have is a no-op upstream, so an
-                        // already-detached entity needs no special case.
-                        entity.remove::<ChildOf>();
-                        outcome.removed += 1;
-                    }
-                }
+                outcome.removed += apply_clear_parent(world, ids)?;
             }
             CommandKind::SetMesh => {
-                // The mesh ids and then the material ids follow the entity block, `count` each.
-                // SAFETY: pass 1 proved the payload holds `count` ids and `2 * count` more.
-                let assets: &[u64] =
-                    unsafe { core::slice::from_raw_parts(ids.as_ptr().add(count), count * 2) };
-
-                let mut entities = Vec::with_capacity(count);
-                let mut meshes = Vec::with_capacity(count);
-                let mut materials = Vec::with_capacity(count);
-                for (i, &packed) in ids.iter().enumerate() {
-                    if let Some(entity) = Entity::try_from_bits(packed) {
-                        entities.push(entity);
-                        meshes.push(assets[i]);
-                        materials.push(assets[count + i]);
-                    }
-                }
-
-                outcome.added += world.with_registry(|bevy, registry| {
-                    crate::asset::attach_meshes(bevy, registry, &entities, &meshes, &materials)
-                })?;
+                // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
+                outcome.added += unsafe { apply_set_mesh(world, ids) }?;
             }
             CommandKind::PlayClip => {
-                // The clip ids, the plays, the layers and the priorities follow the entity block,
-                // `count` each.
-                // SAFETY: pass 1 proved the payload holds `count` ids and `4 * count` more.
-                let rest: &[u64] =
-                    unsafe { core::slice::from_raw_parts(ids.as_ptr().add(count), count * 4) };
-
-                for (i, &packed) in ids.iter().enumerate() {
-                    let Some(entity) = Entity::try_from_bits(packed) else {
-                        continue;
-                    };
-                    if world.bevy_world().get_entity(entity).is_err() {
-                        continue;
-                    }
-
-                    // An unknown clip or a fade that is no time is the caller's mistake, as an
-                    // unknown mesh is: an error, which pass 1 could not have caught.
-                    let (clip, play) = (rest[i], rest[count + i]);
-                    let looped = match play >> 32 {
-                        1 => Some(true),
-                        2 => Some(false),
-                        _ => None,
-                    };
-                    let (layer, priority) = (rest[2 * count + i], rest[3 * count + i] as i32);
-                    let fade = f32::from_bits(play as u32);
-                    world.play_action(packed, clip, fade, looped, layer, priority)?;
-                    outcome.added += 1;
-                }
+                // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
+                outcome.added += unsafe { apply_play_clip(world, ids) }?;
             }
             CommandKind::StopClips => {
-                // A layer for each follows the entity block.
-                // SAFETY: pass 1 proved the payload holds `count` ids and `count` more.
-                let layers: &[u64] =
-                    unsafe { core::slice::from_raw_parts(ids.as_ptr().add(count), count) };
-                for (&packed, &layer) in ids.iter().zip(layers) {
-                    let Some(entity) = Entity::try_from_bits(packed) else {
-                        continue;
-                    };
-                    if world.bevy_world().get_entity(entity).is_ok() {
-                        world.stop_layer(packed, layer)?;
-                        outcome.removed += 1;
-                    }
-                }
+                // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
+                outcome.removed += unsafe { apply_stop_clips(world, ids) }?;
             }
             CommandKind::SetLayerWeight => {
-                // The layers and then the weights follow the entity block, `count` each.
-                // SAFETY: pass 1 proved the payload holds `count` ids and `2 * count` more.
-                let rest: &[u64] =
-                    unsafe { core::slice::from_raw_parts(ids.as_ptr().add(count), count * 2) };
-                for (i, &packed) in ids.iter().enumerate() {
-                    let Some(entity) = Entity::try_from_bits(packed) else {
-                        continue;
-                    };
-                    if world.bevy_world().get_entity(entity).is_err() {
-                        continue;
-                    }
-                    let (layer, weight) = (rest[i], rest[count + i]);
-                    let (fade, weight) =
-                        (f32::from_bits((weight >> 32) as u32), f32::from_bits(weight as u32));
-                    world.set_layer_weight(packed, layer, weight, fade)?;
-                    outcome.added += 1;
-                }
+                // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
+                outcome.added += unsafe { apply_set_layer_weight(world, ids) }?;
             }
             CommandKind::SetMaterial => {
-                // A material id for each entity follows the entity block.
-                // SAFETY: pass 1 proved the payload holds `count` ids and `count` more.
-                let assets: &[u64] =
-                    unsafe { core::slice::from_raw_parts(ids.as_ptr().add(count), count) };
-
-                outcome.added += world.with_registry(|bevy, registry| {
-                    let mut attached = 0;
-                    for (i, &packed) in ids.iter().enumerate() {
-                        let Some(entity) = Entity::try_from_bits(packed) else {
-                            continue;
-                        };
-
-                        // An unknown asset id is the caller's mistake rather than a dead entity, so
-                        // unlike a missing entity it is an error. Pass 1 could not have caught it:
-                        // it validates shapes, and this needs the registry.
-                        if crate::asset::attach_material(bevy, registry, entity, assets[i])? {
-                            attached += 1;
-                        }
-                    }
-
-                    Ok(attached)
-                })?;
+                // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
+                outcome.added += unsafe { apply_set_material(world, ids) }?;
             }
             CommandKind::SetScene => {
-                // The scene block follows the entity block, both `count` long.
-                // SAFETY: pass 1 proved the payload holds `count * 2` packed ids.
-                let scenes = unsafe { core::slice::from_raw_parts(ids.as_ptr().add(count), count) };
-
-                for (&packed, &scene) in ids.iter().zip(scenes) {
-                    let Some(entity) = Entity::try_from_bits(packed) else {
-                        continue;
-                    };
-
-                    let into = match scene {
-                        0 => None,
-                        bits => match Entity::try_from_bits(bits) {
-                            Some(scene) => Some(scene),
-                            None => continue,
-                        },
-                    };
-
-                    // Gone, under a parent, or bound for a scene that is not there: skipped, as a
-                    // parent that has gone is, since none of it is something the caller chose
-                    // when it recorded the command.
-                    if crate::scene::move_to(world.bevy_world_mut(), entity, into).is_ok() {
-                        outcome.added += 1;
-                    }
-                }
+                // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
+                outcome.added += unsafe { apply_set_scene(world, ids) }?;
             }
         }
     }
@@ -788,6 +485,489 @@ pub unsafe fn apply(
     }
 
     Ok(outcome)
+}
+
+/// Pass 1 of [`apply`] for one command: its kind is known, its payload lies within `data` and is as
+/// long as its kind and count say, and a spawn's entity ids are reserved and not spawned yet.
+///
+/// # Safety
+///
+/// `data` must be null or valid for reads of `data_len` bytes.
+unsafe fn check(
+    world: &AbyssWorld,
+    header: &CommandHeader,
+    data: *const u8,
+    data_len: usize,
+) -> AbyssResult<()> {
+    let kind = CommandKind::from_abi(header.kind).ok_or(AbyssError::UnknownCommand(header.kind))?;
+    let offset = header.data_offset as usize;
+    let count = header.count as usize;
+
+    let required = match kind {
+        CommandKind::Spawn | CommandKind::AddComponents => {
+            let archetype = world.archetypes().get(header.archetype)?;
+
+            // Values travel in these two, as bytes, and a component with a Rust type of its
+            // own is not made of bytes. Refused here, in the pass that changes nothing, so a
+            // buffer that asks for one is rejected whole rather than half applied.
+            if let Some(component) = archetype.not_plain {
+                return Err(AbyssError::ComponentNotPlainData(component));
+            }
+
+            archetype.column_offsets(count).1
+        }
+        CommandKind::RemoveComponents => {
+            // No values travel, but the archetype still has to be real: it is what says which
+            // components to take away.
+            world.archetypes().get(header.archetype)?;
+            count * size_of::<u64>()
+        }
+        // Child ids then parent ids, so the generic "ids first" slice below still names the
+        // entities the command is about.
+        CommandKind::SetParent => count * 2 * size_of::<u64>(),
+        // Entity ids, then a mesh id and a material id for each.
+        CommandKind::SetMesh => count * 3 * size_of::<u64>(),
+        // Entity ids, then a material id for each.
+        CommandKind::SetMaterial => count * 2 * size_of::<u64>(),
+        // Entity ids, then a scene for each.
+        CommandKind::SetScene => count * 2 * size_of::<u64>(),
+        // Entity ids, then a clip, a play, a layer and a priority for each.
+        CommandKind::PlayClip => count * 5 * size_of::<u64>(),
+        // Entity ids, then a layer for each.
+        CommandKind::StopClips => count * 2 * size_of::<u64>(),
+        // Entity ids, then a layer and a weight for each.
+        CommandKind::SetLayerWeight => count * 3 * size_of::<u64>(),
+        CommandKind::Despawn | CommandKind::ClearParent => count * size_of::<u64>(),
+        // The entity and how many bytes, then the bytes, which must be UTF-8.
+        CommandKind::SetName => {
+            if count != 1 || offset.checked_add(16).is_none_or(|end| end > data_len) {
+                return Err(AbyssError::CommandOutOfBounds { offset: header.data_offset });
+            }
+
+            // SAFETY: the check above proved the payload holds the entity and the length.
+            let length = unsafe { data.add(offset + 8).cast::<u64>().read_unaligned() };
+            let required = usize::try_from(length)
+                .ok()
+                .and_then(|length| length.checked_add(16))
+                .filter(|&required| offset.checked_add(required).is_some_and(|end| end <= data_len))
+                .ok_or(AbyssError::CommandOutOfBounds { offset: header.data_offset })?;
+
+            // SAFETY: the check above proved the payload holds the name's bytes.
+            let bytes =
+                unsafe { core::slice::from_raw_parts(data.add(offset + 16), required - 16) };
+            core::str::from_utf8(bytes).map_err(|_| AbyssError::InvalidUtf8)?;
+            required
+        }
+        // The entity and how many items, then the items.
+        CommandKind::SetList => {
+            let item = world
+                .list_item(header.archetype)
+                .ok_or(AbyssError::ComponentNotAList(header.archetype))?;
+            if count != 1 || offset.checked_add(16).is_none_or(|end| end > data_len) {
+                return Err(AbyssError::CommandOutOfBounds { offset: header.data_offset });
+            }
+
+            // SAFETY: the check above proved the payload holds the entity and the count.
+            let items = unsafe { data.add(offset + 8).cast::<u64>().read_unaligned() };
+            usize::try_from(items)
+                .ok()
+                .and_then(|items| items.checked_mul(item.size as usize))
+                .and_then(|bytes| bytes.checked_add(16))
+                .ok_or(AbyssError::CommandOutOfBounds { offset: header.data_offset })?
+        }
+    };
+
+    if offset.checked_add(required).is_none_or(|end| end > data_len) {
+        return Err(AbyssError::CommandOutOfBounds { offset: header.data_offset });
+    }
+
+    // Spawn ids are checked here rather than while spawning, so that applying is genuinely
+    // all-or-nothing. If a bad id were only caught mid-apply, earlier commands would already
+    // have run and the caller could not tell which of its reserved ids became live entities
+    // and which are still free to release. The other commands name entities the caller did not
+    // choose the ids for, so they are tolerant instead - see the module docs.
+    // `count > 0` is not redundant: an empty command is legal, and `from_raw_parts` requires a
+    // non-null pointer even for a zero-length slice, which `data` is allowed to be here.
+    if kind == CommandKind::Spawn && count > 0 {
+        // SAFETY: the bounds check above proved the payload holds `count` packed ids.
+        let ids = unsafe { core::slice::from_raw_parts(data.add(offset).cast::<u64>(), count) };
+
+        for &packed in ids {
+            let Some(entity) = Entity::try_from_bits(packed) else {
+                return Err(AbyssError::MalformedEntityId(packed));
+            };
+
+            // Not `contains`, which only asks whether the id is *valid* - a reserved id is,
+            // which is the whole point of reserving. `get` distinguishes the three cases:
+            // spawned already, valid but not yet spawned, or not a real id at all.
+            match world.bevy_world().entities().get(entity) {
+                Err(_) => return Err(AbyssError::MalformedEntityId(packed)),
+                Ok(Some(_)) => return Err(AbyssError::EntityAlreadyExists(packed)),
+                Ok(None) => {}
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// Applies [`CommandKind::SetList`] to the entities `ids` names: how many it changed.
+///
+/// # Safety
+///
+/// Pass 1 of [`apply`] has proved the command's payload holds what its kind says, its entity ids
+/// first, which `ids` is.
+unsafe fn apply_set_list(
+    world: &mut AbyssWorld,
+    header: &CommandHeader,
+    data: *const u8,
+    ids: &[u64],
+) -> AbyssResult<u32> {
+    let mut done = 0;
+    let size = world.list_item(header.archetype).map_or(0, |item| item.size as usize);
+    // SAFETY: pass 1 proved the payload holds the entity, the count and the items.
+    let items = unsafe {
+        let base = data.add(header.data_offset as usize);
+        let length = base.add(8).cast::<u64>().read_unaligned() as usize * size;
+        core::slice::from_raw_parts(base.add(16), length)
+    };
+    if world.set_list(ids[0], header.archetype, items).is_ok() {
+        done += 1;
+    }
+
+    Ok(done)
+}
+
+/// Applies [`CommandKind::SetName`] to the entities `ids` names: how many it changed.
+///
+/// # Safety
+///
+/// Pass 1 of [`apply`] has proved the command's payload holds what its kind says, its entity ids
+/// first, which `ids` is.
+unsafe fn apply_set_name(
+    world: &mut AbyssWorld,
+    header: &CommandHeader,
+    data: *const u8,
+    ids: &[u64],
+) -> AbyssResult<u32> {
+    let mut done = 0;
+    // SAFETY: pass 1 proved the payload holds the entity, the length and the bytes,
+    // and that the bytes are UTF-8.
+    let name = unsafe {
+        let base = data.add(header.data_offset as usize);
+        let length = base.add(8).cast::<u64>().read_unaligned() as usize;
+        core::str::from_utf8_unchecked(core::slice::from_raw_parts(base.add(16), length))
+    };
+    if matches!(world.set_entity_name(ids[0], (!name.is_empty()).then_some(name)), Ok(true)) {
+        done += 1;
+    }
+
+    Ok(done)
+}
+
+/// Applies [`CommandKind::Despawn`] to the entities `ids` names: how many it despawned.
+fn apply_despawn(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u32> {
+    let mut done = 0;
+    for &packed in ids {
+        // A skipped id is not an error: the buffer may legitimately name an entity
+        // that a previous command in the same frame already removed - and not a warning
+        // either, which is why `AbyssWorld::despawn` does not pass on the one Bevy's
+        // own would write into the log.
+        if let Some(entity) = Entity::try_from_bits(packed)
+            && world.despawn(entity)
+        {
+            done += 1;
+        }
+    }
+
+    Ok(done)
+}
+
+/// Applies [`CommandKind::RemoveComponents`] to the entities `ids` names: how many it reached.
+fn apply_remove_components(
+    world: &mut AbyssWorld,
+    header: &CommandHeader,
+    ids: &[u64],
+) -> AbyssResult<u32> {
+    let mut done = 0;
+    let components = world.archetypes().get(header.archetype)?.components().to_vec();
+
+    for &packed in ids {
+        let Some(entity) = Entity::try_from_bits(packed) else {
+            continue;
+        };
+
+        let Ok(mut target) = world.bevy_world_mut().get_entity_mut(entity) else {
+            continue;
+        };
+
+        // Cannot panic: `remove_by_ids` panics only on a `ComponentId` the world does
+        // not know or an entity despawned underneath it (bevy_ecs 0.20.1,
+        // `src/world/entity_access/world_mut.rs:1555`). The ids were validated when the
+        // archetype was registered against this world, and the fetch above proved the
+        // entity is live. Components the entity does not have are skipped rather than
+        // rejected - Bevy builds the remover with `require_all: false`.
+        target.remove_by_ids(&components);
+        done += 1;
+    }
+
+    Ok(done)
+}
+
+/// Applies [`CommandKind::SetParent`] to the entities `ids` names: how many it changed.
+///
+/// # Safety
+///
+/// Pass 1 of [`apply`] has proved the command's payload holds what its kind says, its entity ids
+/// first, which `ids` is.
+unsafe fn apply_set_parent(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u32> {
+    let mut done = 0;
+    // The parent block follows the child block, both `count` long.
+    // SAFETY: pass 1 proved the payload holds `count * 2` packed ids.
+    let parents = unsafe { following(ids, 1) };
+
+    for (&child, &parent) in ids.iter().zip(parents) {
+        let (Some(child), Some(parent)) =
+            (Entity::try_from_bits(child), Entity::try_from_bits(parent))
+        else {
+            continue;
+        };
+
+        // A parent that is not alive would leave `Children` pointing at nothing, so
+        // the pair is skipped rather than half-applied. Same rule as everywhere else:
+        // the caller did not choose when these entities died.
+        if !world.bevy_world().entities().contains(parent) {
+            continue;
+        }
+
+        if let Ok(mut entity) = world.bevy_world_mut().get_entity_mut(child) {
+            entity.insert(ChildOf(parent));
+            done += 1;
+        }
+    }
+
+    Ok(done)
+}
+
+/// Applies [`CommandKind::ClearParent`] to the entities `ids` names: how many it reached.
+fn apply_clear_parent(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u32> {
+    let mut done = 0;
+    for &packed in ids {
+        let Some(entity) = Entity::try_from_bits(packed) else {
+            continue;
+        };
+
+        if let Ok(mut entity) = world.bevy_world_mut().get_entity_mut(entity) {
+            // Removing a `ChildOf` an entity does not have is a no-op upstream, so an
+            // already-detached entity needs no special case.
+            entity.remove::<ChildOf>();
+            done += 1;
+        }
+    }
+
+    Ok(done)
+}
+
+/// Applies [`CommandKind::SetMesh`] to the entities `ids` names: how many it changed.
+///
+/// # Safety
+///
+/// Pass 1 of [`apply`] has proved the command's payload holds what its kind says, its entity ids
+/// first, which `ids` is.
+unsafe fn apply_set_mesh(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u32> {
+    let count = ids.len();
+    let mut done = 0;
+    // The mesh ids and then the material ids follow the entity block, `count` each.
+    // SAFETY: pass 1 proved the payload holds `count` ids and `2 * count` more.
+    let assets: &[u64] = unsafe { following(ids, 2) };
+
+    let mut entities = Vec::with_capacity(count);
+    let mut meshes = Vec::with_capacity(count);
+    let mut materials = Vec::with_capacity(count);
+    for (i, &packed) in ids.iter().enumerate() {
+        if let Some(entity) = Entity::try_from_bits(packed) {
+            entities.push(entity);
+            meshes.push(assets[i]);
+            materials.push(assets[count + i]);
+        }
+    }
+
+    done += world.with_registry(|bevy, registry| {
+        crate::asset::attach_meshes(bevy, registry, &entities, &meshes, &materials)
+    })?;
+
+    Ok(done)
+}
+
+/// Applies [`CommandKind::PlayClip`] to the entities `ids` names: how many it changed.
+///
+/// # Safety
+///
+/// Pass 1 of [`apply`] has proved the command's payload holds what its kind says, its entity ids
+/// first, which `ids` is.
+unsafe fn apply_play_clip(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u32> {
+    let count = ids.len();
+    let mut done = 0;
+    // The clip ids, the plays, the layers and the priorities follow the entity block,
+    // `count` each.
+    // SAFETY: pass 1 proved the payload holds `count` ids and `4 * count` more.
+    let rest: &[u64] = unsafe { following(ids, 4) };
+
+    for (i, &packed) in ids.iter().enumerate() {
+        let Some(entity) = Entity::try_from_bits(packed) else {
+            continue;
+        };
+        if world.bevy_world().get_entity(entity).is_err() {
+            continue;
+        }
+
+        // An unknown clip or a fade that is no time is the caller's mistake, as an
+        // unknown mesh is: an error, which pass 1 could not have caught.
+        let (clip, play) = (rest[i], rest[count + i]);
+        let looped = match play >> 32 {
+            1 => Some(true),
+            2 => Some(false),
+            _ => None,
+        };
+        let (layer, priority) = (rest[2 * count + i], rest[3 * count + i] as i32);
+        let fade = f32::from_bits(play as u32);
+        world.play_action(packed, clip, fade, looped, layer, priority)?;
+        done += 1;
+    }
+
+    Ok(done)
+}
+
+/// Applies [`CommandKind::StopClips`] to the entities `ids` names: how many it reached.
+///
+/// # Safety
+///
+/// Pass 1 of [`apply`] has proved the command's payload holds what its kind says, its entity ids
+/// first, which `ids` is.
+unsafe fn apply_stop_clips(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u32> {
+    let mut done = 0;
+    // A layer for each follows the entity block.
+    // SAFETY: pass 1 proved the payload holds `count` ids and `count` more.
+    let layers: &[u64] = unsafe { following(ids, 1) };
+    for (&packed, &layer) in ids.iter().zip(layers) {
+        let Some(entity) = Entity::try_from_bits(packed) else {
+            continue;
+        };
+        if world.bevy_world().get_entity(entity).is_ok() {
+            world.stop_layer(packed, layer)?;
+            done += 1;
+        }
+    }
+
+    Ok(done)
+}
+
+/// Applies [`CommandKind::SetLayerWeight`] to the entities `ids` names: how many it changed.
+///
+/// # Safety
+///
+/// Pass 1 of [`apply`] has proved the command's payload holds what its kind says, its entity ids
+/// first, which `ids` is.
+unsafe fn apply_set_layer_weight(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u32> {
+    let count = ids.len();
+    let mut done = 0;
+    // The layers and then the weights follow the entity block, `count` each.
+    // SAFETY: pass 1 proved the payload holds `count` ids and `2 * count` more.
+    let rest: &[u64] = unsafe { following(ids, 2) };
+    for (i, &packed) in ids.iter().enumerate() {
+        let Some(entity) = Entity::try_from_bits(packed) else {
+            continue;
+        };
+        if world.bevy_world().get_entity(entity).is_err() {
+            continue;
+        }
+        let (layer, weight) = (rest[i], rest[count + i]);
+        let (fade, weight) = (f32::from_bits((weight >> 32) as u32), f32::from_bits(weight as u32));
+        world.set_layer_weight(packed, layer, weight, fade)?;
+        done += 1;
+    }
+
+    Ok(done)
+}
+
+/// Applies [`CommandKind::SetMaterial`] to the entities `ids` names: how many it changed.
+///
+/// # Safety
+///
+/// Pass 1 of [`apply`] has proved the command's payload holds what its kind says, its entity ids
+/// first, which `ids` is.
+unsafe fn apply_set_material(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u32> {
+    let mut done = 0;
+    // A material id for each entity follows the entity block.
+    // SAFETY: pass 1 proved the payload holds `count` ids and `count` more.
+    let assets: &[u64] = unsafe { following(ids, 1) };
+
+    done += world.with_registry(|bevy, registry| {
+        let mut attached = 0;
+        for (i, &packed) in ids.iter().enumerate() {
+            let Some(entity) = Entity::try_from_bits(packed) else {
+                continue;
+            };
+
+            // An unknown asset id is the caller's mistake rather than a dead entity, so
+            // unlike a missing entity it is an error. Pass 1 could not have caught it:
+            // it validates shapes, and this needs the registry.
+            if crate::asset::attach_material(bevy, registry, entity, assets[i])? {
+                attached += 1;
+            }
+        }
+
+        Ok(attached)
+    })?;
+
+    Ok(done)
+}
+
+/// Applies [`CommandKind::SetScene`] to the entities `ids` names: how many it changed.
+///
+/// # Safety
+///
+/// Pass 1 of [`apply`] has proved the command's payload holds what its kind says, its entity ids
+/// first, which `ids` is.
+unsafe fn apply_set_scene(world: &mut AbyssWorld, ids: &[u64]) -> AbyssResult<u32> {
+    let mut done = 0;
+    // The scene block follows the entity block, both `count` long.
+    // SAFETY: pass 1 proved the payload holds `count * 2` packed ids.
+    let scenes = unsafe { following(ids, 1) };
+
+    for (&packed, &scene) in ids.iter().zip(scenes) {
+        let Some(entity) = Entity::try_from_bits(packed) else {
+            continue;
+        };
+
+        let into = match scene {
+            0 => None,
+            bits => match Entity::try_from_bits(bits) {
+                Some(scene) => Some(scene),
+                None => continue,
+            },
+        };
+
+        // Gone, under a parent, or bound for a scene that is not there: skipped, as a
+        // parent that has gone is, since none of it is something the caller chose
+        // when it recorded the command.
+        if crate::scene::move_to(world.bevy_world_mut(), entity, into).is_ok() {
+            done += 1;
+        }
+    }
+
+    Ok(done)
+}
+
+/// The `blocks` blocks of `ids.len()` values each that follow the entity ids in a command's payload.
+///
+/// # Safety
+///
+/// `ids` must be the entity ids opening a payload that pass 1 of [`apply`] proved holds that many
+/// blocks after them.
+unsafe fn following(ids: &[u64], blocks: usize) -> &[u64] {
+    // SAFETY: as the caller promises, the blocks lie in the same payload, straight after the ids.
+    unsafe { core::slice::from_raw_parts(ids.as_ptr().add(ids.len()), ids.len() * blocks) }
 }
 
 /// # Safety
