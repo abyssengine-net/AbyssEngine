@@ -1739,6 +1739,8 @@ internal sealed partial class Panels
                 ImGui.OpenPopup("##add-binding");
             }
 
+            Tooltips.ForItem("An action can have several; the strongest wins each frame");
+
             SettingsPlaced("input-add-binding");
             if (ImGui.BeginPopup("##add-binding"))
             {
@@ -1753,7 +1755,7 @@ internal sealed partial class Panels
                 ActionType.Axis => "One number, negative one to one.",
                 _ => "Two numbers, up positive.",
             });
-            Said($"Code reads it as input.Pressed({input.PickedCodeName}), which the build writes from this page; the strongest binding wins each frame.");
+            Said($"In code: input.Pressed({input.PickedCodeName})");
             ImGui.PopTextWrapPos();
             return;
         }

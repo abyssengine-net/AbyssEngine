@@ -780,24 +780,12 @@ internal sealed partial class Panels
         Tooltips.ForItem(layer.States.Count == 0 ? "A fade names a state, and the layer has none yet" : "A fade of its own for one change of state");
         ImGui.EndDisabled();
 
+        // The first layer moves every bone, and one that adds moves those its clips move: no mask.
         ImGui.Spacing();
-        ImGui.PushTextWrapPos(0f);
-        if (animator.Layer == 0)
+        if (animator.Layer != 0 && layer.Blending != LayerBlending.Additive)
         {
-            Dim("The first layer moves every bone, under every other layer.");
-        }
-        else if (layer.Blending == LayerBlending.Additive)
-        {
-            Dim("A layer that adds lays each clip's movement away from its own first frame on top of the layers under it, on every bone the clip moves.");
-        }
-        else
-        {
-            ImGui.PopTextWrapPos();
             DrawBoneMask(animator, layer);
-            ImGui.PushTextWrapPos(0f);
         }
-
-        ImGui.PopTextWrapPos();
         ImGui.EndDisabled();
     }
 
@@ -867,9 +855,8 @@ internal sealed partial class Panels
 
         ImGui.EndChild();
         int moved = bones.Count(bone => mask.Bones.Contains(bone.Name));
-        ImGui.PushTextWrapPos(0f);
-        Dim($"This layer moves {moved} of {bones.Count} bones; the rest come from the layers under it. Ticking a bone ticks everything under it.");
-        ImGui.PopTextWrapPos();
+        Dim($"{moved} of {bones.Count} bones");
+        Tooltips.ForItem("The rest come from the layers under it. Ticking a bone ticks everything under it");
         Placed(_inspectorPlaces, "mask-count");
     }
 
@@ -893,7 +880,6 @@ internal sealed partial class Panels
         }
 
         Placed(_inspectorPlaces, "open-animator");
-        Dim("Its states are edited in the Animator panel. Dropped on an Animator's Controller slot, it picks what the Animator plays as the game runs.");
         ImGui.PopTextWrapPos();
     }
 }

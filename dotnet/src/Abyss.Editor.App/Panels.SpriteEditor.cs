@@ -54,7 +54,7 @@ internal sealed partial class Panels
 
         if (sheet.Path is not { } path || sheet.Picture is not { } picture)
         {
-            DimWrapped("Pick an image whose Texture Type is Sprite, make its Sprite Mode Multiple, and press Sprite Editor in its inspector to cut it into slices.");
+            Dim("No sprite sheet is open");
             ImGui.End();
             return;
         }

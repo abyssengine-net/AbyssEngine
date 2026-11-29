@@ -558,7 +558,7 @@ internal sealed partial class Panels
             BusEffectField field = type.Fields[at];
             float value = effect.Values[at];
             ImGui.PushID(field.Key);
-            float width = Named(field.Name, FieldTip(field), code: $"BusEffectValue.{field.Value}");
+            float width = Named(field.Name, FieldTip(effect.Kind, field), code: $"BusEffectValue.{field.Value}");
             ImGui.SetNextItemWidth(width);
 
             if (field.IsChoice)
@@ -604,19 +604,15 @@ internal sealed partial class Panels
             ImGui.PopID();
         }
 
-        if (effect.Kind == BusEffectKind.Delay)
-        {
-            DimWrapped("Time is set as the mix's tracks are made: changing it makes them again, stopping what plays.");
-        }
-
         ImGui.EndDisabled();
     }
 
     /// <summary>What a setting's name says when the pointer rests on it: its range, and where a new effect starts.</summary>
-    private static string FieldTip(BusEffectField field) =>
+    private static string FieldTip(BusEffectKind kind, BusEffectField field) =>
         field.IsChoice
             ? $"{string.Join(" or ", field.Choices)}; a new one is {field.Choices[(int)field.Start]}"
-            : $"From {BusEffectViewModel.Text(field, field.Least)} to {BusEffectViewModel.Text(field, field.Most)}; a new one starts at {BusEffectViewModel.Text(field, field.Start)}";
+            : $"From {BusEffectViewModel.Text(field, field.Least)} to {BusEffectViewModel.Text(field, field.Most)}; a new one starts at {BusEffectViewModel.Text(field, field.Start)}"
+                + (kind == BusEffectKind.Delay && field.Value == BusEffectValue.Time ? ". Changing it makes the mix's tracks again, stopping what plays" : string.Empty);
 
     /// <summary>A letter's button, S or M, lit in <paramref name="color"/> while it is on.</summary>
     private static bool Lit(string letter, bool on, Vector4 color, Vector4 text, Vector2 size, string tip)

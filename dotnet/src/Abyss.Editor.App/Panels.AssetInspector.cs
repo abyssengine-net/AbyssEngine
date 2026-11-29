@@ -65,7 +65,6 @@ internal sealed partial class Panels
         }
 
         Placed(_inspectorPlaces, "clip-loop");
-        DimWrapped("A controller's state plays it, as it plays a model's clip, and its frames show on the sprite the Animator is on.");
     }
 
     /// <summary>

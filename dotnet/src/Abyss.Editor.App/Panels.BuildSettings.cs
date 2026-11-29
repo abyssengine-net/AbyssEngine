@@ -149,10 +149,8 @@ internal sealed partial class Panels
         DrawBuildScenes(build, em);
 
         float end = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
-        ImGui.AlignTextToFramePadding();
-        Said("Drag scenes here from the Project panel · drag to reorder · Delete takes one out");
         string addOpen = $"{Icons.Plus} Add Open Scenes";
-        ImGui.SameLine(end - ImGui.CalcTextSize(addOpen).X - (style.FramePadding.X * 2f));
+        ImGui.SetCursorPosX(end - ImGui.CalcTextSize(addOpen).X - (style.FramePadding.X * 2f));
         if (Buttons.Text(addOpen))
         {
             IEnumerable<string> open = _editor.Hierarchy.Headings.Where(heading => !heading.IsOutside && heading.Path.Length > 0).Select(heading => heading.Path).ToList();

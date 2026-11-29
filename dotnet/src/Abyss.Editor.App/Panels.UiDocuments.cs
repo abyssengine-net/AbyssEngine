@@ -1164,7 +1164,8 @@ internal sealed partial class Panels
         IReadOnlyList<UiElementNavigation> elements = file.Navigation;
         if (elements.Count == 0)
         {
-            Dim("None of its elements can have focus: a button, a toggle, a slider and a text field can.");
+            Dim("No element of it can have focus");
+            Tooltips.ForItem("A button, a toggle, a slider and a text field can");
             return;
         }
 

@@ -2317,7 +2317,7 @@ internal static partial class Program
             try
             {
                 documents.Open(Host.AssetRoot, path);
-                notice.Say($"opened {name}: its elements in the Hierarchy, drawn in the Scene panel; the arrow over the Hierarchy goes back to the scene");
+                notice.Say($"opened {name}");
             }
             catch (Exception error)
             {

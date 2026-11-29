@@ -69,7 +69,7 @@ internal sealed partial class Panels
 
         if (animator.Path is not { } path)
         {
-            DimWrapped("Pick an entity whose Animator names a controller in the hierarchy, or an animator controller in the Project panel, to edit what it plays.");
+            Dim("No animator controller is picked");
             ImGui.End();
             return;
         }
