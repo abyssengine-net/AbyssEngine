@@ -112,10 +112,10 @@ public sealed partial class PanelsTests
         Drag(gui, panels, edge.X, edge.Y);
         Settle(gui, panels);
         Assert.Equal(lanesFrom + 40f, Assert.NotNull(panels.AnimationAxis).Left, 1);
-        window.AddCurve("Footing.Plant");
+        window.Lanes.AddCurve("Footing.Plant");
         Settle(gui, panels);
         Assert.NotNull(panels.PlaceOfAnimationItem("name:curve:0"));
-        window.RemoveCurve(0);
+        window.Lanes.RemoveCurve(0);
         Settle(gui, panels);
         Assert.Null(panels.PlaceOfAnimationItem("name:curve:0"));
 
@@ -322,10 +322,10 @@ public sealed partial class PanelsTests
         AnimationWindowViewModel window = editor.AnimationWindow;
         Assert.True(window.DropFrames([.. coins, .. coins], 2f / 12f));
         window.Fit();
-        window.AddCurve("Footing.Plant");
+        window.Lanes.AddCurve("Footing.Plant");
         window.SeekFrame(1f / 12f);
         Assert.True(window.SetValues([(0, 3f)]));
-        window.AddEvent("Footstep");
+        window.Lanes.AddEvent("Footstep");
         window.PickNone();
         Settle(gui, panels);
         (float left, float width, float start, float length) = Assert.NotNull(panels.AnimationAxis);
@@ -496,10 +496,10 @@ public sealed partial class PanelsTests
         AnimationWindowViewModel window = editor.AnimationWindow;
         Assert.True(window.DropFrames([.. coins, .. coins], 2f / 12f));
         window.Fit();
-        window.AddCurve("Footing.Plant");
+        window.Lanes.AddCurve("Footing.Plant");
         window.SeekFrame(1f / 12f);
         Assert.True(window.SetValues([(0, 3f)]));
-        window.AddCurve("Footing.Step");
+        window.Lanes.AddCurve("Footing.Step");
         window.PickNone();
         Settle(gui, panels);
 

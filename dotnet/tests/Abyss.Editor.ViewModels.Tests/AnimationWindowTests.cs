@@ -345,7 +345,7 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.Equal(new HashSet<string> { string.Empty }, window.PathsMoved);
 
         // A curve put on at the start is picked; its value keyed two frames in, and read between.
-        window.AddCurve("Footing.Plant");
+        window.Lanes.AddCurve("Footing.Plant");
         Assert.Equal([new SheetMark(MarkKind.Key, 0, 0f)], window.Marks);
         window.SeekFrame(2f / 12f);
         Assert.True(window.SetValues([(0, 3f)]));
@@ -428,7 +428,7 @@ public sealed class AnimationWindowTests : IDisposable
 
         // K: the row picked keyed at the playhead at the value there, and no other; with none, every curve.
         // Lift is listed before Plant, by name, and its curve is put there: the picked curve is Lift.
-        window.AddCurve("Footing.Lift");
+        window.Lanes.AddCurve("Footing.Lift");
         int Of(string field) => window.Document!.Curves.FindIndex(curve => curve.Field == field);
         Assert.Equal((0, 1), (Of("Footing.Lift"), Of("Footing.Plant")));
         Assert.Equal(Of("Footing.Lift"), window.Timeline.PickedCurve);
@@ -468,7 +468,7 @@ public sealed class AnimationWindowTests : IDisposable
 
         // An event put on is picked; picked alone it is the one shown under the rows.
         window.SeekFrame(1f / 12f);
-        window.AddEvent("Footstep");
+        window.Lanes.AddEvent("Footstep");
         Assert.Equal([new SheetMark(MarkKind.Event, -1, 1f / 12f)], window.Marks);
         window.PickNone();
         Assert.Null(window.Timeline.PickedEvent);
@@ -500,8 +500,8 @@ public sealed class AnimationWindowTests : IDisposable
     {
         (EditorViewModel editor, _, _, _) = Animated();
         AnimationWindowViewModel window = editor.AnimationWindow;
-        window.AddCurve("Footing.Plant");
-        window.AddCurve("Footing.Lift");
+        window.Lanes.AddCurve("Footing.Plant");
+        window.Lanes.AddCurve("Footing.Lift");
         window.SeekFrame(2f / 12f);
         Assert.True(window.SetValues([(0, 3f), (1, -1f)]));
         window.PickNone();
@@ -615,33 +615,33 @@ public sealed class AnimationWindowTests : IDisposable
         string clip = window.Clip!.Name;
         window.SeekFrame(2f / 12f);
 
-        window.AddEvent("Footstep");
-        window.AddMarker("Down");
-        window.AddCurve("Footing.Plant");
+        window.Lanes.AddEvent("Footstep");
+        window.Lanes.AddMarker("Down");
+        window.Lanes.AddCurve("Footing.Plant");
         AnimationClipDocument written = AnimationClipDocument.Parse(File.ReadAllText(Path.Combine(Assets, "sprites", "coins.anim")));
         Assert.Equal(("Footstep", 2f / 12f), (Assert.Single(written.Events).Type, written.Events[0].Time));
         Assert.Equal("Down", Assert.Single(written.Markers).Name);
         Assert.Equal("Footing.Plant", Assert.Single(written.Curves).Field);
-        Assert.Single(window.EventsOf(clip));
-        Assert.Equal(["Down"], window.MarkerNames());
+        Assert.Single(window.Lanes.EventsOf(clip));
+        Assert.Equal(["Down"], window.Lanes.MarkerNames());
         Assert.NotNull(window.PickedCurveOrNull());
 
-        window.MoveEvent(0, 4f / 12f);
-        Assert.Equal(4f / 12f, window.EventsOf(clip)[0].Time, 5);
+        window.Lanes.MoveEvent(0, 4f / 12f);
+        Assert.Equal(4f / 12f, window.Lanes.EventsOf(clip)[0].Time, 5);
         window.Timeline.PickEvent(0);
         window.PickFrame(1);
         Assert.Null(window.Timeline.PickedEvent);
         window.Timeline.PickEvent(0);
         Assert.Equal(0, window.PickedCount);
-        window.RenameMarker(0, "Up");
-        Assert.Equal("Up", window.MarkersOf(clip)[0].Name);
-        window.RemoveEvent(0);
-        window.RemoveMarker(0);
-        window.RemoveCurve(0);
-        Assert.Empty(window.EventsOf(clip));
+        window.Lanes.RenameMarker(0, "Up");
+        Assert.Equal("Up", window.Lanes.MarkersOf(clip)[0].Name);
+        window.Lanes.RemoveEvent(0);
+        window.Lanes.RemoveMarker(0);
+        window.Lanes.RemoveCurve(0);
+        Assert.Empty(window.Lanes.EventsOf(clip));
         Assert.Equal("Undo coins timeline", editor.History.UndoName);
         editor.History.Undo.Execute(null);
-        Assert.Single(window.CurvesOf(clip));
+        Assert.Single(window.Lanes.CurvesOf(clip));
     }
 
     /// <summary>
@@ -1420,7 +1420,7 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.Empty(world.EventsOf(clip));
 
         editor.AnimationWindow.SeekFrame(2f / 12f);
-        editor.AnimationWindow.AddEvent("Footstep");
+        editor.AnimationWindow.Lanes.AddEvent("Footstep");
         Assert.Equal(("Footstep", 2f / 12f), (Assert.Single(world.EventsOf(clip)).Type, world.EventsOf(clip)[0].Time));
         editor.History.Undo.Execute(null);
         Assert.Empty(world.EventsOf(clip));

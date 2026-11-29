@@ -2,83 +2,6 @@ using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>
-/// A clip's events, sync markers and curves, as the lanes under its ruler draw and change them: a
-/// model's clip in its import settings (<see cref="ImportViewModel"/>), or a clip file in the
-/// Animation window (<see cref="AnimationWindowViewModel"/>).
-/// </summary>
-public interface IClipLanes
-{
-    /// <summary>Which clip is picked, where its playhead is, and what of it is picked.</summary>
-    ClipTimeline Timeline { get; }
-
-    /// <summary>The game's animation events: what the Events lane offers to place.</summary>
-    Func<IReadOnlyList<AnimationEventType>> EventTypes { get; }
-
-    /// <summary>The fields a curve can write: <c>Component.Field</c>.</summary>
-    Func<IReadOnlyList<string>> CurveFields { get; }
-
-    /// <summary>The blend shapes a curve can set the weight of: each mesh's under the animator, by the path down to its node.</summary>
-    Func<IReadOnlyList<CurveShape>> CurveShapes { get; }
-
-    /// <summary>Puts a curve setting a blend shape's weight on the picked clip, a key at the playhead, and picks it.</summary>
-    void AddShapeCurve(CurveShape shape);
-
-    /// <summary>The picked event, its fields to edit, or null where none is picked.</summary>
-    ClipEventViewModel? PickedEvent { get; }
-
-    /// <summary>The curves on a clip, by its name.</summary>
-    IReadOnlyList<ClipCurve> CurvesOf(string clip);
-
-    /// <summary>Puts a curve writing a field on the picked clip, a key at the playhead, and picks it.</summary>
-    void AddCurve(string field);
-
-    /// <summary>Takes one of the picked clip's curves off it.</summary>
-    void RemoveCurve(int curve);
-
-    /// <summary>Makes one of the picked clip's curves smooth or straight.</summary>
-    void SetSmooth(int curve, bool smooth);
-
-    /// <summary>Puts a key on one of the picked clip's curves at the playhead.</summary>
-    void AddKey(int curve);
-
-    /// <summary>Moves one key of one of the picked clip's curves.</summary>
-    void MoveKey(int curve, int key, float time, float value);
-
-    /// <summary>Takes one key off one of the picked clip's curves.</summary>
-    void RemoveKey(int curve, int key);
-
-    /// <summary>The sync markers on a clip, by its name, in the order of their times.</summary>
-    IReadOnlyList<ClipMarker> MarkersOf(string clip);
-
-    /// <summary>The names of the sync markers a marker can be named from.</summary>
-    IReadOnlyList<string> MarkerNames();
-
-    /// <summary>Puts a sync marker on the picked clip at its playhead, and picks it.</summary>
-    void AddMarker(string name);
-
-    /// <summary>Moves one of the picked clip's sync markers.</summary>
-    void MoveMarker(int index, float time);
-
-    /// <summary>Names one of the picked clip's sync markers again.</summary>
-    void RenameMarker(int index, string name);
-
-    /// <summary>Takes one of the picked clip's sync markers off it.</summary>
-    void RemoveMarker(int index);
-
-    /// <summary>The events on a clip, by its name, in the order of their times.</summary>
-    IReadOnlyList<ClipEvent> EventsOf(string clip);
-
-    /// <summary>Puts an event of a type on the picked clip at its playhead, and picks it.</summary>
-    void AddEvent(string type);
-
-    /// <summary>Moves one of the picked clip's events.</summary>
-    void MoveEvent(int index, float time);
-
-    /// <summary>Takes one of the picked clip's events off it.</summary>
-    void RemoveEvent(int index);
-}
-
 /// <summary>A blend shape a clip's curve can set the weight of: on the mesh of the node the path names, under the animator.</summary>
 /// <param name="Path">The names from the animator down to the node, with a <c>/</c> between them; empty for the animator itself.</param>
 /// <param name="Shape">The shape's name, as its mesh calls it.</param>
@@ -97,7 +20,7 @@ public sealed record CurveShape(string Path, string Shape)
 /// import settings and a clip file's Animation window edit a clip's events, sync markers and curves
 /// with.
 /// </summary>
-public sealed class ClipLanes : IClipLanes
+public sealed class ClipLanes
 {
     private readonly Func<ClipSettings> _read;
     private readonly Action<ClipSettings> _edit;
@@ -137,16 +60,16 @@ public sealed class ClipLanes : IClipLanes
         _curveShapes = curveShapes ?? (static () => []);
     }
 
-    /// <inheritdoc/>
+    /// <summary>Which clip is picked, where its playhead is, and what of it is picked.</summary>
     public ClipTimeline Timeline { get; }
 
-    /// <inheritdoc/>
+    /// <summary>The game's animation events: what the Events lane offers to place.</summary>
     public Func<IReadOnlyList<AnimationEventType>> EventTypes => _eventTypes;
 
-    /// <inheritdoc/>
+    /// <summary>The fields a curve can write: <c>Component.Field</c>.</summary>
     public Func<IReadOnlyList<string>> CurveFields => _curveFields;
 
-    /// <inheritdoc/>
+    /// <summary>The blend shapes a curve can set the weight of: each mesh's under the animator, by the path down to its node.</summary>
     public Func<IReadOnlyList<CurveShape>> CurveShapes => _curveShapes;
 
     /// <summary>

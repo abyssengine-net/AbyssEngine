@@ -1483,7 +1483,7 @@ internal sealed partial class Panels
     /// "+ Event", and the list it opens of the game's animation events: one picked is put on the clip
     /// at the playhead, and picked.
     /// </summary>
-    private void DrawAddEvent(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    private void DrawAddEvent(ClipLanes lanes, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
     {
         if (Buttons.Small($"{Icons.Lightning} Event##add-event"))
         {
@@ -1498,7 +1498,7 @@ internal sealed partial class Panels
             return;
         }
 
-        IReadOnlyList<AnimationEventType> types = import.EventTypes();
+        IReadOnlyList<AnimationEventType> types = lanes.EventTypes();
         if (types.Count == 0)
         {
             Said("No script of the game's declares an [AnimationEvent] struct.");
@@ -1510,7 +1510,7 @@ internal sealed partial class Panels
             ImGui.SameLine();
             if (Buttons.Selectable(type.Name))
             {
-                import.AddEvent(type.Name);
+                lanes.AddEvent(type.Name);
             }
 
             Placed(places, $"event-type:{type.Name}");
@@ -1524,7 +1524,7 @@ internal sealed partial class Panels
     /// and a box to type a new one in. One picked, or typed and Enter pressed, puts a marker of it on
     /// the clip at the playhead, and picks it.
     /// </summary>
-    private void DrawAddMarker(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    private void DrawAddMarker(ClipLanes lanes, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
     {
         if (Buttons.Small($"{Icons.FlagPennant} Sync##add-marker"))
         {
@@ -1540,13 +1540,13 @@ internal sealed partial class Panels
             return;
         }
 
-        foreach (string name in import.MarkerNames())
+        foreach (string name in lanes.MarkerNames())
         {
             Said(Icons.FlagPennant, SyncColor);
             ImGui.SameLine();
             if (Buttons.Selectable(name))
             {
-                import.AddMarker(name);
+                lanes.AddMarker(name);
             }
 
             Placed(places, $"marker-name:{name}");
@@ -1561,7 +1561,7 @@ internal sealed partial class Panels
         if (ImGui.InputTextWithHint("##new-marker", "A new name, then Enter", ref _markerName, NameLimit, ImGuiInputTextFlags.EnterReturnsTrue)
             && _markerName.Trim().Length > 0)
         {
-            import.AddMarker(_markerName);
+            lanes.AddMarker(_markerName);
             ImGui.CloseCurrentPopup();
         }
 
@@ -1573,15 +1573,15 @@ internal sealed partial class Panels
     /// The clip's sync markers under its events, a pennant each where it is with its name beside it:
     /// a click picks one, and a drag moves it, landing where it is let go.
     /// </summary>
-    private void DrawMarkersLane(IClipLanes import, float width, TimeAxis axis, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    private void DrawMarkersLane(ClipLanes lanes, float width, TimeAxis axis, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
     {
-        ClipTimeline timeline = import.Timeline;
+        ClipTimeline timeline = lanes.Timeline;
         if (timeline.Clip is not { } clip || clip.Duration <= 0f)
         {
             return;
         }
 
-        IReadOnlyList<ClipMarker> markers = import.MarkersOf(clip.Name);
+        IReadOnlyList<ClipMarker> markers = lanes.MarkersOf(clip.Name);
         float lane = MathF.Round(ImGui.GetTextLineHeight() * 1.4f);
         float mark = lane - 6f;
         Vector2 corner = ImGui.GetCursorScreenPos();
@@ -1616,7 +1616,7 @@ internal sealed partial class Panels
             if (letGo)
             {
                 _markerDragged = false;
-                import.MoveMarker(i, time);
+                lanes.MoveMarker(i, time);
             }
 
             Tooltips.ForItem(FormattableString.Invariant($"{marker.Name} at {time:0.00} s"));
@@ -1644,15 +1644,15 @@ internal sealed partial class Panels
     /// The picked sync marker under the lanes: its time and a button taking it off, then its name,
     /// typed, or picked from the names of the model's other markers so two clips' match.
     /// </summary>
-    private void DrawPickedMarker(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    private void DrawPickedMarker(ClipLanes lanes, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
     {
-        ClipTimeline timeline = import.Timeline;
-        if (timeline.Clip is not { } clip || timeline.PickedMarker is not int index || index >= import.MarkersOf(clip.Name).Count)
+        ClipTimeline timeline = lanes.Timeline;
+        if (timeline.Clip is not { } clip || timeline.PickedMarker is not int index || index >= lanes.MarkersOf(clip.Name).Count)
         {
             return;
         }
 
-        ClipMarker marker = import.MarkersOf(clip.Name)[index];
+        ClipMarker marker = lanes.MarkersOf(clip.Name)[index];
         ImGui.PushID("picked-marker");
         Said(Icons.FlagPennant, SyncColor);
         ImGui.SameLine();
@@ -1664,7 +1664,7 @@ internal sealed partial class Panels
         ImGui.SetNextItemWidth(box);
         if (ImGui.DragFloat("##marker-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
         {
-            import.MoveMarker(index, time);
+            lanes.MoveMarker(index, time);
         }
 
         Placed(places, "marker-time");
@@ -1672,7 +1672,7 @@ internal sealed partial class Panels
         SameLineIfFits(Icons.Trash);
         if (IconButton("marker-remove", Icons.Trash, SmallIcon(Icons.Trash)))
         {
-            import.RemoveMarker(index);
+            lanes.RemoveMarker(index);
             ImGui.PopID();
             return;
         }
@@ -1696,7 +1696,7 @@ internal sealed partial class Panels
         _markerEditing = ImGui.IsItemActive();
         if (ImGui.IsItemDeactivatedAfterEdit())
         {
-            import.RenameMarker(index, _markerDraft);
+            lanes.RenameMarker(index, _markerDraft);
         }
 
         Placed(places, "marker-rename");
@@ -1704,11 +1704,11 @@ internal sealed partial class Panels
         ImGui.SameLine(0f, 0f);
         if (ImGui.BeginCombo("##marker-names", string.Empty, ImGuiComboFlags.NoPreview))
         {
-            foreach (string named in import.MarkerNames())
+            foreach (string named in lanes.MarkerNames())
             {
                 if (Buttons.Selectable(named, named == marker.Name))
                 {
-                    import.RenameMarker(index, named);
+                    lanes.RenameMarker(index, named);
                 }
 
                 Placed(places, $"marker-rename:{named}");
@@ -1727,7 +1727,7 @@ internal sealed partial class Panels
     /// component the game's scripts declare - each <c>Component.Field</c>: one picked is put on the
     /// clip, a key at the playhead, and picked.
     /// </summary>
-    private void DrawAddCurve(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    private void DrawAddCurve(ClipLanes lanes, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
     {
         if (Buttons.Small($"{Icons.ChartLine} Curve##add-curve"))
         {
@@ -1742,8 +1742,8 @@ internal sealed partial class Panels
             return;
         }
 
-        IReadOnlyList<string> fields = import.CurveFields();
-        IReadOnlyList<CurveShape> shapes = import.CurveShapes();
+        IReadOnlyList<string> fields = lanes.CurveFields();
+        IReadOnlyList<CurveShape> shapes = lanes.CurveShapes();
         if (fields.Count == 0 && shapes.Count == 0)
         {
             Said("No script of the game's declares a component with a number in it.");
@@ -1755,7 +1755,7 @@ internal sealed partial class Panels
             ImGui.SameLine();
             if (Buttons.Selectable(field))
             {
-                import.AddCurve(field);
+                lanes.AddCurve(field);
             }
 
             Placed(places, $"curve-field:{field}");
@@ -1775,7 +1775,7 @@ internal sealed partial class Panels
                 ImGui.SameLine();
                 if (Buttons.Selectable($"{shape.Label}##shape:{shape.Path}/{shape.Shape}"))
                 {
-                    import.AddShapeCurve(shape);
+                    lanes.AddShapeCurve(shape);
                 }
 
                 Placed(places, $"curve-shape:{shape.Path}/{shape.Shape}");
@@ -1791,15 +1791,15 @@ internal sealed partial class Panels
     /// a click picks and a drag moves - along the clip and up and down - landing where it is let go.
     /// Its field's name is left out where a column beside the lanes says it (<paramref name="named"/> false).
     /// </summary>
-    private void DrawCurveLanes(IClipLanes import, float width, TimeAxis axis, Dictionary<string, (Vector2 Min, Vector2 Max)> places, bool named = true)
+    private void DrawCurveLanes(ClipLanes lanes, float width, TimeAxis axis, Dictionary<string, (Vector2 Min, Vector2 Max)> places, bool named = true)
     {
-        ClipTimeline timeline = import.Timeline;
+        ClipTimeline timeline = lanes.Timeline;
         if (timeline.Clip is not { } clip || clip.Duration <= 0f)
         {
             return;
         }
 
-        IReadOnlyList<ClipCurve> curves = import.CurvesOf(clip.Name);
+        IReadOnlyList<ClipCurve> curves = lanes.CurvesOf(clip.Name);
         float lane = MathF.Round(ImGui.GetTextLineHeight() * 3f);
         float key = MathF.Round(ImGui.GetTextLineHeight() * 0.55f);
         ImDrawListPtr draw = ImGui.GetWindowDrawList();
@@ -1871,7 +1871,7 @@ internal sealed partial class Panels
                 {
                     if (letGo)
                     {
-                        import.MoveKey(c, k, time, value);
+                        lanes.MoveKey(c, k, time, value);
                     }
 
                     _keyDragged = false;
@@ -1927,15 +1927,15 @@ internal sealed partial class Panels
     /// The picked curve under its lanes: its field, Smooth, a key put at the playhead, a bin taking it
     /// off; and its picked key's time and value, and a bin taking the key off.
     /// </summary>
-    private void DrawPickedCurve(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    private void DrawPickedCurve(ClipLanes lanes, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
     {
-        ClipTimeline timeline = import.Timeline;
-        if (timeline.Clip is not { } clip || timeline.PickedCurve is not int c || c >= import.CurvesOf(clip.Name).Count)
+        ClipTimeline timeline = lanes.Timeline;
+        if (timeline.Clip is not { } clip || timeline.PickedCurve is not int c || c >= lanes.CurvesOf(clip.Name).Count)
         {
             return;
         }
 
-        ClipCurve curve = import.CurvesOf(clip.Name)[c];
+        ClipCurve curve = lanes.CurvesOf(clip.Name)[c];
         ImGui.PushID("picked-curve");
         Said(Icons.ChartLine, CurveColor);
         ImGui.SameLine();
@@ -1945,7 +1945,7 @@ internal sealed partial class Panels
         bool smooth = curve.Smooth;
         if (ImGui.Checkbox("Smooth", ref smooth))
         {
-            import.SetSmooth(c, smooth);
+            lanes.SetSmooth(c, smooth);
         }
 
         Placed(places, "curve-smooth");
@@ -1953,7 +1953,7 @@ internal sealed partial class Panels
         SameLineIfFits($"{Icons.Plus} Key");
         if (Buttons.Small($"{Icons.Plus} Key"))
         {
-            import.AddKey(c);
+            lanes.AddKey(c);
         }
 
         Placed(places, "curve-add-key");
@@ -1961,7 +1961,7 @@ internal sealed partial class Panels
         SameLineIfFits(Icons.Trash);
         if (IconButton("curve-remove", Icons.Trash, SmallIcon(Icons.Trash)))
         {
-            import.RemoveCurve(c);
+            lanes.RemoveCurve(c);
             ImGui.PopID();
             return;
         }
@@ -1980,7 +1980,7 @@ internal sealed partial class Panels
             ImGui.SetNextItemWidth(box);
             if (ImGui.DragFloat("##key-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
             {
-                import.MoveKey(c, k, time, value);
+                lanes.MoveKey(c, k, time, value);
             }
 
             Placed(places, "key-time");
@@ -1989,7 +1989,7 @@ internal sealed partial class Panels
             ImGui.SetNextItemWidth(box);
             if (ImGui.DragFloat("##key-value", ref value, 0.01f))
             {
-                import.MoveKey(c, k, time, value);
+                lanes.MoveKey(c, k, time, value);
             }
 
             Placed(places, "key-value");
@@ -1997,7 +1997,7 @@ internal sealed partial class Panels
             SameLineIfFits(Icons.Trash);
             if (IconButton("key-remove", Icons.Trash, SmallIcon(Icons.Trash)))
             {
-                import.RemoveKey(c, k);
+                lanes.RemoveKey(c, k);
             }
 
             Placed(places, "key-delete");
@@ -2011,15 +2011,15 @@ internal sealed partial class Panels
     /// The clip's events under its ruler, a lightning mark each where it is: a click picks one, and a
     /// drag moves it, landing where it is let go.
     /// </summary>
-    private void DrawEventsLane(IClipLanes import, float width, TimeAxis axis, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    private void DrawEventsLane(ClipLanes lanes, float width, TimeAxis axis, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
     {
-        ClipTimeline timeline = import.Timeline;
+        ClipTimeline timeline = lanes.Timeline;
         if (timeline.Clip is not { } clip || clip.Duration <= 0f)
         {
             return;
         }
 
-        IReadOnlyList<ClipEvent> events = import.EventsOf(clip.Name);
+        IReadOnlyList<ClipEvent> events = lanes.EventsOf(clip.Name);
         float lane = MathF.Round(ImGui.GetTextLineHeight() * 1.4f);
         float mark = lane - 6f;
         Vector2 corner = ImGui.GetCursorScreenPos();
@@ -2053,7 +2053,7 @@ internal sealed partial class Panels
             if (letGo)
             {
                 _eventDragged = false;
-                import.MoveEvent(i, time);
+                lanes.MoveEvent(i, time);
             }
 
             Tooltips.ForItem(FormattableString.Invariant($"{placed.Type} at {time:0.00} s"));
@@ -2080,9 +2080,9 @@ internal sealed partial class Panels
     /// The picked event under the lane: its type, its time, a button taking it off, and its struct's
     /// fields, edited as a component's are.
     /// </summary>
-    private void DrawPickedEvent(IClipLanes import, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
+    private void DrawPickedEvent(ClipLanes lanes, Dictionary<string, (Vector2 Min, Vector2 Max)> places)
     {
-        if (import.PickedEvent is not { } picked || import.Timeline.PickedEvent is not int index || import.Timeline.Clip is not { } clip)
+        if (lanes.PickedEvent is not { } picked || lanes.Timeline.PickedEvent is not int index || lanes.Timeline.Clip is not { } clip)
         {
             return;
         }
@@ -2099,7 +2099,7 @@ internal sealed partial class Panels
         ImGui.SetNextItemWidth(MathF.Round(ImGui.GetTextLineHeight() * 5f));
         if (ImGui.DragFloat("##event-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
         {
-            import.MoveEvent(index, time);
+            lanes.MoveEvent(index, time);
         }
 
         Placed(places, "event-time");
@@ -2107,7 +2107,7 @@ internal sealed partial class Panels
         ImGui.SameLine();
         if (IconButton("event-remove", Icons.Trash, SmallIcon(Icons.Trash)))
         {
-            import.RemoveEvent(index);
+            lanes.RemoveEvent(index);
             ImGui.PopID();
             return;
         }

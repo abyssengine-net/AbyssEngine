@@ -250,9 +250,9 @@ internal sealed partial class Panels
         Placed(_animationPlaces, "loop");
         Tooltips.ForItem("Plays round and round when nothing says otherwise");
         SameLineIfFits($"{Icons.Lightning} Event");
-        DrawAddEvent(window, _animationPlaces);
+        DrawAddEvent(window.Lanes, _animationPlaces);
         SameLineIfFits($"{Icons.FlagPennant} Sync");
-        DrawAddMarker(window, _animationPlaces);
+        DrawAddMarker(window.Lanes, _animationPlaces);
         DrawPickedKey(window, document);
     }
 
@@ -288,7 +288,7 @@ internal sealed partial class Panels
         ImGui.SetNextItemWidth(box);
         if (ImGui.DragFloat("##key-time", ref time, 0.005f, 0f, timeline.Duration, "%.2f s"))
         {
-            window.MoveKey(c, k, time, value);
+            window.Lanes.MoveKey(c, k, time, value);
         }
 
         Placed(_animationPlaces, "key-time");
@@ -297,7 +297,7 @@ internal sealed partial class Panels
         ImGui.SetNextItemWidth(box);
         if (ImGui.DragFloat("##key-value", ref value, 0.01f))
         {
-            window.MoveKey(c, k, time, value);
+            window.Lanes.MoveKey(c, k, time, value);
         }
 
         Placed(_animationPlaces, "key-value");
@@ -561,12 +561,12 @@ internal sealed partial class Panels
         }
         else
         {
-            DrawAddCurve(window, _animationPlaces);
+            DrawAddCurve(window.Lanes, _animationPlaces);
         }
 
         float below = ImGui.GetCursorScreenPos().Y;
-        DrawPickedEvent(window, _animationPlaces);
-        DrawPickedMarker(window, _animationPlaces);
+        DrawPickedEvent(window.Lanes, _animationPlaces);
+        DrawPickedMarker(window.Lanes, _animationPlaces);
         _animationBelow = ImGui.GetCursorScreenPos().Y - below + 8f;
     }
 

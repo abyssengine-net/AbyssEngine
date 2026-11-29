@@ -81,7 +81,7 @@ public sealed record AnimateRequest(ulong Entity, string Controller, AssetGuid I
 /// </para>
 /// <para>Interface thread, but for the work it posts to the engine.</para>
 /// </remarks>
-public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
+public sealed class AnimationWindowViewModel : ObservableObject
 {
     /// <summary>The most images a clip's frames show pictures of; the rest are diamonds.</summary>
     public const int MostPictures = 8;
@@ -203,8 +203,8 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// </summary>
     public IReadOnlyList<PropertyChoice> PropertyChoices()
     {
-        IReadOnlyList<string> fields = IsElement ? [] : CurveFields();
-        IReadOnlyList<CurveShape> shapes = IsElement ? [] : CurveShapes();
+        IReadOnlyList<string> fields = IsElement ? [] : Lanes.CurveFields();
+        IReadOnlyList<CurveShape> shapes = IsElement ? [] : Lanes.CurveShapes();
         var choices = new List<PropertyChoice>();
         foreach (UiAnimated animated in Animated)
         {
@@ -250,7 +250,7 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         }
         else if (choice.Shape is { } shape)
         {
-            AddShapeCurve(shape);
+            Lanes.AddShapeCurve(shape);
         }
     }
 
@@ -278,17 +278,8 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
     /// <summary>The picked clip's events, sync markers and curves, as its lanes edit them.</summary>
     public ClipLanes Lanes { get; }
 
-    /// <inheritdoc/>
-    public Func<IReadOnlyList<AnimationEventType>> EventTypes => Lanes.EventTypes;
-
-    /// <inheritdoc/>
-    public Func<IReadOnlyList<string>> CurveFields => Lanes.CurveFields;
-
     /// <summary>The game's turns, <c>Component.Field</c>, each keyed by its angles or orientations as a transform's rotation is (<see cref="ClipTurn"/>).</summary>
     public Func<IReadOnlyList<string>> CurveTurns { get; init; } = static () => [];
-
-    /// <inheritdoc/>
-    public ClipEventViewModel? PickedEvent => Lanes.PickedEvent;
 
     /// <summary>The earliest time the lanes show, in seconds.</summary>
     public float ViewStart { get; private set; }
@@ -2079,18 +2070,6 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
         return true;
     }
 
-    /// <inheritdoc/>
-    public IReadOnlyList<ClipCurve> CurvesOf(string clip) => Lanes.CurvesOf(clip);
-
-    /// <inheritdoc/>
-    public void AddCurve(string field) => Lanes.AddCurve(field);
-
-    /// <inheritdoc/>
-    public Func<IReadOnlyList<CurveShape>> CurveShapes => Lanes.CurveShapes;
-
-    /// <inheritdoc/>
-    public void AddShapeCurve(CurveShape shape) => Lanes.AddShapeCurve(shape);
-
     /// <summary>
     /// The blend shapes of the meshes under the Animator followed, the Animator's own with them, each
     /// by the path down to it: what <b>+ Curve</b> lists. Each node's shapes are asked of the world
@@ -2136,51 +2115,6 @@ public sealed class AnimationWindowViewModel : ObservableObject, IClipLanes
 
         return shapes;
     }
-
-    /// <inheritdoc/>
-    public void RemoveCurve(int curve) => Lanes.RemoveCurve(curve);
-
-    /// <inheritdoc/>
-    public void SetSmooth(int curve, bool smooth) => Lanes.SetSmooth(curve, smooth);
-
-    /// <inheritdoc/>
-    public void AddKey(int curve) => Lanes.AddKey(curve);
-
-    /// <inheritdoc/>
-    public void MoveKey(int curve, int key, float time, float value) => Lanes.MoveKey(curve, key, time, value);
-
-    /// <inheritdoc/>
-    public void RemoveKey(int curve, int key) => Lanes.RemoveKey(curve, key);
-
-    /// <inheritdoc/>
-    public IReadOnlyList<ClipMarker> MarkersOf(string clip) => Lanes.MarkersOf(clip);
-
-    /// <inheritdoc/>
-    public IReadOnlyList<string> MarkerNames() => Lanes.MarkerNames();
-
-    /// <inheritdoc/>
-    public void AddMarker(string name) => Lanes.AddMarker(name);
-
-    /// <inheritdoc/>
-    public void MoveMarker(int index, float time) => Lanes.MoveMarker(index, time);
-
-    /// <inheritdoc/>
-    public void RenameMarker(int index, string name) => Lanes.RenameMarker(index, name);
-
-    /// <inheritdoc/>
-    public void RemoveMarker(int index) => Lanes.RemoveMarker(index);
-
-    /// <inheritdoc/>
-    public IReadOnlyList<ClipEvent> EventsOf(string clip) => Lanes.EventsOf(clip);
-
-    /// <inheritdoc/>
-    public void AddEvent(string type) => Lanes.AddEvent(type);
-
-    /// <inheritdoc/>
-    public void MoveEvent(int index, float time) => Lanes.MoveEvent(index, time);
-
-    /// <inheritdoc/>
-    public void RemoveEvent(int index) => Lanes.RemoveEvent(index);
 
     /// <summary>The sample a time is nearest, at <paramref name="rate"/> a second.</summary>
     private static int SampleOf(float time, float rate) => (int)MathF.Round(time * rate);
