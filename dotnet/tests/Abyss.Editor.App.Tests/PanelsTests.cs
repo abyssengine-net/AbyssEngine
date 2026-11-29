@@ -107,7 +107,7 @@ public sealed partial class PanelsTests
 
     /// <summary>The one entity copied or cut in the hierarchy and whether it was cut, or nulls for none or several.</summary>
     private static (ulong? Entity, bool? IsCut) Held(EditorViewModel editor) =>
-        editor.Hierarchy.Clipboard is [Clipboard one] ? (one.Entity, one.IsCut) : (null, null);
+        editor.Hierarchy.Edits.Clipboard is [Clipboard one] ? (one.Entity, one.IsCut) : (null, null);
 
     /// <summary>A few frames with nothing happening, which is long enough for anything to settle.</summary>
     private static void Settle(GuiRuntime gui, Panels panels, bool restored = false)

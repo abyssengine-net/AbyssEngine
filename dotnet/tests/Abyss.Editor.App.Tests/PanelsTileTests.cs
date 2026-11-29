@@ -29,9 +29,9 @@ public sealed partial class PanelsTests
         };
         editor.Refresh();
         editor.Show();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Tilemap, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Tilemap, null));
         ulong map = made;
-        editor.Hierarchy.EndRename(true);
+        editor.Hierarchy.Edits.EndRename(true);
         world.WriteTransform(map, Transform.Identity with { TranslationZ = -5f });
         world.RunBevyFrame();
         editor.Select(map);

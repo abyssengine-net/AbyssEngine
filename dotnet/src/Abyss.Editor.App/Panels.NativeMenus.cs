@@ -98,7 +98,7 @@ internal sealed partial class Panels
                 new()
                 {
                     Title = "Cut", Symbol = "scissors", Shortcut = "Ctrl+X", Answered = true,
-                    Enabled = () => OnTiles() ? painting.HasSelection : (OnFiles() ? project.WhyNotCut() : tree.WhyNotCut()) is null,
+                    Enabled = () => OnTiles() ? painting.HasSelection : (OnFiles() ? project.WhyNotCut() : tree.Edits.WhyNotCut()) is null,
                     Act = () =>
                     {
                         if (OnTiles())
@@ -107,14 +107,14 @@ internal sealed partial class Panels
                         }
                         else
                         {
-                            _ = OnFiles() ? project.Cut() : tree.Cut();
+                            _ = OnFiles() ? project.Cut() : tree.Edits.Cut();
                         }
                     },
                 },
                 new()
                 {
                     Title = "Copy", Symbol = "document.on.document", Shortcut = "Ctrl+C", Answered = true,
-                    Enabled = () => OnTiles() ? painting.HasSelection : (OnFiles() ? project.WhyNotCopied() : tree.WhyNotCopied()) is null,
+                    Enabled = () => OnTiles() ? painting.HasSelection : (OnFiles() ? project.WhyNotCopied() : tree.Edits.WhyNotCopied()) is null,
                     Act = () =>
                     {
                         if (OnTiles())
@@ -123,14 +123,14 @@ internal sealed partial class Panels
                         }
                         else
                         {
-                            _ = OnFiles() ? project.Copy() : tree.Copy();
+                            _ = OnFiles() ? project.Copy() : tree.Edits.Copy();
                         }
                     },
                 },
                 new()
                 {
                     Title = "Paste", Symbol = "document.on.clipboard", Shortcut = "Ctrl+V", Answered = true,
-                    Enabled = () => OnTiles() ? !painting.Brush.IsEmpty : (OnFiles() ? project.WhyNotPasted() : tree.WhyNotPasted()) is null,
+                    Enabled = () => OnTiles() ? !painting.Brush.IsEmpty : (OnFiles() ? project.WhyNotPasted() : tree.Edits.WhyNotPasted()) is null,
                     Act = () =>
                     {
                         if (OnTiles())
@@ -143,7 +143,7 @@ internal sealed partial class Panels
                         }
                         else
                         {
-                            tree.Paste();
+                            tree.Edits.Paste();
                         }
                     },
                 },
@@ -155,27 +155,27 @@ internal sealed partial class Panels
                         new()
                         {
                             Title = "Paste as Child (Keep Local Transform)", Shortcut = "Ctrl+Shift+V", Answered = true,
-                            Enabled = () => !OnTiles() && !OnFiles() && tree.WhyNotPasted(asChild: true) is null,
-                            Act = () => tree.PasteAsChild(keepWorld: false),
+                            Enabled = () => !OnTiles() && !OnFiles() && tree.Edits.WhyNotPasted(asChild: true) is null,
+                            Act = () => tree.Edits.PasteAsChild(keepWorld: false),
                         },
                         new()
                         {
                             Title = "Paste as Child (Keep World Transform)",
-                            Enabled = () => !OnTiles() && !OnFiles() && tree.WhyNotPasted(asChild: true) is null,
-                            Act = () => tree.PasteAsChild(keepWorld: true),
+                            Enabled = () => !OnTiles() && !OnFiles() && tree.Edits.WhyNotPasted(asChild: true) is null,
+                            Act = () => tree.Edits.PasteAsChild(keepWorld: true),
                         },
                     ],
                 },
                 new()
                 {
                     Title = "Rename", Symbol = "pencil", Shortcut = "Enter", Answered = true,
-                    Enabled = () => !OnTiles() && (OnFiles() ? project.WhyNotRenamed() : tree.WhyNotRenamed()) is null,
-                    Act = () => _ = OnFiles() ? project.BeginRename() : tree.BeginRename(),
+                    Enabled = () => !OnTiles() && (OnFiles() ? project.WhyNotRenamed() : tree.Edits.WhyNotRenamed()) is null,
+                    Act = () => _ = OnFiles() ? project.BeginRename() : tree.Edits.BeginRename(),
                 },
                 new()
                 {
                     Title = "Duplicate", Symbol = "plus.square.on.square", Shortcut = "Ctrl+D", Answered = true,
-                    Enabled = () => !OnTiles() && (OnFiles() ? project.WhyNotDuplicated() : tree.WhyNotDuplicated()) is null,
+                    Enabled = () => !OnTiles() && (OnFiles() ? project.WhyNotDuplicated() : tree.Edits.WhyNotDuplicated()) is null,
                     Act = () =>
                     {
                         if (OnFiles())
@@ -184,14 +184,14 @@ internal sealed partial class Panels
                         }
                         else
                         {
-                            tree.Duplicate();
+                            tree.Edits.Duplicate();
                         }
                     },
                 },
                 new()
                 {
                     Title = "Delete", Symbol = "trash", Shortcut = "Cmd+Backspace", Answered = true,
-                    Enabled = () => OnTiles() ? painting.HasSelection : OnFiles() ? project.Picked is not null : tree.PickedIds.Count > 0 && tree.WhyNotDeleted() is null,
+                    Enabled = () => OnTiles() ? painting.HasSelection : OnFiles() ? project.Picked is not null : tree.PickedIds.Count > 0 && tree.Edits.WhyNotDeleted() is null,
                     Act = () =>
                     {
                         if (OnTiles())
@@ -200,7 +200,7 @@ internal sealed partial class Panels
                         }
                         else
                         {
-                            _ = OnFiles() ? project.AskDelete() : tree.Delete();
+                            _ = OnFiles() ? project.AskDelete() : tree.Edits.Delete();
                         }
                     },
                 },
@@ -310,8 +310,8 @@ internal sealed partial class Panels
     {
         List<NativeItem> items =
         [
-            new() { Title = "Create Empty", Shortcut = "Ctrl+Shift+N", Answered = true, Act = () => tree.Create(NewEntity.Empty, null) },
-            new() { Title = "Create Empty Child", Shortcut = "Alt+Shift+N", Answered = true, Act = () => tree.CreateChild(NewEntity.Empty) },
+            new() { Title = "Create Empty", Shortcut = "Ctrl+Shift+N", Answered = true, Act = () => tree.Edits.Create(NewEntity.Empty, null) },
+            new() { Title = "Create Empty Child", Shortcut = "Alt+Shift+N", Answered = true, Act = () => tree.Edits.CreateChild(NewEntity.Empty) },
             NativeItem.Separator,
         ];
 
@@ -324,7 +324,7 @@ internal sealed partial class Panels
                     Title = control.Name,
                     Act = () =>
                     {
-                        tree.Create(control, null);
+                        tree.Edits.Create(control, null);
                         _editor.StyleControl(control);
                     },
                 });
@@ -341,13 +341,13 @@ internal sealed partial class Panels
 
         foreach ((string kind, IReadOnlyList<NewEntity> made) in kinds)
         {
-            items.Add(new() { Title = kind, Items = [.. made.Select(what => new NativeItem { Title = what.Name, Act = () => tree.Create(what, null) })] });
+            items.Add(new() { Title = kind, Items = [.. made.Select(what => new NativeItem { Title = what.Name, Act = () => tree.Edits.Create(what, null) })] });
         }
 
         // The kinds plugins make, after a line, as the Entity menu has them.
         List<NativeItem> plugins = NativePluginItems(
             _editor.PluginMenus.Of(EditorMenuPlace.Entity),
-            item => tree.Create(NewEntity.Filled(item.Name, item.Run), null));
+            item => tree.Edits.Create(NewEntity.Filled(item.Name, item.Run), null));
         if (plugins.Count > 0)
         {
             items.Add(NativeItem.Separator);

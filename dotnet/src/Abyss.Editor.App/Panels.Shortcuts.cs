@@ -145,11 +145,11 @@ internal sealed partial class Panels
 
         if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.ModShift | ImGuiKey.N))
         {
-            _editor.Hierarchy.Create(NewEntity.Empty, null);
+            _editor.Hierarchy.Edits.Create(NewEntity.Empty, null);
         }
         else if (ImGui.IsKeyChordPressed(ImGuiKey.ModAlt | ImGuiKey.ModShift | ImGuiKey.N))
         {
-            _editor.Hierarchy.CreateChild(NewEntity.Empty);
+            _editor.Hierarchy.Edits.CreateChild(NewEntity.Empty);
         }
     }
 

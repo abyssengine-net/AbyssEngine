@@ -1179,10 +1179,10 @@ public sealed class SceneHandleTests
 
         editor.Refresh();
         editor.Show();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Cube, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Cube, null));
         editor.Refresh();
         editor.Show();
-        editor.Hierarchy.EndRename(false);
+        editor.Hierarchy.Edits.EndRename(false);
         ulong cube = editor.Hierarchy.SelectedId;
         world.RunBevyFrame();
 

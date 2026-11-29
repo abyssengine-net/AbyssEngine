@@ -46,14 +46,14 @@ public sealed class HierarchyCreateTests
         EntityViewModel grid = Row(hierarchy, 2);
         grid.IsExpanded = false;
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        Assert.True(hierarchy.Create(NewEntity.Empty, grid));
+        Assert.True(hierarchy.Edits.Create(NewEntity.Empty, grid));
         CreateChange under = Assert.IsType<CreateChange>(Assert.Single(changes));
         Assert.Equal((new Placement(2, 0), NewEntity.Empty, 0UL), (under.To, under.What, under.Made.Entity));
         Assert.True(grid.IsExpanded, "the row it goes under is opened");
 
-        Assert.True(hierarchy.Create(NewEntity.SpotLight, null));
+        Assert.True(hierarchy.Edits.Create(NewEntity.SpotLight, null));
         CreateChange top = Assert.IsType<CreateChange>(changes[^1]);
         Assert.Equal((new Placement(0, 0), "Spot Light", "create Spot Light"), (top.To, top.Called, top.Name));
     }
@@ -67,12 +67,12 @@ public sealed class HierarchyCreateTests
     {
         HierarchyViewModel hierarchy = Scene();
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        hierarchy.Create(NewEntity.Empty, Row(hierarchy, 2));
-        hierarchy.Create(NewEntity.PointLight, null);
-        hierarchy.Create(NewEntity.PointLight, Row(hierarchy, 2));
-        hierarchy.Create(NewEntity.Empty, null);
+        hierarchy.Edits.Create(NewEntity.Empty, Row(hierarchy, 2));
+        hierarchy.Edits.Create(NewEntity.PointLight, null);
+        hierarchy.Edits.Create(NewEntity.PointLight, Row(hierarchy, 2));
+        hierarchy.Edits.Create(NewEntity.Empty, null);
 
         Assert.Equal(
             ["Entity (2)", "Point Light (1)", "Point Light", "Entity"],
@@ -90,16 +90,16 @@ public sealed class HierarchyCreateTests
         hierarchy.ShowEngineEntities = true;
         hierarchy.Apply(Snapshots.Of(2, [Snapshots.Engine(9), Snapshots.Carrying(5, "Lamp", Instanced), Snapshots.Child(6, 5, "Shade")]));
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
         EntityViewModel engine = Row(hierarchy, 9);
-        Assert.Contains("engine", hierarchy.WhyNotMadeUnder(engine), StringComparison.Ordinal);
-        Assert.False(hierarchy.Create(NewEntity.Empty, engine));
+        Assert.Contains("engine", hierarchy.Edits.WhyNotMadeUnder(engine), StringComparison.Ordinal);
+        Assert.False(hierarchy.Edits.Create(NewEntity.Empty, engine));
         Assert.Empty(changes);
 
-        Assert.Null(hierarchy.WhyNotMadeUnder(Row(hierarchy, 6)));
-        Assert.Null(hierarchy.WhyNotMadeUnder(null));
-        Assert.True(hierarchy.Create(NewEntity.Empty, Row(hierarchy, 6)));
+        Assert.Null(hierarchy.Edits.WhyNotMadeUnder(Row(hierarchy, 6)));
+        Assert.Null(hierarchy.Edits.WhyNotMadeUnder(null));
+        Assert.True(hierarchy.Edits.Create(NewEntity.Empty, Row(hierarchy, 6)));
         Assert.Equal(new Placement(6, 0), Assert.IsType<CreateChange>(Assert.Single(changes)).To);
     }
 
@@ -109,11 +109,11 @@ public sealed class HierarchyCreateTests
     {
         HierarchyViewModel hierarchy = Scene();
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        hierarchy.CreateChild(NewEntity.Empty);
+        hierarchy.Edits.CreateChild(NewEntity.Empty);
         hierarchy.Selected = Row(hierarchy, 1);
-        hierarchy.CreateChild(NewEntity.Empty);
+        hierarchy.Edits.CreateChild(NewEntity.Empty);
 
         Assert.Equal([new Placement(0, 0), new Placement(1, 0)], changes.Cast<CreateChange>().Select(change => change.To));
     }
@@ -126,13 +126,13 @@ public sealed class HierarchyCreateTests
     public void WhatAMenuMakesAtTheTopIsPutWhereTheSceneLooks()
     {
         HierarchyViewModel hierarchy = Scene();
-        hierarchy.MadeAt = () => new Vector3(1f, 2f, 3f);
+        hierarchy.Edits.MadeAt = () => new Vector3(1f, 2f, 3f);
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        hierarchy.Create(NewEntity.Cube, null);
-        hierarchy.Create(NewEntity.Cube, Row(hierarchy, 2));
-        hierarchy.Create(NewEntity.Drawing("Sprites/hero.png"), null);
+        hierarchy.Edits.Create(NewEntity.Cube, null);
+        hierarchy.Edits.Create(NewEntity.Cube, Row(hierarchy, 2));
+        hierarchy.Edits.Create(NewEntity.Drawing("Sprites/hero.png"), null);
 
         Assert.Equal(new Vector3?[] { new Vector3(1f, 2f, 3f), null, null }, changes.Cast<CreateChange>().Select(change => change.At));
     }
@@ -150,11 +150,11 @@ public sealed class HierarchyCreateTests
         FlyCamera camera = editor.Scene.Camera;
         camera.LookAt(new Vector3(4.2f, 0.5f, -3f), FlyCamera.FromFrontRight, 10f, instant: true);
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.Cube, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Cube, null));
         ulong cube = Picked(editor);
         Assert.Equal(new Vector3(4.2f, 0.5f, -3f), Moved(world, cube));
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sphere, Row(editor.Hierarchy, cube)));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sphere, Row(editor.Hierarchy, cube)));
         ulong sphere = Picked(editor);
         Assert.Equal((cube, Vector3.Zero), (world.ParentOf(sphere)!.Value, Moved(world, sphere)));
 
@@ -166,12 +166,12 @@ public sealed class HierarchyCreateTests
 
         // A view a thousand units across: to the whole unit.
         camera.LookAt(new Vector3(123.4f, 5.6f, -7.8f), FlyCamera.FromFrontRight, 1000f, instant: true);
-        Assert.True(editor.Hierarchy.Create(NewEntity.PointLight, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.PointLight, null));
         Assert.Equal(new Vector3(123f, 6f, -8f), Moved(world, Picked(editor)));
 
         camera.LookAt(new Vector3(-8f, 1f, 2f), FlyCamera.FromFrontRight, 10f, instant: true);
         camera.SetTwoD(true, instant: true);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[1], null));
         Assert.Equal(new Vector3(-8f, 1f, 0f), Moved(world, Picked(editor)));
     }
 
@@ -258,12 +258,12 @@ public sealed class HierarchyCreateTests
     {
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup() });
         (EditorViewModel editor, _) = Editor(world);
-        Assert.True(editor.Hierarchy.Create(NewEntity.ParticleEmitter, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.ParticleEmitter, null));
         editor.Refresh();
         editor.Show();
         ulong emitter = editor.Hierarchy.SelectedId;
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.SubEmitter(SubEmitterTrigger.Collision, flat: false), editor.Hierarchy.RowOf(emitter)));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.SubEmitter(SubEmitterTrigger.Collision, flat: false), editor.Hierarchy.RowOf(emitter)));
         editor.Refresh();
         editor.Show();
         ulong sub = editor.Hierarchy.SelectedId;
@@ -295,7 +295,7 @@ public sealed class HierarchyCreateTests
         using World world = World.Create();
         (EditorViewModel editor, SceneId scene) = Editor(world);
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.DirectionalLight, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.DirectionalLight, null));
         editor.Refresh();
         editor.Show();
 
@@ -334,21 +334,21 @@ public sealed class HierarchyCreateTests
         editor.Refresh();
         editor.Show();
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.DirectionalLight, Row(editor.Hierarchy, parent)));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.DirectionalLight, Row(editor.Hierarchy, parent)));
         ulong made = Picked(editor);
         Assert.Equal(parent, world.ParentOf(made));
         Assert.Equal(Quaternion.Identity, Turned(world, made));
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, Row(editor.Hierarchy, made)));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, Row(editor.Hierarchy, made)));
         ulong child = Picked(editor);
         Assert.Equal(made, world.ParentOf(child));
 
-        Assert.True(editor.Hierarchy.Drop(editor.Hierarchy.DropAt(Row(editor.Hierarchy, other), Row(editor.Hierarchy, made), DropSide.Onto)!));
+        Assert.True(editor.Hierarchy.Edits.Drop(editor.Hierarchy.Edits.DropAt(Row(editor.Hierarchy, other), Row(editor.Hierarchy, made), DropSide.Onto)!));
         Assert.Equal(made, world.ParentOf(other));
         editor.Refresh();
         editor.Show();
 
-        Assert.True(editor.Hierarchy.Drop(editor.Hierarchy.DropAtEnd(Row(editor.Hierarchy, made))!));
+        Assert.True(editor.Hierarchy.Edits.Drop(editor.Hierarchy.Edits.DropAtEnd(Row(editor.Hierarchy, made))!));
         Assert.Null(world.ParentOf(made));
 
         for (int step = 0; step < 4; step++)
@@ -392,7 +392,7 @@ public sealed class HierarchyCreateTests
         using World world = World.Create();
         (EditorViewModel editor, _) = Editor(world);
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.PointLight, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.PointLight, null));
         ulong made = Picked(editor);
         editor.Inspector.EntityHeader.Name = "Lamp";
         editor.Inspector.EntityHeader.Active = false;
@@ -424,7 +424,7 @@ public sealed class HierarchyCreateTests
         editor.Show();
         int before = editor.Hierarchy.Total;
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         editor.Refresh();
         editor.Show();
 
@@ -532,7 +532,7 @@ public sealed class HierarchyCreateTests
         {
             using World world = World.Create(new WorldSetup { Assets = new AssetSetup(root) });
             (EditorViewModel editor, _) = Editor(world);
-            Assert.True(editor.Hierarchy.Create(NewEntity.UiPanel, null));
+            Assert.True(editor.Hierarchy.Edits.Create(NewEntity.UiPanel, null));
             ulong made = Picked(editor);
             Assert.Equal("UI Panel", world.EntityName(made));
 
@@ -547,7 +547,7 @@ public sealed class HierarchyCreateTests
             Assert.Equal("4096 × 4096 px", editor.Inspector.Sections.Single(section => section.Title == "UI Panel").Detail);
 
             // Another, picked with it at another pixels per unit: the two pictures differ, so neither is said.
-            Assert.True(editor.Hierarchy.Create(NewEntity.UiPanel, null));
+            Assert.True(editor.Hierarchy.Edits.Create(NewEntity.UiPanel, null));
             Picked(editor);
             Assert.Equal("640 × 360 px", editor.Inspector.Sections.Single(section => section.Title == "UI Panel").Detail);
             editor.Hierarchy.PickInScene([made], add: true);

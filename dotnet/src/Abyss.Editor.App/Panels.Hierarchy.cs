@@ -52,15 +52,15 @@ internal sealed partial class Panels
         // A name that started being typed since the last frame: its box takes the keyboard. One
         // that was being typed when the frame began and whose box is not drawn - its row hidden
         // under a parent closed, or by a search - is given as typed, after the rows.
-        bool renameStarts = !ReferenceEquals(tree.Renaming, _entityRenameSeen);
-        _entityRenameSeen = tree.Renaming;
+        bool renameStarts = !ReferenceEquals(tree.Edits.Renaming, _entityRenameSeen);
+        _entityRenameSeen = tree.Edits.Renaming;
         if (renameStarts)
         {
             _entityRenameFocused = null;
         }
 
         _entityRenameDrawn = false;
-        EntityViewModel? naming = renameStarts ? null : tree.Renaming;
+        EntityViewModel? naming = renameStarts ? null : tree.Edits.Renaming;
 
         // A drag begun here that has ended, on a row or on nothing, carries nothing any more; and
         // why it cannot go where it is over is found again, over whatever that is now.
@@ -248,7 +248,7 @@ internal sealed partial class Panels
 
                 EntityViewModel row = rows[at];
                 bool shown = y + line > from && y < to;
-                if (!shown && row.Id != _keepInView && row.Id != _scrollTo && row.Id != _entityDragRow && row.Id != menuRow && !ReferenceEquals(row, tree.Renaming))
+                if (!shown && row.Id != _keepInView && row.Id != _scrollTo && row.Id != _entityDragRow && row.Id != menuRow && !ReferenceEquals(row, tree.Edits.Renaming))
                 {
                     y += line;
                     flowing = false;
@@ -290,7 +290,7 @@ internal sealed partial class Panels
                 if (ImGui.BeginDragDropTarget())
                 {
                     (Vector2 min, Vector2 max) = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
-                    Offer(tree.DropAtEnd(dragged), () => Line(min.X + padding.X, max.X, min.Y));
+                    Offer(tree.Edits.DropAtEnd(dragged), () => Line(min.X + padding.X, max.X, min.Y));
                     ImGui.EndDragDropTarget();
                 }
             }
@@ -306,7 +306,7 @@ internal sealed partial class Panels
                 {
                     if (Dropped(AssetPayload))
                     {
-                        tree.Create(NewEntity.Drawing(image), null);
+                        tree.Edits.Create(NewEntity.Drawing(image), null);
                     }
 
                     ImGui.EndDragDropTarget();
@@ -323,7 +323,7 @@ internal sealed partial class Panels
                 {
                     if (Dropped(AssetPayload))
                     {
-                        tree.Create(NewEntity.Drawing(sliced, slice), null);
+                        tree.Edits.Create(NewEntity.Drawing(sliced, slice), null);
                     }
 
                     ImGui.EndDragDropTarget();
@@ -404,9 +404,9 @@ internal sealed partial class Panels
 
         HierarchyKeys(tree);
 
-        if (naming is not null && !_entityRenameDrawn && ReferenceEquals(tree.Renaming, naming))
+        if (naming is not null && !_entityRenameDrawn && ReferenceEquals(tree.Edits.Renaming, naming))
         {
-            tree.EndRename(true);
+            tree.Edits.EndRename(true);
         }
 
         // After the rows, as a fold is: a rename ends by setting off a change, and a delete lets go
@@ -420,7 +420,7 @@ internal sealed partial class Panels
         if (_creating is { } creating)
         {
             _creating = null;
-            tree.Create(creating.What, creating.Under);
+            tree.Edits.Create(creating.What, creating.Under);
         }
 
         // After the rows, as a fold is: a move opens the parent it went under, which rebuilds the
@@ -428,7 +428,7 @@ internal sealed partial class Panels
         if (_droppedEntity is { } drop)
         {
             _droppedEntity = null;
-            tree.Drop(drop);
+            tree.Edits.Drop(drop);
         }
 
         // After the rows, never inside them. Opening or closing a row rebuilds the list the loop
@@ -756,7 +756,7 @@ internal sealed partial class Panels
         // Faint, too, is a row that is switched off, itself or by something above it, and one cut
         // and waiting to be pasted.
         bool faint = row.IsEngine || row.IsContext || row.IsInactive || row.IsCut;
-        bool naming = ReferenceEquals(tree.Renaming, row);
+        bool naming = ReferenceEquals(tree.Edits.Renaming, row);
 
         // An instance of a prefab, and what is in it, in the prefab's teal, icon and name; faint
         // too, it is a fainter teal, so it still says where it came from.
@@ -811,7 +811,7 @@ internal sealed partial class Panels
     /// </remarks>
     private void CreateItems(HierarchyViewModel tree, EntityViewModel? under)
     {
-        string? why = tree.WhyNotMadeUnder(under);
+        string? why = tree.Edits.WhyNotMadeUnder(under);
 
         if (Menus.Item("Create Empty", Icons.Cube, under is null ? "Ctrl+Shift+N" : null, enabled: why is null))
         {
@@ -831,7 +831,7 @@ internal sealed partial class Panels
     /// <remarks>Done once the rows are drawn, as the rest of the menu is. The header has no icon.</remarks>
     private void PrefabItems(HierarchyViewModel tree, EntityViewModel? row)
     {
-        string? why = tree.WhyNotUnpacked();
+        string? why = tree.Edits.WhyNotUnpacked();
         bool open = Buttons.BeginMenu("Prefab", why is null);
         Placed(_hierarchyItems, "Prefab");
         Tooltips.ForItem(why);
@@ -853,7 +853,7 @@ internal sealed partial class Panels
 
         if (Menus.Item("Unpack", Icons.BoxArrowUp))
         {
-            _hierarchyLater += () => tree.Unpack(completely: false);
+            _hierarchyLater += () => tree.Edits.Unpack(completely: false);
         }
 
         Placed(_hierarchyItems, "Unpack");
@@ -861,7 +861,7 @@ internal sealed partial class Panels
 
         if (Menus.Item("Unpack Completely", Icons.LinkBreak))
         {
-            _hierarchyLater += () => tree.Unpack(completely: true);
+            _hierarchyLater += () => tree.Edits.Unpack(completely: true);
         }
 
         Placed(_hierarchyItems, "Unpack Completely");
@@ -883,19 +883,19 @@ internal sealed partial class Panels
     {
         bool mac = OperatingSystem.IsMacOS();
 
-        string? whyNotCut = row is null ? null : tree.WhyNotCut();
+        string? whyNotCut = row is null ? null : tree.Edits.WhyNotCut();
         if (Menus.Item("Cut", Icons.Scissors, mac ? "Cmd+X" : "Ctrl+X", enabled: row is not null && whyNotCut is null))
         {
-            _hierarchyLater += () => tree.Cut();
+            _hierarchyLater += () => tree.Edits.Cut();
         }
 
         Placed(_hierarchyItems, "Cut");
         Tooltips.ForItem(whyNotCut);
 
-        string? whyNotCopied = row is null ? null : tree.WhyNotCopied();
+        string? whyNotCopied = row is null ? null : tree.Edits.WhyNotCopied();
         if (Menus.Item("Copy", Icons.Copy, mac ? "Cmd+C" : "Ctrl+C", enabled: row is not null && whyNotCopied is null))
         {
-            _hierarchyLater += () => tree.Copy();
+            _hierarchyLater += () => tree.Edits.Copy();
         }
 
         Placed(_hierarchyItems, "Copy");
@@ -903,28 +903,28 @@ internal sealed partial class Panels
 
         PasteItems(tree, "");
 
-        string? whyNotRenamed = row is null ? null : tree.WhyNotRenamed();
+        string? whyNotRenamed = row is null ? null : tree.Edits.WhyNotRenamed();
         if (Menus.Item("Rename", Icons.PencilSimple, mac ? "Enter" : "F2", enabled: row is not null && whyNotRenamed is null))
         {
-            _hierarchyLater += () => tree.BeginRename(row);
+            _hierarchyLater += () => tree.Edits.BeginRename(row);
         }
 
         Placed(_hierarchyItems, "Rename");
         Tooltips.ForItem(whyNotRenamed);
 
-        string? whyNotDuplicated = row is null ? null : tree.WhyNotDuplicated();
+        string? whyNotDuplicated = row is null ? null : tree.Edits.WhyNotDuplicated();
         if (Menus.Item("Duplicate", Icons.CopySimple, mac ? "Cmd+D" : "Ctrl+D", enabled: row is not null && whyNotDuplicated is null))
         {
-            _hierarchyLater += () => tree.Duplicate();
+            _hierarchyLater += () => tree.Edits.Duplicate();
         }
 
         Placed(_hierarchyItems, "Duplicate");
         Tooltips.ForItem(whyNotDuplicated);
 
-        string? why = row is null ? null : tree.WhyNotDeleted();
+        string? why = row is null ? null : tree.Edits.WhyNotDeleted();
         if (Menus.Item("Delete", Icons.Trash, mac ? "Cmd+Backspace" : "Delete", enabled: row is not null && why is null))
         {
-            _hierarchyLater += () => tree.Delete();
+            _hierarchyLater += () => tree.Edits.Delete();
         }
 
         Placed(_hierarchyItems, "Delete");
@@ -990,20 +990,20 @@ internal sealed partial class Panels
     private void PasteItems(HierarchyViewModel tree, string prefix)
     {
         bool mac = OperatingSystem.IsMacOS();
-        string? whyNot = tree.WhyNotPasted();
+        string? whyNot = tree.Edits.WhyNotPasted();
 
         if (Menus.Item("Paste", Icons.Clipboard, mac ? "Cmd+V" : "Ctrl+V", enabled: whyNot is null))
         {
-            Do(() => tree.Paste());
+            Do(() => tree.Edits.Paste());
         }
 
         Record(prefix + "Paste");
-        Tooltips.ForItem(tree.Clipboard.Count == 0 ? null : whyNot);
+        Tooltips.ForItem(tree.Edits.Clipboard.Count == 0 ? null : whyNot);
 
-        string? whyNotUnder = tree.WhyNotPasted(asChild: true);
+        string? whyNotUnder = tree.Edits.WhyNotPasted(asChild: true);
         bool special = Buttons.BeginMenu("Paste Special", whyNotUnder is null);
         Record(prefix + "Paste Special");
-        Tooltips.ForItem(tree.Clipboard.Count == 0 ? null : whyNotUnder);
+        Tooltips.ForItem(tree.Edits.Clipboard.Count == 0 ? null : whyNotUnder);
 
         if (!special)
         {
@@ -1012,14 +1012,14 @@ internal sealed partial class Panels
 
         if (Menus.Item("Paste as Child (Keep Local Transform)", Icons.ArrowElbowDownRight, mac ? "Cmd+Shift+V" : "Ctrl+Shift+V"))
         {
-            Do(() => tree.PasteAsChild(keepWorld: false));
+            Do(() => tree.Edits.PasteAsChild(keepWorld: false));
         }
 
         Record(prefix + "Paste as Child (Keep Local Transform)");
 
         if (Menus.Item("Paste as Child (Keep World Transform)", Icons.ArrowElbowDownRight))
         {
-            Do(() => tree.PasteAsChild(keepWorld: true));
+            Do(() => tree.Edits.PasteAsChild(keepWorld: true));
         }
 
         Record(prefix + "Paste as Child (Keep World Transform)");
@@ -1067,32 +1067,32 @@ internal sealed partial class Panels
 
         if (mac ? ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.Backspace) : ImGui.IsKeyPressed(ImGuiKey.Delete, false))
         {
-            return () => tree.Delete();
+            return () => tree.Edits.Delete();
         }
 
         if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.D))
         {
-            return () => tree.Duplicate();
+            return () => tree.Edits.Duplicate();
         }
 
         if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.X))
         {
-            return () => tree.Cut();
+            return () => tree.Edits.Cut();
         }
 
         if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.C))
         {
-            return () => tree.Copy();
+            return () => tree.Edits.Copy();
         }
 
         if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.V))
         {
-            return () => tree.Paste();
+            return () => tree.Edits.Paste();
         }
 
         if (ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.ModShift | ImGuiKey.V))
         {
-            return () => tree.PasteAsChild();
+            return () => tree.Edits.PasteAsChild();
         }
 
         return ImGui.IsKeyChordPressed(ImGuiKey.ModCtrl | ImGuiKey.A) ? tree.PickAll : null;
@@ -1111,7 +1111,7 @@ internal sealed partial class Panels
     private void HierarchyKeys(HierarchyViewModel tree)
     {
         ImGuiIOPtr io = ImGui.GetIO();
-        if (!ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || io.WantTextInput || tree.Renaming is not null)
+        if (!ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || io.WantTextInput || tree.Edits.Renaming is not null)
         {
             return;
         }
@@ -1123,7 +1123,7 @@ internal sealed partial class Panels
 
         if (mac ? ImGui.IsKeyPressed(ImGuiKey.Enter, false) : ImGui.IsKeyPressed(ImGuiKey.F2, false))
         {
-            _hierarchyLater += () => tree.BeginRename();
+            _hierarchyLater += () => tree.Edits.BeginRename();
         }
         else if (EntityChord(tree) is { } edit)
         {
@@ -1131,7 +1131,7 @@ internal sealed partial class Panels
         }
         else if (Popups.Escaped())
         {
-            _hierarchyLater += () => tree.ForgetCut();
+            _hierarchyLater += () => tree.Edits.ForgetCut();
         }
         else if (ImGui.IsKeyPressed(ImGuiKey.UpArrow))
         {
@@ -1186,35 +1186,35 @@ internal sealed partial class Panels
 
         ImGui.SetNextItemWidth(MathF.Max(40f, ImGui.GetContentRegionAvail().X - margin));
 
-        bool starting = !ReferenceEquals(_entityRenameFocused, tree.Renaming);
+        bool starting = !ReferenceEquals(_entityRenameFocused, tree.Edits.Renaming);
         if (starting)
         {
-            _entityRenameFocused = tree.Renaming;
+            _entityRenameFocused = tree.Edits.Renaming;
             ImGui.SetKeyboardFocusHere();
         }
 
         ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(ImGui.GetStyle().FramePadding.X, 0f));
-        string text = tree.RenameText;
+        string text = tree.Edits.RenameText;
         bool enter = ImGui.InputText("##rename", ref text, NameLimit, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll);
         ImGui.PopStyleVar();
 
-        tree.RenameText = text;
+        tree.Edits.RenameText = text;
         Placed(_hierarchyItems, "##rename");
 
         if (enter)
         {
-            _hierarchyLater += () => tree.EndRename(true);
+            _hierarchyLater += () => tree.Edits.EndRename(true);
         }
         else if (ImGui.IsItemDeactivated())
         {
             // The library has put the name back on Escape already, as it does in the Project
             // panel's box; it is kept anyway, rather than resting on that.
             bool escaped = Popups.Escaped();
-            _hierarchyLater += () => tree.EndRename(!escaped);
+            _hierarchyLater += () => tree.Edits.EndRename(!escaped);
         }
         else if (!starting && ClickedAway())
         {
-            _hierarchyLater += () => tree.EndRename(true);
+            _hierarchyLater += () => tree.Edits.EndRename(true);
         }
     }
 
@@ -1236,7 +1236,7 @@ internal sealed partial class Panels
     /// </summary>
     private void EntityDragSource(HierarchyViewModel tree, EntityViewModel row)
     {
-        if (tree.WhyNotDragged(row) is string why)
+        if (tree.Edits.WhyNotDragged(row) is string why)
         {
             if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left))
             {
@@ -1299,7 +1299,7 @@ internal sealed partial class Panels
         float pointer = ImGui.GetMousePos().Y;
         DropSide side = pointer < min.Y + quarter ? DropSide.Above : pointer > max.Y - quarter ? DropSide.Below : DropSide.Onto;
 
-        HierarchyDrop? drop = tree.DropAt(dragged, row, side);
+        HierarchyDrop? drop = tree.Edits.DropAt(dragged, row, side);
         Offer(drop, () =>
         {
             if (side == DropSide.Onto)
@@ -1341,7 +1341,7 @@ internal sealed partial class Panels
         {
             if (Dropped(AssetPayload))
             {
-                _editor.Hierarchy.Create(NewEntity.Drawing(image), row);
+                _editor.Hierarchy.Edits.Create(NewEntity.Drawing(image), row);
             }
 
             ImGui.EndDragDropTarget();
@@ -1352,7 +1352,7 @@ internal sealed partial class Panels
         {
             if (Dropped(AssetPayload))
             {
-                _editor.Hierarchy.Create(NewEntity.Drawing(sliced, slice), row);
+                _editor.Hierarchy.Edits.Create(NewEntity.Drawing(sliced, slice), row);
             }
 
             ImGui.EndDragDropTarget();
@@ -1388,7 +1388,7 @@ internal sealed partial class Panels
             return;
         }
 
-        if ((WhyNotInstanced(prefab) ?? _editor.Hierarchy.WhyNotMadeUnder(under)) is { } why)
+        if ((WhyNotInstanced(prefab) ?? _editor.Hierarchy.Edits.WhyNotMadeUnder(under)) is { } why)
         {
             _assetRefusing = why;
         }
@@ -1431,7 +1431,7 @@ internal sealed partial class Panels
             return;
         }
 
-        if ((WhyNotPlaced(document) ?? _editor.Hierarchy.WhyNotMadeUnder(under)) is { } why)
+        if ((WhyNotPlaced(document) ?? _editor.Hierarchy.Edits.WhyNotMadeUnder(under)) is { } why)
         {
             _assetRefusing = why;
         }

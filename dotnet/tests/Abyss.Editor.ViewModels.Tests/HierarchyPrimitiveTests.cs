@@ -61,9 +61,9 @@ public sealed class HierarchyPrimitiveTests
         (EditorViewModel editor, SceneId scene) = Editor(world);
         HierarchyViewModel tree = editor.Hierarchy;
 
-        Assert.True(tree.Create(NewEntity.Cube, null));
+        Assert.True(tree.Edits.Create(NewEntity.Cube, null));
         ulong cube = Picked(editor);
-        tree.EndRename(false);
+        tree.Edits.EndRename(false);
         Assert.Equal("Cube", world.EntityName(cube));
         Assert.Contains(cube, SceneFile.EntitiesIn(world, scene));
         (MeshId mesh, MaterialId surface) = Drawn(world, cube);
@@ -72,17 +72,17 @@ public sealed class HierarchyPrimitiveTests
         Assert.Equal((1f, 1f, 1f, 1f), (white.Red, white.Green, white.Blue, white.Alpha));
         Assert.Equal("Undo create Cube", editor.History.UndoName);
 
-        Assert.True(tree.Create(NewEntity.Cube, null));
+        Assert.True(tree.Edits.Create(NewEntity.Cube, null));
         ulong second = Picked(editor);
-        tree.EndRename(false);
+        tree.Edits.EndRename(false);
         Assert.Equal("Cube (1)", world.EntityName(second));
         (MeshId sameMesh, MaterialId ownSurface) = Drawn(world, second);
         Assert.Equal(mesh, sameMesh);
         Assert.NotEqual(surface, ownSurface);
 
-        Assert.True(tree.Create(NewEntity.Plane, tree.Entities.Single(row => row.Id == cube)));
+        Assert.True(tree.Edits.Create(NewEntity.Plane, tree.Entities.Single(row => row.Id == cube)));
         ulong plane = Picked(editor);
-        tree.EndRename(false);
+        tree.Edits.EndRename(false);
         Assert.Equal(cube, world.ParentOf(plane));
         Assert.Equal("Plane", world.NameOfMesh(Drawn(world, plane).Mesh));
 
@@ -93,7 +93,7 @@ public sealed class HierarchyPrimitiveTests
 
         editor.History.Redo.Execute();
         ulong again = Picked(editor);
-        tree.EndRename(false);
+        tree.Edits.EndRename(false);
         Assert.NotEqual(second, again);
         Assert.Equal(mesh, Drawn(world, again).Mesh);
     }

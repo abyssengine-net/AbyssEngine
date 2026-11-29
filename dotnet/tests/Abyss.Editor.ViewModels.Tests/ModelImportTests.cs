@@ -862,7 +862,7 @@ public sealed class ModelImportTests : IDisposable
         editor.Refresh();
         editor.Refresh();
         editor.Hierarchy.Click(editor.Hierarchy.Entities.Single(row => row.Id == placed));
-        Assert.True(editor.Hierarchy.Unpack(completely: false));
+        Assert.True(editor.Hierarchy.Edits.Unpack(completely: false));
         Assert.False(Marked());
         Assert.Null(Assert.Single(SceneFile.Capture(world, [placed], database, new PrefabFolder(database)).Document.Entities).Prefab);
 
@@ -897,14 +897,14 @@ public sealed class ModelImportTests : IDisposable
 
         editor.Refresh();
         editor.Refresh();
-        Assert.Null(editor.Hierarchy.WhyNotDragged(Row(spare)));
-        Assert.True(editor.Hierarchy.Drop(editor.Hierarchy.DropAt(Row(spare), Row(outer), DropSide.Onto)!));
+        Assert.Null(editor.Hierarchy.Edits.WhyNotDragged(Row(spare)));
+        Assert.True(editor.Hierarchy.Edits.Drop(editor.Hierarchy.Edits.DropAt(Row(spare), Row(outer), DropSide.Onto)!));
         Assert.Equal(outer, world.ParentOf(spare));
         Assert.True(Marked(spare));
 
         editor.Refresh();
         editor.Hierarchy.Click(Row(outer));
-        Assert.True(editor.Hierarchy.Unpack(completely: true));
+        Assert.True(editor.Hierarchy.Edits.Unpack(completely: true));
         Assert.False(Marked(outer));
         Assert.False(Marked(spare));
 

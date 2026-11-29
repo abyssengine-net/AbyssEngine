@@ -47,7 +47,7 @@ public sealed class LayerHeaderTests : IDisposable
 
     private static ulong Under(EditorViewModel editor, Func<ulong> made, ulong parent)
     {
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, editor.Hierarchy.Entities.Single(row => row.Id == parent)));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, editor.Hierarchy.Entities.Single(row => row.Id == parent)));
         ulong child = made();
         Shown(editor);
         return child;
@@ -63,7 +63,7 @@ public sealed class LayerHeaderTests : IDisposable
     public void ALayerIsSetAloneOrWithEverythingUnderIt()
     {
         (EditorViewModel editor, World world, Func<ulong> made) = Editor();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         ulong knight = made();
         Shown(editor);
         ulong arm = Under(editor, made, knight);
@@ -121,9 +121,9 @@ public sealed class LayerHeaderTests : IDisposable
     public void SeveralPickedArePutOnALayerTogether()
     {
         (EditorViewModel editor, World world, Func<ulong> made) = Editor();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         ulong first = made();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         ulong second = made();
         Shown(editor);
         world.SetLayer(second, 4);

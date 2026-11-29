@@ -639,10 +639,10 @@ public sealed class ScenePickTests
     /// <summary>An entity of <paramref name="kind"/> made in the hierarchy, named as made, once the capture after it has shown.</summary>
     private static ulong Made(EditorViewModel editor, NewEntity kind)
     {
-        Assert.True(editor.Hierarchy.Create(kind, null));
+        Assert.True(editor.Hierarchy.Edits.Create(kind, null));
         editor.Refresh();
         editor.Show();
-        editor.Hierarchy.EndRename(false);
+        editor.Hierarchy.Edits.EndRename(false);
         return editor.Hierarchy.SelectedId;
     }
 

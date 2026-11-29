@@ -150,12 +150,12 @@ public sealed class PrefabModeTests : IDisposable
         Show(editor);
         Assert.True(editor.Hierarchy.ReadOnly);
         Assert.Equal("lamp.glb is a model, whose prefab is looked at and never changed", editor.WhyNotTransformed);
-        Assert.False(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.False(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
 
         List<string> said = [];
         editor.Said += said.Add;
         editor.Hierarchy.Reveal(bulb.Id);
-        editor.Hierarchy.Delete();
+        editor.Hierarchy.Edits.Delete();
         Show(editor);
         Assert.Contains(editor.Hierarchy.Entities, row => row.Label == "Bulb");
         Assert.Equal(["lamp.glb is a model's prefab, which its import makes: change it in its import settings, or in a prefab made of an instance of it"], said);
@@ -321,7 +321,7 @@ public sealed class PrefabModeTests : IDisposable
 
         EntityViewModel[] tops = [.. editor.Hierarchy.Entities.Where(row => row.Parent == 0)];
         Assert.Equal(["Chest", "Barrel", "Chest1"], tops.Select(row => row.Label));
-        Assert.All(tops, top => Assert.Same(top, editor.Hierarchy.InstanceOf(top)));
+        Assert.All(tops, top => Assert.Same(top, editor.Hierarchy.Edits.InstanceOf(top)));
         Assert.Equal(["Lid"], editor.Hierarchy.ChildrenOf(tops[0].Id).Select(row => row.Label));
         Assert.Equal([1f, 2f, 3f], tops.Select(top => world.ReadTransform(top.Id)!.Value.TranslationX));
         Assert.Equal(made + 1, editor.History.Count);
@@ -415,7 +415,7 @@ public sealed class PrefabModeTests : IDisposable
             "Bulb is in an instance of a prefab, Post, which keeps its prefab's entities: unpack it first",
             editor.Prefabs.WhyNotMadePrefab([Row("Rock"), Row("Bulb")], prefabs));
         int changes = editor.History.Count;
-        Assert.False(editor.Hierarchy.Replace([(Row("Rock"), NewEntity.Cube), (Row("Bulb"), NewEntity.Cube)], "replace two"));
+        Assert.False(editor.Hierarchy.Edits.Replace([(Row("Rock"), NewEntity.Cube), (Row("Bulb"), NewEntity.Cube)], "replace two"));
         Assert.Equal(changes, editor.History.Count);
     }
 
@@ -490,7 +490,7 @@ public sealed class PrefabModeTests : IDisposable
         Assert.Equal($"made {variant} of Post, a variant of post.prefab, an instance of it in its place", said[^1]);
         Assert.Equal("Undo make Post a prefab variant", editor.History.UndoName);
         EntityViewModel made = Row(Path.GetFileNameWithoutExtension(variant));
-        Assert.Same(made, editor.Hierarchy.InstanceOf(made));
+        Assert.Same(made, editor.Hierarchy.Edits.InstanceOf(made));
         Assert.Null(editor.Prefabs.PrefabNamed(made));
         Assert.Equal(new PrefabNames(Path.GetFileNameWithoutExtension(variant), "post"), editor.Prefabs.PrefabNamed(made));
         Assert.True(editor.Project.Entries.Single(entry => entry.Name == variant).IsVariant);
@@ -901,7 +901,7 @@ public sealed class PrefabModeTests : IDisposable
         editor.Said += said.Add;
 
         EntityViewModel Row(string label) => editor.Hierarchy.Entities.Single(row => row.Label == label);
-        string? Instance(string label) => editor.Hierarchy.InstanceOf(Row(label))?.Label;
+        string? Instance(string label) => editor.Hierarchy.Edits.InstanceOf(Row(label))?.Label;
         Assert.Equal(("Post", "Post", "Post", (string?)null), (Instance("Post"), Instance("Lamp"), Instance("Bulb"), Instance("Rock")));
 
         Assert.True(editor.Prefabs.OpenPrefab(Row("Post")));
@@ -942,7 +942,7 @@ public sealed class PrefabModeTests : IDisposable
         List<string> fromPost = [];
         inPost.Project.PrefabRequested += (path, _) => fromPost.Add(path);
         EntityViewModel lamp = inPost.Hierarchy.Entities.Single(row => row.Label == "Lamp");
-        Assert.Same(lamp, inPost.Hierarchy.InstanceOf(lamp));
+        Assert.Same(lamp, inPost.Hierarchy.Edits.InstanceOf(lamp));
         Assert.True(inPost.Prefabs.OpenPrefab(lamp));
         Show(inPost);
         Assert.Equal(["prefabs/lamp.prefab"], fromPost);

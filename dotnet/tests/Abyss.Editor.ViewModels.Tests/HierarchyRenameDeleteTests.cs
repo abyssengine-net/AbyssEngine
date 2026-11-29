@@ -46,38 +46,38 @@ public sealed class HierarchyRenameDeleteTests
     {
         HierarchyViewModel hierarchy = Scene();
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
         int started = 0;
-        hierarchy.RenameStarted += () => started++;
+        hierarchy.Edits.RenameStarted += () => started++;
 
         hierarchy.Selected = Row(hierarchy, 2);
-        Assert.True(hierarchy.BeginRename());
-        Assert.Same(Row(hierarchy, 2), hierarchy.Renaming);
-        Assert.Equal("Grid", hierarchy.RenameText);
+        Assert.True(hierarchy.Edits.BeginRename());
+        Assert.Same(Row(hierarchy, 2), hierarchy.Edits.Renaming);
+        Assert.Equal("Grid", hierarchy.Edits.RenameText);
         Assert.Equal(1, started);
 
-        hierarchy.RenameText = "  Floor ";
-        Assert.True(hierarchy.EndRename(true));
-        Assert.Null(hierarchy.Renaming);
+        hierarchy.Edits.RenameText = "  Floor ";
+        Assert.True(hierarchy.Edits.EndRename(true));
+        Assert.Null(hierarchy.Edits.Renaming);
         Assert.Equal(1, started);
         NameChange renamed = Assert.IsType<NameChange>(Assert.Single(changes));
         Assert.Equal((2UL, "Grid", "Floor"), (renamed.Entity, renamed.Before, renamed.After));
 
-        Assert.True(hierarchy.BeginRename(Row(hierarchy, 4)));
+        Assert.True(hierarchy.Edits.BeginRename(Row(hierarchy, 4)));
         Assert.Equal(4UL, hierarchy.SelectedId);
-        Assert.Equal(string.Empty, hierarchy.RenameText);
-        hierarchy.RenameText = "Wheel";
-        Assert.False(hierarchy.EndRename(false), "Escape");
+        Assert.Equal(string.Empty, hierarchy.Edits.RenameText);
+        hierarchy.Edits.RenameText = "Wheel";
+        Assert.False(hierarchy.Edits.EndRename(false), "Escape");
 
-        hierarchy.BeginRename(Row(hierarchy, 4));
-        Assert.False(hierarchy.EndRename(true), "nothing, as it had");
+        hierarchy.Edits.BeginRename(Row(hierarchy, 4));
+        Assert.False(hierarchy.Edits.EndRename(true), "nothing, as it had");
 
-        hierarchy.BeginRename(Row(hierarchy, 1));
-        Assert.False(hierarchy.EndRename(true), "the name it had");
+        hierarchy.Edits.BeginRename(Row(hierarchy, 1));
+        Assert.False(hierarchy.Edits.EndRename(true), "the name it had");
 
-        hierarchy.BeginRename(Row(hierarchy, 1));
-        hierarchy.RenameText = " ";
-        Assert.True(hierarchy.EndRename(true));
+        hierarchy.Edits.BeginRename(Row(hierarchy, 1));
+        hierarchy.Edits.RenameText = " ";
+        Assert.True(hierarchy.Edits.EndRename(true));
         Assert.Equal(new NameChange(1, "Point Light", null), changes[^1]);
         Assert.Equal(2, changes.Count);
     }
@@ -91,24 +91,24 @@ public sealed class HierarchyRenameDeleteTests
     {
         HierarchyViewModel hierarchy = Scene();
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        Assert.False(hierarchy.BeginRename(), "nothing picked");
+        Assert.False(hierarchy.Edits.BeginRename(), "nothing picked");
         EntityViewModel cube = Row(hierarchy, 3);
         Row(hierarchy, 2).IsExpanded = false;
-        Assert.False(hierarchy.BeginRename(cube), "under a closed parent");
-        Assert.Null(hierarchy.Renaming);
+        Assert.False(hierarchy.Edits.BeginRename(cube), "under a closed parent");
+        Assert.Null(hierarchy.Edits.Renaming);
 
-        hierarchy.BeginRename(Row(hierarchy, 1));
-        hierarchy.RenameText = "Sun";
-        hierarchy.BeginRename(Row(hierarchy, 5));
+        hierarchy.Edits.BeginRename(Row(hierarchy, 1));
+        hierarchy.Edits.RenameText = "Sun";
+        hierarchy.Edits.BeginRename(Row(hierarchy, 5));
         Assert.Equal(new NameChange(1, "Point Light", "Sun"), Assert.Single(changes));
-        Assert.Same(Row(hierarchy, 5), hierarchy.Renaming);
+        Assert.Same(Row(hierarchy, 5), hierarchy.Edits.Renaming);
 
-        hierarchy.RenameText = "Lantern";
+        hierarchy.Edits.RenameText = "Lantern";
         hierarchy.Apply(Snapshots.Of(2, [Snapshots.Named(1, "Point Light"), Snapshots.Named(2, "Grid")]));
-        Assert.Null(hierarchy.Renaming);
-        Assert.False(hierarchy.EndRename(true));
+        Assert.Null(hierarchy.Edits.Renaming);
+        Assert.False(hierarchy.Edits.EndRename(true));
         Assert.Single(changes);
     }
 
@@ -124,18 +124,18 @@ public sealed class HierarchyRenameDeleteTests
         hierarchy.ShowEngineEntities = true;
         hierarchy.Apply(Snapshots.Of(2, [Snapshots.Engine(9), Snapshots.Carrying(5, "Lamp", Instanced), Snapshots.Carrying(6, "Shade", Supplied, 5)]));
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        Assert.Contains("engine", hierarchy.WhyNotDeleted(Row(hierarchy, 9)), StringComparison.Ordinal);
-        Assert.Contains("instance of a prefab, Lamp", hierarchy.WhyNotDeleted(Row(hierarchy, 6)), StringComparison.Ordinal);
-        Assert.False(hierarchy.Delete(Row(hierarchy, 9)));
-        Assert.False(hierarchy.Delete(Row(hierarchy, 6)));
+        Assert.Contains("engine", hierarchy.Edits.WhyNotDeleted(Row(hierarchy, 9)), StringComparison.Ordinal);
+        Assert.Contains("instance of a prefab, Lamp", hierarchy.Edits.WhyNotDeleted(Row(hierarchy, 6)), StringComparison.Ordinal);
+        Assert.False(hierarchy.Edits.Delete(Row(hierarchy, 9)));
+        Assert.False(hierarchy.Edits.Delete(Row(hierarchy, 6)));
         Assert.Empty(changes);
 
-        Assert.Null(hierarchy.WhyNotDeleted(Row(hierarchy, 5)));
-        Assert.True(hierarchy.Delete(Row(hierarchy, 5)));
+        Assert.Null(hierarchy.Edits.WhyNotDeleted(Row(hierarchy, 5)));
+        Assert.True(hierarchy.Edits.Delete(Row(hierarchy, 5)));
         hierarchy.Selected = Row(hierarchy, 9);
-        Assert.False(hierarchy.Delete());
+        Assert.False(hierarchy.Edits.Delete());
 
         DeleteChange deleted = Assert.IsType<DeleteChange>(Assert.Single(changes));
         Assert.Equal((5UL, "Lamp", "delete Lamp"), (deleted.Entity, deleted.Title, deleted.Name));
@@ -151,24 +151,24 @@ public sealed class HierarchyRenameDeleteTests
     {
         HierarchyViewModel hierarchy = Scene();
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        Assert.False(hierarchy.Delete(), "nothing picked");
+        Assert.False(hierarchy.Edits.Delete(), "nothing picked");
 
-        hierarchy.BeginRename(Row(hierarchy, 3));
-        Assert.True(hierarchy.Delete(Row(hierarchy, 2)));
+        hierarchy.Edits.BeginRename(Row(hierarchy, 3));
+        Assert.True(hierarchy.Edits.Delete(Row(hierarchy, 2)));
         Assert.Equal(0UL, hierarchy.SelectedId);
-        Assert.Null(hierarchy.Renaming);
+        Assert.Null(hierarchy.Edits.Renaming);
 
         hierarchy.Selected = Row(hierarchy, 1);
-        Assert.True(hierarchy.Delete(Row(hierarchy, 5)));
+        Assert.True(hierarchy.Edits.Delete(Row(hierarchy, 5)));
         Assert.Equal(1UL, hierarchy.SelectedId);
-        Assert.True(hierarchy.Delete());
+        Assert.True(hierarchy.Edits.Delete());
         Assert.Equal(0UL, hierarchy.SelectedId);
 
         hierarchy.Selected = Row(hierarchy, 5);
         hierarchy.Search = "Grid";
-        Assert.False(hierarchy.Delete(), "picked, and hidden by the search");
+        Assert.False(hierarchy.Edits.Delete(), "picked, and hidden by the search");
 
         Assert.Equal([2UL, 5UL, 1UL], changes.Cast<DeleteChange>().Select(change => change.Entity));
         Assert.Equal(3, changes.Cast<DeleteChange>().Select(change => change.Token).Distinct().Count());
@@ -192,7 +192,7 @@ public sealed class HierarchyRenameDeleteTests
         world.WriteTransform(first, Transform.Identity with { TranslationX = 3f });
         Show(editor);
 
-        Assert.True(editor.Hierarchy.Delete(Row(editor.Hierarchy, first)));
+        Assert.True(editor.Hierarchy.Edits.Delete(Row(editor.Hierarchy, first)));
         Show(editor);
 
         Assert.False(Exists(world, first));
@@ -241,10 +241,10 @@ public sealed class HierarchyRenameDeleteTests
         editor.Hierarchy.Selected = Row(editor.Hierarchy, lamp);
         Show(editor);
         editor.Inspector.EntityHeader.Name = "Lantern";
-        Assert.True(editor.Hierarchy.Drop(editor.Hierarchy.DropAt(Row(editor.Hierarchy, shade), Row(editor.Hierarchy, lamp), DropSide.Onto)!));
+        Assert.True(editor.Hierarchy.Edits.Drop(editor.Hierarchy.Edits.DropAt(Row(editor.Hierarchy, shade), Row(editor.Hierarchy, lamp), DropSide.Onto)!));
         Show(editor);
 
-        Assert.True(editor.Hierarchy.Delete(Row(editor.Hierarchy, lamp)));
+        Assert.True(editor.Hierarchy.Edits.Delete(Row(editor.Hierarchy, lamp)));
         Assert.False(Exists(world, shade), "under it, it went with it");
 
         editor.History.Undo.Execute();
@@ -274,10 +274,10 @@ public sealed class HierarchyRenameDeleteTests
         using World world = World.Create();
         (EditorViewModel editor, _) = Editor(world);
 
-        editor.Hierarchy.Create(NewEntity.PointLight, null);
+        editor.Hierarchy.Edits.Create(NewEntity.PointLight, null);
         ulong made = Shown(editor);
-        editor.Hierarchy.EndRename(false);
-        Assert.True(editor.Hierarchy.Delete(Row(editor.Hierarchy, made)));
+        editor.Hierarchy.Edits.EndRename(false);
+        Assert.True(editor.Hierarchy.Edits.Delete(Row(editor.Hierarchy, made)));
 
         editor.History.Undo.Execute();
         ulong back = Shown(editor);
@@ -308,16 +308,16 @@ public sealed class HierarchyRenameDeleteTests
         using World world = World.Create();
         (EditorViewModel editor, _) = Editor(world);
 
-        editor.Hierarchy.Create(NewEntity.PointLight, null);
+        editor.Hierarchy.Edits.Create(NewEntity.PointLight, null);
         ulong made = Shown(editor);
-        editor.Hierarchy.EndRename(false);
-        editor.Hierarchy.Delete(Row(editor.Hierarchy, made));
+        editor.Hierarchy.Edits.EndRename(false);
+        editor.Hierarchy.Edits.Delete(Row(editor.Hierarchy, made));
         editor.History.Undo.Execute();
         ulong back = Shown(editor);
 
-        editor.Hierarchy.BeginRename(Row(editor.Hierarchy, back));
-        editor.Hierarchy.RenameText = "Lamp";
-        editor.Hierarchy.EndRename(true);
+        editor.Hierarchy.Edits.BeginRename(Row(editor.Hierarchy, back));
+        editor.Hierarchy.Edits.RenameText = "Lamp";
+        editor.Hierarchy.Edits.EndRename(true);
         editor.History.Undo.Execute();
         editor.History.Undo.Execute();
         Assert.False(Exists(world, back));
@@ -338,14 +338,14 @@ public sealed class HierarchyRenameDeleteTests
         using World world = World.Create();
         (EditorViewModel editor, _) = Editor(world);
 
-        editor.Hierarchy.Create(NewEntity.Empty, null);
-        Assert.Null(editor.Hierarchy.Renaming);
+        editor.Hierarchy.Edits.Create(NewEntity.Empty, null);
+        Assert.Null(editor.Hierarchy.Edits.Renaming);
         ulong made = Shown(editor);
 
-        Assert.Equal(made, editor.Hierarchy.Renaming?.Id);
-        Assert.Equal("Entity", editor.Hierarchy.RenameText);
-        editor.Hierarchy.RenameText = "Spawner";
-        Assert.True(editor.Hierarchy.EndRename(true));
+        Assert.Equal(made, editor.Hierarchy.Edits.Renaming?.Id);
+        Assert.Equal("Entity", editor.Hierarchy.Edits.RenameText);
+        editor.Hierarchy.Edits.RenameText = "Spawner";
+        Assert.True(editor.Hierarchy.Edits.EndRename(true));
         Assert.Equal("Spawner", world.EntityName(made));
         Assert.Equal("Undo rename", editor.History.UndoName);
 
@@ -354,7 +354,7 @@ public sealed class HierarchyRenameDeleteTests
         editor.History.Undo.Execute();
         editor.History.Redo.Execute();
         Shown(editor);
-        Assert.Null(editor.Hierarchy.Renaming);
+        Assert.Null(editor.Hierarchy.Edits.Renaming);
     }
 
     /// <summary>What Stop brought back, as other entities, is what the history finds of them.</summary>
@@ -366,9 +366,9 @@ public sealed class HierarchyRenameDeleteTests
         ulong before = Spawned(world, "Crate");
         Show(editor);
 
-        editor.Hierarchy.BeginRename(Row(editor.Hierarchy, before));
-        editor.Hierarchy.RenameText = "Barrel";
-        editor.Hierarchy.EndRename(true);
+        editor.Hierarchy.Edits.BeginRename(Row(editor.Hierarchy, before));
+        editor.Hierarchy.Edits.RenameText = "Barrel";
+        editor.Hierarchy.Edits.EndRename(true);
 
         ulong after = Spawned(world, "Barrel");
         editor.Respawned([(before, after)]);

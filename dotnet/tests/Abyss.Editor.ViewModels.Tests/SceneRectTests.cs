@@ -784,10 +784,10 @@ public sealed class SceneRectTests : IDisposable
 
         // Made where the Scene view looks: the origin.
         editor.Scene.Camera.LookAt(Vector3.Zero, Quaternion.Identity, FlyCamera.DefaultSize, instant: true);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[1], null));
         editor.Refresh();
         editor.Show();
-        editor.Hierarchy.EndRename(false);
+        editor.Hierarchy.Edits.EndRename(false);
         world.AddComponent(sprite, hug.Id);
         var one = new Hug { Width = 1f, Height = 1f };
         world.WriteComponent(sprite, hug.Id, 0, MemoryMarshal.AsBytes(new ReadOnlySpan<Hug>(in one)));
@@ -856,10 +856,10 @@ public sealed class SceneRectTests : IDisposable
 
         // Made where the Scene view looks: the origin.
         editor.Scene.Camera.LookAt(Vector3.Zero, Quaternion.Identity, FlyCamera.DefaultSize, instant: true);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[1], null));
         editor.Refresh();
         editor.Show();
-        editor.Hierarchy.EndRename(false);
+        editor.Hierarchy.Edits.EndRename(false);
         editor.Select(sprite);
         editor.Refresh();
         editor.Show();

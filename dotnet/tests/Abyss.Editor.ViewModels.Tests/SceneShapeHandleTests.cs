@@ -547,10 +547,10 @@ public sealed class SceneShapeHandleTests
 
         editor.Refresh();
         editor.Show();
-        Assert.True(editor.Hierarchy.Create(NewEntity.PointLight, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.PointLight, null));
         editor.Refresh();
         editor.Show();
-        editor.Hierarchy.EndRename(false);
+        editor.Hierarchy.Edits.EndRename(false);
         ulong light = editor.Hierarchy.SelectedId;
         world.RunBevyFrame();
 
@@ -618,10 +618,10 @@ public sealed class SceneShapeHandleTests
 
         editor.Refresh();
         editor.Show();
-        Assert.True(editor.Hierarchy.Create(NewEntity.AudioSource, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.AudioSource, null));
         editor.Refresh();
         editor.Show();
-        editor.Hierarchy.EndRename(false);
+        editor.Hierarchy.Edits.EndRename(false);
         ulong source = editor.Hierarchy.SelectedId;
         world.RunBevyFrame();
 
@@ -895,10 +895,10 @@ public sealed class SceneShapeHandleTests
 
         editor.Refresh();
         editor.Show();
-        Assert.True(editor.Hierarchy.Create(NewEntity.ParticleEmitter, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.ParticleEmitter, null));
         editor.Refresh();
         editor.Show();
-        editor.Hierarchy.EndRename(false);
+        editor.Hierarchy.Edits.EndRename(false);
         ulong emitter = editor.Hierarchy.SelectedId;
         world.RunBevyFrame();
 

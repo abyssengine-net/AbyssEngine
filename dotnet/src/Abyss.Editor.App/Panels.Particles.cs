@@ -620,7 +620,7 @@ internal sealed partial class Panels
             {
                 if (Buttons.MenuItem(trigger.ToString()))
                 {
-                    _editor.Hierarchy.Create(NewEntity.SubEmitter(trigger, row.Flat), _editor.Hierarchy.RowOf(row.Emitter));
+                    _editor.Hierarchy.Edits.Create(NewEntity.SubEmitter(trigger, row.Flat), _editor.Hierarchy.RowOf(row.Emitter));
                 }
 
                 Placed(_inspectorPlaces, $"sub:add:{trigger}");

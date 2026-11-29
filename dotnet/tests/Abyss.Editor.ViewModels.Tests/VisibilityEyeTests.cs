@@ -55,7 +55,7 @@ public sealed class VisibilityEyeTests : IDisposable
     public void TheEyeHidesAnEntityAndGivesItVisibilityAsItDoes()
     {
         (EditorViewModel editor, World world, Func<ulong> made) = Editor();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         ulong entity = made();
         Pick(editor, entity);
         EntityHeaderViewModel header = editor.Inspector.EntityHeader;
@@ -97,7 +97,7 @@ public sealed class VisibilityEyeTests : IDisposable
         Assert.Equal(EntityVisibility.Visible, world.VisibilityOf(entity));
 
         // Hidden, and another entity picked before a capture says so: the other shown as it is.
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         ulong other = made();
         Shown(editor);
         Pick(editor, entity);
@@ -116,10 +116,10 @@ public sealed class VisibilityEyeTests : IDisposable
     public void TheHeaderSaysWhatAboveHidesIt()
     {
         (EditorViewModel editor, World world, Func<ulong> made) = Editor();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         ulong knight = made();
         Shown(editor);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], editor.Hierarchy.Entities.Single(row => row.Id == knight)));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[1], editor.Hierarchy.Entities.Single(row => row.Id == knight)));
         ulong body = made();
         Assert.True(world.SetVisibility(knight, EntityVisibility.Hidden));
 
@@ -145,9 +145,9 @@ public sealed class VisibilityEyeTests : IDisposable
     public void SeveralPickedAreHiddenTogether()
     {
         (EditorViewModel editor, World world, Func<ulong> made) = Editor();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[1], null));
         ulong first = made();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[2], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[2], null));
         ulong second = made();
         Shown(editor);
         editor.Hierarchy.Click(editor.Hierarchy.Entities.Single(row => row.Id == first));

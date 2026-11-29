@@ -603,9 +603,9 @@ public sealed class TilePaintingTests : IDisposable
         editor.Refresh();
         editor.Show();
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.Tilemap, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Tilemap, null));
         ulong map = made;
-        editor.Hierarchy.EndRename(true);
+        editor.Hierarchy.Edits.EndRename(true);
         editor.Select(map);
         editor.Refresh();
         editor.Show();
@@ -634,7 +634,7 @@ public sealed class TilePaintingTests : IDisposable
         Assert.Equal(Grass, world.Tilemaps.TileAt(map, 3, 0));
 
         // An entity with no Tilemap is none to paint.
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprite, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprite, null));
         Assert.Null(surface.Target(made));
 
         // Escape puts a stroke back, and leaves nothing to undo.

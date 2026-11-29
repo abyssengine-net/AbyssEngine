@@ -445,7 +445,7 @@ internal sealed partial class Panels
 
     /// <summary>The instance the inspected entity is the top of or is in, or null for none.</summary>
     private EntityViewModel? InspectedInstance() =>
-        _editor.Hierarchy.RowOf(_editor.Inspector.Entity) is { } row ? _editor.Hierarchy.InstanceOf(row) : null;
+        _editor.Hierarchy.RowOf(_editor.Inspector.Entity) is { } row ? _editor.Hierarchy.Edits.InstanceOf(row) : null;
 
     /// <summary>
     /// Apply to each prefab a change of the inspected entity's instance can go to, under its Revert: the
@@ -495,7 +495,7 @@ internal sealed partial class Panels
     /// <summary>What the prefab the inspected entity's changes are taken back to is called: its instance's, or Prefab while that is not known.</summary>
     private string RevertedTo() =>
         _editor.Hierarchy.RowOf(_editor.Inspector.Entity) is { } row
-        && _editor.Hierarchy.InstanceOf(row) is { } instance
+        && _editor.Hierarchy.Edits.InstanceOf(row) is { } instance
         && _editor.Prefabs.PrefabNamed(instance) is { } names
             ? names.Name
             : "Prefab";

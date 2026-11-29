@@ -515,7 +515,7 @@ internal sealed partial class Panels
 
                 if (!_canvasEscaped && _canvasFlow is { Drop: { Drop.CanDrop: true } drop })
                 {
-                    tree.Drop(drop.Drop);
+                    tree.Edits.Drop(drop.Drop);
                 }
 
                 _canvasPress = null;
@@ -532,8 +532,8 @@ internal sealed partial class Panels
         {
             EntityViewModel? into = overlay.CanvasPick(Share(io.MousePos))
                 .Select(tree.RowOf)
-                .FirstOrDefault(row => row is not null && tree.WhyNotMadeUnder(row) is null);
-            tree.Create(NewEntity.Drawing(dropped), into);
+                .FirstOrDefault(row => row is not null && tree.Edits.WhyNotMadeUnder(row) is null);
+            tree.Edits.Create(NewEntity.Drawing(dropped), into);
         }
 
         // A UI document dropped is placed in what is drawn where it was dropped that holds more than
@@ -542,7 +542,7 @@ internal sealed partial class Panels
         {
             EntityViewModel? into = overlay.CanvasPick(Share(io.MousePos))
                 .Select(tree.RowOf)
-                .FirstOrDefault(row => row is not null && tree.WhyNotMadeUnder(row) is null);
+                .FirstOrDefault(row => row is not null && tree.Edits.WhyNotMadeUnder(row) is null);
             _editor.Place(templateDropped, into);
         }
 
@@ -670,7 +670,7 @@ internal sealed partial class Panels
     private ulong? Grabbed(ISceneOverlay overlay, Vector2 at)
     {
         HierarchyViewModel tree = _editor.Hierarchy;
-        List<EntityViewModel> draggable = [.. overlay.CanvasPick(at).Select(tree.RowOf).OfType<EntityViewModel>().Where(row => row.Parent != 0 && tree.WhyNotDragged(row) is null)];
+        List<EntityViewModel> draggable = [.. overlay.CanvasPick(at).Select(tree.RowOf).OfType<EntityViewModel>().Where(row => row.Parent != 0 && tree.Edits.WhyNotDragged(row) is null)];
         return (draggable.FirstOrDefault(row => row.IsPicked) ?? draggable.FirstOrDefault())?.Id;
     }
 
@@ -706,7 +706,7 @@ internal sealed partial class Panels
         }
         else if (tree.RowOf(grab.Element) is { } row)
         {
-            _canvasFlow = ([.. tree.Dragged(row).Where(each => each.Parent != 0 && tree.WhyNotDragged(each) is null && !UiCanvasDrag.IsPlaced(overlay, each.Id))], null);
+            _canvasFlow = ([.. tree.Dragged(row).Where(each => each.Parent != 0 && tree.Edits.WhyNotDragged(each) is null && !UiCanvasDrag.IsPlaced(overlay, each.Id))], null);
         }
     }
 

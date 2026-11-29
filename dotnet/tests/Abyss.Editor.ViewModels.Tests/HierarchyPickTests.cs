@@ -243,23 +243,23 @@ public sealed class HierarchyPickTests
     public void OnlyOnePickedRowIsRenamed()
     {
         HierarchyViewModel tree = Scene();
-        Assert.Contains("Nothing picked", tree.WhyNotRenamed(), StringComparison.Ordinal);
+        Assert.Contains("Nothing picked", tree.Edits.WhyNotRenamed(), StringComparison.Ordinal);
 
         tree.Click(Row(tree, 3));
         tree.Click(Row(tree, 5), toggle: true);
-        Assert.Contains("one is renamed at a time", tree.WhyNotRenamed(), StringComparison.Ordinal);
-        Assert.False(tree.BeginRename());
-        Assert.Null(tree.Renaming);
+        Assert.Contains("one is renamed at a time", tree.Edits.WhyNotRenamed(), StringComparison.Ordinal);
+        Assert.False(tree.Edits.BeginRename());
+        Assert.Null(tree.Edits.Renaming);
 
         tree.Search = "Floor";
-        Assert.Null(tree.WhyNotRenamed());
-        Assert.True(tree.BeginRename());
-        Assert.Equal(5UL, tree.Renaming?.Id);
+        Assert.Null(tree.Edits.WhyNotRenamed());
+        Assert.True(tree.Edits.BeginRename());
+        Assert.Equal(5UL, tree.Edits.Renaming?.Id);
         Assert.Equal([3UL, 5UL], tree.PickedIds);
-        tree.EndRename(false);
+        tree.Edits.EndRename(false);
 
         tree.Search = "Camera";
-        Assert.Contains("Nothing picked is on screen", tree.WhyNotRenamed(), StringComparison.Ordinal);
+        Assert.Contains("Nothing picked is on screen", tree.Edits.WhyNotRenamed(), StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -304,13 +304,13 @@ public sealed class HierarchyPickTests
     {
         HierarchyViewModel tree = Scene();
         var changes = new List<Change>();
-        tree.Changed += changes.Add;
+        tree.Edits.Changed += changes.Add;
 
         tree.Click(Row(tree, 7));
         tree.Click(Row(tree, 3), toggle: true);
         tree.Click(Row(tree, 6), toggle: true);
         tree.Click(Row(tree, 1), toggle: true);
-        Assert.True(tree.Delete());
+        Assert.True(tree.Edits.Delete());
 
         ManyChange many = Assert.IsType<ManyChange>(Assert.Single(changes));
         Assert.Equal("delete 3 entities", many.Name);
@@ -323,22 +323,22 @@ public sealed class HierarchyPickTests
         tree.Apply(Snapshots.Of(2, more));
         tree.Click(Row(tree, 2));
         tree.Click(Row(tree, 9), toggle: true);
-        Assert.Contains("engine", tree.WhyNotDeleted(), StringComparison.Ordinal);
-        Assert.False(tree.Delete());
+        Assert.Contains("engine", tree.Edits.WhyNotDeleted(), StringComparison.Ordinal);
+        Assert.False(tree.Edits.Delete());
         tree.Click(Row(tree, 11), toggle: true);
         tree.Click(Row(tree, 9), toggle: true);
-        Assert.Contains("instance of a prefab, Lamp", tree.WhyNotDeleted(), StringComparison.Ordinal);
-        Assert.Contains("instance of a prefab, Lamp", tree.WhyNotDuplicated(), StringComparison.Ordinal);
-        Assert.Contains("instance of a prefab, Lamp", tree.WhyNotCopied(), StringComparison.Ordinal);
-        Assert.Contains("keeps its prefab's arrangement", tree.WhyNotCut(), StringComparison.Ordinal);
-        Assert.False(tree.Duplicate());
-        Assert.False(tree.Copy());
-        Assert.False(tree.Cut());
+        Assert.Contains("instance of a prefab, Lamp", tree.Edits.WhyNotDeleted(), StringComparison.Ordinal);
+        Assert.Contains("instance of a prefab, Lamp", tree.Edits.WhyNotDuplicated(), StringComparison.Ordinal);
+        Assert.Contains("instance of a prefab, Lamp", tree.Edits.WhyNotCopied(), StringComparison.Ordinal);
+        Assert.Contains("keeps its prefab's arrangement", tree.Edits.WhyNotCut(), StringComparison.Ordinal);
+        Assert.False(tree.Edits.Duplicate());
+        Assert.False(tree.Edits.Copy());
+        Assert.False(tree.Edits.Cut());
         Assert.Single(changes);
 
         tree.Deselect();
-        Assert.Equal("Nothing is picked", tree.WhyNotDeleted());
-        Assert.False(tree.Delete());
+        Assert.Equal("Nothing is picked", tree.Edits.WhyNotDeleted());
+        Assert.False(tree.Edits.Delete());
     }
 
     /// <summary>
@@ -351,7 +351,7 @@ public sealed class HierarchyPickTests
     {
         HierarchyViewModel tree = Scene();
         var changes = new List<Change>();
-        tree.Changed += changes.Add;
+        tree.Edits.Changed += changes.Add;
         List<EntitySnapshot> more =
         [
             .. Entities(),
@@ -363,19 +363,19 @@ public sealed class HierarchyPickTests
         tree.Apply(Snapshots.Of(2, more));
 
         tree.Click(Row(tree, 3));
-        Assert.Contains("Cube is not an instance of a prefab, nor in one", tree.WhyNotUnpacked(), StringComparison.Ordinal);
-        Assert.False(tree.Unpack(completely: false));
+        Assert.Contains("Cube is not an instance of a prefab, nor in one", tree.Edits.WhyNotUnpacked(), StringComparison.Ordinal);
+        Assert.False(tree.Edits.Unpack(completely: false));
 
         tree.Click(Row(tree, 11));
         tree.Click(Row(tree, 13), toggle: true);
-        Assert.Null(tree.WhyNotUnpacked());
-        Assert.True(tree.Unpack(completely: false));
+        Assert.Null(tree.Edits.WhyNotUnpacked());
+        Assert.True(tree.Edits.Unpack(completely: false));
         UnpackChange lamp = Assert.IsType<UnpackChange>(Assert.Single(changes));
         Assert.Equal((10UL, false, "unpack Lamp"), (lamp.Entity, lamp.Completely, lamp.Name));
 
         tree.Click(Row(tree, 10), toggle: true);
         tree.Click(Row(tree, 12), toggle: true);
-        Assert.True(tree.Unpack(completely: true));
+        Assert.True(tree.Edits.Unpack(completely: true));
         ManyChange both = Assert.IsType<ManyChange>(changes[1]);
         Assert.Equal([10UL, 12UL], both.Changes.Cast<UnpackChange>().Select(change => change.Entity));
         Assert.All(both.Changes.Cast<UnpackChange>(), change => Assert.True(change.Completely));
@@ -392,21 +392,21 @@ public sealed class HierarchyPickTests
     {
         HierarchyViewModel tree = Scene();
         var changes = new List<Change>();
-        tree.Changed += changes.Add;
+        tree.Edits.Changed += changes.Add;
 
         tree.Click(Row(tree, 5));
         tree.Click(Row(tree, 3), toggle: true);
         IReadOnlyList<EntityViewModel> dragged = tree.Dragged(Row(tree, 5));
 
-        Assert.Null(tree.DropAt(dragged, Row(tree, 3), DropSide.Onto));
-        Assert.Equal(new Placement(0, 4), tree.DropAt(dragged, Row(tree, 2), DropSide.Below)?.To);
+        Assert.Null(tree.Edits.DropAt(dragged, Row(tree, 3), DropSide.Onto));
+        Assert.Equal(new Placement(0, 4), tree.Edits.DropAt(dragged, Row(tree, 2), DropSide.Below)?.To);
 
-        HierarchyDrop onto = Assert.IsType<HierarchyDrop>(tree.DropAt(dragged, Row(tree, 8), DropSide.Onto));
+        HierarchyDrop onto = Assert.IsType<HierarchyDrop>(tree.Edits.DropAt(dragged, Row(tree, 8), DropSide.Onto));
         Assert.Equal((new Placement(8, 0), (string?)null), (onto.To, onto.Refused));
         Assert.Equal([Row(tree, 3), Row(tree, 5)], onto.Dragged);
 
         tree.Click(Row(tree, 1));
-        Assert.True(tree.Drop(onto));
+        Assert.True(tree.Edits.Drop(onto));
         ManyChange many = Assert.IsType<ManyChange>(Assert.Single(changes));
         Assert.Equal("move 2 entities", many.Name);
         Assert.Equal([(3UL, new Placement(8, 0)), (5UL, new Placement(8, 0))], many.Changes.Cast<MoveChange>().Select(move => (move.Entity, move.To)));
@@ -416,21 +416,21 @@ public sealed class HierarchyPickTests
         tree.Click(Row(tree, 3));
         tree.Click(Row(tree, 4), toggle: true);
         dragged = tree.Dragged(Row(tree, 3));
-        Assert.Null(tree.DropAt(dragged, Row(tree, 2), DropSide.Below));
-        Assert.Null(tree.DropAt(dragged, Row(tree, 5), DropSide.Above));
-        Assert.NotNull(tree.DropAtEnd(dragged));
+        Assert.Null(tree.Edits.DropAt(dragged, Row(tree, 2), DropSide.Below));
+        Assert.Null(tree.Edits.DropAt(dragged, Row(tree, 5), DropSide.Above));
+        Assert.NotNull(tree.Edits.DropAtEnd(dragged));
 
         // Picked apart, and let go of between them: brought together, which is a change.
         tree.Click(Row(tree, 1));
         tree.Click(Row(tree, 4), toggle: true);
-        Assert.Equal(new Placement(0, 3), tree.DropAt(tree.Dragged(Row(tree, 1)), Row(tree, 3), DropSide.Above)?.To);
+        Assert.Equal(new Placement(0, 3), tree.Edits.DropAt(tree.Dragged(Row(tree, 1)), Row(tree, 3), DropSide.Above)?.To);
 
         // Refused, when one of them would go under itself.
         tree.Click(Row(tree, 3));
         tree.Click(Row(tree, 6), toggle: true);
-        HierarchyDrop under = Assert.IsType<HierarchyDrop>(tree.DropAt(tree.Dragged(Row(tree, 3)), Row(tree, 7), DropSide.Onto));
+        HierarchyDrop under = Assert.IsType<HierarchyDrop>(tree.Edits.DropAt(tree.Dragged(Row(tree, 3)), Row(tree, 7), DropSide.Onto));
         Assert.Contains("cannot go under itself", under.Refused, StringComparison.Ordinal);
-        Assert.False(tree.Drop(under));
+        Assert.False(tree.Edits.Drop(under));
         Assert.Single(changes);
     }
 
@@ -444,20 +444,20 @@ public sealed class HierarchyPickTests
     {
         HierarchyViewModel tree = Scene();
         var changes = new List<Change>();
-        tree.Changed += changes.Add;
+        tree.Edits.Changed += changes.Add;
 
         tree.Click(Row(tree, 8));
         tree.Click(Row(tree, 1), toggle: true);
         tree.Click(Row(tree, 6), toggle: true);
-        Assert.True(tree.Cut());
-        Assert.Equal([8UL, 1UL, 6UL], tree.Clipboard.Select(clip => clip.Entity));
-        Assert.All(tree.Clipboard, clip => Assert.Equal(0UL, clip.Token));
+        Assert.True(tree.Edits.Cut());
+        Assert.Equal([8UL, 1UL, 6UL], tree.Edits.Clipboard.Select(clip => clip.Entity));
+        Assert.All(tree.Edits.Clipboard, clip => Assert.Equal(0UL, clip.Token));
         Assert.Equal([1UL, 6UL, 7UL, 8UL], tree.Entities.Where(row => row.IsCut).Select(row => row.Id));
 
         // Beside Sphere Light: under Sphere, where Sphere cannot go.
         tree.Click(Row(tree, 7));
-        Assert.Null(tree.WhyNotPasted());
-        Assert.True(tree.Paste());
+        Assert.Null(tree.Edits.WhyNotPasted());
+        Assert.True(tree.Edits.Paste());
 
         ManyChange many = Assert.IsType<ManyChange>(Assert.Single(changes));
         Assert.Equal("cut and paste 2 entities", many.Name);
@@ -465,14 +465,14 @@ public sealed class HierarchyPickTests
             [(8UL, new Placement(6, 0), "Capsule"), (1UL, new Placement(6, 0), "Camera")],
             many.Changes.Cast<MoveChange>().Select(move => (move.Entity, move.To, move.Cut)));
         Assert.Equal([8UL, 1UL], tree.PickedIds);
-        Assert.Empty(tree.Clipboard);
+        Assert.Empty(tree.Edits.Clipboard);
         Assert.DoesNotContain(tree.Entities, row => row.IsCut);
 
         tree.Click(Row(tree, 6));
-        tree.Cut();
+        tree.Edits.Cut();
         tree.Click(Row(tree, 7));
-        Assert.Contains("not pasted beside or under itself", tree.WhyNotPasted(), StringComparison.Ordinal);
-        Assert.False(tree.Paste());
+        Assert.Contains("not pasted beside or under itself", tree.Edits.WhyNotPasted(), StringComparison.Ordinal);
+        Assert.False(tree.Edits.Paste());
         Assert.Single(changes);
     }
 
@@ -486,18 +486,18 @@ public sealed class HierarchyPickTests
     {
         HierarchyViewModel tree = Scene();
         var changes = new List<Change>();
-        tree.Changed += changes.Add;
+        tree.Edits.Changed += changes.Add;
         var held = new List<(int Now, int Was)>();
-        tree.ClipboardChanged += (now, was) => held.Add((now.Count, was.Count));
+        tree.Edits.ClipboardChanged += (now, was) => held.Add((now.Count, was.Count));
 
         tree.Click(Row(tree, 4));
         tree.Click(Row(tree, 3), toggle: true);
-        Assert.True(tree.Copy());
-        Assert.Equal([3UL, 4UL], tree.Clipboard.Select(clip => clip.Entity));
-        Assert.Equal(2, tree.Clipboard.Select(clip => clip.Token).Distinct().Count());
+        Assert.True(tree.Edits.Copy());
+        Assert.Equal([3UL, 4UL], tree.Edits.Clipboard.Select(clip => clip.Entity));
+        Assert.Equal(2, tree.Edits.Clipboard.Select(clip => clip.Token).Distinct().Count());
         Assert.Equal([(2, 0)], held);
 
-        Assert.True(tree.Paste());
+        Assert.True(tree.Edits.Paste());
         ManyChange many = Assert.IsType<ManyChange>(Assert.Single(changes));
         Assert.Equal("paste 2 entities", many.Name);
         Assert.Equal(
@@ -507,7 +507,7 @@ public sealed class HierarchyPickTests
         Assert.Equal(2, many.Changes.Cast<PasteChange>().Select(paste => paste.Token).Distinct().Count());
 
         tree.Click(Row(tree, 2));
-        Assert.True(tree.Copy());
+        Assert.True(tree.Edits.Copy());
         Assert.Equal((1, 2), held[^1]);
     }
 
@@ -520,12 +520,12 @@ public sealed class HierarchyPickTests
     {
         HierarchyViewModel tree = Scene();
         var changes = new List<Change>();
-        tree.Changed += changes.Add;
+        tree.Edits.Changed += changes.Add;
 
         tree.Click(Row(tree, 4));
         tree.Click(Row(tree, 7), toggle: true);
         tree.Click(Row(tree, 3), toggle: true);
-        Assert.True(tree.Duplicate());
+        Assert.True(tree.Edits.Duplicate());
 
         ManyChange many = Assert.IsType<ManyChange>(Assert.Single(changes));
         Assert.Equal("duplicate 3 entities", many.Name);
@@ -555,7 +555,7 @@ public sealed class HierarchyPickTests
 
         tree.Click(Row(tree, made[1]));
         tree.Click(Row(tree, made[2]), toggle: true);
-        Assert.True(tree.Delete());
+        Assert.True(tree.Edits.Delete());
         Show(editor);
         Assert.Equal(["A", "D"], Names(world, tree));
         Assert.Equal("Undo delete 2 entities", editor.History.UndoName);
@@ -591,7 +591,7 @@ public sealed class HierarchyPickTests
         tree.Click(Row(tree, first));
         tree.Click(Row(tree, rock), toggle: true);
         tree.Click(Row(tree, third), toggle: true);
-        Assert.True(tree.Duplicate());
+        Assert.True(tree.Edits.Duplicate());
         Show(editor);
 
         string[] after = ["Parent", "First", "Second", "Third", "First (1)", "Third (1)", "Fourth", "Rock", "Rock (1)"];
@@ -625,11 +625,11 @@ public sealed class HierarchyPickTests
 
         tree.Click(Row(tree, barrel));
         tree.Click(Row(tree, crate), toggle: true);
-        Assert.True(tree.Copy());
+        Assert.True(tree.Edits.Copy());
         Show(editor);
 
         tree.Click(Row(tree, box));
-        Assert.True(tree.PasteAsChild());
+        Assert.True(tree.Edits.PasteAsChild());
         Show(editor);
         Assert.Equal(["Box", "Crate", "Barrel", "Crate", "Barrel"], Names(world, tree));
         Assert.All(tree.PickedIds, entity => Assert.Equal(box, world.ParentOf(entity)));
@@ -657,8 +657,8 @@ public sealed class HierarchyPickTests
 
         tree.Click(Row(tree, made[3]));
         tree.Click(Row(tree, made[1]), toggle: true);
-        HierarchyDrop drop = Assert.IsType<HierarchyDrop>(tree.DropAt(tree.Dragged(Row(tree, made[1])), Row(tree, holder), DropSide.Onto));
-        Assert.True(tree.Drop(drop));
+        HierarchyDrop drop = Assert.IsType<HierarchyDrop>(tree.Edits.DropAt(tree.Dragged(Row(tree, made[1])), Row(tree, holder), DropSide.Onto));
+        Assert.True(tree.Edits.Drop(drop));
         Show(editor);
 
         Assert.Equal(["A", "C", "Holder", "B", "D"], Names(world, tree));

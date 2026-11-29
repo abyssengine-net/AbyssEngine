@@ -119,7 +119,7 @@ public sealed partial class PanelsTests
         using GuiRuntime gui = Start(world);
         (EditorViewModel editor, Panels panels) = Browsing(gui, folder, []);
         var made = new List<CreateChange>();
-        editor.Hierarchy.Changed += change =>
+        editor.Hierarchy.Edits.Changed += change =>
         {
             if (change is CreateChange created)
             {
@@ -160,7 +160,7 @@ public sealed partial class PanelsTests
         using GuiRuntime gui = Start(world);
         (EditorViewModel editor, Panels panels) = Browsing(gui, folder, []);
         var made = new List<CreateChange>();
-        editor.Hierarchy.Changed += change =>
+        editor.Hierarchy.Edits.Changed += change =>
         {
             if (change is CreateChange created)
             {

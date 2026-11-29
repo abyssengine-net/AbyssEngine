@@ -28,7 +28,7 @@ public sealed partial class PanelsTests
         {
             Maker = (into, document) => made = SceneFile.Apply(into, document, scene).Entities[0],
         };
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         ulong knight = made;
         editor.Select(knight);
         editor.Refresh();
@@ -68,7 +68,7 @@ public sealed partial class PanelsTests
         Assert.Equal(EntityVisibility.Hidden, world.VisibilityOf(knight));
 
         // A sprite under it, set Inherited: its eye dimmed, and what hides it said.
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[1], null));
         ulong body = made;
         CommandBuffer commands = world.CreateCommandBuffer();
         commands.SetParent(body, knight);

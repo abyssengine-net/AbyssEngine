@@ -390,7 +390,7 @@ public sealed class NewEntity
     /// <summary>
     /// Where it is made when it is made at the top and nothing else says: the origin, but for what is
     /// dropped somewhere. What a menu makes at the top is put where the Scene panel looks instead
-    /// (<see cref="HierarchyViewModel.MadeAt"/>).
+    /// (<see cref="HierarchyEdits.MadeAt"/>).
     /// </summary>
     public Vector3 Position { get; }
 

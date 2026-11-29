@@ -817,7 +817,7 @@ internal sealed partial class Panels
         };
 
         // A name to type brings the hierarchy forward, open or closed, so its box can be seen.
-        _editor.Hierarchy.RenameStarted += () => Show(Hierarchy);
+        _editor.Hierarchy.Edits.RenameStarted += () => Show(Hierarchy);
 
         Layout = new LayoutSection("Panels", WriteSection, ReadSection);
     }

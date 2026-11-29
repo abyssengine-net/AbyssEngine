@@ -67,7 +67,7 @@ public sealed class SpriteEditingTests : IDisposable
 
         foreach (NewEntity shape in NewEntity.Sprites.Skip(1).Where(each => each.Component == SpriteEditor.Component))
         {
-            Assert.True(editor.Hierarchy.Create(shape, null));
+            Assert.True(editor.Hierarchy.Edits.Create(shape, null));
             Assert.Equal(world.ImageByName(shape.Name), world.SpriteImage(made()));
         }
 
@@ -75,26 +75,26 @@ public sealed class SpriteEditingTests : IDisposable
         Assert.Equal(0, world.UnseenSprites());
 
         // A capsule is twice as high as it is wide.
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[3], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[3], null));
         Assert.Equal(new Vector2(1, 2), world.SpriteSize(made()));
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprite, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprite, null));
         ulong empty = made();
         Shown(editor);
-        Assert.Equal(empty, editor.Hierarchy.Renaming?.Id);
-        editor.Hierarchy.EndRename(true);
+        Assert.Equal(empty, editor.Hierarchy.Edits.Renaming?.Id);
+        editor.Hierarchy.Edits.EndRename(true);
         Assert.Equal(default(ImageId), world.SpriteImage(empty));
         editor.History.Undo.Execute();
         Assert.Null(world.SpriteImage(empty));
 
         ComponentId twoD = world.ComponentByName("Camera2d")!.Value;
         ComponentId threeD = world.ComponentByName("Camera3d")!.Value;
-        Assert.True(editor.Hierarchy.Create(NewEntity.Camera2D, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Camera2D, null));
         Assert.Contains(twoD, world.ComponentsOf(made()));
         string projection = world.ChoicesIn(made(), world.ComponentByName("Projection")!.Value)[string.Empty];
         Assert.Contains("\"FixedVertical\":{\"viewport_height\":10.0}", projection, StringComparison.Ordinal);
         Assert.Contains("\"near\":-1000.0", projection, StringComparison.Ordinal);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Camera, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Camera, null));
         Assert.Contains(threeD, world.ComponentsOf(made()));
         Assert.DoesNotContain(twoD, world.ComponentsOf(made()));
 
@@ -102,13 +102,13 @@ public sealed class SpriteEditingTests : IDisposable
         editor.Select(made());
         Shown(editor);
         Assert.Null(Section(editor, "Camera").Detail);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Camera2D, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Camera2D, null));
         editor.Select(made());
         Shown(editor);
         Assert.Equal("2D", Section(editor, "Camera").Detail);
 
         // A Camera Bounds 2D, the box a following camera keeps to.
-        Assert.True(editor.Hierarchy.Create(NewEntity.CameraBounds2D, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.CameraBounds2D, null));
         Assert.Contains(world.ComponentByName("CameraBounds2D")!.Value, world.ComponentsOf(made()));
     }
 
@@ -123,7 +123,7 @@ public sealed class SpriteEditingTests : IDisposable
     {
         World world = Project();
         (EditorViewModel editor, Func<ulong> made) = Editor(world);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[1], null));
         ulong sprite = made();
         editor.Select(sprite);
         Shown(editor);
@@ -208,9 +208,9 @@ public sealed class SpriteEditingTests : IDisposable
     {
         World world = Project();
         (EditorViewModel editor, Func<ulong> made) = Editor(world);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[1], null));
         ulong square = made();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[2], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[2], null));
         ulong circle = made();
 
         Shown(editor);
@@ -246,9 +246,9 @@ public sealed class SpriteEditingTests : IDisposable
             editor.Sorting.Open(game);
             SortingLayer front = editor.Sorting.Add()!;
 
-            Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[1], null));
+            Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[1], null));
             ulong square = made();
-            Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[2], null));
+            Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[2], null));
             ulong circle = made();
             editor.Select(square);
             Shown(editor);
@@ -308,9 +308,9 @@ public sealed class SpriteEditingTests : IDisposable
     {
         World world = Project();
         (EditorViewModel editor, Func<ulong> made) = Editor(world);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[2], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[2], null));
         ulong circle = made();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Drawing("textures/checker.png"), null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Drawing("textures/checker.png"), null));
         ulong checker = made();
         Shown(editor);
         editor.Hierarchy.Click(editor.Hierarchy.Entities.Single(row => row.Id == circle));
@@ -357,7 +357,7 @@ public sealed class SpriteEditingTests : IDisposable
     {
         World world = Project();
         (EditorViewModel editor, Func<ulong> made) = Editor(world);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         ulong knight = made();
         editor.Select(knight);
         Shown(editor);
@@ -432,13 +432,13 @@ public sealed class SpriteEditingTests : IDisposable
         ulong dropped = made();
         Shown(editor);
         Assert.Equal(dropped, editor.Hierarchy.SelectedId);
-        Assert.Null(editor.Hierarchy.Renaming);
+        Assert.Null(editor.Hierarchy.Edits.Renaming);
         Assert.Equal("textures/checker.png", world.PathOf(world.SpriteImage(dropped)!.Value));
         Assert.Equal("checker", world.EntityName(dropped));
         Assert.Equal(new Vector3(10, 20, 0), Translation(world.ReadTransform(dropped)!.Value));
 
         Shown(editor);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Drawing("textures/checker.png"), editor.Hierarchy.Entities.Single(row => row.Id == dropped)));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Drawing("textures/checker.png"), editor.Hierarchy.Entities.Single(row => row.Id == dropped)));
         Assert.Equal(dropped, world.ParentOf(made()));
 
         SceneEntity written = NewEntity.Drawing("sprites/hero.png", new Vector3(1, 2, 0)).Written("hero", atTop: true);

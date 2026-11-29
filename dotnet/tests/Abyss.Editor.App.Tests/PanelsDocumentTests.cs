@@ -119,7 +119,7 @@ public sealed partial class PanelsTests
         documents.Open(folder.Root, "ui/menu.ui");
         Shown(editor, gui, panels);
 
-        Assert.True(editor.Hierarchy.Create(UiControls.Button, null));
+        Assert.True(editor.Hierarchy.Edits.Create(UiControls.Button, null));
         Assert.Equal(UiControls.ThemePath, editor.StyleControl(UiControls.Button));
         Shown(editor, gui, panels);
 
@@ -137,15 +137,15 @@ public sealed partial class PanelsTests
         Assert.Null(editor.StyleControl(UiControls.Button));
         Assert.Equal(theme, File.ReadAllText(Path.Combine(folder.Root, "ui", "theme.css")));
 
-        Assert.False(editor.Hierarchy.Create(NewEntity.Cube, null), "nothing of a scene's");
+        Assert.False(editor.Hierarchy.Edits.Create(NewEntity.Cube, null), "nothing of a scene's");
         EntityViewModel title = Assert.Single(editor.Hierarchy.Entities, row => row.Label == "Title");
-        Assert.NotNull(editor.Hierarchy.WhyNotMadeUnder(title));
+        Assert.NotNull(editor.Hierarchy.Edits.WhyNotMadeUnder(title));
 
         // Nor dragged under text, nor out from under the top element, which is what is shown.
         EntityViewModel play = Assert.Single(editor.Hierarchy.Entities, row => row.Label == "Play");
-        Assert.NotNull(editor.Hierarchy.DropAt(play, title, DropSide.Onto)?.Refused);
-        Assert.NotNull(editor.Hierarchy.DropAt(play, screen, DropSide.Above)?.Refused);
-        Assert.Null(editor.Hierarchy.DropAt(play, title, DropSide.Above)?.Refused);
+        Assert.NotNull(editor.Hierarchy.Edits.DropAt(play, title, DropSide.Onto)?.Refused);
+        Assert.NotNull(editor.Hierarchy.Edits.DropAt(play, screen, DropSide.Above)?.Refused);
+        Assert.Null(editor.Hierarchy.Edits.DropAt(play, title, DropSide.Above)?.Refused);
 
         editor.History.Undo.Execute();
         Shown(editor, gui, panels);
@@ -169,7 +169,7 @@ public sealed partial class PanelsTests
 
         foreach (NewEntity control in UiControls.All)
         {
-            Assert.True(editor.Hierarchy.Create(control, null), control.Name);
+            Assert.True(editor.Hierarchy.Edits.Create(control, null), control.Name);
             editor.StyleControl(control);
         }
 
@@ -218,7 +218,7 @@ public sealed partial class PanelsTests
         documents.Open(folder.Root, "ui/menu.ui");
         Shown(editor, gui, panels);
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.Drawing("ui/coins.tga"), null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Drawing("ui/coins.tga"), null));
         Shown(editor, gui, panels);
         EntityViewModel coins = Assert.Single(editor.Hierarchy.Entities, row => row.Label == "coins");
         EntityViewModel screen = Assert.Single(editor.Hierarchy.Entities, row => row.Label == "Screen");
@@ -885,11 +885,11 @@ public sealed partial class PanelsTests
         EntityViewModel title = Assert.Single(editor.Hierarchy.Entities, row => row.Label == "Title");
         EntityViewModel screen = Assert.Single(editor.Hierarchy.Entities, row => row.Label == "Screen");
 
-        Assert.True(editor.Hierarchy.Copy(title));
+        Assert.True(editor.Hierarchy.Edits.Copy(title));
         editor.Hierarchy.Deselect();
-        Assert.True(editor.Hierarchy.Paste());
+        Assert.True(editor.Hierarchy.Edits.Paste());
         editor.Hierarchy.Reveal(screen.Id);
-        Assert.True(editor.Hierarchy.Paste());
+        Assert.True(editor.Hierarchy.Edits.Paste());
         Shown(editor, gui, panels);
 
         Assert.Equal(3, editor.Hierarchy.Entities.Count(row => row.Label.StartsWith("Title", StringComparison.Ordinal)));
@@ -911,9 +911,9 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
 
         EntityViewModel title = Assert.Single(editor.Hierarchy.Entities, row => row.Label == "Title");
-        Assert.True(editor.Hierarchy.BeginRename(title));
-        editor.Hierarchy.RenameText = "Heading";
-        Assert.True(editor.Hierarchy.EndRename(give: true));
+        Assert.True(editor.Hierarchy.Edits.BeginRename(title));
+        editor.Hierarchy.Edits.RenameText = "Heading";
+        Assert.True(editor.Hierarchy.Edits.EndRename(give: true));
         Shown(editor, gui, panels);
         Assert.True(editor.History.Unsaved);
 
@@ -1358,7 +1358,7 @@ public sealed partial class PanelsTests
         (EditorViewModel editor, Panels panels, Documents documents) = Staging(world, gui, folder);
         documents.Open(folder.Root, "ui/menu.ui");
         Shown(editor, gui, panels);
-        Assert.True(editor.Hierarchy.Create(UiControls.Dropdown, null));
+        Assert.True(editor.Hierarchy.Edits.Create(UiControls.Dropdown, null));
         Shown(editor, gui, panels);
         ulong dropdown = Assert.Single(editor.Hierarchy.Entities, row => row.Label == "Dropdown").Id;
         editor.Hierarchy.Reveal(dropdown);

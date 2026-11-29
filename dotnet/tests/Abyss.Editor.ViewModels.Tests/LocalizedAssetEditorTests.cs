@@ -195,7 +195,7 @@ public sealed class LocalizedAssetEditorTests : IDisposable
         ulong made = 0;
         editor.Maker = (into, document) => made = SceneFile.Apply(into, document).Entities[0];
         Shown(editor);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Sprites[0], null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[0], null));
         Shown(editor);
         editor.Hierarchy.Click(editor.Hierarchy.Entities.Single(row => row.Id == made));
         Shown(editor);

@@ -653,7 +653,7 @@ public sealed partial class PanelsTests
             Maker = (into, document) => SceneFile.Apply(into, document, scene).Entities[0],
         };
         editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts"]);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         editor.Refresh();
         editor.Show();
         AnimationWindowViewModel window = editor.AnimationWindow;

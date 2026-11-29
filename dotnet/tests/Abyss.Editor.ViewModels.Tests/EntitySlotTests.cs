@@ -84,7 +84,7 @@ public sealed class EntitySlotTests
         editor.Refresh();
         editor.Show();
 
-        Assert.True(editor.Hierarchy.Delete(editor.Hierarchy.Entities.Single(row => row.Id == target)));
+        Assert.True(editor.Hierarchy.Edits.Delete(editor.Hierarchy.Entities.Single(row => row.Id == target)));
         editor.Refresh();
         editor.Show();
         editor.History.Undo.Execute();
@@ -125,7 +125,7 @@ public sealed class EntitySlotTests
         (ulong first, ulong second) = (above, below);
         editor.Hierarchy.Click(editor.Hierarchy.Entities.Single(row => row.Id == first));
         editor.Hierarchy.Click(editor.Hierarchy.Entities.Single(row => row.Id == second), toggle: true);
-        Assert.True(editor.Hierarchy.Delete());
+        Assert.True(editor.Hierarchy.Edits.Delete());
         editor.Refresh();
         editor.Show();
         editor.History.Undo.Execute();

@@ -269,7 +269,7 @@ public sealed class SpriteSheetEditingTests : IDisposable
         Assert.NotNull(editor.Textures.SheetOf(Coins));
 
         SpriteSlice third = sheet.Slices[2];
-        Assert.True(editor.Hierarchy.Create(NewEntity.Drawing(Coins, third), null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Drawing(Coins, third), null));
         editor.Refresh();
         editor.Show();
         ulong sprite = editor.Hierarchy.SelectedId;

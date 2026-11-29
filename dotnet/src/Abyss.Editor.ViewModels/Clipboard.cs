@@ -4,7 +4,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// One entity copied or cut in the hierarchy, with everything under it, to paste; see
-/// <see cref="HierarchyViewModel.Clipboard"/>, which holds one of these for each.
+/// <see cref="HierarchyEdits.Clipboard"/>, which holds one of these for each.
 /// </summary>
 /// <remarks>
 /// A copy is kept as it was when copied: the engine keeps the entity and its descendants under

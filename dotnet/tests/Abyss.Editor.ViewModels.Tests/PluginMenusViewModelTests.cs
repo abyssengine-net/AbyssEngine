@@ -204,7 +204,7 @@ public sealed class PluginMenusViewModelTests
         editor.Show();
         List<ulong> filled = [];
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.Filled("Straight Road", (into, entity) =>
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Filled("Straight Road", (into, entity) =>
         {
             filled.Add(entity);
             into.AddComponent(entity, lifted.Id);

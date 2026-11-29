@@ -149,10 +149,10 @@ public sealed class ViewAlignmentTests
 
         editor.Refresh();
         editor.Show();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         editor.Refresh();
         editor.Show();
-        editor.Hierarchy.EndRename(false);
+        editor.Hierarchy.Edits.EndRename(false);
         ulong parent = editor.Hierarchy.SelectedId;
         Quaternion quarter = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2f);
         world.WriteTransform(parent, Transform.Identity with
@@ -167,10 +167,10 @@ public sealed class ViewAlignmentTests
             ScaleZ = 2f,
         });
 
-        Assert.True(editor.Hierarchy.Create(NewEntity.Cube, editor.Hierarchy.RowOf(parent)));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Cube, editor.Hierarchy.RowOf(parent)));
         editor.Refresh();
         editor.Show();
-        editor.Hierarchy.EndRename(false);
+        editor.Hierarchy.Edits.EndRename(false);
         ulong cube = editor.Hierarchy.SelectedId;
         Assert.NotEqual(parent, cube);
         world.RunBevyFrame();

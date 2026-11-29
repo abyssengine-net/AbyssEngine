@@ -756,7 +756,7 @@ internal sealed partial class Panels
     private void DrawEntityPrefab()
     {
         HierarchyViewModel tree = _editor.Hierarchy;
-        if (tree.PickedIds is not [ulong picked] || tree.RowOf(picked) is not { } row || tree.InstanceOf(row) is not { } instance)
+        if (tree.PickedIds is not [ulong picked] || tree.RowOf(picked) is not { } row || tree.Edits.InstanceOf(row) is not { } instance)
         {
             return;
         }

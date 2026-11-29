@@ -176,7 +176,7 @@ public sealed class PrefabActions
             return false;
         }
 
-        return _editor.Hierarchy.Create(NewEntity.Instance(path, _editor.Project.Database.IdOf(path), at), under);
+        return _editor.Hierarchy.Edits.Create(NewEntity.Instance(path, _editor.Project.Database.IdOf(path), at), under);
     }
 
     /// <summary>
@@ -227,7 +227,7 @@ public sealed class PrefabActions
             : _editor.Play.IsPlaying ? "Stop the game first: what it changed is put back as it stops, and a prefab made of it would not be"
             : !_editor.Project.TakesPrefabs(into) ? "A prefab is made in a folder under the assets"
             : rows.Count == 0 ? "Nothing is dragged to make a prefab of"
-            : rows.Select(_editor.Hierarchy.WhyNotReplaced).FirstOrDefault(why => why is not null);
+            : rows.Select(_editor.Hierarchy.Edits.WhyNotReplaced).FirstOrDefault(why => why is not null);
     }
 
     /// <summary>
@@ -353,7 +353,7 @@ public sealed class PrefabActions
         string title = replacing.Count > 1 ? $"make {replacing.Count} prefabs"
             : names[0].Base is null ? $"make {names[0].Label} a prefab"
             : $"make {names[0].Label} a prefab variant";
-        if (!_editor.Hierarchy.Replace(replacing, title))
+        if (!_editor.Hierarchy.Edits.Replace(replacing, title))
         {
             _editor.Say($"made {Listed(names.Select(made => made.Name))}; what they were made of has changed since, so nothing was put in their places");
             return;
@@ -567,7 +567,7 @@ public sealed class PrefabActions
             return false;
         }
 
-        int instances = rows.Count(row => ReferenceEquals(_editor.Hierarchy.InstanceOf(row), row));
+        int instances = rows.Count(row => ReferenceEquals(_editor.Hierarchy.Edits.InstanceOf(row), row));
         if (instances == 0)
         {
             return MakePrefabs(rows, into);
@@ -608,7 +608,7 @@ public sealed class PrefabActions
     /// </summary>
     public string? WhyNotPrefabOpened(EntityViewModel? row) =>
         row is null ? "Nothing is picked"
-        : _editor.Hierarchy.InstanceOf(row) is null ? $"{row.Label} is not an instance of a prefab, nor in one"
+        : _editor.Hierarchy.Edits.InstanceOf(row) is null ? $"{row.Label} is not an instance of a prefab, nor in one"
         : _editor.Play.IsPlaying ? "Stop the game first: a prefab is opened on its own, the scene set aside, while the game is not playing"
         : null;
 
@@ -628,7 +628,7 @@ public sealed class PrefabActions
             return false;
         }
 
-        if (_editor.Hierarchy.InstanceOf(row) is not { } instance)
+        if (_editor.Hierarchy.Edits.InstanceOf(row) is not { } instance)
         {
             return false;
         }

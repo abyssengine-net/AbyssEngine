@@ -108,7 +108,7 @@ public sealed partial class PanelsTests
         EditorViewModel editor = Editor();
         var panels = new Panels(editor) { MenusNative = true };
         var made = new List<CreateChange>();
-        editor.Hierarchy.Changed += change => made.Add(Assert.IsType<CreateChange>(change));
+        editor.Hierarchy.Edits.Changed += change => made.Add(Assert.IsType<CreateChange>(change));
         Settle(gui, panels);
         IReadOnlyList<NativeItem> bar = panels.NativeMenuBar();
 

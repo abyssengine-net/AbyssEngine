@@ -49,21 +49,21 @@ public sealed class HierarchyDragTests
         EntityViewModel light = Row(hierarchy, 1);
         EntityViewModel grid = Row(hierarchy, 3);
 
-        HierarchyDrop onto = hierarchy.DropAt(light, Row(hierarchy, 5), DropSide.Onto)!;
+        HierarchyDrop onto = hierarchy.Edits.DropAt(light, Row(hierarchy, 5), DropSide.Onto)!;
         Assert.Equal((new Placement(5, 0), 2, true), (onto.To, onto.Depth, onto.CanDrop));
 
-        Assert.Equal(new Placement(3, 4), hierarchy.DropAt(Row(hierarchy, 6), Row(hierarchy, 4), DropSide.Above)!.To);
-        Assert.Equal(new Placement(3, 6), hierarchy.DropAt(Row(hierarchy, 4), Row(hierarchy, 5), DropSide.Below)!.To);
+        Assert.Equal(new Placement(3, 4), hierarchy.Edits.DropAt(Row(hierarchy, 6), Row(hierarchy, 4), DropSide.Above)!.To);
+        Assert.Equal(new Placement(3, 6), hierarchy.Edits.DropAt(Row(hierarchy, 4), Row(hierarchy, 5), DropSide.Below)!.To);
 
-        HierarchyDrop first = hierarchy.DropAt(light, grid, DropSide.Below)!;
+        HierarchyDrop first = hierarchy.Edits.DropAt(light, grid, DropSide.Below)!;
         Assert.Equal((new Placement(3, 4), 1), (first.To, first.Depth));
 
         grid.IsExpanded = false;
-        HierarchyDrop after = hierarchy.DropAt(light, grid, DropSide.Below)!;
+        HierarchyDrop after = hierarchy.Edits.DropAt(light, grid, DropSide.Below)!;
         Assert.Equal((new Placement(0, 7), 0), (after.To, after.Depth));
 
-        Assert.Equal(new Placement(3, 0), hierarchy.DropAt(Row(hierarchy, 7), grid, DropSide.Onto)!.To);
-        Assert.Equal(new Placement(0, 0), hierarchy.DropAtEnd(light)!.To);
+        Assert.Equal(new Placement(3, 0), hierarchy.Edits.DropAt(Row(hierarchy, 7), grid, DropSide.Onto)!.To);
+        Assert.Equal(new Placement(0, 0), hierarchy.Edits.DropAtEnd(light)!.To);
     }
 
     /// <summary>Letting go where the entity already is asks for nothing.</summary>
@@ -72,12 +72,12 @@ public sealed class HierarchyDragTests
     {
         HierarchyViewModel hierarchy = Scene();
 
-        Assert.Null(hierarchy.DropAt(Row(hierarchy, 4), Row(hierarchy, 5), DropSide.Above));
-        Assert.Null(hierarchy.DropAt(Row(hierarchy, 5), Row(hierarchy, 4), DropSide.Below));
-        Assert.Null(hierarchy.DropAt(Row(hierarchy, 6), Row(hierarchy, 3), DropSide.Onto));
-        Assert.Null(hierarchy.DropAt(Row(hierarchy, 2), Row(hierarchy, 3), DropSide.Above));
-        Assert.Null(hierarchy.DropAt(Row(hierarchy, 4), Row(hierarchy, 4), DropSide.Below));
-        Assert.Null(hierarchy.DropAtEnd(Row(hierarchy, 7)));
+        Assert.Null(hierarchy.Edits.DropAt(Row(hierarchy, 4), Row(hierarchy, 5), DropSide.Above));
+        Assert.Null(hierarchy.Edits.DropAt(Row(hierarchy, 5), Row(hierarchy, 4), DropSide.Below));
+        Assert.Null(hierarchy.Edits.DropAt(Row(hierarchy, 6), Row(hierarchy, 3), DropSide.Onto));
+        Assert.Null(hierarchy.Edits.DropAt(Row(hierarchy, 2), Row(hierarchy, 3), DropSide.Above));
+        Assert.Null(hierarchy.Edits.DropAt(Row(hierarchy, 4), Row(hierarchy, 4), DropSide.Below));
+        Assert.Null(hierarchy.Edits.DropAtEnd(Row(hierarchy, 7)));
     }
 
     /// <summary>
@@ -91,19 +91,19 @@ public sealed class HierarchyDragTests
     {
         HierarchyViewModel hierarchy = Scene();
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        HierarchyDrop under = hierarchy.DropAt(Row(hierarchy, 3), Row(hierarchy, 4), DropSide.Onto)!;
+        HierarchyDrop under = hierarchy.Edits.DropAt(Row(hierarchy, 3), Row(hierarchy, 4), DropSide.Onto)!;
         Assert.Contains("under itself", under.Refused, StringComparison.Ordinal);
-        Assert.Null(hierarchy.DropAt(Row(hierarchy, 3), Row(hierarchy, 3), DropSide.Onto));
+        Assert.Null(hierarchy.Edits.DropAt(Row(hierarchy, 3), Row(hierarchy, 3), DropSide.Onto));
 
-        Assert.Contains("Lamp", hierarchy.WhyNotDragged(Row(hierarchy, 8)), StringComparison.Ordinal);
-        Assert.Contains("Lamp", hierarchy.DropAt(Row(hierarchy, 8), Row(hierarchy, 1), DropSide.Above)!.Refused, StringComparison.Ordinal);
-        Assert.Equal(new Placement(7, 0), hierarchy.DropAt(Row(hierarchy, 1), Row(hierarchy, 7), DropSide.Onto)!.To);
-        Assert.Equal(new Placement(7, 8), hierarchy.DropAt(Row(hierarchy, 1), Row(hierarchy, 8), DropSide.Above)!.To);
-        Assert.True(hierarchy.DropAt(Row(hierarchy, 7), Row(hierarchy, 1), DropSide.Above)!.CanDrop);
+        Assert.Contains("Lamp", hierarchy.Edits.WhyNotDragged(Row(hierarchy, 8)), StringComparison.Ordinal);
+        Assert.Contains("Lamp", hierarchy.Edits.DropAt(Row(hierarchy, 8), Row(hierarchy, 1), DropSide.Above)!.Refused, StringComparison.Ordinal);
+        Assert.Equal(new Placement(7, 0), hierarchy.Edits.DropAt(Row(hierarchy, 1), Row(hierarchy, 7), DropSide.Onto)!.To);
+        Assert.Equal(new Placement(7, 8), hierarchy.Edits.DropAt(Row(hierarchy, 1), Row(hierarchy, 8), DropSide.Above)!.To);
+        Assert.True(hierarchy.Edits.DropAt(Row(hierarchy, 7), Row(hierarchy, 1), DropSide.Above)!.CanDrop);
 
-        Assert.False(hierarchy.Drop(under));
+        Assert.False(hierarchy.Edits.Drop(under));
         Assert.Empty(changes);
 
         hierarchy.Apply(Snapshots.Of(2,
@@ -114,16 +114,16 @@ public sealed class HierarchyDragTests
             Snapshots.Named(3, "Grid"),
             Snapshots.Child(4, 3, "Cube 4"),
         ]));
-        Assert.Null(hierarchy.WhyNotDragged(Row(hierarchy, 1)));
-        Assert.True(hierarchy.DropAt(Row(hierarchy, 1), Row(hierarchy, 7), DropSide.Above)!.CanDrop);
+        Assert.Null(hierarchy.Edits.WhyNotDragged(Row(hierarchy, 1)));
+        Assert.True(hierarchy.Edits.DropAt(Row(hierarchy, 1), Row(hierarchy, 7), DropSide.Above)!.CanDrop);
 
         hierarchy.Search = "Cube";
-        Assert.Contains("search", hierarchy.WhyNotDragged(Row(hierarchy, 4)), StringComparison.Ordinal);
+        Assert.Contains("search", hierarchy.Edits.WhyNotDragged(Row(hierarchy, 4)), StringComparison.Ordinal);
 
         hierarchy.Search = string.Empty;
         hierarchy.ShowEngineEntities = true;
         hierarchy.Apply(Snapshots.Of(2, [Snapshots.Engine(9), Snapshots.Named(1, "Light")]));
-        Assert.Contains("engine", hierarchy.WhyNotDragged(Row(hierarchy, 9)), StringComparison.Ordinal);
+        Assert.Contains("engine", hierarchy.Edits.WhyNotDragged(Row(hierarchy, 9)), StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -137,9 +137,9 @@ public sealed class HierarchyDragTests
         EntityViewModel grid = Row(hierarchy, 3);
         grid.IsExpanded = false;
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        Assert.True(hierarchy.Drop(hierarchy.DropAt(Row(hierarchy, 1), grid, DropSide.Onto)!));
+        Assert.True(hierarchy.Edits.Drop(hierarchy.Edits.DropAt(Row(hierarchy, 1), grid, DropSide.Onto)!));
 
         MoveChange moved = Assert.IsType<MoveChange>(Assert.Single(changes));
         Assert.Equal((1UL, new Placement(3, 0), false), (moved.Entity, moved.To, moved.From.Done));
@@ -186,7 +186,7 @@ public sealed class HierarchyDragTests
         editor.Show();
 
         EntityViewModel dragged = Row(editor.Hierarchy, entity);
-        Assert.True(editor.Hierarchy.Drop(editor.Hierarchy.DropAt(dragged, Row(editor.Hierarchy, parent), DropSide.Onto)!));
+        Assert.True(editor.Hierarchy.Edits.Drop(editor.Hierarchy.Edits.DropAt(dragged, Row(editor.Hierarchy, parent), DropSide.Onto)!));
 
         Assert.Equal(parent, world.ParentOf(entity));
         Transform moved = world.ReadTransform(entity)!.Value;
@@ -217,7 +217,7 @@ public sealed class HierarchyDragTests
         editor.Show();
         Assert.Equal(made, Listed(editor, made));
 
-        Assert.True(editor.Hierarchy.Drop(editor.Hierarchy.DropAt(Row(editor.Hierarchy, made[2]), Row(editor.Hierarchy, made[0]), DropSide.Above)!));
+        Assert.True(editor.Hierarchy.Edits.Drop(editor.Hierarchy.Edits.DropAt(Row(editor.Hierarchy, made[2]), Row(editor.Hierarchy, made[0]), DropSide.Above)!));
         editor.Refresh();
         editor.Show();
 

@@ -141,9 +141,9 @@ internal sealed partial class Panels
             bool tiles = TilesEdited();
             bool entities = !tiles && tree.PickedIds.Count > 0;
             bool files = !tiles && FilesEdited(tree, project);
-            string? why = files ? null : entities ? tree.WhyNotDeleted() : null;
+            string? why = files ? null : entities ? tree.Edits.WhyNotDeleted() : null;
 
-            string? whyNotCut = files ? project.WhyNotCut() : entities ? tree.WhyNotCut() : null;
+            string? whyNotCut = files ? project.WhyNotCut() : entities ? tree.Edits.WhyNotCut() : null;
             if (Menus.Item("Cut", Icons.Scissors, mac ? "Cmd+X" : "Ctrl+X", enabled: tiles ? painting.HasSelection : (files || entities) && whyNotCut is null))
             {
                 if (tiles)
@@ -152,14 +152,14 @@ internal sealed partial class Panels
                 }
                 else
                 {
-                    _ = files ? project.Cut() : tree.Cut();
+                    _ = files ? project.Cut() : tree.Edits.Cut();
                 }
             }
 
             Placed(_menuItems, "Edit/Cut");
             Tooltips.ForItem(whyNotCut);
 
-            string? whyNotCopied = files ? project.WhyNotCopied() : entities ? tree.WhyNotCopied() : null;
+            string? whyNotCopied = files ? project.WhyNotCopied() : entities ? tree.Edits.WhyNotCopied() : null;
             if (Menus.Item("Copy", Icons.Copy, mac ? "Cmd+C" : "Ctrl+C", enabled: tiles ? painting.HasSelection : (files || entities) && whyNotCopied is null))
             {
                 if (tiles)
@@ -168,7 +168,7 @@ internal sealed partial class Panels
                 }
                 else
                 {
-                    _ = files ? project.Copy() : tree.Copy();
+                    _ = files ? project.Copy() : tree.Edits.Copy();
                 }
             }
 
@@ -208,16 +208,16 @@ internal sealed partial class Panels
                 PasteItems(tree, "Edit/");
             }
 
-            string? whyNotRenamed = files ? project.WhyNotRenamed() : entities ? tree.WhyNotRenamed() : null;
+            string? whyNotRenamed = files ? project.WhyNotRenamed() : entities ? tree.Edits.WhyNotRenamed() : null;
             if (Menus.Item("Rename", Icons.PencilSimple, mac ? "Enter" : "F2", enabled: (files || entities) && whyNotRenamed is null))
             {
-                _ = files ? project.BeginRename() : tree.BeginRename();
+                _ = files ? project.BeginRename() : tree.Edits.BeginRename();
             }
 
             Placed(_menuItems, "Edit/Rename");
             Tooltips.ForItem(whyNotRenamed);
 
-            string? whyNotDuplicated = files ? project.WhyNotDuplicated() : entities ? tree.WhyNotDuplicated() : null;
+            string? whyNotDuplicated = files ? project.WhyNotDuplicated() : entities ? tree.Edits.WhyNotDuplicated() : null;
             if (Menus.Item("Duplicate", Icons.CopySimple, mac ? "Cmd+D" : "Ctrl+D", enabled: (files || entities) && whyNotDuplicated is null))
             {
                 if (files)
@@ -226,7 +226,7 @@ internal sealed partial class Panels
                 }
                 else
                 {
-                    tree.Duplicate();
+                    tree.Edits.Duplicate();
                 }
             }
 
@@ -241,7 +241,7 @@ internal sealed partial class Panels
                 }
                 else
                 {
-                    _ = files ? project.AskDelete() : tree.Delete();
+                    _ = files ? project.AskDelete() : tree.Edits.Delete();
                 }
             }
 
@@ -354,16 +354,16 @@ internal sealed partial class Panels
 
             if (Menus.Item("Create Empty", Icons.Cube, "Ctrl+Shift+N"))
             {
-                tree.Create(NewEntity.Empty, null);
+                tree.Edits.Create(NewEntity.Empty, null);
             }
 
             if (Menus.Item("Create Empty Child", Icons.Cube, "Alt+Shift+N"))
             {
-                tree.CreateChild(NewEntity.Empty);
+                tree.Edits.CreateChild(NewEntity.Empty);
             }
 
             ImGui.Separator();
-            MadeItems(what => tree.Create(what, null));
+            MadeItems(what => tree.Edits.Create(what, null));
             ImGui.Separator();
             ViewItems(_menuItems, "Entity/", action => action());
             ImGui.EndMenu();

@@ -202,17 +202,17 @@ public sealed class HierarchySceneTests
         EntityViewModel camera = Row(hierarchy, 1);
         EntityViewModel orbits = Row(hierarchy, 2);
 
-        HierarchyDrop? comet = hierarchy.DropAt(Row(hierarchy, 6), camera, DropSide.Above);
+        HierarchyDrop? comet = hierarchy.Edits.DropAt(Row(hierarchy, 6), camera, DropSide.Above);
         Assert.False(comet!.CanDrop);
         Assert.Equal("Comet is in no scene, and an entity is not moved to another scene by dragging", comet.Refused);
 
-        HierarchyDrop? moon = hierarchy.DropAt(Row(hierarchy, 5), orbits, DropSide.Onto);
+        HierarchyDrop? moon = hierarchy.Edits.DropAt(Row(hierarchy, 5), orbits, DropSide.Onto);
         Assert.Equal("Moon is in moons, and an entity is not moved to another scene by dragging", moon!.Refused);
 
-        Assert.True(hierarchy.DropAt(camera, Row(hierarchy, 4), DropSide.Onto)!.CanDrop);
+        Assert.True(hierarchy.Edits.DropAt(camera, Row(hierarchy, 4), DropSide.Onto)!.CanDrop);
 
         orbits.IsExpanded = false;
-        HierarchyDrop? last = hierarchy.DropAt(camera, orbits, DropSide.Below);
+        HierarchyDrop? last = hierarchy.Edits.DropAt(camera, orbits, DropSide.Below);
         Assert.Equal(new Placement(0, 0), last!.To);
     }
 
@@ -263,11 +263,11 @@ public sealed class HierarchySceneTests
         EntityViewModel sign = hierarchy.Entities.Single(row => row.Id == 3);
         Func<EntityViewModel, string?>[] asks =
         [
-            hierarchy.WhyNotDragged,
-            hierarchy.WhyNotCut,
-            hierarchy.WhyNotCopied,
-            hierarchy.WhyNotDuplicated,
-            hierarchy.WhyNotDeleted,
+            hierarchy.Edits.WhyNotDragged,
+            hierarchy.Edits.WhyNotCut,
+            hierarchy.Edits.WhyNotCopied,
+            hierarchy.Edits.WhyNotDuplicated,
+            hierarchy.Edits.WhyNotDeleted,
         ];
 
         Assert.All(asks, ask => Assert.Null(ask(sign)));

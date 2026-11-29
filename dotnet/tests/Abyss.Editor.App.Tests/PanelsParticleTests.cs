@@ -374,7 +374,7 @@ public sealed partial class PanelsTests
 
         Rocket();
         var asking = new List<CreateChange>();
-        editor.Hierarchy.Changed += change => asking.Add(Assert.IsType<CreateChange>(change));
+        editor.Hierarchy.Edits.Changed += change => asking.Add(Assert.IsType<CreateChange>(change));
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("sub:add"))));
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("sub:add:Death"))));
         CreateChange asked = Assert.Single(asking);

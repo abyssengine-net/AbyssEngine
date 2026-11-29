@@ -833,7 +833,7 @@ public sealed class AnimationWindowTests : IDisposable
     public void AnObjectsTurnIsKeyedAsAnglesOrAsQuaternions()
     {
         (EditorViewModel editor, World world, _) = Editor();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         Show(editor);
         Show(editor);
         ulong box = editor.Hierarchy.SelectedId;
@@ -915,7 +915,7 @@ public sealed class AnimationWindowTests : IDisposable
     public void AnEditOfWhatTheClipAnimatesKeysIt()
     {
         (EditorViewModel editor, World world, _) = Editor();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         Show(editor);
         Show(editor);
         ulong box = editor.Hierarchy.SelectedId;
@@ -1042,7 +1042,7 @@ public sealed class AnimationWindowTests : IDisposable
     public void ALightsValuesTheClipAnimatesAreKeyed()
     {
         (EditorViewModel editor, World world, _) = Editor();
-        Assert.True(editor.Hierarchy.Create(NewEntity.PointLight, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.PointLight, null));
         Show(editor);
         Show(editor);
         ulong lamp = editor.Hierarchy.SelectedId;
@@ -1121,11 +1121,11 @@ public sealed class AnimationWindowTests : IDisposable
     public void AddPropertyListsTheFieldsOfWhatIsUnderTheAnimator()
     {
         (EditorViewModel editor, World world, _) = Editor();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         Show(editor);
         Show(editor);
         ulong root = editor.Hierarchy.SelectedId;
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, editor.Hierarchy.RowOf(root)));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, editor.Hierarchy.RowOf(root)));
         Show(editor);
         Show(editor);
         ulong child = editor.Hierarchy.SelectedId;
@@ -1163,7 +1163,7 @@ public sealed class AnimationWindowTests : IDisposable
     public void AClipsCurvesAreKeptInTheOrderTheyAreListed()
     {
         (EditorViewModel editor, _, _) = Editor();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         Show(editor);
         Show(editor);
         AnimationWindowViewModel window = editor.AnimationWindow;
@@ -1353,7 +1353,7 @@ public sealed class AnimationWindowTests : IDisposable
     public void CreateMakesAClipAControllerAndAnAnimator()
     {
         (EditorViewModel editor, World world, SceneId scene) = Editor();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Drawing(Coins, editor.SpriteEditor.Slices[0]), null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Drawing(Coins, editor.SpriteEditor.Slices[0]), null));
         Show(editor);
         Show(editor);
         ulong sprite = editor.Hierarchy.SelectedId;
@@ -1388,19 +1388,19 @@ public sealed class AnimationWindowTests : IDisposable
         Assert.Contains(editor.Project.Contents.OfType<AssetEntryViewModel>(), entry => entry.AssetPath == "coins_01.anim");
 
         // Named after an entity whose name a file cannot hold all of: what it cannot, underscores.
-        Assert.True(editor.Hierarchy.Create(NewEntity.Drawing(Coins, editor.SpriteEditor.Slices[1]), null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Drawing(Coins, editor.SpriteEditor.Slices[1]), null));
         Show(editor);
         Show(editor);
-        editor.Hierarchy.BeginRename(editor.Hierarchy.Entities.Single(row => row.Id == editor.Hierarchy.SelectedId));
-        editor.Hierarchy.RenameText = "Coin.Gold#2";
-        editor.Hierarchy.EndRename(true);
+        editor.Hierarchy.Edits.BeginRename(editor.Hierarchy.Entities.Single(row => row.Id == editor.Hierarchy.SelectedId));
+        editor.Hierarchy.Edits.RenameText = "Coin.Gold#2";
+        editor.Hierarchy.Edits.EndRename(true);
         Show(editor);
         Show(editor);
         Assert.True(window.Create());
         Assert.True(File.Exists(Path.Combine(Assets, "Coin_Gold_2.anim")));
 
         // In the folder the Project panel has open, where the person is looking, the controller beside it.
-        Assert.True(editor.Hierarchy.Create(NewEntity.Drawing(Coins, editor.SpriteEditor.Slices[2]), null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Drawing(Coins, editor.SpriteEditor.Slices[2]), null));
         Show(editor);
         Show(editor);
         editor.Project.OpenFolder(editor.Project.FolderAt("assets/sprites")!);
@@ -1436,7 +1436,7 @@ public sealed class AnimationWindowTests : IDisposable
         (EditorViewModel editor, _, _, ulong first) = Animated();
         AssetGuid had = editor.AnimationWindow.Controller;
         Assert.True(had.Known);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Drawing(Coins, editor.SpriteEditor.Slices[1]), null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Drawing(Coins, editor.SpriteEditor.Slices[1]), null));
         Show(editor);
         Show(editor);
         Assert.True(editor.AnimationWindow.Create());

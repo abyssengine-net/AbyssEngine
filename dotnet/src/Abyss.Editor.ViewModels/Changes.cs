@@ -389,7 +389,7 @@ public sealed record MoveChange(ulong Entity, Placement To, MovedFrom From) : Ch
 
     /// <summary>
     /// Whether it keeps where it is in the world, rather than its transform as it is: a drag does;
-    /// see <see cref="HierarchyViewModel.Paste"/> for a paste of what was cut.
+    /// see <see cref="HierarchyEdits.Paste"/> for a paste of what was cut.
     /// </summary>
     public bool KeepWorld { get; init; } = true;
 
@@ -664,7 +664,7 @@ public sealed record DuplicateChange(ulong Entity, string Title, string? Called,
     /// Several entities duplicated together under one parent have their copies after the last of
     /// them, in their order, each copy after the one before it: the last one's copy goes right after
     /// it, and each before it goes before the copy of the one after it; see
-    /// <see cref="HierarchyViewModel.Duplicate"/>.
+    /// <see cref="HierarchyEdits.Duplicate"/>.
     /// </remarks>
     public CopiedEntity? Before { get; init; }
 }

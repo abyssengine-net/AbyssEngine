@@ -78,7 +78,7 @@ public sealed class SkyboxEditingTests : IDisposable
     {
         World world = Project();
         (EditorViewModel editor, Func<ulong> made) = Editor(world);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Camera, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Camera, null));
         ulong camera = made();
         editor.Select(camera);
         Shown(editor);

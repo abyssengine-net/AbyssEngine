@@ -51,20 +51,20 @@ public sealed class HierarchyDuplicateTests
     {
         HierarchyViewModel hierarchy = Scene();
 
-        Assert.Equal("Cube (2)", hierarchy.CopyName("Cube", 2));
-        Assert.Equal("Cube (1)", hierarchy.CopyName("Cube", 0));
-        Assert.Equal("Cube (2)", hierarchy.CopyName("Cube (1)", 2));
-        Assert.Equal("Cube (4)", hierarchy.CopyName("Cube (3)", 2));
-        Assert.Equal("Grid (1)", hierarchy.CopyName("Grid", 0));
-        Assert.Equal("Wheel (x) (1)", hierarchy.CopyName("Wheel (x)", 0));
-        Assert.Equal("Wheel(2) (1)", hierarchy.CopyName("Wheel(2)", 0));
-        Assert.Equal("(2) (1)", hierarchy.CopyName("(2)", 0));
-        Assert.Equal("Cube (-2) (1)", hierarchy.CopyName("Cube (-2)", 0));
-        Assert.Equal("Cube (2147483647) (1)", hierarchy.CopyName("Cube (2147483647)", 0));
+        Assert.Equal("Cube (2)", hierarchy.Edits.CopyName("Cube", 2));
+        Assert.Equal("Cube (1)", hierarchy.Edits.CopyName("Cube", 0));
+        Assert.Equal("Cube (2)", hierarchy.Edits.CopyName("Cube (1)", 2));
+        Assert.Equal("Cube (4)", hierarchy.Edits.CopyName("Cube (3)", 2));
+        Assert.Equal("Grid (1)", hierarchy.Edits.CopyName("Grid", 0));
+        Assert.Equal("Wheel (x) (1)", hierarchy.Edits.CopyName("Wheel (x)", 0));
+        Assert.Equal("Wheel(2) (1)", hierarchy.Edits.CopyName("Wheel(2)", 0));
+        Assert.Equal("(2) (1)", hierarchy.Edits.CopyName("(2)", 0));
+        Assert.Equal("Cube (-2) (1)", hierarchy.Edits.CopyName("Cube (-2)", 0));
+        Assert.Equal("Cube (2147483647) (1)", hierarchy.Edits.CopyName("Cube (2147483647)", 0));
 
         DuplicateChange? copied = null;
-        hierarchy.Changed += change => copied = change as DuplicateChange;
-        hierarchy.Duplicate(Row(hierarchy, 3));
+        hierarchy.Edits.Changed += change => copied = change as DuplicateChange;
+        hierarchy.Edits.Duplicate(Row(hierarchy, 3));
         Assert.Equal("Cube (2)", copied?.Called);
     }
 
@@ -88,20 +88,20 @@ public sealed class HierarchyDuplicateTests
             Snapshots.Carrying(6, "Shade", Supplied, 5),
         ]));
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        Assert.Contains("engine", hierarchy.WhyNotDuplicated(Row(hierarchy, 9)), StringComparison.Ordinal);
-        Assert.Contains("instance of a prefab, Lamp", hierarchy.WhyNotDuplicated(Row(hierarchy, 6)), StringComparison.Ordinal);
-        Assert.False(hierarchy.Duplicate(Row(hierarchy, 9)));
-        Assert.False(hierarchy.Duplicate(Row(hierarchy, 6)));
+        Assert.Contains("engine", hierarchy.Edits.WhyNotDuplicated(Row(hierarchy, 9)), StringComparison.Ordinal);
+        Assert.Contains("instance of a prefab, Lamp", hierarchy.Edits.WhyNotDuplicated(Row(hierarchy, 6)), StringComparison.Ordinal);
+        Assert.False(hierarchy.Edits.Duplicate(Row(hierarchy, 9)));
+        Assert.False(hierarchy.Edits.Duplicate(Row(hierarchy, 6)));
         Assert.Empty(changes);
 
-        Assert.Null(hierarchy.WhyNotDuplicated(Row(hierarchy, 5)));
-        Assert.True(hierarchy.Duplicate(Row(hierarchy, 5)));
-        Assert.True(hierarchy.Duplicate(Row(hierarchy, 4)));
-        Assert.True(hierarchy.Delete(Row(hierarchy, 2)));
+        Assert.Null(hierarchy.Edits.WhyNotDuplicated(Row(hierarchy, 5)));
+        Assert.True(hierarchy.Edits.Duplicate(Row(hierarchy, 5)));
+        Assert.True(hierarchy.Edits.Duplicate(Row(hierarchy, 4)));
+        Assert.True(hierarchy.Edits.Delete(Row(hierarchy, 2)));
         hierarchy.Selected = Row(hierarchy, 9);
-        Assert.False(hierarchy.Duplicate());
+        Assert.False(hierarchy.Edits.Duplicate());
 
         DuplicateChange lamp = Assert.IsType<DuplicateChange>(changes[0]);
         Assert.Equal((5UL, "Lamp", "Lamp (1)", "duplicate Lamp"), (lamp.Entity, lamp.Title, lamp.Called, lamp.Name));
@@ -120,26 +120,26 @@ public sealed class HierarchyDuplicateTests
     {
         HierarchyViewModel hierarchy = Scene();
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        Assert.False(hierarchy.Duplicate(), "nothing picked");
+        Assert.False(hierarchy.Edits.Duplicate(), "nothing picked");
 
-        hierarchy.BeginRename(Row(hierarchy, 3));
-        hierarchy.RenameText = " Rock ";
-        Assert.True(hierarchy.Duplicate());
-        Assert.Null(hierarchy.Renaming);
+        hierarchy.Edits.BeginRename(Row(hierarchy, 3));
+        hierarchy.Edits.RenameText = " Rock ";
+        Assert.True(hierarchy.Edits.Duplicate());
+        Assert.Null(hierarchy.Edits.Renaming);
         Assert.Equal(new NameChange(3, "Cube", "Rock"), changes[0]);
         Assert.Equal((3UL, "Rock (1)"), (Assert.IsType<DuplicateChange>(changes[1]).Entity, ((DuplicateChange)changes[1]).Called));
 
-        hierarchy.BeginRename(Row(hierarchy, 1));
-        hierarchy.RenameText = "Sun";
-        Assert.True(hierarchy.Duplicate(Row(hierarchy, 8)));
+        hierarchy.Edits.BeginRename(Row(hierarchy, 1));
+        hierarchy.Edits.RenameText = "Sun";
+        Assert.True(hierarchy.Edits.Duplicate(Row(hierarchy, 8)));
         Assert.Equal(new NameChange(1, "Point Light", "Sun"), changes[2]);
         Assert.Equal("Cube (1)", Assert.IsType<DuplicateChange>(changes[3]).Called);
 
         hierarchy.Selected = Row(hierarchy, 5);
         hierarchy.Search = "Grid";
-        Assert.False(hierarchy.Duplicate(), "picked, and hidden by the search");
+        Assert.False(hierarchy.Edits.Duplicate(), "picked, and hidden by the search");
         Assert.Equal(4, changes.Count);
     }
 
@@ -162,15 +162,15 @@ public sealed class HierarchyDuplicateTests
         world.WriteTransform(first, Transform.Identity with { TranslationX = 3f });
         Show(editor);
         DuplicateChange? made = null;
-        tree.Changed += change => made = change as DuplicateChange;
+        tree.Edits.Changed += change => made = change as DuplicateChange;
 
-        Assert.True(tree.Duplicate(Row(tree, first)));
+        Assert.True(tree.Edits.Duplicate(Row(tree, first)));
         ulong copy = Shown(editor);
 
         Assert.NotEqual(first, copy);
         Assert.Equal(copy, made?.Copy.Entity);
         Assert.Empty(world.ReportTaken(made!.Token).Components);
-        Assert.Null(tree.Renaming);
+        Assert.Null(tree.Edits.Renaming);
         Assert.Equal(("First (1)", parent), (world.EntityName(copy), world.ParentOf(copy)));
         Assert.Equal((0u, 1u, 2u), (Row(tree, first).Order, Row(tree, copy).Order, Row(tree, second).Order));
         Assert.Equal(3f, world.ReadTransform(copy)!.Value.TranslationX);
@@ -211,7 +211,7 @@ public sealed class HierarchyDuplicateTests
         ulong bulb = Spawned(world, "Bulb", lamp);
         Show(editor);
 
-        tree.Duplicate(Row(tree, lamp));
+        tree.Edits.Duplicate(Row(tree, lamp));
         ulong copy = Shown(editor);
         ulong bulbCopy = Assert.Single(tree.Entities, row => row.Parent == copy).Id;
 
@@ -242,7 +242,7 @@ public sealed class HierarchyDuplicateTests
         ulong crate = Spawned(world, "Crate");
         Show(editor);
 
-        editor.Hierarchy.Duplicate(Row(editor.Hierarchy, crate));
+        editor.Hierarchy.Edits.Duplicate(Row(editor.Hierarchy, crate));
         ulong copy = Shown(editor);
 
         ulong back = Spawned(world, "Crate (1)");
@@ -264,12 +264,12 @@ public sealed class HierarchyDuplicateTests
         (EditorViewModel editor, SceneId scene) = Editor(world);
         HierarchyViewModel tree = editor.Hierarchy;
 
-        tree.Create(NewEntity.Empty, null);
+        tree.Edits.Create(NewEntity.Empty, null);
         ulong made = Shown(editor);
-        tree.EndRename(false);
+        tree.Edits.EndRename(false);
         SceneEntity saved = Assert.Single(SceneFile.Capture(world, scene).Document.Entities);
 
-        tree.Duplicate(Row(tree, made));
+        tree.Edits.Duplicate(Row(tree, made));
         Shown(editor);
         SceneEntity[] both = [.. SceneFile.Capture(world, scene).Document.Entities];
 
@@ -298,9 +298,9 @@ public sealed class HierarchyDuplicateTests
 
     private static void Renamed(HierarchyViewModel tree, ulong entity, string name)
     {
-        tree.BeginRename(Row(tree, entity));
-        tree.RenameText = name;
-        tree.EndRename(true);
+        tree.Edits.BeginRename(Row(tree, entity));
+        tree.Edits.RenameText = name;
+        tree.Edits.EndRename(true);
     }
 
     /// <summary>An editor on a world, making what it makes in a scene of that world.</summary>

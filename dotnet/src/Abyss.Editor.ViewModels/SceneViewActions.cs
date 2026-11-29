@@ -104,7 +104,7 @@ public sealed class SceneViewActions
     public void DrawInScene(Vector2 at, Vector2 size, string image)
     {
         ArgumentException.ThrowIfNullOrEmpty(image);
-        _editor.Hierarchy.Create(NewEntity.Drawing(image, _editor.DroppedAt(at, size)), null);
+        _editor.Hierarchy.Edits.Create(NewEntity.Drawing(image, _editor.DroppedAt(at, size)), null);
     }
 
     /// <summary>
@@ -118,7 +118,7 @@ public sealed class SceneViewActions
     public void DrawInScene(Vector2 at, Vector2 size, string image, SpriteSlice slice)
     {
         ArgumentException.ThrowIfNullOrEmpty(image);
-        _editor.Hierarchy.Create(NewEntity.Drawing(image, slice, _editor.DroppedAt(at, size)), null);
+        _editor.Hierarchy.Edits.Create(NewEntity.Drawing(image, slice, _editor.DroppedAt(at, size)), null);
     }
 
     /// <summary>

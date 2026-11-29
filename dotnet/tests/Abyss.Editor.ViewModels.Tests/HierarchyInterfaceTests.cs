@@ -72,10 +72,10 @@ public sealed class HierarchyInterfaceTests : IDisposable
 
         EntityViewModel card = hierarchy.Entities.Single(row => row.Label == "Card");
         Assert.True(card.IsInterface);
-        Assert.Contains("game's interface", hierarchy.WhyNotDragged(card), StringComparison.Ordinal);
-        Assert.Contains("game's interface", hierarchy.WhyNotDeleted(card), StringComparison.Ordinal);
-        Assert.Contains("game's interface", hierarchy.WhyNotMadeUnder(card), StringComparison.Ordinal);
-        Assert.Null(hierarchy.WhyNotDeleted(hierarchy.Entities.Single(row => row.Label == "Comet")));
+        Assert.Contains("game's interface", hierarchy.Edits.WhyNotDragged(card), StringComparison.Ordinal);
+        Assert.Contains("game's interface", hierarchy.Edits.WhyNotDeleted(card), StringComparison.Ordinal);
+        Assert.Contains("game's interface", hierarchy.Edits.WhyNotMadeUnder(card), StringComparison.Ordinal);
+        Assert.Null(hierarchy.Edits.WhyNotDeleted(hierarchy.Entities.Single(row => row.Label == "Comet")));
     }
 
     /// <summary>

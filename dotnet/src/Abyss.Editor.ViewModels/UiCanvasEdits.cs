@@ -485,7 +485,7 @@ public static class UiCanvasFlow
         if (over.Parent != 0 && tree.RowOf(over.Parent) is { } parent)
         {
             float along = Along(UiCanvasDrag.FlowOf(overlay, parent.Id), box, point);
-            if (tree.WhyNotMadeUnder(over) is not null || along < Beside || along > 1f - Beside)
+            if (tree.Edits.WhyNotMadeUnder(over) is not null || along < Beside || along > 1f - Beside)
             {
                 (into, beside) = (parent, over);
             }
@@ -506,7 +506,7 @@ public static class UiCanvasFlow
         {
             if (held.Count == 0)
             {
-                return tree.DropAt(dragged, into, DropSide.Onto) is { } empty && overlay.CanvasCorners(into.Id) is { } corners
+                return tree.Edits.DropAt(dragged, into, DropSide.Onto) is { } empty && overlay.CanvasCorners(into.Id) is { } corners
                     ? new CanvasDrop(empty, default, default, corners)
                     : null;
             }
@@ -516,9 +516,9 @@ public static class UiCanvasFlow
 
         (EntityViewModel nearest, (Vector2 Min, Vector2 Max) near) = held[next];
         bool after = Along(flow, near, point) >= 0.5f;
-        HierarchyDrop? drop = !after ? tree.DropAt(dragged, nearest, DropSide.Above)
-            : next + 1 < held.Count ? tree.DropAt(dragged, held[next + 1].Row, DropSide.Above)
-            : tree.DropAt(dragged, into, DropSide.Onto);
+        HierarchyDrop? drop = !after ? tree.Edits.DropAt(dragged, nearest, DropSide.Above)
+            : next + 1 < held.Count ? tree.Edits.DropAt(dragged, held[next + 1].Row, DropSide.Above)
+            : tree.Edits.DropAt(dragged, into, DropSide.Onto);
         if (drop is null)
         {
             return null;

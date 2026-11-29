@@ -32,7 +32,7 @@ public sealed partial class PanelsTests
         EditorViewModel editor = Editor();
         var panels = new Panels(editor);
         var moves = new List<Change>();
-        editor.Hierarchy.Changed += moves.Add;
+        editor.Hierarchy.Edits.Changed += moves.Add;
         Frame(gui, panels, default);
         Frame(gui, panels, default);
 
@@ -78,7 +78,7 @@ public sealed partial class PanelsTests
 
         var panels = new Panels(editor);
         var changes = new List<Change>();
-        editor.Hierarchy.Changed += changes.Add;
+        editor.Hierarchy.Edits.Changed += changes.Add;
         Settle(gui, panels);
 
         ClickRow(gui, panels, 4);
@@ -93,7 +93,7 @@ public sealed partial class PanelsTests
         RightClick(gui, panels, Middle(panels, 4));
         Assert.Equal(4, editor.Hierarchy.PickedIds.Count);
         ClickOnCreate(gui, panels, "Rename");
-        Assert.Null(editor.Hierarchy.Renaming);
+        Assert.Null(editor.Hierarchy.Edits.Renaming);
         Assert.NotNull(panels.PlaceOfHierarchyItem("Rename"));
         ClickOnCreate(gui, panels, "Delete");
         ManyChange deleted = Assert.IsType<ManyChange>(Assert.Single(changes));
@@ -221,7 +221,7 @@ public sealed partial class PanelsTests
         editor.Apply(new InspectionSnapshot(1, 0, entities.Count, 0, entities, [], null));
         HierarchyViewModel tree = editor.Hierarchy;
         var changes = new List<Change>();
-        tree.Changed += changes.Add;
+        tree.Edits.Changed += changes.Add;
         var panels = new Panels(editor);
         Settle(gui, panels);
 
@@ -253,17 +253,17 @@ public sealed partial class PanelsTests
 
         // Renamed, then scrolled all the way back to the top: the row is drawn far below the panel.
         Keys(gui, panels, RenameKeys);
-        Assert.Equal(3000UL, tree.Renaming?.Id);
+        Assert.Equal(3000UL, tree.Edits.Renaming?.Id);
         Type(gui, panels, "Far");
         Vector2 over = (last + lastEnd) / 2f;
         Frame(gui, panels, GuiInputProbe.Scrolled(GuiInputProbe.At(over.X, over.Y), 1000f), []);
         Settle(gui, panels);
         Assert.NotNull(panels.PlaceOfEntity(1));
-        Assert.Equal(3000UL, tree.Renaming?.Id);
+        Assert.Equal(3000UL, tree.Edits.Renaming?.Id);
         Assert.True(Place(panels, 3000).Min.Y > bottom, "the row renamed is scrolled away");
 
         Press(gui, panels, Key.Enter);
-        Assert.Null(tree.Renaming);
+        Assert.Null(tree.Edits.Renaming);
         Assert.Equal(new NameChange(3000, "Row 3000", "Far"), Assert.Single(changes));
     }
 
@@ -295,7 +295,7 @@ public sealed partial class PanelsTests
         (Vector2 corner, Vector2 size) = Assert.NotNull(panels.PlaceOf(Panels.Hierarchy));
         Assert.True(Place(panels, 1).Min.Y > corner.Y + size.Y, "Row 1 is pushed below the panel");
         ClickOnCreate(gui, panels, "Rename");
-        Assert.Equal(1UL, editor.Hierarchy.Renaming?.Id);
+        Assert.Equal(1UL, editor.Hierarchy.Edits.Renaming?.Id);
     }
 
     /// <summary>
@@ -422,7 +422,7 @@ public sealed partial class PanelsTests
 
         var panels = new Panels(editor);
         var made = new List<CreateChange>();
-        editor.Hierarchy.Changed += change => made.Add(Assert.IsType<CreateChange>(change));
+        editor.Hierarchy.Edits.Changed += change => made.Add(Assert.IsType<CreateChange>(change));
         Settle(gui, panels);
 
         RightClick(gui, panels, Middle(panels, 2));
@@ -513,17 +513,17 @@ public sealed partial class PanelsTests
             Frame(gui, panels, GuiInputProbe.At(grid.X + (step * 3f), grid.Y, MouseButtons.Left, MouseButtons.None, MouseButtons.None));
         }
 
-        editor.Hierarchy.BeginRename(editor.Hierarchy.Entities.Single(entity => entity.Id == 5));
+        editor.Hierarchy.Edits.BeginRename(editor.Hierarchy.Entities.Single(entity => entity.Id == 5));
         Frame(gui, panels, GuiInputProbe.At(grid.X + 24f, grid.Y, MouseButtons.Left, MouseButtons.None, MouseButtons.None));
         Frame(gui, panels, GuiInputProbe.At(grid.X, grid.Y, MouseButtons.None, MouseButtons.None, MouseButtons.Left));
         Settle(gui, panels);
-        Assert.Equal(5UL, editor.Hierarchy.Renaming?.Id);
+        Assert.Equal(5UL, editor.Hierarchy.Edits.Renaming?.Id);
         Assert.False(ImGui.GetIO().WantTextInput, "the box is shown, but never had the keyboard");
 
         Vector2 floor = Middle(panels, 4);
         Click(gui, panels, floor.X, floor.Y);
         Settle(gui, panels);
-        Assert.Null(editor.Hierarchy.Renaming);
+        Assert.Null(editor.Hierarchy.Edits.Renaming);
     }
 
     /// <summary>
@@ -551,7 +551,7 @@ public sealed partial class PanelsTests
 
         var panels = new Panels(editor);
         var changes = new List<Change>();
-        editor.Hierarchy.Changed += changes.Add;
+        editor.Hierarchy.Edits.Changed += changes.Add;
         Settle(gui, panels);
 
         Vector2 camera = Middle(panels, 4);
@@ -559,7 +559,7 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Keys(gui, panels, RenameKeys);
 
-        Assert.Equal(4UL, editor.Hierarchy.Renaming?.Id);
+        Assert.Equal(4UL, editor.Hierarchy.Edits.Renaming?.Id);
         Assert.True(ImGui.GetIO().WantTextInput);
         (Vector2 box, Vector2 boxEnd) = Assert.NotNull(panels.PlaceOfHierarchyItem("##rename"));
         (Vector2 row, Vector2 rowEnd) = Place(panels, 4);
@@ -567,28 +567,28 @@ public sealed partial class PanelsTests
 
         Type(gui, panels, "Eye");
         Press(gui, panels, Key.Enter);
-        Assert.Null(editor.Hierarchy.Renaming);
+        Assert.Null(editor.Hierarchy.Edits.Renaming);
         Assert.Equal(new NameChange(4, "Camera", "Eye"), Assert.Single(changes));
 
         Keys(gui, panels, RenameKeys);
         Type(gui, panels, "Lens");
         Press(gui, panels, Key.Escape);
-        Assert.Null(editor.Hierarchy.Renaming);
+        Assert.Null(editor.Hierarchy.Edits.Renaming);
         Assert.Single(changes);
 
         RightClick(gui, panels, Middle(panels, 2));
         ClickOnCreate(gui, panels, "Rename");
-        Assert.Equal(2UL, editor.Hierarchy.Renaming?.Id);
+        Assert.Equal(2UL, editor.Hierarchy.Edits.Renaming?.Id);
         Assert.True(ImGui.GetIO().WantTextInput);
         Press(gui, panels, Key.Escape);
 
-        editor.Hierarchy.BeginRename(editor.Hierarchy.Entities.Single(entity => entity.Id == 3));
+        editor.Hierarchy.Edits.BeginRename(editor.Hierarchy.Entities.Single(entity => entity.Id == 3));
         Settle(gui, panels);
         Assert.True(ImGui.GetIO().WantTextInput, "begun elsewhere, it takes the keyboard");
         Type(gui, panels, "Box");
         editor.Hierarchy.Entities.Single(entity => entity.Id == 2).IsExpanded = false;
         Settle(gui, panels);
-        Assert.Null(editor.Hierarchy.Renaming);
+        Assert.Null(editor.Hierarchy.Edits.Renaming);
         Assert.Equal(new NameChange(3, "Cube", "Box"), changes[^1]);
 
         RightClick(gui, panels, Middle(panels, 9));
@@ -635,7 +635,7 @@ public sealed partial class PanelsTests
 
         var panels = new Panels(editor);
         var changes = new List<Change>();
-        editor.Hierarchy.Changed += changes.Add;
+        editor.Hierarchy.Edits.Changed += changes.Add;
         Settle(gui, panels);
 
         RightClick(gui, panels, Middle(panels, 4));
@@ -692,7 +692,7 @@ public sealed partial class PanelsTests
 
         var panels = new Panels(editor);
         var changes = new List<Change>();
-        editor.Hierarchy.Changed += changes.Add;
+        editor.Hierarchy.Edits.Changed += changes.Add;
         Settle(gui, panels);
 
         RightClick(gui, panels, Middle(panels, 3));
@@ -728,7 +728,7 @@ public sealed partial class PanelsTests
 
         var panels = new Panels(editor);
         var pastes = new List<PasteChange>();
-        editor.Hierarchy.Changed += change => pastes.Add(Assert.IsType<PasteChange>(change));
+        editor.Hierarchy.Edits.Changed += change => pastes.Add(Assert.IsType<PasteChange>(change));
         Settle(gui, panels);
 
         RightClick(gui, panels, Middle(panels, 4));
@@ -770,7 +770,7 @@ public sealed partial class PanelsTests
         Keys(gui, panels, GuiInputProbe.Shortcut, Key.X);
         Assert.Equal((2UL, true), Held(editor));
         Press(gui, panels, Key.Escape);
-        Assert.Empty(editor.Hierarchy.Clipboard);
+        Assert.Empty(editor.Hierarchy.Edits.Clipboard);
         Keys(gui, panels, GuiInputProbe.Shortcut, Key.C);
         Assert.Equal((2UL, false), Held(editor));
 
@@ -808,7 +808,7 @@ public sealed partial class PanelsTests
         List<EntitySnapshot> entities = [new(2, 2, 0, "Grid")];
         editor.Apply(new InspectionSnapshot(1, 0, entities.Count, 0, entities, [], null));
         var changes = new List<Change>();
-        editor.Hierarchy.Changed += changes.Add;
+        editor.Hierarchy.Edits.Changed += changes.Add;
         Settle(gui, panels);
 
         editor.Hierarchy.Selected = editor.Hierarchy.Entities.Single(row => row.Id == 2);
@@ -819,7 +819,7 @@ public sealed partial class PanelsTests
         OnEdit(gui, panels, "Edit/Paste");
         Assert.Equal((2UL, 0UL), (Assert.IsType<PasteChange>(Assert.Single(changes)).From.Entity, ((PasteChange)changes[0]).Parent));
         OnEdit(gui, panels, "Edit/Rename");
-        Assert.Equal(2UL, editor.Hierarchy.Renaming?.Id);
+        Assert.Equal(2UL, editor.Hierarchy.Edits.Renaming?.Id);
         Press(gui, panels, Key.Escape);
         OnEdit(gui, panels, "Edit/Duplicate");
         Assert.Equal(2UL, Assert.IsType<DuplicateChange>(changes[^1]).Entity);

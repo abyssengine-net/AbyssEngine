@@ -40,7 +40,7 @@ public sealed class HierarchyClipboardTests
 
     /// <summary>The one entity copied or cut, or null for none or several.</summary>
     private static Clipboard? Held(HierarchyViewModel hierarchy) =>
-        hierarchy.Clipboard is [Clipboard one] ? one : null;
+        hierarchy.Edits.Clipboard is [Clipboard one] ? one : null;
 
     private static EntityViewModel Row(HierarchyViewModel hierarchy, ulong id) =>
         hierarchy.Entities.Single(row => row.Id == id);
@@ -68,47 +68,47 @@ public sealed class HierarchyClipboardTests
             Snapshots.Named(8, "Cube"),
         ]));
         var held = new List<(Clipboard? Now, Clipboard? Was)>();
-        hierarchy.ClipboardChanged += (now, was) => held.Add((now is [Clipboard n] ? n : null, was is [Clipboard w] ? w : null));
+        hierarchy.Edits.ClipboardChanged += (now, was) => held.Add((now is [Clipboard n] ? n : null, was is [Clipboard w] ? w : null));
         var changes = new List<Change>();
-        hierarchy.Changed += changes.Add;
+        hierarchy.Edits.Changed += changes.Add;
 
-        Assert.Contains("engine", hierarchy.WhyNotCopied(Row(hierarchy, 9)), StringComparison.Ordinal);
-        Assert.Contains("engine", hierarchy.WhyNotCut(Row(hierarchy, 9)), StringComparison.Ordinal);
-        Assert.Contains("instance of a prefab, Lamp", hierarchy.WhyNotCopied(Row(hierarchy, 6)), StringComparison.Ordinal);
-        Assert.Contains("keeps its prefab's arrangement", hierarchy.WhyNotCut(Row(hierarchy, 6)), StringComparison.Ordinal);
-        Assert.False(hierarchy.Copy(Row(hierarchy, 9)));
-        Assert.False(hierarchy.Cut(Row(hierarchy, 9)));
-        Assert.False(hierarchy.Copy(Row(hierarchy, 6)));
-        Assert.False(hierarchy.Cut(Row(hierarchy, 6)));
-        Assert.False(hierarchy.Copy(), "nothing picked");
-        Assert.Empty(hierarchy.Clipboard);
+        Assert.Contains("engine", hierarchy.Edits.WhyNotCopied(Row(hierarchy, 9)), StringComparison.Ordinal);
+        Assert.Contains("engine", hierarchy.Edits.WhyNotCut(Row(hierarchy, 9)), StringComparison.Ordinal);
+        Assert.Contains("instance of a prefab, Lamp", hierarchy.Edits.WhyNotCopied(Row(hierarchy, 6)), StringComparison.Ordinal);
+        Assert.Contains("keeps its prefab's arrangement", hierarchy.Edits.WhyNotCut(Row(hierarchy, 6)), StringComparison.Ordinal);
+        Assert.False(hierarchy.Edits.Copy(Row(hierarchy, 9)));
+        Assert.False(hierarchy.Edits.Cut(Row(hierarchy, 9)));
+        Assert.False(hierarchy.Edits.Copy(Row(hierarchy, 6)));
+        Assert.False(hierarchy.Edits.Cut(Row(hierarchy, 6)));
+        Assert.False(hierarchy.Edits.Copy(), "nothing picked");
+        Assert.Empty(hierarchy.Edits.Clipboard);
         Assert.Empty(held);
 
-        Assert.Null(hierarchy.WhyNotCopied(Row(hierarchy, 5)));
-        Assert.True(hierarchy.Copy(Row(hierarchy, 5)));
-        Clipboard lamp = Assert.Single(hierarchy.Clipboard);
+        Assert.Null(hierarchy.Edits.WhyNotCopied(Row(hierarchy, 5)));
+        Assert.True(hierarchy.Edits.Copy(Row(hierarchy, 5)));
+        Clipboard lamp = Assert.Single(hierarchy.Edits.Clipboard);
         Assert.Equal((5UL, "Lamp", "Lamp", false), (lamp.Entity, lamp.Title, lamp.Name, lamp.IsCut));
         Assert.Equal((lamp, (Clipboard?)null), held[^1]);
 
-        Assert.True(hierarchy.Cut(Row(hierarchy, 4)));
-        Clipboard cut = Assert.Single(hierarchy.Clipboard);
+        Assert.True(hierarchy.Edits.Cut(Row(hierarchy, 4)));
+        Clipboard cut = Assert.Single(hierarchy.Edits.Clipboard);
         Assert.Equal((4UL, "#4", (string?)null, 0UL, true), (cut.Entity, cut.Title, cut.Name, cut.Token, cut.IsCut));
         Assert.Equal((cut, lamp), held[^1]);
 
-        Assert.True(hierarchy.Copy(Row(hierarchy, 2)));
-        Clipboard grid = Assert.Single(hierarchy.Clipboard);
+        Assert.True(hierarchy.Edits.Copy(Row(hierarchy, 2)));
+        Clipboard grid = Assert.Single(hierarchy.Edits.Clipboard);
         Assert.Equal((grid, cut), held[^1]);
 
-        Assert.True(hierarchy.Delete(Row(hierarchy, 8)));
-        Assert.True(hierarchy.Duplicate(Row(hierarchy, 1)));
+        Assert.True(hierarchy.Edits.Delete(Row(hierarchy, 8)));
+        Assert.True(hierarchy.Edits.Duplicate(Row(hierarchy, 1)));
         ulong[] tokens = [lamp.Token, grid.Token, Assert.IsType<DeleteChange>(changes[0]).Token, Assert.IsType<DuplicateChange>(changes[1]).Token];
         Assert.Equal(4, tokens.Distinct().Count());
         Assert.DoesNotContain(0UL, tokens);
 
-        hierarchy.BeginRename(Row(hierarchy, 3));
-        hierarchy.RenameText = " Rock ";
+        hierarchy.Edits.BeginRename(Row(hierarchy, 3));
+        hierarchy.Edits.RenameText = " Rock ";
         hierarchy.Selected = Row(hierarchy, 3);
-        Assert.True(hierarchy.Copy());
+        Assert.True(hierarchy.Edits.Copy());
         Assert.Equal(new NameChange(3, "Cube", "Rock"), changes[^1]);
         Assert.Equal(("Rock", "Rock"), (Held(hierarchy)?.Title, Held(hierarchy)?.Name));
     }
@@ -122,27 +122,27 @@ public sealed class HierarchyClipboardTests
     {
         HierarchyViewModel hierarchy = Scene();
 
-        Assert.True(hierarchy.Cut(Row(hierarchy, 2)));
+        Assert.True(hierarchy.Edits.Cut(Row(hierarchy, 2)));
         Assert.Equal(new ulong[] { 2, 3, 4, 7 }, hierarchy.Entities.Where(row => row.IsCut).Select(row => row.Id).Order().ToArray());
 
-        Assert.True(hierarchy.ForgetCut());
+        Assert.True(hierarchy.Edits.ForgetCut());
         Assert.DoesNotContain(hierarchy.Entities, row => row.IsCut);
-        Assert.Empty(hierarchy.Clipboard);
-        Assert.False(hierarchy.ForgetCut());
+        Assert.Empty(hierarchy.Edits.Clipboard);
+        Assert.False(hierarchy.Edits.ForgetCut());
 
-        hierarchy.Cut(Row(hierarchy, 2));
-        hierarchy.Duplicate(Row(hierarchy, 8));
-        Assert.Empty(hierarchy.Clipboard);
+        hierarchy.Edits.Cut(Row(hierarchy, 2));
+        hierarchy.Edits.Duplicate(Row(hierarchy, 8));
+        Assert.Empty(hierarchy.Edits.Clipboard);
         Assert.DoesNotContain(hierarchy.Entities, row => row.IsCut);
 
-        hierarchy.Copy(Row(hierarchy, 8));
-        Assert.False(hierarchy.ForgetCut());
+        hierarchy.Edits.Copy(Row(hierarchy, 8));
+        Assert.False(hierarchy.Edits.ForgetCut());
         Assert.False(Held(hierarchy)?.IsCut);
 
-        hierarchy.Cut(Row(hierarchy, 5));
+        hierarchy.Edits.Cut(Row(hierarchy, 5));
         Assert.True(Row(hierarchy, 6).IsCut);
         hierarchy.Apply(Snapshots.Of(2, [Snapshots.Named(1, "Point Light"), Snapshots.Named(2, "Grid")]));
-        Assert.Empty(hierarchy.Clipboard);
+        Assert.Empty(hierarchy.Edits.Clipboard);
     }
 
     /// <summary>
@@ -170,57 +170,57 @@ public sealed class HierarchyClipboardTests
             Snapshots.Named(8, "Cube"),
         ]));
         var pastes = new List<PasteChange>();
-        hierarchy.Changed += change => pastes.Add(Assert.IsType<PasteChange>(change));
+        hierarchy.Edits.Changed += change => pastes.Add(Assert.IsType<PasteChange>(change));
 
-        Assert.Equal("Nothing is copied or cut", hierarchy.WhyNotPasted());
-        Assert.False(hierarchy.Paste());
+        Assert.Equal("Nothing is copied or cut", hierarchy.Edits.WhyNotPasted());
+        Assert.False(hierarchy.Edits.Paste());
 
-        hierarchy.Copy(Row(hierarchy, 3));
-        Clipboard cube = Assert.Single(hierarchy.Clipboard);
+        hierarchy.Edits.Copy(Row(hierarchy, 3));
+        Clipboard cube = Assert.Single(hierarchy.Edits.Clipboard);
 
-        Assert.Equal("Nothing is picked to paste under", hierarchy.WhyNotPasted(asChild: true));
-        Assert.False(hierarchy.PasteAsChild());
-        Assert.True(hierarchy.Paste());
+        Assert.Equal("Nothing is picked to paste under", hierarchy.Edits.WhyNotPasted(asChild: true));
+        Assert.False(hierarchy.Edits.PasteAsChild());
+        Assert.True(hierarchy.Edits.Paste());
         Assert.Equal(("Cube", "Cube (1)", 0UL, true, "paste Cube"), (pastes[^1].Title, pastes[^1].Called, pastes[^1].Parent, pastes[^1].KeepWorld, pastes[^1].Name));
         Assert.Same(cube, pastes[^1].From);
 
         hierarchy.Selected = Row(hierarchy, 1);
-        Assert.True(hierarchy.Paste());
+        Assert.True(hierarchy.Edits.Paste());
         Assert.Equal((0UL, true), (pastes[^1].Parent, pastes[^1].KeepWorld));
 
         hierarchy.Selected = Row(hierarchy, 7);
-        Assert.True(hierarchy.Paste());
+        Assert.True(hierarchy.Edits.Paste());
         Assert.Equal(("Cube (2)", 2UL, false), (pastes[^1].Called, pastes[^1].Parent, pastes[^1].KeepWorld));
 
-        Assert.True(hierarchy.PasteAsChild());
+        Assert.True(hierarchy.Edits.PasteAsChild());
         Assert.Equal(("Cube", 7UL, false), (pastes[^1].Called, pastes[^1].Parent, pastes[^1].KeepWorld));
-        Assert.True(hierarchy.PasteAsChild(keepWorld: true));
+        Assert.True(hierarchy.Edits.PasteAsChild(keepWorld: true));
         Assert.Equal((7UL, true), (pastes[^1].Parent, pastes[^1].KeepWorld));
 
         hierarchy.Selected = Row(hierarchy, 2);
         Row(hierarchy, 2).IsExpanded = false;
-        Assert.True(hierarchy.PasteAsChild());
+        Assert.True(hierarchy.Edits.PasteAsChild());
         Assert.True(Row(hierarchy, 2).IsExpanded);
 
         hierarchy.Selected = Row(hierarchy, 5);
-        Assert.Null(hierarchy.WhyNotPasted(asChild: true));
-        Assert.True(hierarchy.PasteAsChild());
+        Assert.Null(hierarchy.Edits.WhyNotPasted(asChild: true));
+        Assert.True(hierarchy.Edits.PasteAsChild());
         Assert.Equal(5UL, pastes[^1].Parent);
 
         hierarchy.Selected = Row(hierarchy, 9);
-        Assert.Contains("engine's own", hierarchy.WhyNotPasted(asChild: true), StringComparison.Ordinal);
-        Assert.False(hierarchy.PasteAsChild());
-        Assert.Null(hierarchy.WhyNotPasted());
-        Assert.True(hierarchy.Paste());
+        Assert.Contains("engine's own", hierarchy.Edits.WhyNotPasted(asChild: true), StringComparison.Ordinal);
+        Assert.False(hierarchy.Edits.PasteAsChild());
+        Assert.Null(hierarchy.Edits.WhyNotPasted());
+        Assert.True(hierarchy.Edits.Paste());
         Assert.Equal(0UL, pastes[^1].Parent);
         pastes.RemoveAt(pastes.Count - 1);
 
         Assert.Same(cube, Held(hierarchy));
         Assert.Equal(8, pastes.Select(paste => paste.Token).Append(cube.Token).Distinct().Count());
 
-        hierarchy.Copy(Row(hierarchy, 4));
+        hierarchy.Edits.Copy(Row(hierarchy, 4));
         hierarchy.Selected = Row(hierarchy, 8);
-        Assert.True(hierarchy.Paste());
+        Assert.True(hierarchy.Edits.Paste());
         Assert.Equal(("#4", (string?)null), (pastes[^1].Title, pastes[^1].Called));
         Assert.Equal(8, pastes.Count);
     }
@@ -235,55 +235,55 @@ public sealed class HierarchyClipboardTests
     {
         HierarchyViewModel hierarchy = Scene();
         var moves = new List<MoveChange>();
-        hierarchy.Changed += change => moves.Add(Assert.IsType<MoveChange>(change));
+        hierarchy.Edits.Changed += change => moves.Add(Assert.IsType<MoveChange>(change));
 
-        hierarchy.Cut(Row(hierarchy, 3));
+        hierarchy.Edits.Cut(Row(hierarchy, 3));
         hierarchy.Selected = Row(hierarchy, 8);
-        Assert.Null(hierarchy.WhyNotPasted());
-        Assert.True(hierarchy.Paste());
+        Assert.Null(hierarchy.Edits.WhyNotPasted());
+        Assert.True(hierarchy.Edits.Paste());
         Assert.Equal((3UL, new Placement(0, 0), true, "Cube", "cut and paste Cube"), (moves[^1].Entity, moves[^1].To, moves[^1].KeepWorld, moves[^1].Cut, moves[^1].Name));
         Assert.Equal(3UL, hierarchy.SelectedId);
-        Assert.Empty(hierarchy.Clipboard);
+        Assert.Empty(hierarchy.Edits.Clipboard);
         Assert.False(Row(hierarchy, 3).IsCut);
-        Assert.False(hierarchy.Paste());
+        Assert.False(hierarchy.Edits.Paste());
 
-        hierarchy.Cut(Row(hierarchy, 2));
+        hierarchy.Edits.Cut(Row(hierarchy, 2));
         foreach (ulong at in (ulong[])[2, 3])
         {
             hierarchy.Selected = Row(hierarchy, at);
-            Assert.Contains("beside or under itself", hierarchy.WhyNotPasted(), StringComparison.Ordinal);
-            Assert.False(hierarchy.Paste());
-            Assert.False(hierarchy.PasteAsChild());
+            Assert.Contains("beside or under itself", hierarchy.Edits.WhyNotPasted(), StringComparison.Ordinal);
+            Assert.False(hierarchy.Edits.Paste());
+            Assert.False(hierarchy.Edits.PasteAsChild());
         }
 
-        hierarchy.Cut(Row(hierarchy, 3));
+        hierarchy.Edits.Cut(Row(hierarchy, 3));
         hierarchy.Selected = Row(hierarchy, 2);
-        Assert.Contains("above it", hierarchy.WhyNotPasted(), StringComparison.Ordinal);
-        Assert.False(hierarchy.PasteAsChild());
+        Assert.Contains("above it", hierarchy.Edits.WhyNotPasted(), StringComparison.Ordinal);
+        Assert.False(hierarchy.Edits.PasteAsChild());
         hierarchy.Selected = Row(hierarchy, 7);
-        Assert.True(hierarchy.Paste());
+        Assert.True(hierarchy.Edits.Paste());
         Assert.Equal((new Placement(2, 0), false), (moves[^1].To, moves[^1].KeepWorld));
 
-        hierarchy.Cut(Row(hierarchy, 8));
+        hierarchy.Edits.Cut(Row(hierarchy, 8));
         hierarchy.Selected = Row(hierarchy, 6);
-        Assert.Null(hierarchy.WhyNotPasted());
-        Assert.True(hierarchy.Paste());
+        Assert.Null(hierarchy.Edits.WhyNotPasted());
+        Assert.True(hierarchy.Edits.Paste());
         Assert.Equal((8UL, new Placement(5, 0), false), (moves[^1].Entity, moves[^1].To, moves[^1].KeepWorld));
-        hierarchy.Cut(Row(hierarchy, 8));
+        hierarchy.Edits.Cut(Row(hierarchy, 8));
         hierarchy.Selected = Row(hierarchy, 5);
-        Assert.Null(hierarchy.WhyNotPasted(asChild: true));
-        Assert.Null(hierarchy.WhyNotPasted());
+        Assert.Null(hierarchy.Edits.WhyNotPasted(asChild: true));
+        Assert.Null(hierarchy.Edits.WhyNotPasted());
 
         // A drop is refused while the list is searched, and a paste is not.
         hierarchy.Search = "Cube";
-        Assert.Contains("searched", hierarchy.DropAt(Row(hierarchy, 8), Row(hierarchy, 7), DropSide.Onto)?.Refused, StringComparison.Ordinal);
+        Assert.Contains("searched", hierarchy.Edits.DropAt(Row(hierarchy, 8), Row(hierarchy, 7), DropSide.Onto)?.Refused, StringComparison.Ordinal);
         hierarchy.Selected = Row(hierarchy, 7);
-        Assert.Null(hierarchy.WhyNotPasted());
+        Assert.Null(hierarchy.Edits.WhyNotPasted());
 
         hierarchy.Search = string.Empty;
         hierarchy.Selected = Row(hierarchy, 1);
         hierarchy.Search = "Point";
-        Assert.True(hierarchy.PasteAsChild(keepWorld: true));
+        Assert.True(hierarchy.Edits.PasteAsChild(keepWorld: true));
         Assert.Equal((8UL, new Placement(1, 0), true), (moves[^1].Entity, moves[^1].To, moves[^1].KeepWorld));
         Assert.Equal(4, moves.Count);
     }
@@ -307,13 +307,13 @@ public sealed class HierarchyClipboardTests
         Spawned(world, "Under", first);
         Show(editor);
 
-        Assert.True(tree.Copy(Row(tree, first)));
+        Assert.True(tree.Edits.Copy(Row(tree, first)));
         world.SetEntityName(first, "Changed");
         world.WriteTransform(first, Transform.Identity with { TranslationX = 5f });
         Show(editor);
 
         tree.Deselect();
-        Assert.True(tree.Paste());
+        Assert.True(tree.Edits.Paste());
         ulong top = Shown(editor);
         Assert.NotEqual(first, top);
         Assert.Equal(("First", (ulong?)null), (world.EntityName(top), world.ParentOf(top)));
@@ -323,13 +323,13 @@ public sealed class HierarchyClipboardTests
         Assert.Equal("Undo paste First", editor.History.UndoName);
 
         tree.Selected = Row(tree, second);
-        Assert.True(tree.Paste());
+        Assert.True(tree.Edits.Paste());
         ulong beside = Shown(editor);
         Assert.Equal(("First", parent), (world.EntityName(beside), world.ParentOf(beside)));
         Assert.Equal(3f, world.ReadTransform(beside)!.Value.TranslationX);
         Assert.Equal((1u, 2u), (Row(tree, second).Order, Row(tree, beside).Order));
 
-        Assert.True(tree.Paste());
+        Assert.True(tree.Edits.Paste());
         ulong again = Shown(editor);
         Assert.Equal(("First (1)", parent, 3u), (world.EntityName(again), world.ParentOf(again), Row(tree, again).Order));
         world.WriteTransform(again, Transform.Identity with { TranslationX = 7f });
@@ -362,14 +362,14 @@ public sealed class HierarchyClipboardTests
         ulong post = Spawned(world, "Post", x: 10f);
         Show(editor);
 
-        tree.Copy(Row(tree, lamp));
+        tree.Edits.Copy(Row(tree, lamp));
         tree.Selected = Row(tree, post);
-        Assert.True(tree.PasteAsChild());
+        Assert.True(tree.Edits.PasteAsChild());
         ulong local = Shown(editor);
         Assert.Equal((post, 1f), (world.ParentOf(local), world.ReadTransform(local)!.Value.TranslationX));
 
         tree.Selected = Row(tree, post);
-        Assert.True(tree.PasteAsChild(keepWorld: true));
+        Assert.True(tree.Edits.PasteAsChild(keepWorld: true));
         ulong kept = Shown(editor);
         Assert.Equal(post, world.ParentOf(kept));
         Assert.Equal(-9f, world.ReadTransform(kept)!.Value.TranslationX, 4);
@@ -392,9 +392,9 @@ public sealed class HierarchyClipboardTests
         ulong post = Spawned(world, "Post", b);
         Show(editor);
 
-        Assert.True(tree.Cut(Row(tree, lamp)));
+        Assert.True(tree.Edits.Cut(Row(tree, lamp)));
         tree.Selected = Row(tree, post);
-        Assert.True(tree.Paste());
+        Assert.True(tree.Edits.Paste());
         Show(editor);
         Assert.Equal((b, 2f), (world.ParentOf(lamp), world.ReadTransform(lamp)!.Value.TranslationX));
         Assert.Equal((0u, 1u), (Row(tree, post).Order, Row(tree, lamp).Order));
@@ -408,9 +408,9 @@ public sealed class HierarchyClipboardTests
         Show(editor);
         Assert.Equal(b, world.ParentOf(lamp));
 
-        tree.Cut(Row(tree, lamp));
+        tree.Edits.Cut(Row(tree, lamp));
         tree.Deselect();
-        Assert.True(tree.Paste());
+        Assert.True(tree.Edits.Paste());
         Show(editor);
         Assert.Null(world.ParentOf(lamp));
         Assert.Equal(102f, world.ReadTransform(lamp)!.Value.TranslationX, 4);
@@ -436,18 +436,18 @@ public sealed class HierarchyClipboardTests
         Show(editor);
 
         // Beside an entity of the open scene: into it; beside one of its own: there.
-        Assert.True(tree.Copy(Row(tree, crate)));
+        Assert.True(tree.Edits.Copy(Row(tree, crate)));
         tree.Selected = Row(tree, rock);
-        Assert.True(tree.Paste());
+        Assert.True(tree.Edits.Paste());
         Assert.Equal(open, world.SceneOf(Shown(editor)));
         tree.Selected = Row(tree, barrel);
-        Assert.True(tree.Paste());
+        Assert.True(tree.Edits.Paste());
         Assert.Equal(castle, world.SceneOf(Shown(editor)));
 
         // Cut beside an entity of the open scene: moved into it, and back as it is undone.
-        Assert.True(tree.Cut(Row(tree, barrel)));
+        Assert.True(tree.Edits.Cut(Row(tree, barrel)));
         tree.Selected = Row(tree, rock);
-        Assert.True(tree.Paste());
+        Assert.True(tree.Edits.Paste());
         Show(editor);
         Assert.Equal(open, world.SceneOf(barrel));
         editor.History.Undo.Execute();
@@ -458,11 +458,11 @@ public sealed class HierarchyClipboardTests
         Assert.Equal(open, world.SceneOf(barrel));
 
         // Its scene closed and nothing picked: into the scene the editor makes in.
-        Assert.True(tree.Copy(Row(tree, crate)));
+        Assert.True(tree.Edits.Copy(Row(tree, crate)));
         world.UnloadScene(castle);
         Show(editor);
         tree.Deselect();
-        Assert.True(tree.Paste());
+        Assert.True(tree.Edits.Paste());
         ulong alone = Shown(editor);
         Assert.Equal(open, world.SceneOf(alone));
         Assert.DoesNotContain(tree.Headings, heading => heading.IsOutside);
@@ -486,7 +486,7 @@ public sealed class HierarchyClipboardTests
         Show(editor);
         ComponentId transform = world.Transform().Id;
 
-        tree.Copy(Row(tree, crate));
+        tree.Edits.Copy(Row(tree, crate));
         Clipboard first = Held(tree)!;
         Assert.Contains(transform, first.Components);
         Assert.Equal(new Placement(0, 0), first.Was);
@@ -494,16 +494,16 @@ public sealed class HierarchyClipboardTests
         Assert.False(editor.ForgetCopied([], [Snapshots.Component(transform.Value + 1000)]));
         Assert.Same(first, Held(tree));
         Assert.True(editor.ForgetCopied([], [transform]));
-        Assert.Empty(tree.Clipboard);
+        Assert.Empty(tree.Edits.Clipboard);
         Assert.Empty(world.ReportTaken(first.Token).Components);
 
-        tree.Copy(Row(tree, crate));
+        tree.Edits.Copy(Row(tree, crate));
         Clipboard second = Held(tree)!;
-        tree.Copy(Row(tree, crate));
+        tree.Edits.Copy(Row(tree, crate));
         Assert.Empty(world.ReportTaken(second.Token).Components);
         Assert.NotEmpty(world.ReportTaken(Held(tree)!.Token).Components);
 
-        tree.Cut(Row(tree, crate));
+        tree.Edits.Cut(Row(tree, crate));
         Assert.False(editor.ForgetCopied([], [transform]));
         Assert.True(Held(tree)?.IsCut);
     }
@@ -516,13 +516,13 @@ public sealed class HierarchyClipboardTests
         (EditorViewModel editor, SceneId scene) = Editor(world);
         HierarchyViewModel tree = editor.Hierarchy;
 
-        tree.Create(NewEntity.Empty, null);
+        tree.Edits.Create(NewEntity.Empty, null);
         ulong made = Shown(editor);
-        tree.EndRename(false);
+        tree.Edits.EndRename(false);
         SceneEntity saved = Assert.Single(SceneFile.Capture(world, scene).Document.Entities);
 
-        tree.Copy(Row(tree, made));
-        tree.Paste();
+        tree.Edits.Copy(Row(tree, made));
+        tree.Edits.Paste();
         Shown(editor);
         SceneEntity[] both = [.. SceneFile.Capture(world, scene).Document.Entities];
 

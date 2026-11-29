@@ -40,12 +40,12 @@ public sealed partial class PanelsTests
         world.EnablePainting();
         using GuiRuntime gui = Start(world);
         (EditorViewModel editor, Func<ulong> made) = Layered(world, folder);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         ulong knight = made();
         editor.Refresh();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, editor.Hierarchy.Entities.Single(row => row.Id == knight)));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, editor.Hierarchy.Entities.Single(row => row.Id == knight)));
         ulong arm = made();
-        Assert.True(editor.Hierarchy.Create(NewEntity.Empty, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Empty, null));
         ulong lone = made();
         var panels = new Panels(editor);
         editor.Select(lone);
@@ -116,7 +116,7 @@ public sealed partial class PanelsTests
         world.EnablePainting();
         using GuiRuntime gui = Start(world);
         (EditorViewModel editor, Func<ulong> made) = Layered(world, folder);
-        Assert.True(editor.Hierarchy.Create(NewEntity.Camera, null));
+        Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Camera, null));
         ulong camera = made();
         var panels = new Panels(editor);
         editor.Select(camera);

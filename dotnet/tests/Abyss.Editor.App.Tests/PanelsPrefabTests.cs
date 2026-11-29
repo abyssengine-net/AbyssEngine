@@ -97,7 +97,7 @@ public sealed partial class PanelsTests
 
         Assert.True(File.Exists(Path.Combine(folder.Root, "prefabs", "Table.prefab")));
         Assert.True(File.Exists(Path.Combine(folder.Root, "prefabs", "Barrel.prefab")));
-        Assert.All(editor.Hierarchy.Entities, row => Assert.Same(row, editor.Hierarchy.InstanceOf(row)));
+        Assert.All(editor.Hierarchy.Entities, row => Assert.Same(row, editor.Hierarchy.Edits.InstanceOf(row)));
         Assert.Equal(("Undo make 2 prefabs", 1), (editor.History.UndoName, editor.History.Count));
 
         // Both picked again, the Inspector has no Prefab row; the barrel alone, it has.

@@ -211,8 +211,8 @@ public sealed class EditorViewModel
 
         // An entity dragged somewhere else in the hierarchy, made, renamed, duplicated or deleted
         // there, the same way; made at the top, where the Scene panel looks.
-        Hierarchy.MadeAt = MadeAt;
-        Hierarchy.Changed += change =>
+        Hierarchy.Edits.MadeAt = MadeAt;
+        Hierarchy.Edits.Changed += change =>
         {
             if (Refused())
             {
@@ -236,7 +236,7 @@ public sealed class EditorViewModel
 
         // What is copied is kept by the engine as it is now, and what was copied before let go of.
         // Nothing of it is a change: a copy changes nothing in the world.
-        Hierarchy.ClipboardChanged += (now, was) =>
+        Hierarchy.Edits.ClipboardChanged += (now, was) =>
         {
             foreach (Clipboard before in was.Where(clip => !clip.IsCut))
             {
@@ -1244,7 +1244,7 @@ public sealed class EditorViewModel
     /// </summary>
     /// <remarks>
     /// The editor's to give, since it has the scene; with none, the hierarchy's Create menu makes
-    /// nothing. See <see cref="HierarchyViewModel.Create"/>.
+    /// nothing. See <see cref="HierarchyEdits.Create"/>.
     /// </remarks>
     public Func<World, SceneDocument, ulong>? Maker { get; set; }
 
@@ -1539,7 +1539,7 @@ public sealed class EditorViewModel
         }
 
         string name = Path.GetFileNameWithoutExtension(document);
-        return Hierarchy.Create(UiControls.TemplateOf(name.Length > 0 ? name : "Template", document, Project.Database.IdOf(document)), under);
+        return Hierarchy.Edits.Create(UiControls.TemplateOf(name.Length > 0 ? name : "Template", document, Project.Database.IdOf(document)), under);
     }
 
     /// <summary>Whether the document <paramref name="id"/> at <paramref name="path"/> places <paramref name="wanted"/>, at any depth.</summary>
@@ -1557,7 +1557,7 @@ public sealed class EditorViewModel
     internal bool Animate(IReadOnlyList<DraggedFrame> frames, Vector3 position, EntityViewModel? under)
     {
         ArgumentNullException.ThrowIfNull(frames);
-        if (frames.Count == 0 || Hierarchy.WhyNotMadeUnder(under) is not null)
+        if (frames.Count == 0 || Hierarchy.Edits.WhyNotMadeUnder(under) is not null)
         {
             return false;
         }
@@ -1572,7 +1572,7 @@ public sealed class EditorViewModel
         // the sprite naming them is made there.
         Project.Rescan();
         Log.Write(LogSeverity.Info, "animation", $"made {made.Clip} of {frames.Count} frames, and {made.Controller} playing it");
-        return Hierarchy.Create(NewEntity.Animated(made, position), under);
+        return Hierarchy.Edits.Create(NewEntity.Animated(made, position), under);
     }
 
     /// <summary>The packages the world was last told of, each by id with its folder.</summary>
@@ -1967,7 +1967,7 @@ public sealed class EditorViewModel
 
             if (pending.Rename)
             {
-                Hierarchy.BeginRename();
+                Hierarchy.Edits.BeginRename();
             }
         }
     }
@@ -2152,13 +2152,13 @@ public sealed class EditorViewModel
         ArgumentNullException.ThrowIfNull(moves);
         ArgumentNullException.ThrowIfNull(gone);
 
-        if (!Hierarchy.Clipboard.Any(copied => !copied.IsCut
+        if (!Hierarchy.Edits.Clipboard.Any(copied => !copied.IsCut
                 && copied.Components.Any(component => gone.Contains(component) || moves.Any(move => move.From == component))))
         {
             return false;
         }
 
-        Hierarchy.ForgetClipboard();
+        Hierarchy.Edits.ForgetClipboard();
         return true;
     }
 
