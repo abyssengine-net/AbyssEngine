@@ -113,6 +113,7 @@ To check formatting, run clippy and run all tests in one command:
 | [`rust/crates/abyss-bench/`](rust/crates/abyss-bench/) | Native baselines for the benchmarks |
 | [`dotnet/src/Abyss.Core/`](dotnet/src/Abyss.Core/) | The C# API games use: `World`, `Schedule`, `Chunk` and more |
 | [`dotnet/src/Abyss.Native/`](dotnet/src/Abyss.Native/) | Bindings to the C ABI. Also builds the Rust crates. |
+| [`dotnet/src/Abyss.Tooling/`](dotnet/src/Abyss.Tooling/) | What the editor and a build do that a game never does: the package registry, the pack writer, a Windows executable's resources |
 | [`dotnet/src/Abyss.SourceGenerators/`](dotnet/src/Abyss.SourceGenerators/) | The generators behind `[AbyssComponent]`, `[AbyssSystem]` and others, and their analyzers |
 | [`dotnet/src/Abyss.Editor.App/`](dotnet/src/Abyss.Editor.App/) | The editor program and its panels |
 | [`dotnet/src/Abyss.Editor.ViewModels/`](dotnet/src/Abyss.Editor.ViewModels/) | The editor's logic, without UI code, so it can be tested |

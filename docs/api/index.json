@@ -1189,7 +1189,7 @@
           "page": "abyss.core.gamepackages",
           "title": "GamePackages",
           "kind": "Class",
-          "summary": "A game's packages, removed: what uses one, and taking it out of the game."
+          "summary": "The packages a game has: each a folder under its packages folder, named by the package's id."
         },
         {
           "page": "abyss.core.gamepicturearea",
@@ -1996,24 +1996,6 @@
           "summary": "Whose a pack is: the game a build made it for, and the pack's own identity, new each time it is built."
         },
         {
-          "page": "abyss.core.packwriter",
-          "title": "PackWriter",
-          "kind": "Class",
-          "summary": "Writes a pack an entry at a time; nothing is a pack until PackWriter.Finish."
-        },
-        {
-          "page": "abyss.core.packwritten",
-          "title": "PackWritten",
-          "kind": "Record",
-          "summary": "What writing a pack made."
-        },
-        {
-          "page": "abyss.core.packagearchive",
-          "title": "PackageArchive",
-          "kind": "Class",
-          "summary": "A package as one file, acme.physics-1.2.0.abypackage: a zip of what it carries (PackageFiles) and PackageFiles.FileName, every file's hash, which is what Export writes, the registry keeps and a store will send."
-        },
-        {
           "page": "abyss.core.packageauthor",
           "title": "PackageAuthor",
           "kind": "Record",
@@ -2024,36 +2006,6 @@
           "title": "PackageBump",
           "kind": "Enum",
           "summary": "Which part of a version PackageVersion.Next raises."
-        },
-        {
-          "page": "abyss.core.packagechanges",
-          "title": "PackageChanges",
-          "kind": "Record",
-          "summary": "What a game's copy of a package has that its original has not, by path in the package, with forward slashes."
-        },
-        {
-          "page": "abyss.core.packagefiles",
-          "title": "PackageFiles",
-          "kind": "Class",
-          "summary": "A package's files, compared: what a game's copy of one has changed of its original."
-        },
-        {
-          "page": "abyss.core.packageheldexception",
-          "title": "PackageHeldException",
-          "kind": "Class",
-          "summary": "A file or folder of a package that would not be let go of - another program has it open - so the package was not removed: it is as it was."
-        },
-        {
-          "page": "abyss.core.packageignore",
-          "title": "PackageIgnore",
-          "kind": "Class",
-          "summary": "A game's packages/.gitignore, which the editor writes whole: each engine package as it was installed is left out of git, since settings/packages.json lists it and every build puts it back from the registry; one with a file changed is kept in git, as is every package that is not the engine's, which a registry may not have when the game is built elsewhere."
-        },
-        {
-          "page": "abyss.core.packageinarchive",
-          "title": "PackageInArchive",
-          "kind": "Record",
-          "summary": "What an archive of a package says it is: its manifest, and the hashes of the files it holds."
         },
         {
           "page": "abyss.core.packagelist",
@@ -2080,28 +2032,10 @@
           "summary": "How a path names a file of a package's: its id, ://, and its path under the package's own assets - acme.physics://models/rock.glb - or, for a shader, under its own shaders."
         },
         {
-          "page": "abyss.core.packageregistry",
-          "title": "PackageRegistry",
-          "kind": "Class",
-          "summary": "The registry: a folder of packages as their authors made them, every version an archive, acme.physics/1.2.0.abypackage, which a game installs from, Export writes into, and a file sent or downloaded is added to; never changed by a game's edits to its copy."
-        },
-        {
           "page": "abyss.core.packagesource",
           "title": "PackageSource",
           "kind": "Enum",
           "summary": "Where a game's package came from, as its list keeps it (PackageList)."
-        },
-        {
-          "page": "abyss.core.packageupdate",
-          "title": "PackageUpdate",
-          "kind": "Record",
-          "summary": "What changing a game's copy of a package to another version the registry has would do: each file it would change, what the copy has done to it, the files of the person's it leaves alone, and why it cannot be done or what it would break."
-        },
-        {
-          "page": "abyss.core.packageusers",
-          "title": "PackageUsers",
-          "kind": "Record",
-          "summary": "What in a game uses one of its packages, as removing it lists them."
         },
         {
           "page": "abyss.core.packageversion",
@@ -2402,18 +2336,6 @@
           "title": "RecordingState",
           "kind": "Enum",
           "summary": "Whether a video is being recorded."
-        },
-        {
-          "page": "abyss.core.registeredpackage",
-          "title": "RegisteredPackage",
-          "kind": "Record",
-          "summary": "A package the registry has, every version of it, oldest first."
-        },
-        {
-          "page": "abyss.core.registeredversion",
-          "title": "RegisteredVersion",
-          "kind": "Record",
-          "summary": "A version of a package the registry has: its archive, and what its manifest says."
         },
         {
           "page": "abyss.core.relativestyle",
@@ -3160,24 +3082,6 @@
           "summary": "A UI document's class, half written by the build from the document: its elements by name, and a partial void for each thing each can do, which the game's half fills in: partial void OnNewGameClicked() => StartGame();."
         },
         {
-          "page": "abyss.core.updatedone",
-          "title": "UpdateDone",
-          "kind": "Record",
-          "summary": "What changing a package to another version did."
-        },
-        {
-          "page": "abyss.core.updatefile",
-          "title": "UpdateFile",
-          "kind": "Record",
-          "summary": "One file a package's update would change, by its path in the package, with forward slashes."
-        },
-        {
-          "page": "abyss.core.updatekind",
-          "title": "UpdateKind",
-          "kind": "Enum",
-          "summary": "What another version of a package does to one file of a game's copy of it."
-        },
-        {
           "page": "abyss.core.webpage",
           "title": "WebPage",
           "kind": "Enum",
@@ -3230,24 +3134,6 @@
           "title": "WindowStateFlags",
           "kind": "Enum",
           "summary": "What a window is doing."
-        },
-        {
-          "page": "abyss.core.windowsdetails",
-          "title": "WindowsDetails",
-          "kind": "Record",
-          "summary": "What a built game's Windows executable says of itself - in Explorer's Details tab and its Properties - as its version information holds it."
-        },
-        {
-          "page": "abyss.core.windowsicon",
-          "title": "WindowsIcon",
-          "kind": "Class",
-          "summary": "A game's icon at the sizes an executable carries it, made by the engine."
-        },
-        {
-          "page": "abyss.core.windowsresources",
-          "title": "WindowsResources",
-          "kind": "Class",
-          "summary": "The resources a built game's Windows executable carries (version information and icon) as a compiled resource file, .res, which the linker takes like an object file."
         },
         {
           "page": "abyss.core.world",
@@ -3314,12 +3200,6 @@
           "title": "WorldTrails",
           "kind": "Struct",
           "summary": "Trails as a game controls them from code: an entity's Trail enabled and disabled, cleared, given points, and read."
-        },
-        {
-          "page": "abyss.core.yourskind",
-          "title": "YoursKind",
-          "kind": "Enum",
-          "summary": "What a game's copy has done to a file the version changes, where it has done anything."
         }
       ]
     },

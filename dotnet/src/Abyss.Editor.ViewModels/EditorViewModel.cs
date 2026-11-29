@@ -3,6 +3,7 @@ using System.Numerics;
 using Abyss.Core;
 using Abyss.Core.Scenes;
 using Abyss.Native;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.ViewModels;
 

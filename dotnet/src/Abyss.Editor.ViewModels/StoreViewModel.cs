@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Abyss.Core;
 using Abyss.Native;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.ViewModels;
 

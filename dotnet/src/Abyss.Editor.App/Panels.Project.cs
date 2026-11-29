@@ -4,6 +4,7 @@ using Abyss.Editor.Gui;
 using Abyss.Editor.ViewModels;
 using Abyss.Native;
 using Abyss.DearImGui;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.App;
 

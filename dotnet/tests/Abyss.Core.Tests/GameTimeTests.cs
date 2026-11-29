@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using System.Text;
+using Abyss.Tooling;
 
 namespace Abyss.Core.Tests;
 

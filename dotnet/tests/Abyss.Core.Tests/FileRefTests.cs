@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Abyss.Core;
 using Abyss.Core.Scenes;
+using Abyss.Tooling;
 
 namespace Abyss.Core.Tests;
 

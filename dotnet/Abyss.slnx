@@ -15,6 +15,7 @@
     <Project Path="src/Abyss.Editor.ViewModels/Abyss.Editor.ViewModels.csproj" />
     <Project Path="src/Abyss.Native/Abyss.Native.csproj" />
     <Project Path="src/Abyss.SourceGenerators/Abyss.SourceGenerators.csproj" />
+    <Project Path="src/Abyss.Tooling/Abyss.Tooling.csproj" />
     <Project Path="src/Abyss.Web.WebSockets/Abyss.Web.WebSockets.csproj" />
     <Project Path="src/Abyss.Web.WebSockets.Client/Abyss.Web.WebSockets.Client.csproj" />
   </Folder>
@@ -30,6 +31,7 @@
     <Project Path="tests/Abyss.Editor.ViewModels.Tests/Abyss.Editor.ViewModels.Tests.csproj" />
     <Project Path="tests/Abyss.Game.Tests/Abyss.Game.Tests.csproj" />
     <Project Path="tests/Abyss.SourceGenerators.Tests/Abyss.SourceGenerators.Tests.csproj" />
+    <Project Path="tests/Abyss.Tooling.Tests/Abyss.Tooling.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Abyss.DearImGui.Generator/Abyss.DearImGui.Generator.csproj" />

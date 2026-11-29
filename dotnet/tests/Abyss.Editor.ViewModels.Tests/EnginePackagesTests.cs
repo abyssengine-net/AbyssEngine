@@ -1,4 +1,5 @@
 using Abyss.Core;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.ViewModels.Tests;
 

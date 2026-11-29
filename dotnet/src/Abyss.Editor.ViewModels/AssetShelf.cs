@@ -114,7 +114,7 @@ public sealed class AssetShelf
         ArgumentNullException.ThrowIfNull(path);
 
         string[] parts = path.Replace('\\', '/').Split('/');
-        if (!parts[..^1].Contains(PackageFiles.Native, StringComparer.Ordinal))
+        if (!parts[..^1].Contains(PackagePath.Native, StringComparer.Ordinal))
         {
             return null;
         }

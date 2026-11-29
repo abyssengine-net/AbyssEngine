@@ -1,5 +1,6 @@
 using Abyss.Core.Scenes;
 using Abyss.Native;
+using Abyss.Tooling;
 
 namespace Abyss.Core.Tests;
 

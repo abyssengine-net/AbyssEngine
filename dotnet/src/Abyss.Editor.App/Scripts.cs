@@ -727,8 +727,8 @@ internal sealed class GameScripts : IDisposable
         // the workspace at the game's root, nor its lock, which the build and cargo write each time.
         string[] parts = Path.GetRelativePath(_game.Folder, path).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         if ((extension.Equals(".rs", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(path).Equals("Cargo.toml", StringComparison.OrdinalIgnoreCase))
-            && ((parts.Length > 1 && parts[0] == PackageFiles.Rust)
-                || (parts.Length > 3 && parts[0].Equals(GamePackages.FolderName, StringComparison.OrdinalIgnoreCase) && parts[2] == PackageFiles.Rust)))
+            && ((parts.Length > 1 && parts[0] == PackagePath.Rust)
+                || (parts.Length > 3 && parts[0].Equals(GamePackages.FolderName, StringComparison.OrdinalIgnoreCase) && parts[2] == PackagePath.Rust)))
         {
             return true;
         }

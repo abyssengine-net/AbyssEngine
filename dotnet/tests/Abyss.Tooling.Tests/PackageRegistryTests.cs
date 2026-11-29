@@ -1,6 +1,7 @@
 using System.IO.Compression;
+using Abyss.Core;
 
-namespace Abyss.Core.Tests;
+namespace Abyss.Tooling.Tests;
 
 /// <summary>
 /// The package registry: versions compared and the ranges dependencies take; a package's files, hashed;

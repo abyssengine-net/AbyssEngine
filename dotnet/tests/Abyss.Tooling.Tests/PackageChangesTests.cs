@@ -1,4 +1,6 @@
-namespace Abyss.Core.Tests;
+using Abyss.Core;
+
+namespace Abyss.Tooling.Tests;
 
 /// <summary>
 /// A game's copy of a package compared with what it was installed as - each file changed, added and

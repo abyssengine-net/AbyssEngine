@@ -197,7 +197,7 @@ public static class ThirdPartyNotices
         ArgumentException.ThrowIfNullOrEmpty(runtime);
 
         List<ThirdPartyNotice> notices = [];
-        foreach (InstalledPackage package in packages.Where(package => Directory.Exists(Path.Combine(package.Folder, PackageFiles.Native, runtime))))
+        foreach (InstalledPackage package in packages.Where(package => Directory.Exists(Path.Combine(package.Folder, PackagePath.Native, runtime))))
         {
             foreach (PackageNativeSource source in package.Manifest.Native)
             {

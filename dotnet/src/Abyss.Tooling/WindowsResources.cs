@@ -1,9 +1,9 @@
 using System.Buffers.Binary;
-using System.Globalization;
 using System.Text;
+using Abyss.Core;
 using Abyss.Native;
 
-namespace Abyss.Core;
+namespace Abyss.Tooling;
 
 /// <summary>
 /// What a built game's Windows executable says of itself - in Explorer's Details tab and its

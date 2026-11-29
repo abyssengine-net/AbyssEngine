@@ -45,8 +45,8 @@ public sealed partial class PanelsTests
 
         Click(gui, panels, Middle(panels.SettingsPlaces["web-page:own"]));
         Assert.Equal(WebPage.Framed, PlayerSettings.Read(folder.Home).WebPage);
-        Directory.CreateDirectory(Path.Combine(folder.Home, PackageFiles.Web));
-        File.WriteAllText(Path.Combine(folder.Home, PackageFiles.Web, "index.html"), "<!doctype html>");
+        Directory.CreateDirectory(Path.Combine(folder.Home, PackagePath.Web));
+        File.WriteAllText(Path.Combine(folder.Home, PackagePath.Web, "index.html"), "<!doctype html>");
         Settle(gui, panels);
         Click(gui, panels, Middle(panels.SettingsPlaces["web-page:own"]));
         Assert.Equal(WebPage.Own, PlayerSettings.Read(folder.Home).WebPage);

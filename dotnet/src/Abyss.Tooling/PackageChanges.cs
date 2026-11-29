@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
+using Abyss.Core;
 
-namespace Abyss.Core;
+namespace Abyss.Tooling;
 
 /// <summary>What a game's copy of a package has that its original has not, by path in the package, with forward slashes.</summary>
 /// <param name="Changed">Each file there in both, differing.</param>

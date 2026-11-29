@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Abyss.Core;
 using Abyss.Editor.ViewModels;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.ViewModels.Tests;
 

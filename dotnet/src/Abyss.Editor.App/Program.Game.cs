@@ -2,6 +2,7 @@ using System.Reflection;
 using Abyss.Core;
 using Abyss.Editor.ViewModels;
 using Abyss.Native;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.App;
 

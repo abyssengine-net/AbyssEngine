@@ -29,6 +29,8 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\Abyss.Core\Abyss.Core.csproj" />
+    <!-- The package registry, archives, updates and removal, the pack writer and a Windows executable's resources. -->
+    <ProjectReference Include="..\Abyss.Tooling\Abyss.Tooling.csproj" />
     <!--
       For AddressesSource alone, which writes a game's keys as its build does, for a code editor to
       read as assets come and go (AddressesWriter): it touches nothing of the compiler, which is not

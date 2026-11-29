@@ -1,4 +1,5 @@
 using Abyss.Core;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.ViewModels;
 
@@ -524,7 +525,7 @@ public sealed class PackagesViewModel
 
             // Its Rust's folder made when it has a crate to hold, its native libraries' when it has one built,
             // and its scripts' for a web game's page when it has one, a folder alone being none of them.
-            foreach (string top in PackageFiles.Folders.Where(top => top is not (PackageFiles.Rust or PackageFiles.Native or PackageFiles.Web)))
+            foreach (string top in PackagePath.Folders.Where(top => top is not (PackagePath.Rust or PackagePath.Native or PackagePath.Web)))
             {
                 Directory.CreateDirectory(Path.Combine(folder, top));
             }
@@ -599,7 +600,7 @@ public sealed class PackagesViewModel
         (string id, string version) = (package.Manifest.Id, package.Manifest.Version);
         try
         {
-            RemoveUsers = GamePackages.UsersOf(_project.Home, id);
+            RemoveUsers = PackageRemoval.UsersOf(_project.Home, id);
         }
         catch (Exception unread) when (unread is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
@@ -635,7 +636,7 @@ public sealed class PackagesViewModel
 
         try
         {
-            GamePackages.Remove(_project.Home, id, trash);
+            PackageRemoval.Remove(_project.Home, id, trash);
         }
         catch (PackageHeldException held)
         {

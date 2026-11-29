@@ -68,6 +68,44 @@ public static class PackagePath
 
     /// <summary>The folder beside the assets a game's shaders are in, and a package's.</summary>
     private const string Shaders = "shaders";
+
+    /// <summary>
+    /// The folders of a package that it carries whole: its Rust a crate in <see cref="Rust"/>, as
+    /// source, its native libraries built for each platform in <see cref="Native"/>, and its scripts
+    /// for a web game's page in <see cref="Web"/>.
+    /// </summary>
+    public static readonly IReadOnlyList<string> Folders = ["assets", "shaders", "scripts", Rust, Native, Web];
+
+    /// <summary>
+    /// The folder of a package's scripts for a web game's page, which its <c>[JSImport]</c> methods
+    /// call: a web build puts them in packages/&lt;id&gt; beside the page, apart from the game's own.
+    /// </summary>
+    public const string Web = "web";
+
+    /// <summary>The folder of a package's Rust, a crate, which the game's build links into the game's library.</summary>
+    public const string Rust = "rust";
+
+    /// <summary>
+    /// The folder of a package's native libraries, a folder each by the runtime they are built for -
+    /// <c>native/win-x64/box2d.dll</c>, <c>native/linux-x64/libbox2d.so</c> - which the game's build
+    /// puts beside the game for the machine's own, and its C# calls by name; with the licenses of
+    /// what they are built from, anywhere in it, which a built game's notices carry.
+    /// </summary>
+    public const string Native = "native";
+
+    /// <summary>Whether a path is one a package keeps a file at: its manifest or a note at its top, or inside one of its folders, with nothing that leaves it.</summary>
+    internal static bool IsCarried(string path)
+    {
+        string[] parts = path.Split('/');
+        if (parts.Any(part => part.Length == 0 || part is "." or ".." || part.StartsWith('.')) || path.Contains('\\', StringComparison.Ordinal) || Path.IsPathRooted(path))
+        {
+            return false;
+        }
+
+        return parts.Length == 1
+            ? parts[0] == PackageManifest.FileName || new[] { "README", "CHANGELOG", "LICENSE", "LICENCE" }.Any(note => parts[0].StartsWith(note, StringComparison.OrdinalIgnoreCase))
+            : Folders.Contains(parts[0], StringComparer.Ordinal);
+    }
 }
 
 /// <summary>Who made a package.</summary>
@@ -141,7 +179,7 @@ public sealed class PackageManifest
     public IReadOnlyDictionary<string, string> NuGet { get; init; } = new Dictionary<string, string>();
 
     /// <summary>
-    /// What the libraries in its native folder (<see cref="PackageFiles.Native"/>) are built from,
+    /// What the libraries in its native folder (<see cref="PackagePath.Native"/>) are built from,
     /// each as the notices beside a built game name it: <c>"native": [{ "name": "Box2D", "version":
     /// "3.1.1", "license": "MIT", "url": "https://box2d.org", "licenseFile": "native/LICENSE-Box2D.txt" }]</c>.
     /// </summary>
@@ -413,9 +451,9 @@ public sealed class PackageManifest
         string license = JsonFiles.StringOrNull(source, "license") is { Length: > 0 } under ? under : throw new FormatException($"its native {name} gives no \"license\"");
 
         string? file = JsonFiles.StringOrNull(source, "licenseFile");
-        if (file is not null && !(file.StartsWith(PackageFiles.Native + "/", StringComparison.Ordinal) && PackageArchive.IsCarried(file)))
+        if (file is not null && !(file.StartsWith(PackagePath.Native + "/", StringComparison.Ordinal) && PackagePath.IsCarried(file)))
         {
-            throw new FormatException($"its native {name}'s \"licenseFile\", \"{file}\", is not a file in its {PackageFiles.Native} folder: native/LICENSE-{name}.txt");
+            throw new FormatException($"its native {name}'s \"licenseFile\", \"{file}\", is not a file in its {PackagePath.Native} folder: native/LICENSE-{name}.txt");
         }
 
         return new PackageNativeSource(name, version, license, JsonFiles.StringOrNull(source, "url"), file);

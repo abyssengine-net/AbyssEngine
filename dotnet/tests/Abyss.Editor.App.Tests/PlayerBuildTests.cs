@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Abyss.Core;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.App.Tests;
 

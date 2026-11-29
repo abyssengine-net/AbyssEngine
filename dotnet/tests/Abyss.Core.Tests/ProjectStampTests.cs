@@ -1,3 +1,5 @@
+using Abyss.Tooling;
+
 namespace Abyss.Core.Tests;
 
 /// <summary>

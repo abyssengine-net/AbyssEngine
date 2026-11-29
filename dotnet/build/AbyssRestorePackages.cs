@@ -9,7 +9,7 @@
 // dotnet's. The engine's tests compile this file too, with ABYSS_RESTORE_TESTED, which leaves the
 // MSBuild task out and tests what it does (AbyssPackageRestore).
 //
-// What it does is what the editor's Package Manager does with Abyss.Core's PackageArchive and
+// What it does is what the editor's Package Manager does with Abyss.Tooling's PackageArchive and
 // PackageFiles, written again here: which files a package carries, their hashes, and an archive
 // checked against them as it is written out.
 //
@@ -887,7 +887,7 @@ public static class AbyssPackageRestore
         }
     }
 
-    /// <summary>Whether a path in an archive is one a package keeps a file at: as PackageArchive.IsCarried says.</summary>
+    /// <summary>Whether a path in an archive is one a package keeps a file at: as PackagePath.IsCarried says.</summary>
     private static bool IsCarried(string path)
     {
         string[] parts = path.Split('/');

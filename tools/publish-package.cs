@@ -6,7 +6,7 @@
 // ABYSS_REGISTRY_TOKEN is an access token with the Read and Publish scopes, publishing for the abyss
 // publisher; ABYSS_SITE the website whose registry it goes to, https://abyssengine.net when unset.
 //
-// The package is packed as the editor's Export packs it (Abyss.Core's PackageFiles and PackageArchive,
+// The package is packed as the editor's Export packs it (Abyss.Tooling's PackageFiles and PackageArchive,
 // written again here so nothing of the engine is built for it): its manifest and notes, and every file
 // of its assets, shaders, scripts, rust and native folders but those whose names start with a dot,
 // each listed with its SHA-256 in package.files.json; the registry checks every one as it takes it. A

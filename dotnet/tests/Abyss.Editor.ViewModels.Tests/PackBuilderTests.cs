@@ -1,6 +1,7 @@
 using Abyss.Core;
 using Abyss.Core.Scenes;
 using Abyss.Editor.ViewModels;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.ViewModels.Tests;
 

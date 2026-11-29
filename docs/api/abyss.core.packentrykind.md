@@ -22,7 +22,7 @@ public enum PackEntryKind : uint
 | `Settings` | 7 | The build's settings: its name, its window and its scenes; see [`BuildSettings`](abyss.core.buildsettings.md). |
 | `Catalog` | 8 | What the pack holds, by path and identity, and the address and labels of each addressable asset; see [`AssetCatalog`](abyss.core.assetcatalog.md). |
 | `Animation` | 9 | A model's skins and clips, as its `.abyanim` import; see [`ModelImporter.AnimationOf`](abyss.core.modelimporter.md#animationof). |
-| `Audio` | 10 | A sound clip: the settings it is played with, then its file's bytes, never compressed; see [`AddAudio`](abyss.core.packwriter.md#addaudio). |
+| `Audio` | 10 | A sound clip: the settings it is played with, then its file's bytes, never compressed. |
 | `Controller` | 11 | An animator controller, as [`World.PackController`](abyss.core.world.md#packcontroller) makes it. |
 | `SpriteSheet` | 12 | An image's slices, as [`SpriteSheet.EngineJson`](abyss.core.spritesheet.md#enginejson) writes them: part 1 of the image, named its path and `#slices`. |
 | `AnimationClip` | 13 | A clip file, as [`World.PackAnimationClip`](abyss.core.world.md#packanimationclip) gives it. |

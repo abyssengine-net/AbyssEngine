@@ -1,4 +1,6 @@
-namespace Abyss.Core.Tests;
+using Abyss.Core;
+
+namespace Abyss.Tooling.Tests;
 
 /// <summary>
 /// A game's package removed: what uses it found first - a file naming its files or components, a
@@ -86,15 +88,15 @@ public sealed class PackageRemovalTests : IDisposable
         Write("game/packages/acme.trees/scripts/Tree.cs", "using Acme.Demo;");
         Write("game/packages/acme.rocks/package.json", """{ "abyssPackage": 1, "id": "acme.rocks", "version": "1.0.0" }""");
 
-        PackageUsers users = GamePackages.UsersOf(Home, "acme.demo");
+        PackageUsers users = PackageRemoval.UsersOf(Home, "acme.demo");
 
         Assert.Equal(["assets/prefabs/spinner.prefab", "assets/scenes/by-id.scene", "assets/scenes/by-path.scene", "packages/acme.trees/assets/materials/bark.mat", "settings/build.json"], users.Files);
         Assert.Equal(["acme.trees"], users.Packages);
         Assert.Equal(["Program.cs", "packages/acme.trees/scripts/Tree.cs", "scripts/Player.cs"], users.Scripts);
         Assert.True(users.Any);
 
-        Assert.False(GamePackages.UsersOf(Home, "acme.rocks").Any);
-        Assert.Throws<InvalidOperationException>(() => GamePackages.UsersOf(Home, "acme.none"));
+        Assert.False(PackageRemoval.UsersOf(Home, "acme.rocks").Any);
+        Assert.Throws<InvalidOperationException>(() => PackageRemoval.UsersOf(Home, "acme.none"));
     }
 
     /// <summary>
@@ -115,11 +117,11 @@ public sealed class PackageRemovalTests : IDisposable
         Write("game/packages/acme.near/package.json", """{ "abyssPackage": 1, "id": "acme.near", "version": "1.0.0" }""");
         Write("game/packages/acme.near/rust/Cargo.toml", "[package]\nname = \"acme-near\"\n\n[dependencies]\nacme-demo-core = { workspace = true }\n\n[features]\nacme-demo = []\n");
 
-        PackageUsers users = GamePackages.UsersOf(Home, "acme.demo");
+        PackageUsers users = PackageRemoval.UsersOf(Home, "acme.demo");
 
         Assert.Equal(["packages/acme.rocks/rust/Cargo.toml", "packages/acme.trees/rust/Cargo.toml", "rust/Cargo.toml"], users.Crates);
         Assert.True(users.Any);
-        Assert.Empty(GamePackages.UsersOf(Home, "acme.trees").Crates);
+        Assert.Empty(PackageRemoval.UsersOf(Home, "acme.trees").Crates);
         Assert.Equal("acme-demo", RustCrates.NameOf(Path.Combine(Package, "rust", "Cargo.toml")));
         Assert.Null(RustCrates.NameOf(Path.Combine(Home, "rust", "nowhere.toml")));
     }
@@ -135,17 +137,17 @@ public sealed class PackageRemovalTests : IDisposable
         Dictionary<string, string> before = Contents(Package);
         List<string> trashed = [];
 
-        GamePackages.Remove(Home, "acme.demo", Trash(trashed));
+        PackageRemoval.Remove(Home, "acme.demo", Trash(trashed));
 
         Assert.False(Directory.Exists(Package));
         Assert.False(Directory.Exists(Path.Combine(Home, "obj", "packages", "acme.demo")));
         Assert.Equal(before, Contents(Assert.Single(trashed)));
-        Assert.Throws<InvalidOperationException>(() => GamePackages.Remove(Home, "acme.demo", Trash(trashed)));
-        Assert.Throws<InvalidOperationException>(() => GamePackages.Remove(Home, "..", Trash(trashed)));
+        Assert.Throws<InvalidOperationException>(() => PackageRemoval.Remove(Home, "acme.demo", Trash(trashed)));
+        Assert.Throws<InvalidOperationException>(() => PackageRemoval.Remove(Home, "..", Trash(trashed)));
 
         Write("game/packages/acme.trees/package.json", """{ "abyssPackage": 1, "id": "acme.trees", "version": "1.0.0" }""");
         int asked = 0;
-        IOException refused = Assert.Throws<IOException>(() => GamePackages.Remove(Home, "acme.trees", _ =>
+        IOException refused = Assert.Throws<IOException>(() => PackageRemoval.Remove(Home, "acme.trees", _ =>
         {
             asked++;
             throw new IOException("no trash on this drive");
@@ -166,7 +168,7 @@ public sealed class PackageRemovalTests : IDisposable
         List<string> trashed = [];
         using (var watcher = new FileSystemWatcher(Path.Combine(Package, "scripts")) { IncludeSubdirectories = true, EnableRaisingEvents = true })
         {
-            GamePackages.Remove(Home, "acme.demo", Trash(trashed));
+            PackageRemoval.Remove(Home, "acme.demo", Trash(trashed));
         }
 
         Assert.False(Directory.Exists(Package));
@@ -194,7 +196,7 @@ public sealed class PackageRemovalTests : IDisposable
         PackageHeldException held;
         using (File.Open(spin, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            held = Assert.Throws<PackageHeldException>(() => GamePackages.Remove(Home, "acme.demo", Trash(trashed)));
+            held = Assert.Throws<PackageHeldException>(() => PackageRemoval.Remove(Home, "acme.demo", Trash(trashed)));
         }
 
         Assert.Equal(spin, held.Path);

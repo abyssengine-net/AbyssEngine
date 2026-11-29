@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.IO.Compression;
+using Abyss.Tooling;
 
 namespace Abyss.Core.Tests;
 

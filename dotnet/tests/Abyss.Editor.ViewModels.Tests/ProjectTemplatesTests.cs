@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Abyss.Core;
 using Abyss.Core.Scenes;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.ViewModels.Tests;
 

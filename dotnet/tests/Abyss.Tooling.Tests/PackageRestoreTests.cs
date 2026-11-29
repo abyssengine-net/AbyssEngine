@@ -1,4 +1,6 @@
-namespace Abyss.Core.Tests;
+using Abyss.Core;
+
+namespace Abyss.Tooling.Tests;
 
 /// <summary>
 /// What a game's build does first (dotnet/build/AbyssRestorePackages.cs): each package

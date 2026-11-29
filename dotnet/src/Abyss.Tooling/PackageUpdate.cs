@@ -1,4 +1,5 @@
-namespace Abyss.Core;
+using Abyss.Core;
+namespace Abyss.Tooling;
 
 /// <summary>What another version of a package does to one file of a game's copy of it.</summary>
 public enum UpdateKind
@@ -287,7 +288,7 @@ public sealed partial class PackageRegistry
     /// <summary>Deletes each folder from <paramref name="at"/> up that is left empty, short of the package's own and its folders.</summary>
     private static void Prune(string folder, string? at)
     {
-        for (; at is not null && at.Length > folder.Length && !PackageFiles.Folders.Any(top => string.Equals(at, Path.Combine(folder, top), StringComparison.OrdinalIgnoreCase)) && !Directory.EnumerateFileSystemEntries(at).Any(); at = Path.GetDirectoryName(at))
+        for (; at is not null && at.Length > folder.Length && !PackagePath.Folders.Any(top => string.Equals(at, Path.Combine(folder, top), StringComparison.OrdinalIgnoreCase)) && !Directory.EnumerateFileSystemEntries(at).Any(); at = Path.GetDirectoryName(at))
         {
             Directory.Delete(at);
         }

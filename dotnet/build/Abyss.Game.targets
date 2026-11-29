@@ -307,7 +307,7 @@
     <!--
       And what the executable carries, when the build made it: AbyssPlayerResources, which the
       editor's Build passes. On Windows its version information and its icon, as a compiled resource
-      file (see Abyss.Core's WindowsResources), which the linker takes as it takes an object; on Linux
+      file (see Abyss.Tooling's WindowsResources), which the linker takes as it takes an object; on Linux
       its icon, an image its main links in, named in carries.txt (see build.rs), which is written
       every time so that the icon taken away is heard as well.
     -->

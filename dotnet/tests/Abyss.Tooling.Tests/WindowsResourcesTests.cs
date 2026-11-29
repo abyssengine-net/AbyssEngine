@@ -1,8 +1,9 @@
 using System.Buffers.Binary;
 using System.Text;
+using Abyss.Core;
 using Abyss.Native;
 
-namespace Abyss.Core.Tests;
+namespace Abyss.Tooling.Tests;
 
 /// <summary>
 /// What a built game's Windows executable carries - its version information and its icon - written

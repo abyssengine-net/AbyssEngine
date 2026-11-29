@@ -46,7 +46,7 @@ public sealed class ProjectWebTests : IDisposable
     private ProjectViewModel Scanned()
     {
         var project = new ProjectViewModel();
-        project.Scan(Assets, AssetDatabase.Open(Assets), ["shaders", "scripts", PackageFiles.Rust, ProjectViewModel.WebFolder]);
+        project.Scan(Assets, AssetDatabase.Open(Assets), ["shaders", "scripts", PackagePath.Rust, ProjectViewModel.WebFolder]);
         return project;
     }
 

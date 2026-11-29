@@ -1,6 +1,7 @@
 using System.Globalization;
 using Abyss.Core;
 using Abyss.Native;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.ViewModels;
 
@@ -811,7 +812,7 @@ public sealed class ProjectSettingsViewModel
     }
 
     /// <summary>Whether the game has a page of its own, <c>web/index.html</c>, which Player may pick as its page.</summary>
-    public bool HasOwnWebPage => _project.Home.Length > 0 && File.Exists(Path.Combine(_project.Home, PackageFiles.Web, "index.html"));
+    public bool HasOwnWebPage => _project.Home.Length > 0 && File.Exists(Path.Combine(_project.Home, PackagePath.Web, "index.html"));
 
     /// <summary>Whether the built executable carries culture data; see <see cref="PlayerSettings.CultureData"/>.</summary>
     public bool CultureData

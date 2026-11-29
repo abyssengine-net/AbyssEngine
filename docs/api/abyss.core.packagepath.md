@@ -71,6 +71,16 @@ The path in its `shaders` folder of the shader `name` names beside the assets - 
 
 - `name`
 
+## Fields
+
+### Folders
+
+```csharp
+public static readonly IReadOnlyList<string> Folders
+```
+
+The folders of a package that it carries whole: its Rust a crate in [`PackagePath.Rust`](abyss.core.packagepath.md#rust), as source, its native libraries built for each platform in [`PackagePath.Native`](abyss.core.packagepath.md#native), and its scripts for a web game's page in [`PackagePath.Web`](abyss.core.packagepath.md#web).
+
 ## Constants
 
 ### Separator
@@ -80,3 +90,27 @@ public const string Separator = "://"
 ```
 
 What comes between a package's id and the path in it.
+
+### Web
+
+```csharp
+public const string Web = "web"
+```
+
+The folder of a package's scripts for a web game's page, which its `[JSImport]` methods call: a web build puts them in packages/\<id\> beside the page, apart from the game's own.
+
+### Rust
+
+```csharp
+public const string Rust = "rust"
+```
+
+The folder of a package's Rust, a crate, which the game's build links into the game's library.
+
+### Native
+
+```csharp
+public const string Native = "native"
+```
+
+The folder of a package's native libraries, a folder each by the runtime they are built for - `native/win-x64/box2d.dll`, `native/linux-x64/libbox2d.so` - which the game's build puts beside the game for the machine's own, and its C\# calls by name; with the licenses of what they are built from, anywhere in it, which a built game's notices carry.

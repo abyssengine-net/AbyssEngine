@@ -38,7 +38,7 @@ part() {
 }
 
 # Every part, or the C# project ABYSS_PROJECT alone, its tests ABYSS_FILTER says where it says any.
-projects="Abyss.Core.Tests Abyss.Editor.ViewModels.Tests Abyss.Editor.Gui.Tests Abyss.Editor.App.Tests Abyss.Game.Tests Abyss.SourceGenerators.Tests"
+projects="Abyss.Core.Tests Abyss.Tooling.Tests Abyss.Editor.ViewModels.Tests Abyss.Editor.Gui.Tests Abyss.Editor.App.Tests Abyss.Game.Tests Abyss.SourceGenerators.Tests"
 if [ -n "${ABYSS_PROJECT:-}" ]; then
     projects=$ABYSS_PROJECT
 else

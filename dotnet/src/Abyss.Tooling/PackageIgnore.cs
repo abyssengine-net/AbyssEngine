@@ -1,6 +1,7 @@
 using System.Text;
+using Abyss.Core;
 
-namespace Abyss.Core;
+namespace Abyss.Tooling;
 
 /// <summary>
 /// A game's <c>packages/.gitignore</c>, which the editor writes whole: each engine package as it was

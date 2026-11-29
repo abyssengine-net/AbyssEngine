@@ -58,17 +58,17 @@ public sealed class NativePackageTests : IDisposable
             """);
 
         string physics = Path.Combine(Repository(), "packages", "abyss.physics2d");
-        string library = Path.Combine(physics, PackageFiles.Native, System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier, Box2D);
+        string library = Path.Combine(physics, PackagePath.Native, System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier, Box2D);
         Assert.True(File.Exists(library), $"the editor's build makes {library}, and the tests build the editor");
 
         string package = Path.Combine(_game, "packages", "abyss.physics2d");
-        foreach (string file in Directory.EnumerateFiles(physics, "*", SearchOption.AllDirectories).Where(file => !file.Contains(Path.DirectorySeparatorChar + PackageFiles.Native + Path.DirectorySeparatorChar, StringComparison.Ordinal)))
+        foreach (string file in Directory.EnumerateFiles(physics, "*", SearchOption.AllDirectories).Where(file => !file.Contains(Path.DirectorySeparatorChar + PackagePath.Native + Path.DirectorySeparatorChar, StringComparison.Ordinal)))
         {
             Copy(file, Path.Combine(package, Path.GetRelativePath(physics, file)));
         }
 
-        Copy(library, Path.Combine(package, PackageFiles.Native, System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier, Box2D));
-        File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(package, PackageFiles.Native, "elsewhere-x64")).FullName, "libelsewhere.so"), "not this machine's");
+        Copy(library, Path.Combine(package, PackagePath.Native, System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier, Box2D));
+        File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(package, PackagePath.Native, "elsewhere-x64")).FullName, "libelsewhere.so"), "not this machine's");
 
         static void Copy(string from, string to)
         {
@@ -97,7 +97,7 @@ public sealed class NativePackageTests : IDisposable
 
         string output = Path.GetDirectoryName(built.Assembly)!;
         string beside = Path.Combine(output, Box2D);
-        Assert.Equal(File.ReadAllBytes(Path.Combine(_game, "packages", "abyss.physics2d", PackageFiles.Native, System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier, Box2D)), File.ReadAllBytes(beside));
+        Assert.Equal(File.ReadAllBytes(Path.Combine(_game, "packages", "abyss.physics2d", PackagePath.Native, System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier, Box2D)), File.ReadAllBytes(beside));
         Assert.False(File.Exists(Path.Combine(output, "libelsewhere.so")), "only this machine's runtime's libraries are beside the game");
 
         Assembly game = GameAssembly.Read(built.Assembly!);

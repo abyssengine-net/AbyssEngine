@@ -1,4 +1,6 @@
-namespace Abyss.Core.Tests;
+using Abyss.Core;
+
+namespace Abyss.Tooling.Tests;
 
 /// <summary>
 /// A game's packages/.gitignore: each engine package listed and as it was installed left out; one

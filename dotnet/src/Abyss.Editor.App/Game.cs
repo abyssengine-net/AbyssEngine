@@ -80,7 +80,7 @@ internal sealed class GameProject : IPlayerPublisher
     /// The name of the folder beside the assets that a game's Rust is in, a crate the build links
     /// into the game's library with the engine; a package's is in the package's.
     /// </summary>
-    public const string RustFolder = PackageFiles.Rust;
+    public const string RustFolder = PackagePath.Rust;
 
     /// <summary>
     /// The name of the folder beside the assets that a game's scripts for its page are in, which its

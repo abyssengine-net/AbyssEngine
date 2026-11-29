@@ -79,7 +79,7 @@
 
   <!--
     A package's native libraries for the runtime the game is built for, from its native folder,
-    packages/<id>/native/<runtime>/ (see PackageFiles.Native): the machine's own for the editor and
+    packages/<id>/native/<runtime>/ (see PackagePath.Native): the machine's own for the editor and
     dotnet run, the player's for its executable, which the player's build puts beside it. Beside
     the game, where its C# calls them by name. The libraries alone: a license among them goes into
     a built game's notices, not beside it. Copied whenever one differs from the one there.

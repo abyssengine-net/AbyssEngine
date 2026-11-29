@@ -12,7 +12,7 @@ public sealed class Pack : IDisposable
 
 **Read from any thread.** Each read is made at the entry's place in the file, so a scene read off the frame does not wait on a texture read on another thread. A world reads the rest of the same file through its own copy of it, mounted with [`World.MountPack`](abyss.core.world.md#mountpack).
 
-Written by [`PackWriter`](abyss.core.packwriter.md); the layout is the engine's, `abyss_core::pack`.
+Written by the editor as it builds a game; the layout is the engine's, `abyss_core::pack`.
 
 ## Properties
 

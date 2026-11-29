@@ -49,7 +49,7 @@ public sealed class ProjectRustTests : IDisposable
     private ProjectViewModel Scanned()
     {
         var project = new ProjectViewModel();
-        project.Scan(Assets, AssetDatabase.Open(Assets), ["shaders", "scripts", PackageFiles.Rust]);
+        project.Scan(Assets, AssetDatabase.Open(Assets), ["shaders", "scripts", PackagePath.Rust]);
         return project;
     }
 

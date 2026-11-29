@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Abyss.Tooling</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!--
+    What the editor and a build do that a game never does: the package registry, a package's
+    archive, files, updates and removal, the pack writer, and a Windows executable's resources.
+    Apart from Abyss.Core, which is what a game is written against and what the SDK ships.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Abyss.Core\Abyss.Core.csproj" />
+  </ItemGroup>
+
+</Project>

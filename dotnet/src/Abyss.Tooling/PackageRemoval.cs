@@ -1,7 +1,8 @@
 using System.Text.RegularExpressions;
+using Abyss.Core;
 using Abyss.Core.Scenes;
 
-namespace Abyss.Core;
+namespace Abyss.Tooling;
 
 /// <summary>What in a game uses one of its packages, as removing it lists them.</summary>
 /// <param name="Files">
@@ -41,7 +42,7 @@ public sealed class PackageHeldException : IOException
 }
 
 /// <summary>A game's packages, removed: what uses one, and taking it out of the game.</summary>
-public static partial class GamePackages
+public static partial class PackageRemoval
 {
     /// <summary>The kinds of file that name another's files or components, which <see cref="UsersOf"/> reads.</summary>
     private static readonly string[] Naming =
@@ -68,7 +69,7 @@ public static partial class GamePackages
         ArgumentException.ThrowIfNullOrEmpty(home);
         ArgumentException.ThrowIfNullOrEmpty(id);
 
-        IReadOnlyList<InstalledPackage> packages = In(home);
+        IReadOnlyList<InstalledPackage> packages = GamePackages.In(home);
         InstalledPackage package = packages.FirstOrDefault(each => each.Manifest.Id == id)
             ?? throw new InvalidOperationException($"the game has no {id}");
 
@@ -144,7 +145,7 @@ public static partial class GamePackages
         foreach (string folder in Directory.EnumerateDirectories(home))
         {
             string name = Path.GetFileName(folder);
-            if (!name.StartsWith('.') && !((string[])["bin", "obj", "cache", "builds", FolderName]).Contains(name, StringComparer.OrdinalIgnoreCase))
+            if (!name.StartsWith('.') && !((string[])["bin", "obj", "cache", "builds", GamePackages.FolderName]).Contains(name, StringComparer.OrdinalIgnoreCase))
             {
                 Read(folder, code: true, data: false);
             }
@@ -160,11 +161,11 @@ public static partial class GamePackages
         // And each crate that names its crate, the game's or another package's, which cargo would
         // refuse to build without it: by its manifest.
         List<string> crates = [];
-        if (RustCrates.NameOf(Path.Combine(package.Folder, PackageFiles.Rust, RustCrates.Manifest)) is { } crate)
+        if (RustCrates.NameOf(Path.Combine(package.Folder, PackagePath.Rust, RustCrates.Manifest)) is { } crate)
         {
             IEnumerable<string> manifests = [
-                Path.Combine(home, PackageFiles.Rust, RustCrates.Manifest),
-                .. packages.Where(other => other.Manifest.Id != id).Select(other => Path.Combine(other.Folder, PackageFiles.Rust, RustCrates.Manifest))];
+                Path.Combine(home, PackagePath.Rust, RustCrates.Manifest),
+                .. packages.Where(other => other.Manifest.Id != id).Select(other => Path.Combine(other.Folder, PackagePath.Rust, RustCrates.Manifest))];
             crates.AddRange(manifests.Where(manifest => File.Exists(manifest) && RustCrates.Needs(manifest, crate)).Select(manifest => Path.GetRelativePath(home, manifest).Replace('\\', '/')));
         }
 
@@ -198,7 +199,7 @@ public static partial class GamePackages
         ArgumentException.ThrowIfNullOrEmpty(id);
         ArgumentNullException.ThrowIfNull(putInTrash);
 
-        string folder = Path.GetFullPath(Path.Combine(home, FolderName, id));
+        string folder = Path.GetFullPath(Path.Combine(home, GamePackages.FolderName, id));
         if (!PackagePath.IsId(id) || !Directory.Exists(folder))
         {
             throw new InvalidOperationException($"the game has no {id}");
@@ -222,7 +223,7 @@ public static partial class GamePackages
         PackageList.Forget(home, id);
         try
         {
-            Directory.Delete(Path.Combine(home, "obj", FolderName, id), recursive: true);
+            Directory.Delete(Path.Combine(home, "obj", GamePackages.FolderName, id), recursive: true);
         }
         catch (Exception left) when (left is IOException or UnauthorizedAccessException)
         {

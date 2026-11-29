@@ -408,7 +408,7 @@ public sealed class ProjectViewModel
     /// </remarks>
     public IReadOnlyList<string> TopPaths => [
         .. _allTops.Where(top => BaseOf(top).Length == 0).Select(OnDisk)
-            .Concat(_beside.Contains(PackageFiles.Rust) && _home.Length > 0 ? [OnDisk(PackageFiles.Rust)] : Array.Empty<string>())
+            .Concat(_beside.Contains(PackagePath.Rust) && _home.Length > 0 ? [OnDisk(PackagePath.Rust)] : Array.Empty<string>())
             .Concat(_beside.Contains(WebFolder) && _home.Length > 0 ? [OnDisk(WebFolder)] : Array.Empty<string>())
             .Distinct(StringComparer.OrdinalIgnoreCase),
         .. _beside.Count > 0 && Directory.Exists(OnDisk(GamePackages.FolderName)) ? [OnDisk(GamePackages.FolderName)] : Array.Empty<string>()];
@@ -1433,7 +1433,7 @@ public sealed class ProjectViewModel
     /// The folder of a game's scripts for its page, beside its assets, whose <c>.js</c> files its
     /// <c>[JSImport]</c> methods call and a web build loads before the game starts.
     /// </summary>
-    public const string WebFolder = PackageFiles.Web;
+    public const string WebFolder = PackagePath.Web;
 
     /// <summary>Whether a scene can be made in <paramref name="folder"/>: it is under the assets.</summary>
     public bool TakesScenes(FolderViewModel folder) => TakesMaterials(folder);
@@ -2728,7 +2728,7 @@ public sealed class ProjectViewModel
         _refused = [.. refused];
         foreach (InstalledPackage package in _packages)
         {
-            foreach (string name in (string[])[GameAssetsFolder, .. _beside, PackageFiles.Native])
+            foreach (string name in (string[])[GameAssetsFolder, .. _beside, PackagePath.Native])
             {
                 string top = $"{GamePackages.FolderName}/{package.Manifest.Id}/{name}";
                 if (Shown(top))
@@ -2792,7 +2792,7 @@ public sealed class ProjectViewModel
                 return false;
             }
 
-            if (top.Split('/')[^1] is not (PackageFiles.Rust or PackageFiles.Native))
+            if (top.Split('/')[^1] is not (PackagePath.Rust or PackagePath.Native))
             {
                 return true;
             }

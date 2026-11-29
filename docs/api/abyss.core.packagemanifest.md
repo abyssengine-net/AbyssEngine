@@ -108,7 +108,7 @@ The NuGet packages its code uses, each by its id and the one version it is built
 public IReadOnlyList<PackageNativeSource> Native { get; init; }
 ```
 
-What the libraries in its native folder ([`PackageFiles.Native`](abyss.core.packagefiles.md#native)) are built from, each as the notices beside a built game name it: `"native": [{ "name": "Box2D", "version": "3.1.1", "license": "MIT", "url": "https://box2d.org", "licenseFile": "native/LICENSE-Box2D.txt" }]`.
+What the libraries in its native folder ([`PackagePath.Native`](abyss.core.packagepath.md#native)) are built from, each as the notices beside a built game name it: `"native": [{ "name": "Box2D", "version": "3.1.1", "license": "MIT", "url": "https://box2d.org", "licenseFile": "native/LICENSE-Box2D.txt" }]`.
 
 ### Category
 

@@ -3,165 +3,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Abyss.Core;
 
-namespace Abyss.Core;
-
-/// <summary>Which part of a version <see cref="PackageVersion.Next"/> raises.</summary>
-public enum PackageBump
-{
-    /// <summary>A fix: <c>1.2.0</c> to <c>1.2.1</c>.</summary>
-    Patch,
-
-    /// <summary>Something added: <c>1.2.0</c> to <c>1.3.0</c>.</summary>
-    Minor,
-
-    /// <summary>Something that breaks what used it: <c>1.2.0</c> to <c>2.0.0</c>.</summary>
-    Major,
-}
-
-/// <summary>
-/// A package's version, <c>major.minor.patch</c> with a pre-release after <c>-</c> if it is one, as
-/// its manifest gives it (<see cref="PackageManifest.IsVersion"/>), compared as semantic versions are,
-/// and the ranges a package's dependencies are given in: <c>^1.2.0</c>, <c>~1.2.0</c>, <c>1.2.0</c>.
-/// </summary>
-/// <param name="Major">What changes where it breaks what used it.</param>
-/// <param name="Minor">What changes where something is added.</param>
-/// <param name="Patch">What changes for a fix.</param>
-/// <param name="PreRelease">What it is before its release, <c>beta.1</c>; null for a release.</param>
-public readonly record struct PackageVersion(int Major, int Minor, int Patch, string? PreRelease = null) : IComparable<PackageVersion>
-{
-    /// <summary>A version as its manifest writes it, build metadata left out; null where it is none.</summary>
-    public static PackageVersion? Parse(string? text)
-    {
-        if (!PackageManifest.IsVersion(text))
-        {
-            return null;
-        }
-
-        string[] parts = text!.Split('+', 2)[0].Split('-', 2);
-        string[] numbers = parts[0].Split('.');
-        return int.TryParse(numbers[0], out int major) && int.TryParse(numbers[1], out int minor) && int.TryParse(numbers[2], out int patch)
-            ? new PackageVersion(major, minor, patch, parts.Length == 2 ? parts[1] : null)
-            : null;
-    }
-
-    /// <summary>The version after this one, raised as <paramref name="bump"/> says, the parts after it zero.</summary>
-    public PackageVersion Next(PackageBump bump) => bump switch
-    {
-        PackageBump.Major => new PackageVersion(Major + 1, 0, 0),
-        PackageBump.Minor => new PackageVersion(Major, Minor + 1, 0),
-        _ => PreRelease is null ? new PackageVersion(Major, Minor, Patch + 1) : new PackageVersion(Major, Minor, Patch),
-    };
-
-    /// <inheritdoc/>
-    public int CompareTo(PackageVersion other)
-    {
-        int numbers = (Major, Minor, Patch).CompareTo((other.Major, other.Minor, other.Patch));
-        if (numbers != 0)
-        {
-            return numbers;
-        }
-
-        // A pre-release comes before its release; two, word by word, numbers before words.
-        if (PreRelease is null || other.PreRelease is null)
-        {
-            return (PreRelease is null ? 1 : 0) - (other.PreRelease is null ? 1 : 0);
-        }
-
-        string[] mine = PreRelease.Split('.');
-        string[] theirs = other.PreRelease.Split('.');
-        for (int at = 0; at < Math.Min(mine.Length, theirs.Length); at++)
-        {
-            bool number = int.TryParse(mine[at], out int a);
-            bool other_ = int.TryParse(theirs[at], out int b);
-            int word = number && other_ ? a.CompareTo(b) : number ? -1 : other_ ? 1 : string.CompareOrdinal(mine[at], theirs[at]);
-            if (word != 0)
-            {
-                return word;
-            }
-        }
-
-        return mine.Length.CompareTo(theirs.Length);
-    }
-
-    /// <summary>
-    /// Whether this version is one <paramref name="range"/> takes: <c>^1.2.0</c> any from it to the
-    /// next major - or, below 1, to the next minor, <c>^0.2.0</c> up to <c>0.3.0</c> - <c>~1.2.0</c>
-    /// any from it to the next minor, and <c>1.2.0</c> it alone; a part left out is zero,
-    /// <c>^1.0</c>. A pre-release only where the range names one of the same three numbers.
-    /// </summary>
-    public bool Satisfies(string range)
-    {
-        ArgumentNullException.ThrowIfNull(range);
-        if (Range.Parse(range) is not { } read)
-        {
-            return false;
-        }
-
-        if (PreRelease is not null && ((Major, Minor, Patch) != (read.Low.Major, read.Low.Minor, read.Low.Patch) || read.Low.PreRelease is null))
-        {
-            return false;
-        }
-
-        return CompareTo(read.Low) >= 0 && (read.High is not { } high ? CompareTo(read.Low) == 0 : CompareTo(high) < 0);
-    }
-
-    /// <summary>Whether <paramref name="range"/> is a range a dependency may be given in.</summary>
-    public static bool IsRange(string? range) => range is not null && Range.Parse(range) is not null;
-
-    /// <summary>The newest of <paramref name="versions"/> that <paramref name="range"/> takes; null where none does.</summary>
-    public static string? Newest(IEnumerable<string> versions, string range)
-    {
-        ArgumentNullException.ThrowIfNull(versions);
-        ArgumentNullException.ThrowIfNull(range);
-        return versions
-            .Select(text => (Text: text, Version: Parse(text)))
-            .Where(found => found.Version is { } version && version.Satisfies(range))
-            .OrderByDescending(found => found.Version!.Value)
-            .Select(found => found.Text)
-            .FirstOrDefault();
-    }
-
-    /// <inheritdoc/>
-    public override string ToString() => PreRelease is null ? $"{Major}.{Minor}.{Patch}" : $"{Major}.{Minor}.{Patch}-{PreRelease}";
-
-    /// <summary>A range read: the lowest version it takes, and the first it does not; no high for one version alone.</summary>
-    private readonly record struct Range(PackageVersion Low, PackageVersion? High)
-    {
-        internal static Range? Parse(string text)
-        {
-            string range = text.Trim();
-            char kind = range.Length > 0 && range[0] is '^' or '~' ? range[0] : '=';
-            string rest = kind == '=' ? range : range[1..];
-            string[] parts = rest.Split('-', 2);
-            string[] numbers = parts[0].Split('.');
-            if (numbers.Length is < 1 or > 3 || numbers.Any(number => number.Length == 0 || !number.All(char.IsAsciiDigit)) || (kind == '=' && numbers.Length != 3))
-            {
-                return null;
-            }
-
-            if (parts.Length == 2 && (parts[1].Length == 0 || !parts[1].Split('.').All(word => word.Length > 0 && word.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))))
-            {
-                return null;
-            }
-
-            int major = int.Parse(numbers[0], System.Globalization.CultureInfo.InvariantCulture);
-            int minor = numbers.Length > 1 ? int.Parse(numbers[1], System.Globalization.CultureInfo.InvariantCulture) : 0;
-            int patch = numbers.Length > 2 ? int.Parse(numbers[2], System.Globalization.CultureInfo.InvariantCulture) : 0;
-            var low = new PackageVersion(major, minor, patch, parts.Length == 2 ? parts[1] : null);
-            PackageVersion? high = kind switch
-            {
-                '^' when major > 0 || numbers.Length == 1 => new PackageVersion(major + 1, 0, 0),
-                '^' when minor > 0 || numbers.Length == 2 => new PackageVersion(0, minor + 1, 0),
-                '^' => new PackageVersion(0, 0, patch + 1),
-                '~' when numbers.Length == 1 => new PackageVersion(major + 1, 0, 0),
-                '~' => new PackageVersion(major, minor + 1, 0),
-                _ => null,
-            };
-            return new Range(low, high);
-        }
-    }
-}
+namespace Abyss.Tooling;
 
 /// <summary>
 /// Every file a package carries, each by its path in the package, <c>assets/models/rock.glb</c>, and
@@ -179,30 +23,6 @@ public sealed partial class PackageFiles
 {
     /// <summary>What a package's hashes are kept as, beside its manifest.</summary>
     public const string FileName = "package.files.json";
-
-    /// <summary>
-    /// The folders of a package that it carries whole: its Rust a crate in <see cref="Rust"/>, as
-    /// source, its native libraries built for each platform in <see cref="Native"/>, and its scripts
-    /// for a web game's page in <see cref="Web"/>.
-    /// </summary>
-    public static readonly IReadOnlyList<string> Folders = ["assets", "shaders", "scripts", Rust, Native, Web];
-
-    /// <summary>
-    /// The folder of a package's scripts for a web game's page, which its <c>[JSImport]</c> methods
-    /// call: a web build puts them in packages/&lt;id&gt; beside the page, apart from the game's own.
-    /// </summary>
-    public const string Web = "web";
-
-    /// <summary>The folder of a package's Rust, a crate, which the game's build links into the game's library.</summary>
-    public const string Rust = "rust";
-
-    /// <summary>
-    /// The folder of a package's native libraries, a folder each by the runtime they are built for -
-    /// <c>native/win-x64/box2d.dll</c>, <c>native/linux-x64/libbox2d.so</c> - which the game's build
-    /// puts beside the game for the machine's own, and its C# calls by name; with the licenses of
-    /// what they are built from, anywhere in it, which a built game's notices carry.
-    /// </summary>
-    public const string Native = "native";
 
     private static readonly string[] Notes = ["README", "CHANGELOG", "LICENSE", "LICENCE"];
 
@@ -232,7 +52,7 @@ public sealed partial class PackageFiles
             }
         }
 
-        foreach (string top in Folders.Where(top => Directory.Exists(Path.Combine(folder, top))))
+        foreach (string top in PackagePath.Folders.Where(top => Directory.Exists(Path.Combine(folder, top))))
         {
             Walk(Path.Combine(folder, top), top);
         }
@@ -411,7 +231,7 @@ public static class PackageArchive
             foreach (ZipArchiveEntry entry in zip.Entries.Where(entry => entry.FullName != PackageFiles.FileName && !entry.FullName.EndsWith('/')))
             {
                 string path = entry.FullName;
-                if (!IsCarried(path))
+                if (!PackagePath.IsCarried(path))
                 {
                     throw new FormatException($"it holds {path}, which is nowhere a package keeps a file");
                 }
@@ -469,19 +289,6 @@ public static class PackageArchive
         return read;
     }
 
-    /// <summary>Whether a path is one a package keeps a file at: its manifest or a note at its top, or inside one of its folders, with nothing that leaves it.</summary>
-    internal static bool IsCarried(string path)
-    {
-        string[] parts = path.Split('/');
-        if (parts.Any(part => part.Length == 0 || part is "." or ".." || part.StartsWith('.')) || path.Contains('\\', StringComparison.Ordinal) || Path.IsPathRooted(path))
-        {
-            return false;
-        }
-
-        return parts.Length == 1
-            ? parts[0] == PackageManifest.FileName || new[] { "README", "CHANGELOG", "LICENSE", "LICENCE" }.Any(note => parts[0].StartsWith(note, StringComparison.OrdinalIgnoreCase))
-            : PackageFiles.Folders.Contains(parts[0], StringComparer.Ordinal);
-    }
 }
 
 /// <summary>A version of a package the registry has: its archive, and what its manifest says.</summary>

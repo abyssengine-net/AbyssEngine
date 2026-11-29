@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Abyss.Core.Scenes;
 using Abyss.Native;
+using Abyss.Tooling;
 
 namespace Abyss.Core.Tests;
 

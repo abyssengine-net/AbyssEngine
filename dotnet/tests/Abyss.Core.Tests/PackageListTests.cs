@@ -1,3 +1,5 @@
+using Abyss.Tooling;
+
 namespace Abyss.Core.Tests;
 
 /// <summary>
@@ -131,7 +133,7 @@ public sealed class PackageListTests : IDisposable
         Registry.Update("abyss.math", "1.1.0", Game, new HashSet<string>(StringComparer.Ordinal), _ => { });
         Assert.Equal(new ListedPackage("abyss.math", "1.1.0", PackageSource.Project), PackageList.Read(Game)["abyss.math"]);
 
-        GamePackages.Remove(Game, "acme.rocks", path => Directory.Delete(path, recursive: true));
+        PackageRemoval.Remove(Game, "acme.rocks", path => Directory.Delete(path, recursive: true));
         Assert.Equal(["abyss.math", "acme.mine"], PackageList.Read(Game).Keys);
     }
 
@@ -152,7 +154,7 @@ public sealed class PackageListTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => Registry.Update("acme.rocks", "1.1.0", Game, new HashSet<string>(StringComparer.Ordinal), _ => { }));
         Assert.Equal("1.0.0", PackageManifest.Read(package).Version);
 
-        Assert.Throws<InvalidOperationException>(() => GamePackages.Remove(Game, "acme.rocks", path => Directory.Delete(path, recursive: true)));
+        Assert.Throws<InvalidOperationException>(() => PackageRemoval.Remove(Game, "acme.rocks", path => Directory.Delete(path, recursive: true)));
         Assert.True(Directory.Exists(package));
         Assert.Equal("{ broken", File.ReadAllText(ListFile));
     }

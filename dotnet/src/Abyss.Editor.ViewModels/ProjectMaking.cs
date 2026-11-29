@@ -97,11 +97,11 @@ public sealed class ProjectMaking
     }
 
     /// <summary>The <c>rust</c> folder of what is shown, the game or the package, as the panel names it.</summary>
-    private string CrateFolder => _project.ShownBase.Length == 0 ? PackageFiles.Rust : $"{_project.ShownBase}/{PackageFiles.Rust}";
+    private string CrateFolder => _project.ShownBase.Length == 0 ? PackagePath.Rust : $"{_project.ShownBase}/{PackagePath.Rust}";
 
     /// <summary>Why no crate can be made for what is shown, the game or the package picked above the tree, or null where one can.</summary>
     /// <remarks>A game's Rust, and a package's, is one crate in its <c>rust</c> folder, which the build links into the game's library.</remarks>
-    public string? WhyNoCrate => _project.Home.Length == 0 || !_project.Beside.Contains(PackageFiles.Rust)
+    public string? WhyNoCrate => _project.Home.Length == 0 || !_project.Beside.Contains(PackagePath.Rust)
         ? "No game is open, and a crate is made in a game's rust folder or a package's"
         : File.Exists(_project.OnDisk($"{CrateFolder}/Cargo.toml"))
             ? $"{_project.ShowingName} has a crate already, in {CrateFolder}"

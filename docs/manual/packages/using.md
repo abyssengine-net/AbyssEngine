@@ -111,7 +111,6 @@ A new game from the 3D template has Physics 2D and Physics 3D, and one from the 
 - [PackageManifest](../../api/abyss.core.packagemanifest.md): a package's `package.json`.
 - [PackageVersion](../../api/abyss.core.packageversion.md): a version, and a range of versions.
 - [PackageList](../../api/abyss.core.packagelist.md): `settings/packages.json`.
-- [PackageRegistry](../../api/abyss.core.packageregistry.md): the registry.
 
 ## See also
 

@@ -13,6 +13,8 @@
   <ItemGroup>
     <!-- Tests reach the raw handle to exercise the FFI boundary's error mapping directly. -->
     <InternalsVisibleTo Include="Abyss.Core.Tests" />
+    <!-- The editor's and a build's own work, which shares what Core knows of packages and packs. -->
+    <InternalsVisibleTo Include="Abyss.Tooling" />
   </ItemGroup>
 
   <ItemGroup>

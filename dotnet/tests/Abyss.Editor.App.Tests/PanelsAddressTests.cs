@@ -2,6 +2,7 @@ using System.Numerics;
 using Abyss.Core;
 using Abyss.Editor.Gui;
 using Abyss.Editor.ViewModels;
+using Abyss.Tooling;
 
 namespace Abyss.Editor.App.Tests;
 

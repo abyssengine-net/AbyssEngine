@@ -25,15 +25,6 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- What a game's build runs to put its listed packages back, without MSBuild's task around it, tested as AbyssPackageRestore. -->
-  <PropertyGroup>
-    <DefineConstants>$(DefineConstants);ABYSS_RESTORE_TESTED</DefineConstants>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <Compile Include="..\..\build\AbyssRestorePackages.cs" Link="Build\AbyssRestorePackages.cs" />
-  </ItemGroup>
-
   <!--
     The web build's .NET runtime, downloaded as the web build does, so BrowserRuntimeTests can read
     what of its insides Browser.Step reaches and the build compiles empty. Its version is the web
@@ -58,6 +49,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
+    <!-- For PackWriter, which writes the packs the tests read. -->
+    <ProjectReference Include="..\..\src\Abyss.Tooling\Abyss.Tooling.csproj" />
   </ItemGroup>
 
   <!--
