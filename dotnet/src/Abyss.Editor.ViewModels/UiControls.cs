@@ -127,6 +127,13 @@ public static class UiControls
         ] }
         """));
 
+    /// <summary>A number field, at zero.</summary>
+    public static NewEntity NumberField { get; } = NewEntity.Ui("Number Field", "number-field", called => Document($$"""
+        { "entities": [
+          { "name": {{Json(called)}}, "components": { "Node": { "width": { "Px": 160.0 }, "height": { "Px": 40.0 }, "padding.left": { "Px": 10.0 }, "padding.right": { "Px": 10.0 }, "padding.top": { "Px": 6.0 }, "padding.bottom": { "Px": 6.0 } }, "UiNumberField": {}, "UiClasses": "number-field" } }
+        ] }
+        """));
+
     /// <summary>
     /// A dropdown: the field saying the option picked and an arrow, and its list, hidden until it
     /// opens, scrolling where it is long, with three options, each its own text so each is localized
@@ -145,7 +152,7 @@ public static class UiControls
         """));
 
     /// <summary>Every control the UI menu makes, in the order it lists them.</summary>
-    public static IReadOnlyList<NewEntity> All { get; } = [Panel, Text, Image, Button, Toggle, Slider, Dropdown, ScrollView, TextField];
+    public static IReadOnlyList<NewEntity> All { get; } = [Panel, Text, Image, Button, Toggle, Slider, Dropdown, ScrollView, TextField, NumberField];
 
     /// <summary>Where a project's theme sheet is made when it names none, under the asset root.</summary>
     public const string ThemePath = "ui/theme.css";
@@ -370,6 +377,23 @@ public static class UiControls
             }
 
             .text-field:focus-visible {
+                outline-width: 3px;
+                outline-color: #6e92f5;
+                outline-offset: 3px;
+            }
+
+            """,
+        "number-field" => """
+
+            .number-field {
+                border: 2px solid #5a6072;
+                border-radius: 6px;
+                background-color: #1b1f2b;
+                color: #f3efe6;
+                font-size: 22px;
+            }
+
+            .number-field:focus-visible {
                 outline-width: 3px;
                 outline-color: #6e92f5;
                 outline-offset: 3px;

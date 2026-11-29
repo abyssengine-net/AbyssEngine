@@ -90,6 +90,7 @@ dependencies = [
  "jni",
  "kira",
  "ktx2",
+ "libc",
  "libloading",
  "log",
  "lz4_flex",

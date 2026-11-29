@@ -183,9 +183,11 @@ objc2-core-media = { workspace = true, optional = true }
 objc2-core-video = { workspace = true, optional = true }
 objc2-core-audio-types = { workspace = true, optional = true }
 
-# GStreamer, loaded as a video the editor records is made; see `src/record/gst.rs`.
+# GStreamer, loaded as a video the editor records is made; see `src/record/gst.rs`. And glibc's
+# locale calls, for how the system writes numbers; see `src/localization/system.rs`.
 [target.'cfg(target_os = "linux")'.dependencies]
 libloading = { workspace = true, optional = true }
+libc = { workspace = true }
 
 # In a browser: the page's clock for the time of day, and what calls the page. Which API Bevy's
 # renderer draws through there is `webgl2` or `webgpu`, above. See `src/web.rs`.

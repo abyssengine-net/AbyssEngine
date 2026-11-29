@@ -279,6 +279,15 @@ public sealed unsafe class GameDisplay
     /// </summary>
     public SafeArea SafeArea => _world.SafeAreaNow();
 
+    /// <summary>
+    /// How far up from the bottom of the screen a phone's on-screen keyboard reaches, in the
+    /// screen's logical pixels: 0 while none is shown, and on a desktop. What is in the documents on
+    /// the screen is moved up by itself to show the field being typed into, while each document's
+    /// root stays, as the screen it is drawn on; a UI panel in the world, or a document that follows
+    /// an entity, is the game's to move, by this.
+    /// </summary>
+    public float OnScreenKeyboard => _world.OnScreenKeyboardNow();
+
     /// <summary>How the engine shows the game now, as it was last told: what a test reads back.</summary>
     internal (FullscreenMode Mode, bool VSync, int FrameRateCap) Shown()
     {
@@ -373,6 +382,14 @@ public sealed unsafe partial class World
         SafeAreaRecord safe;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_safe_area(_handle, &safe));
         return new SafeArea(safe.Top, safe.Right, safe.Bottom, safe.Left);
+    }
+
+    internal float OnScreenKeyboardNow()
+    {
+        ThrowIfDisposed();
+        float bottom;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_display_keyboard(_handle, &bottom));
+        return bottom;
     }
 
     internal float FrameRateNow()

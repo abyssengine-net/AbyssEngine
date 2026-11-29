@@ -179,8 +179,9 @@ public sealed class DisplayTests
 
     /// <summary>
     /// The safe area is what the engine measured, side for side, through its own layout of it: none
-    /// in a world nothing covers, as a desktop's and one with no window; how it is measured on an
-    /// iPhone is the engine's own test's (<c>abyss_core::display</c>).
+    /// in a world nothing covers, as a desktop's and one with no window, which shows no on-screen
+    /// keyboard either; how they are measured on a phone is the engine's own test's
+    /// (<c>abyss_core::display</c>, <c>abyss_core::ui::keyboard</c>).
     /// </summary>
     [Fact]
     public void TheSafeAreaIsNoneWhereNothingCoversTheScreen()
@@ -189,6 +190,7 @@ public sealed class DisplayTests
         world.RunBevyFrame();
         Assert.Equal(SafeArea.None, world.Display.SafeArea);
         Assert.Equal(new SafeArea(0f, 0f, 0f, 0f), world.Display.SafeArea);
+        Assert.Equal(0f, world.Display.OnScreenKeyboard);
     }
 
     /// <summary>

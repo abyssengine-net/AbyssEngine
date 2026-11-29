@@ -179,8 +179,9 @@ bevy_shape = { version = "0.20", default-features = false, features = ["std"] }
 raw-window-handle = "0.6"
 # Windows' own calls for what a window draws while Windows moves or sizes it: a subclass, which
 # hears it start and stop, and painting as Windows does; see `abyss-core/src/window/moving.rs`.
-# The build winit already depends on, its features among winit's.
-windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+# And the region settings' number format (`abyss-core/src/localization/system.rs`). The build
+# winit already depends on, its features among winit's.
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # Windows' own encoders, through Media Foundation: the H.264 and AAC a video the editor records is
 # written in, into an MP4; see `abyss-core/src/record`. The build cpal, winit and wgpu already
 # depend on, so nothing new is compiled but its Media Foundation and COM. Media Foundation's
@@ -206,6 +207,9 @@ objc2-core-audio-types = { version = "0.3", default-features = false, features =
 # so an editor on a Linux without it still runs and says so when a video is asked for; see
 # `abyss-core/src/record/gst.rs`. The build wgpu already depends on (ISC).
 libloading = "0.8"
+# glibc's locale calls, for how Linux writes numbers; see `abyss-core/src/localization/system.rs`.
+# The build every crate here that calls the system already depends on (MIT or Apache-2.0).
+libc = "0.2"
 nonmax = "0.5"
 # An enum's value as Bevy's reflection writes it, which is how a scene keeps one and the inspector
 # edits one; see `abyss-core/src/choice.rs`. Both were already in the lockfile, underneath the

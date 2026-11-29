@@ -58,7 +58,7 @@ public sealed class UiElement
         }
     }
 
-    /// <summary>What it says; empty for one with no text. Set, it says that, and an element with no text is given some.</summary>
+    /// <summary>What it says; empty for one with no text; a Digits or Phone field's with its digits 0 to 9, whatever script the player typed them in. Set, it says that, and an element with no text is given some.</summary>
     /// <remarks>Read, it is a string made for the asking; to set text that changes every frame, see <see cref="SetText(ref UiTextHandler)"/>.</remarks>
     /// <exception cref="InvalidOperationException">It is not there.</exception>
     public string Text
@@ -281,29 +281,40 @@ public sealed class UiElement
     /// Binds a slider to what the game holds: moved to what <paramref name="read"/> says, between
     /// frames, where it says otherwise; and, given <paramref name="write"/>, each value the player
     /// moves it to written - <c>Volume.Bind(() =&gt; audio.Volume, value =&gt; audio.Volume = value)</c>.
-    /// A setting <see cref="Preferences.Use{T}"/> gave is saved as the slider is let go of.
+    /// A setting <see cref="Preferences.Use{T}"/> gave is saved as the slider is let go of. A number
+    /// field is bound to a number as it is to a <see cref="double"/>.
     /// </summary>
     /// <remarks>
     /// One binding an element: binding it again lets go of the one before. A binding goes with its
     /// document, or with <see cref="Unbind"/>.
     /// </remarks>
-    /// <exception cref="InvalidOperationException">It is not there, is part of no document shown, or is no slider.</exception>
+    /// <exception cref="InvalidOperationException">It is not there, is part of no document shown, or is neither a slider nor a number field.</exception>
     public void Bind(Func<float> read, Action<float>? write = null)
     {
         ArgumentNullException.ThrowIfNull(read);
-        Holding(UiValueKind.Slider, "slider");
-        _ui!.Bind(new SliderBinding(this, read, write));
+        ThrowIfGone();
+        switch (_ui!.World.UiValue(Entity).Kind)
+        {
+            case UiValueKind.Slider:
+                _ui!.Bind(new SliderBinding(this, read, write));
+                break;
+            case UiValueKind.Number:
+                _ui!.Bind(new NumberBinding(this, () => read(), write is null ? null : number => write((float)number)));
+                break;
+            default:
+                throw new InvalidOperationException("The element is neither a slider nor a number field: a number is bound to the one's value or the other's number.");
+        }
     }
 
     /// <summary>
     /// Binds a dropdown to what the game holds: its option at the place <paramref name="read"/> says
     /// picked where it says otherwise, and, given <paramref name="write"/>, the place of each option
     /// the player picks written - <c>Quality.Bind(() =&gt; settings.Quality, picked =&gt; settings.Quality = picked)</c>,
-    /// saved as it is picked where it is a setting <see cref="Preferences.Use{T}"/> gave. A slider is
-    /// bound to a whole number as to any number, its value rounded as it is written.
+    /// saved as it is picked where it is a setting <see cref="Preferences.Use{T}"/> gave. A slider or
+    /// a number field is bound to a whole number as to any number, its value rounded as it is written.
     /// </summary>
     /// <remarks>As <see cref="Bind(Func{float}, Action{float}?)"/>.</remarks>
-    /// <exception cref="InvalidOperationException">It is not there, is part of no document shown, or is neither a dropdown nor a slider.</exception>
+    /// <exception cref="InvalidOperationException">It is not there, is part of no document shown, or is no dropdown, slider or number field.</exception>
     public void Bind(Func<int> read, Action<int>? write = null)
     {
         ArgumentNullException.ThrowIfNull(read);
@@ -316,10 +327,42 @@ public sealed class UiElement
             case UiValueKind.Slider:
                 _ui!.Bind(new SliderBinding(this, () => read(), write is null ? null : value => write((int)MathF.Round(value))));
                 break;
+            case UiValueKind.Number:
+                _ui!.Bind(new NumberBinding(this, () => read(), write is null ? null : number => write(Whole(number))));
+                break;
             default:
-                throw new InvalidOperationException("The element is neither a dropdown nor a slider: a whole number is bound to the one's pick or the other's value.");
+                throw new InvalidOperationException("The element is no dropdown, slider or number field: a whole number is bound to a pick, a value or a number.");
         }
     }
+
+    /// <summary>
+    /// Binds a number field to what the game holds: showing what <paramref name="read"/> says, written
+    /// as the player's system writes numbers, where it says otherwise; and, given <paramref name="write"/>,
+    /// each number in its range the player types written - <c>Price.Bind(() =&gt; shop.Price, price =&gt; shop.Price = price)</c> -
+    /// saved as it is typed where it is a setting <see cref="Preferences.Use{T}"/> gave. A slider is
+    /// bound to it as to a <see cref="float"/>.
+    /// </summary>
+    /// <remarks>As <see cref="Bind(Func{float}, Action{float}?)"/>.</remarks>
+    /// <exception cref="InvalidOperationException">It is not there, is part of no document shown, or is neither a number field nor a slider.</exception>
+    public void Bind(Func<double> read, Action<double>? write = null)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        ThrowIfGone();
+        switch (_ui!.World.UiValue(Entity).Kind)
+        {
+            case UiValueKind.Number:
+                _ui!.Bind(new NumberBinding(this, read, write));
+                break;
+            case UiValueKind.Slider:
+                _ui!.Bind(new SliderBinding(this, () => (float)read(), write is null ? null : value => write(value)));
+                break;
+            default:
+                throw new InvalidOperationException("The element is neither a number field nor a slider: a number is bound to the one's number or the other's value.");
+        }
+    }
+
+    /// <summary>A number rounded to the nearest whole one an <see cref="int"/> holds.</summary>
+    private static int Whole(double number) => (int)Math.Clamp(Math.Round(number), int.MinValue, int.MaxValue);
 
     /// <summary>
     /// Binds a toggle to what the game holds: turned to what <paramref name="read"/> says where it
@@ -412,11 +455,11 @@ public sealed class UiElement
     /// <exception cref="InvalidOperationException">It is not there, as it is set.</exception>
     public bool Checked
     {
-        get => Exists && _ui!.World.UiValue(Entity) is (UiValueKind.Toggle, not 0f);
+        get => Exists && _ui!.World.UiValue(Entity) is (UiValueKind.Toggle, not 0d);
         set
         {
             ThrowIfGone();
-            _ui!.World.SetUiValue(Entity, value ? 1f : 0f);
+            _ui!.World.SetUiValue(Entity, value ? 1d : 0d);
         }
     }
 
@@ -427,11 +470,31 @@ public sealed class UiElement
     /// <exception cref="InvalidOperationException">It is not there, as it is set.</exception>
     public float Value
     {
-        get => Exists && _ui!.World.UiValue(Entity) is (UiValueKind.Slider, float value) ? value : 0f;
+        get => Exists && _ui!.World.UiValue(Entity) is (UiValueKind.Slider, double value) ? (float)value : 0f;
         set
         {
             ThrowIfGone();
             _ui!.World.SetUiValue(Entity, value);
+        }
+    }
+
+    /// <summary>
+    /// A number field's number, which the game reads instead of its text: set, it is kept in the
+    /// field's range - whole, for a field of whole numbers - and written as the player's system writes
+    /// numbers, and its class is not told, the code setting it knows. A value that is no number (NaN,
+    /// an infinity) is left out. Zero for what is no number field, which setting leaves as it is.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It is not there, as it is set.</exception>
+    public double Number
+    {
+        get => Exists && _ui!.World.UiValue(Entity) is (UiValueKind.Number, double value) ? value : 0d;
+        set
+        {
+            ThrowIfGone();
+            if (_ui!.World.UiValue(Entity).Kind == UiValueKind.Number)
+            {
+                _ui!.World.SetUiValue(Entity, value);
+            }
         }
     }
 
@@ -444,7 +507,7 @@ public sealed class UiElement
     /// <exception cref="InvalidOperationException">It is not there, as it is set.</exception>
     public int Picked
     {
-        get => Exists && _ui!.World.UiValue(Entity) is (UiValueKind.Dropdown, float value) ? (int)value : 0;
+        get => Exists && _ui!.World.UiValue(Entity) is (UiValueKind.Dropdown, double value) ? (int)value : 0;
         set
         {
             ThrowIfGone();

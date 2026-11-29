@@ -63,7 +63,9 @@ use bevy_ui_widgets::{
     ToggleChecked,
 };
 
-use super::controls::{UiFocusFirst, UiNavigation, UiTextField, focusable};
+use super::controls::{
+    TypedInto, UiFocusFirst, UiNavigation, UiNumberField, UiTextField, focusable,
+};
 use super::document::{DocumentPart, DocumentRoot, UiDocument, UiEvent, UiEvents, ui_event_kind};
 use super::dropdown::{DropdownKey, DropdownKeys, UiDropdown, UiDropdownOption};
 use crate::input::actions::{InputActions, action_flags, device_kind};
@@ -458,7 +460,7 @@ pub(crate) fn hold_for_modal(
 /// then - a click, Tab, a direction, the game's code.
 pub(crate) fn give_keys_to_field(
     focus: Option<Res<InputFocus>>,
-    fields: Query<(), With<UiTextField>>,
+    fields: Query<(), TypedInto>,
     actions: Option<ResMut<InputActions>>,
 ) {
     let Some(mut actions) = actions else {
@@ -502,6 +504,7 @@ pub(crate) fn drive(
         Has<Checkbox>,
         Has<Slider>,
         Has<UiTextField>,
+        Has<UiNumberField>,
         Has<UiDropdown>,
         Has<UiDropdownOption>,
     )>,
@@ -540,7 +543,8 @@ pub(crate) fn drive(
     // panel's while one is engaged (`super::panel`).
     let reach = hold.root.or_else(|| engaged.as_ref().and_then(|engaged| engaged.root()));
     let focused = navigator.input_focus().and_then(|element| {
-        let (part, button, toggle, slider, field, dropdown, option) = kinds.get(element).ok()?;
+        let (part, button, toggle, slider, field, number, dropdown, option) =
+            kinds.get(element).ok()?;
         (reach.is_none_or(|root| part.root == root)).then_some((
             element,
             if button {
@@ -549,7 +553,7 @@ pub(crate) fn drive(
                 Kind::Toggle
             } else if slider {
                 Kind::Slider
-            } else if field {
+            } else if field || number {
                 Kind::Field
             } else if dropdown {
                 Kind::Dropdown
@@ -698,10 +702,8 @@ pub(crate) fn drive(
                 commands.trigger(DropdownKey { entity: element, key: DropdownKeys::Pick });
             }
             Kind::Field if pad || pressed(KeyCode::Enter) || pressed(KeyCode::NumpadEnter) => {
-                events.push(UiEvent {
-                    entity: element.to_bits(),
-                    kind: ui_event_kind::SUBMITTED,
-                    value: 0.0,
+                commands.queue(move |world: &mut World| {
+                    super::controls::submit_field(world, element);
                 });
             }
             _ => {}

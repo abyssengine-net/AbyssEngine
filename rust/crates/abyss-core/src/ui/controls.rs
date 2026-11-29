@@ -43,10 +43,13 @@
 use bevy_app::App;
 use bevy_color::{Alpha, Color};
 use bevy_ecs::prelude::*;
+use bevy_input_focus::FocusLost;
 use bevy_input_focus::tab_navigation::TabIndex;
 use bevy_reflect::Reflect;
 use bevy_reflect::std_traits::ReflectDefault;
-use bevy_text::{EditableText, TextColor, TextCursorStyle, TextEditChange};
+use bevy_text::{
+    EditableText, EditableTextFilter, FontCx, LayoutCx, TextColor, TextCursorStyle, TextEditChange,
+};
 use bevy_ui::{Node, Val};
 use bevy_ui_widgets::{
     Checkbox, ScrollArea, SelectAllOnFocus, Slider, SliderOrientation, SliderRange, SliderStep,
@@ -54,8 +57,14 @@ use bevy_ui_widgets::{
 };
 
 use super::document::{DocumentPart, UiEvent, UiEvents, ui_event_kind};
+use super::entry::{self as entry};
+pub use super::entry::{UiNumberContent, UiTextContent};
 use crate::hint::Tooltip;
+use crate::localization::system::SystemNumbers;
 use crate::{AbyssError, AbyssResult};
+
+/// A text field or a number field: what the player types into.
+pub(crate) type TypedInto = Or<(With<UiTextField>, With<UiNumberField>)>;
 
 /// A text field: Bevy's `EditableText`, given to the element as its document is shown, starting
 /// with this text. `EditableText` keeps an editor no file can hold, so a document keeps this.
@@ -68,6 +77,30 @@ pub struct UiTextField {
     /// How many characters it takes at most; zero for no end.
     #[reflect(@Tooltip("How many characters it takes at most; zero for as many as are typed."))]
     pub max_characters: u32,
+    /// What it takes, and the keyboard a phone shows for it.
+    #[reflect(@Tooltip("What it takes, and the keyboard a phone shows for it."))]
+    pub content: UiTextContent,
+}
+
+/// A number field: a number the player types, which the game reads as a number, never as text to
+/// parse. It is written as the player's system writes numbers, and is kept in its range as the
+/// player finishes with it: Enter, or focus leaving it.
+#[derive(Component, Reflect, Clone, Debug, Default, PartialEq)]
+#[reflect(Component, Default, Clone)]
+pub struct UiNumberField {
+    /// The number it holds: the one it shows as its document is shown, then each the player types
+    /// that is in its range.
+    #[reflect(@Tooltip("The number it shows as the document is shown; the player types over it."))]
+    pub value: f64,
+    /// Whole numbers, or numbers with a fraction.
+    #[reflect(@Tooltip("Whole numbers, or numbers with a fraction."))]
+    pub content: UiNumberContent,
+    /// The smallest number it takes; none for no limit. At zero or above, no minus is typed.
+    #[reflect(@Tooltip("The smallest number it takes."))]
+    pub min: Option<f64>,
+    /// The largest number it takes; none for no limit.
+    #[reflect(@Tooltip("The largest number it takes."))]
+    pub max: Option<f64>,
 }
 
 /// The element that has focus as its document is shown, where the document takes it: what a
@@ -92,8 +125,13 @@ pub struct UiNavigation {
 }
 
 /// The text a text field said the last time it was heard, so a caret moved is no change.
+/// Where its caret was too, as byte offsets of its anchor and its end, so an edit the field does
+/// not take puts back both.
 #[derive(Component, Clone, Debug, Default)]
-pub(crate) struct HeardText(String);
+pub(crate) struct HeardText {
+    text: String,
+    selection: (usize, usize),
+}
 
 /// Adds the controls to a world with an interface: Bevy's own made able to be kept in a document,
 /// changing themselves, and heard.
@@ -110,14 +148,19 @@ pub(crate) fn install(app: &mut App) {
     app.register_type_data::<SliderStep, ReflectDefault>();
     app.register_type_data::<ScrollArea, ReflectDefault>();
     app.register_type::<UiTextField>();
+    app.register_type::<UiNumberField>();
     app.register_type::<UiFocusFirst>();
     app.register_type::<UiNavigation>();
+    if !app.world().contains_resource::<SystemNumbers>() {
+        app.insert_resource(crate::localization::system::system_numbers());
+    }
 
     app.add_observer(bevy_ui_widgets::checkbox_self_update);
     app.add_observer(bevy_ui_widgets::slider_self_update);
     app.add_observer(heard_toggle);
     app.add_observer(heard_slide);
     app.add_observer(heard_text);
+    app.add_observer(finish_on_focus_lost);
     app.add_observer(snap_to_a_press);
     // After what animates a thumb's rail, as the documents are placed (`crate::ui`); a caret after
     // the sheets color its text, which they do before the documents are placed.
@@ -131,30 +174,120 @@ pub(crate) fn install(app: &mut App) {
             .before(super::panel::make)
             .before(bevy_ui::UiSystems::Prepare),
     );
+    // After Bevy turns the input method on for the field that has focus, and before it reads what
+    // the method composed (bevy_ui_widgets 0.20.1, `src/text_input.rs:773-790`); before a panel is
+    // engaged by a key, which reads the whole world. On a phone the input method is what shows the
+    // keyboard, so it stays on there.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    app.add_systems(
+        bevy_app::PreUpdate,
+        no_input_method_for_digits
+            .after(bevy_ui_widgets::ImeSystems::ToggleWindowIMEInput)
+            .before(bevy_ui_widgets::ImeSystems::HandleEvents)
+            .before(super::panel::engage_by_keys),
+    );
 }
 
-/// Whether `entity` is an element focus can be on: a button, a toggle, a slider, a text field or a
-/// dropdown.
+/// Turns the window's input method off while a field that takes no letters has focus - a number
+/// field, a Digits or Phone field - so a Chinese or Japanese one composes none into it, as a
+/// browser does for a number input. Its digits are typed as keys.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn no_input_method_for_digits(
+    focus: Option<Res<bevy_input_focus::InputFocus>>,
+    fields: Query<(Option<&UiTextField>, Has<UiNumberField>)>,
+    mut windows: Query<&mut bevy_window::Window, With<bevy_window::PrimaryWindow>>,
+) {
+    let Some(Ok((text, number))) = focus.and_then(|focus| focus.get()).map(|at| fields.get(at))
+    else {
+        return;
+    };
+    let digits = number
+        || text.is_some_and(|field| {
+            matches!(field.content, UiTextContent::Digits | UiTextContent::Phone)
+        });
+    if digits
+        && let Ok(mut window) = windows.single_mut()
+        && window.ime_enabled
+    {
+        window.ime_enabled = false;
+    }
+}
+
+/// Whether `entity` is an element focus can be on: a button, a toggle, a slider, a text or number
+/// field, or a dropdown.
 pub(crate) fn focusable(world: &World, entity: Entity) -> bool {
     world.get_entity(entity).is_ok_and(|found| {
         found.contains::<bevy_ui_widgets::Button>()
             || found.contains::<Checkbox>()
             || found.contains::<Slider>()
             || found.contains::<UiTextField>()
+            || found.contains::<UiNumberField>()
             || found.contains::<super::dropdown::UiDropdown>()
     })
 }
 
-/// Readies a document's controls as it is shown: each text field given Bevy's editor, starting with
-/// its text; and each element focus can be on given a place in the Tab order.
+/// What a text or number field takes as a whole, beyond each character its filter lets in.
+#[derive(Clone, Copy)]
+enum Takes {
+    Text(UiTextContent),
+    Number(UiNumberContent, bool),
+}
+
+impl Takes {
+    fn of(text: Option<&UiTextField>, number: Option<&UiNumberField>) -> Option<Self> {
+        match (text, number) {
+            (Some(field), _) => Some(Self::Text(field.content)),
+            (None, Some(field)) => Some(Self::Number(field.content, signed(field))),
+            (None, None) => None,
+        }
+    }
+
+    fn text(self, text: &str) -> bool {
+        match self {
+            Self::Text(content) => entry::takes_text(content, text),
+            Self::Number(content, signed) => entry::takes_number_text(content, signed, text),
+        }
+    }
+}
+
+/// Whether a number field takes a number below zero, and so a minus.
+pub(crate) fn signed(field: &UiNumberField) -> bool {
+    field.min.is_none_or(|min| min < 0.0)
+}
+
+/// `value` as a number field keeps it: whole for an Integer field, and in its range.
+fn kept_in(field: &UiNumberField, value: f64) -> f64 {
+    let mut kept = match field.content {
+        UiNumberContent::Integer => value.trunc(),
+        UiNumberContent::Decimal => value,
+    };
+    // Not `clamp`, which panics where a document says a minimum above its maximum.
+    if let Some(min) = field.min {
+        kept = kept.max(min);
+    }
+    if let Some(max) = field.max {
+        kept = kept.min(max);
+    }
+    kept
+}
+
+/// Whether a number field takes `value` as it is typed, before it is finished with.
+fn in_range(field: &UiNumberField, value: f64) -> bool {
+    field.min.is_none_or(|min| value >= min) && field.max.is_none_or(|max| value <= max)
+}
+
+/// Readies a document's controls as it is shown: each text or number field given Bevy's editor,
+/// starting with its text and refusing what it does not take; and each element focus can be on
+/// given a place in the Tab order.
 pub(crate) fn prepare(world: &mut World, parts: &[Entity]) {
+    let system = world.get_resource::<SystemNumbers>().copied().unwrap_or_default();
     for &part in parts {
-        if let Some(field) = world.get::<UiTextField>(part).cloned()
-            && !world.entity(part).contains::<EditableText>()
+        if !world.entity(part).contains::<EditableText>()
+            && let Some((text, max_characters, filter)) = field_start(world, part, system)
         {
-            let mut editable = EditableText::new(&field.value);
-            if field.max_characters > 0 {
-                editable.max_characters = Some(field.max_characters as usize);
+            let mut editable = EditableText::new(&text);
+            if max_characters > 0 {
+                editable.max_characters = Some(max_characters as usize);
             }
             editable.cursor_width = CARET_WIDTH;
             let caret =
@@ -164,7 +297,8 @@ pub(crate) fn prepare(world: &mut World, parts: &[Entity]) {
                 // `src/text_input.rs:114-130`).
                 bevy_ui_widgets::TextInput,
                 editable,
-                HeardText(field.value),
+                filter,
+                HeardText { text, selection: (0, 0) },
                 caret,
                 SelectAllOnFocus,
             ));
@@ -179,7 +313,30 @@ pub(crate) fn prepare(world: &mut World, parts: &[Entity]) {
     super::dropdown::prepare(world, parts);
 }
 
-/// What a value an element holds is: a toggle's, a slider's or a dropdown's. `#[repr(u32)]`.
+/// What a text or number field starts with as its document is shown: its text, how many characters
+/// it takes, and the filter that refuses the rest. None for an element that is neither.
+fn field_start(
+    world: &mut World,
+    part: Entity,
+    system: SystemNumbers,
+) -> Option<(String, u32, EditableTextFilter)> {
+    if let Some(field) = world.get::<UiTextField>(part) {
+        let content = field.content;
+        let filter = EditableTextFilter::new(move |c| entry::takes_char(content, c));
+        return Some((field.value.clone(), field.max_characters, filter));
+    }
+    let field = world.get::<UiNumberField>(part)?.clone();
+    let value = if field.value.is_finite() { kept_in(&field, field.value) } else { 0.0 };
+    if value != field.value {
+        world.get_mut::<UiNumberField>(part)?.value = value;
+    }
+    let (content, signed) = (field.content, signed(&field));
+    let filter = EditableTextFilter::new(move |c| entry::takes_number_char(content, signed, c));
+    Some((entry::write_number(content, value, system), 0, filter))
+}
+
+/// What a value an element holds is: a toggle's, a slider's, a dropdown's or a number field's.
+/// `#[repr(u32)]`.
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ValueKind {
@@ -191,56 +348,134 @@ pub enum ValueKind {
     Slider = 2,
     /// A dropdown: the place of its picked option, from zero.
     Dropdown = 3,
+    /// A number field: its number.
+    Number = 4,
 }
 
-/// The value `entity` holds - a toggle's, one or zero, a slider's, or a dropdown's picked option's
-/// place - and what holds it.
+/// The value `entity` holds - a toggle's, one or zero, a slider's, a dropdown's picked option's
+/// place, or a number field's number - and what holds it.
 ///
 /// # Errors
 ///
 /// [`AbyssError::EntityNotFound`] for an entity that is gone.
-pub fn value_of(world: &World, entity: Entity) -> AbyssResult<(ValueKind, f32)> {
+pub fn value_of(world: &World, entity: Entity) -> AbyssResult<(ValueKind, f64)> {
     let found =
         world.get_entity(entity).map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?;
     Ok(if found.contains::<Checkbox>() {
         (ValueKind::Toggle, if found.contains::<bevy_ui::Checked>() { 1.0 } else { 0.0 })
     } else if let Some(value) = found.get::<SliderValue>() {
-        (ValueKind::Slider, value.0)
+        (ValueKind::Slider, f64::from(value.0))
     } else if let Some(dropdown) = found.get::<super::dropdown::UiDropdown>() {
-        (ValueKind::Dropdown, dropdown.picked as f32)
+        (ValueKind::Dropdown, f64::from(dropdown.picked))
+    } else if let Some(field) = found.get::<UiNumberField>() {
+        (ValueKind::Number, field.value)
     } else {
         (ValueKind::None, 0.0)
     })
 }
 
 /// Sets the value `entity` holds: a toggle on for anything but zero, a slider to `value` kept in
-/// its range, a dropdown to its option at `value`'s place, the last where it has fewer. What its
-/// class hears is not told: the code that set it knows. An element with no value is left as it is.
+/// its range, a dropdown to its option at `value`'s place, the last where it has fewer, a number
+/// field to `value` kept as it keeps one (a value that is no number left out). What its class hears
+/// is not told: the code that set it knows. An element with no value is left as it is.
 ///
 /// # Errors
 ///
 /// [`AbyssError::EntityNotFound`] for an entity that is gone.
-pub fn set_value(world: &mut World, entity: Entity, value: f32) -> AbyssResult<ValueKind> {
+pub fn set_value(world: &mut World, entity: Entity, value: f64) -> AbyssResult<ValueKind> {
     let (kind, _) = value_of(world, entity)?;
-    if kind == ValueKind::Dropdown {
-        super::dropdown::pick(world, entity, value.round().max(0.0) as u32, false);
-        return Ok(kind);
-    }
-    let mut found = world.entity_mut(entity);
     match kind {
+        ValueKind::Dropdown => {
+            super::dropdown::pick(world, entity, value.round().max(0.0) as u32, false);
+        }
+        ValueKind::Number if value.is_finite() => show_number(world, entity, value, false),
         ValueKind::Toggle if value != 0.0 => {
-            found.insert(bevy_ui::Checked);
+            world.entity_mut(entity).insert(bevy_ui::Checked);
         }
         ValueKind::Toggle => {
-            found.remove::<bevy_ui::Checked>();
+            world.entity_mut(entity).remove::<bevy_ui::Checked>();
         }
         ValueKind::Slider => {
+            let mut found = world.entity_mut(entity);
             let range = found.get::<SliderRange>().copied().unwrap_or_default();
-            found.insert(SliderValue(range.clamp(value)));
+            found.insert(SliderValue(range.clamp(value as f32)));
         }
-        ValueKind::Dropdown | ValueKind::None => {}
+        ValueKind::Number | ValueKind::None => {}
     }
     Ok(kind)
+}
+
+/// Has a number field hold `value`, kept as it keeps one, and say it as the system writes it; its
+/// class told where `heard` and the number changed, as it is as the player finishes with it.
+fn show_number(world: &mut World, entity: Entity, value: f64, heard: bool) {
+    let system = world.get_resource::<SystemNumbers>().copied().unwrap_or_default();
+    let Ok(mut found) = world.get_entity_mut(entity) else {
+        return;
+    };
+    let Some(field) = found.get::<UiNumberField>().cloned() else {
+        return;
+    };
+    let number = kept_in(&field, value);
+    let text = entry::write_number(field.content, number, system);
+    if let Some(mut editable) = found.get_mut::<EditableText>()
+        && text_of(&editable) != text
+    {
+        set_field_text(&mut editable, &text);
+    }
+    if let Some(mut said) = found.get_mut::<HeardText>() {
+        said.text = text;
+    }
+    if number != field.value {
+        if let Some(mut held) = found.get_mut::<UiNumberField>() {
+            held.value = number;
+        }
+        if heard && found.contains::<DocumentPart>() {
+            world.resource_mut::<UiEvents>().push(UiEvent {
+                entity: entity.to_bits(),
+                kind: ui_event_kind::CHANGED,
+                value: number as f32,
+            });
+        }
+    }
+}
+
+/// Finishes a number field the player is done with: what it says read as a number, or the number
+/// it held where it says none (empty, a minus alone), kept in its range and written again as the
+/// system writes it, so "007" is 7 and a number below its minimum its minimum.
+pub(crate) fn finish_number(world: &mut World, entity: Entity) {
+    let Some(field) = world.get::<UiNumberField>(entity).cloned() else {
+        return;
+    };
+    let typed = world
+        .get::<EditableText>(entity)
+        .and_then(|editable| entry::read_number(field.content, &text_of(editable)));
+    show_number(world, entity, typed.unwrap_or(field.value), true);
+}
+
+/// Submits a text or number field: a number field finished with first, so what it is submitted
+/// with is in its range, then its class told. The UI map's Submit, and a phone keyboard's action
+/// key.
+pub(crate) fn submit_field(world: &mut World, entity: Entity) {
+    finish_number(world, entity);
+    if world.get::<DocumentPart>(entity).is_some() {
+        world.resource_mut::<UiEvents>().push(UiEvent {
+            entity: entity.to_bits(),
+            kind: ui_event_kind::SUBMITTED,
+            value: 0.0,
+        });
+    }
+}
+
+/// Finishes a number field focus leaves.
+fn finish_on_focus_lost(
+    lost: On<FocusLost>,
+    fields: Query<(), With<UiNumberField>>,
+    mut commands: Commands,
+) {
+    let entity = lost.entity;
+    if fields.contains(entity) {
+        commands.queue(move |world: &mut World| finish_number(world, entity));
+    }
 }
 
 /// What a text field says now.
@@ -285,26 +520,101 @@ fn heard_slide(
     }
 }
 
-/// Hears a document's text field changed: its text, not what else Bevy says the same of - its
-/// text all picked as focus comes to it, say (bevy_text 0.20.1, `src/editing.rs:365-377`).
+/// Hears a document's text or number field changed: its text, not what else Bevy says the same of
+/// - its text all picked as focus comes to it, say (bevy_text 0.20.1, `src/editing.rs:365-377`).
+///
+/// An edit that leaves the field holding what it does not take, which its filter of one character
+/// let through - a minus after a digit, a second separator - is undone, its text and caret put back
+/// as they were. A field given such text by the game's code is left alone until it holds what it
+/// takes. A number field's separator typed as another (`.` where the system writes `,`) is made the
+/// system's, and its class is told of each number in its range typed.
+#[allow(clippy::type_complexity, reason = "a field, as text or as a number")]
 fn heard_text(
     change: On<TextEditChange>,
-    mut fields: Query<(&EditableText, &mut HeardText), With<DocumentPart>>,
+    mut fields: Query<
+        (&mut EditableText, &mut HeardText, Option<&UiTextField>, Option<&mut UiNumberField>),
+        With<DocumentPart>,
+    >,
+    (system, mut fonts, mut layouts): (
+        Option<Res<SystemNumbers>>,
+        ResMut<FontCx>,
+        ResMut<LayoutCx>,
+    ),
     mut events: ResMut<UiEvents>,
 ) {
     let entity = change.event_target();
-    let Ok((editable, mut heard)) = fields.get_mut(entity) else {
+    let Ok((mut editable, mut heard, text_field, mut number_field)) = fields.get_mut(entity) else {
         return;
     };
-    let now = text_of(editable);
-    if now != heard.0 {
-        heard.0 = now;
-        events.push(UiEvent {
+    let takes = Takes::of(text_field, number_field.as_deref());
+    let mut now = text_of(&editable);
+    if let Some(takes) = takes
+        && !takes.text(&now)
+        && takes.text(&heard.text)
+    {
+        let (text, selection) = (heard.text.clone(), heard.selection);
+        put_text(&mut editable, &text, selection, (&mut fonts, &mut layouts));
+        return;
+    }
+    let separator = system.map_or(SystemNumbers::default().separator, |system| system.separator);
+    if number_field.is_some()
+        && let Some(fixed) = entry::with_separator(&now, separator)
+    {
+        // The caret stays between the same characters, which can be of other byte lengths now.
+        let (anchor, focus) = selection_of(&editable);
+        let at = |byte: usize| byte_of(&fixed, now[..byte.min(now.len())].chars().count());
+        let selection = (at(anchor), at(focus));
+        put_text(&mut editable, &fixed, selection, (&mut fonts, &mut layouts));
+        now = fixed;
+    }
+    heard.selection = selection_of(&editable);
+    if now == heard.text {
+        return;
+    }
+    heard.text = now;
+    match number_field.as_deref_mut() {
+        None => events.push(UiEvent {
             entity: entity.to_bits(),
             kind: ui_event_kind::TEXT_CHANGED,
             value: 0.0,
-        });
+        }),
+        Some(field) => {
+            let typed = entry::read_number(field.content, &heard.text)
+                .filter(|&number| in_range(field, number) && number != field.value);
+            if let Some(number) = typed {
+                field.value = number;
+                events.push(UiEvent {
+                    entity: entity.to_bits(),
+                    kind: ui_event_kind::CHANGED,
+                    value: number as f32,
+                });
+            }
+        }
     }
+}
+
+/// Where a field's caret is: the byte offsets of its anchor and its end, in what it holds with any
+/// text an input method is composing.
+pub(crate) fn selection_of(editable: &EditableText) -> (usize, usize) {
+    let selection = editable.editor.raw_selection();
+    (selection.anchor().index(), selection.focus().index())
+}
+
+/// The byte offset of the character at `chars` in `text`; its end past the last.
+fn byte_of(text: &str, chars: usize) -> usize {
+    text.char_indices().nth(chars).map_or(text.len(), |(at, _)| at)
+}
+
+/// Has a field say `text`, its caret at `selection`'s byte offsets: what selecting a range asks of
+/// Bevy's editor, its layout among it (parley 0.11.1, `src/editing/editor.rs:746-757`).
+pub(crate) fn put_text(
+    editable: &mut EditableText,
+    text: &str,
+    selection: (usize, usize),
+    (fonts, layouts): (&mut FontCx, &mut LayoutCx),
+) {
+    editable.editor.set_text(text);
+    editable.editor.driver(fonts, &mut layouts.0).select_byte_range(selection.0, selection.1);
 }
 
 /// Puts each slider's thumb where its value is along what holds it, held over its sheets as a place
@@ -368,10 +678,11 @@ fn caret_of(text: Color) -> TextCursorStyle {
     }
 }
 
-/// Keeps each text field's caret in its text's color as a sheet or the game's code changes it.
+/// Keeps each text or number field's caret in its text's color as a sheet or the game's code
+/// changes it.
 #[allow(clippy::type_complexity, reason = "a field, read as its color changes")]
 fn color_carets(
-    mut fields: Query<(&TextColor, &mut TextCursorStyle), (With<UiTextField>, Changed<TextColor>)>,
+    mut fields: Query<(&TextColor, &mut TextCursorStyle), (TypedInto, Changed<TextColor>)>,
 ) {
     for (color, mut caret) in &mut fields {
         caret.set_if_neq(caret_of(color.0));

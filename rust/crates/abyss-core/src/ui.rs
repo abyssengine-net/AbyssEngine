@@ -38,9 +38,11 @@ pub(crate) mod conic;
 pub mod controls;
 pub mod document;
 pub mod dropdown;
+pub mod entry;
 pub mod follow;
 pub mod image;
 pub(crate) mod interpolate;
+pub mod keyboard;
 pub mod localized;
 pub(crate) mod logical;
 pub mod material;
@@ -141,6 +143,7 @@ pub(crate) fn install(app: &mut App) {
         app.add_plugins(bevy_input_focus::directional_navigation::DirectionalNavigationPlugin);
     }
     controls::install(app);
+    keyboard::install(app);
     dropdown::install(app);
     localized::install(app);
     app.init_resource::<navigation::ModalHold>();

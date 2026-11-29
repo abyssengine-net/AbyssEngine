@@ -106,6 +106,7 @@ public sealed class ManualViewModel
         ["ScrollArea"] = "manual/ui/documents#control-components",
         ["UiScrollbar"] = "manual/ui/documents#control-components",
         ["UiTextField"] = "manual/ui/documents#ui-text-field",
+        ["UiNumberField"] = "manual/ui/documents#ui-number-field",
         ["UiDropdown"] = "manual/ui/documents#ui-dropdown",
         ["UiDropdownList"] = "manual/ui/documents#ui-dropdown",
         ["UiDropdownLabel"] = "manual/ui/documents#ui-dropdown",

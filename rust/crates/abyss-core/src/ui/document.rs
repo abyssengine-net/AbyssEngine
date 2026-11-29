@@ -421,16 +421,22 @@ pub fn focused(world: &World) -> Option<Entity> {
     world.get_resource::<bevy_input_focus::InputFocus>()?.get()
 }
 
-/// An element's text, where it has one.
+/// An element's text, where it has one: a Digits or Phone field's with its digits 0 to 9, so a code
+/// typed in Arabic digits reads as the same code.
 ///
 /// # Errors
 ///
 /// [`AbyssError::EntityNotFound`] when `entity` is none.
 pub fn text_of(world: &World, entity: Entity) -> AbyssResult<Option<String>> {
+    use super::controls::{UiTextContent, UiTextField};
     let found =
         world.get_entity(entity).map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?;
     if let Some(field) = found.get::<bevy_text::EditableText>() {
-        return Ok(Some(super::controls::text_of(field)));
+        let text = super::controls::text_of(field);
+        let digits = found.get::<UiTextField>().is_some_and(|field| {
+            matches!(field.content, UiTextContent::Digits | UiTextContent::Phone)
+        });
+        return Ok(Some(if digits { super::entry::latin_digits(&text) } else { text }));
     }
     Ok(found.get::<bevy_ui::widget::Text>().map(|text| text.0.clone()))
 }

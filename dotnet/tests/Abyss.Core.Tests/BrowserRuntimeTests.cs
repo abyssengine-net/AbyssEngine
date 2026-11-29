@@ -146,6 +146,7 @@ public sealed class BrowserRuntimeTests
         Assert.Contains("abyssSafeAreaTold", called);
         Assert.Contains("abyssTouchScreen", called);
         Assert.Contains("abyssHoldLeave", called);
+        Assert.Contains("abyssNumberFormat", called);
         Assert.All(called, name => Assert.True(
             page.Contains($"globalThis.{name} = ", StringComparison.Ordinal),
             $"abyss-web.js does not put {name} on its global object, where the engine's import of it looks"));

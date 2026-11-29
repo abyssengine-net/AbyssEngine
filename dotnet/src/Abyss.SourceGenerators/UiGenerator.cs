@@ -378,6 +378,10 @@ public sealed class UiGenerator : IIncrementalGenerator
                     When("TextChanged", $"{Call(0)}();");
                     When("Submitted", $"{Call(1)}({member}.Text);");
                     break;
+                case UiElementKind.NumberField:
+                    When("Changed", $"{Call(0)}({member}.Number);");
+                    When("Submitted", $"{Call(1)}({member}.Number);");
+                    break;
                 case UiElementKind.Dropdown:
                     When("Changed", $"{Call(0)}((int)value);");
                     break;

@@ -4799,3 +4799,22 @@ fn the_safe_area_crosses_the_abi() {
         abyss_world_destroy(world);
     }
 }
+
+/// How far up a phone's keyboard reaches is what the engine keeps: none while none is shown, as
+/// it is in a world with no window; and nowhere to write it is refused.
+#[test]
+fn the_keyboard_crosses_the_abi() {
+    unsafe {
+        let mut world = ptr::null_mut();
+        assert_eq!(abyss_world_create(ptr::null(), &mut world), ABYSS_OK);
+        let mut bottom = -1.0f32;
+        assert_eq!(abyss_display_keyboard(world, &mut bottom), ABYSS_OK);
+        assert_eq!(bottom, 0.0, "none shown");
+        let shown = abyss_core::ui::keyboard::ScreenKeyboard { bottom: 280.0 };
+        (*world).world.bevy_world_mut().insert_resource(shown);
+        assert_eq!(abyss_display_keyboard(world, &mut bottom), ABYSS_OK);
+        assert_eq!(bottom, 280.0);
+        assert_ne!(abyss_display_keyboard(world, ptr::null_mut()), ABYSS_OK);
+        abyss_world_destroy(world);
+    }
+}

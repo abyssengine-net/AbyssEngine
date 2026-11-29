@@ -55,6 +55,7 @@ While a document is open, the Hierarchy's **+** menu lists **UI** controls. The 
 | **Dropdown** | A [UI Dropdown](#ui-dropdown) with a **Label**, an **Arrow** and a **List** | `dropdown`, `dropdown-label`, `dropdown-arrow`, `dropdown-list`, `dropdown-option` |
 | **Scroll View** | A [Scroll Area](#control-components) with an **Item** | `scroll-view`, `scroll-item` |
 | **Text Field** | A [UI Text Field](#ui-text-field) | `text-field` |
+| **Number Field** | A [UI Number Field](#ui-number-field) | `number-field` |
 
 To place one document inside another, drag its `.ui` file onto the Hierarchy or canvas. It works like a prefab: changes you make to the instance's text, classes or values stay on that instance, and everything else follows the original.
 
@@ -114,9 +115,28 @@ A **Slider** holds a value in a range. Drag the thumb or press the track. The ar
 
 ### UI Text Field
 
-A **UI Text Field** takes typed text. **Value** is the starting text, and **Max Characters** limits it (0 for no limit).
+A **UI Text Field** takes typed text. **Value** is the starting text, and **Max Characters** limits it (0 for no limit). **Content** sets what it takes:
+
+| Content | Takes |
+| --- | --- |
+| **Text** | Anything |
+| **Digits** | Digits only, such as a code or a PIN |
+| **Phone** | Digits, spaces and `+ * # ( ) - . /` |
+| **Email**, **Url** | Anything but spaces |
+
+A character the field doesn't take is refused, whether it's typed or pasted. The player can type digits in their own script, such as Arabic ones; your code reads a Digits or Phone field's `Text` with digits 0 to 9.
+
+On Android, a field with focus opens the keyboard for its **Content**: a number pad for **Digits** and number fields, a phone pad for **Phone**, and a keyboard with `@` for **Email**. Its **Done** key submits the field. While the keyboard covers the field, what's in the documents on the screen moves up to show it. Each document's root stays where it is, so its background still covers the screen. A [UI panel in the world](#ui-panel) or a document with a [UI Follow](#ui-follow) doesn't move; read `World.Display.OnScreenKeyboard` to move it yourself.
 
 While a text field has focus, the keyboard reaches only the **UI** input map, so W types a letter instead of moving the player. The mouse and gamepads still reach your other maps. A key still held when the field loses focus, such as the Enter that sent a chat line, is ignored by them until it's released.
+
+### UI Number Field
+
+A **UI Number Field** takes a number. **Content** is **Integer** for whole numbers or **Decimal**. **Min** and **Max** limit it, and with a Min of 0 or more no minus can be typed. **Value** is the starting number.
+
+The field writes numbers the way the player's system does, with its decimal separator and digits: 2.5 shows as `2,5` where the system writes a comma. The player can type `.` or `,`, and it becomes the system's separator. Your code gets the number, never text to parse: read `Number`, [bind](binding.md#bind-elements-to-data) it, or handle its `Changed` event.
+
+A number outside Min and Max can be typed but isn't reported. When the player presses Enter or leaves the field, it's moved into the range, and an empty field gets its last number back.
 
 ### UI Dropdown
 

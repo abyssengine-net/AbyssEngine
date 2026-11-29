@@ -13,13 +13,15 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.google.androidgamesdk.GameActivity;
+import java.text.DecimalFormatSymbols;
 
 /**
  * A built game's activity: Google's GameActivity, which loads libmain.so and calls its android_main,
  * the game drawn full screen, under hidden system bars, where its Player says so; the display's
- * refresh rates, which the engine reads and asks for through JNI; and the safe area, which it tells
- * the engine as it changes (abyss-core's src/display/android.rs). Written by a build from
- * dotnet/build/android.
+ * refresh rates, which the engine reads and asks for through JNI; the safe area, which it tells
+ * the engine as it changes (abyss-core's src/display/android.rs); the on-screen keyboard, how far
+ * up it reaches and its action key (src/ui/keyboard/android.rs); and how the phone writes numbers
+ * (src/localization/system.rs). Written by a build from dotnet/build/android.
  */
 public class AbyssActivity extends GameActivity {
     private boolean fullscreen = true;
@@ -29,6 +31,15 @@ public class AbyssActivity extends GameActivity {
      * kept by the engine for its next frame. Called on the UI thread.
      */
     private static native void abyssSafeArea(int top, int right, int bottom, int left);
+
+    /**
+     * How far up from the bottom of the game's view the on-screen keyboard reaches, in the view's
+     * pixels; 0 as it closes. Called on the UI thread.
+     */
+    private static native void abyssKeyboard(int covered);
+
+    /** The on-screen keyboard's action key, Done, pressed. Called on the UI thread. */
+    private static native void abyssEditorAction(int action);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,12 +59,14 @@ public class AbyssActivity extends GameActivity {
         ViewCompat.setOnApplyWindowInsetsListener(getWindow().getDecorView(), (decor, insets) -> {
             WindowInsetsCompat applied = ViewCompat.onApplyWindowInsets(decor, insets);
             tellSafeArea(content, insets);
+            tellKeyboard(content, insets);
             return applied;
         });
         content.addOnLayoutChangeListener((view, left, top, right, bottom, wasLeft, wasTop, wasRight, wasBottom) -> {
             WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(view);
             if (insets != null) {
                 tellSafeArea(view, insets);
+                tellKeyboard(view, insets);
             }
         });
     }
@@ -76,6 +89,34 @@ public class AbyssActivity extends GameActivity {
         int bottom = Math.max(0, covered.bottom - (window.getHeight() - at[1] - content.getHeight()));
         int right = Math.max(0, covered.right - (window.getWidth() - at[0] - content.getWidth()));
         abyssSafeArea(top, right, bottom, left);
+    }
+
+    /**
+     * How far up from the bottom of the game's view the on-screen keyboard reaches: the window's
+     * inset for it, less what of the window is below the view.
+     */
+    private void tellKeyboard(View content, WindowInsetsCompat insets) {
+        Insets keyboard = insets.getInsets(WindowInsetsCompat.Type.ime());
+        View window = getWindow().getDecorView();
+        int[] at = new int[2];
+        content.getLocationInWindow(at);
+        abyssKeyboard(Math.max(0, keyboard.bottom - (window.getHeight() - at[1] - content.getHeight())));
+    }
+
+    /** Hands the keyboard's action key to the engine as well as to GameActivity. */
+    @Override
+    public void onEditorAction(int action) {
+        super.onEditorAction(action);
+        abyssEditorAction(action);
+    }
+
+    /**
+     * How the phone writes numbers, for its locale as it formats them: its decimal separator, then
+     * its zero digit.
+     */
+    public String abyssNumberFormat() {
+        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance();
+        return new String(new char[] {symbols.getDecimalSeparator(), symbols.getZeroDigit()});
     }
 
     @Override

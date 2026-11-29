@@ -304,6 +304,19 @@ impl AbyssWorld {
         Ok(crate::display::safe_area(self.try_bevy_world_mut()?))
     }
 
+    /// How far up from the bottom of the screen a phone's on-screen keyboard reaches, in logical
+    /// pixels; none while none is shown. See [`crate::ui::keyboard::ScreenKeyboard`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AppExited`] once the app has exited.
+    pub fn screen_keyboard(&mut self) -> AbyssResult<f32> {
+        let world = self.try_bevy_world_mut()?;
+        Ok(world
+            .get_resource::<crate::ui::keyboard::ScreenKeyboard>()
+            .map_or(0.0, |kept| kept.bottom))
+    }
+
     /// The refresh rates the game's display shows, and the one it shows now; see
     /// [`crate::display::refresh_rates`].
     ///

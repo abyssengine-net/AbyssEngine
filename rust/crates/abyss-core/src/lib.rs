@@ -46,6 +46,8 @@
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod active;
+#[cfg(target_os = "android")]
+pub(crate) mod android;
 pub mod animation;
 pub mod app;
 pub mod asset;

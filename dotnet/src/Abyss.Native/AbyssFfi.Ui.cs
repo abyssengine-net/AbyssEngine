@@ -181,15 +181,15 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_class(nint world, ulong entity, byte* name, uint length, uint change, uint* outHas);
 
-    /// <summary>The value an element holds - a toggle's, one or zero, a slider's, a dropdown's picked option's place - and what holds it: zero none, one a toggle, two a slider, three a dropdown.</summary>
+    /// <summary>The value an element holds - a toggle's, one or zero, a slider's, a dropdown's picked option's place, a number field's number - and what holds it: zero none, one a toggle, two a slider, three a dropdown, four a number field.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_ui_value(nint world, ulong entity, float* outValue, uint* outKind);
+    public static partial int abyss_ui_value(nint world, ulong entity, double* outValue, uint* outKind);
 
-    /// <summary>Sets the value an element holds: a toggle on for anything but zero, a slider to it kept in its range; its class is not told.</summary>
+    /// <summary>Sets the value an element holds: a toggle on for anything but zero, a slider to it kept in its range, a number field to it kept as the field keeps one; its class is not told.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_ui_set_value(nint world, ulong entity, float value);
+    public static partial int abyss_ui_set_value(nint world, ulong entity, double value);
 
     /// <summary>A dropdown's options' words, in order, each ended by U+001E, as UTF-8 where <paramref name="capacity"/> bytes hold them; <paramref name="outWritten"/> how many bytes they are.</summary>
     [LibraryImport(Library)]

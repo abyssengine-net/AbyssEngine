@@ -19,7 +19,7 @@ partial class MainMenu
 
 ## Events
 
-`Play`, `Music`, `Volume`, `Name` and `Quality` stand for element names.
+`Play`, `Music`, `Volume`, `Name`, `Age` and `Quality` stand for element names.
 
 | Handler | Called when |
 | --- | --- |
@@ -29,6 +29,7 @@ partial class MainMenu
 | `OnVolumeChanged(float value)` | A [slider](documents.md#slider) moves, at every step of a drag |
 | `OnVolumeChangeEnded(float value)` | A slider is released, or stepped by a key |
 | `OnNameChanged()`, `OnNameSubmitted(string text)` | A [text field](documents.md#ui-text-field) changes, or is submitted |
+| `OnAgeChanged(double value)`, `OnAgeSubmitted(double value)` | A [number field](documents.md#ui-number-field) gets a number in its range, or is submitted |
 | `OnQualityChanged(int index)` | The player picks a [dropdown](documents.md#ui-dropdown) option, by index from 0 |
 | `OnShown()`, `OnHidden()` | The document is shown, or closed. Stopping the game closes it too. |
 | `OnCancel()` | The player presses **Cancel** while the document is modal and on top |
@@ -44,7 +45,7 @@ Each member is a `UiElement`. Setting one before its document is shown, or after
 | Member | Description |
 | --- | --- |
 | `Text`, `SetText($"...")` | Its text. `SetText` makes no garbage, for text that changes every frame. |
-| `Checked`, `Value` | Whether a toggle is on, and a slider's value |
+| `Checked`, `Value`, `Number` | Whether a toggle is on, a slider's value, and a number field's number |
 | `Picked`, `PickedText`, `Options`, `SetOptions(words)` | A dropdown's selected index from 0, its text, and the options |
 | `Open()`, `Close()`, `IsOpen` | A dropdown's list |
 | `Focus()`, `Focused` | Gives it focus, and whether it has focus |
@@ -121,6 +122,7 @@ Each instance hears its own buttons. It's styled by the theme, then the outer do
 Volume.Bind(() => audio.Volume, value => audio.Volume = value);   // a slider
 Music.Bind(() => audio.Music, on => audio.Music = on);            // a toggle
 Score.Bind(() => $"Score: {score}");                              // a label
+Age.Bind(() => player.Age, age => player.Age = age);               // a number field
 ```
 
 A binding updates the element only when the value changed, so any field or property works. `Unbind()` removes it. A text binding makes a string each frame, so use `SetText` for text that changes every frame.

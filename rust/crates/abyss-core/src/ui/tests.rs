@@ -2093,10 +2093,13 @@ mod controls {
         ActionSet, InputActions, PadAxis, PadButton, inject_key, inject_pad, inject_pad_axis,
         inject_pad_button,
     };
+    use crate::localization::system::SystemNumbers;
     use crate::ui::controls::{
-        UiFocusFirst, UiNavigation, UiTextField, ValueKind, set_value, value_of,
+        UiFocusFirst, UiNavigation, UiNumberContent, UiNumberField, UiTextContent, UiTextField,
+        ValueKind, set_value, value_of,
     };
     use crate::ui::document::ui_event_kind;
+    use crate::ui::keyboard::ScreenKeyboard;
     use crate::ui::{UiDocument, UiEvents, focused, show, text_of};
     use crate::world::AbyssWorld;
 
@@ -2217,7 +2220,11 @@ mod controls {
         let name = bevy
             .spawn((
                 sized(200.0, 30.0),
-                UiTextField { value: "Wanderer".into(), max_characters: 16 },
+                UiTextField {
+                    value: "Wanderer".into(),
+                    max_characters: 16,
+                    ..UiTextField::default()
+                },
                 Name::new("Name"),
                 ChildOf(root),
             ))
@@ -3187,6 +3194,248 @@ mod controls {
         assert_eq!(value_of(world.bevy_world(), menu.volume).unwrap(), (ValueKind::Slider, 1.0));
         assert_eq!(world.bevy_world().get::<Node>(menu.thumb).unwrap().left, Val::Percent(100.0));
         assert!(events(&mut world).is_empty(), "code setting a value is not heard");
+    }
+
+    /// A field of its own beside the menu, in a modal document of its own - which turns the UI map
+    /// on, as a game shows a form - given focus as a key gives it: its text all picked, so what is
+    /// typed replaces it.
+    fn focused_field(world: &mut AbyssWorld, field: impl Bundle) -> Entity {
+        let bevy = world.bevy_world_mut();
+        let root = bevy.spawn(Node::default()).id();
+        let entity = bevy.spawn((sized_node(200.0, 30.0), field, ChildOf(root))).id();
+        let modal = UiDocument { document: [3, 3], modal: true, ..UiDocument::default() };
+        let owner = bevy.spawn(modal).id();
+        show(bevy, root, owner).unwrap();
+        frames(world, 2);
+        let mut focus = world.bevy_world_mut().resource_mut::<bevy_input_focus::InputFocus>();
+        focus.set(entity, bevy_input_focus::FocusCause::Navigated);
+        frames(world, 2);
+        let _ = events(world);
+        entity
+    }
+
+    /// What a field shows, as typed.
+    fn shown(world: &AbyssWorld, field: Entity) -> String {
+        world.bevy_world().get::<bevy_text::EditableText>(field).unwrap().value().to_string()
+    }
+
+    /// The number a number field holds.
+    fn number(world: &AbyssWorld, field: Entity) -> f64 {
+        world.bevy_world().get::<UiNumberField>(field).unwrap().value
+    }
+
+    /// The left arrow pressed and let go of, as a keyboard's is: what moves a field's caret.
+    fn arrow_left(world: &mut AbyssWorld) {
+        use bevy_input::ButtonState;
+        use bevy_input::keyboard::{Key as Logical, KeyCode, KeyboardInput};
+        let bevy = world.bevy_world_mut();
+        let mut windows = bevy.query_filtered::<Entity, With<bevy_window::PrimaryWindow>>();
+        let window = windows.single(bevy).unwrap();
+        for state in [ButtonState::Pressed, ButtonState::Released] {
+            world.bevy_world_mut().write_message(KeyboardInput {
+                key_code: KeyCode::ArrowLeft,
+                logical_key: Logical::ArrowLeft,
+                state,
+                text: None,
+                repeat: false,
+                window,
+            });
+            frames(world, 1);
+        }
+    }
+
+    /// Whether the window's input method is on.
+    fn input_method(world: &mut AbyssWorld) -> bool {
+        let bevy = world.bevy_world_mut();
+        let mut windows =
+            bevy.query_filtered::<&bevy_window::Window, With<bevy_window::PrimaryWindow>>();
+        windows.single(bevy).unwrap().ime_enabled
+    }
+
+    /// A Digits field takes digits alone, in whatever script, and the game reads them as 0 to 9; an
+    /// input method composes no letters into it, as it does into a text field.
+    #[test]
+    fn a_digits_field_takes_digits_alone() {
+        let (mut world, menu) = menu(true, false);
+        for _ in 0..3 {
+            tap(&mut world, Key::ArrowDown);
+        }
+        assert_eq!(has_focus(&world), Some(menu.name));
+        assert!(input_method(&mut world), "on for text");
+        let field = UiTextField { content: UiTextContent::Digits, ..UiTextField::default() };
+        let field = focused_field(&mut world, field);
+        assert!(!input_method(&mut world), "off for digits");
+        type_text(&mut world, "a1 b2-\u{0663}");
+        assert_eq!(shown(&world, field), "12\u{0663}", "shown as typed");
+        assert_eq!(text_of(world.bevy_world(), field).unwrap().as_deref(), Some("123"));
+    }
+
+    /// A number field takes a number as it is typed, heard as each one is; what more typing cannot
+    /// make a number is refused, its caret left where it was.
+    #[test]
+    fn a_number_field_takes_a_number_and_refuses_the_rest() {
+        let (mut world, _) = menu(false, false);
+        let field = focused_field(&mut world, UiNumberField::default());
+        assert_eq!(shown(&world, field), "0");
+        type_text(&mut world, "-12");
+        assert_eq!(shown(&world, field), "-12");
+        assert_eq!(number(&world, field), -12.0);
+        let heard = events(&mut world);
+        assert!(heard.contains(&(field, ui_event_kind::CHANGED, -1.0)), "{heard:?}");
+        assert!(heard.contains(&(field, ui_event_kind::CHANGED, -12.0)), "{heard:?}");
+        assert!(!heard.iter().any(|&(_, kind, _)| kind == ui_event_kind::TEXT_CHANGED));
+
+        arrow_left(&mut world);
+        type_text(&mut world, "-x.");
+        assert_eq!(shown(&world, field), "-12", "a minus after a digit, a letter, a fraction");
+        assert!(events(&mut world).is_empty(), "nothing changed");
+        type_text(&mut world, "3");
+        assert_eq!(shown(&world, field), "-132", "typed where the caret was");
+        assert_eq!(number(&world, field), -132.0);
+    }
+
+    /// A decimal typed with either separator is written with the system's, and read the same.
+    #[test]
+    fn a_decimal_is_written_with_the_system_s_separator() {
+        let (mut world, _) = menu(false, false);
+        let comma = SystemNumbers { separator: ',', zero: '0' };
+        world.bevy_world_mut().insert_resource(comma);
+        let field = UiNumberField { content: UiNumberContent::Decimal, ..UiNumberField::default() };
+        let field = focused_field(&mut world, field);
+        type_text(&mut world, "2.5");
+        assert_eq!(shown(&world, field), "2,5");
+        assert_eq!(number(&world, field), 2.5);
+        type_text(&mut world, ",");
+        assert_eq!(shown(&world, field), "2,5", "one separator");
+        type_text(&mut world, "7");
+        assert_eq!(shown(&world, field), "2,57");
+        assert_eq!(number(&world, field), 2.57);
+    }
+
+    /// A number out of its field's range is typed but not heard, and is kept in the range as the
+    /// field is submitted or left; a field that takes no number below zero takes no minus.
+    #[test]
+    fn a_number_is_kept_in_its_range_as_the_field_is_finished() {
+        let (mut world, _) = menu(false, false);
+        let range = UiNumberField {
+            value: 50.0,
+            min: Some(10.0),
+            max: Some(100.0),
+            ..UiNumberField::default()
+        };
+        let field = focused_field(&mut world, range);
+        type_text(&mut world, "-5");
+        assert_eq!(shown(&world, field), "5", "no minus where nothing below zero is taken");
+        assert_eq!(number(&world, field), 50.0, "five is below ten");
+        assert!(events(&mut world).is_empty());
+        tap(&mut world, Key::Enter);
+        assert_eq!(shown(&world, field), "10");
+        assert_eq!(number(&world, field), 10.0);
+        let heard = events(&mut world);
+        assert!(heard.contains(&(field, ui_event_kind::CHANGED, 10.0)), "{heard:?}");
+        assert!(heard.iter().any(|&(at, kind, _)| at == field && kind == ui_event_kind::SUBMITTED));
+
+        type_text(&mut world, "0700");
+        assert_eq!(shown(&world, field), "100700");
+        world.bevy_world_mut().resource_mut::<bevy_input_focus::InputFocus>().clear();
+        frames(&mut world, 2);
+        assert_eq!(shown(&world, field), "100", "left, it is kept at its maximum");
+        assert_eq!(number(&world, field), 100.0);
+    }
+
+    /// A number field emptied, or left with a minus alone, says the number it held as it is left.
+    #[test]
+    fn a_number_field_left_empty_says_its_number_again() {
+        let (mut world, _) = menu(false, false);
+        let seven = UiNumberField { value: 7.0, ..UiNumberField::default() };
+        let field = focused_field(&mut world, seven);
+        type_text(&mut world, "-");
+        assert_eq!(shown(&world, field), "-");
+        world.bevy_world_mut().resource_mut::<bevy_input_focus::InputFocus>().clear();
+        frames(&mut world, 2);
+        assert_eq!(shown(&world, field), "7");
+        assert_eq!(number(&world, field), 7.0);
+    }
+
+    /// A number set by the game's code is kept as its field keeps one and written as the system
+    /// writes it, unheard; one that is no number is left out.
+    #[test]
+    fn a_number_set_by_code_is_written_as_the_system_writes_it() {
+        let (mut world, _) = menu(false, false);
+        let arabic = SystemNumbers { separator: '\u{066B}', zero: '\u{0660}' };
+        world.bevy_world_mut().insert_resource(arabic);
+        let decimal = UiNumberField {
+            content: UiNumberContent::Decimal,
+            max: Some(10.0),
+            ..UiNumberField::default()
+        };
+        let field = focused_field(&mut world, decimal);
+        set_value(world.bevy_world_mut(), field, 3.5).unwrap();
+        frames(&mut world, 1);
+        assert_eq!(shown(&world, field), "\u{0663}\u{066B}\u{0665}");
+        assert_eq!(value_of(world.bevy_world(), field).unwrap(), (ValueKind::Number, 3.5));
+        set_value(world.bevy_world_mut(), field, 12.0).unwrap();
+        set_value(world.bevy_world_mut(), field, f64::NAN).unwrap();
+        frames(&mut world, 1);
+        assert_eq!(number(&world, field), 10.0, "kept at its maximum, and no number left out");
+        assert!(events(&mut world).is_empty(), "code setting a number is not heard");
+    }
+
+    /// Where an element's center is drawn, down from the top of the window.
+    fn drawn_y(world: &AbyssWorld, element: Entity) -> f32 {
+        world.bevy_world().get::<bevy_ui::UiGlobalTransform>(element).unwrap().translation.y
+    }
+
+    /// While a phone's keyboard covers the field that has focus, what is in the documents on the
+    /// screen moves up together until the field shows just above it, and back as it closes, while
+    /// each document's root, the screen it is drawn on, stays; a field it does not cover moves
+    /// nothing.
+    #[test]
+    fn documents_move_up_above_a_keyboard_covering_the_field() {
+        let (mut world, menu) = menu(false, false);
+        let bevy = world.bevy_world_mut();
+        let root = bevy
+            .spawn(Node {
+                width: Val::Percent(100.0),
+                height: Val::Percent(100.0),
+                flex_direction: FlexDirection::Column,
+                justify_content: bevy_ui::JustifyContent::FlexEnd,
+                ..Node::default()
+            })
+            .id();
+        let field =
+            bevy.spawn((sized_node(200.0, 30.0), UiTextField::default(), ChildOf(root))).id();
+        let modal = UiDocument { document: [3, 3], modal: true, ..UiDocument::default() };
+        let owner = bevy.spawn(modal).id();
+        show(bevy, root, owner).unwrap();
+        frames(&mut world, 2);
+        let mut focus = world.bevy_world_mut().resource_mut::<bevy_input_focus::InputFocus>();
+        focus.set(field, bevy_input_focus::FocusCause::Navigated);
+        frames(&mut world, 2);
+        let (field_at, play_at) = (drawn_y(&world, field), drawn_y(&world, menu.play));
+        let (root_at, menu_root_at) = (drawn_y(&world, root), drawn_y(&world, menu.root));
+        let half = world.bevy_world().get::<bevy_ui::ComputedNode>(field).unwrap().size().y / 2.0;
+        assert_eq!(field_at + half, 720.0, "at the bottom of the window");
+
+        world.bevy_world_mut().insert_resource(ScreenKeyboard { bottom: 300.0 });
+        frames(&mut world, 1);
+        let lifted = drawn_y(&world, field);
+        assert_eq!(lifted + half, 720.0 - 300.0 - 12.0, "its bottom just above the keyboard");
+        assert_eq!(drawn_y(&world, menu.play), play_at - (field_at - lifted), "the rest with it");
+        assert_eq!(drawn_y(&world, root), root_at, "the field's root stays");
+        assert_eq!(drawn_y(&world, menu.root), menu_root_at, "and the other document's");
+        frames(&mut world, 2);
+        assert_eq!(drawn_y(&world, field), lifted, "moved once, not again each frame");
+
+        world.bevy_world_mut().insert_resource(ScreenKeyboard { bottom: 0.0 });
+        frames(&mut world, 1);
+        assert_eq!(drawn_y(&world, field), field_at, "back as it closes");
+
+        let mut focus = world.bevy_world_mut().resource_mut::<bevy_input_focus::InputFocus>();
+        focus.set(menu.name, bevy_input_focus::FocusCause::Navigated);
+        world.bevy_world_mut().insert_resource(ScreenKeyboard { bottom: 300.0 });
+        frames(&mut world, 1);
+        assert_eq!(drawn_y(&world, menu.play), play_at, "a keyboard below the field moves nothing");
     }
 }
 

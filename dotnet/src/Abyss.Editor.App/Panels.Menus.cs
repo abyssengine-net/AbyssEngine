@@ -630,6 +630,7 @@ internal sealed partial class Panels
             "dropdown" => Icons.CaretDown,
             "scroll-view" => Icons.Scroll,
             "text-field" => Icons.Textbox,
+            "number-field" => Icons.Numpad,
             _ => Icons.Square,
         }
         : what.Component == SpriteEditor.Component ? what.Name switch

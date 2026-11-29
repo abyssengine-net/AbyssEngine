@@ -175,7 +175,7 @@ public sealed partial class PanelsTests
 
         Shown(editor, gui, panels);
         string[] labels = Labels(editor);
-        Assert.Equal(["Panel", "Text", "Image", "Button", "Toggle", "Slider", "Dropdown", "Scroll View", "Text Field"], UiControls.All.Select(control => control.Name));
+        Assert.Equal(["Panel", "Text", "Image", "Button", "Toggle", "Slider", "Dropdown", "Scroll View", "Text Field", "Number Field"], UiControls.All.Select(control => control.Name));
         foreach (string made in UiControls.All.Select(control => control.Name))
         {
             Assert.Contains(made, labels);
@@ -189,7 +189,7 @@ public sealed partial class PanelsTests
         Assert.Equal(icons.Length, icons.Distinct().Count());
         Assert.DoesNotContain(Icons.Square, icons);
         string theme = File.ReadAllText(Path.Combine(folder.Root, "ui", "theme.css"));
-        foreach (string rule in new[] { ".panel {", ".text {", ".image {", ".button {", ".toggle {", ".slider-handle {", ".dropdown {", ".dropdown-list.centered {", ".scroll-view {", ".text-field {" })
+        foreach (string rule in new[] { ".panel {", ".text {", ".image {", ".button {", ".toggle {", ".slider-handle {", ".dropdown {", ".dropdown-list.centered {", ".scroll-view {", ".text-field {", ".number-field {" })
         {
             Assert.Contains(rule, theme, StringComparison.Ordinal);
         }

@@ -118,6 +118,41 @@ internal sealed class DropdownBinding(UiElement element, Func<int> read, Action<
 }
 
 /// <summary>
+/// A number field bound both ways: showing what it reads as that changes, and each number in its
+/// range the player types written, read from the field itself as the event's value is a
+/// <see cref="float"/>.
+/// </summary>
+internal sealed class NumberBinding(UiElement element, Func<double> read, Action<double>? write) : UiBinding(element)
+{
+    private double? _shown;
+
+    /// <inheritdoc/>
+    public override void Poll()
+    {
+        double now = read();
+        if (_shown != now)
+        {
+            Element.Number = now;
+            _shown = now;
+        }
+    }
+
+    /// <inheritdoc/>
+    public override bool Heard(UiEventKind kind, float value)
+    {
+        if (kind != UiEventKind.Changed)
+        {
+            return false;
+        }
+
+        double number = Element.Number;
+        _shown = number;
+        write?.Invoke(number);
+        return write is not null;
+    }
+}
+
+/// <summary>
 /// Text bound: a label's, or a text field's both ways - what the player types written, a letter at a
 /// time.
 /// </summary>

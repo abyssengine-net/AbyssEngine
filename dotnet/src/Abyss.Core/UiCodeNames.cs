@@ -69,6 +69,7 @@ internal static class UiCodeNames
                 "Slider" or "bevy_ui_widgets::slider::Slider" => UiElementKind.Slider,
                 "UiTextField" or "abyss_core::ui::controls::UiTextField" => UiElementKind.TextField,
                 "UiDropdown" or "abyss_core::ui::dropdown::UiDropdown" => UiElementKind.Dropdown,
+                "UiNumberField" or "abyss_core::ui::controls::UiNumberField" => UiElementKind.NumberField,
                 _ => UiElementKind.None,
             };
             if (found != UiElementKind.None && (kind == UiElementKind.None || found < kind))
@@ -102,6 +103,11 @@ internal static class UiCodeNames
         {
             (Named(member, "Changed") + "()", "was typed into: its Text says what it says now."),
             (Named(member, "Submitted") + "(string text)", "was submitted, by Enter or a gamepad's South, saying text."),
+        },
+        UiElementKind.NumberField => new[]
+        {
+            (Named(member, "Changed") + "(double value)", "now holds value: each number in its range as it is typed, and the number it keeps as the player finishes with it."),
+            (Named(member, "Submitted") + "(double value)", "was submitted, by Enter or a gamepad's South, holding value."),
         },
         UiElementKind.Dropdown => new[] { (Named(member, "Changed") + "(int index)", "had another option picked by the player, at index among its options from 0.") },
         _ => System.Array.Empty<(string, string)>(),
@@ -141,4 +147,7 @@ internal enum UiElementKind
 
     /// <summary>A dropdown: another option picked.</summary>
     Dropdown,
+
+    /// <summary>A number field: typed into, finished with, and submitted.</summary>
+    NumberField,
 }

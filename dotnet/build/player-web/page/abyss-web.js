@@ -120,6 +120,15 @@ globalThis.abyssSafeAreaTold = () => {
 };
 globalThis.abyssSafeArea = () => new Float64Array(safeArea);
 
+// How the player's browser writes numbers, for the language it is set to: its decimal separator,
+// then its zero digit, as a number field writes a number (abyss_core::localization::system).
+globalThis.abyssNumberFormat = () => {
+  const parts = new Intl.NumberFormat(undefined, { useGrouping: false }).formatToParts(1.5);
+  const separator = parts.find((part) => part.type === "decimal")?.value ?? ".";
+  const zero = new Intl.NumberFormat().format(0);
+  return separator + zero;
+};
+
 for (const type of ["pointerdown", "pointerup", "keydown", "touchend"]) {
   addEventListener(type, () => {
     if (waitingLink === null) return;

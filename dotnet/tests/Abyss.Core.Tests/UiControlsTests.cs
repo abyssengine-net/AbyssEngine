@@ -27,6 +27,19 @@ public sealed class UiControlsTests : IDisposable
         }
         """;
 
+    private const string Ages = """
+        {
+          "abyssScene": 1,
+          "ui": { "class": "Settings" },
+          "assets": [],
+          "entities": [
+            { "id": 1, "name": "Screen", "components": { "Node": { "width": { "Percent": 100.0 }, "height": { "Percent": 100.0 }, "flex_direction": "Column" } } },
+            { "id": 2, "name": "Resume", "parent": 0, "components": { "Button": {}, "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } } } },
+            { "id": 6, "name": "Age", "parent": 0, "components": { "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } }, "UiNumberField": { "value": 30.0, "min": 0.0, "max": 120.0 } } }
+          ]
+        }
+        """;
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-ui-controls-{Guid.NewGuid():N}");
     private readonly List<World> _worlds = [];
 
@@ -92,6 +105,8 @@ public sealed class UiControlsTests : IDisposable
 
         public UiElement Name => Element(5);
 
+        public UiElement Age => Element(6);
+
         protected override ulong RootId => 1;
 
         protected internal override void Dispatch(ulong element, UiEventKind kind, float value) =>
@@ -153,6 +168,40 @@ public sealed class UiControlsTests : IDisposable
         Assert.Equal(0f, view.Resume.Value);
         Assert.False(new View().Music.Checked);
         Assert.Throws<InvalidOperationException>(() => new View().Volume.Value = 1f);
+    }
+
+    /// <summary>
+    /// A number field's number is read and set from code, kept in its range and whole, a value that
+    /// is no number left out, unheard; bound to the game, it shows what the game holds, and each
+    /// number in its range said in it is written back and heard as a number.
+    /// </summary>
+    [Fact]
+    public void ANumberFieldsNumberIsReadSetAndBound()
+    {
+        World world = Game();
+        View view = Shown(world, modal: false, document: Ages);
+        Assert.Equal(30d, view.Age.Number);
+        Assert.Equal(0d, view.Resume.Number);
+
+        view.Heard.Clear();
+        view.Age.Number = 150.7;
+        Frame(world);
+        Assert.Equal(120d, view.Age.Number);
+        Assert.Equal("120", view.Age.Text);
+        view.Age.Number = double.NaN;
+        view.Resume.Number = 5;
+        Frame(world);
+        Assert.Equal(120d, view.Age.Number);
+        Assert.Empty(view.Heard);
+
+        int age = 40;
+        view.Age.Bind(() => age, typed => age = typed);
+        Until(world, () => view.Age.Number == 40d);
+        Assert.Equal("40", view.Age.Text);
+        view.Age.Text = "45";
+        Until(world, () => age == 45);
+        Assert.Contains("6:Changed:45", view.Heard);
+        Assert.Throws<InvalidOperationException>(() => view.Resume.Bind(() => 1.5, _ => { }));
     }
 
     /// <summary>A text field says its document's text, which code reads and writes.</summary>

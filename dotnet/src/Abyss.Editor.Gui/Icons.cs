@@ -342,6 +342,9 @@ public static class Icons
     /// <summary>Phosphor's <c>mouse</c>: a binding of the mouse, on the Input page.</summary>
     public const string Mouse = "\uE33A";
 
+    /// <summary>Phosphor's <c>numpad</c>, for a number field, in a UI document's UI menu.</summary>
+    public const string Numpad = "\uE3C8";
+
     /// <summary>Phosphor's <c>pencil</c>: a file changed since the last commit, on its badge in the Project panel.</summary>
     public const string Pencil = "\uE3AE";
 

@@ -7,8 +7,10 @@
 
 use std::sync::atomic::{AtomicI32, Ordering};
 
-use jni::objects::{JFloatArray, JObject};
-use jni::{Env, JValue, JavaVM, jni_sig, jni_str};
+use jni::objects::JFloatArray;
+use jni::{JValue, jni_sig, jni_str};
+
+use crate::android::with_activity;
 
 /// The safe area the activity last told, in the game's view's pixels: top, right, bottom, left.
 static SAFE_AREA: [AtomicI32; 4] = [const { AtomicI32::new(0) }; 4];
@@ -34,28 +36,6 @@ pub extern "system" fn Java_net_abyssengine_AbyssActivity_abyssSafeArea(
 /// has.
 pub(super) fn safe_area() -> [i32; 4] {
     SAFE_AREA.each_ref().map(|side| side.load(Ordering::Relaxed))
-}
-
-/// What `call` gives with the activity; None where there is no activity, or the call throws, the
-/// exception cleared so the thread can call Java again.
-fn with_activity<T>(call: impl FnOnce(&mut Env, &JObject) -> jni::errors::Result<T>) -> Option<T> {
-    let app = bevy_android::ANDROID_APP.get()?;
-    // SAFETY: the VM the activity was started in, which outlives the game's threads.
-    let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) };
-    vm.attach_current_thread(|env| -> jni::errors::Result<Option<T>> {
-        // SAFETY: a global reference to the activity, which android-activity holds while the game
-        // runs; a `JObject` deletes nothing as it is dropped, and this is the only one made of it.
-        let activity = unsafe { JObject::from_raw(env, app.activity_as_ptr().cast()) };
-        match call(env, &activity) {
-            Ok(value) => Ok(Some(value)),
-            Err(_) => {
-                env.exception_clear();
-                Ok(None)
-            }
-        }
-    })
-    .ok()
-    .flatten()
 }
 
 /// The rates the display can show the game at, in no order and maybe twice, and the one it shows

@@ -68,6 +68,9 @@ internal enum UiValueKind : uint
 
     /// <summary>A dropdown: the place of its picked option, from zero.</summary>
     Dropdown = 3,
+
+    /// <summary>A number field: its number.</summary>
+    Number = 4,
 }
 
 /// <summary>What is done with one of an element's classes; numbered as the engine numbers it.</summary>
@@ -1296,17 +1299,17 @@ public sealed unsafe partial class World
     }
 
     /// <summary>The value an element holds, and what holds it.</summary>
-    internal (UiValueKind Kind, float Value) UiValue(ulong entity)
+    internal (UiValueKind Kind, double Value) UiValue(ulong entity)
     {
         ThrowIfDisposed();
-        float value;
+        double value;
         uint kind;
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_value(_handle, entity, &value, &kind));
         return ((UiValueKind)kind, value);
     }
 
     /// <summary>Sets the value an element holds; its class is not told.</summary>
-    internal void SetUiValue(ulong entity, float value)
+    internal void SetUiValue(ulong entity, double value)
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_value(_handle, entity, value));

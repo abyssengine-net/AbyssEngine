@@ -117,6 +117,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_display_safe_area(nint world, void* outSafe);
 
+    /// <summary>How far up from the bottom of the screen a phone's on-screen keyboard reaches, in logical pixels: none while none is shown, and on a desktop.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_display_keyboard(nint world, float* outBottom);
+
     /// <summary>The refresh rates the game's display shows, highest first: as many as <paramref name="capacity"/> to <paramref name="outRates"/>, how many there are, which may be more, and the one it shows now, 0 where it is not known.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

@@ -514,13 +514,13 @@ impl AbyssWorld {
         Ok(opened.to_bits())
     }
 
-    /// The value an element holds - a toggle's, one or zero, or a slider's - and what holds it;
-    /// see [`crate::ui::controls::value_of`].
+    /// The value an element holds - a toggle's, one or zero, a slider's, a dropdown's pick or a
+    /// number field's number - and what holds it; see [`crate::ui::controls::value_of`].
     ///
     /// # Errors
     ///
     /// As [`show_ui_document`](Self::show_ui_document).
-    pub fn ui_value(&mut self, entity: u64) -> AbyssResult<(crate::ui::controls::ValueKind, f32)> {
+    pub fn ui_value(&mut self, entity: u64) -> AbyssResult<(crate::ui::controls::ValueKind, f64)> {
         let entity = entity_of(entity)?;
         crate::ui::controls::value_of(self.ui_world()?, entity)
     }
@@ -530,7 +530,7 @@ impl AbyssWorld {
     /// # Errors
     ///
     /// As [`show_ui_document`](Self::show_ui_document).
-    pub fn set_ui_value(&mut self, entity: u64, value: f32) -> AbyssResult<()> {
+    pub fn set_ui_value(&mut self, entity: u64, value: f64) -> AbyssResult<()> {
         let entity = entity_of(entity)?;
         crate::ui::controls::set_value(self.ui_world()?, entity, value)?;
         self.invalidate();

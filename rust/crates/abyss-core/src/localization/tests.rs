@@ -359,3 +359,18 @@ fn a_game_is_shown_right_to_left_in_arabic_or_pseudo_rtl() {
     localization.set_pseudo_right_to_left(false);
     assert!(!localization.right_to_left());
 }
+
+/// What a system says of its numbers is kept where a field can write it - a separator a keyboard
+/// types, a digit zero - and is `.` and Latin digits where it is not, or says nothing; the system
+/// this runs on says something a field can write.
+#[test]
+fn a_system_s_number_format_is_kept_where_a_field_can_write_it() {
+    use super::system::{SystemNumbers, system_numbers};
+    let told = SystemNumbers::told(Some(','), Some('\u{0660}'));
+    assert_eq!(told, SystemNumbers { separator: ',', zero: '\u{0660}' });
+    assert_eq!(SystemNumbers::told(None, None), SystemNumbers::default());
+    assert_eq!(SystemNumbers::told(Some('x'), Some('1')), SystemNumbers::default());
+    let here = system_numbers();
+    assert!(crate::ui::entry::SEPARATORS.contains(&here.separator));
+    assert_eq!(crate::ui::entry::digit_value(here.zero), Some(0));
+}

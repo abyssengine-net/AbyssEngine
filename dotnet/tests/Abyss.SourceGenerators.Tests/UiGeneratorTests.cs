@@ -178,8 +178,9 @@ public sealed class UiGeneratorTests
     /// <summary>
     /// A document's controls are each written their handlers, taking what they hear - a toggle
     /// whether it is on, a slider its value as it moves and as it is let go of, a text field nothing
-    /// as it is typed into and its text as it is submitted, a dropdown the place of the option picked -
-    /// and the document's Cancel; each heard
+    /// as it is typed into and its text as it is submitted, a dropdown the place of the option picked,
+    /// a number field its number as it changes and as it is submitted - and the document's Cancel;
+    /// each heard
     /// by its own element and kind only. An element both a button and a toggle is a button, in
     /// whatever order it lists them.
     /// </summary>
@@ -196,7 +197,8 @@ public sealed class UiGeneratorTests
                 { "id": 3, "name": "Volume", "parent": 0, "components": { "bevy_ui_widgets::slider::Slider": {}, "SliderValue": { "0": 0.5 } } },
                 { "id": 4, "name": "Name", "parent": 0, "components": { "UiTextField": { "value": "Hero" } } },
                 { "id": 5, "name": "Ok", "parent": 0, "components": { "Button": {}, "Checkbox": {} } },
-                { "id": 6, "name": "Quality", "parent": 0, "components": { "Node": {}, "UiDropdown": { "picked": 1 } } }
+                { "id": 6, "name": "Quality", "parent": 0, "components": { "Node": {}, "UiDropdown": { "picked": 1 } } },
+                { "id": 7, "name": "Age", "parent": 0, "components": { "Node": {}, "UiNumberField": { "value": 30.0 } } }
               ]
             }
             """;
@@ -219,6 +221,10 @@ public sealed class UiGeneratorTests
 
                 partial void OnQualityChanged(int index) => _heard.Add($"Quality:{index}");
 
+                partial void OnAgeChanged(double value) => _heard.Add($"Age:{value}");
+
+                partial void OnAgeSubmitted(double value) => _heard.Add($"AgeSubmitted:{value}");
+
                 partial void OnCancel() => _heard.Add("Cancel");
 
                 public static string Heard()
@@ -233,6 +239,9 @@ public sealed class UiGeneratorTests
                     view.Dispatch(0x4, Abyss.Core.UiEventKind.Submitted, 0f);
                     view.Dispatch(0x6, Abyss.Core.UiEventKind.Changed, 2f);
                     view.Dispatch(0x6, Abyss.Core.UiEventKind.Clicked, 0f);
+                    view.Dispatch(0x7, Abyss.Core.UiEventKind.Changed, 31f);
+                    view.Dispatch(0x7, Abyss.Core.UiEventKind.TextChanged, 0f);
+                    view.Dispatch(0x7, Abyss.Core.UiEventKind.Submitted, 31f);
                     view.Dispatch(0x1, Abyss.Core.UiEventKind.Canceled, 0f);
                     view.Dispatch(0x2, Abyss.Core.UiEventKind.Toggled, 0f);
                     return string.Join(",", view._heard);
@@ -261,6 +270,8 @@ public sealed class UiGeneratorTests
                 "partial void OnOkClicked();",
                 "partial void OnOkPressed();",
                 "partial void OnQualityChanged(int index);",
+                "partial void OnAgeChanged(double value);",
+                "partial void OnAgeSubmitted(double value);",
                 "partial void OnShown();",
                 "partial void OnHidden();",
                 "partial void OnCancel();",
@@ -275,7 +286,9 @@ public sealed class UiGeneratorTests
         {
             System.Reflection.Assembly game = context.LoadFromStream(new MemoryStream(image.ToArray()));
             object? heard = game.GetType("Space.Game.Settings")!.GetMethod("Heard")!.Invoke(null, null);
-            Assert.Equal("Music:True,Volume:0.25,Ended:0.5,Typed,Submitted:[],Quality:2,Cancel,Music:False", heard);
+            // A number field's handlers read its number, not the event's float: none, for a class
+            // shown nowhere.
+            Assert.Equal("Music:True,Volume:0.25,Ended:0.5,Typed,Submitted:[],Quality:2,Age:0,AgeSubmitted:0,Cancel,Music:False", heard);
         }
         finally
         {

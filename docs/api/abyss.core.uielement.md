@@ -45,7 +45,7 @@ The material it is drawn with - above its background and its image, below its te
 public string Text { get; set; }
 ```
 
-What it says; empty for one with no text. Set, it says that, and an element with no text is given some.
+What it says; empty for one with no text; a Digits or Phone field's with its digits 0 to 9, whatever script the player typed them in. Set, it says that, and an element with no text is given some.
 
 **Exceptions**
 
@@ -104,6 +104,18 @@ public float Value { get; set; }
 ```
 
 A slider's value: set, it is moved there, kept in its range, and its class is not told - the code setting it knows. Zero for what is no slider, which setting leaves as it is.
+
+**Exceptions**
+
+- `InvalidOperationException`: It is not there, as it is set.
+
+### Number
+
+```csharp
+public double Number { get; set; }
+```
+
+A number field's number, which the game reads instead of its text: set, it is kept in the field's range - whole, for a field of whole numbers - and written as the player's system writes numbers, and its class is not told, the code setting it knows. A value that is no number (NaN, an infinity) is left out. Zero for what is no number field, which setting leaves as it is.
 
 **Exceptions**
 
@@ -389,7 +401,7 @@ Takes every template instance made under this element away, each class told it i
 public void Bind(Func<float> read, Action<float>? write = null)
 ```
 
-Binds a slider to what the game holds: moved to what `read` says, between frames, where it says otherwise; and, given `write`, each value the player moves it to written - `Volume.Bind(() => audio.Volume, value => audio.Volume = value)`. A setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave is saved as the slider is let go of.
+Binds a slider to what the game holds: moved to what `read` says, between frames, where it says otherwise; and, given `write`, each value the player moves it to written - `Volume.Bind(() => audio.Volume, value => audio.Volume = value)`. A setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave is saved as the slider is let go of. A number field is bound to a number as it is to a `double`.
 
 **Parameters**
 
@@ -398,7 +410,7 @@ Binds a slider to what the game holds: moved to what `read` says, between frames
 
 **Exceptions**
 
-- `InvalidOperationException`: It is not there, is part of no document shown, or is no slider.
+- `InvalidOperationException`: It is not there, is part of no document shown, or is neither a slider nor a number field.
 
 One binding an element: binding it again lets go of the one before. A binding goes with its document, or with [`UiElement.Unbind`](abyss.core.uielement.md#unbind).
 
@@ -408,7 +420,7 @@ One binding an element: binding it again lets go of the one before. A binding go
 public void Bind(Func<int> read, Action<int>? write = null)
 ```
 
-Binds a dropdown to what the game holds: its option at the place `read` says picked where it says otherwise, and, given `write`, the place of each option the player picks written - `Quality.Bind(() => settings.Quality, picked => settings.Quality = picked)`, saved as it is picked where it is a setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave. A slider is bound to a whole number as to any number, its value rounded as it is written.
+Binds a dropdown to what the game holds: its option at the place `read` says picked where it says otherwise, and, given `write`, the place of each option the player picks written - `Quality.Bind(() => settings.Quality, picked => settings.Quality = picked)`, saved as it is picked where it is a setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave. A slider or a number field is bound to a whole number as to any number, its value rounded as it is written.
 
 **Parameters**
 
@@ -417,7 +429,26 @@ Binds a dropdown to what the game holds: its option at the place `read` says pic
 
 **Exceptions**
 
-- `InvalidOperationException`: It is not there, is part of no document shown, or is neither a dropdown nor a slider.
+- `InvalidOperationException`: It is not there, is part of no document shown, or is no dropdown, slider or number field.
+
+As [`Bind`](abyss.core.uielement.md#bind).
+
+### Bind
+
+```csharp
+public void Bind(Func<double> read, Action<double>? write = null)
+```
+
+Binds a number field to what the game holds: showing what `read` says, written as the player's system writes numbers, where it says otherwise; and, given `write`, each number in its range the player types written - `Price.Bind(() => shop.Price, price => shop.Price = price)` - saved as it is typed where it is a setting [`Preferences.Use`](abyss.core.preferences.md#uset) gave. A slider is bound to it as to a `float`.
+
+**Parameters**
+
+- `read`
+- `write`
+
+**Exceptions**
+
+- `InvalidOperationException`: It is not there, is part of no document shown, or is neither a number field nor a slider.
 
 As [`Bind`](abyss.core.uielement.md#bind).
 

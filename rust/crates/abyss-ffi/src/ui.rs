@@ -926,6 +926,27 @@ pub unsafe extern "C" fn abyss_display_safe_area(
     })
 }
 
+/// How far up from the bottom of the screen a phone's on-screen keyboard reaches, in logical
+/// pixels, to `out_bottom`: none while none is shown, and on a desktop. See
+/// `abyss_core::ui::keyboard::ScreenKeyboard`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_bottom` must be valid for writing an `f32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_display_keyboard(
+    world: *mut AbyssWorldHandle,
+    out_bottom: *mut f32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let bottom = handle.world.screen_keyboard()?;
+        // SAFETY: the caller guarantees `out_bottom` is valid for a write.
+        unsafe { write_out(out_bottom, bottom, "out_bottom") }
+    })
+}
+
 /// The refresh rates the game's display shows, in hertz, highest first: as many as `capacity` to
 /// `out_rates`, how many there are to `out_count`, which may be more, and the one it shows now to
 /// `out_now`, 0 where it is not known. See `abyss_core::display::refresh_rates`.
@@ -1069,8 +1090,8 @@ pub unsafe extern "C" fn abyss_ui_class(
 }
 
 /// Writes to `out_value` the value an element holds - a toggle's, one or zero, a slider's, a
-/// dropdown's picked option's place - and to `out_kind` what holds it: zero none, one a toggle, two a
-/// slider, three a dropdown. See
+/// dropdown's picked option's place, a number field's number - and to `out_kind` what holds it:
+/// zero none, one a toggle, two a slider, three a dropdown, four a number field. See
 /// `abyss_core::ui::controls::value_of`.
 ///
 /// # Safety
@@ -1080,7 +1101,7 @@ pub unsafe extern "C" fn abyss_ui_class(
 pub unsafe extern "C" fn abyss_ui_value(
     world: *mut AbyssWorldHandle,
     entity: u64,
-    out_value: *mut f32,
+    out_value: *mut f64,
     out_kind: *mut u32,
 ) -> i32 {
     guard(|| {
@@ -1095,7 +1116,7 @@ pub unsafe extern "C" fn abyss_ui_value(
 }
 
 /// Sets the value an element holds: a toggle on for anything but zero, a slider to `value` kept
-/// in its range; its class is not told. See `abyss_core::ui::controls::set_value`.
+/// in its range, a number field to it kept as the field keeps one; its class is not told. See `abyss_core::ui::controls::set_value`.
 ///
 /// # Safety
 ///
@@ -1104,7 +1125,7 @@ pub unsafe extern "C" fn abyss_ui_value(
 pub unsafe extern "C" fn abyss_ui_set_value(
     world: *mut AbyssWorldHandle,
     entity: u64,
-    value: f32,
+    value: f64,
 ) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
