@@ -132,6 +132,25 @@ public partial struct DifficultySettings
 
 This page saves to `settings/difficulty.json`, which a built game carries. A system reads it as `Res<DifficultySettings>`, which you get with `world.Resource<DifficultySettings>()`. Other code uses `world.Settings<DifficultySettings>()`.
 
+A struct holds only fixed-size data. For text, lists and classes of your own, mark a class instead. Only C# reads it, with `world.Settings<ShopSettings>()`, not systems. The class, and each class it holds, is `partial`:
+
+```csharp
+[ProjectSettings("Shop")]
+public sealed partial class ShopSettings
+{
+    public List<ShopItem> Items { get; set; } = [];
+    public bool ShowPrices { get; set; } = true;
+}
+
+public sealed partial class ShopItem
+{
+    public string Name { get; set; } = "";
+    public int Price { get; set; }
+}
+```
+
+On the page, each item of a list folds open to its fields. Drag an item's handle to move it, click its cross to remove it, and click **Add** to add one at the end.
+
 ## Data assets declared in code
 
 A struct marked `[DataAsset]` is a kind of asset file that you create in the Project panel and edit in the Inspector:

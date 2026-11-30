@@ -947,7 +947,15 @@ internal sealed partial class Panels
         Help($"Declared in code by {page.Type.Name}, and kept in {page.Type.PathName}, which a built game's pack carries.");
         ImGui.Spacing();
         ImGui.BeginDisabled(page.Problem is not null);
-        DrawFields(page.Component);
+        if (page.IsClass)
+        {
+            DrawSettingsValues(page);
+        }
+        else
+        {
+            DrawFields(page.Component);
+        }
+
         ImGui.EndDisabled();
     }
 

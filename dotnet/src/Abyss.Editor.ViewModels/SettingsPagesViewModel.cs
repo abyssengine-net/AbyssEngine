@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
 using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
@@ -215,8 +217,10 @@ public sealed class SettingsPageViewModel : IComponentHost
     /// <summary>Why the file could not be read, which leaves it as it is and the page unchanged; null when it could.</summary>
     public string? Problem { get; private set; }
 
-    /// <summary>What the page's fields are called, which the search finds it by.</summary>
-    public IReadOnlyList<string> FieldNames => [.. Component.Fields.Select(row => Words.Of(row.Name))];
+    /// <summary>What the page's fields are called, which the search finds it by: a class's members.</summary>
+    public IReadOnlyList<string> FieldNames => Type.Shape is { } shape
+        ? [.. shape.Members.Select(member => Words.Of(member.Name))]
+        : [.. Component.Fields.Select(row => Words.Of(row.Name))];
 
     IReadOnlySet<string> IComponentHost.Animated => NothingAnimated;
 
@@ -239,12 +243,230 @@ public sealed class SettingsPageViewModel : IComponentHost
     /// <summary>Shows what <paramref name="text"/> says, over what the settings start as.</summary>
     internal void Load(string? text)
     {
+        Text = text;
+        if (IsClass)
+        {
+            (JsonObject values, IReadOnlyList<string> said) = ProjectSettingsFile.ReadValues(Type, text);
+            Values = values;
+            Problem = said.Count == 0 ? null : string.Join(" ", said) + " The file is left as it is.";
+            return;
+        }
+
         (byte[] bytes, IReadOnlyList<string> problems) = ProjectSettingsFile.Read(Type, text, _owner.IdOf);
         _bytes = bytes;
-        Text = text;
         Problem = problems.Count == 0 ? null : string.Join(" ", problems) + " The file is left as it is.";
         Component.Push(Snapshot());
     }
+
+    /// <summary>Whether the settings are a class: their values a tree of members edited by path, where a struct's are the Inspector's rows.</summary>
+    public bool IsClass => Type.Shape is not null;
+
+    /// <summary>A class's values, what its file says over what a new one is, every member there; null for a struct.</summary>
+    public JsonObject? Values { get; private set; }
+
+    /// <summary>The items of a class's lists shown open, by their paths: <c>Products/2</c>.</summary>
+    public IReadOnlySet<string> Opened => _opened;
+
+    /// <summary>The value at <paramref name="path"/>: members by their names and items by their numbers, joined by slashes, <c>Products/2/Name</c>; null for none.</summary>
+    public JsonNode? ValueAt(string path) => Values is null ? null : At(Values, path);
+
+    /// <summary>The member a value at <paramref name="path"/> is of, a list's item its list's; null for none.</summary>
+    public SettingsMember? MemberAt(string path)
+    {
+        SettingsShape? shape = Type.Shape;
+        SettingsMember? member = null;
+        foreach (string part in Parts(path))
+        {
+            if (int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out _))
+            {
+                continue;
+            }
+
+            member = shape?.Members.FirstOrDefault(each => each.Name == part);
+            shape = member?.Object;
+        }
+
+        return member;
+    }
+
+    /// <summary>Opens a list's item shown closed, and closes one shown open.</summary>
+    public void Toggle(string item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (!_opened.Remove(item))
+        {
+            _opened.Add(item);
+        }
+    }
+
+    /// <summary>Makes the value at <paramref name="path"/> <paramref name="value"/>: one change, written to the file.</summary>
+    public void Set(string path, JsonNode? value, string what) => Change(what, values =>
+    {
+        (JsonNode? parent, string last) = ParentOf(values, path);
+        switch (parent)
+        {
+            case JsonObject members:
+                members[last] = value;
+                break;
+            case JsonArray items when Index(last, items.Count) is { } index:
+                items[index] = value;
+                break;
+        }
+    });
+
+    /// <summary>Adds a new item to the end of the list at <paramref name="list"/>, shown open: what a new value of its member is.</summary>
+    public void Add(string list, string what)
+    {
+        if (MemberAt(list) is not { IsList: true } member)
+        {
+            return;
+        }
+
+        int added = -1;
+        Change(what, values =>
+        {
+            if (At(values, list) is JsonArray items)
+            {
+                items.Add(ProjectSettingsFile.NewValueOf(member));
+                added = items.Count - 1;
+            }
+            else if (member.Nullable)
+            {
+                (JsonNode? parent, string last) = ParentOf(values, list);
+                if (parent is JsonObject members)
+                {
+                    members[last] = new JsonArray(ProjectSettingsFile.NewValueOf(member));
+                    added = 0;
+                }
+            }
+        });
+
+        if (added >= 0)
+        {
+            _opened.Add(Path(list, added));
+        }
+    }
+
+    /// <summary>Takes the item at <paramref name="index"/> out of the list at <paramref name="list"/>, those after it moving up a place.</summary>
+    public void Remove(string list, int index, string what)
+    {
+        bool removed = false;
+        Change(what, values =>
+        {
+            if (At(values, list) is JsonArray items && index >= 0 && index < items.Count)
+            {
+                items.RemoveAt(index);
+                removed = true;
+            }
+        });
+
+        if (removed)
+        {
+            Renumber(list, at => at == index ? null : at > index ? at - 1 : at);
+        }
+    }
+
+    /// <summary>Moves the item at <paramref name="from"/> of the list at <paramref name="list"/> to <paramref name="to"/>, those between moving a place.</summary>
+    public void Move(string list, int from, int to, string what)
+    {
+        if (from == to)
+        {
+            return;
+        }
+
+        bool moved = false;
+        Change(what, values =>
+        {
+            if (At(values, list) is JsonArray items && from >= 0 && from < items.Count && to >= 0 && to < items.Count)
+            {
+                JsonNode? item = items[from];
+                items.RemoveAt(from);
+                items.Insert(to, item);
+                moved = true;
+            }
+        });
+
+        if (moved)
+        {
+            Renumber(list, at => at == from ? to
+                : from < to && at > from && at <= to ? at - 1
+                : to < from && at >= to && at < from ? at + 1
+                : at);
+        }
+    }
+
+    /// <summary>A class's edit: done to a copy of its values, written to the file whole as one change; nothing where its file could not be read.</summary>
+    private void Change(string what, Action<JsonObject> edit)
+    {
+        if (Values is null || Problem is not null || !_owner.HasGame)
+        {
+            return;
+        }
+
+        var values = (JsonObject)Values.DeepClone();
+        edit(values);
+        string after = ProjectSettingsFile.WriteValues(Type, values);
+        if (after == Text)
+        {
+            return;
+        }
+
+        _owner.Edited(this, Text, after, Title + "." + what);
+    }
+
+    /// <summary>The items shown open of the list at <paramref name="list"/>, and of the lists inside them, given their new numbers: null for one gone.</summary>
+    private void Renumber(string list, Func<int, int?> number)
+    {
+        string prefix = list + "/";
+        foreach (string open in _opened.Where(path => path.StartsWith(prefix, StringComparison.Ordinal)).ToList())
+        {
+            string rest = open[prefix.Length..];
+            int slash = rest.IndexOf('/', StringComparison.Ordinal);
+            string head = slash < 0 ? rest : rest[..slash];
+            if (!int.TryParse(head, NumberStyles.None, CultureInfo.InvariantCulture, out int at))
+            {
+                continue;
+            }
+
+            _opened.Remove(open);
+            if (number(at) is { } now)
+            {
+                _opened.Add(prefix + now.ToString(CultureInfo.InvariantCulture) + (slash < 0 ? string.Empty : rest[slash..]));
+            }
+        }
+    }
+
+    private readonly HashSet<string> _opened = new(StringComparer.Ordinal);
+
+    /// <summary>The path of the item at <paramref name="index"/> of the list at <paramref name="list"/>.</summary>
+    public static string Path(string list, int index) => list + "/" + index.ToString(CultureInfo.InvariantCulture);
+
+    private static string[] Parts(string path) => path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+    private static JsonNode? At(JsonNode root, string path)
+    {
+        JsonNode? node = root;
+        foreach (string part in Parts(path))
+        {
+            node = node switch
+            {
+                JsonObject members => members[part],
+                JsonArray items when Index(part, items.Count) is { } index => items[index],
+                _ => null,
+            };
+        }
+
+        return node;
+    }
+
+    private static (JsonNode? Parent, string Last) ParentOf(JsonNode root, string path)
+    {
+        string[] parts = Parts(path);
+        return parts.Length == 0 ? (null, string.Empty) : (At(root, string.Join('/', parts[..^1])), parts[^1]);
+    }
+
+    private static int? Index(string part, int count) =>
+        int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out int index) && index < count ? index : null;
 
     IDisposable IComponentHost.Together(string? title)
     {

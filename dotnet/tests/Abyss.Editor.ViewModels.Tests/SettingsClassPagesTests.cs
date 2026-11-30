@@ -1,0 +1,162 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Abyss.Core;
+using Abyss.Editor.ViewModels;
+
+namespace Abyss.Editor.ViewModels.Tests;
+
+/// <summary>
+/// A Project Settings page for settings that are a class: its values a tree of members, a list's
+/// items added, set, moved and taken away each as one change, written to its file at once and told to
+/// the world; the items shown open keeping to their items as they move; undone back to no file; a
+/// file that cannot be read left alone; found by a member's name.
+/// </summary>
+public sealed class SettingsClassPagesTests : IDisposable
+{
+    private readonly string _game = Path.Combine(Path.GetTempPath(), $"abyss-settings-classes-{Guid.NewGuid():N}");
+    private readonly List<World> _worlds = [];
+
+    public SettingsClassPagesTests()
+    {
+        Directory.CreateDirectory(Path.Combine(_game, "assets"));
+        Directory.CreateDirectory(Path.Combine(_game, "scripts"));
+    }
+
+    public void Dispose()
+    {
+        foreach (World world in _worlds)
+        {
+            world.Dispose();
+        }
+
+        try
+        {
+            Directory.Delete(_game, recursive: true);
+        }
+        catch (IOException)
+        {
+            // A test that cannot tidy up is not a test that failed.
+        }
+    }
+
+    private static readonly SettingsShape ItemShape = new(
+        "Tests.ShopItem",
+        [new SettingsMember("Name", SettingsValueKind.Text, false, false), new SettingsMember("Count", SettingsValueKind.Int, false, false)])
+    {
+        Start = """{"Name":"","Count":1}""",
+    };
+
+    private static readonly SettingsShape ShopShape = new(
+        "Tests.Shop",
+        [new SettingsMember("Items", SettingsValueKind.Object, true, false) { Object = ItemShape }, new SettingsMember("Title", SettingsValueKind.Text, false, false)])
+    {
+        Start = """{"Items":[],"Title":"Shop"}""",
+    };
+
+    /// <summary>Settings that are a class, read by hand where the generator would write their reading.</summary>
+    private sealed class Shop : IPreferencesData
+    {
+        public List<string> Names { get; } = [];
+
+        public string Title { get; set; } = "Shop";
+
+        public void WritePreferences(Utf8JsonWriter writer) => throw new NotSupportedException();
+
+        public void ReadPreferences(JsonElement element)
+        {
+            Title = element.GetProperty("Title").GetString()!;
+            Names.AddRange(element.GetProperty("Items").EnumerateArray().Select(item => item.GetProperty("Name").GetString()!));
+        }
+    }
+
+    /// <summary>An editor on a world with the game open and the shop's settings registered, a capture having said so.</summary>
+    private (EditorViewModel Editor, World World, SettingsPageViewModel Page) Editor()
+    {
+        string assets = Path.Combine(_game, "assets");
+        World world = World.Create(new WorldSetup { Assets = new AssetSetup(assets) });
+        _worlds.Add(world);
+        var editor = new EditorViewModel(new Immediately(world));
+        editor.Project.Scan(assets, AssetDatabase.Open(assets), ["scripts"]);
+        world.RegisterSettings<Shop>("Tests.Shop", "Shop", "shop", ShopShape);
+        editor.Refresh();
+        editor.Show();
+        return (editor, world, Assert.Single(editor.SettingsPages.Pages));
+    }
+
+    private string FileOf => Path.Combine(_game, "settings", "shop.json");
+
+    /// <summary>
+    /// The page is the class's values, what a new one is where the project has no file. Adding an item
+    /// gives the list a new one shown open; setting its name, adding another, moving it first and taking
+    /// the other away are each a change, written to the file and told to the world, the item shown
+    /// open moving with it; undone, the file goes back to none and the world to what a new one is.
+    /// </summary>
+    [Fact]
+    public void AListsItemsAreAddedSetMovedAndTakenAwayAsAChangeEach()
+    {
+        (EditorViewModel editor, World world, SettingsPageViewModel page) = Editor();
+        Assert.True(page.IsClass);
+        Assert.Null(page.Text);
+        Assert.Equal("""{"Items":[],"Title":"Shop"}""", page.Values!.ToJsonString());
+        Assert.Equal("Name", page.MemberAt("Items/0/Name")!.Name);
+        Assert.Equal(["Items", "Title"], page.FieldNames);
+
+        int start = editor.History.Count;
+        page.Add("Items", "Items");
+        Assert.Equal(start + 1, editor.History.Count);
+        Assert.Equal("Undo Shop.Items", editor.History.UndoName);
+        Assert.True(File.Exists(FileOf));
+        Assert.Equal("""[{"Name":"","Count":1}]""", page.ValueAt("Items")!.ToJsonString());
+        Assert.Equal(["Items/0"], page.Opened);
+
+        page.Set("Items/0/Name", JsonValue.Create("Gems"), "Items.Name");
+        Assert.Equal(["Gems"], world.Settings<Shop>().Names);
+        page.Add("Items", "Items");
+        page.Set("Items/1/Name", JsonValue.Create("Coins"), "Items.Name");
+        page.Toggle("Items/0");
+        Assert.Equal(["Items/1"], page.Opened);
+
+        page.Move("Items", 1, 0, "Items");
+        Assert.Equal(["Coins", "Gems"], world.Settings<Shop>().Names);
+        Assert.Equal(["Items/0"], page.Opened);
+        Assert.Contains("\"Coins\"", File.ReadAllText(FileOf), StringComparison.Ordinal);
+
+        page.Remove("Items", 1, "Items");
+        Assert.Equal(["Coins"], world.Settings<Shop>().Names);
+        Assert.Equal(["Items/0"], page.Opened);
+        Assert.Equal(start + 6, editor.History.Count);
+
+        editor.History.Undo.Execute();
+        Assert.Equal(["Coins", "Gems"], world.Settings<Shop>().Names);
+        while (editor.History.Count > start)
+        {
+            editor.History.Undo.Execute();
+        }
+
+        Assert.False(File.Exists(FileOf));
+        Assert.Empty(world.Settings<Shop>().Names);
+        Assert.Equal("Shop", world.Settings<Shop>().Title);
+    }
+
+    /// <summary>A file that cannot be read is said, left as it is, and the page changes nothing of it.</summary>
+    [Fact]
+    public void AFileThatCannotBeReadIsLeftAlone()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FileOf)!);
+        const string broken = """{"abyssSettings": 1, "fields": {"Items": 5}}""";
+        File.WriteAllText(FileOf, broken);
+        (EditorViewModel editor, _, SettingsPageViewModel page) = Editor();
+
+        Assert.Contains("Items is no list", page.Problem, StringComparison.Ordinal);
+        int start = editor.History.Count;
+        page.Set("Title", JsonValue.Create("Other"), "Title");
+        page.Add("Items", "Items");
+        Assert.Equal(start, editor.History.Count);
+        Assert.Equal(broken, File.ReadAllText(FileOf));
+    }
+
+    private sealed class Immediately(World world) : IEngineGateway
+    {
+        public void Post(Action<World> work) => work(world);
+    }
+}
