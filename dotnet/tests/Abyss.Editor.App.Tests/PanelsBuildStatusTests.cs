@@ -59,6 +59,8 @@ public sealed partial class PanelsTests
         Directory.CreateDirectory(Path.Combine(folder.Root, "scenes"));
         File.WriteAllText(Path.Combine(folder.Root, "scenes", "level.scene"), """{ "abyssScene": 1, "entities": [ { "id": 1, "name": "Lone", "transform": {} } ] }""");
         new BuildSettings { Scenes = { new BuildScene("scenes/level.scene", AssetGuid.None) } }.Write(folder.Home);
+        // A Mac's app is refused a build without the identifier macOS knows it by, before the player is published.
+        new PlayerSettings { Identifier = "net.example.stopped" }.Write(folder.Home);
         using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
         world.EnablePainting();
         using GuiRuntime gui = Start(world);

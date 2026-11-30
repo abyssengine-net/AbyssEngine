@@ -348,15 +348,36 @@ public sealed class ProjectDropTests : IDisposable
 
         HeardAll(watcher, 20);
         Assert.False(watcher.Due(), "read before it was quiet");
-        clock.Advance(ProjectWatcher.Quiet);
-        Assert.True(watcher.Due());
+        Assert.True(DueOnceQuiet(watcher, clock));
         clock.Advance(ProjectWatcher.Quiet * 2);
         Assert.False(watcher.Due());
 
+        int before = watcher.Changes;
         Directory.Delete(In("sounds"));
-        HeardAll(watcher, 21);
-        clock.Advance(ProjectWatcher.Quiet);
-        Assert.True(watcher.Due());
+        HeardAll(watcher, before + 1);
+        Assert.True(DueOnceQuiet(watcher, clock));
+    }
+
+    /// <summary>
+    /// Whether the watcher is due once <see cref="ProjectWatcher.Quiet"/> passes with nothing new, the clock moved on
+    /// by it until it is, for up to twenty seconds: a Mac reports a file or folder made or taken away more than once,
+    /// the last later the busier the machine is, and each starts the wait again.
+    /// </summary>
+    private static bool DueOnceQuiet(ProjectWatcher watcher, ManualClock clock)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (waited.Elapsed < TimeSpan.FromSeconds(20))
+        {
+            clock.Advance(ProjectWatcher.Quiet);
+            if (watcher.Due())
+            {
+                return true;
+            }
+
+            Thread.Sleep(10);
+        }
+
+        return false;
     }
 
     /// <summary>
