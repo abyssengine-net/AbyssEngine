@@ -48,7 +48,8 @@ use bevy_input_focus::tab_navigation::TabIndex;
 use bevy_reflect::Reflect;
 use bevy_reflect::std_traits::ReflectDefault;
 use bevy_text::{
-    EditableText, EditableTextFilter, FontCx, LayoutCx, TextColor, TextCursorStyle, TextEditChange,
+    EditableText, EditableTextFilter, FontCx, LayoutCx, TextColor, TextCursorStyle, TextEdit,
+    TextEditChange,
 };
 use bevy_ui::{Node, Val};
 use bevy_ui_widgets::{
@@ -183,6 +184,11 @@ pub(crate) fn install(app: &mut App) {
             // say before it is drawn.
             follow_text_settings
                 .after(crate::animation::AnimatorsSettled)
+                .before(bevy_text::EditableTextSystems),
+            // After a dropdown follows its focus, which takes the world (`super::dropdown`).
+            no_copying_passwords
+                .after(super::dropdown::follow)
+                .after(follow_text_settings)
                 .before(bevy_text::EditableTextSystems),
         )
             // Before a panel is made again, which takes the world (`super::panel`).
@@ -859,6 +865,18 @@ fn follow_text_settings(
         let at = |byte: usize| byte_of(&wanted, shown[..byte.min(shown.len())].chars().count());
         put_text(&mut editable, &wanted, (at(anchor), at(focus)), (&mut fonts, &mut layouts));
         heard.given = Some(text);
+    }
+}
+
+/// Drops copying and cutting from a password field before Bevy applies them, as a desktop's own
+/// password fields ignore them: Cut leaves its text as it is (bevy_text 0.20.1,
+/// `src/text_edit.rs:286-300`).
+pub(crate) fn no_copying_passwords(mut fields: Query<(&UiTextField, &mut EditableText)>) {
+    let clipboard = |edit: &TextEdit| matches!(edit, TextEdit::Copy | TextEdit::Cut);
+    for (field, mut editable) in &mut fields {
+        if field.password && editable.pending_edits.iter().any(clipboard) {
+            editable.pending_edits.retain(|edit| !clipboard(edit));
+        }
     }
 }
 

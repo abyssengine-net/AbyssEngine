@@ -126,7 +126,7 @@ A **UI Text Field** takes typed text. **Value** is the starting text, and **Max 
 
 A character the field doesn't take is refused, whether it's typed or pasted. The player can type digits in their own script, such as Arabic ones; your code reads a Digits or Phone field's `Text` with digits 0 to 9.
 
-Tick **Password** to show a dot for each character. Your code still reads what was typed from `Text`. With **Digits**, the field takes a PIN. To add a show-password button, set the field's `Password` to `false` from code, and back to `true` to hide the text again.
+Tick **Password** to show a dot for each character. Your code still reads what was typed from `Text`. With **Digits**, the field takes a PIN. Copy and cut do nothing in it. To add a show-password button, set the field's `Password` to `false` from code, and back to `true` to hide the text again.
 
 On Android, a field with focus opens the keyboard for its **Content**: a number pad for **Digits** and number fields, a phone pad for **Phone**, and a keyboard with `@` for **Email**. Its **Done** key submits the field. A tap on empty space leaves the keyboard open; **Done**, the system's Back, or a tap on another control closes it. While the keyboard covers the field, what's in the documents on the screen moves up to show it. Each document's root stays where it is, so its background still covers the screen. A [UI panel in the world](#ui-panel) or a document with a [UI Follow](#ui-follow) doesn't move; read `World.Display.OnScreenKeyboard` to move it yourself.
 

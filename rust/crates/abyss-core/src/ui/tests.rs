@@ -3332,6 +3332,32 @@ mod controls {
         assert!(events(&mut world).contains(&(field, ui_event_kind::TEXT_CHANGED, 0.0)));
     }
 
+    /// Copying and cutting are dropped from a password field before Bevy applies them, and its
+    /// other edits kept; a text field's own are left alone. Run on the queued edits alone, as a
+    /// copy that went through would reach the system's clipboard.
+    #[test]
+    fn a_password_field_is_never_copied_or_cut() {
+        use bevy_ecs::system::RunSystemOnce;
+        use bevy_text::{EditableText, TextEdit};
+        let mut bevy = World::new();
+        let mut field = |password: bool| {
+            let mut editable = EditableText::new("\u{2022}\u{2022}");
+            for edit in [TextEdit::Copy, TextEdit::Cut, TextEdit::Insert("x".into())] {
+                editable.queue_edit(edit);
+            }
+            bevy.spawn((UiTextField { password, ..UiTextField::default() }, editable)).id()
+        };
+        let (password, text) = (field(true), field(false));
+        bevy.run_system_once(crate::ui::controls::no_copying_passwords).unwrap();
+        let queued = |entity: Entity| {
+            let editable = bevy.get::<EditableText>(entity).unwrap();
+            editable.pending_edits.iter().map(|edit| format!("{edit:?}")).collect::<Vec<_>>()
+        };
+        // A new editor starts with its caret moved to its end.
+        assert_eq!(queued(password), ["TextEnd(false)", "Insert(\"x\")"]);
+        assert_eq!(queued(text), ["TextEnd(false)", "Copy", "Cut", "Insert(\"x\")"]);
+    }
+
     /// A password field of digits, a PIN, takes digits alone, and no field takes the dot it shows,
     /// which would read as a character it held; what is no text field has no Password.
     #[test]
