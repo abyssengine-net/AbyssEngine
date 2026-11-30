@@ -179,6 +179,12 @@
             { "path": "first-3d-game", "title": "A first 3D game" },
             { "path": "first-2d-game", "title": "A first 2D game" }
           ]
+        },
+        {
+          "title": "Examples",
+          "pages": [
+            { "path": "examples", "title": "Example projects" }
+          ]
         }
       ]
     }
