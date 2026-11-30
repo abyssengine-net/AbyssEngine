@@ -3644,6 +3644,62 @@ mod controls {
         frames(&mut world, 1);
         assert_eq!(drawn_y(&world, menu.play), play_at, "a keyboard below the field moves nothing");
     }
+
+    /// A phone's keyboard shows the keys a field takes: digits alone for Digits and a number none
+    /// below zero, the separator with them for a decimal, digits and punctuation for a number that
+    /// takes a minus, which a pad of digits has none of; a phone's, an email address's and a web
+    /// address's for those; letters for Text; a password's letters for a password field, its digits
+    /// for a PIN; and none for what is no field.
+    #[test]
+    fn each_field_asks_for_the_keys_it_takes() {
+        use crate::ui::keyboard::{Keys, keys_for};
+
+        let mut world = World::new();
+        let text = |content| UiTextField { content, ..UiTextField::default() };
+        let secret = |content| UiTextField { content, password: true, ..UiTextField::default() };
+        let number = |content, min| UiNumberField { content, min, ..UiNumberField::default() };
+        let fields = [
+            (world.spawn(text(UiTextContent::Text)).id(), Some(Keys::Text)),
+            (world.spawn(text(UiTextContent::Digits)).id(), Some(Keys::Digits)),
+            (world.spawn(text(UiTextContent::Phone)).id(), Some(Keys::Phone)),
+            (world.spawn(text(UiTextContent::Email)).id(), Some(Keys::Email)),
+            (world.spawn(text(UiTextContent::Url)).id(), Some(Keys::Url)),
+            (world.spawn(secret(UiTextContent::Text)).id(), Some(Keys::Password)),
+            (world.spawn(secret(UiTextContent::Email)).id(), Some(Keys::Password)),
+            (world.spawn(secret(UiTextContent::Digits)).id(), Some(Keys::Pin)),
+            (world.spawn(number(UiNumberContent::Integer, Some(0.0))).id(), Some(Keys::Digits)),
+            (world.spawn(number(UiNumberContent::Decimal, Some(0.0))).id(), Some(Keys::Decimal)),
+            (world.spawn(number(UiNumberContent::Integer, Some(-5.0))).id(), Some(Keys::Signed)),
+            (world.spawn(number(UiNumberContent::Decimal, None)).id(), Some(Keys::Signed)),
+            (world.spawn(Node::default()).id(), None),
+        ];
+        for (field, keys) in fields {
+            assert_eq!(keys_for(&world, field), keys);
+        }
+    }
+
+    /// A phone keyboard's return key, and Done, are Enter with no key under it, told from a
+    /// hardware keyboard's Enter, which the UI map's Submit is, and from a line break typed.
+    #[test]
+    fn the_screen_keyboards_return_is_enter_with_no_key_under_it() {
+        use bevy_input::ButtonState;
+        use bevy_input::keyboard::{Key, KeyCode, KeyboardInput, NativeKeyCode};
+
+        use crate::ui::keyboard::is_screen_return;
+
+        let input = |key_code, logical_key| KeyboardInput {
+            key_code,
+            logical_key,
+            state: ButtonState::Pressed,
+            text: None,
+            repeat: false,
+            window: Entity::PLACEHOLDER,
+        };
+        let unidentified = KeyCode::Unidentified(NativeKeyCode::Unidentified);
+        assert!(is_screen_return(&input(unidentified, Key::Enter)));
+        assert!(!is_screen_return(&input(KeyCode::Enter, Key::Enter)), "a hardware keyboard's");
+        assert!(!is_screen_return(&input(unidentified, Key::Character("\n".into()))));
+    }
 }
 
 /// A document being edited: its elements a draft nothing queries, drawn on the canvas as a copy

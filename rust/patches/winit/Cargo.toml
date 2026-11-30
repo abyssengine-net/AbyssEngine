@@ -421,20 +421,26 @@ features = [
     "block2",
     "dispatch",
     "NSArray",
+    "NSDictionary",
     "NSEnumerator",
     "NSGeometry",
+    "NSNotification",
     "NSObjCRuntime",
     "NSOperation",
     "NSString",
     "NSProcessInfo",
     "NSThread",
     "NSSet",
+    "NSValue",
 ]
 
 [target.'cfg(target_os = "ios")'.dependencies.objc2-ui-kit]
 version = "0.2.2"
 features = [
     "UIApplication",
+    "UIBarButtonItem",
+    "UIBarCommon",
+    "UIBarItem",
     "UIDevice",
     "UIEvent",
     "UIGeometry",
@@ -450,6 +456,7 @@ features = [
     "UIScreen",
     "UIScreenMode",
     "UITapGestureRecognizer",
+    "UIToolbar",
     "UITouch",
     "UITraitCollection",
     "UIView",

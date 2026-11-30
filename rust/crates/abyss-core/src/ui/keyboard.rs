@@ -5,7 +5,10 @@
 //!
 //! Bevy turns the window's input method on while a field has focus (bevy_ui_widgets 0.20.1,
 //! `src/text_input.rs:624-650`), which on a phone is what shows its keyboard: winit asks Android's
-//! GameActivity to show it (winit 0.30.13, `src/platform_impl/android/mod.rs:918-924`). On Android
+//! GameActivity to show it (winit 0.30.13, `src/platform_impl/android/mod.rs:918-924`), and makes
+//! its view on iOS the first responder (`src/platform_impl/ios/window.rs:385-395`). On iOS what the
+//! keyboard types comes as keys, which the field hears as a hardware keyboard's (`ios`, built for
+//! iOS alone, where the keyboard's kind is told to the engine's patch of winit). On Android
 //! what the keyboard types does not come back as keys: GameActivity's keyboard edits a text of its
 //! own, and winit drops the event that says it changed (`:476`). So the engine keeps that text and
 //! the field's the same (`android`, built for Android alone): what the keyboard changes is given to
@@ -47,6 +50,8 @@ use super::panel::UiPanel;
 
 #[cfg(target_os = "android")]
 mod android;
+#[cfg(target_os = "ios")]
+mod ios;
 
 /// How far up from the bottom of the screen the on-screen keyboard reaches, in logical pixels, as
 /// [`crate::display::SafeArea`]'s are: none while none is shown, and where the platform has none.
@@ -89,6 +94,75 @@ pub(crate) fn install(app: &mut bevy_app::App) {
     );
     #[cfg(target_os = "android")]
     android::install(app);
+    #[cfg(target_os = "ios")]
+    ios::install(app);
+}
+
+/// The keys an on-screen keyboard shows for a field, by what the field takes.
+#[cfg(any(test, target_os = "ios"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Keys {
+    /// Letters, for any text.
+    Text,
+    /// Digits alone: a Digits field, and a whole number none below zero.
+    Digits,
+    /// Digits and the decimal separator: a decimal none below zero.
+    Decimal,
+    /// Digits and punctuation, a minus among it: a number that takes one below zero, as a pad of
+    /// digits has no minus.
+    Signed,
+    /// A phone number's.
+    Phone,
+    /// An email address's.
+    Email,
+    /// A web address's.
+    Url,
+    /// A password's letters, which suggest nothing and learn nothing typed.
+    Password,
+    /// A PIN's digits alone, which learn nothing typed either.
+    Pin,
+}
+
+/// The keys a field asks for; none for what is no field.
+#[cfg(any(test, target_os = "ios"))]
+pub(crate) fn keys_for(world: &World, field: Entity) -> Option<Keys> {
+    use super::controls::{UiNumberContent, UiNumberField, UiTextContent, UiTextField};
+
+    if let Some(text) = world.get::<UiTextField>(field) {
+        // A phone has a password keyboard of digits and one of letters, so a password field of any
+        // other Content gets the letters.
+        if text.password {
+            return Some(match text.content {
+                UiTextContent::Digits => Keys::Pin,
+                _ => Keys::Password,
+            });
+        }
+        return Some(match text.content {
+            UiTextContent::Text => Keys::Text,
+            UiTextContent::Digits => Keys::Digits,
+            UiTextContent::Phone => Keys::Phone,
+            UiTextContent::Email => Keys::Email,
+            UiTextContent::Url => Keys::Url,
+        });
+    }
+    let number = world.get::<UiNumberField>(field)?;
+    Some(if super::controls::signed(number) {
+        Keys::Signed
+    } else if number.content == UiNumberContent::Decimal {
+        Keys::Decimal
+    } else {
+        Keys::Digits
+    })
+}
+
+/// Whether a key is an on-screen keyboard's return key, or the Done that stands for it: Enter with
+/// no key of a keyboard under it, as the engine's patch of winit gives them on iOS
+/// (`rust/patches/winit/src/platform_impl/ios/view.rs`, `handle_return`). The UI map's Submit is
+/// the Enter key itself, so the two never both submit a field.
+#[cfg(any(test, target_os = "ios"))]
+pub(crate) fn is_screen_return(input: &bevy_input::keyboard::KeyboardInput) -> bool {
+    matches!(input.logical_key, bevy_input::keyboard::Key::Enter)
+        && matches!(input.key_code, bevy_input::keyboard::KeyCode::Unidentified(_))
 }
 
 /// Moves every document drawn on the screen up as far as the field that has focus needs to show

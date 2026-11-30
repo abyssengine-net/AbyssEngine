@@ -192,6 +192,47 @@ pub trait WindowExtIOS {
     ///
     /// The default is to not recognize gestures.
     fn recognize_rotation_gesture(&self, should_recognize: bool);
+
+    /// Sets the on-screen keyboard the [`Window`] shows while it takes text
+    /// ([`Window::set_ime_allowed`]): its keys, and a bar with Done above those that have no
+    /// return key. One shown already changes to it.
+    ///
+    /// The default is [`ScreenKeyboard::Text`]. An addition of AbyssEngine's to winit.
+    fn set_screen_keyboard(&self, keyboard: ScreenKeyboard);
+
+    /// How far up from the bottom of the [`Window`] the on-screen keyboard reaches, in points;
+    /// `0.0` while none is shown, and for one that floats clear of the bottom.
+    ///
+    /// An addition of AbyssEngine's to winit.
+    fn screen_keyboard_height(&self) -> f64;
+}
+
+/// An on-screen keyboard [`WindowExtIOS::set_screen_keyboard`] shows: the keys of one of UIKit's
+/// [`UIKeyboardType`]s. The return key is Done; a pad with none (`Number`, `Decimal`, `Phone`,
+/// `Pin`) has a bar with Done above it, which is the return key as well.
+///
+/// [`UIKeyboardType`]: https://developer.apple.com/documentation/uikit/uikeyboardtype?language=objc
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum ScreenKeyboard {
+    /// Letters, for any text.
+    #[default]
+    Text,
+    /// Digits alone.
+    Number,
+    /// Digits and the decimal separator.
+    Decimal,
+    /// Digits and punctuation, a minus among it.
+    NumbersAndPunctuation,
+    /// Digits and what a phone number holds besides.
+    Phone,
+    /// An email address's: no capitals made and no corrections.
+    Email,
+    /// A web address's: no capitals made and no corrections.
+    Url,
+    /// A password's letters, its text secure: no suggestions, and nothing typed learned.
+    Password,
+    /// A PIN's digits alone, its text secure.
+    Pin,
 }
 
 impl WindowExtIOS for Window {
@@ -256,6 +297,16 @@ impl WindowExtIOS for Window {
     #[inline]
     fn recognize_rotation_gesture(&self, should_recognize: bool) {
         self.window.maybe_queue_on_main(move |w| w.recognize_rotation_gesture(should_recognize));
+    }
+
+    #[inline]
+    fn set_screen_keyboard(&self, keyboard: ScreenKeyboard) {
+        self.window.maybe_queue_on_main(move |w| w.set_screen_keyboard(keyboard));
+    }
+
+    #[inline]
+    fn screen_keyboard_height(&self) -> f64 {
+        self.window.maybe_wait_on_main(|w| w.screen_keyboard_height())
     }
 }
 

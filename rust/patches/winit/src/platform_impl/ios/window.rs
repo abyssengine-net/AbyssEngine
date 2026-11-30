@@ -22,7 +22,7 @@ use crate::dpi::{LogicalPosition, LogicalSize, PhysicalPosition, PhysicalSize, P
 use crate::error::{ExternalError, NotSupportedError, OsError as RootOsError};
 use crate::event::{Event, WindowEvent};
 use crate::icon::Icon;
-use crate::platform::ios::{ScreenEdge, StatusBarStyle, ValidOrientations};
+use crate::platform::ios::{ScreenEdge, ScreenKeyboard, StatusBarStyle, ValidOrientations};
 use crate::platform_impl::platform::{
     app_state, monitor, ActiveEventLoop, Fullscreen, MonitorHandle,
 };
@@ -662,6 +662,14 @@ impl Inner {
 
     pub fn recognize_rotation_gesture(&self, should_recognize: bool) {
         self.view.recognize_rotation_gesture(should_recognize);
+    }
+
+    pub fn set_screen_keyboard(&self, keyboard: ScreenKeyboard) {
+        self.view.set_screen_keyboard(keyboard);
+    }
+
+    pub fn screen_keyboard_height(&self) -> f64 {
+        self.view.screen_keyboard_height()
     }
 }
 
