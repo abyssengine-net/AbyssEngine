@@ -1208,11 +1208,75 @@ pub unsafe extern "C" fn abyss_sprite_sorting_layer_named(
     })
 }
 
+/// When the file at `path` was made, as its file system keeps it. A copy on a Mac's APFS is a clone,
+/// as .NET's `File.Copy` and Finder's Duplicate make one, and a clone keeps its original's birth
+/// time; but it is added to its folder as it is made, which its original was before it.
+fn made(path: &str) -> Option<std::time::SystemTime> {
+    let born = std::fs::metadata(path).and_then(|metadata| metadata.created()).ok()?;
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    if let Some(added) = added(path) {
+        return Some(born.max(added));
+    }
+    Some(born)
+}
+
+/// When the file at `path` was added to its folder, made there or moved in, where its file system
+/// keeps that (`ATTR_CMN_ADDEDTIME`, which APFS and HFS+ do).
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+fn added(path: &str) -> Option<std::time::SystemTime> {
+    // What getattrlist writes for the attributes asked: its own length, which of them it returned,
+    // then the time, each packed to 4 bytes (getattrlist(2), "ATTRIBUTE BUFFER").
+    #[repr(C, packed(4))]
+    struct Written {
+        length: u32,
+        returned: libc::attribute_set_t,
+        added: libc::timespec,
+    }
+
+    let path = std::ffi::CString::new(path).ok()?;
+    let mut wanted = libc::attrlist {
+        bitmapcount: libc::ATTR_BIT_MAP_COUNT,
+        reserved: 0,
+        commonattr: libc::ATTR_CMN_RETURNED_ATTRS | libc::ATTR_CMN_ADDEDTIME,
+        volattr: 0,
+        dirattr: 0,
+        fileattr: 0,
+        forkattr: 0,
+    };
+    let mut written = std::mem::MaybeUninit::<Written>::zeroed();
+    // SAFETY: the path ends in a nul; the buffer has room for what the list asks, and its size is
+    // given, so getattrlist writes no further.
+    let result = unsafe {
+        libc::getattrlist(
+            path.as_ptr(),
+            (&raw mut wanted).cast(),
+            written.as_mut_ptr().cast(),
+            std::mem::size_of::<Written>(),
+            0,
+        )
+    };
+    if result != 0 {
+        return None;
+    }
+    // SAFETY: zeroed before getattrlist wrote into it, so every byte is a value of its field.
+    let written = unsafe { written.assume_init() };
+    let returned = written.returned;
+    // A file system that keeps no such time leaves it out, and says so in what it returned.
+    if returned.commonattr & libc::ATTR_CMN_ADDEDTIME == 0 {
+        return None;
+    }
+    let added = written.added;
+    let seconds = u64::try_from(added.tv_sec).ok()?;
+    let nanoseconds = u32::try_from(added.tv_nsec).ok()?;
+    Some(std::time::UNIX_EPOCH + std::time::Duration::new(seconds, nanoseconds))
+}
+
 /// When the file at `path` was made, in nanoseconds since the Unix epoch, as its file system keeps
 /// it, to `out_unix_ns`, and `1` to `out_found`; `0` there where it keeps no such time, or there is
 /// no file. The standard library reads a Linux file's birth time with `statx`, which .NET does not:
 /// it gives the older of the last write and the last change, a time a copy keeping its original's
-/// last write shares with it.
+/// last write shares with it. On a Mac, the later of the birth time and when the file was added to
+/// its folder; see [`made`].
 ///
 /// # Safety
 ///
@@ -1227,9 +1291,7 @@ pub unsafe extern "C" fn abyss_file_made(
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let path = unsafe { text_arg(path, "path") }?;
-        let made = std::fs::metadata(path)
-            .and_then(|metadata| metadata.created())
-            .ok()
+        let made = made(path)
             .and_then(|made| made.duration_since(std::time::UNIX_EPOCH).ok())
             .and_then(|since| i64::try_from(since.as_nanos()).ok());
 

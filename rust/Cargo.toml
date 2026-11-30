@@ -208,6 +208,7 @@ objc2-core-audio-types = { version = "0.3", default-features = false, features =
 # `abyss-core/src/record/gst.rs`. The build wgpu already depends on (ISC).
 libloading = "0.8"
 # glibc's locale calls, for how Linux writes numbers; see `abyss-core/src/localization/system.rs`.
+# And getattrlist, for when a Mac's file was added to its folder; see `abyss-ffi/src/assets.rs`.
 # The build every crate here that calls the system already depends on (MIT or Apache-2.0).
 libc = "0.2"
 nonmax = "0.5"

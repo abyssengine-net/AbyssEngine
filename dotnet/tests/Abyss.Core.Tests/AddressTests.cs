@@ -330,8 +330,8 @@ public sealed class AddressTests : IDisposable
 
     /// <summary>
     /// When a file was made is its file system's, read through the engine, which reads a Linux file's birth time .NET
-    /// does not; a copy is made later than its original, though it keeps the original's last write. A file that is not
-    /// there was made never.
+    /// does not, and a Mac's copy's time though it is a clone with its original's birth time; a copy is made later than
+    /// its original, though it keeps the original's last write. A file that is not there was made never.
     /// </summary>
     [Fact]
     public void WhenAFileWasMadeIsItsFileSystems()

@@ -428,11 +428,13 @@ public sealed class AssetDatabase
     /// <summary>
     /// When a file was made. .NET on Linux reads no birth time: it gives the older of the last write and the last
     /// change, and a copy that keeps its original's last write, as <c>cp -p</c> and file managers make one, then has
-    /// its original's time. So there the file system's own is read through the engine, where it keeps one.
+    /// its original's time. On a Mac, a copy is a clone that keeps its original's birth time, as .NET's
+    /// <c>File.Copy</c> and Finder's Duplicate make one. So on both the time is read through the engine, which knows
+    /// when such a copy was made.
     /// </summary>
     private static DateTime CreatedAt(string path)
     {
-        if (OperatingSystem.IsLinux()
+        if ((OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
             && Abyss.Native.AbyssFfi.abyss_file_made(path, out long nanoseconds, out byte found) == Abyss.Native.AbyssStatus.Ok
             && found != 0)
         {
