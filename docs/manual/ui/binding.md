@@ -46,6 +46,7 @@ Each member is a `UiElement`. Setting one before its document is shown, or after
 | --- | --- |
 | `Text`, `SetText($"...")` | Its text. `SetText` makes no garbage, for text that changes every frame. |
 | `Checked`, `Value`, `Number` | Whether a toggle is on, a slider's value, and a number field's number |
+| `Password` | Whether a text field shows dots. Set it to `false` to show what was typed. |
 | `Picked`, `PickedText`, `Options`, `SetOptions(words)` | A dropdown's selected index from 0, its text, and the options |
 | `Open()`, `Close()`, `IsOpen` | A dropdown's list |
 | `Focus()`, `Focused` | Gives it focus, and whether it has focus |

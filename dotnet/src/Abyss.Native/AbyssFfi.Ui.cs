@@ -191,6 +191,16 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_set_value(nint world, ulong entity, double value);
 
+    /// <summary>Whether a text field shows a bullet for each character: one if it does, zero if not.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_ui_password(nint world, ulong entity, byte* outPassword);
+
+    /// <summary>Has a text field show a bullet for each character where <paramref name="password"/> is not zero, or its text again; its class is not told.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_ui_set_password(nint world, ulong entity, byte password);
+
     /// <summary>A dropdown's options' words, in order, each ended by U+001E, as UTF-8 where <paramref name="capacity"/> bytes hold them; <paramref name="outWritten"/> how many bytes they are.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

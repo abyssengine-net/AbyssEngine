@@ -422,7 +422,8 @@ pub fn focused(world: &World) -> Option<Entity> {
 }
 
 /// An element's text, where it has one: a Digits or Phone field's with its digits 0 to 9, so a code
-/// typed in Arabic digits reads as the same code.
+/// typed in Arabic digits reads as the same code, and a password field's as typed, not as the
+/// bullets it shows.
 ///
 /// # Errors
 ///
@@ -431,8 +432,7 @@ pub fn text_of(world: &World, entity: Entity) -> AbyssResult<Option<String>> {
     use super::controls::{UiTextContent, UiTextField};
     let found =
         world.get_entity(entity).map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?;
-    if let Some(field) = found.get::<bevy_text::EditableText>() {
-        let text = super::controls::text_of(field);
+    if let Some(text) = super::controls::field_text(found) {
         let digits = found.get::<UiTextField>().is_some_and(|field| {
             matches!(field.content, UiTextContent::Digits | UiTextContent::Phone)
         });
@@ -452,10 +452,10 @@ pub fn set_text(world: &mut World, entity: Entity, text: &str) -> AbyssResult<()
         world.get_entity_mut(entity).map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?;
     // Text given is the element's own, no longer filled from the game's strings.
     found.remove::<super::localized::LocalizedText>();
-    // A text field's text is its editor's.
-    if let Some(mut field) = found.get_mut::<bevy_text::EditableText>() {
-        if super::controls::text_of(&field) != text {
-            super::controls::set_field_text(&mut field, text);
+    // A text field's text is its editor's, or a password field's own.
+    if found.contains::<bevy_text::EditableText>() {
+        if super::controls::field_text(found.as_readonly()).as_deref() != Some(text) {
+            super::controls::give_field_text(&mut found, text);
         }
         return Ok(());
     }

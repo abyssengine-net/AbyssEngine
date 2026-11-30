@@ -2088,6 +2088,7 @@ mod controls {
     use serde_json::json;
 
     use super::world;
+    use crate::AbyssError;
     use crate::input::Key;
     use crate::input::actions::{
         ActionSet, InputActions, PadAxis, PadButton, inject_key, inject_pad, inject_pad_axis,
@@ -2096,7 +2097,7 @@ mod controls {
     use crate::localization::system::SystemNumbers;
     use crate::ui::controls::{
         UiFocusFirst, UiNavigation, UiNumberContent, UiNumberField, UiTextContent, UiTextField,
-        ValueKind, set_value, value_of,
+        ValueKind, password_of, set_password, set_value, value_of,
     };
     use crate::ui::document::ui_event_kind;
     use crate::ui::keyboard::ScreenKeyboard;
@@ -3243,6 +3244,116 @@ mod controls {
         let middle = (line - editable.viewport.size.y) / 2.0;
         assert!(middle > 0.0, "the line, {line}, is taller than the box");
         assert_eq!(offsets, [middle; 4]);
+    }
+
+    /// Backspace pressed and let go of, as a keyboard's is.
+    fn backspace(world: &mut AbyssWorld) {
+        use bevy_input::ButtonState;
+        use bevy_input::keyboard::{Key as Logical, KeyCode, KeyboardInput};
+        let bevy = world.bevy_world_mut();
+        let mut windows = bevy.query_filtered::<Entity, With<bevy_window::PrimaryWindow>>();
+        let window = windows.single(bevy).unwrap();
+        for state in [ButtonState::Pressed, ButtonState::Released] {
+            world.bevy_world_mut().write_message(KeyboardInput {
+                key_code: KeyCode::Backspace,
+                logical_key: Logical::Backspace,
+                state,
+                text: None,
+                repeat: false,
+                window,
+            });
+            frames(world, 1);
+        }
+    }
+
+    /// A password field shows a dot for each character and holds what was typed, read by the game
+    /// and heard as it changes, whether typed, taken away or set by code; showing its text again,
+    /// as a show-password button does, is no change. An input method composes nothing into it.
+    #[test]
+    fn a_password_field_shows_dots_and_holds_what_is_typed() {
+        let (mut world, _) = menu(false, false);
+        let field =
+            focused_field(&mut world, UiTextField { password: true, ..UiTextField::default() });
+        type_text(&mut world, "pass\u{2022}");
+        assert_eq!(shown(&world, field), "\u{2022}".repeat(4), "dots, never the letters");
+        // Pasted with other characters, a dot would be held as one: the paste is refused whole.
+        let mut editable =
+            world.bevy_world_mut().get_mut::<bevy_text::EditableText>(field).unwrap();
+        editable.queue_edit(bevy_text::TextEdit::Insert("x\u{2022}y".into()));
+        frames(&mut world, 2);
+        assert_eq!(shown(&world, field), "\u{2022}".repeat(4));
+        assert_eq!(text_of(world.bevy_world(), field).unwrap().as_deref(), Some("pass"));
+        assert!(events(&mut world).contains(&(field, ui_event_kind::TEXT_CHANGED, 0.0)));
+        if cfg!(not(any(target_os = "android", target_os = "ios"))) {
+            assert!(!input_method(&mut world), "no input method composes into it");
+        }
+
+        backspace(&mut world);
+        arrow_left(&mut world);
+        type_text(&mut world, "X");
+        assert_eq!(text_of(world.bevy_world(), field).unwrap().as_deref(), Some("paXs"));
+        assert_eq!(shown(&world, field), "\u{2022}".repeat(4));
+
+        crate::ui::set_text(world.bevy_world_mut(), field, "secret").unwrap();
+        frames(&mut world, 2);
+        assert_eq!(shown(&world, field), "\u{2022}".repeat(6), "set by code, shown as dots");
+        assert_eq!(text_of(world.bevy_world(), field).unwrap().as_deref(), Some("secret"));
+        assert!(events(&mut world).contains(&(field, ui_event_kind::TEXT_CHANGED, 0.0)));
+
+        set_password(world.bevy_world_mut(), field, false).unwrap();
+        frames(&mut world, 2);
+        assert_eq!(shown(&world, field), "secret", "shown again");
+        assert!(!password_of(world.bevy_world(), field).unwrap());
+        type_text(&mut world, "!");
+        assert_eq!(text_of(world.bevy_world(), field).unwrap().as_deref(), Some("secret!"));
+        set_password(world.bevy_world_mut(), field, true).unwrap();
+        frames(&mut world, 2);
+        assert_eq!(shown(&world, field), "\u{2022}".repeat(7), "hidden again");
+        assert_eq!(text_of(world.bevy_world(), field).unwrap().as_deref(), Some("secret!"));
+        let heard = events(&mut world);
+        assert_eq!(heard, [(field, ui_event_kind::TEXT_CHANGED, 0.0)], "the \"!\" alone");
+    }
+
+    /// What a phone's keyboard gives a password field whole reaches it as text and shows as dots,
+    /// the caret between the same characters, and the keyboard is told the field's own text back.
+    #[test]
+    fn a_phone_keyboard_s_text_reaches_a_password_field() {
+        use crate::ui::controls::{field_selection, put_field_text};
+        let (mut world, _) = menu(false, false);
+        let field =
+            focused_field(&mut world, UiTextField { password: true, ..UiTextField::default() });
+        let typed = "a\u{1F600}b";
+        put_field_text(world.bevy_world_mut(), field, typed, (5, 5));
+        frames(&mut world, 2);
+        assert_eq!(shown(&world, field), "\u{2022}".repeat(3));
+        assert_eq!(text_of(world.bevy_world(), field).unwrap().as_deref(), Some(typed));
+        let found = world.bevy_world().get_entity(field).unwrap();
+        assert_eq!(field_selection(found), Some((5, 5)), "after the emoji, its 4 bytes counted");
+        assert!(events(&mut world).contains(&(field, ui_event_kind::TEXT_CHANGED, 0.0)));
+    }
+
+    /// A password field of digits, a PIN, takes digits alone, and no field takes the dot it shows,
+    /// which would read as a character it held; what is no text field has no Password.
+    #[test]
+    fn a_pin_takes_digits_alone() {
+        let (mut world, menu) = menu(false, false);
+        let pin = UiTextField {
+            password: true,
+            content: UiTextContent::Digits,
+            ..UiTextField::default()
+        };
+        let field = focused_field(&mut world, pin);
+        type_text(&mut world, "12a3\u{2022}");
+        assert_eq!(text_of(world.bevy_world(), field).unwrap().as_deref(), Some("123"));
+        assert_eq!(shown(&world, field), "\u{2022}".repeat(3));
+        assert!(matches!(
+            set_password(world.bevy_world_mut(), menu.play, true),
+            Err(AbyssError::InvalidUiRequest(_))
+        ));
+        assert!(matches!(
+            password_of(world.bevy_world(), menu.play),
+            Err(AbyssError::InvalidUiRequest(_))
+        ));
     }
 
     /// The number a number field holds.

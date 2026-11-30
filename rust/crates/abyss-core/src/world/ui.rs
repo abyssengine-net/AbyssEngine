@@ -537,6 +537,31 @@ impl AbyssWorld {
         Ok(())
     }
 
+    /// Whether a text field shows a bullet for each character; see
+    /// [`crate::ui::controls::password_of`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidUiRequest`] for an element that is no text field, and as
+    /// [`show_ui_document`](Self::show_ui_document).
+    pub fn ui_password(&mut self, entity: u64) -> AbyssResult<bool> {
+        let entity = entity_of(entity)?;
+        crate::ui::controls::password_of(self.ui_world()?, entity)
+    }
+
+    /// Has a text field show a bullet for each character, or its text again; see
+    /// [`crate::ui::controls::set_password`].
+    ///
+    /// # Errors
+    ///
+    /// As [`ui_password`](Self::ui_password).
+    pub fn set_ui_password(&mut self, entity: u64, password: bool) -> AbyssResult<()> {
+        let entity = entity_of(entity)?;
+        crate::ui::controls::set_password(self.ui_world()?, entity, password)?;
+        self.invalidate();
+        Ok(())
+    }
+
     /// The words of each of a dropdown's options, in order; see [`crate::ui::dropdown::options`].
     ///
     /// # Errors

@@ -45,7 +45,7 @@ The material it is drawn with - above its background and its image, below its te
 public string Text { get; set; }
 ```
 
-What it says; empty for one with no text; a Digits or Phone field's with its digits 0 to 9, whatever script the player typed them in. Set, it says that, and an element with no text is given some.
+What it says; empty for one with no text; a Digits or Phone field's with its digits 0 to 9, whatever script the player typed them in; a [`UiElement.Password`](abyss.core.uielement.md#password) field's as typed, not its dots. Set, it says that, and an element with no text is given some.
 
 **Exceptions**
 
@@ -116,6 +116,18 @@ public double Number { get; set; }
 ```
 
 A number field's number, which the game reads instead of its text: set, it is kept in the field's range - whole, for a field of whole numbers - and written as the player's system writes numbers, and its class is not told, the code setting it knows. A value that is no number (NaN, an infinity) is left out. Zero for what is no number field, which setting leaves as it is.
+
+**Exceptions**
+
+- `InvalidOperationException`: It is not there, as it is set.
+
+### Password
+
+```csharp
+public bool Password { get; set; }
+```
+
+Whether a text field shows a dot for each character, as a password field does; [`UiElement.Text`](abyss.core.uielement.md#text) still reads what was typed. Set it false to show what was typed, as a show-password button does: the text stays as it is and its class is not told. False for what is no text field, which setting leaves as it is.
 
 **Exceptions**
 

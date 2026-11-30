@@ -1134,6 +1134,46 @@ pub unsafe extern "C" fn abyss_ui_set_value(
     })
 }
 
+/// Writes to `out_password` whether a text field shows a bullet for each character: one if it
+/// does, zero if not. See `abyss_core::ui::controls::password_of`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_password` must be valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_ui_password(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    out_password: *mut u8,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let password = handle.world.ui_password(entity)?;
+        // SAFETY: forwarded to the caller's obligation on `out_password`.
+        unsafe { write_out(out_password, u8::from(password), "out_password") }
+    })
+}
+
+/// Has a text field show a bullet for each character where `password` is not zero, or its text
+/// again; its class is not told. See `abyss_core::ui::controls::set_password`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_ui_set_password(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    password: u8,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.set_ui_password(entity, password != 0)
+    })
+}
+
 /// What ends each of a dropdown's options' words as they cross, one string: the record separator,
 /// which no word a player reads holds. Ended rather than apart, so one option with no words is not
 /// none.

@@ -218,5 +218,32 @@ pub fn with_separator(text: &str, separator: char) -> Option<String> {
     })
 }
 
+/// What a password field shows for each character: a bullet, U+2022, which a password field
+/// refuses as typed, so each one it shows stands for a character it holds.
+pub const MASK: char = '\u{2022}';
+
+/// What a password field shows for `text`: a bullet for each character.
+pub fn masked(text: &str) -> String {
+    text.chars().map(|_| MASK).collect()
+}
+
+/// What a password field holds after an edit, from what it held `before` and what its editor shows
+/// now: a bullet for each character kept and each character typed as it is, the caret `caret`
+/// characters in, after what was typed. What was typed is one run of characters, ending at the
+/// caret; what it took the place of, if anything, is told by how many characters follow the caret,
+/// which the edit kept. So a selection typed over, Backspace, Delete and a paste each read right,
+/// whatever characters the bullets stand for.
+pub fn unmasked(before: &str, shown: &str, caret: usize) -> String {
+    let (held, now) = (before.chars().count(), shown.chars().count());
+    let caret = caret.min(now);
+    let typed_from = shown.chars().position(|c| c != MASK).map_or(caret, |at| at.min(caret));
+    let after = now - caret;
+    let kept_to = held.saturating_sub(after).max(typed_from.min(held));
+    let mut text: String = before.chars().take(typed_from.min(held)).collect();
+    text.extend(shown.chars().skip(typed_from).take(caret - typed_from));
+    text.extend(before.chars().skip(kept_to));
+    text
+}
+
 #[cfg(test)]
 mod tests;

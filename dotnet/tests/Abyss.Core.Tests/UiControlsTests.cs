@@ -35,7 +35,8 @@ public sealed class UiControlsTests : IDisposable
           "entities": [
             { "id": 1, "name": "Screen", "components": { "Node": { "width": { "Percent": 100.0 }, "height": { "Percent": 100.0 }, "flex_direction": "Column" } } },
             { "id": 2, "name": "Resume", "parent": 0, "components": { "Button": {}, "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } } } },
-            { "id": 6, "name": "Age", "parent": 0, "components": { "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } }, "UiNumberField": { "value": 30.0, "min": 0.0, "max": 120.0 } } }
+            { "id": 6, "name": "Age", "parent": 0, "components": { "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } }, "UiNumberField": { "value": 30.0, "min": 0.0, "max": 120.0 } } },
+            { "id": 7, "name": "Pin", "parent": 0, "components": { "Node": { "width": { "Px": 120.0 }, "height": { "Px": 30.0 } }, "UiTextField": { "value": "1234", "content": "Digits", "password": true } } }
           ]
         }
         """;
@@ -106,6 +107,8 @@ public sealed class UiControlsTests : IDisposable
         public UiElement Name => Element(5);
 
         public UiElement Age => Element(6);
+
+        public UiElement Pin => Element(7);
 
         protected override ulong RootId => 1;
 
@@ -202,6 +205,37 @@ public sealed class UiControlsTests : IDisposable
         Until(world, () => age == 45);
         Assert.Contains("6:Changed:45", view.Heard);
         Assert.Throws<InvalidOperationException>(() => view.Resume.Bind(() => 1.5, _ => { }));
+    }
+
+    /// <summary>
+    /// A password field's text reads as typed while it shows dots. Password switched off and on, as
+    /// a show-password button does, keeps the text and is not heard. What is no text field has no
+    /// Password, and setting it there changes nothing.
+    /// </summary>
+    [Fact]
+    public void APasswordFieldIsReadAndShownAgain()
+    {
+        World world = Game();
+        View view = Shown(world, modal: false, document: Ages);
+        Assert.True(view.Pin.Password);
+        Assert.Equal("1234", view.Pin.Text);
+
+        view.Heard.Clear();
+        view.Pin.Password = false;
+        Frame(world);
+        Assert.False(view.Pin.Password);
+        Assert.Equal("1234", view.Pin.Text);
+        view.Pin.Password = true;
+        Frame(world);
+        Assert.True(view.Pin.Password);
+        Assert.Empty(view.Heard);
+
+        view.Pin.Text = "5678";
+        Frame(world);
+        Assert.Equal("5678", view.Pin.Text);
+        Assert.False(view.Resume.Password);
+        view.Resume.Password = true;
+        Assert.False(view.Resume.Password);
     }
 
     /// <summary>A text field says its document's text, which code reads and writes.</summary>

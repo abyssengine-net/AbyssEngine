@@ -58,7 +58,7 @@ public sealed class UiElement
         }
     }
 
-    /// <summary>What it says; empty for one with no text; a Digits or Phone field's with its digits 0 to 9, whatever script the player typed them in. Set, it says that, and an element with no text is given some.</summary>
+    /// <summary>What it says; empty for one with no text; a Digits or Phone field's with its digits 0 to 9, whatever script the player typed them in; a <see cref="Password"/> field's as typed, not its dots. Set, it says that, and an element with no text is given some.</summary>
     /// <remarks>Read, it is a string made for the asking; to set text that changes every frame, see <see cref="SetText(ref UiTextHandler)"/>.</remarks>
     /// <exception cref="InvalidOperationException">It is not there.</exception>
     public string Text
@@ -494,6 +494,26 @@ public sealed class UiElement
             if (_ui!.World.UiValue(Entity).Kind == UiValueKind.Number)
             {
                 _ui!.World.SetUiValue(Entity, value);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether a text field shows a dot for each character, as a password field does; <see cref="Text"/>
+    /// still reads what was typed. Set it false to show what was typed, as a show-password button
+    /// does: the text stays as it is and its class is not told. False for what is no text field,
+    /// which setting leaves as it is.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It is not there, as it is set.</exception>
+    public bool Password
+    {
+        get => Exists && _ui!.World.UiPassword(Entity) == true;
+        set
+        {
+            ThrowIfGone();
+            if (_ui!.World.UiPassword(Entity) is not null)
+            {
+                _ui!.World.SetUiPassword(Entity, value);
             }
         }
     }

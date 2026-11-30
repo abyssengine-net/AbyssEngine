@@ -20,7 +20,7 @@ use bevy_android::android_activity::input::{
 use bevy_ecs::prelude::*;
 use bevy_input_focus::InputFocus;
 use bevy_picking::events::PointerPress;
-use bevy_text::{EditableText, FontCx, LayoutCx};
+use bevy_text::EditableText;
 use bevy_window::{PrimaryWindow, Window};
 
 use super::ScreenKeyboard;
@@ -175,6 +175,16 @@ fn ask_for(app: &bevy_android::android_activity::AndroidApp, world: &World, fiel
 /// The keyboard a field asks for, by what it takes; none for what is no field.
 fn input_type(world: &World, field: Entity) -> Option<InputType> {
     if let Some(text) = world.get::<UiTextField>(field) {
+        // A password keyboard keeps no suggestions and learns nothing typed. Android has one of
+        // digits and one of text, so a password field of any other Content gets the text one.
+        if text.password {
+            return Some(match text.content {
+                UiTextContent::Digits => {
+                    InputType::TYPE_CLASS_NUMBER | InputType::TYPE_NUMBER_VARIATION_PASSWORD
+                }
+                _ => InputType::TYPE_CLASS_TEXT | InputType::TYPE_TEXT_VARIATION_PASSWORD,
+            });
+        }
         return Some(match text.content {
             UiTextContent::Text => InputType::TYPE_CLASS_TEXT,
             UiTextContent::Digits => InputType::TYPE_CLASS_NUMBER,
@@ -203,10 +213,11 @@ fn said_by(state: &TextInputState) -> Said {
     Said { text, selection }
 }
 
-/// What a field says now.
+/// What a field says now: a password field's own text, not the bullets it shows, as the keyboard
+/// edits the text itself.
 fn said_by_field(world: &World, field: Entity) -> Option<Said> {
-    let editable = world.get::<EditableText>(field)?;
-    Some(Said { text: controls::text_of(editable), selection: controls::selection_of(editable) })
+    let found = world.get_entity(field).ok()?;
+    Some(Said { text: controls::field_text(found)?, selection: controls::field_selection(found)? })
 }
 
 /// Whether `text` is longer than the field takes: what Bevy refuses of a key (bevy_text 0.20.1,
@@ -220,18 +231,7 @@ fn too_long(world: &World, field: Entity, text: &str) -> bool {
 
 /// Has a field say what the keyboard says, its caret where the keyboard's is.
 fn put(world: &mut World, field: Entity, said: &Said) {
-    world.resource_scope(|world, mut fonts: Mut<FontCx>| {
-        world.resource_scope(|world, mut layouts: Mut<LayoutCx>| {
-            if let Some(mut editable) = world.get_mut::<EditableText>(field) {
-                controls::put_text(
-                    &mut editable,
-                    &said.text,
-                    said.selection,
-                    (&mut fonts, &mut layouts),
-                );
-            }
-        });
-    });
+    controls::put_field_text(world, field, &said.text, said.selection);
 }
 
 /// The byte offset in `text` of what is `units` UTF-16 units in; its end past it.

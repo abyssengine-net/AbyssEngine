@@ -80,6 +80,10 @@ pub struct UiTextField {
     /// What it takes, and the keyboard a phone shows for it.
     #[reflect(@Tooltip("What it takes, and the keyboard a phone shows for it."))]
     pub content: UiTextContent,
+    /// Whether it shows a bullet for each character, as a password field does. The game still reads
+    /// what was typed.
+    #[reflect(@Tooltip("Shows a dot for each character typed. The game still reads the text."))]
+    pub password: bool,
 }
 
 /// A number field: a number the player types, which the game reads as a number, never as text to
@@ -125,12 +129,17 @@ pub struct UiNavigation {
 }
 
 /// The text a text field said the last time it was heard, so a caret moved is no change.
-/// Where its caret was too, as byte offsets of its anchor and its end, so an edit the field does
-/// not take puts back both.
+/// Where its caret was too, as byte offsets of its anchor and its end in what its editor shows, so
+/// an edit the field does not take puts back both.
+///
+/// A password field's editor shows only bullets, so this is where its text is: what it holds is
+/// worked out from this and the editor after each edit ([`entry::unmasked`]), and text given it
+/// whole, by the game's code or a phone's keyboard, waits in `given` to be heard as its text.
 #[derive(Component, Clone, Debug, Default)]
 pub(crate) struct HeardText {
     text: String,
     selection: (usize, usize),
+    given: Option<String>,
 }
 
 /// Adds the controls to a world with an interface: Bevy's own made able to be kept in a document,
@@ -169,6 +178,12 @@ pub(crate) fn install(app: &mut App) {
         (
             place_thumbs.after(crate::animation::AnimatorsSettled),
             color_carets.after(crate::animation::AnimatorsSettled),
+            // Before Bevy applies what is typed, which hears the editor's text changed
+            // (bevy_text 0.20.1, `src/lib.rs:139-144`), so a field shows its text as its settings
+            // say before it is drawn.
+            follow_text_settings
+                .after(crate::animation::AnimatorsSettled)
+                .before(bevy_text::EditableTextSystems),
         )
             // Before a panel is made again, which takes the world (`super::panel`).
             .before(super::panel::make)
@@ -187,7 +202,7 @@ pub(crate) fn install(app: &mut App) {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     app.add_systems(
         bevy_app::PreUpdate,
-        no_input_method_for_digits
+        no_input_method
             .after(bevy_ui_widgets::ImeSystems::ToggleWindowIMEInput)
             .before(bevy_ui_widgets::ImeSystems::HandleEvents)
             .before(super::panel::engage_by_keys),
@@ -196,9 +211,10 @@ pub(crate) fn install(app: &mut App) {
 
 /// Turns the window's input method off while a field that takes no letters has focus - a number
 /// field, a Digits or Phone field - so a Chinese or Japanese one composes none into it, as a
-/// browser does for a number input. Its digits are typed as keys.
+/// browser does for a number input. Its digits are typed as keys. A password field has it off too,
+/// as the system's own password fields do: what it composes would show before it is hidden.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
-fn no_input_method_for_digits(
+fn no_input_method(
     focus: Option<Res<bevy_input_focus::InputFocus>>,
     fields: Query<(Option<&UiTextField>, Has<UiNumberField>)>,
     mut windows: Query<&mut bevy_window::Window, With<bevy_window::PrimaryWindow>>,
@@ -207,11 +223,11 @@ fn no_input_method_for_digits(
     else {
         return;
     };
-    let digits = number
+    let off = number
         || text.is_some_and(|field| {
-            matches!(field.content, UiTextContent::Digits | UiTextContent::Phone)
+            field.password || matches!(field.content, UiTextContent::Digits | UiTextContent::Phone)
         });
-    if digits
+    if off
         && let Ok(mut window) = windows.single_mut()
         && window.ime_enabled
     {
@@ -291,7 +307,9 @@ pub(crate) fn prepare(world: &mut World, parts: &[Entity]) {
         if !world.entity(part).contains::<EditableText>()
             && let Some((text, max_characters, filter)) = field_start(world, part, system)
         {
-            let mut editable = EditableText::new(&text);
+            let password = world.get::<UiTextField>(part).is_some_and(|field| field.password);
+            let mut editable =
+                EditableText::new(&if password { entry::masked(&text) } else { text.clone() });
             if max_characters > 0 {
                 editable.max_characters = Some(max_characters as usize);
             }
@@ -304,7 +322,7 @@ pub(crate) fn prepare(world: &mut World, parts: &[Entity]) {
                 bevy_ui_widgets::TextInput,
                 editable,
                 filter,
-                HeardText { text, selection: (0, 0) },
+                HeardText { text, selection: (0, 0), given: None },
                 caret,
                 SelectAllOnFocus,
             ));
@@ -327,9 +345,7 @@ fn field_start(
     system: SystemNumbers,
 ) -> Option<(String, u32, EditableTextFilter)> {
     if let Some(field) = world.get::<UiTextField>(part) {
-        let content = field.content;
-        let filter = EditableTextFilter::new(move |c| entry::takes_char(content, c));
-        return Some((field.value.clone(), field.max_characters, filter));
+        return Some((field.value.clone(), field.max_characters, text_filter(field)));
     }
     let field = world.get::<UiNumberField>(part)?.clone();
     let value = if field.value.is_finite() { kept_in(&field, field.value) } else { 0.0 };
@@ -339,6 +355,118 @@ fn field_start(
     let (content, signed) = (field.content, signed(&field));
     let filter = EditableTextFilter::new(move |c| entry::takes_number_char(content, signed, c));
     Some((entry::write_number(content, value, system), 0, filter))
+}
+
+/// What a text field refuses as it is typed: what its Content does not take, and in a password
+/// field the bullet it shows, which would read as a character it already held.
+fn text_filter(field: &UiTextField) -> EditableTextFilter {
+    let (content, password) = (field.content, field.password);
+    EditableTextFilter::new(move |c| {
+        entry::takes_char(content, c) && !(password && c == entry::MASK)
+    })
+}
+
+/// What a text or number field holds: its editor's text, or a password field's own, which its
+/// editor shows as bullets.
+pub(crate) fn field_text(found: EntityRef<'_>) -> Option<String> {
+    if found.get::<UiTextField>().is_some_and(|field| field.password)
+        && let Some(heard) = found.get::<HeardText>()
+    {
+        return Some(heard.given.clone().unwrap_or_else(|| heard.text.clone()));
+    }
+    found.get::<EditableText>().map(text_of)
+}
+
+/// Has a text field hold `text`, its caret at its end: a password field shows it as bullets.
+pub(crate) fn give_field_text(found: &mut EntityWorldMut<'_>, text: &str) {
+    let password = found.get::<UiTextField>().is_some_and(|field| field.password);
+    if password && let Some(mut heard) = found.get_mut::<HeardText>() {
+        heard.given = Some(text.to_owned());
+    }
+    if let Some(mut editable) = found.get_mut::<EditableText>() {
+        set_field_text(
+            &mut editable,
+            &if password { entry::masked(text) } else { text.to_owned() },
+        );
+    }
+}
+
+/// Has a text field hold `text` with its caret at `selection`, byte offsets in `text`, as a
+/// phone's keyboard gives them: a password field shows it as bullets, its caret between the same
+/// characters. The Android keyboard's, and its tests' anywhere.
+#[cfg(any(target_os = "android", test))]
+pub(crate) fn put_field_text(
+    world: &mut World,
+    field: Entity,
+    text: &str,
+    selection: (usize, usize),
+) {
+    let password = world.get::<UiTextField>(field).is_some_and(|field| field.password);
+    let (shown, selection) = if password {
+        let at =
+            |byte: usize| text[..byte.min(text.len())].chars().count() * entry::MASK.len_utf8();
+        (entry::masked(text), (at(selection.0), at(selection.1)))
+    } else {
+        (text.to_owned(), selection)
+    };
+    if password && let Some(mut heard) = world.get_mut::<HeardText>(field) {
+        heard.given = Some(text.to_owned());
+    }
+    world.resource_scope(|world, mut fonts: Mut<FontCx>| {
+        world.resource_scope(|world, mut layouts: Mut<LayoutCx>| {
+            if let Some(mut editable) = world.get_mut::<EditableText>(field) {
+                put_text(&mut editable, &shown, selection, (&mut fonts, &mut layouts));
+            }
+        });
+    });
+}
+
+/// Where a text field's caret is, as byte offsets in what it holds: a password field's caret is
+/// between the same characters of its own text as of the bullets its editor shows. The Android
+/// keyboard's, and its tests' anywhere.
+#[cfg(any(target_os = "android", test))]
+pub(crate) fn field_selection(found: EntityRef<'_>) -> Option<(usize, usize)> {
+    let editable = found.get::<EditableText>()?;
+    let (anchor, focus) = selection_of(editable);
+    if !found.get::<UiTextField>().is_some_and(|field| field.password) {
+        return Some((anchor, focus));
+    }
+    let text = field_text(found)?;
+    let at = |byte: usize| byte_of(&text, byte / entry::MASK.len_utf8());
+    Some((at(anchor), at(focus)))
+}
+
+/// Whether a text field shows a bullet for each character, as a password field does.
+///
+/// # Errors
+///
+/// [`AbyssError::EntityNotFound`] for an entity that is gone, and [`AbyssError::InvalidUiRequest`]
+/// for one that is no text field.
+pub fn password_of(world: &World, entity: Entity) -> AbyssResult<bool> {
+    Ok(text_field_or_refused(world, entity)?.password)
+}
+
+/// Has a text field show a bullet for each character, or its text again, as a show-password button
+/// does. What it holds stays as it is, and its class hears no change.
+///
+/// # Errors
+///
+/// As [`password_of`].
+pub fn set_password(world: &mut World, entity: Entity, password: bool) -> AbyssResult<()> {
+    if text_field_or_refused(world, entity)?.password != password
+        && let Some(mut field) = world.get_mut::<UiTextField>(entity)
+    {
+        field.password = password;
+    }
+    Ok(())
+}
+
+fn text_field_or_refused(world: &World, entity: Entity) -> AbyssResult<&UiTextField> {
+    let found =
+        world.get_entity(entity).map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?;
+    found.get::<UiTextField>().ok_or_else(|| {
+        AbyssError::InvalidUiRequest(format!("entity {} is no text field", entity.to_bits()))
+    })
 }
 
 /// What a value an element holds is: a toggle's, a slider's, a dropdown's or a number field's.
@@ -534,6 +662,10 @@ fn heard_slide(
 /// as they were. A field given such text by the game's code is left alone until it holds what it
 /// takes. A number field's separator typed as another (`.` where the system writes `,`) is made the
 /// system's, and its class is told of each number in its range typed.
+///
+/// A password field's editor shows bullets: what it holds is worked out from what it held and the
+/// editor's text after the edit, checked as any field's text is, and shown as bullets again before
+/// it is drawn.
 #[allow(clippy::type_complexity, reason = "a field, as text or as a number")]
 fn heard_text(
     change: On<TextEditChange>,
@@ -553,14 +685,33 @@ fn heard_text(
         return;
     };
     let takes = Takes::of(text_field, number_field.as_deref());
-    let mut now = text_of(&editable);
+    let password = text_field.is_some_and(|field| field.password);
+    let shown = text_of(&editable);
+    let given = heard.given.take();
+    let mut now = if !password {
+        shown.clone()
+    } else if let Some(given) = given {
+        given
+    } else {
+        let caret = shown[..selection_of(&editable).1.min(shown.len())].chars().count();
+        entry::unmasked(&heard.text, &shown, caret)
+    };
     if let Some(takes) = takes
         && !takes.text(&now)
         && takes.text(&heard.text)
     {
-        let (text, selection) = (heard.text.clone(), heard.selection);
+        let text = if password { entry::masked(&heard.text) } else { heard.text.clone() };
+        let selection = heard.selection;
         put_text(&mut editable, &text, selection, (&mut fonts, &mut layouts));
         return;
+    }
+    if password && shown != entry::masked(&now) {
+        // The caret stays between the same characters, each shown now as a bullet.
+        let (anchor, focus) = selection_of(&editable);
+        let at =
+            |byte: usize| shown[..byte.min(shown.len())].chars().count() * entry::MASK.len_utf8();
+        let selection = (at(anchor), at(focus));
+        put_text(&mut editable, &entry::masked(&now), selection, (&mut fonts, &mut layouts));
     }
     let separator = system.map_or(SystemNumbers::default().separator, |system| system.separator);
     if number_field.is_some()
@@ -681,6 +832,33 @@ fn caret_of(text: Color) -> TextCursorStyle {
         unfocused_selection_color: text.with_alpha(text.alpha() * 0.15),
         selected_text_color: None,
         selection_radius: 0.0,
+    }
+}
+
+/// Follows a text field's settings changed while it is shown, as by a show-password button or the
+/// Inspector: its filter made again for what it takes, and its editor showing bullets or its text
+/// as Password says, its caret between the same characters. Neither is a change of its text.
+#[allow(clippy::type_complexity, reason = "a field whose settings changed")]
+fn follow_text_settings(
+    mut commands: Commands,
+    mut fields: Query<
+        (Entity, &UiTextField, &mut EditableText, &mut HeardText),
+        Changed<UiTextField>,
+    >,
+    (mut fonts, mut layouts): (ResMut<FontCx>, ResMut<LayoutCx>),
+) {
+    for (entity, field, mut editable, mut heard) in &mut fields {
+        commands.entity(entity).insert(text_filter(field));
+        let text = heard.given.clone().unwrap_or_else(|| heard.text.clone());
+        let shown = text_of(&editable);
+        let wanted = if field.password { entry::masked(&text) } else { text.clone() };
+        if shown == wanted {
+            continue;
+        }
+        let (anchor, focus) = selection_of(&editable);
+        let at = |byte: usize| byte_of(&wanted, shown[..byte.min(shown.len())].chars().count());
+        put_text(&mut editable, &wanted, (at(anchor), at(focus)), (&mut fonts, &mut layouts));
+        heard.given = Some(text);
     }
 }
 

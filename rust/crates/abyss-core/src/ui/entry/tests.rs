@@ -133,3 +133,23 @@ fn a_separator_is_made_the_system_s() {
     assert_eq!(with_separator("2\u{066B}5", '.'), Some("2.5".into()));
     assert_eq!(with_separator("25", ','), None);
 }
+
+/// What a password field holds is read back from what its editor shows after each kind of edit:
+/// each bullet stands for the character it covers, and what was typed ends at the caret.
+#[test]
+fn a_password_field_s_text_is_read_from_its_bullets_and_what_was_typed() {
+    let shown = |text: &str| text.replace('*', &MASK.to_string());
+    assert_eq!(masked("h\u{e9}llo"), shown("*****"), "one bullet a character");
+    // Typed at the caret, into nothing, and over a selection.
+    assert_eq!(unmasked("hello", &shown("**a***"), 3), "heallo");
+    assert_eq!(unmasked("", "a", 1), "a");
+    assert_eq!(unmasked("hello", &shown("*Z*"), 2), "hZo", "over \"ell\"");
+    assert_eq!(unmasked("hello", "xyz", 3), "xyz", "pasted over it all");
+    // Taken away: a selection, Backspace at the end, Delete in the middle, everything.
+    assert_eq!(unmasked("hello", &shown("***"), 1), "hlo");
+    assert_eq!(unmasked("hello", &shown("****"), 4), "hell");
+    assert_eq!(unmasked("hello", &shown("****"), 2), "helo");
+    assert_eq!(unmasked("hello", "", 0), "");
+    // The caret moved, nothing changed.
+    assert_eq!(unmasked("hello", &shown("*****"), 2), "hello");
+}

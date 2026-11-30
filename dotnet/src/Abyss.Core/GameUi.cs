@@ -1316,6 +1316,29 @@ public sealed unsafe partial class World
         RefreshVersion();
     }
 
+    /// <summary>Whether a text field shows a dot for each character; null for what is no text field.</summary>
+    internal bool? UiPassword(ulong entity)
+    {
+        ThrowIfDisposed();
+        byte password;
+        int status = AbyssFfi.abyss_ui_password(_handle, entity, &password);
+        if (status == AbyssStatus.InvalidUiRequest)
+        {
+            return null;
+        }
+
+        AbyssFfi.ThrowIfFailed(status);
+        return password != 0;
+    }
+
+    /// <summary>Has a text field show a dot for each character, or its text again; its class is not told.</summary>
+    internal void SetUiPassword(ulong entity, bool password)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_password(_handle, entity, password ? (byte)1 : (byte)0));
+        RefreshVersion();
+    }
+
     /// <summary>What ends each of a dropdown's options' words as they cross to the engine and back: the record separator.</summary>
     private const char OptionSeparator = (char)0x1E;
 
