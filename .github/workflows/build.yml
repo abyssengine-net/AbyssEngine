@@ -74,11 +74,13 @@ jobs:
           rustup toolchain install
           rustup target add aarch64-apple-ios aarch64-apple-ios-sim
 
+      # With the patched winit a game's player for iOS is built with (dotnet/build/player/ios-patch.toml),
+      # as abyss-core's keyboard for iOS calls what only the patch has; the path is from rust/.
       - name: The player for iOS
         working-directory: rust
         env:
           IPHONEOS_DEPLOYMENT_TARGET: '18.0'
-        run: cargo check -p abyss-player --target aarch64-apple-ios --target aarch64-apple-ios-sim
+        run: cargo check --config 'patch.crates-io.winit.path="patches/winit"' -p abyss-player --target aarch64-apple-ios --target aarch64-apple-ios-sim
 
       # winit with the scene life cycle, which a game's player for iOS is built with in place of the
       # published one (rust/patches/README.md): checked from a copy, as the engine's workspace, which
