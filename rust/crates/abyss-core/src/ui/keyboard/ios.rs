@@ -1,8 +1,9 @@
 //! iOS's keyboard, of the kind the field that has focus takes; see the module's notes.
 //!
-//! UIKit reads the keyboard's kind from winit's view as it shows it, through the view's text input
-//! traits, which winit leaves empty; the engine's patch of winit gives the view them, a bar with
-//! Done above a pad that has no return key, and the keyboard's height (`rust/patches/README.md`).
+//! winit's view of the game takes keys without saying which keyboard it wants; the engine's patch of
+//! winit shows the keyboard for a hidden text field of its own instead, of the kind set, with a bar
+//! with Done above a pad that has no return key, and tells the keyboard's height as it slides,
+//! followed along UIKit's own curve (`rust/patches/README.md`).
 //! The return key and Done come as Enter with no key under it ([`super::is_screen_return`]), which
 //! submits the field and closes the keyboard, as Android's Done does.
 
@@ -90,10 +91,14 @@ fn keep(world: &mut World, mut told: Local<Option<Keys>>) {
     if let Some(height) = height
         && let Some(mut keyboard) = world.get_resource_mut::<ScreenKeyboard>()
     {
-        // In points, which are Bevy's logical pixels on iOS: UIKit's scale is the window's. Told
-        // as still there: iOS gives the keyboard's slide as a duration and a curve, not its frames.
-        let bottom = height as f32;
-        keyboard.set_if_neq(ScreenKeyboard { bottom, to: bottom, progress: 1.0 });
+        // In points, which are Bevy's logical pixels on iOS: UIKit's scale is the window's. The
+        // patch follows the keyboard's slide along UIKit's own curve, which iOS gives as a duration
+        // and a curve rather than as frames.
+        keyboard.set_if_neq(ScreenKeyboard {
+            bottom: height.now as f32,
+            to: height.to as f32,
+            progress: height.progress as f32,
+        });
     }
 }
 

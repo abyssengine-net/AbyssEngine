@@ -200,11 +200,24 @@ pub trait WindowExtIOS {
     /// The default is [`ScreenKeyboard::Text`]. An addition of AbyssEngine's to winit.
     fn set_screen_keyboard(&self, keyboard: ScreenKeyboard);
 
-    /// How far up from the bottom of the [`Window`] the on-screen keyboard reaches, in points;
-    /// `0.0` while none is shown, and for one that floats clear of the bottom.
+    /// How far up from the bottom of the [`Window`] the on-screen keyboard reaches, in points, and
+    /// where it is sliding to; none while no keyboard is shown, and for one that floats clear of
+    /// the bottom.
     ///
     /// An addition of AbyssEngine's to winit.
-    fn screen_keyboard_height(&self) -> f64;
+    fn screen_keyboard_height(&self) -> ScreenKeyboardHeight;
+}
+
+/// How far up the on-screen keyboard reaches, from [`WindowExtIOS::screen_keyboard_height`].
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ScreenKeyboardHeight {
+    /// From the bottom of the window, now, in points.
+    pub now: f64,
+    /// From the bottom of the window, where the keyboard is sliding to; `now` while it is still.
+    pub to: f64,
+    /// How far along its slide the keyboard is, along its own curve: 0 as it starts, 1 at its end
+    /// and while it is still.
+    pub progress: f64,
 }
 
 /// An on-screen keyboard [`WindowExtIOS::set_screen_keyboard`] shows: the keys of one of UIKit's
@@ -305,7 +318,7 @@ impl WindowExtIOS for Window {
     }
 
     #[inline]
-    fn screen_keyboard_height(&self) -> f64 {
+    fn screen_keyboard_height(&self) -> ScreenKeyboardHeight {
         self.window.maybe_wait_on_main(|w| w.screen_keyboard_height())
     }
 }

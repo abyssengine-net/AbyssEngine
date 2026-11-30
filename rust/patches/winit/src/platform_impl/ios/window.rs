@@ -22,7 +22,9 @@ use crate::dpi::{LogicalPosition, LogicalSize, PhysicalPosition, PhysicalSize, P
 use crate::error::{ExternalError, NotSupportedError, OsError as RootOsError};
 use crate::event::{Event, WindowEvent};
 use crate::icon::Icon;
-use crate::platform::ios::{ScreenEdge, ScreenKeyboard, StatusBarStyle, ValidOrientations};
+use crate::platform::ios::{
+    ScreenEdge, ScreenKeyboard, ScreenKeyboardHeight, StatusBarStyle, ValidOrientations,
+};
 use crate::platform_impl::platform::{
     app_state, monitor, ActiveEventLoop, Fullscreen, MonitorHandle,
 };
@@ -383,14 +385,12 @@ impl Inner {
     /// [objc2_ui_kit::UIKeyInput], the keyboard will be shown.
     /// <https://developer.apple.com/documentation/uikit/uiresponder/1621113-becomefirstresponder>
     pub fn set_ime_allowed(&self, allowed: bool) {
+        // Through a hidden text field of the view's, which the keyboard is shown for as UIKit
+        // shows one for a text field. AbyssEngine's (rust/patches/README.md).
         if allowed {
-            unsafe {
-                self.view.becomeFirstResponder();
-            }
+            self.view.show_screen_keyboard();
         } else {
-            unsafe {
-                self.view.resignFirstResponder();
-            }
+            self.view.hide_screen_keyboard();
         }
     }
 
@@ -668,7 +668,7 @@ impl Inner {
         self.view.set_screen_keyboard(keyboard);
     }
 
-    pub fn screen_keyboard_height(&self) -> f64 {
+    pub fn screen_keyboard_height(&self) -> ScreenKeyboardHeight {
         self.view.screen_keyboard_height()
     }
 }

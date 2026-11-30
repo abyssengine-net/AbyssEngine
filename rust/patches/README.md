@@ -36,22 +36,30 @@ UIKit's scene life cycle, which an app adopts by declaring a scene manifest in i
 every iOS app the editor builds does (`IOSBundle.InfoPlist`); and in such an app winit 0.30.13 makes
 a window no scene shows.
 
-The on-screen keyboard, the engine's own as well (`src/platform/ios.rs`, `ScreenKeyboard`, and
-`src/platform_impl/ios/view.rs`), which winit 0.30.13 shows for any text field but cannot set: the
-view's text input traits, empty upstream, give UIKit the keyboard `WindowExtIOS::set_screen_keyboard`
-sets (its `UIKeyboardType`, Done for its return key, no capitals or corrections for an address or a
-password, and secure entry for a password or a PIN), read again with `reloadInputViews` when it
-changes while shown; a bar with the system's Done is the view's `inputAccessoryView` above a number,
-decimal, phone or PIN pad, which has no return key, and a view of no height above another keyboard;
-where the bar comes or goes while the keyboard is shown, the keyboard is closed and shown again
-rather than reloaded, as a shown keyboard that loses its bar otherwise leaves UIKit's host of the bar
-over the window once it closes, taking every touch (iOS 26.1, the iPhone 16e simulator; the view of
-no height and the closing each alone did not prevent it); the return key and that Done are Enter
-with no key under it, where upstream gives a line break typed; and
-`WindowExtIOS::screen_keyboard_height` is how far up the keyboard reaches, from
-`UIKeyboardWillChangeFrameNotification`'s end frame in the view's coordinates. It adds `NSDictionary`,
-`NSNotification` and `NSValue` among objc2-foundation's features and `UIBarButtonItem`, `UIBarCommon`,
-`UIBarItem` and `UIToolbar` among objc2-ui-kit's. The engine's side is
+The on-screen keyboard, the engine's own as well (`src/platform/ios.rs`, `ScreenKeyboard` and
+`ScreenKeyboardHeight`; `src/platform_impl/ios/view.rs`, `KeyboardField`), which winit 0.30.13 shows
+for any text field, by making its view of the game the first responder, but cannot set. The keyboard is
+shown for a hidden `UITextField` in that view instead, whose kind, secure entry, Done,
+`textContentType` and AutoFill are UIKit's own: `WindowExtIOS::set_screen_keyboard` sets its
+`UIKeyboardType`, Done for its return key, no capitals or corrections for an address or a password,
+secure entry for a password or a PIN, the password content type for a password, and a bar with the
+system's Done as the `inputAccessoryView` of a number, decimal, phone or PIN pad, which has no return
+key. Two such fields take turns: a keyboard shown changes as the other field, made the new kind,
+becomes the first responder, as UIKit changes the keyboard between two of an app's text fields; a
+responder's own keyboard reloaded while shown (`reloadInputViews`), or closed and shown again, left
+UIKit's host of the keyboard over the window once it closed, taking every touch (iOS 26.1 in the
+simulator, iOS 26.7 on an iPhone 16e), when the game's view took the keys itself (`UIKeyInput`). That view is never the first responder now:
+allowed, UIKit made it one as soon as a field in it resigned, and it showed a keyboard of its own. A
+key typed into a field is told as the key winit tells for the view (`insertText:`, `deleteBackward`),
+and a change made otherwise, a suggestion, a word composed, dictation or AutoFill, as what it takes
+away and adds; the return key and Done are Enter with no key under it, where upstream gives a line
+break typed. `WindowExtIOS::screen_keyboard_height` is how far up the keyboard reaches now, where it
+is sliding to and how far along its slide it is: `UIKeyboardWillChangeFrameNotification`'s end frame
+in the view's coordinates, and the slide followed by an unseen view of the patch's that UIKit animates
+with the keyboard's own duration and curve (a private curve, 7, given only as a number), read from
+its presentation layer each frame. It adds `NSDictionary`, `NSNotification` and `NSValue` among
+objc2-foundation's features and `UIBarButtonItem`, `UIBarCommon`, `UIBarItem`, `UIControl`,
+`UITextField` and `UIToolbar` among objc2-ui-kit's. The engine's side is
 `abyss-core/src/ui/keyboard/ios.rs`. Nothing else of the crate changed.
 
 Only a game built for iOS uses it, as its player's manifest is given `dotnet/build/player/ios-patch.toml`

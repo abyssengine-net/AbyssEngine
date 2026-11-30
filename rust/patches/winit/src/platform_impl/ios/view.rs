@@ -1,22 +1,26 @@
 #![allow(clippy::unnecessary_cast)]
 use std::cell::{Cell, RefCell};
 
-use objc2::rc::Retained;
-use objc2::runtime::{AnyObject, NSObjectProtocol, ProtocolObject};
+use block2::{Block, RcBlock};
+use objc2::rc::{Retained, Weak};
+use objc2::runtime::{AnyObject, Bool, NSObjectProtocol, ProtocolObject};
 use objc2::{declare_class, msg_send, msg_send_id, mutability, sel, ClassType, DeclaredClass};
 use objc2_foundation::{
     CGFloat, CGPoint, CGRect, CGSize, MainThreadMarker, NSArray, NSNotification,
-    NSNotificationCenter, NSObject, NSSet, NSString, NSValue,
+    NSNotificationCenter, NSObject, NSSet, NSString, NSUInteger, NSValue,
 };
 use objc2_ui_kit::{
-    NSValueUIGeometryExtensions, UIBarButtonItem, UIBarButtonSystemItem, UICoordinateSpace,
-    UIEvent, UIForceTouchCapability, UIGestureRecognizer, UIGestureRecognizerDelegate,
-    UIGestureRecognizerState, UIKeyInput, UIKeyboardFrameEndUserInfoKey, UIKeyboardType,
-    UIKeyboardWillChangeFrameNotification, UIKeyboardWillHideNotification, UIPanGestureRecognizer,
-    UIPinchGestureRecognizer, UIResponder, UIReturnKeyType, UIRotationGestureRecognizer,
-    UITapGestureRecognizer, UITextAutocapitalizationType, UITextAutocorrectionType,
-    UITextInputTraits, UITextSpellCheckingType, UIToolbar, UITouch, UITouchPhase, UITouchType,
-    UITraitEnvironment, UIView,
+    NSValueUIGeometryExtensions, UIBarButtonItem, UIBarButtonSystemItem, UIControl,
+    UICoordinateSpace, UIEvent, UIForceTouchCapability, UIGestureRecognizer,
+    UIGestureRecognizerDelegate, UIGestureRecognizerState, UIKeyInput,
+    UIKeyboardAnimationCurveUserInfoKey, UIKeyboardAnimationDurationUserInfoKey,
+    UIKeyboardFrameEndUserInfoKey, UIKeyboardType, UIKeyboardWillChangeFrameNotification,
+    UIKeyboardWillHideNotification, UIPanGestureRecognizer, UIPinchGestureRecognizer, UIResponder,
+    UIReturnKeyType, UIRotationGestureRecognizer, UITapGestureRecognizer,
+    UITextAutocapitalizationType, UITextAutocorrectionType, UITextContentTypePassword, UITextField,
+    UITextFieldDelegate, UITextFieldTextDidChangeNotification, UITextInput, UITextInputTraits,
+    UITextSpellCheckingType, UIToolbar, UITouch, UITouchPhase, UITouchType, UITraitEnvironment,
+    UIView,
 };
 
 use super::app_state::{self, EventWrapper};
@@ -24,7 +28,7 @@ use super::window::WinitUIWindow;
 use crate::dpi::PhysicalPosition;
 use crate::event::{ElementState, Event, Force, KeyEvent, Touch, TouchPhase, WindowEvent};
 use crate::keyboard::{Key, KeyCode, KeyLocation, NamedKey, NativeKeyCode, PhysicalKey};
-use crate::platform::ios::ScreenKeyboard;
+use crate::platform::ios::{ScreenKeyboard, ScreenKeyboardHeight};
 use crate::platform_impl::platform::DEVICE_ID;
 use crate::platform_impl::KeyEventExtra;
 use crate::window::{WindowAttributes, WindowId as RootWindowId};
@@ -40,13 +44,16 @@ pub struct WinitViewState {
     pinch_last_delta: Cell<CGFloat>,
     pan_last_delta: Cell<CGPoint>,
 
-    // The on-screen keyboard shown while the view takes text, the bar with Done above a pad that
-    // has no return key, made the first time one is shown, and how far up the keyboard reaches.
-    // AbyssEngine's (rust/patches/README.md).
+    // The on-screen keyboard shown while the view takes text, the two hidden text fields that show
+    // it (`KeyboardField`) and which of them is the one in use; where the keyboard's slide began
+    // and where it goes, in points up from the view's bottom, and an unseen view UIKit moves
+    // between the two along the keyboard's own curve. AbyssEngine's (rust/patches/README.md).
     screen_keyboard: Cell<ScreenKeyboard>,
-    done_bar: RefCell<Option<Retained<UIToolbar>>>,
-    no_bar: RefCell<Option<Retained<UIView>>>,
-    screen_keyboard_height: Cell<CGFloat>,
+    keyboard_fields: RefCell<Vec<Retained<KeyboardField>>>,
+    keyboard_field: Cell<usize>,
+    keyboard_from: Cell<CGFloat>,
+    keyboard_to: Cell<CGFloat>,
+    keyboard_probe: RefCell<Option<Retained<UIView>>>,
 }
 
 declare_class!(
@@ -333,35 +340,25 @@ declare_class!(
             app_state::handle_nonuser_event(mtm, gesture_event);
         }
 
+        // Never the first responder: a hidden text field takes the keys. Allowed, UIKit made this
+        // view the first responder as soon as a text field in it resigned (iOS 26.1 in the
+        // simulator), and, taking keys (`UIKeyInput`), it showed a keyboard no field asked for.
         #[method(canBecomeFirstResponder)]
         fn can_become_first_responder(&self) -> bool {
-            true
-        }
-
-        // What UIKit shows above the keyboard while the view is the first responder: the bar with
-        // Done for a pad that has no return key, and a view of no height for another, never none;
-        // see `set_screen_keyboard`.
-        #[method_id(inputAccessoryView)]
-        fn input_accessory_view(&self) -> Option<Retained<UIView>> {
-            Some(self.accessory())
-        }
-
-        #[method(abyssScreenKeyboardDone:)]
-        fn screen_keyboard_done(&self, _sender: Option<&AnyObject>) {
-            self.handle_return();
+            false
         }
 
         // The keyboard's frame as it will end, in the screen's coordinates (UIWindow.h,
         // UIKeyboardFrameEndUserInfoKey), into the view's, where it covers the view's bottom.
         #[method(abyssKeyboardWillChangeFrame:)]
         fn keyboard_will_change_frame(&self, notification: &NSNotification) {
-            let height = self.screen_keyboard_height_in(notification).unwrap_or(0.0);
-            self.ivars().screen_keyboard_height.set(height);
+            let to = self.screen_keyboard_height_in(notification).unwrap_or(0.0);
+            self.slide_screen_keyboard(to, notification);
         }
 
         #[method(abyssKeyboardWillHide:)]
-        fn keyboard_will_hide(&self, _notification: &NSNotification) {
-            self.ivars().screen_keyboard_height.set(0.0);
+        fn keyboard_will_hide(&self, notification: &NSNotification) {
+            self.slide_screen_keyboard(0.0, notification);
         }
     }
 
@@ -375,62 +372,6 @@ declare_class!(
     }
 
     unsafe impl UITextInputTraits for WinitView {
-        #[method(keyboardType)]
-        fn keyboard_type(&self) -> UIKeyboardType {
-            match self.ivars().screen_keyboard.get() {
-                ScreenKeyboard::Text => UIKeyboardType::Default,
-                ScreenKeyboard::Number => UIKeyboardType::NumberPad,
-                ScreenKeyboard::Decimal => UIKeyboardType::DecimalPad,
-                ScreenKeyboard::NumbersAndPunctuation => UIKeyboardType::NumbersAndPunctuation,
-                ScreenKeyboard::Phone => UIKeyboardType::PhonePad,
-                ScreenKeyboard::Email => UIKeyboardType::EmailAddress,
-                ScreenKeyboard::Url => UIKeyboardType::URL,
-                ScreenKeyboard::Password => UIKeyboardType::Default,
-                ScreenKeyboard::Pin => UIKeyboardType::NumberPad,
-            }
-        }
-
-        // A password's keyboard keeps no suggestions and learns nothing typed, and the system keeps
-        // what is typed from what it records of the screen.
-        #[method(isSecureTextEntry)]
-        fn is_secure_text_entry(&self) -> bool {
-            matches!(
-                self.ivars().screen_keyboard.get(),
-                ScreenKeyboard::Password | ScreenKeyboard::Pin
-            )
-        }
-
-        #[method(returnKeyType)]
-        fn return_key_type(&self) -> UIReturnKeyType {
-            UIReturnKeyType::UIReturnKeyDone
-        }
-
-        #[method(autocapitalizationType)]
-        fn autocapitalization_type(&self) -> UITextAutocapitalizationType {
-            if self.is_plain() {
-                UITextAutocapitalizationType::None
-            } else {
-                UITextAutocapitalizationType::Sentences
-            }
-        }
-
-        #[method(autocorrectionType)]
-        fn autocorrection_type(&self) -> UITextAutocorrectionType {
-            if self.is_plain() {
-                UITextAutocorrectionType::No
-            } else {
-                UITextAutocorrectionType::Default
-            }
-        }
-
-        #[method(spellCheckingType)]
-        fn spell_checking_type(&self) -> UITextSpellCheckingType {
-            if self.is_plain() {
-                UITextSpellCheckingType::No
-            } else {
-                UITextSpellCheckingType::Default
-            }
-        }
     }
 
     unsafe impl UIKeyInput for WinitView {
@@ -451,6 +392,19 @@ declare_class!(
     }
 );
 
+/// How long the keyboard's slide a notification tells of takes, in seconds, and its curve's number.
+fn animation_in(notification: &NSNotification) -> (f64, isize) {
+    let Some(info) = (unsafe { notification.userInfo() }) else {
+        return (0.0, 0);
+    };
+    let number = |key: &NSString| unsafe { info.objectForKey(key.as_ref()) };
+    let duration = number(unsafe { UIKeyboardAnimationDurationUserInfoKey })
+        .map_or(0.0, |value| unsafe { msg_send![&value, doubleValue] });
+    let curve = number(unsafe { UIKeyboardAnimationCurveUserInfoKey })
+        .map_or(0, |value| unsafe { msg_send![&value, integerValue] });
+    (duration, curve)
+}
+
 /// Whether a keyboard is a pad with no return key, which has the bar with Done above it.
 fn has_done_bar(keyboard: ScreenKeyboard) -> bool {
     matches!(
@@ -460,6 +414,214 @@ fn has_done_bar(keyboard: ScreenKeyboard) -> bool {
             | ScreenKeyboard::Phone
             | ScreenKeyboard::Pin
     )
+}
+
+pub struct KeyboardFieldState {
+    owner: Weak<WinitView>,
+    // What the field holds, as last read, which a change UIKit makes otherwise than by a key is
+    // told by; and whether a key's own change is being made, which the key has told already.
+    typed: RefCell<String>,
+    keying: Cell<bool>,
+    done_bar: RefCell<Option<Retained<UIToolbar>>>,
+}
+
+declare_class!(
+    /// A hidden text field the on-screen keyboard is shown for, as UIKit shows one for a text
+    /// field: its kind, secure entry, Done and AutoFill are a text field's own, which UIKit makes
+    /// for, where a view of its own that only takes keys (`UIKeyInput`) is not. What is typed into
+    /// it is the window's keys, as keys typed into the view are. AbyssEngine's
+    /// (rust/patches/README.md).
+    pub(crate) struct KeyboardField;
+
+    unsafe impl ClassType for KeyboardField {
+        #[inherits(UIControl, UIView, UIResponder, NSObject)]
+        type Super = UITextField;
+        type Mutability = mutability::MainThreadOnly;
+        const NAME: &'static str = "AbyssKeyboardField";
+    }
+
+    impl DeclaredClass for KeyboardField {
+        type Ivars = KeyboardFieldState;
+    }
+
+    unsafe impl KeyboardField {
+        // A key: told as it is typed, then made in the field, where the keyboard reads what came
+        // before it, for its capitals and suggestions. A line break is the return key, which the
+        // field asks its delegate about (`textFieldShouldReturn:`).
+        #[method(insertText:)]
+        fn insert_text(&self, text: &NSString) {
+            if text.to_string() != "\n" {
+                if let Some(owner) = self.ivars().owner.load() {
+                    owner.handle_insert_text(text);
+                }
+            }
+            self.ivars().keying.set(true);
+            let _: () = unsafe { msg_send![super(self), insertText: text] };
+            self.ivars().keying.set(false);
+            self.remember();
+        }
+
+        // Delete, told whether the field holds anything or not.
+        #[method(deleteBackward)]
+        fn delete_backward(&self) {
+            if let Some(owner) = self.ivars().owner.load() {
+                owner.handle_delete_backward();
+            }
+            self.ivars().keying.set(true);
+            let _: () = unsafe { msg_send![super(self), deleteBackward] };
+            self.ivars().keying.set(false);
+            self.remember();
+        }
+
+        // A change made otherwise than by a key - a suggestion taken, a word composed and
+        // committed, dictation, AutoFill - told as what it takes away and what it adds; none while
+        // a word is still being composed.
+        #[method(abyssTextDidChange:)]
+        fn text_did_change(&self, _notification: &NSNotification) {
+            if self.ivars().keying.get() || unsafe { self.markedTextRange() }.is_some() {
+                return;
+            }
+            let now = self.held();
+            let before = self.ivars().typed.replace(now.clone());
+            let Some(owner) = self.ivars().owner.load() else {
+                return;
+            };
+            let kept = before.chars().zip(now.chars()).take_while(|(a, b)| a == b).count();
+            for _ in kept..before.chars().count() {
+                owner.handle_delete_backward();
+            }
+            let added: String = now.chars().skip(kept).collect();
+            if !added.is_empty() {
+                owner.handle_insert_text(&NSString::from_str(&added));
+            }
+        }
+
+        #[method(abyssDone:)]
+        fn done(&self, _sender: Option<&AnyObject>) {
+            if let Some(owner) = self.ivars().owner.load() {
+                owner.handle_return();
+            }
+        }
+    }
+
+    unsafe impl NSObjectProtocol for KeyboardField {}
+
+    unsafe impl UITextFieldDelegate for KeyboardField {
+        #[method(textFieldShouldReturn:)]
+        fn should_return(&self, _field: &UITextField) -> bool {
+            if let Some(owner) = self.ivars().owner.load() {
+                owner.handle_return();
+            }
+            false
+        }
+    }
+);
+
+impl KeyboardField {
+    fn new(mtm: MainThreadMarker, owner: &WinitView) -> Retained<Self> {
+        let this = mtm.alloc().set_ivars(KeyboardFieldState {
+            owner: Weak::new(owner),
+            typed: RefCell::new(String::new()),
+            keying: Cell::new(false),
+            done_bar: RefCell::new(None),
+        });
+        let zero = CGRect::new(CGPoint::ZERO, CGSize::new(0.0, 0.0));
+        let this: Retained<Self> = unsafe { msg_send_id![super(this), initWithFrame: zero] };
+        this.setHidden(true);
+        unsafe {
+            this.setDelegate(Some(ProtocolObject::from_ref(&*this)));
+            NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
+                &this,
+                sel!(abyssTextDidChange:),
+                Some(UITextFieldTextDidChangeNotification),
+                Some(&this),
+            );
+        }
+        this
+    }
+
+    /// Makes the field one the keyboard shows `keyboard` for, before it is the first responder,
+    /// as UIKit reads a field's traits and accessory as it becomes one; and empty, so the
+    /// keyboard starts from no text, as the field it types into is told what changes alone.
+    fn prepare(&self, keyboard: ScreenKeyboard) {
+        let kind = match keyboard {
+            ScreenKeyboard::Text | ScreenKeyboard::Password => UIKeyboardType::Default,
+            ScreenKeyboard::Number | ScreenKeyboard::Pin => UIKeyboardType::NumberPad,
+            ScreenKeyboard::Decimal => UIKeyboardType::DecimalPad,
+            ScreenKeyboard::NumbersAndPunctuation => UIKeyboardType::NumbersAndPunctuation,
+            ScreenKeyboard::Phone => UIKeyboardType::PhonePad,
+            ScreenKeyboard::Email => UIKeyboardType::EmailAddress,
+            ScreenKeyboard::Url => UIKeyboardType::URL,
+        };
+        let secure = matches!(keyboard, ScreenKeyboard::Password | ScreenKeyboard::Pin);
+        let plain = secure || matches!(keyboard, ScreenKeyboard::Email | ScreenKeyboard::Url);
+        unsafe {
+            self.setKeyboardType(kind);
+            self.setReturnKeyType(UIReturnKeyType::UIReturnKeyDone);
+            self.setSecureTextEntry(secure);
+            // A password's, which AutoFill offers the player's passwords for.
+            self.setTextContentType(
+                (keyboard == ScreenKeyboard::Password).then(|| UITextContentTypePassword),
+            );
+            self.setAutocapitalizationType(if plain {
+                UITextAutocapitalizationType::None
+            } else {
+                UITextAutocapitalizationType::Sentences
+            });
+            self.setAutocorrectionType(if plain {
+                UITextAutocorrectionType::No
+            } else {
+                UITextAutocorrectionType::Default
+            });
+            self.setSpellCheckingType(if plain {
+                UITextSpellCheckingType::No
+            } else {
+                UITextSpellCheckingType::Default
+            });
+            let bar = has_done_bar(keyboard).then(|| self.done_bar());
+            self.setInputAccessoryView(bar.as_deref());
+            self.setText(Some(&NSString::new()));
+        }
+        self.ivars().typed.replace(String::new());
+    }
+
+    /// The bar with Done above a pad that has no return key, made once.
+    fn done_bar(&self) -> Retained<UIView> {
+        let mut bar = self.ivars().done_bar.borrow_mut();
+        let bar = bar.get_or_insert_with(|| {
+            let mtm = MainThreadMarker::from(self);
+            // As tall as sizeToFit makes a bar: UIKit stretches an accessory across the keyboard
+            // and keeps its height.
+            let frame = CGRect::new(CGPoint::ZERO, CGSize::new(320.0, 44.0));
+            let toolbar = unsafe { UIToolbar::initWithFrame(mtm.alloc(), frame) };
+            let space = unsafe { UIBarButtonItem::flexibleSpaceItem(mtm) };
+            // The system's Done, which UIKit draws and names in the player's language.
+            let done = unsafe {
+                UIBarButtonItem::initWithBarButtonSystemItem_target_action(
+                    mtm.alloc(),
+                    UIBarButtonSystemItem::Done,
+                    Some(self),
+                    Some(sel!(abyssDone:)),
+                )
+            };
+            unsafe {
+                toolbar.setItems(Some(&NSArray::from_vec(vec![space, done])));
+                toolbar.sizeToFit();
+            }
+            toolbar
+        });
+        Retained::into_super(Retained::clone(bar))
+    }
+
+    /// What the field holds now.
+    fn held(&self) -> String {
+        unsafe { self.text() }.map(|text| text.to_string()).unwrap_or_default()
+    }
+
+    /// Notes what the field holds after a key, which the key has told already.
+    fn remember(&self) {
+        self.ivars().typed.replace(self.held());
+    }
 }
 
 impl WinitView {
@@ -479,9 +641,11 @@ impl WinitView {
             pan_last_delta: Cell::new(CGPoint { x: 0.0, y: 0.0 }),
 
             screen_keyboard: Cell::new(ScreenKeyboard::Text),
-            done_bar: RefCell::new(None),
-            no_bar: RefCell::new(None),
-            screen_keyboard_height: Cell::new(0.0),
+            keyboard_fields: RefCell::new(Vec::new()),
+            keyboard_field: Cell::new(0),
+            keyboard_from: Cell::new(0.0),
+            keyboard_to: Cell::new(0.0),
+            keyboard_probe: RefCell::new(None),
         });
         let this: Retained<Self> = unsafe { msg_send_id![super(this), initWithFrame: frame] };
 
@@ -675,17 +839,10 @@ impl WinitView {
         let window = self.window().unwrap();
         let window_id = RootWindowId(window.id());
         let mtm = MainThreadMarker::new().unwrap();
-        let text = text.to_string();
-        // The keyboard's return key comes as a line break typed: the Enter key it stands for, as
-        // the bar's Done is. AbyssEngine's.
-        if text == "\n" {
-            self.handle_return();
-            return;
-        }
         // send individual events for each character
         app_state::handle_nonuser_events(
             mtm,
-            text.chars().flat_map(|c| {
+            text.to_string().chars().flat_map(|c| {
                 let text = smol_str::SmolStr::from_iter([c]);
                 // Emit both press and release events
                 [ElementState::Pressed, ElementState::Released].map(|state| {
@@ -714,6 +871,62 @@ impl WinitView {
                 })
             }),
         );
+    }
+
+    /// Shows the keyboard: the text field in use made the first responder, as it is shown.
+    pub(crate) fn show_screen_keyboard(&self) {
+        let field = self.keyboard_field(self.ivars().keyboard_field.get());
+        if !unsafe { field.isFirstResponder() } {
+            field.prepare(self.ivars().screen_keyboard.get());
+            unsafe { field.becomeFirstResponder() };
+        }
+    }
+
+    /// Hides the keyboard: neither text field the first responder.
+    pub(crate) fn hide_screen_keyboard(&self) {
+        for field in self.ivars().keyboard_fields.borrow().iter() {
+            if unsafe { field.isFirstResponder() } {
+                unsafe { field.resignFirstResponder() };
+            }
+        }
+    }
+
+    /// Sets the keyboard shown while the view takes text; one shown already changes to it as the
+    /// other text field, made it, becomes the first responder, as UIKit changes the keyboard
+    /// between two of an app's text fields. Never one keyboard changed in place: a responder's
+    /// keyboard reloaded while shown (`reloadInputViews`), or closed and shown again, left UIKit's
+    /// host of it over the window once it closed, taking every touch (iOS 26.1 in the simulator,
+    /// iOS 26.7 on an iPhone 16e).
+    pub(crate) fn set_screen_keyboard(&self, keyboard: ScreenKeyboard) {
+        if self.ivars().screen_keyboard.replace(keyboard) == keyboard {
+            return;
+        }
+        let shown = self.ivars().keyboard_field.get();
+        let showing = self
+            .ivars()
+            .keyboard_fields
+            .borrow()
+            .get(shown)
+            .is_some_and(|field| unsafe { field.isFirstResponder() });
+        if showing {
+            let next = 1 - shown;
+            let field = self.keyboard_field(next);
+            field.prepare(keyboard);
+            unsafe { field.becomeFirstResponder() };
+            self.ivars().keyboard_field.set(next);
+        }
+    }
+
+    /// One of the two hidden text fields, made and put in the view the first time it is asked
+    /// for, which UIKit needs a field in a window to show a keyboard for.
+    fn keyboard_field(&self, at: usize) -> Retained<KeyboardField> {
+        let mut fields = self.ivars().keyboard_fields.borrow_mut();
+        while fields.len() <= at {
+            let field = KeyboardField::new(MainThreadMarker::from(self), self);
+            unsafe { self.addSubview(&field) };
+            fields.push(field);
+        }
+        Retained::clone(&fields[at])
     }
 
     /// The on-screen keyboard's return key, or its bar's Done, pressed and let go: Enter, with no
@@ -747,81 +960,90 @@ impl WinitView {
         );
     }
 
-    /// Sets the keyboard shown while the view takes text, and the one shown already to it.
-    pub(crate) fn set_screen_keyboard(&self, keyboard: ScreenKeyboard) {
-        let was = self.ivars().screen_keyboard.replace(keyboard);
-        if was == keyboard || !unsafe { self.isFirstResponder() } {
+    /// How far up from the view's bottom the on-screen keyboard reaches, in points, and where its
+    /// slide goes: where UIKit has the unseen view now along the keyboard's curve, as far between
+    /// the slide's two ends as the keyboard is.
+    pub(crate) fn screen_keyboard_height(&self) -> ScreenKeyboardHeight {
+        let (from, to) = (self.ivars().keyboard_from.get(), self.ivars().keyboard_to.get());
+        let still = ScreenKeyboardHeight { now: to as f64, to: to as f64, progress: 1.0 };
+        let probe = self.ivars().keyboard_probe.borrow().clone();
+        let Some(probe) = probe.filter(|_| from != to) else {
+            return still;
+        };
+        // The presentation layer is the layer as shown now, mid-animation; none before it is
+        // first shown, when the layer itself is where it ends.
+        let y = unsafe {
+            let layer: Retained<AnyObject> = msg_send_id![&probe, layer];
+            let shown: Option<Retained<AnyObject>> = msg_send_id![&layer, presentationLayer];
+            let frame: CGRect = msg_send![shown.as_deref().unwrap_or(&layer), frame];
+            frame.origin.y
+        };
+        let progress = ((y - from) / (to - from)).clamp(0.0, 1.0);
+        if progress >= 1.0 {
+            self.ivars().keyboard_from.set(to);
+            return still;
+        }
+        ScreenKeyboardHeight {
+            now: (from + (to - from) * progress) as f64,
+            to: to as f64,
+            progress: progress as f64,
+        }
+    }
+
+    /// Follows the keyboard's slide to `to` points up, as long and along the curve UIKit gives it
+    /// in `notification`: the unseen view is moved from where the keyboard is to `to` by UIKit's
+    /// own animation, which its curve number, private as the keyboard's 7 is, names.
+    fn slide_screen_keyboard(&self, to: CGFloat, notification: &NSNotification) {
+        if to == self.ivars().keyboard_to.get() {
             return;
         }
-        if has_done_bar(was) != has_done_bar(keyboard) {
-            // Closed and shown again where the bar comes or goes, with a view of no height in the
-            // bar's place rather than none: a shown keyboard that loses its bar otherwise leaves
-            // UIKit's host of the bar over the window once it closes, taking every touch, and
-            // either one alone did not keep it from it (iOS 26.1, the iPhone 16e simulator).
-            unsafe {
-                self.resignFirstResponder();
-                self.becomeFirstResponder();
-            }
-        } else {
-            // UIKit reads the traits and the accessory again only as asked to.
-            unsafe { self.reloadInputViews() };
-        }
-    }
-
-    /// How far up from the view's bottom the on-screen keyboard reaches, in points.
-    pub(crate) fn screen_keyboard_height(&self) -> f64 {
-        self.ivars().screen_keyboard_height.get() as f64
-    }
-
-    /// Whether the keyboard makes no capitals and corrects nothing: an address's, and a password's.
-    fn is_plain(&self) -> bool {
-        matches!(
-            self.ivars().screen_keyboard.get(),
-            ScreenKeyboard::Email
-                | ScreenKeyboard::Url
-                | ScreenKeyboard::Password
-                | ScreenKeyboard::Pin
-        )
-    }
-
-    /// What is shown above the keyboard: the bar with Done above a pad that has no return key, and a
-    /// view of no height above another; each made once.
-    fn accessory(&self) -> Retained<UIView> {
-        if !has_done_bar(self.ivars().screen_keyboard.get()) {
-            let mut none = self.ivars().no_bar.borrow_mut();
-            let none = none.get_or_insert_with(|| {
-                let mtm = MainThreadMarker::from(self);
-                UIView::initWithFrame(
-                    mtm.alloc(),
-                    CGRect::new(CGPoint::ZERO, CGSize::new(0.0, 0.0)),
-                )
-            });
-            return Retained::clone(none);
-        }
-        let mut bar = self.ivars().done_bar.borrow_mut();
-        let bar = bar.get_or_insert_with(|| {
-            let mtm = MainThreadMarker::from(self);
-            // As wide as the view, and as tall as sizeToFit makes a bar: UIKit stretches an
-            // accessory across the keyboard and keeps its height.
-            let frame = CGRect::new(CGPoint::ZERO, CGSize::new(self.bounds().size.width, 44.0));
-            let toolbar = unsafe { UIToolbar::initWithFrame(mtm.alloc(), frame) };
-            let space = unsafe { UIBarButtonItem::flexibleSpaceItem(mtm) };
-            // The system's Done, which UIKit names in the player's language.
-            let done = unsafe {
-                UIBarButtonItem::initWithBarButtonSystemItem_target_action(
-                    mtm.alloc(),
-                    UIBarButtonSystemItem::Done,
-                    Some(self),
-                    Some(sel!(abyssScreenKeyboardDone:)),
-                )
-            };
-            unsafe {
-                toolbar.setItems(Some(&NSArray::from_vec(vec![space, done])));
-                toolbar.sizeToFit();
-            }
-            toolbar
+        let from = self.screen_keyboard_height().now as CGFloat;
+        self.ivars().keyboard_from.set(from);
+        self.ivars().keyboard_to.set(to);
+        let (duration, curve) = animation_in(notification);
+        let probe = self.keyboard_probe();
+        let place = |y: CGFloat| CGRect::new(CGPoint::new(0.0, y), CGSize::new(1.0, 1.0));
+        // From where the keyboard is at once, as the notification can come inside UIKit's own
+        // animation, which would otherwise carry this too.
+        let start = RcBlock::new({
+            let probe = probe.clone();
+            move || probe.setFrame(place(from))
         });
-        Retained::into_super(Retained::clone(bar))
+        let end = RcBlock::new(move || probe.setFrame(place(to)));
+        // UIViewAnimationOptionCurve is the curve's number moved up 16 bits (UIView.h).
+        let options = (curve.max(0) as NSUInteger) << 16;
+        let completion: Option<&Block<dyn Fn(Bool)>> = None;
+        unsafe {
+            let _: () = msg_send![UIView::class(), performWithoutAnimation: &*start];
+            let _: () = msg_send![
+                UIView::class(),
+                animateWithDuration: duration,
+                delay: 0.0f64,
+                options: options,
+                animations: &*end,
+                completion: completion
+            ];
+        }
+    }
+
+    /// The unseen view the keyboard's slide is followed by, made and put in the view once: a point
+    /// that takes no touch.
+    fn keyboard_probe(&self) -> Retained<UIView> {
+        let mut probe = self.ivars().keyboard_probe.borrow_mut();
+        let probe = probe.get_or_insert_with(|| {
+            let mtm = MainThreadMarker::from(self);
+            let made = UIView::initWithFrame(
+                mtm.alloc(),
+                CGRect::new(CGPoint::ZERO, CGSize::new(1.0, 1.0)),
+            );
+            unsafe {
+                made.setAlpha(0.0);
+                made.setUserInteractionEnabled(false);
+                self.addSubview(&made);
+            }
+            made
+        });
+        Retained::clone(probe)
     }
 
     /// How far up from the view's bottom the keyboard a notification tells of reaches: none for

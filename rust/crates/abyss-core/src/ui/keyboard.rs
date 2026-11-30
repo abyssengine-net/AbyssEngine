@@ -21,15 +21,16 @@
 //! While the keyboard covers the field that has focus, what is in every document drawn on the
 //! screen is moved up together, just far enough to show the field above it, and back as the
 //! keyboard closes or focus leaves. Where the platform tells the keyboard's height at each frame of
-//! its own animation, as Android does, the documents slide with it at the phone's own speed. A
-//! document's root stays: it is the screen the document is drawn on, as a page's root element is in
-//! a browser, whose background covers the whole page, so the root's background still covers what a
-//! keyboard split in two leaves uncovered beside it, and nothing is guessed from what an element
-//! looks like. It is moved after Bevy lays the interface out, on the transforms Bevy works out
-//! again for every node each frame (bevy_ui 0.20.1, `src/layout/mod.rs:215-292`), so a frame never
-//! adds to the last one's. Not a world-space panel (`super::panel`), whose texture would not come
-//! into view for it, nor a document that follows an entity (`super::follow`), which would leave the
-//! entity: a game moves those itself, by [`ScreenKeyboard`].
+//! its own animation, as Android does and the engine's patch of winit follows on iOS (`ios`), the
+//! documents slide with it at the phone's own speed. A document's root stays: it is the screen the
+//! document is drawn on, as a page's root element is in a browser, whose background covers the
+//! whole page, so the root's background still covers what a keyboard split in two leaves uncovered
+//! beside it, and nothing is guessed from what an element looks like. It is moved after Bevy lays
+//! the interface out, on the transforms Bevy works out again for every node each frame (bevy_ui
+//! 0.20.1, `src/layout/mod.rs:215-292`), so a frame never adds to the last one's. Not a world-space
+//! panel (`super::panel`), whose texture would not come into view for it, nor a document that
+//! follows an entity (`super::follow`), which would leave the entity: a game moves those itself, by
+//! [`ScreenKeyboard`].
 //!
 //! # Kept open
 //!
