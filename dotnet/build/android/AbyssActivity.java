@@ -7,12 +7,16 @@ import android.os.Bundle;
 import android.view.Display;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.google.androidgamesdk.GameActivity;
+import com.google.androidgamesdk.gametextinput.GameTextInput;
+import com.google.androidgamesdk.gametextinput.InputConnection;
+import java.lang.reflect.Field;
 import java.text.DecimalFormatSymbols;
 
 /**
@@ -20,11 +24,15 @@ import java.text.DecimalFormatSymbols;
  * the game drawn full screen, under hidden system bars, where its Player says so; the display's
  * refresh rates, which the engine reads and asks for through JNI; the safe area, which it tells
  * the engine as it changes (abyss-core's src/display/android.rs); the on-screen keyboard, how far
- * up it reaches and its action key (src/ui/keyboard/android.rs); and how the phone writes numbers
- * (src/localization/system.rs). Written by a build from dotnet/build/android.
+ * up it reaches, its action key and the field it is for while hidden (src/ui/keyboard/android.rs);
+ * and how the phone writes numbers (src/localization/system.rs). Written by a build from
+ * dotnet/build/android.
  */
 public class AbyssActivity extends GameActivity {
     private boolean fullscreen = true;
+
+    /** Whether one of the game's text or number fields has focus, as the engine tells it. */
+    private volatile boolean fieldFocused;
 
     /**
      * How far in from each edge of the game's view what covers it reaches, in the view's pixels:
@@ -117,6 +125,66 @@ public class AbyssActivity extends GameActivity {
     public String abyssNumberFormat() {
         DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance();
         return new String(new char[] {symbols.getDecimalSeparator(), symbols.getZeroDigit()});
+    }
+
+    /**
+     * Called by the engine as focus comes to a text or number field, or leaves the last one. Kept
+     * on the UI thread after what it was already asked to do there, so a keyboard hidden as focus
+     * leaves is still told of the field it hides for, and does not change as it closes.
+     */
+    public void abyssFieldFocused(final boolean focused) {
+        runOnUiThread(() -> fieldFocused = focused);
+    }
+
+    @Override
+    protected InputEnabledSurfaceView createSurfaceView() {
+        return new FieldSurfaceView(this);
+    }
+
+    /**
+     * GameActivity's view, which goes on describing the focused field to the input method while the
+     * keyboard is hidden. GameActivity's gives no input connection then, and restarts the input as
+     * it hides the keyboard but not as it shows it (games-activity 4.4.0,
+     * GameActivity.InputEnabledSurfaceView.onCreateInputConnection and
+     * InputConnection.setSoftKeyboardActive). So the input method was told of no field as the
+     * keyboard hid: Samsung's turned into its letters as it closed, then opened as them before the
+     * field's kind came, which moved the game's documents twice. Only while a field has focus: a
+     * connection kept at other times would take a hardware keyboard's keys from the game.
+     */
+    private static final class FieldSurfaceView extends GameActivity.InputEnabledSurfaceView {
+        private final AbyssActivity activity;
+
+        FieldSurfaceView(AbyssActivity activity) {
+            activity.super(activity);
+            this.activity = activity;
+        }
+
+        @Override
+        public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+            InputConnection connection = super.onCreateInputConnection(outAttrs);
+            if (connection != null || !activity.fieldFocused) {
+                return connection;
+            }
+            InputConnection kept = kept();
+            if (kept != null) {
+                GameTextInput.copyEditorInfo(kept.getEditorInfo(), outAttrs);
+            }
+            return kept;
+        }
+
+        /**
+         * GameActivity's input connection, which it keeps to itself; none where a later
+         * games-activity keeps it otherwise, which leaves GameActivity's own behavior.
+         */
+        private InputConnection kept() {
+            try {
+                Field field = GameActivity.InputEnabledSurfaceView.class.getDeclaredField("mInputConnection");
+                field.setAccessible(true);
+                return (InputConnection) field.get(this);
+            } catch (ReflectiveOperationException | ClassCastException | SecurityException missing) {
+                return null;
+            }
+        }
     }
 
     @Override

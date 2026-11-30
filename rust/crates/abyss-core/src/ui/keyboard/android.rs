@@ -22,6 +22,7 @@ use bevy_input_focus::InputFocus;
 use bevy_picking::events::PointerPress;
 use bevy_text::EditableText;
 use bevy_window::{PrimaryWindow, Window};
+use jni::{JValue, jni_sig, jni_str};
 
 use super::ScreenKeyboard;
 use crate::ui::controls::{
@@ -111,6 +112,7 @@ fn mirror(world: &mut World, mut mirror: Local<Mirror>) {
         if let Some(field) = focused {
             ask_for(app, world, field);
         }
+        tell_field_focused(focused.is_some());
     }
     let Some(field) = focused else {
         return;
@@ -153,6 +155,23 @@ fn mirror(world: &mut World, mut mirror: Local<Mirror>) {
         });
         mirror.told = Some(ours);
     }
+}
+
+/// Tells the activity whether a field has focus, so it goes on describing the field to the input
+/// method while the keyboard is hidden. GameActivity describes no field then, and restarts the
+/// input as it hides the keyboard, so the keyboard would turn into its letters as it closes and
+/// open as them before the field's kind came, moving the documents twice (`AbyssActivity`'s
+/// `FieldSurfaceView`).
+fn tell_field_focused(focused: bool) {
+    let _ = crate::android::with_activity(|env, activity| {
+        env.call_method(
+            activity,
+            jni_str!("abyssFieldFocused"),
+            jni_sig!("(Z)V"),
+            &[JValue::Bool(focused)],
+        )?
+        .v()
+    });
 }
 
 /// Tells the keyboard the kind of keyboard a field asks for, and Done for its action key.
