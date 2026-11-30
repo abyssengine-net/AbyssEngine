@@ -47,11 +47,13 @@ jobs:
           user: nullsoftware.net
 
       # The libraries before the SDK, so a game never finds the SDK without its machine's library; a
-      # version nuget.org already has is passed over, so a run cut short can be run again.
+      # version nuget.org already has is passed over, so a run cut short, by the key's hour too, can be
+      # run again. A library of 40 MB was still uploading at push's default 300 seconds: each push is
+      # given 30 minutes.
       - name: Push
         env:
           NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
         run: |
           for package in sdk/AbyssEngine.Sdk.Native.*.nupkg sdk/AbyssEngine.Sdk.[0-9]*.nupkg; do
-            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate --timeout 1800
           done
