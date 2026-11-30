@@ -2100,7 +2100,7 @@ mod controls {
         ValueKind, password_of, set_password, set_value, value_of,
     };
     use crate::ui::document::ui_event_kind;
-    use crate::ui::keyboard::ScreenKeyboard;
+    use crate::ui::keyboard::{PressKeepsField, ScreenKeyboard};
     use crate::ui::{UiDocument, UiEvents, focused, show, text_of};
     use crate::world::AbyssWorld;
 
@@ -3516,6 +3516,50 @@ mod controls {
         frames(&mut world, 1);
         assert_eq!(number(&world, field), 10.0, "kept at its maximum, and no number left out");
         assert!(events(&mut world).is_empty(), "code setting a number is not heard");
+    }
+
+    /// A press of the pointer's primary button on `on`, as picking reports one.
+    fn press_on(world: &mut AbyssWorld, on: Entity) {
+        use bevy_picking::events::{Pointer, PointerPress};
+        use bevy_picking::pointer::{Location, PointerButton, PointerId};
+        let bevy = world.bevy_world_mut();
+        let target = bevy_camera::RenderTarget::Image(bevy_camera::ImageRenderTarget {
+            handle: bevy_asset::Handle::default(),
+            scale_factor: 1.0,
+        })
+        .normalize(None)
+        .unwrap();
+        let hit = bevy_picking::backend::HitData::new(on, 0.0, None, None);
+        let pointer = Pointer::new(PointerId::Mouse, Location { target, position: Vec2::ZERO });
+        let button = PointerButton::Primary;
+        bevy.trigger(PointerPress { entity: on, pointer, button, hit, count: 1 });
+        bevy.flush();
+        frames(world, 1);
+    }
+
+    /// On a phone a press on a document where nothing takes focus keeps a text field's, so its
+    /// keyboard stays open, and one on the game outside every document lets go of it; on a desktop
+    /// a click away lets go of it.
+    #[test]
+    fn a_press_beside_a_field_keeps_it_on_a_phone() {
+        use bevy_input_focus::{FocusCause, InputFocus};
+        let (mut world, _) = menu(false, false);
+        let field = focused_field(&mut world, UiTextField::default());
+        let root = world.bevy_world().get::<crate::ui::DocumentPart>(field).unwrap().root;
+        let focus = |world: &AbyssWorld| world.bevy_world().resource::<InputFocus>().get();
+
+        world.bevy_world_mut().insert_resource(PressKeepsField(false));
+        press_on(&mut world, root);
+        assert_eq!(focus(&world), None, "a desktop's click away");
+
+        world.bevy_world_mut().resource_mut::<InputFocus>().set(field, FocusCause::Navigated);
+        world.bevy_world_mut().insert_resource(PressKeepsField(true));
+        press_on(&mut world, root);
+        assert_eq!(focus(&world), Some(field), "kept on a phone");
+
+        let outside = world.bevy_world_mut().spawn_empty().id();
+        press_on(&mut world, outside);
+        assert_eq!(focus(&world), None, "a press on the game lets go of it");
     }
 
     /// Where an element's center is drawn, down from the top of the window.

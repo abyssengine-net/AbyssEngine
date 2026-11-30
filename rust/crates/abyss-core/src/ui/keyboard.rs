@@ -26,9 +26,17 @@
 //! (`super::panel`), whose texture would not come into view for it, nor a document that follows an
 //! entity (`super::follow`), which would leave the entity: a game moves those itself, by
 //! [`ScreenKeyboard`].
+//!
+//! # Kept open
+//!
+//! A press on nothing that takes focus lets go of it, as Bevy has it (bevy_input_focus 0.20.1,
+//! `src/lib.rs:299-312`), which closes a keyboard. On a phone a press on a document keeps a text or
+//! number field's focus instead, as a native app keeps its keyboard open, so a finger landing just
+//! beside a field does not close it ([`PressKeepsField`]). The keyboard closes with its Done key,
+//! the system's Back, a press on another control, or one on the game outside every document.
 
 use bevy_ecs::prelude::*;
-use bevy_input_focus::InputFocus;
+use bevy_input_focus::{AcquireFocus, InputFocus};
 use bevy_ui::{ComputedNode, UiGlobalTransform};
 use bevy_window::{PrimaryWindow, Window};
 
@@ -48,12 +56,27 @@ pub struct ScreenKeyboard {
     pub bottom: f32,
 }
 
+/// Whether a press on a document where nothing takes focus keeps a text or number field's focus:
+/// on a phone, as a native app keeps its keyboard open; on a desktop a click away lets go of it, as
+/// a browser does.
+#[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PressKeepsField(pub bool);
+
+#[allow(clippy::derivable_impls, reason = "true on a phone, which a derive would not say")]
+impl Default for PressKeepsField {
+    fn default() -> Self {
+        Self(cfg!(any(target_os = "android", target_os = "ios")))
+    }
+}
+
 /// How far above the keyboard a field moved up to show it ends, in logical pixels.
 const ABOVE: f32 = 12.0;
 
 /// Adds the keyboard to a world with an interface.
 pub(crate) fn install(app: &mut bevy_app::App) {
     app.init_resource::<ScreenKeyboard>();
+    app.init_resource::<PressKeepsField>();
+    app.add_observer(keep_field_on_press);
     // After Bevy lays the interface out, and before it clips what it laid out (bevy_ui 0.20.1,
     // `src/lib.rs:158-205`); after an element is turned about its own origin, which the move
     // carries with the rest (`super::origin`).
@@ -116,5 +139,23 @@ pub(crate) fn move_up(
                 *transform = moved.into();
             }
         }
+    }
+}
+
+/// Keeps a text or number field's focus as a press on a document comes up to the document's root
+/// with nothing on the way taking focus: from there it would go on to the window, which lets go of
+/// focus (bevy_input_focus 0.20.1, `src/lib.rs:299-312`). Where [`PressKeepsField`] says so alone.
+fn keep_field_on_press(
+    mut press: On<AcquireFocus>,
+    kept: Res<PressKeepsField>,
+    roots: Query<(), With<DocumentRoot>>,
+    focus: Res<InputFocus>,
+    fields: Query<(), TypedInto>,
+) {
+    if kept.0
+        && roots.contains(press.focused_entity)
+        && focus.get().is_some_and(|field| fields.contains(field))
+    {
+        press.propagate(false);
     }
 }
