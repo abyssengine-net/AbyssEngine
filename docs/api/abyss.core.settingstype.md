@@ -22,10 +22,10 @@ A project's settings declared in code, described for an editor to show and a fil
 
 - `Title`: Its page's name in Project Settings.
 - `File`: Its file under `settings`, without `.json`.
-- `Name`: The struct's full name, as its component is registered.
-- `Fields`: Its fields, as its layout has them.
-- `Hints`: What its fields' attributes say of showing them.
-- `Start`: The bytes it starts as: its fields' initializers.
+- `Name`: The struct's or class's full name; a struct's component is registered by it.
+- `Fields`: A struct's fields, as its layout has them; empty for a class.
+- `Hints`: What a struct's fields' attributes say of showing them; empty for a class.
+- `Start`: The bytes a struct starts as, its fields' initializers; empty for a class.
 
 ## Properties
 
@@ -51,7 +51,7 @@ Its file under `settings`, without `.json`.
 public string Name { get; init; }
 ```
 
-The struct's full name, as its component is registered.
+The struct's or class's full name; a struct's component is registered by it.
 
 ### Fields
 
@@ -59,7 +59,7 @@ The struct's full name, as its component is registered.
 public IReadOnlyList<ComponentField> Fields { get; init; }
 ```
 
-Its fields, as its layout has them.
+A struct's fields, as its layout has them; empty for a class.
 
 ### Hints
 
@@ -67,7 +67,7 @@ Its fields, as its layout has them.
 public IReadOnlyList<FieldHint> Hints { get; init; }
 ```
 
-What its fields' attributes say of showing them.
+What a struct's fields' attributes say of showing them; empty for a class.
 
 ### Start
 
@@ -75,7 +75,15 @@ What its fields' attributes say of showing them.
 public byte[] Start { get; init; }
 ```
 
-The bytes it starts as: its fields' initializers.
+The bytes a struct starts as, its fields' initializers; empty for a class.
+
+### Shape
+
+```csharp
+public SettingsShape? Shape { get; init; }
+```
+
+A class's members, what it starts as among them; null for a struct.
 
 ### PathName
 

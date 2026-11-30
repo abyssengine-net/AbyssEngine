@@ -6,21 +6,26 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// Marks a struct in a game's or package's code as project settings: a resource every world has from
-/// the start, read by systems with <see cref="Res{T}"/>; a Project Settings page titled
-/// <see cref="Title"/>, its fields edited with the Inspector's rows; and
-/// <c>settings/&lt;file&gt;.json</c>, which a built game's pack carries.
+/// Marks a struct or a class in a game's or package's code as project settings: a Project Settings
+/// page titled <see cref="Title"/>, and <c>settings/&lt;file&gt;.json</c>, which a built game's pack
+/// carries. A struct is also a resource every world has from the start, read by systems with
+/// <see cref="Res{T}"/>, and holds fixed-size data alone; a class holds text, lists and classes of
+/// its own, and is read by C# with <see cref="WorldSettings.Settings{T}(World)"/>.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A field the project's file does not set starts at its initializer; a field the file names that
-/// the struct no longer has is skipped, and a renamed one is found through
+/// the settings no longer have is skipped, and a renamed one is found through
 /// <see cref="FormerlySerializedAsAttribute"/>.
 /// </para>
 /// <para>
-/// A game may change them while it runs, with <see cref="ResMut{T}"/>, for that run only: the file is
-/// the project's, written only by Project Settings, and Play and Stop in the editor restore the
-/// project's values.
+/// A class, and each class it holds, is <c>partial</c>, with a constructor that takes nothing: the
+/// source generator writes how its public members are read and written, which a built game needs, as
+/// nothing is found by reflection there.
+/// </para>
+/// <para>
+/// A game may change them while it runs, for that run only: the file is the project's, written only
+/// by Project Settings, and Play and Stop in the editor restore the project's values.
 /// </para>
 /// </remarks>
 /// <code>
@@ -30,8 +35,15 @@ namespace Abyss.Core;
 ///     public Vector2 Gravity = new(0f, -9.81f);
 ///     public LayerMatrix Collisions = LayerMatrix.All;
 /// }
+///
+/// [ProjectSettings("Purchases")]
+/// public sealed partial class PurchaseSettings
+/// {
+///     public List&lt;ProductEntry&gt; Products { get; set; } = [];
+///     public bool UseTestStoreInBuilds { get; set; }
+/// }
 /// </code>
-[AttributeUsage(AttributeTargets.Struct, Inherited = false)]
+[AttributeUsage(AttributeTargets.Struct | AttributeTargets.Class, Inherited = false)]
 public sealed class ProjectSettingsAttribute : Attribute
 {
     /// <summary>Settings shown as the page <paramref name="title"/>, kept in the file the title makes.</summary>
@@ -52,12 +64,15 @@ public sealed class ProjectSettingsAttribute : Attribute
 /// <summary>A project's settings declared in code, described for an editor to show and a file to keep. See <see cref="World.SettingsTypes"/>.</summary>
 /// <param name="Title">Its page's name in Project Settings.</param>
 /// <param name="File">Its file under <c>settings</c>, without <c>.json</c>.</param>
-/// <param name="Name">The struct's full name, as its component is registered.</param>
-/// <param name="Fields">Its fields, as its layout has them.</param>
-/// <param name="Hints">What its fields' attributes say of showing them.</param>
-/// <param name="Start">The bytes it starts as: its fields' initializers.</param>
+/// <param name="Name">The struct's or class's full name; a struct's component is registered by it.</param>
+/// <param name="Fields">A struct's fields, as its layout has them; empty for a class.</param>
+/// <param name="Hints">What a struct's fields' attributes say of showing them; empty for a class.</param>
+/// <param name="Start">The bytes a struct starts as, its fields' initializers; empty for a class.</param>
 public sealed record SettingsType(string Title, string File, string Name, IReadOnlyList<ComponentField> Fields, IReadOnlyList<FieldHint> Hints, byte[] Start)
 {
+    /// <summary>A class's members, what it starts as among them; null for a struct.</summary>
+    public SettingsShape? Shape { get; init; }
+
     /// <summary>Where a game keeps them, and its pack: <c>settings/physics-2d.json</c>.</summary>
     public string PathName => BuildSettings.FolderName + "/" + File + ".json";
 
@@ -71,7 +86,7 @@ public sealed record SettingsType(string Title, string File, string Name, IReadO
 /// each a number, or a list of numbers for one of several, as a scene keeps a component's; a fixed
 /// text as its text, and a reference to an asset as <c>{"guid": ..., "path": ...}</c>.
 /// </summary>
-public static class ProjectSettingsFile
+public static partial class ProjectSettingsFile
 {
     /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
@@ -227,6 +242,62 @@ public sealed unsafe partial class World
         return resource;
     }
 
+    /// <summary>
+    /// Registers project settings that are a class: what they start as, a new one's members written
+    /// out, and their page and file. The generator behind <see cref="ProjectSettingsAttribute"/> calls
+    /// it from a game's or package's registration; <see cref="WorldSettings.Settings{T}(World)"/> reads them.
+    /// </summary>
+    /// <remarks>
+    /// The same class again returns its existing registration. The same class rebuilt replaces it, as a
+    /// struct's does.
+    /// </remarks>
+    /// <typeparam name="T">The class.</typeparam>
+    /// <param name="name">Its full name.</param>
+    /// <param name="title">Its page's name in Project Settings.</param>
+    /// <param name="file">Its file under <c>settings</c>, without <c>.json</c>.</param>
+    /// <param name="shape">Its members, described, and what a new one is.</param>
+    /// <returns>The settings, described.</returns>
+    /// <exception cref="ArgumentException">The title or file is reserved by the engine, or not a valid file name.</exception>
+    /// <exception cref="InvalidOperationException">Other settings already have the title or file.</exception>
+    public SettingsType RegisterSettings<T>(string name, string title, string file, SettingsShape shape)
+        where T : class, IPreferencesData, new()
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(shape);
+        if (ProjectSettingsNames.WhyNot(title, file) is { } why)
+        {
+            throw new ArgumentException(why + ".", nameof(file));
+        }
+
+        if (_projectSettings.TryGetValue(file, out RegisteredSettings? held))
+        {
+            if (held.Type == typeof(T))
+            {
+                return held.Described;
+            }
+
+            if (held.Type.FullName != typeof(T).FullName)
+            {
+                throw new InvalidOperationException($"settings/{file}.json is {held.Type.FullName}'s already, so {typeof(T).FullName} cannot be kept in it: give one of them a File of its own.");
+            }
+
+            Forget(file, held);
+        }
+
+        if (_projectSettings.Values.FirstOrDefault(other => string.Equals(other.Described.Title, title.Trim(), StringComparison.OrdinalIgnoreCase)) is { } named)
+        {
+            throw new InvalidOperationException($"Project Settings has a page called {named.Described.Title} already, {named.Type.FullName}'s, so {typeof(T).FullName} cannot be called it.");
+        }
+
+        var type = new SettingsType(title.Trim(), file, name, [], [], []) { Shape = shape };
+        _projectSettings[file] = new RegisteredSettings(typeof(T), type, default, default) { Values = shape.Start };
+        SettingsVersion++;
+        return type;
+    }
+
     /// <summary>A number that changes whenever settings are registered or let go of, for an editor to see the list has.</summary>
     public int SettingsVersion { get; private set; }
 
@@ -253,6 +324,14 @@ public sealed unsafe partial class World
             ? found
             : throw new KeyNotFoundException($"No settings are kept in settings/{file}.json in this world.");
 
+        if (held.Described.Shape is not null)
+        {
+            (System.Text.Json.Nodes.JsonObject values, IReadOnlyList<string> said) = ProjectSettingsFile.ReadValues(held.Described, json);
+            held.Values = values.ToJsonString();
+            held.Instance = null;
+            return said;
+        }
+
         (byte[] bytes, IReadOnlyList<string> problems) = ProjectSettingsFile.Read(held.Described, json);
         byte* value = FetchResource(held.Resource);
         try
@@ -267,8 +346,9 @@ public sealed unsafe partial class World
         return problems;
     }
 
-    /// <summary>The bytes the settings kept in <paramref name="file"/> are now, as a game may have changed them.</summary>
+    /// <summary>The bytes the struct settings kept in <paramref name="file"/> are now, as a game may have changed them.</summary>
     /// <exception cref="KeyNotFoundException">No settings are kept in that file.</exception>
+    /// <exception cref="InvalidOperationException">The settings kept there are a class, which has no bytes.</exception>
     public byte[] SettingsBytes(string file)
     {
         ThrowIfDisposed();
@@ -276,6 +356,10 @@ public sealed unsafe partial class World
         RegisteredSettings held = _projectSettings.TryGetValue(file, out RegisteredSettings? found)
             ? found
             : throw new KeyNotFoundException($"No settings are kept in settings/{file}.json in this world.");
+        if (held.Described.Shape is not null)
+        {
+            throw new InvalidOperationException($"settings/{file}.json keeps {held.Type.Name}, a class, which has no bytes: read it with Settings<{held.Type.Name}>().");
+        }
 
         byte* value = FetchResource(held.Resource);
         try
@@ -308,6 +392,41 @@ public sealed unsafe partial class World
         throw new InvalidOperationException($"{typeof(T).Name} is no project settings registered in this world: mark it [ProjectSettings], and build the game with the engine's source generator.");
     }
 
+    /// <summary>
+    /// The project's settings class <typeparamref name="T"/> as it is now: made of its values as it is
+    /// first asked for after they change, and the same one until they change again.
+    /// </summary>
+    /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is no settings registered in this world.</exception>
+    internal T ClassSettings<T>()
+        where T : class, IPreferencesData, new()
+    {
+        ThrowIfDisposed();
+        foreach (RegisteredSettings held in _projectSettings.Values)
+        {
+            if (held.Type != typeof(T) || held.Described.Shape is null)
+            {
+                continue;
+            }
+
+            if (held.Instance is T made)
+            {
+                return made;
+            }
+
+            // Made under the type asking: after a Play's fresh load hands these across, one made before is the old load's.
+            var settings = new T();
+            using (var document = System.Text.Json.JsonDocument.Parse(held.Values ?? held.Described.Shape.Start))
+            {
+                settings.ReadPreferences(document.RootElement);
+            }
+
+            held.Instance = settings;
+            return settings;
+        }
+
+        throw new InvalidOperationException($"{typeof(T).Name} is no project settings registered in this world: mark it [ProjectSettings], and build the game with the engine's source generator.");
+    }
+
     /// <summary>Whether <paramref name="component"/> names a project's settings struct, which no entity carries.</summary>
     internal bool IsSettingsComponent(string component) => _projectSettings.Values.Any(held => held.Described.Name == component);
 
@@ -329,19 +448,47 @@ public sealed unsafe partial class World
     {
         foreach ((string file, RegisteredSettings held) in _projectSettings.Where(pair => twins.ContainsKey(pair.Value.Type)).ToList())
         {
-            _projectSettings[file] = held with { Type = twins[held.Type] };
+            _projectSettings[file] = held with { Type = twins[held.Type], Instance = null };
         }
     }
 
-    /// <summary>Lets go of the settings kept in <paramref name="file"/>, their resource taken out.</summary>
+    /// <summary>Lets go of the settings kept in <paramref name="file"/>, a struct's resource taken out.</summary>
     private void Forget(string file, RegisteredSettings held)
     {
-        ForgetResource(held.Resource.Value);
-        _resources.Remove((held.Type, held.Type.Name));
+        if (held.Described.Shape is null)
+        {
+            ForgetResource(held.Resource.Value);
+            _resources.Remove((held.Type, held.Type.Name));
+        }
+
         _projectSettings.Remove(file);
         SettingsVersion++;
     }
 
-    /// <summary>Settings as this world registered them.</summary>
-    private sealed record RegisteredSettings(Type Type, SettingsType Described, ComponentId Component, ResourceId Resource);
+    /// <summary>Settings as this world registered them: a struct's component and resource, or a class's values and the one made of them.</summary>
+    private sealed record RegisteredSettings(Type Type, SettingsType Described, ComponentId Component, ResourceId Resource)
+    {
+        /// <summary>A class's values as its file keeps them, every member there; null for a struct.</summary>
+        public string? Values { get; set; }
+
+        /// <summary>The class made of <see cref="Values"/>, until they change; null before it is asked for, and for a struct.</summary>
+        public object? Instance { get; set; }
+    }
+}
+
+/// <summary>Reads project settings that are a class: see <see cref="ProjectSettingsAttribute"/>.</summary>
+public static class WorldSettings
+{
+    /// <summary>
+    /// The project's settings class <typeparamref name="T"/> as it is now, outside a system: what the
+    /// project's file says, or what it starts as. A change made to it lasts until the file is read
+    /// again: the next Play, or the next edit in Project Settings.
+    /// </summary>
+    /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is no settings registered in this world.</exception>
+    public static T Settings<T>(this World world)
+        where T : class, IPreferencesData, new()
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        return world.ClassSettings<T>();
+    }
 }

@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-Marks a struct in a game's or package's code as project settings: a resource every world has from the start, read by systems with [`Res<T>`](abyss.core.res-1.md); a Project Settings page titled [`ProjectSettingsAttribute.Title`](abyss.core.projectsettingsattribute.md#title), its fields edited with the Inspector's rows; and `settings/<file>.json`, which a built game's pack carries.
+Marks a struct or a class in a game's or package's code as project settings: a Project Settings page titled [`ProjectSettingsAttribute.Title`](abyss.core.projectsettingsattribute.md#title), and `settings/<file>.json`, which a built game's pack carries. A struct is also a resource every world has from the start, read by systems with [`Res<T>`](abyss.core.res-1.md), and holds fixed-size data alone; a class holds text, lists and classes of its own, and is read by C\# with [`WorldSettings.Settings`](abyss.core.worldsettings.md#settingst).
 
 ```csharp
 public sealed class ProjectSettingsAttribute : Attribute
@@ -10,9 +10,11 @@ public sealed class ProjectSettingsAttribute : Attribute
 
 ## Remarks
 
-A field the project's file does not set starts at its initializer; a field the file names that the struct no longer has is skipped, and a renamed one is found through [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
+A field the project's file does not set starts at its initializer; a field the file names that the settings no longer have is skipped, and a renamed one is found through [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md).
 
-A game may change them while it runs, with [`ResMut<T>`](abyss.core.resmut-1.md), for that run only: the file is the project's, written only by Project Settings, and Play and Stop in the editor restore the project's values.
+A class, and each class it holds, is `partial`, with a constructor that takes nothing: the source generator writes how its public members are read and written, which a built game needs, as nothing is found by reflection there.
+
+A game may change them while it runs, for that run only: the file is the project's, written only by Project Settings, and Play and Stop in the editor restore the project's values.
 
 ## Constructors
 

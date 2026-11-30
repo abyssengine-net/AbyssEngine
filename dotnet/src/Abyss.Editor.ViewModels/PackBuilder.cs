@@ -768,7 +768,7 @@ public sealed partial class PackBuilder
                 }
 
                 string text = File.ReadAllText(file);
-                if (ProjectSettingsFile.Read(type, text).Problems is [var problem, ..])
+                if (ProjectSettingsFile.ProblemsOf(type, text) is [var problem, ..])
                 {
                     undeclared.Add($"{type.PathName} could not be read, so a game playing from the pack has {type.Title} as they start: {problem}");
                     continue;

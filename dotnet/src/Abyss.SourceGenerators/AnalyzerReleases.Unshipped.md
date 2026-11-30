@@ -49,3 +49,7 @@ ABYSS041 | AbyssEngine | Error | A SharedText is a component's or a list's.
 ABYSS042 | AbyssEngine | Warning | A string table cannot be read.
 ABYSS043 | AbyssEngine | Error | A blend shape is named by a string, not by its key.
 ABYSS044 | AbyssEngine | Error | A task is blocked on rather than awaited.
+ABYSS045 | AbyssEngine | Error | A settings struct holds fixed-size data alone.
+ABYSS046 | AbyssEngine | Error | A settings class is partial, with a constructor that takes nothing.
+ABYSS047 | AbyssEngine | Warning | Member is not kept with the settings.
+ABYSS048 | AbyssEngine | Error | A class settings hold is partial and this project's.

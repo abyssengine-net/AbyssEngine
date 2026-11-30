@@ -183,6 +183,23 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         }
     }
 
+    /// <summary>The first field of <paramref name="type"/> that holds what has no fixed size, named as code names it (an auto-property by its own name); null for none.</summary>
+    private static (string Name, string Type, Location? Location)? ManagedMember(INamedTypeSymbol type)
+    {
+        foreach (IFieldSymbol field in type.GetMembers().OfType<IFieldSymbol>())
+        {
+            if (field.IsStatic || field.IsConst || field.Type.IsUnmanagedType)
+            {
+                continue;
+            }
+
+            ISymbol named = field.AssociatedSymbol ?? field;
+            return (named.Name, field.Type.ToDisplayString(), named.Locations.FirstOrDefault());
+        }
+
+        return null;
+    }
+
     private static ComponentResult Interpret(GeneratorAttributeSyntaxContext context, DescribedKind kind)
     {
         var diagnostics = new List<Diagnostic>();
@@ -196,10 +213,10 @@ public sealed class ComponentGenerator : IIncrementalGenerator
 
         if (!type.IsUnmanagedType)
         {
-            diagnostics.Add(Diagnostic.Create(
-                Diagnostics.DescribedComponentMustBeUnmanaged,
-                location,
-                type.ToDisplayString()));
+            // Settings say which member holds what no fixed-size struct can, and that a class could.
+            diagnostics.Add(kind == DescribedKind.Settings && ManagedMember(type) is { } member
+                ? Diagnostic.Create(Diagnostics.SettingsStructNotFixed, member.Location ?? location, type.Name, member.Name, member.Type)
+                : Diagnostic.Create(Diagnostics.DescribedComponentMustBeUnmanaged, location, type.ToDisplayString()));
             return new ComponentResult(null, diagnostics.ToImmutableArray());
         }
 

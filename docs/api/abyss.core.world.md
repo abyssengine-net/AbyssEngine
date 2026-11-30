@@ -4542,6 +4542,34 @@ Registers a project settings struct: as a component nothing has, so its fields a
 
 The same struct again returns its existing registration. The same struct rebuilt (a game's or package's scripts rebuilt, with the same full name) replaces it, whether or not [`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom) released the old one.
 
+### RegisterSettings\<T\>
+
+```csharp
+public SettingsType RegisterSettings<T>(string name, string title, string file, SettingsShape shape) where T : class, IPreferencesData, new()
+```
+
+Registers project settings that are a class: what they start as, a new one's members written out, and their page and file. The generator behind [`ProjectSettingsAttribute`](abyss.core.projectsettingsattribute.md) calls it from a game's or package's registration; [`WorldSettings.Settings`](abyss.core.worldsettings.md#settingst) reads them.
+
+**Type parameters**
+
+- `T`: The class.
+
+**Parameters**
+
+- `name`: Its full name.
+- `title`: Its page's name in Project Settings.
+- `file`: Its file under `settings`, without `.json`.
+- `shape`: Its members, described, and what a new one is.
+
+**Returns** The settings, described.
+
+**Exceptions**
+
+- `ArgumentException`: The title or file is reserved by the engine, or not a valid file name.
+- `InvalidOperationException`: Other settings already have the title or file.
+
+The same class again returns its existing registration. The same class rebuilt replaces it, as a struct's does.
+
 ### SettingsTypes
 
 ```csharp
@@ -4575,7 +4603,7 @@ Makes the settings kept in `file` what their file's text says: what the project'
 public byte[] SettingsBytes(string file)
 ```
 
-The bytes the settings kept in `file` are now, as a game may have changed them.
+The bytes the struct settings kept in `file` are now, as a game may have changed them.
 
 **Parameters**
 
@@ -4584,6 +4612,7 @@ The bytes the settings kept in `file` are now, as a game may have changed them.
 **Exceptions**
 
 - `KeyNotFoundException`: No settings are kept in that file.
+- `InvalidOperationException`: The settings kept there are a class, which has no bytes.
 
 ### Settings\<T\>
 

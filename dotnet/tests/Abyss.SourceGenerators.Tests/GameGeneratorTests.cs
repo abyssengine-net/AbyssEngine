@@ -29,6 +29,13 @@ public sealed class GameGeneratorTests
             [ProjectSettings("Game Rules")]
             public partial struct Rules { public float Gravity = 9f; }
 
+            // Settings that are a class too; one that is not partial is refused and written no Register.
+            [ProjectSettings("Shop")]
+            public sealed partial class Shop { public string Name { get; set; } = ""; }
+
+            [ProjectSettings("Lost")]
+            public sealed class Lost { public int Count; }
+
             // And a kind of data asset.
             [DataAsset("Item")]
             public partial struct Item { public int Price; }
@@ -79,7 +86,7 @@ public sealed class GameGeneratorTests
 
         string[] registered = [.. generated.Split('\n').Select(line => line.Trim()).Where(line => line.EndsWith("(world);", StringComparison.Ordinal))];
         Assert.Equal(
-            ["global::Anywhere.Register(world);", "global::Space.Game.Checking.Register(world);", "global::Space.Game.Footstep.Register(world);", "global::Space.Game.Holder.Inside.Register(world);", "global::Space.Game.Item.Register(world);", "global::Space.Game.Rules.Register(world);", "global::Space.Game.Wobble.Register(world);", "RegisterUi(world);"],
+            ["global::Anywhere.Register(world);", "global::Space.Game.Checking.Register(world);", "global::Space.Game.Footstep.Register(world);", "global::Space.Game.Holder.Inside.Register(world);", "global::Space.Game.Item.Register(world);", "global::Space.Game.Rules.Register(world);", "global::Space.Game.Shop.Register(world);", "global::Space.Game.Wobble.Register(world);", "RegisterUi(world);"],
             registered);
 
         Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
@@ -263,7 +270,7 @@ public sealed class GameGeneratorTests
             options: new CSharpCompilationOptions(library ? OutputKind.DynamicallyLinkedLibrary : OutputKind.ConsoleApplication, allowUnsafe: true, nullableContextOptions: NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver
-            .Create([new ComponentGenerator().AsSourceGenerator(), new GameGenerator().AsSourceGenerator()], optionsProvider: new Options(properties))
+            .Create([new ComponentGenerator().AsSourceGenerator(), new SettingsGenerator().AsSourceGenerator(), new GameGenerator().AsSourceGenerator()], optionsProvider: new Options(properties))
             .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
 
         string generated = string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(tree => tree.GetText().ToString())).ReplaceLineEndings("\n");
@@ -275,6 +282,7 @@ public sealed class GameGeneratorTests
     private static MetadataReference[] BuildReferences()
     {
         _ = typeof(Abyss.Core.AbyssComponentAttribute).Assembly;
+        _ = typeof(System.Text.Json.JsonElement).Assembly;
 
         return [.. AppDomain.CurrentDomain
             .GetAssemblies()

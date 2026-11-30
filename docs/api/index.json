@@ -2245,7 +2245,7 @@
           "page": "abyss.core.projectsettingsattribute",
           "title": "ProjectSettingsAttribute",
           "kind": "Class",
-          "summary": "Marks a struct in a game's or package's code as project settings: a resource every world has from the start, read by systems with Res<T>; a Project Settings page titled ProjectSettingsAttribute.Title, its fields edited with the Inspector's rows; and settings/<file>.json, which a built game's pack carries."
+          "summary": "Marks a struct or a class in a game's or package's code as project settings: a Project Settings page titled ProjectSettingsAttribute.Title, and settings/<file>.json, which a built game's pack carries."
         },
         {
           "page": "abyss.core.projectsettingsfile",
@@ -2590,10 +2590,28 @@
           "summary": "An image a setting names: by its path under the assets and by its identity, which finds it where it has been moved."
         },
         {
+          "page": "abyss.core.settingsmember",
+          "title": "SettingsMember",
+          "kind": "Record",
+          "summary": "One member of settings that are a class, described for an editor and a pack to read and write it without the class: its name, what it holds, and what its attributes say of showing it."
+        },
+        {
+          "page": "abyss.core.settingsshape",
+          "title": "SettingsShape",
+          "kind": "Record",
+          "summary": "A class's members, as settings that are a class keep them: what the source generator describes of a class marked ProjectSettingsAttribute, and of each class it holds."
+        },
+        {
           "page": "abyss.core.settingstype",
           "title": "SettingsType",
           "kind": "Record",
           "summary": "A project's settings declared in code, described for an editor to show and a file to keep."
+        },
+        {
+          "page": "abyss.core.settingsvaluekind",
+          "title": "SettingsValueKind",
+          "kind": "Enum",
+          "summary": "What one value of settings that are a class is: what SettingsMember holds, or a list of."
         },
         {
           "page": "abyss.core.shaderaddress",
@@ -3170,6 +3188,12 @@
           "title": "WorldParticles",
           "kind": "Struct",
           "summary": "Particles as a game controls them from code: an entity's ParticleEmitter played, stopped, told to emit, and queried."
+        },
+        {
+          "page": "abyss.core.worldsettings",
+          "title": "WorldSettings",
+          "kind": "Class",
+          "summary": "Reads project settings that are a class: see ProjectSettingsAttribute."
         },
         {
           "page": "abyss.core.worldsetup",

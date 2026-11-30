@@ -219,24 +219,24 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     }
 
     /// <summary>How a member of <paramref name="type"/> is written and read, or null for a type no player's preferences keep.</summary>
-    private static Shape? ShapeOf(ITypeSymbol type)
+    internal static Shape? ShapeOf(ITypeSymbol type, System.Func<INamedTypeSymbol, bool>? nested = null)
     {
         if (type is IArrayTypeSymbol { Rank: 1 } array)
         {
-            return ValueOf(array.ElementType) is { } element ? new Shape(Collection.Array, element, Nullable(type)) : null;
+            return ValueOf(array.ElementType, nested) is { } element ? new Shape(Collection.Array, element, Nullable(type)) : null;
         }
 
         if (type is INamedTypeSymbol { IsGenericType: true } generic
             && generic.ConstructedFrom.ToDisplayString() == "System.Collections.Generic.List<T>")
         {
-            return ValueOf(generic.TypeArguments[0]) is { } element ? new Shape(Collection.List, element, Nullable(type)) : null;
+            return ValueOf(generic.TypeArguments[0], nested) is { } element ? new Shape(Collection.List, element, Nullable(type)) : null;
         }
 
-        return ValueOf(type) is { } value ? new Shape(Collection.None, value, Nullable(type)) : null;
+        return ValueOf(type, nested) is { } value ? new Shape(Collection.None, value, Nullable(type)) : null;
     }
 
-    /// <summary>One value's kind and type, or null for none a player's preferences keep.</summary>
-    private static Value? ValueOf(ITypeSymbol type)
+    /// <summary>One value's kind and type, or null for none a player's preferences keep: a class held inside another, one <paramref name="nested"/> takes, by default one marked [Preferences] or reading itself.</summary>
+    internal static Value? ValueOf(ITypeSymbol type, System.Func<INamedTypeSymbol, bool>? nested = null)
     {
         string full = type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString();
         string spelled = type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -250,13 +250,17 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
             return new Value(ValueKind.Enum, spelled, false);
         }
 
-        bool nested = type is INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false } named
-            && (named.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == AttributeName)
-                || named.AllInterfaces.Any(found => found.ToDisplayString() == DataInterfaceName));
-        return nested ? new Value(ValueKind.Nested, spelled, Nullable(type)) : null;
+        bool held = type is INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false } named
+            && (nested ?? ReadsItself)(named);
+        return held ? new Value(ValueKind.Nested, spelled, Nullable(type)) : null;
     }
 
-    private static bool Nullable(ITypeSymbol type) => type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.Annotated;
+    /// <summary>Whether a class is marked [Preferences] or reads and writes itself: a class preferences hold inside another.</summary>
+    private static bool ReadsItself(INamedTypeSymbol type) =>
+        type.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == AttributeName)
+        || type.AllInterfaces.Any(found => found.ToDisplayString() == DataInterfaceName);
+
+    internal static bool Nullable(ITypeSymbol type) => type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.Annotated;
 
     // -----------------------------------------------------------------------------------------
     // Emission
@@ -322,7 +326,7 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
         return writer.ToString();
     }
 
-    private static void EmitWrite(IndentedWriter writer, Member member)
+    internal static void EmitWrite(IndentedWriter writer, Member member)
     {
         string target = "this." + member.Name;
         if (member.Shape.Collection == Collection.None)
@@ -354,7 +358,7 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
         _ => $"{Fields}.WriteValue(writer, {expression});",
     };
 
-    private static void EmitRead(IndentedWriter writer, Member member)
+    internal static void EmitRead(IndentedWriter writer, Member member)
     {
         var find = new StringBuilder($"{Fields}.Find(element, {Literal(member.Name)}, out found");
         foreach (string old in member.Former)
@@ -431,9 +435,9 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
         return canBeNull && !value.Nullable ? ($"{call} && {into} is {{ }} {into}Kept", into + "Kept") : (call, into);
     }
 
-    private static string Literal(string text) => SymbolDisplay.FormatLiteral(text, quote: true);
+    internal static string Literal(string text) => SymbolDisplay.FormatLiteral(text, quote: true);
 
-    private enum ValueKind
+    internal enum ValueKind
     {
         Simple,
         Text,
@@ -441,7 +445,7 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
         Nested,
     }
 
-    private enum Collection
+    internal enum Collection
     {
         None,
         Array,
@@ -449,12 +453,12 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     }
 
     /// <summary>One value's kind, its type as code spells it, and whether it may be null.</summary>
-    private sealed record Value(ValueKind Kind, string Type, bool Nullable);
+    internal sealed record Value(ValueKind Kind, string Type, bool Nullable);
 
     /// <summary>A member's value, or its array or list of them, and whether it may be null.</summary>
-    private sealed record Shape(Collection Collection, Value Element, bool Nullable);
+    internal sealed record Shape(Collection Collection, Value Element, bool Nullable);
 
-    private sealed record Member(string Name, Shape Shape, ImmutableArray<string> Former);
+    internal sealed record Member(string Name, Shape Shape, ImmutableArray<string> Former);
 
     private sealed record Result(string HintName, string? Source, ImmutableArray<Diagnostic> Diagnostics);
 }

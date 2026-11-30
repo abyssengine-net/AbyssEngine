@@ -438,6 +438,21 @@ public static class PreferencesFields
         writer.WriteEndObject();
     }
 
+    /// <summary>A class's members as its file keeps them, an object of JSON: what a settings class's description says a new one is.</summary>
+    public static string Written(IPreferencesData value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartObject();
+            value.WritePreferences(writer);
+            writer.WriteEndObject();
+        }
+
+        return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
     /// <summary>The member called <paramref name="name"/>, or the first of its former names there is.</summary>
     public static bool Find(JsonElement element, string name, out JsonElement found, params string[] former)
     {

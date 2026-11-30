@@ -444,4 +444,40 @@ internal static class Diagnostics
         category: Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
+
+    /// <summary>A settings struct holding what has no fixed size, which systems could not read: a class holds it instead.</summary>
+    internal static readonly DiagnosticDescriptor SettingsStructNotFixed = new(
+        id: "ABYSS045",
+        title: "A settings struct holds fixed-size data alone",
+        messageFormat: "{0} is a settings struct, so systems can read it, and it can hold only fixed-size data: '{1}' is {2}. Make {0} a class if only C# reads it, or give '{1}' a fixed-size type such as FixedList64<T> or FixedText64.",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A settings class that cannot be made, or given its generated part.</summary>
+    internal static readonly DiagnosticDescriptor SettingsClassNotMakeable = new(
+        id: "ABYSS046",
+        title: "A settings class is partial, with a constructor that takes nothing",
+        messageFormat: "{0} cannot be project settings: it must be a partial class, not abstract, static or generic, inside partial types, with a constructor that takes nothing",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A public member of settings that are a class, or of a class they hold, that is not written or read.</summary>
+    internal static readonly DiagnosticDescriptor SettingNotKept = new(
+        id: "ABYSS047",
+        title: "Member is not kept with the settings",
+        messageFormat: "'{0}' of type '{1}' is not kept in the settings' file: {2}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>A class settings hold that cannot be made, read and described: not partial, not this project's, or holding itself.</summary>
+    internal static readonly DiagnosticDescriptor SettingsDataNotMakeable = new(
+        id: "ABYSS048",
+        title: "A class settings hold is partial and this project's",
+        messageFormat: "{0}, which '{1}' holds, cannot be kept in settings: {2}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }

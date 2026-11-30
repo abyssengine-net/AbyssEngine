@@ -26,7 +26,7 @@ namespace Abyss.Core;
 /// </remarks>
 /// <param name="min">The smallest value the slider reaches.</param>
 /// <param name="max">The largest value the slider reaches.</param>
-[AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = false, Inherited = true)]
 public sealed class RangeAttribute(double min, double max) : Attribute
 {
     /// <summary>The smallest value the slider reaches.</summary>
@@ -44,7 +44,7 @@ public sealed class RangeAttribute(double min, double max) : Attribute
 /// is shown on its own box.
 /// </remarks>
 /// <param name="tooltip">The words to show.</param>
-[AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = false, Inherited = true)]
 public sealed class TooltipAttribute(string tooltip) : Attribute
 {
     /// <summary>The words to show.</summary>
@@ -59,7 +59,7 @@ public sealed class TooltipAttribute(string tooltip) : Attribute
 /// it - Debug is everything the entity carries. On a field holding a struct it hides everything
 /// inside it.
 /// </remarks>
-[AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = false, Inherited = true)]
 public sealed class HideInInspectorAttribute : Attribute
 {
 }

@@ -88,12 +88,14 @@ public sealed class GameGenerator : IIncrementalGenerator
             .Select(static (name, _) => name!)
             .Collect();
 
-        // And its project's settings, which are resources from the moment they are registered.
+        // And its project's settings: a struct's a resource from the moment they are registered, a class's read by C#.
         IncrementalValueProvider<ImmutableArray<string>> settings = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 SettingsAttributeName,
-                predicate: static (node, _) => node is StructDeclarationSyntax,
-                transform: static (ctx, _) => Reachable(ctx.TargetSymbol))
+                predicate: static (node, _) => node is StructDeclarationSyntax or ClassDeclarationSyntax or RecordDeclarationSyntax,
+                transform: static (ctx, _) => ctx.TargetSymbol is INamedTypeSymbol { TypeKind: TypeKind.Class } settingsClass
+                    ? ReachableClass(settingsClass)
+                    : Reachable(ctx.TargetSymbol))
             .Where(static name => name is not null)
             .Select(static (name, _) => name!)
             .Collect();
@@ -145,6 +147,25 @@ public sealed class GameGenerator : IIncrementalGenerator
     private static string? Reachable(ISymbol symbol)
     {
         if (symbol is not INamedTypeSymbol type || !type.IsUnmanagedType || type.IsGenericType)
+        {
+            return null;
+        }
+
+        for (INamedTypeSymbol? at = type; at is not null; at = at.ContainingType)
+        {
+            if (at.DeclaredAccessibility is Accessibility.Private or Accessibility.Protected or Accessibility.ProtectedAndInternal)
+            {
+                return null;
+            }
+        }
+
+        return type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    }
+
+    /// <summary>A settings class's name as code outside it writes it, or null for one its generator gives no <c>Register</c>, or code outside cannot reach.</summary>
+    private static string? ReachableClass(INamedTypeSymbol type)
+    {
+        if (!SettingsGenerator.Makeable(type))
         {
             return null;
         }
