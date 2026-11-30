@@ -305,7 +305,10 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # One SDK, which every platform packs the same, and the engine's library for each.
+  # One SDK and the engine's library for each runtime. Each platform packs the SDK under the same
+  # name, so the artifacts are not merged into one folder: three downloads writing one path at once
+  # interleave their bytes into a zip with no readable directory. Linux's SDK is the one taken, its
+  # text as the repository holds it, where Windows' checkout turns every line ending into CRLF.
   sdk:
     needs: build
     runs-on: ubuntu-latest
@@ -313,15 +316,17 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           pattern: sdk-*
-          merge-multiple: true
-          path: sdk
+          path: built
 
       - name: The SDK and a library for each runtime
         run: |
-          ls -l sdk
+          mkdir sdk
+          cp built/sdk-linux-x64/AbyssEngine.Sdk.[0-9]*.nupkg sdk/
           for runtime in win-x64 linux-x64 osx-arm64; do
-            ls sdk/AbyssEngine.Sdk.Native.$runtime.*.nupkg > /dev/null || { echo "::error::No library for $runtime."; exit 1; }
+            cp built/sdk-$runtime/AbyssEngine.Sdk.Native.$runtime.*.nupkg sdk/ || { echo "::error::No library for $runtime."; exit 1; }
           done
+          ls -l sdk
+          for package in sdk/*.nupkg; do unzip -tq "$package" > /dev/null || { echo "::error::$package is not a whole zip."; exit 1; }; done
 
       - uses: actions/upload-artifact@v7
         with:
