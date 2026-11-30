@@ -490,6 +490,33 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    /// <summary>[Keys] or [KeyName] on a member that cannot make keys or name one.</summary>
+    internal static readonly DiagnosticDescriptor SettingsKeysMisplaced = new(
+        id: "ABYSS051",
+        title: "A member of settings cannot make keys",
+        messageFormat: "{0} cannot be on '{1}': {2}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>Two lists of settings that would give a game the same class of keys.</summary>
+    internal static readonly DiagnosticDescriptor SettingsKeysTwice = new(
+        id: "ABYSS052",
+        title: "Two lists make the same class of keys",
+        messageFormat: "{0} and {1} both make the keys {2}, so the game has the first's alone: give one of them another name",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A settings file a game's keys are written from, which cannot be read, or one of whose names no key can have.</summary>
+    internal static readonly DiagnosticDescriptor SettingsKeysUnread = new(
+        id: "ABYSS053",
+        title: "A settings file's keys cannot all be written",
+        messageFormat: "{0}: {1}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
     /// <summary>An attribute on a member of settings that are a class that cannot check what the member holds.</summary>
     internal static readonly DiagnosticDescriptor SettingsAttributeMisplaced = new(
         id: "ABYSS050",

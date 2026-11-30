@@ -43,6 +43,12 @@ namespace Abyss.Editor.App;
 internal sealed class GameScripts : IDisposable
 {
     private readonly GameProject _game;
+
+    /// <summary>
+    /// The settings files, without <c>.json</c>, whose lists make keys the code names: read on the thread
+    /// that watches the game's files, as a set replaced whole. The editor's to set; none until it does.
+    /// </summary>
+    public Func<IReadOnlySet<string>> KeyedSettings { get; set; } = static () => new HashSet<string>();
     private readonly FileSystemWatcher? _watcher;
     private readonly string? _library;
 
@@ -700,6 +706,14 @@ internal sealed class GameScripts : IDisposable
     {
         if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(InputActions.FileIn(_game.Folder)), StringComparison.OrdinalIgnoreCase)
             || string.Equals(Path.GetFullPath(path), Path.GetFullPath(LayerSettings.FileIn(_game.Folder)), StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // Settings whose lists make keys the code names: Products.Gems100.
+        if (string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), Path.GetFullPath(Path.Combine(_game.Folder, BuildSettings.FolderName)), StringComparison.OrdinalIgnoreCase)
+            && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+            && KeyedSettings().Contains(Path.GetFileNameWithoutExtension(path)))
         {
             return true;
         }

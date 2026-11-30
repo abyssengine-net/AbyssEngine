@@ -97,6 +97,12 @@ public sealed record SettingsMember(string Name, SettingsValueKind Kind, bool Is
 
     /// <summary>The regular expression <see cref="PatternAttribute"/> holds its text to, or null.</summary>
     public string? Pattern { get; init; }
+
+    /// <summary>For a list that makes keys, the class of keys the game gets, from <see cref="KeysAttribute"/>; null for any other.</summary>
+    public string? Keys { get; init; }
+
+    /// <summary>Whether <see cref="KeyNameAttribute"/> makes it what names each item's key: required, unique, and a name C# can have.</summary>
+    public bool KeyName { get; init; }
 }
 
 /// <summary>What is wrong with settings that are a class, and where: a member's path, or empty for the settings as a whole.</summary>

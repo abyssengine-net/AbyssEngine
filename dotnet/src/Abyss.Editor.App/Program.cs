@@ -215,6 +215,7 @@ internal static partial class Program
 
         var host = new Host();
         var editor = new EditorViewModel(host);
+        scripts.KeyedSettings = () => editor.SettingsPages.KeyedFiles;
 
         // What builds the game's executable, beside its pack: the game's own project; see GameBuilder.
         editor.Build.Publisher = game;

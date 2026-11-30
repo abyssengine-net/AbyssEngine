@@ -1606,6 +1606,18 @@
           "summary": "One key going down or coming up, as World.ReadKeys reports it."
         },
         {
+          "page": "abyss.core.keynameattribute",
+          "title": "KeyNameAttribute",
+          "kind": "Class",
+          "summary": "The text member of a list's items that names each item's key: KeysAttribute."
+        },
+        {
+          "page": "abyss.core.keysattribute",
+          "title": "KeysAttribute",
+          "kind": "Class",
+          "summary": "Makes a list of a settings class into keys the game's code names: a class called name of the game's, with a key for each item, named as its KeyNameAttribute member says, so a typo fails the build."
+        },
+        {
           "page": "abyss.core.labelname",
           "title": "LabelName",
           "kind": "Class",

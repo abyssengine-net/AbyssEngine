@@ -175,6 +175,27 @@ public sealed class ShopRules : SettingsRules<ShopSettings>
 }
 ```
 
+A list can also give your code keys, as input actions do. Mark the list `[Keys]` with the name of the class of keys and the type each key is, and mark the field of its items that names each key `[KeyName]`:
+
+```csharp
+[ProjectSettings("Shop")]
+public sealed partial class ShopSettings
+{
+    [Keys("ShopItems", typeof(ShopItemKey))]
+    public List<ShopItem> Items { get; set; } = [];
+}
+
+public sealed partial class ShopItem
+{
+    [KeyName] public string Name { get; set; } = "";
+    public int Price { get; set; }
+}
+
+public readonly record struct ShopItemKey(string Name);
+```
+
+Your code then names an item by its key, such as `ShopItems.Sword`, so a typo fails the build. `ShopItems.All` lists every key. The keys change as you edit the list. A key's name is required, unique and a valid C# name, and the page says where one isn't.
+
 ## Data assets declared in code
 
 A struct marked `[DataAsset]` is a kind of asset file that you create in the Project panel and edit in the Inspector:

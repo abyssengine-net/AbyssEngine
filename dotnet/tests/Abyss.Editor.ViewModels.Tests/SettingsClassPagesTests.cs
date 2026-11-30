@@ -48,7 +48,7 @@ public sealed class SettingsClassPagesTests : IDisposable
 
     private static readonly SettingsShape ShopShape = new(
         "Tests.Shop",
-        [new SettingsMember("Items", SettingsValueKind.Object, true, false) { Object = ItemShape }, new SettingsMember("Title", SettingsValueKind.Text, false, false) { Required = true }])
+        [new SettingsMember("Items", SettingsValueKind.Object, true, false) { Object = ItemShape, Keys = "ShopItems" }, new SettingsMember("Title", SettingsValueKind.Text, false, false) { Required = true }])
     {
         Start = """{"Items":[],"Title":"Shop"}""",
     };
@@ -102,6 +102,7 @@ public sealed class SettingsClassPagesTests : IDisposable
         Assert.Equal("""{"Items":[],"Title":"Shop"}""", page.Values!.ToJsonString());
         Assert.Equal("Name", page.MemberAt("Items/0/Name")!.Name);
         Assert.Equal(["Items", "Title"], page.FieldNames);
+        Assert.Equal(["shop"], editor.SettingsPages.KeyedFiles);
 
         int start = editor.History.Count;
         page.Add("Items", "Items");

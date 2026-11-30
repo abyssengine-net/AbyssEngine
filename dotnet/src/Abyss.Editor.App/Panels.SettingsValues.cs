@@ -230,12 +230,12 @@ internal sealed partial class Panels
         ImGui.TreePop();
     }
 
-    /// <summary>An item that is a class, named by the first text of its own it holds, or by its place.</summary>
+    /// <summary>An item that is a class, named by its key's name, or else the first text of its own it holds, or by its place.</summary>
     private static string SettingsItemTitle(SettingsMember member, JsonNode? item, int at)
     {
         if (item is JsonObject members && member.Object is { } shape)
         {
-            foreach (SettingsMember held in shape.Members.Where(held => held.Kind == SettingsValueKind.Text && !held.IsList))
+            foreach (SettingsMember held in shape.Members.Where(held => held.Kind == SettingsValueKind.Text && !held.IsList).OrderByDescending(held => held.KeyName))
             {
                 if (members[held.Name] is JsonValue value && value.TryGetValue(out string? text) && !string.IsNullOrWhiteSpace(text))
                 {

@@ -42,7 +42,11 @@ public static class SettingsChecks
             }
             else
             {
-                if (member.Required && Blank(member, node))
+                if (member.KeyName)
+                {
+                    KeyName(node, path, problems);
+                }
+                else if (member.Required && Blank(member, node))
                 {
                     problems.Add(new SettingsProblem(path, "Required."));
                 }
@@ -83,7 +87,7 @@ public static class SettingsChecks
             return;
         }
 
-        foreach (SettingsMember held in shape.Members.Where(held => held.Unique && !held.IsList))
+        foreach (SettingsMember held in shape.Members.Where(held => (held.Unique || held.KeyName) && !held.IsList))
         {
             Repeated(
                 Enumerable.Range(0, items.Count).Select(index =>
@@ -133,6 +137,36 @@ public static class SettingsChecks
             problems.AddRange(same.Select(value => new SettingsProblem(value.Path, $"Another item has {value.Shown} too.")));
         }
     }
+
+    /// <summary>What a key's name asks: some, and a name C# can give a key, one it keeps for itself not among them.</summary>
+    private static void KeyName(JsonNode? node, string path, List<SettingsProblem> problems)
+    {
+        string name = node is JsonValue held && held.TryGetValue(out string? text) ? text ?? string.Empty : string.Empty;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            problems.Add(new SettingsProblem(path, "Required: it names the key."));
+        }
+        else if (!(char.IsAsciiLetter(name[0]) || name[0] == '_') || !name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
+        {
+            problems.Add(new SettingsProblem(path, "A key's name is letters, digits and _, not starting with a digit."));
+        }
+        else if (Keywords.Contains(name))
+        {
+            problems.Add(new SettingsProblem(path, $"{name} is a word C# keeps for itself."));
+        }
+    }
+
+    /// <summary>The words C# keeps for itself, which no key can be called.</summary>
+    internal static readonly HashSet<string> Keywords = new(StringComparer.Ordinal)
+    {
+        "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const",
+        "continue", "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern",
+        "false", "finally", "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface",
+        "internal", "is", "lock", "long", "namespace", "new", "null", "object", "operator", "out", "override",
+        "params", "private", "protected", "public", "readonly", "ref", "return", "sbyte", "sealed", "short",
+        "sizeof", "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true", "try", "typeof",
+        "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while",
+    };
 
     private static bool Blank(SettingsMember member, JsonNode? node) => member.Kind switch
     {

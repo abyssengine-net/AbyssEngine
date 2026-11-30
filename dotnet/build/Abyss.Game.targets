@@ -103,6 +103,12 @@
     <AdditionalFiles Include="assets\**\*.strings" />
     <AdditionalFiles Include="settings\localization.json" Condition="Exists('settings\localization.json')" />
     <!--
+      And the settings code declares, for the keys their lists make: Products.Gems100. The engine's own
+      files are left out (ProjectSettingsNames' reserved ones), so editing them builds no code again;
+      input, layers and localization are named above.
+    -->
+    <AdditionalFiles Include="settings\*.json" Exclude="settings\addons.json;settings\addressables.json;settings\audio.json;settings\build.json;settings\input.json;settings\layers.json;settings\localization.json;settings\packages.json;settings\player.json;settings\project.json;settings\shader-variants.json;settings\sorting.json;settings\tags.json;settings\time.json;settings\ui.json" />
+    <!--
       And every sidecar: a UI document's identity, and each addressable asset's address, labels and a
       model's clips, for the keys it writes - Addresses.Scenes.Moons, Labels.Enemies.
     -->

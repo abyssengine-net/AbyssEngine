@@ -138,3 +138,19 @@ public string? Pattern { get; init; }
 ```
 
 The regular expression [`PatternAttribute`](abyss.core.patternattribute.md) holds its text to, or null.
+
+### Keys
+
+```csharp
+public string? Keys { get; init; }
+```
+
+For a list that makes keys, the class of keys the game gets, from [`KeysAttribute`](abyss.core.keysattribute.md); null for any other.
+
+### KeyName
+
+```csharp
+public bool KeyName { get; init; }
+```
+
+Whether [`KeyNameAttribute`](abyss.core.keynameattribute.md) makes it what names each item's key: required, unique, and a name C\# can have.

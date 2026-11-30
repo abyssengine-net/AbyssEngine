@@ -55,3 +55,6 @@ ABYSS047 | AbyssEngine | Warning | Member is not kept with the settings.
 ABYSS048 | AbyssEngine | Error | A class settings hold is partial and this project's.
 ABYSS049 | AbyssEngine | Error | Settings rules cannot check their settings.
 ABYSS050 | AbyssEngine | Error | An attribute cannot check this member of settings.
+ABYSS051 | AbyssEngine | Error | A member of settings cannot make keys.
+ABYSS052 | AbyssEngine | Error | Two lists make the same class of keys.
+ABYSS053 | AbyssEngine | Warning | A settings file's keys cannot all be written.

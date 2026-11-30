@@ -50,6 +50,13 @@ public sealed class SettingsPagesViewModel
     /// <summary>The pages, in the order of their titles.</summary>
     public IReadOnlyList<SettingsPageViewModel> Pages => _pages;
 
+    /// <summary>
+    /// The files, without <c>.json</c>, of the settings whose lists make keys the game's code names, so
+    /// a change to one builds that code again. Replaced whole as the settings change, so the thread
+    /// that watches the game's files reads it as it is.
+    /// </summary>
+    public IReadOnlySet<string> KeyedFiles { get; private set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Whether a game is open, whose settings these are.</summary>
     public bool HasGame => _home.Length > 0;
 
@@ -83,6 +90,10 @@ public sealed class SettingsPagesViewModel
     public void Use(IReadOnlyList<SettingsType> types)
     {
         ArgumentNullException.ThrowIfNull(types);
+        KeyedFiles = types
+            .Where(type => type.Shape?.Members.Any(member => member.Keys is not null) == true)
+            .Select(type => type.File)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var kept = _pages.ToDictionary(page => page.Type.File, StringComparer.Ordinal);
         _pages.Clear();
         foreach (SettingsType type in types.OrderBy(type => type.Title, StringComparer.OrdinalIgnoreCase))

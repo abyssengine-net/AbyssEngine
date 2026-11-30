@@ -82,6 +82,24 @@ public sealed class TestCatalogRules : SettingsRules<TestCatalog>
     }
 }
 
+/// <summary>What a key of the test's settings is: its name.</summary>
+public sealed record TestKey(string Name);
+
+/// <summary>Settings whose list makes keys, each named by its item's name.</summary>
+[ProjectSettings("Test Keyed")]
+public sealed partial class TestKeyed
+{
+    [Keys("TestKeys", typeof(TestKey))]
+    public List<TestKeyedItem> Items { get; set; } = [];
+}
+
+/// <summary>An item of the keyed list.</summary>
+public sealed partial class TestKeyedItem
+{
+    [KeyName]
+    public string Name { get; set; } = "";
+}
+
 /// <summary>
 /// Project settings that are a class: registered with what a new one is, read as their file says
 /// and made again as it changes; what a file cannot say of them said, each member, and each item of
@@ -247,6 +265,30 @@ public sealed class ProjectSettingsClassTests : IDisposable
         }
 
         Assert.Empty(world.SettingsProblems("nobody"));
+    }
+
+    /// <summary>
+    /// A list that makes keys is described as one, its items' name as what names them; and a check
+    /// says a name that is none, one no key can have, a word C# keeps for itself, and one two items share.
+    /// </summary>
+    [Fact]
+    public void AKeysNameIsCheckedAsOne()
+    {
+        using World world = World.Create();
+        SettingsType type = TestKeyed.Register(world);
+        Assert.Equal("TestKeys", type.Shape!.Members[0].Keys);
+        Assert.True(type.Shape.Members[0].Object!.Members[0].KeyName);
+
+        world.UseSettings("test-keyed", """{"abyssSettings": 1, "fields": {"Items": [{"Name": ""}, {"Name": "9lives"}, {"Name": "class"}, {"Name": "Gems"}, {"Name": "Gems"}, {"Name": "Fine_2"}]}}""");
+        Assert.Equal(
+            [
+                new SettingsProblem("Items/0/Name", "Required: it names the key."),
+                new SettingsProblem("Items/1/Name", "A key's name is letters, digits and _, not starting with a digit."),
+                new SettingsProblem("Items/2/Name", "class is a word C# keeps for itself."),
+                new SettingsProblem("Items/3/Name", "Another item has \"Gems\" too."),
+                new SettingsProblem("Items/4/Name", "Another item has \"Gems\" too."),
+            ],
+            world.CheckSettings("test-keyed"));
     }
 
     /// <summary>A struct's and a class's settings take their pages and files from one another, as two structs' do.</summary>
