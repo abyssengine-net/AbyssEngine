@@ -20,6 +20,11 @@ on:
       run:
         description: The id of the Build run whose editors are released
         required: true
+      channel:
+        description: The channel the version is listed in
+        type: choice
+        options: [Alpha, Beta, Stable, LongTermSupport]
+        default: Beta
 
 permissions:
   # Write, to tag the commit the editors were built from.
@@ -59,7 +64,7 @@ jobs:
       - name: Release
         env:
           ABYSS_RELEASES_TOKEN: ${{ secrets.ABYSS_RELEASES_TOKEN }}
-        run: dotnet run tools/release-editor.cs -- "${{ inputs.version }}" editors
+        run: dotnet run tools/release-editor.cs -- "${{ inputs.version }}" editors --channel "${{ inputs.channel }}"
 
       # The commit the Build run built, tagged v0.1.5: what the website reads that version's manual at.
       - name: Tag the release
