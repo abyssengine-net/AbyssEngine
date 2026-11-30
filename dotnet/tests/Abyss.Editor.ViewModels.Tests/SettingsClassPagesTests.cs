@@ -48,19 +48,21 @@ public sealed class SettingsClassPagesTests : IDisposable
 
     private static readonly SettingsShape ShopShape = new(
         "Tests.Shop",
-        [new SettingsMember("Items", SettingsValueKind.Object, true, false) { Object = ItemShape }, new SettingsMember("Title", SettingsValueKind.Text, false, false)])
+        [new SettingsMember("Items", SettingsValueKind.Object, true, false) { Object = ItemShape }, new SettingsMember("Title", SettingsValueKind.Text, false, false) { Required = true }])
     {
         Start = """{"Items":[],"Title":"Shop"}""",
     };
 
     /// <summary>Settings that are a class, read by hand where the generator would write their reading.</summary>
-    private sealed class Shop : IPreferencesData
+    private sealed class Shop : ISettingsData
     {
         public List<string> Names { get; } = [];
 
         public string Title { get; set; } = "Shop";
 
         public void WritePreferences(Utf8JsonWriter writer) => throw new NotSupportedException();
+
+        public void VisitSettings(string path, Action<object, string> visit) => visit(this, path);
 
         public void ReadPreferences(JsonElement element)
         {
@@ -136,6 +138,38 @@ public sealed class SettingsClassPagesTests : IDisposable
         Assert.False(File.Exists(FileOf));
         Assert.Empty(world.Settings<Shop>().Names);
         Assert.Equal("Shop", world.Settings<Shop>().Title);
+    }
+
+    /// <summary>
+    /// What the world finds wrong as a page's file changes comes back with the next capture, shown at its
+    /// member; while it is there it keeps Play and both builds waiting, with one line that names the
+    /// page, and fixed, nothing waits.
+    /// </summary>
+    [Fact]
+    public void ProblemsTheWorldFindsKeepPlayAndBuildsWaiting()
+    {
+        (EditorViewModel editor, _, SettingsPageViewModel page) = Editor();
+        Assert.Empty(page.Problems);
+        Assert.Null(editor.SettingsPages.Unsettled);
+
+        page.Set("Title", JsonValue.Create(" "), "Title");
+        editor.Refresh();
+        editor.Refresh();
+        Assert.Equal(["Required."], page.ProblemsAt("Title"));
+        Assert.True(page.HasProblemsUnder("Title"));
+        Assert.False(page.HasProblemsUnder("Items"));
+        const string Waiting = "Fix the problems in Project Settings first: Shop (1).";
+        Assert.Equal(Waiting, editor.SettingsPages.Unsettled);
+        Assert.Equal(Waiting, editor.BuildSettings.Unsettled());
+        Assert.False(editor.BuildSettings.CanBuild);
+        Assert.Equal(Waiting, editor.CloudBuilds.Refused(editor.BuildSettings.Platform));
+
+        page.Set("Title", JsonValue.Create("Shop"), "Title");
+        editor.Refresh();
+        editor.Refresh();
+        Assert.Empty(page.Problems);
+        Assert.Null(editor.SettingsPages.Unsettled);
+        Assert.Null(editor.BuildSettings.Unsettled());
     }
 
     /// <summary>A file that cannot be read is said, left as it is, and the page changes nothing of it.</summary>

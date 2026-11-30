@@ -480,4 +480,22 @@ internal static class Diagnostics
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
+
+    /// <summary>A class deriving from <c>SettingsRules&lt;T&gt;</c> that cannot be made, or checks no settings class of its project's.</summary>
+    internal static readonly DiagnosticDescriptor SettingsRulesNotUsable = new(
+        id: "ABYSS049",
+        title: "Settings rules cannot check their settings",
+        messageFormat: "{0} cannot check its settings: {1}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>An attribute on a member of settings that are a class that cannot check what the member holds.</summary>
+    internal static readonly DiagnosticDescriptor SettingsAttributeMisplaced = new(
+        id: "ABYSS050",
+        title: "An attribute cannot check this member of settings",
+        messageFormat: "{0} cannot check '{1}': {2}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }

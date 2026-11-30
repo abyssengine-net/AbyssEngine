@@ -446,7 +446,7 @@ public sealed class EditorViewModel
         VersionControl = new VersionControlViewModel(() => Project.PutInTrash);
         Services = new OnlineProjectViewModel(() => Account);
         LargeFiles = new LargeFilesViewModel(VersionControl, Services);
-        CloudBuilds = new CloudBuildViewModel(() => Account, Services);
+        CloudBuilds = new CloudBuildViewModel(() => Account, Services) { Unsettled = () => SettingsPages.Unsettled };
         CrashReport = new CrashReportViewModel(() => Account);
 
         // And every asset of the game written into the pack a built game reads, from all three.
@@ -460,7 +460,7 @@ public sealed class EditorViewModel
         Build = new GameBuilder(Project, Pack);
 
         // And the window that says what goes into a build, and starts one.
-        BuildSettings = new BuildSettingsViewModel(Project, Build, Pack);
+        BuildSettings = new BuildSettingsViewModel(Project, Build, Pack) { Unsettled = () => SettingsPages.Unsettled };
 
         // And the Game panel's screenshots, which say what became of each in the status line.
         Screenshots = new ScreenshotViewModel(Project, Say, () => Preferences.Screenshots);
@@ -1891,6 +1891,11 @@ public sealed class EditorViewModel
         if (snapshot.ProjectSettings is { } declared)
         {
             SettingsPages.Use(declared);
+        }
+
+        if (snapshot.SettingsProblems is { } problems)
+        {
+            SettingsPages.UseProblems(problems);
         }
 
         if (snapshot.DataAssets is { } kinds)

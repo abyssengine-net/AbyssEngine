@@ -53,3 +53,5 @@ ABYSS045 | AbyssEngine | Error | A settings struct holds fixed-size data alone.
 ABYSS046 | AbyssEngine | Error | A settings class is partial, with a constructor that takes nothing.
 ABYSS047 | AbyssEngine | Warning | Member is not kept with the settings.
 ABYSS048 | AbyssEngine | Error | A class settings hold is partial and this project's.
+ABYSS049 | AbyssEngine | Error | Settings rules cannot check their settings.
+ABYSS050 | AbyssEngine | Error | An attribute cannot check this member of settings.

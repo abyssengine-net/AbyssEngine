@@ -328,6 +328,9 @@ public sealed record InspectionSnapshot(
 {
     /// <summary>A capture that has not happened yet.</summary>
     public static InspectionSnapshot Empty { get; } = new(0, 0, 0, 0, [], []);
+
+    /// <summary>What is wrong with each settings class's file, by the file, when it has changed since the last capture said it; null otherwise.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<SettingsProblem>>? SettingsProblems { get; init; }
 }
 
 /// <summary>A sub-emitter of the picked emitter's, as its Sub Emitters list shows it.</summary>

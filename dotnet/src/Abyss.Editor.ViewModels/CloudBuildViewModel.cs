@@ -134,13 +134,21 @@ public sealed class CloudBuildViewModel
             : null;
     }
 
+    /// <summary>What problems in Project Settings keep builds waiting, as one line; null for none. The editor's to set.</summary>
+    public Func<string?> Unsettled { get; set; } = static () => null;
+
     /// <summary>
-    /// What in the game's Player stops a build for <paramref name="platform"/>, asked before its files are packed or sent,
+    /// What in the game's Project Settings or Player stops a build for <paramref name="platform"/>, asked before its files are packed or sent,
     /// as the editor's own build asks before it compiles; null for nothing.
     /// </summary>
     public string? Refused(GamePlatform platform)
     {
         ArgumentNullException.ThrowIfNull(platform);
+        if (Unsettled() is { } unsettled)
+        {
+            return unsettled;
+        }
+
         PlayerSettings player = PlayerSettings.Read(Home);
         if (GameBuilder.PlayerRefused(platform, player) is { Length: > 0 } refused)
         {

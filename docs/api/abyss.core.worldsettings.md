@@ -13,7 +13,7 @@ public static class WorldSettings
 ### Settings\<T\>
 
 ```csharp
-public static T Settings<T>(this World world) where T : class, IPreferencesData, new()
+public static T Settings<T>(this World world) where T : class, ISettingsData, new()
 ```
 
 The project's settings class `T` as it is now, outside a system: what the project's file says, or what it starts as. A change made to it lasts until the file is read again: the next Play, or the next edit in Project Settings.

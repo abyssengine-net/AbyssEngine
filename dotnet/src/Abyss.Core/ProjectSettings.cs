@@ -260,7 +260,7 @@ public sealed unsafe partial class World
     /// <exception cref="ArgumentException">The title or file is reserved by the engine, or not a valid file name.</exception>
     /// <exception cref="InvalidOperationException">Other settings already have the title or file.</exception>
     public SettingsType RegisterSettings<T>(string name, string title, string file, SettingsShape shape)
-        where T : class, IPreferencesData, new()
+        where T : class, ISettingsData, new()
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrEmpty(name);
@@ -293,10 +293,89 @@ public sealed unsafe partial class World
         }
 
         var type = new SettingsType(title.Trim(), file, name, [], [], []) { Shape = shape };
-        _projectSettings[file] = new RegisteredSettings(typeof(T), type, default, default) { Values = shape.Start };
+        _projectSettings[file] = new RegisteredSettings(typeof(T), type, default, default) { Values = shape.Start, Make = static () => new T() };
         SettingsVersion++;
         return type;
     }
+
+    /// <summary>
+    /// Registers what checks the settings class <typeparamref name="T"/> past its attributes, which
+    /// <see cref="CheckSettings"/> runs. The generator behind <see cref="ProjectSettingsAttribute"/>
+    /// calls it from the settings' registration, for each <see cref="SettingsRules{T}"/> beside them.
+    /// </summary>
+    /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is no settings registered in this world.</exception>
+    public void RegisterSettingsRules<T>(SettingsRules<T> rules)
+        where T : class, ISettingsData, new()
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(rules);
+        RegisteredSettings held = _projectSettings.Values.FirstOrDefault(each => each.Type == typeof(T) && each.Described.Shape is not null)
+            ?? throw new InvalidOperationException($"{typeof(T).Name} is no project settings registered in this world, so nothing it is checked by can be.");
+        held.Rules = rules;
+    }
+
+    /// <summary>
+    /// What is wrong with the settings kept in <paramref name="file"/> as they are now: what their
+    /// attributes ask, and what their rules say. The editor asks it as their file changes; a game
+    /// that is built never does. Kept for <see cref="SettingsProblems"/>.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">No settings are kept in that file.</exception>
+    public IReadOnlyList<SettingsProblem> CheckSettings(string file)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(file);
+        RegisteredSettings held = _projectSettings.TryGetValue(file, out RegisteredSettings? found)
+            ? found
+            : throw new KeyNotFoundException($"No settings are kept in settings/{file}.json in this world.");
+        if (held.Described.Shape is not { } shape)
+        {
+            return [];
+        }
+
+        string text = held.Values ?? shape.Start;
+        var values = System.Text.Json.Nodes.JsonNode.Parse(text) as System.Text.Json.Nodes.JsonObject ?? [];
+        List<SettingsProblem> problems = [.. SettingsChecks.Check(shape, values)];
+        if (held.Rules is { } rules && held.Make is { } make)
+        {
+            try
+            {
+                ISettingsData settings = make();
+                using (var document = System.Text.Json.JsonDocument.Parse(text))
+                {
+                    settings.ReadPreferences(document.RootElement);
+                }
+
+                var paths = new Dictionary<object, string>(ReferenceEqualityComparer.Instance);
+                settings.VisitSettings(string.Empty, (held, path) => paths.TryAdd(held, path));
+                var said = new SettingsProblems(paths);
+                rules.Check(settings, said);
+                problems.AddRange(said.Said);
+            }
+            catch (Exception failed) when (failed is not OutOfMemoryException)
+            {
+                problems.Add(new SettingsProblem(string.Empty, $"{rules.GetType().Name} could not check {held.Described.Title}: {failed.Message}"));
+            }
+        }
+
+        if (!problems.SequenceEqual(held.Problems))
+        {
+            held.Problems = problems;
+            SettingsProblemsVersion++;
+        }
+
+        return problems;
+    }
+
+    /// <summary>What <see cref="CheckSettings"/> last found wrong with the settings kept in <paramref name="file"/>; empty for none, or none checked.</summary>
+    public IReadOnlyList<SettingsProblem> SettingsProblems(string file)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(file);
+        return _projectSettings.TryGetValue(file, out RegisteredSettings? held) ? held.Problems : [];
+    }
+
+    /// <summary>A number that changes whenever <see cref="CheckSettings"/> finds other problems than before, for an editor to see.</summary>
+    public int SettingsProblemsVersion { get; private set; }
 
     /// <summary>A number that changes whenever settings are registered or let go of, for an editor to see the list has.</summary>
     public int SettingsVersion { get; private set; }
@@ -398,7 +477,7 @@ public sealed unsafe partial class World
     /// </summary>
     /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is no settings registered in this world.</exception>
     internal T ClassSettings<T>()
-        where T : class, IPreferencesData, new()
+        where T : class, ISettingsData, new()
     {
         ThrowIfDisposed();
         foreach (RegisteredSettings held in _projectSettings.Values)
@@ -439,18 +518,40 @@ public sealed unsafe partial class World
         }
     }
 
-    /// <summary>The types of the settings an assembly declared.</summary>
+    /// <summary>The types of the settings an assembly declared, and of what checks them.</summary>
     private IEnumerable<Type> SettingsDeclaredBy(System.Reflection.Assembly assembly) =>
-        [.. _projectSettings.Values.Select(held => held.Type).Where(type => type.Assembly == assembly)];
+        [.. _projectSettings.Values
+            .SelectMany(held => held.Rules is { } rules ? new[] { held.Type, rules.GetType() } : [held.Type])
+            .Where(type => type.Assembly == assembly)];
 
-    /// <summary>Settings found by the types of the same build loaded again from now on, their resources and values as they were; see <see cref="AdoptTypes"/>.</summary>
+    /// <summary>
+    /// Settings found by the types of the same build loaded again from now on, their resources and values
+    /// as they were; a class's made, and its rules, under the new load's types, so nothing of the old one
+    /// is held. See <see cref="AdoptTypes"/>.
+    /// </summary>
     private void AdoptSettings(Dictionary<Type, Type> twins)
     {
         foreach ((string file, RegisteredSettings held) in _projectSettings.Where(pair => twins.ContainsKey(pair.Value.Type)).ToList())
         {
-            _projectSettings[file] = held with { Type = twins[held.Type], Instance = null };
+            Type twin = twins[held.Type];
+            _projectSettings[file] = held.Described.Shape is null
+                ? held with { Type = twin }
+                : held with
+                {
+                    Type = twin,
+                    Instance = null,
+                    Make = () => (ISettingsData)MadeOf(twin),
+                    Rules = held.Rules is { } rules && twins.TryGetValue(rules.GetType(), out Type? checker) ? (ISettingsRules)MadeOf(checker) : null,
+                };
         }
     }
+
+    /// <summary>A new one of a type the same build's earlier load registered, by its constructor that takes nothing.</summary>
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(
+        "Trimming",
+        "IL2067",
+        Justification = "Only the editor loads a build again; a game that is built and trimmed never adopts its types.")]
+    private static object MadeOf(Type type) => Activator.CreateInstance(type)!;
 
     /// <summary>Lets go of the settings kept in <paramref name="file"/>, a struct's resource taken out.</summary>
     private void Forget(string file, RegisteredSettings held)
@@ -473,6 +574,15 @@ public sealed unsafe partial class World
 
         /// <summary>The class made of <see cref="Values"/>, until they change; null before it is asked for, and for a struct.</summary>
         public object? Instance { get; set; }
+
+        /// <summary>Makes a new one of a class, read into for a check; null for a struct.</summary>
+        public Func<ISettingsData>? Make { get; set; }
+
+        /// <summary>What checks a class past its attributes; null for none.</summary>
+        public ISettingsRules? Rules { get; set; }
+
+        /// <summary>What the last check found wrong.</summary>
+        public IReadOnlyList<SettingsProblem> Problems { get; set; } = [];
     }
 }
 
@@ -486,7 +596,7 @@ public static class WorldSettings
     /// </summary>
     /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is no settings registered in this world.</exception>
     public static T Settings<T>(this World world)
-        where T : class, IPreferencesData, new()
+        where T : class, ISettingsData, new()
     {
         ArgumentNullException.ThrowIfNull(world);
         return world.ClassSettings<T>();

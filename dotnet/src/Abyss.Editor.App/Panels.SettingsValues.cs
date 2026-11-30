@@ -28,12 +28,22 @@ internal sealed partial class Panels
 
     private int _settingsNextItemId;
 
-    /// <summary>The page's members, each as its kind is drawn; one hidden from the Inspector left off.</summary>
+    /// <summary>The page's members, each as its kind is drawn, one hidden from the Inspector left off; first what is wrong with the whole.</summary>
     private void DrawSettingsValues(SettingsPageViewModel page)
     {
+        DrawSettingsProblems(page, string.Empty);
         foreach (SettingsMember member in page.Type.Shape!.Members.Where(member => !member.Hidden))
         {
             DrawSettingsMember(page, member, member.Name);
+        }
+    }
+
+    /// <summary>What is wrong with the member at <paramref name="path"/> itself, in red under its row.</summary>
+    private static void DrawSettingsProblems(SettingsPageViewModel page, string path)
+    {
+        foreach (string problem in page.ProblemsAt(path))
+        {
+            SaidWrapped(problem, ErrorColor);
         }
     }
 
@@ -47,6 +57,7 @@ internal sealed partial class Panels
         else
         {
             DrawSettingsValue(page, member, path);
+            DrawSettingsProblems(page, path);
         }
 
         ImGui.PopID();
@@ -113,8 +124,20 @@ internal sealed partial class Panels
     {
         JsonArray? items = page.ValueAt(path) as JsonArray;
         int count = items?.Count ?? 0;
+        bool wrong = page.HasProblemsUnder(path);
+        if (wrong)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, ErrorColor);
+        }
+
         bool open = Buttons.TreeNode($"{Words.Of(member.Name)}  {count.ToString(CultureInfo.InvariantCulture)}###list", ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.Framed);
+        if (wrong)
+        {
+            ImGui.PopStyleColor();
+        }
+
         Tooltips.ForItem(member.Tooltip);
+        DrawSettingsProblems(page, path);
         if (!open)
         {
             return;
@@ -146,11 +169,23 @@ internal sealed partial class Panels
             bool opened = false;
             if (member.Kind == SettingsValueKind.Object)
             {
+                // An item with anything wrong inside it is red, folded or not.
                 opened = page.Opened.Contains(item);
                 string title = SettingsItemTitle(member, items?[at], at);
+                bool itemWrong = page.HasProblemsUnder(item);
+                if (itemWrong)
+                {
+                    ImGui.PushStyleColor(ImGuiCol.Text, ErrorColor);
+                }
+
                 if (Buttons.Selectable($"{(opened ? Icons.CaretDown : Icons.CaretRight)}  {title}##head", false, ImGuiSelectableFlags.AllowOverlap, new Vector2(room, row)))
                 {
                     page.Toggle(item);
+                }
+
+                if (itemWrong)
+                {
+                    ImGui.PopStyleColor();
                 }
             }
             else
@@ -165,6 +200,11 @@ internal sealed partial class Panels
                 ids.RemoveAt(at);
                 ImGui.PopID();
                 break;
+            }
+
+            if (member.Kind != SettingsValueKind.Object)
+            {
+                DrawSettingsProblems(page, item);
             }
 
             if (opened && member.Object is { } shape)

@@ -151,6 +151,30 @@ public sealed partial class ShopItem
 
 On the page, each item of a list folds open to its fields. Drag an item's handle to move it, click its cross to remove it, and click **Add** to add one at the end.
 
+Attributes check a class's values as you edit them:
+
+| Attribute | Asks for |
+|---|---|
+| `[Required]` | Text that isn't blank, a class that's there, or a list with an item. |
+| `[Unique]` | No two items of a list with the same value: on a field of the items, or on a list of values. |
+| `[Pattern("^[a-z_]+$")]` | Text that matches the regular expression. |
+| `[Range(0, 10)]` | A number within the range. |
+
+A problem shows in red beside its field, and Play and Build wait until there are none. For anything else, derive a class from `SettingsRules<T>` in the same project. The editor runs it each time the file changes, and a built game never does:
+
+```csharp
+public sealed class ShopRules : SettingsRules<ShopSettings>
+{
+    public override void Check(ShopSettings settings, SettingsProblems problems)
+    {
+        foreach (ShopItem item in settings.Items.Where(item => item.Price > 1000))
+        {
+            problems.Add(item, nameof(ShopItem.Price), "No item costs more than 1000.");
+        }
+    }
+}
+```
+
 ## Data assets declared in code
 
 A struct marked `[DataAsset]` is a kind of asset file that you create in the Project panel and edit in the Inspector:

@@ -633,6 +633,12 @@ internal static partial class Program
                 return;
             }
 
+            if (editor.SettingsPages.Unsettled is { } unsettled)
+            {
+                Failed(notice, unsettled);
+                return;
+            }
+
             // The scene's changes backed up first, as Preferences says: a game that hangs the editor
             // does so as it plays, where no backup is made, so these are the changes it would lose.
             if (backups is not null && backups.DueAtPlay(editor.Preferences.Backups, editor.History.Unsaved, editor.History.Edits))
@@ -781,6 +787,12 @@ internal static partial class Program
             if (unplayable is not null)
             {
                 Failed(notice, unplayable);
+                return;
+            }
+
+            if (!editor.Play.IsPlaying && editor.SettingsPages.Unsettled is { } unsettled)
+            {
+                Failed(notice, unsettled);
                 return;
             }
 

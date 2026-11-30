@@ -1,0 +1,195 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace Abyss.Core;
+
+/// <summary>
+/// What the attributes of settings that are a class ask of their values, checked: <see cref="RequiredAttribute"/>,
+/// <see cref="UniqueAttribute"/>, <see cref="PatternAttribute"/> and <see cref="RangeAttribute"/>, each
+/// problem said where it is. Read from their description alone, so the editor and a pack check them
+/// without the class.
+/// </summary>
+public static class SettingsChecks
+{
+    /// <summary>How long a pattern may take on one text before it is given up as a problem of its own.</summary>
+    private static readonly TimeSpan PatternTime = TimeSpan.FromMilliseconds(100);
+
+    private static readonly ConcurrentDictionary<string, Regex?> Patterns = new(StringComparer.Ordinal);
+
+    /// <summary>The problems with <paramref name="values"/>, every member's, in the order the class declares them.</summary>
+    /// <param name="shape">The class, described.</param>
+    /// <param name="values">Its values, as <see cref="ProjectSettingsFile.ReadValues"/> gives them.</param>
+    public static IReadOnlyList<SettingsProblem> Check(SettingsShape shape, JsonObject values)
+    {
+        ArgumentNullException.ThrowIfNull(shape);
+        ArgumentNullException.ThrowIfNull(values);
+        var problems = new List<SettingsProblem>();
+        Object(shape, values, string.Empty, problems);
+        return problems;
+    }
+
+    private static void Object(SettingsShape shape, JsonObject values, string at, List<SettingsProblem> problems)
+    {
+        foreach (SettingsMember member in shape.Members)
+        {
+            string path = at.Length == 0 ? member.Name : at + "/" + member.Name;
+            JsonNode? node = values[member.Name];
+            if (member.IsList)
+            {
+                List(member, node as JsonArray, path, problems);
+            }
+            else
+            {
+                if (member.Required && Blank(member, node))
+                {
+                    problems.Add(new SettingsProblem(path, "Required."));
+                }
+
+                Value(member, node, path, problems);
+            }
+        }
+    }
+
+    private static void List(SettingsMember member, JsonArray? items, string path, List<SettingsProblem> problems)
+    {
+        if (member.Required && (items is null || items.Count == 0))
+        {
+            problems.Add(new SettingsProblem(path, "Required: add one."));
+        }
+
+        if (items is null)
+        {
+            return;
+        }
+
+        for (int index = 0; index < items.Count; index++)
+        {
+            Value(member, items[index], Item(path, index), problems);
+        }
+
+        // A list of values whose items may not repeat.
+        if (member.Unique && member.Kind != SettingsValueKind.Object)
+        {
+            Repeated(
+                Enumerable.Range(0, items.Count).Select(index => (KeyOf(items[index]), Item(path, index), Shown(items[index]))),
+                problems);
+        }
+
+        // A class's member that no two of the list's items may share.
+        if (member.Object is not { } shape)
+        {
+            return;
+        }
+
+        foreach (SettingsMember held in shape.Members.Where(held => held.Unique && !held.IsList))
+        {
+            Repeated(
+                Enumerable.Range(0, items.Count).Select(index =>
+                {
+                    JsonNode? value = (items[index] as JsonObject)?[held.Name];
+                    return (KeyOf(value), Item(path, index) + "/" + held.Name, Shown(value));
+                }),
+                problems);
+        }
+    }
+
+    /// <summary>What a value of its own asks: its text's pattern, its number's range, and a class's members.</summary>
+    private static void Value(SettingsMember member, JsonNode? node, string path, List<SettingsProblem> problems)
+    {
+        switch (member.Kind)
+        {
+            case SettingsValueKind.Text when member.Pattern is { } pattern
+                && node is JsonValue held && held.TryGetValue(out string? text) && !string.IsNullOrEmpty(text):
+                if (Matches(pattern, text) is { } why)
+                {
+                    problems.Add(new SettingsProblem(path, why));
+                }
+
+                break;
+
+            case SettingsValueKind.Object when node is JsonObject members && member.Object is { } shape:
+                Object(shape, members, path, problems);
+                break;
+
+            case not (SettingsValueKind.Bool or SettingsValueKind.Text or SettingsValueKind.Enum or SettingsValueKind.Object
+                or SettingsValueKind.Vector2 or SettingsValueKind.Vector3 or SettingsValueKind.Vector4 or SettingsValueKind.Quaternion)
+                when (member.Minimum is not null || member.Maximum is not null) && Number(node) is { } number
+                && (number < (member.Minimum ?? double.MinValue) || number > (member.Maximum ?? double.MaxValue)):
+                problems.Add(new SettingsProblem(path, $"Must be from {Said(member.Minimum)} to {Said(member.Maximum)}."));
+                break;
+        }
+    }
+
+    /// <summary>Each value two or more items share, said at each of them; blank text and none passed over.</summary>
+    private static void Repeated(IEnumerable<(string? Key, string Path, string Shown)> values, List<SettingsProblem> problems)
+    {
+        foreach (IGrouping<string, (string? Key, string Path, string Shown)> same in values
+            .Where(value => value.Key is not null)
+            .GroupBy(value => value.Key!, StringComparer.Ordinal)
+            .Where(group => group.Count() > 1))
+        {
+            problems.AddRange(same.Select(value => new SettingsProblem(value.Path, $"Another item has {value.Shown} too.")));
+        }
+    }
+
+    private static bool Blank(SettingsMember member, JsonNode? node) => member.Kind switch
+    {
+        SettingsValueKind.Text => node is not JsonValue held || !held.TryGetValue(out string? text) || string.IsNullOrWhiteSpace(text),
+        SettingsValueKind.Object => node is not JsonObject,
+        _ => false,
+    };
+
+    /// <summary>Why <paramref name="text"/> does not match <paramref name="pattern"/>; null where it does.</summary>
+    private static string? Matches(string pattern, string text)
+    {
+        Regex? regex = Patterns.GetOrAdd(pattern, static made =>
+        {
+            try
+            {
+                return new Regex(made, RegexOptions.CultureInvariant, PatternTime);
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
+        });
+
+        if (regex is null)
+        {
+            return $"{pattern} is no regular expression, so nothing matches it.";
+        }
+
+        try
+        {
+            return regex.IsMatch(text) ? null : $"Must match {pattern}.";
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return $"{pattern} took too long to match.";
+        }
+    }
+
+    /// <summary>What two values are compared by: text as written, a number as JSON writes it; null for blank text and none.</summary>
+    private static string? KeyOf(JsonNode? node) => node switch
+    {
+        JsonValue held when held.TryGetValue(out string? text) => string.IsNullOrWhiteSpace(text) ? null : "t:" + text,
+        null => null,
+        _ => "j:" + node.ToJsonString(),
+    };
+
+    private static string Shown(JsonNode? node) => node is JsonValue held && held.TryGetValue(out string? text)
+        ? "\"" + text + "\""
+        : node?.ToJsonString() ?? "none";
+
+    private static double? Number(JsonNode? node) => node is not JsonValue value ? null
+        : value.TryGetValue(out double number) ? number
+        : value.TryGetValue(out long whole) ? whole
+        : value.TryGetValue(out ulong large) ? large
+        : null;
+
+    private static string Said(double? bound) => bound is { } value ? value.ToString(CultureInfo.InvariantCulture) : "any";
+
+    private static string Item(string path, int index) => path + "/" + index.ToString(CultureInfo.InvariantCulture);
+}

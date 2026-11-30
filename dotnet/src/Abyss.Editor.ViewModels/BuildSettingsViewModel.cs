@@ -95,7 +95,10 @@ public sealed class BuildSettingsViewModel
     /// platform shown one the editor builds for - the builder's, or another this system builds, the
     /// web on Windows and Linux - with what it needs installed.
     /// </summary>
-    public bool CanBuild => HasGame && !_builder.Busy && !_pack.Busy && (Platform == _builder.Platform || Platform.Builds) && !NeedsWebBuildSupport && AndroidMissing.Count == 0 && IOSMissing.Count == 0;
+    public bool CanBuild => HasGame && !_builder.Busy && !_pack.Busy && (Platform == _builder.Platform || Platform.Builds) && !NeedsWebBuildSupport && AndroidMissing.Count == 0 && IOSMissing.Count == 0 && Unsettled() is null;
+
+    /// <summary>What problems in Project Settings keep Build waiting, as one line, which the window shows; null for none. The editor's to set.</summary>
+    public Func<string?> Unsettled { get; set; } = static () => null;
 
     /// <summary>Whether the platform shown is the web and the tools a web build needs are not installed: Install Web Build Support first.</summary>
     public bool NeedsWebBuildSupport => Platform.InBrowser && !(_webSupport ??= WebBuildSupportInstalled());

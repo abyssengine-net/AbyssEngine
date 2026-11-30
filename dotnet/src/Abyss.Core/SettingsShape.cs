@@ -88,7 +88,21 @@ public sealed record SettingsMember(string Name, SettingsValueKind Kind, bool Is
 
     /// <summary>The names it was kept by before, from <see cref="FormerlySerializedAsAttribute"/>, tried after its own.</summary>
     public IReadOnlyList<string> FormerNames { get; init; } = [];
+
+    /// <summary>Whether <see cref="RequiredAttribute"/> asks for it: text not blank, a class held, a list not empty.</summary>
+    public bool Required { get; init; }
+
+    /// <summary>Whether <see cref="UniqueAttribute"/> keeps two items of a list from sharing it.</summary>
+    public bool Unique { get; init; }
+
+    /// <summary>The regular expression <see cref="PatternAttribute"/> holds its text to, or null.</summary>
+    public string? Pattern { get; init; }
 }
+
+/// <summary>What is wrong with settings that are a class, and where: a member's path, or empty for the settings as a whole.</summary>
+/// <param name="Path">The member it is of, by names and items' numbers joined by slashes, <c>Products/2/Id</c>; empty for none.</param>
+/// <param name="Message">What is wrong, said to the person who fixes it.</param>
+public sealed record SettingsProblem(string Path, string Message);
 
 /// <summary>
 /// A class's members, as settings that are a class keep them: what the source generator describes

@@ -2110,6 +2110,12 @@
           "summary": "A sub-emitter of an emitter's: the entity it is on, and what fires it; see WorldParticles.SubEmitters."
         },
         {
+          "page": "abyss.core.patternattribute",
+          "title": "PatternAttribute",
+          "kind": "Class",
+          "summary": "Text of settings that are a class that must match a regular expression, written whole: ^[a-z0-9_.]+$."
+        },
+        {
           "page": "abyss.core.placed",
           "title": "Placed",
           "kind": "Record struct",
@@ -2362,6 +2368,12 @@
           "summary": "The renderer."
         },
         {
+          "page": "abyss.core.requiredattribute",
+          "title": "RequiredAttribute",
+          "kind": "Class",
+          "summary": "A member of settings that are a class that must be given: text that is not blank, a class held, a list with an item in it."
+        },
+        {
           "page": "abyss.core.res-1",
           "title": "Res<T>",
           "kind": "Struct",
@@ -2584,6 +2596,12 @@
           "summary": "Writes the log to a file for this run, and finds the earlier runs that didn't end normally."
         },
         {
+          "page": "abyss.core.settingschecks",
+          "title": "SettingsChecks",
+          "kind": "Class",
+          "summary": "What the attributes of settings that are a class ask of their values, checked: RequiredAttribute, UniqueAttribute, PatternAttribute and RangeAttribute, each problem said where it is."
+        },
+        {
           "page": "abyss.core.settingsimage",
           "title": "SettingsImage",
           "kind": "Record",
@@ -2594,6 +2612,24 @@
           "title": "SettingsMember",
           "kind": "Record",
           "summary": "One member of settings that are a class, described for an editor and a pack to read and write it without the class: its name, what it holds, and what its attributes say of showing it."
+        },
+        {
+          "page": "abyss.core.settingsproblem",
+          "title": "SettingsProblem",
+          "kind": "Record",
+          "summary": "What is wrong with settings that are a class, and where: a member's path, or empty for the settings as a whole."
+        },
+        {
+          "page": "abyss.core.settingsproblems",
+          "title": "SettingsProblems",
+          "kind": "Class",
+          "summary": "What SettingsRules<T> says is wrong, each problem beside the member it is of."
+        },
+        {
+          "page": "abyss.core.settingsrules-1",
+          "title": "SettingsRules<T>",
+          "kind": "Class",
+          "summary": "Checks project settings that are a class past what their attributes ask: what depends on more than one member, or on the game."
         },
         {
           "page": "abyss.core.settingsshape",
@@ -3098,6 +3134,12 @@
           "title": "UiView",
           "kind": "Class",
           "summary": "A UI document's class, half written by the build from the document: its elements by name, and a partial void for each thing each can do, which the game's half fills in: partial void OnNewGameClicked() => StartGame();."
+        },
+        {
+          "page": "abyss.core.uniqueattribute",
+          "title": "UniqueAttribute",
+          "kind": "Class",
+          "summary": "A member no two items of a list may share: on a member of a class a list holds, its value among the list's items; on a list of values, its items."
         },
         {
           "page": "abyss.core.webpage",

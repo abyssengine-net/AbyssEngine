@@ -703,6 +703,7 @@ internal sealed partial class Panels
             ?? (build.CanBuild ? null
             : !build.HasGame ? "No game is open: the editor's own scene has nothing to build"
             : build.NeedsWebBuildSupport ? "Building for the web needs Web Build Support: install it first"
+            : build.Unsettled() is { } unsettled ? unsettled
             : "A build is under way");
 
         // What this computer cannot build, the website's machines may: the website says what it does not. While the

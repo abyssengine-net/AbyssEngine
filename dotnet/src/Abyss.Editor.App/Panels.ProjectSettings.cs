@@ -128,9 +128,22 @@ internal sealed partial class Panels
         SettingsPlaced("search");
         foreach (string category in settings.Categories)
         {
-            if (Buttons.PaneRow($"{CategoryIcon(category)}  {category}", settings.Category == category))
+            // A page with problems is red, its count after its name.
+            int problems = _editor.SettingsPages.PageTitled(category)?.Problems.Count ?? 0;
+            if (problems > 0)
+            {
+                ImGui.PushStyleColor(ImGuiCol.Text, ErrorColor);
+            }
+
+            string counted = problems > 0 ? $"  ({problems.ToString(CultureInfo.InvariantCulture)})" : string.Empty;
+            if (Buttons.PaneRow($"{CategoryIcon(category)}  {category}{counted}###{category}", settings.Category == category))
             {
                 settings.Category = category;
+            }
+
+            if (problems > 0)
+            {
+                ImGui.PopStyleColor();
             }
 
             SettingsPlaced($"category:{category}");

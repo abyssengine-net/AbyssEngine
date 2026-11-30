@@ -162,6 +162,29 @@ public sealed class SettingsPagesViewModel
         }
     }
 
+    /// <summary>What is wrong with each settings class's file, as the world last checked it: each page given its own.</summary>
+    public void UseProblems(IReadOnlyDictionary<string, IReadOnlyList<SettingsProblem>> problems)
+    {
+        ArgumentNullException.ThrowIfNull(problems);
+        foreach (SettingsPageViewModel page in _pages)
+        {
+            page.Problems = problems.TryGetValue(page.Type.File, out IReadOnlyList<SettingsProblem>? found) ? found : [];
+        }
+    }
+
+    /// <summary>
+    /// What keeps Play and Build waiting: each page with problems, and how many, as one line; null where
+    /// there are none.
+    /// </summary>
+    public string? Unsettled
+    {
+        get
+        {
+            string[] pages = [.. _pages.Where(page => page.Problems.Count > 0).Select(page => $"{page.Title} ({page.Problems.Count.ToString(CultureInfo.InvariantCulture)})")];
+            return pages.Length == 0 ? null : $"Fix the problems in Project Settings first: {string.Join(", ", pages)}.";
+        }
+    }
+
     private void Tell(SettingsPageViewModel page)
     {
         string file = page.Type.File;
@@ -171,6 +194,7 @@ public sealed class SettingsPagesViewModel
             try
             {
                 world.UseSettings(file, text);
+                world.CheckSettings(file);
             }
             catch (KeyNotFoundException)
             {
@@ -260,6 +284,17 @@ public sealed class SettingsPageViewModel : IComponentHost
 
     /// <summary>Whether the settings are a class: their values a tree of members edited by path, where a struct's are the Inspector's rows.</summary>
     public bool IsClass => Type.Shape is not null;
+
+    /// <summary>What is wrong with a class's values, as the world last checked them: what its attributes ask and its rules say.</summary>
+    public IReadOnlyList<SettingsProblem> Problems { get; internal set; } = [];
+
+    /// <summary>What is wrong with the member at <paramref name="path"/> itself.</summary>
+    public IEnumerable<string> ProblemsAt(string path) =>
+        Problems.Where(problem => problem.Path == path).Select(problem => problem.Message);
+
+    /// <summary>Whether anything at <paramref name="path"/>, or inside it, is wrong: what a list's item shown closed marks.</summary>
+    public bool HasProblemsUnder(string path) =>
+        Problems.Any(problem => problem.Path == path || problem.Path.StartsWith(path + "/", StringComparison.Ordinal));
 
     /// <summary>A class's values, what its file says over what a new one is, every member there; null for a struct.</summary>
     public JsonObject? Values { get; private set; }

@@ -363,7 +363,10 @@ public sealed class WorldInspector
             options,
             shapes,
             ranges,
-            fields is null ? null : world.CurveTurns());
+            fields is null ? null : world.CurveTurns())
+        {
+            SettingsProblems = Problems(world),
+        };
 
         Volatile.Write(ref _latest, snapshot);
         return snapshot;
@@ -490,6 +493,23 @@ public sealed class WorldInspector
         _eventsSaid = version;
         return world.AnimationEventTypes();
     }
+
+    /// <summary>What is wrong with each settings class's file, when it has changed since the last capture said it; null otherwise.</summary>
+    private IReadOnlyDictionary<string, IReadOnlyList<SettingsProblem>>? Problems(World world)
+    {
+        int version = world.SettingsProblemsVersion;
+        if (version == _problemsSaid)
+        {
+            return null;
+        }
+
+        _problemsSaid = version;
+        return world.SettingsTypes()
+            .Where(type => type.Shape is not null)
+            .ToDictionary(type => type.File, type => world.SettingsProblems(type.File), StringComparer.Ordinal);
+    }
+
+    private int _problemsSaid = -1;
 
     /// <summary>The project's settings code declares, described, when they have changed since the last capture said them; null otherwise.</summary>
     private IReadOnlyList<SettingsType>? Settings(World world)

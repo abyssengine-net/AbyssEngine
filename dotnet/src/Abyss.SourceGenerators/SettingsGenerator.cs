@@ -29,6 +29,10 @@ public sealed class SettingsGenerator : IIncrementalGenerator
     private const string RangeName = "Abyss.Core.RangeAttribute";
     private const string HideName = "Abyss.Core.HideInInspectorAttribute";
     private const string FormerlyName = "Abyss.Core.FormerlySerializedAsAttribute";
+    private const string RequiredName = "Abyss.Core.RequiredAttribute";
+    private const string UniqueName = "Abyss.Core.UniqueAttribute";
+    private const string PatternName = "Abyss.Core.PatternAttribute";
+    private const string RulesName = "Abyss.Core.SettingsRules<T>";
     private const string Core = "global::Abyss.Core.";
 
     /// <summary>What each value a member holds is, as <c>SettingsValueKind</c> names it, by its type's full name.</summary>
@@ -52,8 +56,31 @@ public sealed class SettingsGenerator : IIncrementalGenerator
                 transform: static (ctx, _) => Interpret(ctx))
             .Collect();
 
-        context.RegisterSourceOutput(settings, static (spc, results) =>
+        // What checks settings past their attributes: a class deriving from SettingsRules<T>.
+        IncrementalValueProvider<ImmutableArray<RulesModel>> rules = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                predicate: static (node, _) => node is ClassDeclarationSyntax { BaseList: not null },
+                transform: static (ctx, _) => RulesOf(ctx))
+            .Where(static model => model is not null)
+            .Select(static (model, _) => model!)
+            .Collect();
+
+        context.RegisterSourceOutput(settings.Combine(rules), static (spc, both) =>
         {
+            (ImmutableArray<Result> results, ImmutableArray<RulesModel> checkers) = both;
+            var registered = new HashSet<string>(results.Where(result => result.Registered is not null).Select(result => result.Registered!.Settings.FullName), System.StringComparer.Ordinal);
+            var said = new HashSet<string>(System.StringComparer.Ordinal);
+            foreach (RulesModel checker in checkers)
+            {
+                string? problem = checker.Problem ?? (registered.Contains(checker.Settings)
+                    ? null
+                    : $"{checker.Settings} is no settings class of this project's: mark it [ProjectSettings], in the same game or package");
+                if (problem is not null && said.Add(checker.Name))
+                {
+                    spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.SettingsRulesNotUsable, checker.Location, checker.Name, problem));
+                }
+            }
+
             // A class two settings hold is written once.
             var written = new HashSet<string>(System.StringComparer.Ordinal);
             foreach (Result result in results)
@@ -70,8 +97,58 @@ public sealed class SettingsGenerator : IIncrementalGenerator
                         spc.AddSource(hint, source);
                     }
                 }
+
+                if (result.Registered is { } registration)
+                {
+                    ImmutableArray<string> checks = checkers
+                        .Where(checker => checker.Problem is null && checker.Settings == registration.Settings.FullName)
+                        .Select(checker => checker.Spelled)
+                        .Distinct()
+                        .OrderBy(name => name, System.StringComparer.Ordinal)
+                        .ToImmutableArray();
+                    spc.AddSource(registration.Settings.HintName.Replace(".settings.g.cs", ".register.g.cs"), EmitRegister(registration, checks));
+                }
             }
         });
+    }
+
+    /// <summary>A class deriving from <c>SettingsRules&lt;T&gt;</c>: its name, the settings it checks, and why it cannot be made, if it cannot; null for any other class.</summary>
+    private static RulesModel? RulesOf(GeneratorSyntaxContext context)
+    {
+        if (context.SemanticModel.GetDeclaredSymbol(context.Node) is not INamedTypeSymbol type
+            || type.BaseType is not { IsGenericType: true } based
+            || based.ConstructedFrom.ToDisplayString() != RulesName
+            || based.TypeArguments[0] is not INamedTypeSymbol settings)
+        {
+            return null;
+        }
+
+        string? problem = type.IsAbstract || type.IsGenericType
+            ? "it must not be abstract or generic"
+            : !type.InstanceConstructors.Any(constructor => constructor.Parameters.Length == 0 && constructor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal)
+                ? "it needs a constructor that takes nothing"
+                : Hidden(type)
+                    ? "it must not be private or protected, so its settings' registration can make it"
+                    : null;
+        return new RulesModel(
+            type.ToDisplayString(),
+            type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            settings.ToDisplayString(),
+            problem,
+            context.Node.GetLocation());
+    }
+
+    private static bool Hidden(INamedTypeSymbol type)
+    {
+        for (INamedTypeSymbol? at = type; at is not null; at = at.ContainingType)
+        {
+            if (at.DeclaredAccessibility is Accessibility.Private or Accessibility.Protected or Accessibility.ProtectedAndInternal)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Whether <paramref name="type"/> can be made and given a generated part: a non-generic partial class, inside partial types, with a constructor that takes nothing.</summary>
@@ -115,10 +192,9 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         var classes = new List<ClassModel>();
         var described = new HashSet<string>(System.StringComparer.Ordinal);
         var holding = new HashSet<string>(System.StringComparer.Ordinal);
-        ClassModel settings = Describe(type, location, classes, described, holding, diagnostics);
-        var sources = new List<(string, string)> { (settings.HintName, Emit(settings, title, file)) };
-        sources.AddRange(classes.Where(model => model != settings).Select(model => (model.HintName, Emit(model, null, null))));
-        return new Result(sources.ToImmutableArray(), diagnostics.ToImmutableArray());
+        ClassModel settings = Describe(type, location, classes, described, holding, diagnostics, root: true);
+        var sources = classes.Select(model => (model.HintName, Emit(model))).ToImmutableArray();
+        return new Result(sources, diagnostics.ToImmutableArray()) { Registered = new Registration(settings, title, file) };
     }
 
     /// <summary>
@@ -132,7 +208,8 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         List<ClassModel> classes,
         HashSet<string> described,
         HashSet<string> holding,
-        List<Diagnostic> diagnostics)
+        List<Diagnostic> diagnostics,
+        bool root = false)
     {
         string full = type.ToDisplayString();
         holding.Add(full);
@@ -202,6 +279,17 @@ public sealed class SettingsGenerator : IIncrementalGenerator
                     continue;
                 }
 
+                // What its attributes ask, each refused where it cannot be asked of this member.
+                bool required = AttributeOf(symbol, RequiredName) is not null;
+                bool unique = AttributeOf(symbol, UniqueName) is not null;
+                string? pattern = AttributeOf(symbol, PatternName)?.ConstructorArguments.FirstOrDefault().Value as string;
+                (double Minimum, double Maximum)? range = RangeOf(symbol);
+                bool number = kind is "SByte" or "Byte" or "Short" or "UShort" or "Int" or "UInt" or "Long" or "ULong" or "Float" or "Double";
+                foreach ((string attribute, string why) in Misplaced(kind, isList, root, required, unique, pattern, range is not null, number))
+                {
+                    diagnostics.Add(Diagnostic.Create(Diagnostics.SettingsAttributeMisplaced, at, attribute, symbol.Name, why));
+                }
+
                 members.Add(new MemberModel(
                     new PreferencesGenerator.Member(symbol.Name, shape, Former(symbol)),
                     kind,
@@ -212,8 +300,11 @@ public sealed class SettingsGenerator : IIncrementalGenerator
                         : ImmutableArray<string>.Empty,
                     kind == "Object" ? element.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : null,
                     AttributeOf(symbol, TooltipName)?.ConstructorArguments.FirstOrDefault().Value as string,
-                    RangeOf(symbol),
-                    AttributeOf(symbol, HideName) is not null));
+                    range,
+                    AttributeOf(symbol, HideName) is not null,
+                    required,
+                    unique,
+                    pattern));
             }
         }
 
@@ -229,6 +320,38 @@ public sealed class SettingsGenerator : IIncrementalGenerator
             (ns is null ? string.Empty : ns + ".") + string.Join(".", nesting.Select(nest => nest.Name)) + ".settings.g.cs");
         classes.Add(model);
         return model;
+    }
+
+    /// <summary>Each attribute a member has that cannot check it, and why: one a kind of value cannot be held to.</summary>
+    private static IEnumerable<(string Attribute, string Why)> Misplaced(string kind, bool isList, bool root, bool required, bool unique, string? pattern, bool ranged, bool number)
+    {
+        if (required && !isList && kind is not ("Text" or "Object"))
+        {
+            yield return ("Required", "it always holds a value; it is for text, a class held, or a list");
+        }
+
+        if (pattern is not null && kind != "Text")
+        {
+            yield return ("Pattern", "it holds no text");
+        }
+        else if (pattern is not null && Regexes.Why(pattern) is { } broken)
+        {
+            yield return ("Pattern", $"{pattern} is no regular expression: {broken}");
+        }
+
+        if (ranged && !number)
+        {
+            yield return ("Range", "it holds no number");
+        }
+
+        if (unique && root && !isList)
+        {
+            yield return ("Unique", "settings are no item of a list; mark a member of a class a list holds, or a list of values");
+        }
+        else if (unique && isList && kind == "Object")
+        {
+            yield return ("Unique", "a list of classes is told apart by their members; mark the member no two items may share");
+        }
     }
 
     /// <summary>What a list or an array holds, or the type itself.</summary>
@@ -307,8 +430,28 @@ public sealed class SettingsGenerator : IIncrementalGenerator
     // Emission
     // -----------------------------------------------------------------------------------------
 
-    /// <summary>A class's generated part: its reading, writing and description, and for the settings themselves (a title given) their registration.</summary>
-    private static string Emit(ClassModel model, string? title, string? file)
+    /// <summary>The settings' registration, and what checks them: what the game's registration calls.</summary>
+    private static string EmitRegister(Registration registration, ImmutableArray<string> checks)
+    {
+        ClassModel model = registration.Settings;
+        IndentedWriter writer = Opened(model, string.Empty);
+        writer.Line("/// <summary>Registers these settings as the page and the file they are, and what checks them: what the game's registration calls.</summary>");
+        writer.Line("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
+        writer.Line($"public static {Core}SettingsType Register({Core}World world, string? name = null)");
+        writer.Open();
+        writer.Line($"{Core}SettingsType type = world.RegisterSettings<{model.Spelled}>(name ?? {Literal(model.FullName)}, {Literal(registration.Title)}, {Literal(registration.File)}, AbyssShape);");
+        foreach (string check in checks)
+        {
+            writer.Line($"world.RegisterSettingsRules<{model.Spelled}>(new {check}());");
+        }
+
+        writer.Line("return type;");
+        writer.Close();
+        return Closed(model, writer);
+    }
+
+    /// <summary>A file of a class's generated part, opened inside its namespace and the types it is in, the class itself declared as <paramref name="faces"/>.</summary>
+    private static IndentedWriter Opened(ClassModel model, string faces)
     {
         var writer = new IndentedWriter();
         writer.Line("// <auto-generated/>");
@@ -327,8 +470,26 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         }
 
         TypeNest own = model.Nesting[model.Nesting.Length - 1];
-        writer.Line($"partial {own.Keyword} {own.Name} : {Core}IPreferencesData");
+        writer.Line($"partial {own.Keyword} {own.Name}{faces}");
         writer.Open();
+        return writer;
+    }
+
+    private static string Closed(ClassModel model, IndentedWriter writer)
+    {
+        writer.Close();
+        for (int at = 0; at < model.Nesting.Length - 1; at++)
+        {
+            writer.Close();
+        }
+
+        return writer.ToString();
+    }
+
+    /// <summary>A class's generated part: its reading, writing, walk and description.</summary>
+    private static string Emit(ClassModel model)
+    {
+        IndentedWriter writer = Opened(model, $" : {Core}ISettingsData");
         writer.Line("/// <summary>Its members, described, and what a new one is: what Project Settings and a pack read it by.</summary>");
         writer.Line("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
         writer.Line($"public static {Core}SettingsShape AbyssShape {{ get; }} = new {Core}SettingsShape(");
@@ -373,24 +534,42 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         }
 
         writer.Close();
-        if (title is not null && file is not null)
-        {
-            writer.Blank();
-            writer.Line("/// <summary>Registers these settings as the page and the file they are: what the game's registration calls.</summary>");
-            writer.Line("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
-            writer.Line($"public static {Core}SettingsType Register({Core}World world, string? name = null) =>");
-            writer.Indent();
-            writer.Line($"world.RegisterSettings<{model.Spelled}>(name ?? {Literal(model.FullName)}, {Literal(title)}, {Literal(file)}, AbyssShape);");
-            writer.Outdent();
-        }
+        writer.Blank();
 
-        writer.Close();
-        for (int at = 0; at < model.Nesting.Length - 1; at++)
+        // Each class held, with its path, so a problem said of it is shown where it is.
+        writer.Line($"void {Core}ISettingsData.VisitSettings(string path, global::System.Action<object, string> visit)");
+        writer.Open();
+        writer.Line("visit(this, path);");
+        foreach (MemberModel member in model.Members.Where(member => member.Kind == "Object"))
         {
+            string name = member.Kept.Name;
+            string at = $"(path.Length == 0 ? {Literal(name)} : path + {Literal("/" + name)})";
+            if (!member.IsList)
+            {
+                writer.Line($"if (this.{name} is {Core}ISettingsData held{name})");
+                writer.Open();
+                writer.Line($"held{name}.VisitSettings({at}, visit);");
+                writer.Close();
+                continue;
+            }
+
+            writer.Line($"if (this.{name} is {{ }} items{name})");
+            writer.Open();
+            writer.Line("int index = 0;");
+            writer.Line($"foreach (var item in items{name})");
+            writer.Open();
+            writer.Line($"if (item is {Core}ISettingsData held)");
+            writer.Open();
+            writer.Line($"held.VisitSettings({at} + \"/\" + index.ToString(global::System.Globalization.CultureInfo.InvariantCulture), visit);");
+            writer.Close();
+            writer.Blank();
+            writer.Line("index++;");
+            writer.Close();
             writer.Close();
         }
 
-        return writer.ToString();
+        writer.Close();
+        return Closed(model, writer);
     }
 
     /// <summary>A member's description as code: <c>new SettingsMember(...) { ... }</c>.</summary>
@@ -429,6 +608,21 @@ public sealed class SettingsGenerator : IIncrementalGenerator
             init.Add($"FormerNames = new string[] {{ {string.Join(", ", member.Kept.Former.Select(Literal))} }}");
         }
 
+        if (member.Required)
+        {
+            init.Add("Required = true");
+        }
+
+        if (member.Unique)
+        {
+            init.Add("Unique = true");
+        }
+
+        if (member.Pattern is not null)
+        {
+            init.Add($"Pattern = {Literal(member.Pattern)}");
+        }
+
         return init.Count == 0 ? line : line + " { " + string.Join(", ", init) + " }";
     }
 
@@ -448,7 +642,33 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         string? Object,
         string? Tooltip,
         (double Minimum, double Maximum)? Range,
-        bool Hidden);
+        bool Hidden,
+        bool Required,
+        bool Unique,
+        string? Pattern);
+
+    /// <summary>The settings themselves: their class, their page's title and their file.</summary>
+    private sealed record Registration(ClassModel Settings, string Title, string File);
+
+    /// <summary>A class that checks settings: its name, as written and as code outside spells it, the settings' full name, why it cannot be used, and where it is.</summary>
+    private sealed record RulesModel(string Name, string Spelled, string Settings, string? Problem, Location Location);
+
+    /// <summary>Why a pattern is no regular expression, as .NET reads one; null where it is.</summary>
+    private static class Regexes
+    {
+        internal static string? Why(string pattern)
+        {
+            try
+            {
+                _ = new System.Text.RegularExpressions.Regex(pattern);
+                return null;
+            }
+            catch (System.ArgumentException refused)
+            {
+                return refused.Message;
+            }
+        }
+    }
 
     /// <summary>A class given a generated part: where it is, its names, its members, and its file's name.</summary>
     private sealed record ClassModel(
@@ -459,5 +679,9 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         ImmutableArray<MemberModel> Members,
         string HintName);
 
-    private sealed record Result(ImmutableArray<(string HintName, string Source)> Sources, ImmutableArray<Diagnostic> Diagnostics);
+    private sealed record Result(ImmutableArray<(string HintName, string Source)> Sources, ImmutableArray<Diagnostic> Diagnostics)
+    {
+        /// <summary>The settings to register; null where they cannot be made.</summary>
+        public Registration? Registered { get; init; }
+    }
 }

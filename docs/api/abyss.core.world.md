@@ -262,6 +262,14 @@ public Preferences Preferences { get; }
 
 The player's own data: typed settings and files, in a folder of theirs; see [`Preferences`](abyss.core.preferences.md).
 
+### SettingsProblemsVersion
+
+```csharp
+public int SettingsProblemsVersion { get; private set; }
+```
+
+A number that changes whenever [`World.CheckSettings`](abyss.core.world.md#checksettings) finds other problems than before, for an editor to see.
+
 ### SettingsVersion
 
 ```csharp
@@ -4545,7 +4553,7 @@ The same struct again returns its existing registration. The same struct rebuilt
 ### RegisterSettings\<T\>
 
 ```csharp
-public SettingsType RegisterSettings<T>(string name, string title, string file, SettingsShape shape) where T : class, IPreferencesData, new()
+public SettingsType RegisterSettings<T>(string name, string title, string file, SettingsShape shape) where T : class, ISettingsData, new()
 ```
 
 Registers project settings that are a class: what they start as, a new one's members written out, and their page and file. The generator behind [`ProjectSettingsAttribute`](abyss.core.projectsettingsattribute.md) calls it from a game's or package's registration; [`WorldSettings.Settings`](abyss.core.worldsettings.md#settingst) reads them.
@@ -4569,6 +4577,54 @@ Registers project settings that are a class: what they start as, a new one's mem
 - `InvalidOperationException`: Other settings already have the title or file.
 
 The same class again returns its existing registration. The same class rebuilt replaces it, as a struct's does.
+
+### RegisterSettingsRules\<T\>
+
+```csharp
+public void RegisterSettingsRules<T>(SettingsRules<T> rules) where T : class, ISettingsData, new()
+```
+
+Registers what checks the settings class `T` past its attributes, which [`World.CheckSettings`](abyss.core.world.md#checksettings) runs. The generator behind [`ProjectSettingsAttribute`](abyss.core.projectsettingsattribute.md) calls it from the settings' registration, for each [`SettingsRules<T>`](abyss.core.settingsrules-1.md) beside them.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `rules`
+
+**Exceptions**
+
+- `InvalidOperationException`: `T` is no settings registered in this world.
+
+### CheckSettings
+
+```csharp
+public IReadOnlyList<SettingsProblem> CheckSettings(string file)
+```
+
+What is wrong with the settings kept in `file` as they are now: what their attributes ask, and what their rules say. The editor asks it as their file changes; a game that is built never does. Kept for [`World.SettingsProblems`](abyss.core.world.md#settingsproblems).
+
+**Parameters**
+
+- `file`
+
+**Exceptions**
+
+- `KeyNotFoundException`: No settings are kept in that file.
+
+### SettingsProblems
+
+```csharp
+public IReadOnlyList<SettingsProblem> SettingsProblems(string file)
+```
+
+What [`World.CheckSettings`](abyss.core.world.md#checksettings) last found wrong with the settings kept in `file`; empty for none, or none checked.
+
+**Parameters**
+
+- `file`
 
 ### SettingsTypes
 

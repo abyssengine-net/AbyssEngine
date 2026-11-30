@@ -32,6 +32,56 @@ public sealed partial class TestShopItem
     public float Price = 0.5f;
 }
 
+/// <summary>Settings whose members their attributes check, and a class of rules checks past them.</summary>
+[ProjectSettings("Test Catalog")]
+public sealed partial class TestCatalog
+{
+    [Required]
+    public string Title { get; set; } = "";
+
+    [Range(0, 10)]
+    public int Limit = 1;
+
+    [Unique]
+    public List<string> Tags { get; set; } = [];
+
+    [Required]
+    public List<TestCatalogEntry> Entries { get; set; } = [];
+}
+
+/// <summary>An entry the catalog holds, its id unique among the entries.</summary>
+public sealed partial class TestCatalogEntry
+{
+    [Unique, Pattern("^[a-z_]+$")]
+    public string Id { get; set; } = "";
+
+    public int Price;
+}
+
+/// <summary>What the catalog's attributes cannot say: an entry's price within the catalog's limit, and that it says something at all.</summary>
+public sealed class TestCatalogRules : SettingsRules<TestCatalog>
+{
+    public static bool Fail { get; set; }
+
+    public override void Check(TestCatalog settings, SettingsProblems problems)
+    {
+        if (Fail)
+        {
+            throw new InvalidOperationException("broken on purpose");
+        }
+
+        foreach (TestCatalogEntry entry in settings.Entries.Where(entry => entry.Price > settings.Limit))
+        {
+            problems.Add(entry, nameof(TestCatalogEntry.Price), "Over the limit.");
+        }
+
+        if (settings.Title == "Empty")
+        {
+            problems.Add("Say something.");
+        }
+    }
+}
+
 /// <summary>
 /// Project settings that are a class: registered with what a new one is, read as their file says
 /// and made again as it changes; what a file cannot say of them said, each member, and each item of
@@ -142,6 +192,61 @@ public sealed class ProjectSettingsClassTests : IDisposable
         TestShop.Register(world);
         Player.UseProjectSettings(world, new PlayerStart(home, null, new BuildSettings(), new PlayerSettings()));
         Assert.Equal(8, world.Settings<TestShop>().Retries);
+    }
+
+    /// <summary>
+    /// A check says what the attributes ask and the rules say, each at the member it is of: text
+    /// required and blank, a list required and empty, two items sharing what is unique, text that does
+    /// not match its pattern, a number out of its range, and what the rules say of an entry and of the
+    /// whole. What they last found is kept, its version moved only as it changes; rules that fail are
+    /// said as a problem of their own.
+    /// </summary>
+    [Fact]
+    public void ACheckSaysWhatTheAttributesAskAndTheRulesSay()
+    {
+        using World world = World.Create();
+        TestCatalog.Register(world);
+        Assert.Equal(
+            [new SettingsProblem("Title", "Required."), new SettingsProblem("Entries", "Required: add one.")],
+            world.CheckSettings("test-catalog"));
+
+        world.UseSettings("test-catalog", """
+            {"abyssSettings": 1, "fields": {
+              "Title": "Shop", "Limit": 3, "Tags": ["a", "b", "a"],
+              "Entries": [{"Id": "gems", "Price": 2}, {"Id": "gems", "Price": 5}, {"Id": "Bad Id", "Price": 1}]
+            }}
+            """);
+        int version = world.SettingsProblemsVersion;
+        IReadOnlyList<SettingsProblem> found = world.CheckSettings("test-catalog");
+        Assert.Equal(
+            [
+                new SettingsProblem("Tags/0", "Another item has \"a\" too."),
+                new SettingsProblem("Tags/2", "Another item has \"a\" too."),
+                new SettingsProblem("Entries/2/Id", "Must match ^[a-z_]+$."),
+                new SettingsProblem("Entries/0/Id", "Another item has \"gems\" too."),
+                new SettingsProblem("Entries/1/Id", "Another item has \"gems\" too."),
+                new SettingsProblem("Entries/1/Price", "Over the limit."),
+            ],
+            found);
+        Assert.Same(found, world.SettingsProblems("test-catalog"));
+        Assert.Equal(version + 1, world.SettingsProblemsVersion);
+        world.CheckSettings("test-catalog");
+        Assert.Equal(version + 1, world.SettingsProblemsVersion);
+
+        world.UseSettings("test-catalog", """{"abyssSettings": 1, "fields": {"Title": "Empty", "Limit": 11, "Entries": [{"Id": "a"}]}}""");
+        Assert.Equal([new SettingsProblem("Limit", "Must be from 0 to 10."), new SettingsProblem(string.Empty, "Say something.")], world.CheckSettings("test-catalog"));
+
+        TestCatalogRules.Fail = true;
+        try
+        {
+            Assert.Contains(world.CheckSettings("test-catalog"), problem => problem.Path.Length == 0 && problem.Message == "TestCatalogRules could not check Test Catalog: broken on purpose");
+        }
+        finally
+        {
+            TestCatalogRules.Fail = false;
+        }
+
+        Assert.Empty(world.SettingsProblems("nobody"));
     }
 
     /// <summary>A struct's and a class's settings take their pages and files from one another, as two structs' do.</summary>

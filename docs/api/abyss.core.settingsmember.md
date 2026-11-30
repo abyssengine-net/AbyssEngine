@@ -114,3 +114,27 @@ public IReadOnlyList<string> FormerNames { get; init; }
 ```
 
 The names it was kept by before, from [`FormerlySerializedAsAttribute`](abyss.core.formerlyserializedasattribute.md), tried after its own.
+
+### Required
+
+```csharp
+public bool Required { get; init; }
+```
+
+Whether [`RequiredAttribute`](abyss.core.requiredattribute.md) asks for it: text not blank, a class held, a list not empty.
+
+### Unique
+
+```csharp
+public bool Unique { get; init; }
+```
+
+Whether [`UniqueAttribute`](abyss.core.uniqueattribute.md) keeps two items of a list from sharing it.
+
+### Pattern
+
+```csharp
+public string? Pattern { get; init; }
+```
+
+The regular expression [`PatternAttribute`](abyss.core.patternattribute.md) holds its text to, or null.
