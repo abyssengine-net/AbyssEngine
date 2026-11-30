@@ -8,9 +8,11 @@ import android.view.Display;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsAnimationCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.google.androidgamesdk.GameActivity;
@@ -18,6 +20,7 @@ import com.google.androidgamesdk.gametextinput.GameTextInput;
 import com.google.androidgamesdk.gametextinput.InputConnection;
 import java.lang.reflect.Field;
 import java.text.DecimalFormatSymbols;
+import java.util.List;
 
 /**
  * A built game's activity: Google's GameActivity, which loads libmain.so and calls its android_main,
@@ -35,6 +38,18 @@ public class AbyssActivity extends GameActivity {
     private volatile boolean fieldFocused;
 
     /**
+     * How many of the keyboard's own animations are running. While one is, the keyboard's height is
+     * told from each of its frames, and not from the window's insets, which are already its end.
+     */
+    private int keyboardMoving;
+
+    /** Where the running animation slides the keyboard to: its height at the animation's end. */
+    private int keyboardTo;
+
+    /** The game's view, which takes the keyboard's typing; none before GameActivity makes it. */
+    private FieldSurfaceView surface;
+
+    /**
      * How far in from each edge of the game's view what covers it reaches, in the view's pixels:
      * kept by the engine for its next frame. Called on the UI thread.
      */
@@ -42,9 +57,10 @@ public class AbyssActivity extends GameActivity {
 
     /**
      * How far up from the bottom of the game's view the on-screen keyboard reaches, in the view's
-     * pixels; 0 as it closes. Called on the UI thread.
+     * pixels, 0 as it closes; where it slides to; and how far along its slide it is, along its own
+     * curve, 1 while it is still. Called on the UI thread.
      */
-    private static native void abyssKeyboard(int covered);
+    private static native void abyssKeyboard(int covered, int to, float progress);
 
     /** The on-screen keyboard's action key, Done, pressed. Called on the UI thread. */
     private static native void abyssEditorAction(int action);
@@ -67,16 +83,77 @@ public class AbyssActivity extends GameActivity {
         ViewCompat.setOnApplyWindowInsetsListener(getWindow().getDecorView(), (decor, insets) -> {
             WindowInsetsCompat applied = ViewCompat.onApplyWindowInsets(decor, insets);
             tellSafeArea(content, insets);
-            tellKeyboard(content, insets);
+            if (keyboardMoving == 0) {
+                tellKeyboard(content, insets);
+            }
             return applied;
         });
         content.addOnLayoutChangeListener((view, left, top, right, bottom, wasLeft, wasTop, wasRight, wasBottom) -> {
             WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(view);
             if (insets != null) {
                 tellSafeArea(view, insets);
-                tellKeyboard(view, insets);
+                if (keyboardMoving == 0) {
+                    tellKeyboard(view, insets);
+                }
             }
         });
+        watchKeyboard(content);
+    }
+
+    /**
+     * Tells the engine the keyboard's height at each frame of the keyboard's own animation, as it
+     * slides in or out, so the game's documents move up with it at the phone's own speed. The
+     * window's insets come with the animation's end as it starts (WindowInsetsAnimationCompat), so
+     * they are not told meanwhile; its end is told once it ends. Other views' own callbacks still
+     * hear the animation.
+     */
+    private void watchKeyboard(View content) {
+        int mode = WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE;
+        ViewCompat.setWindowInsetsAnimationCallback(getWindow().getDecorView(), new WindowInsetsAnimationCompat.Callback(mode) {
+            @Override
+            public void onPrepare(WindowInsetsAnimationCompat animation) {
+                if (isKeyboard(animation)) {
+                    keyboardMoving++;
+                }
+            }
+
+            @Override
+            public WindowInsetsAnimationCompat.BoundsCompat onStart(WindowInsetsAnimationCompat animation, WindowInsetsAnimationCompat.BoundsCompat bounds) {
+                // The window's insets are the animation's end by now.
+                WindowInsetsCompat end = ViewCompat.getRootWindowInsets(content);
+                if (isKeyboard(animation) && end != null) {
+                    keyboardTo = coveredBy(content, end);
+                }
+                return bounds;
+            }
+
+            @Override
+            public WindowInsetsCompat onProgress(WindowInsetsCompat insets, List<WindowInsetsAnimationCompat> running) {
+                for (WindowInsetsAnimationCompat animation : running) {
+                    if (isKeyboard(animation)) {
+                        abyssKeyboard(coveredBy(content, insets), keyboardTo, animation.getInterpolatedFraction());
+                        break;
+                    }
+                }
+                return insets;
+            }
+
+            @Override
+            public void onEnd(WindowInsetsAnimationCompat animation) {
+                if (!isKeyboard(animation)) {
+                    return;
+                }
+                keyboardMoving = Math.max(0, keyboardMoving - 1);
+                WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(content);
+                if (insets != null) {
+                    tellKeyboard(content, insets);
+                }
+            }
+        });
+    }
+
+    private static boolean isKeyboard(WindowInsetsAnimationCompat animation) {
+        return (animation.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0;
     }
 
     /**
@@ -99,16 +176,22 @@ public class AbyssActivity extends GameActivity {
         abyssSafeArea(top, right, bottom, left);
     }
 
+    /** Tells the engine how far up the keyboard reaches, as it stands still there. */
+    private void tellKeyboard(View content, WindowInsetsCompat insets) {
+        int covered = coveredBy(content, insets);
+        abyssKeyboard(covered, covered, 1f);
+    }
+
     /**
      * How far up from the bottom of the game's view the on-screen keyboard reaches: the window's
      * inset for it, less what of the window is below the view.
      */
-    private void tellKeyboard(View content, WindowInsetsCompat insets) {
+    private int coveredBy(View content, WindowInsetsCompat insets) {
         Insets keyboard = insets.getInsets(WindowInsetsCompat.Type.ime());
         View window = getWindow().getDecorView();
         int[] at = new int[2];
         content.getLocationInWindow(at);
-        abyssKeyboard(Math.max(0, keyboard.bottom - (window.getHeight() - at[1] - content.getHeight())));
+        return Math.max(0, keyboard.bottom - (window.getHeight() - at[1] - content.getHeight()));
     }
 
     /** Hands the keyboard's action key to the engine as well as to GameActivity. */
@@ -128,17 +211,36 @@ public class AbyssActivity extends GameActivity {
     }
 
     /**
-     * Called by the engine as focus comes to a text or number field, or leaves the last one. Kept
-     * on the UI thread after what it was already asked to do there, so a keyboard hidden as focus
-     * leaves is still told of the field it hides for, and does not change as it closes.
+     * Called by the engine as focus comes to a text or number field, or leaves the last one. As it
+     * comes, the input restarts with the field's kind, which the engine has just told GameActivity:
+     * on the engine's thread, as GameActivity asks for the keyboard there next, so the keyboard
+     * opens as the field's and not as the letters of no field first. As it leaves, kept on the UI
+     * thread after what it was already asked to do there, so a keyboard hidden as focus leaves is
+     * still told of the field it hides for, and does not change as it closes.
      */
     public void abyssFieldFocused(final boolean focused) {
-        runOnUiThread(() -> fieldFocused = focused);
+        if (!focused) {
+            runOnUiThread(() -> fieldFocused = false);
+            return;
+        }
+        fieldFocused = true;
+        InputMethodManager input = getSystemService(InputMethodManager.class);
+        if (surface == null || input == null) {
+            return;
+        }
+        try {
+            input.restartInput(surface);
+        } catch (RuntimeException otherThread) {
+            // A system that takes the input method's calls on the UI thread alone: there, then, so
+            // the keyboard may open as no field's for a moment, as GameActivity's would.
+            runOnUiThread(() -> input.restartInput(surface));
+        }
     }
 
     @Override
     protected InputEnabledSurfaceView createSurfaceView() {
-        return new FieldSurfaceView(this);
+        surface = new FieldSurfaceView(this);
+        return surface;
     }
 
     /**

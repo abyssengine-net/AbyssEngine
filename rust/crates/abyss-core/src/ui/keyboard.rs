@@ -20,15 +20,16 @@
 //!
 //! While the keyboard covers the field that has focus, what is in every document drawn on the
 //! screen is moved up together, just far enough to show the field above it, and back as the
-//! keyboard closes or focus leaves. A document's root stays: it is the screen the document is drawn
-//! on, as a page's root element is in a browser, whose background covers the whole page, so the
-//! root's background still covers what a keyboard split in two leaves uncovered beside it, and
-//! nothing is guessed from what an element looks like. It is moved after Bevy lays the interface
-//! out, on the transforms Bevy works out again for every node each frame (bevy_ui 0.20.1,
-//! `src/layout/mod.rs:215-292`), so a frame never adds to the last one's. Not a world-space panel
-//! (`super::panel`), whose texture would not come into view for it, nor a document that follows an
-//! entity (`super::follow`), which would leave the entity: a game moves those itself, by
-//! [`ScreenKeyboard`].
+//! keyboard closes or focus leaves. Where the platform tells the keyboard's height at each frame of
+//! its own animation, as Android does, the documents slide with it at the phone's own speed. A
+//! document's root stays: it is the screen the document is drawn on, as a page's root element is in
+//! a browser, whose background covers the whole page, so the root's background still covers what a
+//! keyboard split in two leaves uncovered beside it, and nothing is guessed from what an element
+//! looks like. It is moved after Bevy lays the interface out, on the transforms Bevy works out
+//! again for every node each frame (bevy_ui 0.20.1, `src/layout/mod.rs:215-292`), so a frame never
+//! adds to the last one's. Not a world-space panel (`super::panel`), whose texture would not come
+//! into view for it, nor a document that follows an entity (`super::follow`), which would leave the
+//! entity: a game moves those itself, by [`ScreenKeyboard`].
 //!
 //! # Kept open
 //!
@@ -55,10 +56,31 @@ mod ios;
 
 /// How far up from the bottom of the screen the on-screen keyboard reaches, in logical pixels, as
 /// [`crate::display::SafeArea`]'s are: none while none is shown, and where the platform has none.
-#[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
+/// While the keyboard slides in or out, also where it is going and how far along it is.
+#[derive(Resource, Clone, Copy, Debug, PartialEq)]
 pub struct ScreenKeyboard {
-    /// From the bottom edge.
+    /// From the bottom edge, now.
     pub bottom: f32,
+    /// From the bottom edge, where the keyboard is sliding to; `bottom` while it is still.
+    pub to: f32,
+    /// How far along its slide the keyboard is, along its own curve: 0 as it starts, 1 at its end
+    /// and while it is still.
+    pub progress: f32,
+}
+
+impl Default for ScreenKeyboard {
+    fn default() -> Self {
+        Self { bottom: 0.0, to: 0.0, progress: 1.0 }
+    }
+}
+
+/// How far the documents were moved up as the keyboard began its slide, in physical pixels, and
+/// where that slide goes, as [`ScreenKeyboard::to`] said it; how far they are moved up now.
+#[derive(Default)]
+pub(crate) struct Slide {
+    from: f32,
+    going_to: Option<f32>,
+    shown: f32,
 }
 
 /// Whether a press on a document where nothing takes focus keeps a text or number field's focus:
@@ -166,7 +188,9 @@ pub(crate) fn is_screen_return(input: &bevy_input::keyboard::KeyboardInput) -> b
 }
 
 /// Moves every document drawn on the screen up as far as the field that has focus needs to show
-/// above the keyboard; see the module's notes.
+/// above the keyboard; see the module's notes. While the keyboard slides, the documents go from
+/// where they were as it began to where its end needs them, as far along as it is, so they move
+/// all the way through its slide, along its curve, and not only while its edge passes the field.
 #[allow(clippy::too_many_arguments, reason = "one parameter for each thing moving up reads")]
 #[allow(clippy::type_complexity, reason = "what a document's owner keeps where it is")]
 pub(crate) fn move_up(
@@ -177,28 +201,37 @@ pub(crate) fn move_up(
     kept: Query<(), Or<(With<UiPanel>, With<UiFollow>)>>,
     windows: Query<&Window, With<PrimaryWindow>>,
     children: Query<&Children>,
-    mut transforms: Query<&mut UiGlobalTransform>,
+    (mut transforms, mut slide): (Query<&mut UiGlobalTransform>, Local<Slide>),
 ) {
-    if keyboard.bottom <= 0.0 {
-        return;
-    }
-    let Some(field) = focus.and_then(|focus| focus.get()) else {
-        return;
+    let field = focus.and_then(|focus| focus.get()).and_then(|field| {
+        let (part, node) = fields.get(field).ok()?;
+        let shown = roots.get(part.root).ok()?.1;
+        (!kept.contains(shown.owner)).then_some((node.size().y / 2.0, transforms.get(field).ok()?))
+    });
+    let window = windows.single().ok();
+    // How far up the documents go with the keyboard `high` logical pixels up: none for no field.
+    let needed = |high: f32| match (field, window) {
+        (Some((half, at)), Some(window)) if high > 0.0 => {
+            let scale = window.scale_factor();
+            let keyboard_top = window.physical_height() as f32 - high * scale;
+            let (top, bottom) = (at.translation.y - half, at.translation.y + half);
+            // Not past the top of the screen, for a field taller than the room the keyboard leaves.
+            (bottom + ABOVE * scale - keyboard_top).min(top).max(0.0)
+        }
+        _ => 0.0,
     };
-    let (Ok((part, node)), Ok(window), Ok(at)) =
-        (fields.get(field), windows.single(), transforms.get(field))
-    else {
-        return;
+    let by = if keyboard.progress >= 1.0 {
+        slide.going_to = None;
+        needed(keyboard.bottom)
+    } else {
+        if slide.going_to != Some(keyboard.to) {
+            slide.from = slide.shown;
+            slide.going_to = Some(keyboard.to);
+        }
+        let progress = keyboard.progress.clamp(0.0, 1.0);
+        slide.from + (needed(keyboard.to) - slide.from) * progress
     };
-    if roots.get(part.root).is_ok_and(|(_, shown)| kept.contains(shown.owner)) {
-        return;
-    }
-    let scale = window.scale_factor();
-    let keyboard_top = window.physical_height() as f32 - keyboard.bottom * scale;
-    let half = node.size().y / 2.0;
-    let (top, bottom) = (at.translation.y - half, at.translation.y + half);
-    // Not past the top of the screen, for a field taller than the room the keyboard leaves.
-    let by = (bottom + ABOVE * scale - keyboard_top).min(top).max(0.0);
+    slide.shown = by;
     if by <= 0.0 {
         return;
     }

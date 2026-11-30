@@ -4810,7 +4810,10 @@ fn the_keyboard_crosses_the_abi() {
         let mut bottom = -1.0f32;
         assert_eq!(abyss_display_keyboard(world, &mut bottom), ABYSS_OK);
         assert_eq!(bottom, 0.0, "none shown");
-        let shown = abyss_core::ui::keyboard::ScreenKeyboard { bottom: 280.0 };
+        let shown = abyss_core::ui::keyboard::ScreenKeyboard {
+            bottom: 280.0,
+            ..abyss_core::ui::keyboard::ScreenKeyboard::default()
+        };
         (*world).world.bevy_world_mut().insert_resource(shown);
         assert_eq!(abyss_display_keyboard(world, &mut bottom), ABYSS_OK);
         assert_eq!(bottom, 280.0);

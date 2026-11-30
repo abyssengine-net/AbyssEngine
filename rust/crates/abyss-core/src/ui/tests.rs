@@ -3624,7 +3624,9 @@ mod controls {
         let half = world.bevy_world().get::<bevy_ui::ComputedNode>(field).unwrap().size().y / 2.0;
         assert_eq!(field_at + half, 720.0, "at the bottom of the window");
 
-        world.bevy_world_mut().insert_resource(ScreenKeyboard { bottom: 300.0 });
+        world
+            .bevy_world_mut()
+            .insert_resource(ScreenKeyboard { bottom: 300.0, ..ScreenKeyboard::default() });
         frames(&mut world, 1);
         let lifted = drawn_y(&world, field);
         assert_eq!(lifted + half, 720.0 - 300.0 - 12.0, "its bottom just above the keyboard");
@@ -3634,13 +3636,17 @@ mod controls {
         frames(&mut world, 2);
         assert_eq!(drawn_y(&world, field), lifted, "moved once, not again each frame");
 
-        world.bevy_world_mut().insert_resource(ScreenKeyboard { bottom: 0.0 });
+        world
+            .bevy_world_mut()
+            .insert_resource(ScreenKeyboard { bottom: 0.0, ..ScreenKeyboard::default() });
         frames(&mut world, 1);
         assert_eq!(drawn_y(&world, field), field_at, "back as it closes");
 
         let mut focus = world.bevy_world_mut().resource_mut::<bevy_input_focus::InputFocus>();
         focus.set(menu.name, bevy_input_focus::FocusCause::Navigated);
-        world.bevy_world_mut().insert_resource(ScreenKeyboard { bottom: 300.0 });
+        world
+            .bevy_world_mut()
+            .insert_resource(ScreenKeyboard { bottom: 300.0, ..ScreenKeyboard::default() });
         frames(&mut world, 1);
         assert_eq!(drawn_y(&world, menu.play), play_at, "a keyboard below the field moves nothing");
     }
@@ -3699,6 +3705,51 @@ mod controls {
         assert!(is_screen_return(&input(unidentified, Key::Enter)));
         assert!(!is_screen_return(&input(KeyCode::Enter, Key::Enter)), "a hardware keyboard's");
         assert!(!is_screen_return(&input(unidentified, Key::Character("\n".into()))));
+    }
+
+    /// While a phone's keyboard slides in or out, the documents go from where they were as it
+    /// began to where its end needs them, as far along as it is: all the way through its slide, and
+    /// not only while its edge passes the field.
+    #[test]
+    fn documents_slide_with_the_keyboard() {
+        let (mut world, _) = menu(false, false);
+        let bevy = world.bevy_world_mut();
+        let root = bevy
+            .spawn(Node {
+                width: Val::Percent(100.0),
+                height: Val::Percent(100.0),
+                flex_direction: FlexDirection::Column,
+                justify_content: bevy_ui::JustifyContent::FlexEnd,
+                ..Node::default()
+            })
+            .id();
+        let field =
+            bevy.spawn((sized_node(200.0, 30.0), UiTextField::default(), ChildOf(root))).id();
+        let modal = UiDocument { document: [3, 3], modal: true, ..UiDocument::default() };
+        let owner = bevy.spawn(modal).id();
+        show(bevy, root, owner).unwrap();
+        frames(&mut world, 2);
+        let mut focus = world.bevy_world_mut().resource_mut::<bevy_input_focus::InputFocus>();
+        focus.set(field, bevy_input_focus::FocusCause::Navigated);
+        frames(&mut world, 2);
+        let at_rest = drawn_y(&world, field);
+        let keyboard = |world: &mut AbyssWorld, bottom: f32, to: f32, progress: f32| {
+            world.bevy_world_mut().insert_resource(ScreenKeyboard { bottom, to, progress });
+            frames(world, 1);
+            at_rest - drawn_y(world, field)
+        };
+        let full = keyboard(&mut world, 300.0, 300.0, 1.0);
+        assert!(full > 0.0, "a keyboard 300 high covers the field");
+        keyboard(&mut world, 0.0, 0.0, 1.0);
+
+        // Its edge is far below the field halfway up, and the documents are halfway up anyway.
+        assert_eq!(keyboard(&mut world, 0.0, 300.0, 0.0), 0.0);
+        assert_eq!(keyboard(&mut world, 150.0, 300.0, 0.5), full / 2.0);
+        assert_eq!(keyboard(&mut world, 300.0, 300.0, 1.0), full);
+        // And back down, from where they were as it began to slide.
+        assert_eq!(keyboard(&mut world, 300.0, 0.0, 0.0), full);
+        assert_eq!(keyboard(&mut world, 280.0, 0.0, 0.25), full * 0.75);
+        assert_eq!(keyboard(&mut world, 0.0, 0.0, 1.0), 0.0);
     }
 }
 

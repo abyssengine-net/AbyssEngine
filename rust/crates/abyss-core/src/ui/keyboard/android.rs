@@ -12,7 +12,7 @@
 //! (Done) pressed, which submits the field and closes the keyboard.
 
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 
 use bevy_android::android_activity::input::{
     ImeOptions, InputType, TextInputAction, TextInputState, TextSpan,
@@ -29,9 +29,32 @@ use crate::ui::controls::{
     self, TypedInto, UiNumberContent, UiNumberField, UiTextContent, UiTextField,
 };
 
-/// How far up from the bottom of the game's view the keyboard reaches, in its pixels, as the
-/// activity last told.
-static COVERED: AtomicI32 = AtomicI32::new(0);
+/// How far up from the bottom of the game's view the keyboard reaches, in its pixels, where it is
+/// sliding to and how far along, as the activity last told: kept as one value, so a frame never
+/// reads one of them from a newer telling than the others ([`told`]).
+static COVERED: AtomicU64 = AtomicU64::new(told(0, 0, 1.0));
+
+/// How far up the keyboard reaches and where it slides to, each in 16 bits, then how far along its
+/// slide it is, as one value for [`COVERED`].
+const fn told(covered: i32, to: i32, progress: f32) -> u64 {
+    (height(covered) << 48) | (height(to) << 32) | progress.to_bits() as u64
+}
+
+/// A height in pixels as 16 bits: none below none, and no more than 16 bits hold.
+const fn height(pixels: i32) -> u64 {
+    if pixels < 0 {
+        0
+    } else if pixels > 0xFFFF {
+        0xFFFF
+    } else {
+        pixels as u64
+    }
+}
+
+/// How far up the keyboard reaches now, where it slides to, and how far along: [`told`] undone.
+fn heard(covered: u64) -> (f32, f32, f32) {
+    ((covered >> 48) as f32, ((covered >> 32) & 0xFFFF) as f32, f32::from_bits(covered as u32))
+}
 
 /// How many times the keyboard's action key has been pressed.
 static ACTIONS: AtomicU32 = AtomicU32::new(0);
@@ -40,14 +63,17 @@ static ACTIONS: AtomicU32 = AtomicU32::new(0);
 static REOPEN: AtomicBool = AtomicBool::new(false);
 
 /// `AbyssActivity.abyssKeyboard`, its static native method: how far up from the bottom of the
-/// game's view the keyboard reaches, in its pixels; 0 as it closes.
+/// game's view the keyboard reaches, in its pixels, 0 as it closes; where it is sliding to; and how
+/// far along its slide it is, along its own curve, 1 while it is still.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_net_abyssengine_AbyssActivity_abyssKeyboard(
     _env: *mut c_void,
     _class: *mut c_void,
     covered: i32,
+    to: i32,
+    progress: f32,
 ) {
-    COVERED.store(covered.max(0), Ordering::Relaxed);
+    COVERED.store(told(covered, to, progress), Ordering::Relaxed);
 }
 
 /// `AbyssActivity.abyssEditorAction`, its static native method: the keyboard's action key pressed.
@@ -68,11 +94,11 @@ pub(super) fn install(app: &mut bevy_app::App) {
     app.add_observer(show_again);
 }
 
-/// How far up the keyboard reaches, in logical pixels.
+/// How far up the keyboard reaches and where it slides to, in logical pixels, and how far along.
 fn measure(windows: Query<&Window, With<PrimaryWindow>>, mut keyboard: ResMut<ScreenKeyboard>) {
-    let scale = windows.single().map_or(1.0, |window| window.scale_factor());
-    let bottom = COVERED.load(Ordering::Relaxed) as f32 / scale.max(f32::EPSILON);
-    keyboard.set_if_neq(ScreenKeyboard { bottom });
+    let scale = windows.single().map_or(1.0, |window| window.scale_factor()).max(f32::EPSILON);
+    let (covered, to, progress) = heard(COVERED.load(Ordering::Relaxed));
+    keyboard.set_if_neq(ScreenKeyboard { bottom: covered / scale, to: to / scale, progress });
 }
 
 /// What a field or the keyboard says: its text, and its caret's byte offsets, anchor then end.
@@ -274,7 +300,7 @@ fn units_at(text: &str, bytes: usize) -> usize {
 /// the player closed keeps focus, and Bevy turns the input method on only as focus comes
 /// (bevy_winit 0.20.1, `src/system.rs:532-534`).
 fn show_again(press: On<PointerPress>, fields: Query<(), TypedInto>) {
-    if fields.contains(press.event_target()) && COVERED.load(Ordering::Relaxed) == 0 {
+    if fields.contains(press.event_target()) && heard(COVERED.load(Ordering::Relaxed)).0 == 0.0 {
         REOPEN.store(true, Ordering::Relaxed);
     }
 }

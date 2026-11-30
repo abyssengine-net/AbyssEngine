@@ -90,8 +90,10 @@ fn keep(world: &mut World, mut told: Local<Option<Keys>>) {
     if let Some(height) = height
         && let Some(mut keyboard) = world.get_resource_mut::<ScreenKeyboard>()
     {
-        // In points, which are Bevy's logical pixels on iOS: UIKit's scale is the window's.
-        keyboard.set_if_neq(ScreenKeyboard { bottom: height as f32 });
+        // In points, which are Bevy's logical pixels on iOS: UIKit's scale is the window's. Told
+        // as still there: iOS gives the keyboard's slide as a duration and a curve, not its frames.
+        let bottom = height as f32;
+        keyboard.set_if_neq(ScreenKeyboard { bottom, to: bottom, progress: 1.0 });
     }
 }
 
