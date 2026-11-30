@@ -6,6 +6,9 @@ C# systems run directly on Bevy's component storage. There's no call into Rust p
 
 The manual is at [abyssengine.net/docs](https://abyssengine.net/docs). Its source is in [`docs/`](docs/README.md).
 
+<img width="1503" height="825" alt="bandicam 2026-11-30 11-56-15-509" src="https://github.com/user-attachments/assets/03629e18-ddc5-4dd7-a88a-8b62233e9107" />
+
+
 ## Get started
 
 1. Download the Abyss Hub from [abyssengine.net/download](https://abyssengine.net/download) and install an engine version.
