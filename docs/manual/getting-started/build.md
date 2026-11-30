@@ -237,7 +237,7 @@ Your project names the engine as an MSBuild SDK, with a version:
 
 When an editor starts, it copies its SDK into `%LOCALAPPDATA%\AbyssEngine\Sdk` on Windows or `~/.local/share/AbyssEngine/Sdk` on Linux, and adds that folder to your NuGet sources. So `dotnet build` finds that version offline.
 
-A build server that has never run an editor needs the SDK in a folder NuGet knows. Copy the editor's `sdk` folder to it, and name it in a `nuget.config` beside your project:
+A build server that has never run an editor gets the SDK from nuget.org, as it gets any other package. For a version before 0.9.0, or a server without internet access, copy the editor's `sdk` folder to it, and name it in a `nuget.config` beside your project:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
