@@ -1,0 +1,57 @@
+# Publishes a release's SDK to nuget.org: AbyssEngine.Sdk and AbyssEngine.Sdk.Native.<runtime>, from
+# each platform's own packages in the Build run the release was made from, which that run keeps a
+# week. Run by hand after Release editor. It signs in by nuget.org's trusted publishing: a policy of
+# the packages' owner there trusts this file of this repository, so no key is kept anywhere.
+name: NuGet
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The Build run the release was made from
+        required: true
+
+permissions:
+  contents: read
+  # The Build run's artifacts.
+  actions: read
+  # The token nuget.org exchanges for a key that lasts an hour.
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sdk-*
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+          path: built
+
+      # As the Build's sdk job gathers them: Linux's SDK, each runtime's library from its own platform.
+      - name: The SDK and a library for each runtime
+        run: |
+          mkdir sdk
+          cp built/sdk-linux-x64/AbyssEngine.Sdk.[0-9]*.nupkg sdk/
+          for runtime in win-x64 linux-x64 osx-arm64; do
+            cp built/sdk-$runtime/AbyssEngine.Sdk.Native.$runtime.*.nupkg sdk/ || { echo "::error::No library for $runtime."; exit 1; }
+          done
+          ls -l sdk
+          for package in sdk/*.nupkg; do unzip -tq "$package" > /dev/null || { echo "::error::$package is not a whole zip."; exit 1; }; done
+
+      # The nuget.org account the policy was made by, by its username.
+      - uses: NuGet/login@v1
+        id: nuget
+        with:
+          user: nullsoftware.net
+
+      # The libraries before the SDK, so a game never finds the SDK without its machine's library; a
+      # version nuget.org already has is passed over, so a run cut short can be run again.
+      - name: Push
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: |
+          for package in sdk/AbyssEngine.Sdk.Native.*.nupkg sdk/AbyssEngine.Sdk.[0-9]*.nupkg; do
+            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done

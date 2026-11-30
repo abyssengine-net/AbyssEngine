@@ -297,12 +297,12 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-      # Gathered into one by the sdk job, so a day is enough.
+      # Gathered into one by the sdk job, and published by the NuGet workflow after a release.
       - uses: actions/upload-artifact@v7
         with:
           name: sdk-${{ matrix.runtime }}
           path: ${{ env.EDITOR_OUTPUT }}/sdk/*.nupkg
-          retention-days: 1
+          retention-days: 7
           if-no-files-found: error
 
   # One SDK and the engine's library for each runtime. Each platform packs the SDK under the same
