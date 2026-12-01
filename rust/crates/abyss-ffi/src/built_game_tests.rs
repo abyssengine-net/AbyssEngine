@@ -31,8 +31,12 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
             abyss_texture_import(none(), none(), none(), none(), nothing()),
         );
         check(
+            "abyss_texture_import_packed",
+            abyss_texture_import_packed(none(), none(), none(), none(), none(), nothing()),
+        );
+        check(
             "abyss_texture_preview",
-            abyss_texture_preview(none(), 0, 0, 1, nothing(), 0, nothing(), nothing()),
+            abyss_texture_preview(none(), 0, 0, 1, 1, nothing(), 0, nothing(), nothing()),
         );
         check(
             "abyss_texture_source",

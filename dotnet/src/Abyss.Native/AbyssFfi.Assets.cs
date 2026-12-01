@@ -354,6 +354,18 @@ public static unsafe partial class AbyssFfi
     public static partial int abyss_texture_import(string source, void* settings, void* target, string artifact, void* outTexture);
 
     /// <summary>
+    /// Imports a packed texture into a KTX2 file, its channels read from the images the JSON list
+    /// <c>channels</c> names by their whole paths, writing what it made. Takes no world: any thread.
+    /// </summary>
+    /// <remarks>
+    /// <c>name</c> is the packed texture's own file, named in what an error says; <c>settings</c>,
+    /// <c>target</c> and <c>outTexture</c> are as <see cref="abyss_texture_import"/>'s.
+    /// </remarks>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_texture_import_packed(string channels, string name, void* settings, void* target, string artifact, void* outTexture);
+
+    /// <summary>
     /// Writes an image file as it is, its alpha not multiplied in, no wider or taller than
     /// <c>largest</c>, with the size drawn and the source's own. Takes no world.
     /// </summary>

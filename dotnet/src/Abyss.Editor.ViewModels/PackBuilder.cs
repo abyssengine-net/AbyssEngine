@@ -352,7 +352,7 @@ public sealed partial class PackBuilder
             ImportSettings said = database.SettingsOf(path);
             images.Add(new Image(path, database.IdOf(path), platforms.Apply(said, _platform), _textures.ArtifactOf(path), _textures.ProblemOf(path), _textures.SheetOf(path))
             {
-                Own = PlatformTextures.Needs(_platform, said, platforms) ? new PlatformImport(database.OnDisk(path), platforms.TargetFor(_platform)) : null,
+                Own = PlatformTextures.Needs(_platform, said, platforms) ? new PlatformImport(database.OnDisk(path), platforms.TargetFor(_platform), _textures.PackedOf(path)) : null,
             });
         }
 
@@ -1549,7 +1549,7 @@ public sealed partial class PackBuilder
             Step($"{image.Path} for {named}");
             try
             {
-                cache.Import(image.Id, image.Path, image.Own!.Source, image.Settings, image.Own.Target);
+                cache.Import(image.Id, image.Path, image.Own!.Source, image.Settings, image.Own.Target, image.Own.Packed);
                 images[at] = image with { Artifact = cache.ArtifactOf(image.Id), Problem = null };
             }
             catch (Exception error) when (error is Abyss.Native.AbyssException or IOException or UnauthorizedAccessException)
@@ -2260,7 +2260,8 @@ public sealed partial class PackBuilder
     /// <summary>What an image is imported for on the platform the build is for, where that differs from the editor's import.</summary>
     /// <param name="Source">Its source, its whole path.</param>
     /// <param name="Target">What it is imported for there.</param>
-    private sealed record PlatformImport(string Source, ImportTarget Target);
+    /// <param name="Packed">A packed texture's channels as they resolved as the build started, which it is made from; null for any other image.</param>
+    private sealed record PlatformImport(string Source, ImportTarget Target, IReadOnlyList<PackedChannel>? Packed);
 
     /// <summary>What follows an image's path in the name of its slices' entry: <c>abyss_core::sprite::sheet::PACKED</c>.</summary>
     internal const string SheetSuffix = "#slices";

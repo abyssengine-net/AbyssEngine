@@ -88,11 +88,16 @@ public sealed class PlatformTextures
     }
 
     /// <summary>What the platform's cache holds of a texture if it is current, as <see cref="TextureCache.Current"/> says; null where not.</summary>
-    public CachedTexture? Current(AssetGuid id, string source, ImportSettings settings, ImportTarget target)
+    /// <param name="id">The texture's identity.</param>
+    /// <param name="source">Its source, its whole path.</param>
+    /// <param name="settings">How it is imported for the platform.</param>
+    /// <param name="target">What it is imported for.</param>
+    /// <param name="packed">A packed texture's channels as they resolve now; null for any other texture.</param>
+    public CachedTexture? Current(AssetGuid id, string source, ImportSettings settings, ImportTarget target, IReadOnlyList<PackedChannel>? packed = null)
     {
         lock (_gate)
         {
-            return _cache.Current(id, source, settings, target);
+            return _cache.Current(id, source, settings, target, packed);
         }
     }
 
@@ -105,32 +110,34 @@ public sealed class PlatformTextures
     /// <param name="source">Its source, its whole path.</param>
     /// <param name="settings">How it is imported for the platform: its Default's, its platform's overrides applied.</param>
     /// <param name="target">What it is imported for: a phone's GPUs on Android, with its tab's Format.</param>
+    /// <param name="packed">A packed texture's channels as they resolve now, which it is made from; null for any other texture.</param>
     /// <returns>What the cache holds of it now.</returns>
     /// <exception cref="Abyss.Native.AbyssException">The source cannot be read or decoded, or the import written.</exception>
-    /// <exception cref="IOException">The source cannot be read.</exception>
-    public CachedTexture Import(AssetGuid id, string path, string source, ImportSettings settings, ImportTarget target)
+    /// <exception cref="IOException">The source cannot be read, or is a packed texture's whose channels are not known.</exception>
+    public CachedTexture Import(AssetGuid id, string path, string source, ImportSettings settings, ImportTarget target, IReadOnlyList<PackedChannel>? packed = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentException.ThrowIfNullOrEmpty(source);
 
         lock (_gate)
         {
-            if (_cache.Current(id, source, settings, target) is { } current)
+            if (_cache.Current(id, source, settings, target, packed) is { } current)
             {
                 return current;
             }
         }
 
         var file = new FileInfo(source);
-        string hash = TextureCache.HashOf(source);
+        IReadOnlyList<CachedInput>? inputs = TextureCache.InputsNow(packed);
+        string hash = TextureCache.HashOf(source, packed);
         CachedTexture? held;
         lock (_gate)
         {
             held = _cache.Holds(id, hash, settings, target) ? _cache.Of(id) : null;
         }
 
-        ImportedTexture made = held?.Made ?? TextureImporter.Import(source, settings, target, ArtifactOf(id));
-        var entry = new CachedTexture(path, file.Length, file.LastWriteTimeUtc, hash, settings.PixelSettings(target), TextureImporter.Version, made, target);
+        ImportedTexture made = held?.Made ?? TextureImports.ImportFrom(path, source, packed, settings, target, ArtifactOf(id));
+        var entry = new CachedTexture(path, file.Length, file.LastWriteTimeUtc, hash, settings.PixelSettings(target), TextureImporter.Version, made, target, inputs);
         lock (_gate)
         {
             _cache.Record(id, entry);

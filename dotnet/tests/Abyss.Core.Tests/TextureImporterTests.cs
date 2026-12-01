@@ -168,6 +168,41 @@ public sealed class TextureImporterTests : IDisposable
         Assert.True(TextureImporter.IsImage("skies/night.EXR"));
     }
 
+    /// <summary>
+    /// A packed texture is imported from its channels: each the channel of an image it names, turned
+    /// over where it says, or its number, as numbers as they are stored; not four channels, or an image
+    /// that is not there, refused, naming it; and its file alone is no image.
+    /// </summary>
+    [Fact]
+    public void APackedTextureIsImportedFromItsChannels()
+    {
+        string sky = Path.Combine(_root, "assets", "textures", "sky.png");
+        File.WriteAllBytes(sky, Png(8, 8));
+        string name = Path.Combine(_root, "assets", "textures", "mask.texture");
+        File.WriteAllText(name, "{}");
+        var numbers = new ImportSettings(default, ImportColor.Linear, default, default, Compression: ImportCompression.Uncompressed);
+        PackedChannel[] channels =
+        [
+            new(sky, PackedChannelSource.Blue, false, 1f),
+            new(sky, PackedChannelSource.Red, true, 1f),
+            new(null, PackedChannelSource.Gray, false, 0.25f),
+            new(sky, PackedChannelSource.Alpha, false, 1f),
+        ];
+
+        ImportedTexture made = TextureImporter.ImportPacked(channels, name, numbers, ImportTarget.Desktop, Artifact);
+        Assert.Equal((8u, 8u, 4u, ImportedFormat.Rgba8), (made.Width, made.Height, made.Levels, made.Format));
+        byte Shown(PreviewChannel channel) => TextureImporter.Preview(Artifact, 0, 0, channel, 8).Pixels[0];
+        Assert.Equal(((byte)220, (byte)(255 - 90), (byte)64, (byte)255), (Shown(PreviewChannel.Red), Shown(PreviewChannel.Green), Shown(PreviewChannel.Blue), Shown(PreviewChannel.Alpha)));
+
+        Assert.Throws<ArgumentException>(() => TextureImporter.ImportPacked(channels[..3], name, numbers, ImportTarget.Desktop, Artifact));
+        string gone = Path.Combine(_root, "gone.png");
+        AbyssException missing = Assert.Throws<AbyssException>(() => TextureImporter.ImportPacked([channels[0] with { File = gone }, .. channels[1..]], name, numbers, ImportTarget.Desktop, Artifact));
+        Assert.Equal(AbyssStatus.InvalidImage, missing.Status);
+        Assert.Contains("gone.png", missing.Message, StringComparison.Ordinal);
+        Assert.Contains("mask.texture", Assert.Throws<AbyssException>(() => TextureImporter.Import(name, numbers, Artifact)).Message, StringComparison.Ordinal);
+        Assert.True(TextureImporter.IsImage("textures/Road_MR.texture"));
+    }
+
     /// <summary>A PNG <paramref name="width"/> by <paramref name="height"/>, sky blue.</summary>
     private static byte[] Png(int width, int height)
     {

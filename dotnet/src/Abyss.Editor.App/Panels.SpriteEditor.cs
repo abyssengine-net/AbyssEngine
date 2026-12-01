@@ -1114,6 +1114,14 @@ internal sealed partial class Panels
     /// <summary>A noise kind by the name its list gives it.</summary>
     private static string NoiseKindName(NoiseTextureKind kind) => kind == NoiseTextureKind.PerlinCellular ? "Perlin-Cellular" : kind.ToString();
 
+    /// <summary>A packed texture's layout by the name its list gives it.</summary>
+    private static string PackedLayoutName(PackedTextureLayout layout) => layout switch
+    {
+        PackedTextureLayout.MetallicRoughness => "Metallic-Roughness",
+        PackedTextureLayout.Orm => "Occlusion-Roughness-Metallic",
+        _ => "Custom",
+    };
+
     /// <summary>A way of adding a noise's octaves up by the name its list gives it.</summary>
     private static string NoiseFractalName(NoiseTextureFractal fractal) => fractal == NoiseTextureFractal.Fbm ? "fBm" : fractal.ToString();
 

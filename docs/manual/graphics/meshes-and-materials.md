@@ -55,7 +55,7 @@ The **Shader** list picks **Standard** or one of your shaders.
 | **Reflectance** | How much light a non-metal reflects head on. |
 | **Alpha Cutoff** | With **Mask**, the alpha below which a pixel isn't drawn. |
 
-The texture slots are **Base Color Texture**, **Emissive Texture**, **Metallic Roughness Texture** (roughness in green, metalness in blue), **Normal Map Texture** and **Occlusion Texture** (in red). Import a normal map with **Texture Type** set to **Normal Map** (see [Textures](textures.md)).
+The texture slots are **Base Color Texture**, **Emissive Texture**, **Metallic Roughness Texture** (roughness in green, metalness in blue), **Normal Map Texture** and **Occlusion Texture** (in red). Import a normal map with **Texture Type** set to **Normal Map**, and turn **sRGB (Color Texture)** off for a metallic-roughness or occlusion texture (see [Textures](textures.md)). To combine separate metallic and roughness maps into one, make a [packed texture](textures.md#packed-textures).
 
 **Tiling** and **Offset**, under the slots, apply to all five textures. **Tiling** is how many times each repeats across the mesh along U and V, 1 and 1 by default. **Offset** moves them along U and V, in whole textures. A texture repeats only where its **Wrap Mode** is **Repeat**, the default for every type but Sprite. In code they are `TilingX`, `TilingY`, `OffsetX` and `OffsetY`. A material running your shader has them only if the shader declares them (see [Tiling and Offset](shaders.md#tiling-and-offset)).
 

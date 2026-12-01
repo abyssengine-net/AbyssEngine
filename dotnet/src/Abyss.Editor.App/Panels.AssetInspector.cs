@@ -2340,6 +2340,11 @@ internal sealed partial class Panels
             DrawNoise(noise, import.IsVolume);
         }
 
+        if (import.Packed is { } packed)
+        {
+            DrawPacked(packed);
+        }
+
         DrawTextureSettings(import, import);
         DrawApply(import);
         DrawPreview(import);
@@ -2393,6 +2398,76 @@ internal sealed partial class Panels
         }
 
         Placed(_inspectorPlaces, "noise:Invert");
+    }
+
+    /// <summary>
+    /// A packed texture's channels, above its import settings: what they are named by, and for each of
+    /// red, green, blue and alpha the image it reads, which of its channels and whether turned over, or
+    /// the number it holds where it reads none; held until Apply as the import settings below them are.
+    /// </summary>
+    private void DrawPacked(PackedTextureViewModel packed)
+    {
+        if (!ImGui.CollapsingHeader("Channels", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            return;
+        }
+
+        if (packed.Problem is { } problem)
+        {
+            Wrapped(problem, WarningColor);
+        }
+
+        Choose("Layout", PackedTextureViewModel.LayoutOptions, packed.Layout, chosen => packed.Layout = chosen, PackedLayoutName);
+        Placed(_inspectorPlaces, "packed:Layout");
+
+        IReadOnlyList<string> images = [.. _editor.Project.FlatImages.Where(packed.Takes)];
+        string? dragged = DraggedImage is { } image && packed.Takes(image) ? image : null;
+        for (int index = 0; index < PackedTextureFile.ChannelNames.Count; index++)
+        {
+            string key = $"packed:{PackedTextureFile.ChannelNames[index]}";
+            string? texture = packed.TextureOf(index);
+            bool missing = packed.IsMissing(index);
+            string shown = texture is null ? "None"
+                : missing ? $"Missing ({System.IO.Path.GetFileName(texture)})"
+                : System.IO.Path.GetFileNameWithoutExtension(texture);
+
+            ImGui.PushID(index);
+            float width = Named(packed.LabelOf(index), "Drop an image here, or pick one with the button");
+            if (AssetSlot(key, width, Icons.Image, missing ? WarningColor : null, shown, dragged, images, empty: "None", held: texture is not null && !missing ? texture : null) is { } picked)
+            {
+                packed.Pick(index, picked.Length == 0 ? null : picked);
+            }
+
+            ImGui.Indent();
+            PackedTextureChannel channel = packed.ChannelAt(index);
+            if (channel.Filled)
+            {
+                int at = index;
+                Choose("Source Channel", PackedTextureViewModel.SourceOptions, channel.From, chosen => packed.SetFrom(at, chosen));
+                Placed(_inspectorPlaces, key + ":from");
+                bool invert = channel.Invert;
+                if (Switch("Invert", ref invert, "Turns it over: a smoothness map read as roughness"))
+                {
+                    packed.SetInvert(index, invert);
+                }
+
+                Placed(_inspectorPlaces, key + ":invert");
+            }
+            else
+            {
+                float value = channel.Value;
+                ImGui.SetNextItemWidth(Named("Value", "What it holds, from 0 to 1"));
+                if (ImGui.DragFloat("##value", ref value, 0.005f, 0f, 1f, "%.3f", ImGuiSliderFlags.AlwaysClamp))
+                {
+                    packed.SetValue(index, value);
+                }
+
+                Placed(_inspectorPlaces, key + ":value");
+            }
+
+            ImGui.Unindent();
+            ImGui.PopID();
+        }
     }
 
     /// <summary>One of a noise texture's numbers, typed or dragged, from <paramref name="least"/> to <paramref name="most"/>.</summary>

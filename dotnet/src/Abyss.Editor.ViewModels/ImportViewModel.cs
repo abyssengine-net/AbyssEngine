@@ -134,6 +134,11 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             Noise = new NoiseViewModel(System.IO.Path.Combine(root, inside));
         }
 
+        if (PackedTextureFile.IsPacked(path) && database.Located(path) is (var packedRoot, var packedInside))
+        {
+            Packed = new PackedTextureViewModel(System.IO.Path.Combine(packedRoot, packedInside), path, database);
+        }
+
         Lanes = new ClipLanes(Timeline, () => _clips, EditClips, () => EventTypes(), () => CurveFields(), () => ShapesOf(_described)) { SettingsName = SettingsName };
 
         Apply = new RelayCommand(() => Save(), () => Changed);
@@ -247,7 +252,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     public bool Present => _database.Located(Path) is (var root, var inside) && File.Exists(System.IO.Path.Combine(root, inside));
 
     /// <summary>Whether the controls differ from what the file says.</summary>
-    public bool Changed => Wanted != _saved || Noise?.Changed == true || !_clips.Equals(_savedClips) || !_materials.Equals(_savedMaterials) || _spriteMode != _savedSpriteMode || _pixelsPerUnit != _savedPixelsPerUnit
+    public bool Changed => Wanted != _saved || Noise?.Changed == true || Packed?.Changed == true ||!_clips.Equals(_savedClips) || !_materials.Equals(_savedMaterials) || _spriteMode != _savedSpriteMode || _pixelsPerUnit != _savedPixelsPerUnit
         || !_bakes.SequenceEqual(_savedBakes, StringComparer.Ordinal) || _platforms != _savedPlatforms;
 
     /// <summary>What its platforms' tabs say, whether or not it has been written down.</summary>
@@ -1373,6 +1378,9 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
     /// <summary>A noise texture's own settings, which its file holds; null for any other image.</summary>
     public NoiseViewModel? Noise { get; }
 
+    /// <summary>A packed texture's channels, which its file holds; null for any other image.</summary>
+    public PackedTextureViewModel? Packed { get; }
+
     /// <summary>Whether this image is imported as a 3D texture, whose mipmaps, Max Size and compression are never used.</summary>
     public bool IsVolume => _shape == ImportShape.Volume;
 
@@ -1716,10 +1724,17 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             return false;
         }
 
-        // A noise texture's own settings first, which its import is made from.
+        // A noise texture's own settings first, and a packed texture's channels, which its import is
+        // made from.
         if (Noise is { Changed: true } && !Noise.Save())
         {
             Note = Noise.Problem ?? $"{Path} could not be written";
+            return false;
+        }
+
+        if (Packed is { Changed: true } && !Packed.Save())
+        {
+            Note = Packed.Problem ?? $"{Path} could not be written";
             return false;
         }
 
@@ -1803,6 +1818,7 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
         _pixelsPerUnit = _savedPixelsPerUnit;
         _platforms = _savedPlatforms;
         Noise?.Restore();
+        Packed?.Restore();
         Note = string.Empty;
     }
 

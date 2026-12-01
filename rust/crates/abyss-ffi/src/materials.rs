@@ -644,6 +644,50 @@ pub unsafe extern "C" fn abyss_texture_import(
     })
 }
 
+/// Imports the packed texture `name` - its four channels as the JSON list `channels` says them,
+/// each image by its whole path - as `settings` say, for the GPUs `target` names, into the KTX2
+/// file `artifact`, and writes what it made to `out`. Takes no world, as `abyss_texture_import`.
+/// See `abyss_core::texture::import_packed_for`.
+///
+/// # Safety
+///
+/// `channels`, `name` and `artifact` must be null-terminated UTF-8 strings, `settings` null -
+/// nothing said - or valid for reading an `ImportSettings`, `target` null - a desktop's - or valid
+/// for reading an `ImportTarget`, and `out` valid for writing an `ImportedTexture`.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_texture_import_packed(
+    channels: *const c_char,
+    name: *const c_char,
+    settings: *const abyss_core::import::ImportSettings,
+    target: *const abyss_core::import::ImportTarget,
+    artifact: *const c_char,
+    out: *mut abyss_core::texture::ImportedTexture,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let channels = unsafe { text_arg(channels, "channels") }?;
+        // SAFETY: as above.
+        let name = unsafe { text_arg(name, "name") }?;
+        // SAFETY: as above.
+        let artifact = unsafe { text_arg(artifact, "artifact") }?;
+        // SAFETY: forwarded to the caller's obligation on `settings`.
+        let settings = unsafe { import_settings(settings) };
+        // SAFETY: forwarded to the caller's obligation on `target`.
+        let target = unsafe { import_target(target) };
+
+        let made = abyss_core::texture::import_packed_for(
+            channels,
+            std::path::Path::new(name),
+            &settings,
+            &target,
+            std::path::Path::new(artifact),
+        )?;
+        // SAFETY: forwarded to the caller's obligation on `out`.
+        unsafe { write_out(out, made, "out") }
+    })
+}
+
 /// Writes mipmap `level` of the imported texture `artifact` - slice `slice` of a 3D texture's, 0
 /// of any other - as `channel`, 0 for its color, 1 to 4 for red, green, blue and alpha as gray,
 /// and no wider or taller than `largest`, to `pixels` as four bytes a pixel, its size to

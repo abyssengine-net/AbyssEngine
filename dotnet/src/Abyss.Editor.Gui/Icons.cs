@@ -303,6 +303,9 @@ public static class Icons
     /// <summary>Phosphor's <c>info</c>, for information.</summary>
     public const string Info = "\uE2CE";
 
+    /// <summary>Phosphor's <c>intersect-three</c>, three channels overlapping: a packed texture, in the Create menu.</summary>
+    public const string IntersectThree = "\uECC4";
+
     /// <summary>Phosphor's <c>key</c>, for the website's Access tokens page.</summary>
     public const string Key = "\uE2D6";
 

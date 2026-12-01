@@ -563,6 +563,22 @@ internal sealed partial class Panels
             ImGui.Separator();
         }
 
+        // Images picked, and nothing else: a packed texture of them, each in the channel its name says.
+        IReadOnlyList<ProjectItemViewModel> picked = project.PickedItems.Contains(item) ? project.PickedItems : [item];
+        if (picked.All(each => each is AssetEntryViewModel { Flavor: AssetFlavor.Image, AssetPath: not null }))
+        {
+            IReadOnlyList<string> images = [.. picked.Select(each => ((AssetEntryViewModel)each).AssetPath!)];
+            string? whyNot = project.Making.WhyNotPacked(images);
+            if (Menus.Item("Pack Textures", Icons.IntersectThree, enabled: whyNot is null))
+            {
+                Later(() => project.Making.PackTextures(images));
+            }
+
+            Tooltips.ForItem(whyNot);
+            Placed("menu:pack-textures");
+            ImGui.Separator();
+        }
+
         ChangeItems(project, null, null);
         ImGui.Separator();
         MakeItems(project, "New ");
@@ -926,6 +942,15 @@ internal sealed partial class Panels
 
         Tooltips.ForItem(noNoise);
         Placed("menu:noise");
+
+        string? noPacked = project.Making.WhyNoPackedTexture;
+        if (Menus.Item(prefix + "Packed Texture", Icons.IntersectThree, enabled: noPacked is null))
+        {
+            Later(() => project.Making.NewPackedTexture());
+        }
+
+        Tooltips.ForItem(noPacked);
+        Placed("menu:packed-texture");
 
         string? noController = project.Making.WhyNoController;
         if (Menus.Item(prefix + "Animator Controller", Icons.PersonSimpleRun, enabled: noController is null))

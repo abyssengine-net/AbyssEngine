@@ -19,6 +19,8 @@
 //!   cube of smoke.
 //! - `volume`: a 3D texture's import, its slices cut from a grid in its image.
 //! - `noise`: a noise texture's import, its texels generated from its `.noise` file's settings.
+//! - `packed`: a packed texture's import, each of its channels read from a channel of an image or
+//!   set to a number; see [`import_packed_for`].
 //!
 //! # KTX2
 //!
@@ -53,6 +55,8 @@ pub(crate) mod cube;
 #[cfg(feature = "editor")]
 pub(crate) mod noise;
 #[cfg(feature = "editor")]
+pub(crate) mod packed;
+#[cfg(feature = "editor")]
 mod resample;
 #[cfg(feature = "editor")]
 pub(crate) mod volume;
@@ -64,12 +68,31 @@ pub use volume::preview as preview_volume;
 /// nothing reads as an image.
 pub const NOISE_EXTENSION: &str = "noise";
 
+/// The extension of a packed texture's file: which images its channels read, which nothing reads
+/// as an image.
+pub const PACKED_EXTENSION: &str = "texture";
+
 /// Whether the file at `path` is a noise texture's, which only an import makes a texture of.
 pub fn is_noise(path: &str) -> bool {
+    has_extension(path, NOISE_EXTENSION)
+}
+
+/// Whether the file at `path` is a packed texture's, which only an import makes a texture of.
+pub fn is_packed(path: &str) -> bool {
+    has_extension(path, PACKED_EXTENSION)
+}
+
+/// Whether the file at `path` is one only an import makes a texture of, a noise or a packed
+/// texture's, which no loader reads.
+pub fn is_made(path: &str) -> bool {
+    is_noise(path) || is_packed(path)
+}
+
+fn has_extension(path: &str, wanted: &str) -> bool {
     Path::new(path)
         .extension()
         .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case(NOISE_EXTENSION))
+        .is_some_and(|extension| extension.eq_ignore_ascii_case(wanted))
 }
 
 #[cfg(test)]
@@ -760,6 +783,9 @@ pub fn import_for(
     if source.to_str().is_some_and(is_noise) {
         return noise::made(source, &wanted, target, artifact);
     }
+    if source.to_str().is_some_and(is_packed) {
+        return Err(refused(source, PACKED_ALONE));
+    }
 
     let decoded = image::ImageReader::open(source)
         .and_then(|reader| reader.with_guessed_format())
@@ -768,6 +794,34 @@ pub fn import_for(
         .map_err(|error| refused(source, &error.to_string()))?;
 
     made(decoded, &wanted, target, artifact)
+}
+
+/// Why a packed texture's file alone is no image: its channels name their images by identity,
+/// which only the editor resolves, so the editor hands them to [`import_packed_for`].
+#[cfg(feature = "editor")]
+const PACKED_ALONE: &str = "a packed texture is imported with the images its channels read";
+
+/// Imports the packed texture `name` - four channels, red, green, blue and alpha, each read from a
+/// channel of an image or set to a number, as the JSON list `channels` says - with `settings` for
+/// `target` into `artifact`; steps 2 to 5 of [`import`] from there. See [`packed`].
+///
+/// # Errors
+///
+/// As [`import`], and [`AbyssError::InvalidImage`] for channels not said right or an image of
+/// theirs that cannot be read, naming `name`.
+#[cfg(feature = "editor")]
+pub fn import_packed_for(
+    channels: &str,
+    name: &Path,
+    settings: &ImportSettings,
+    target: &ImportTarget,
+    artifact: &Path,
+) -> AbyssResult<ImportedTexture> {
+    let wanted = settings.image()?;
+    let target = target.target()?;
+    let channels = packed::channels(channels, name)?;
+    let texels = packed::image(&channels, name)?;
+    made(image::DynamicImage::ImageRgba32F(texels), &wanted, target, artifact)
 }
 
 /// [`import`], of an image held in memory rather than a file of its own - one a model carries
@@ -1554,6 +1608,9 @@ pub fn source(source: &Path, largest: u32) -> AbyssResult<Source> {
             source_height: made.height,
             pixels: gray.iter().flat_map(|&value| [value, value, value, u8::MAX]).collect(),
         });
+    }
+    if source.to_str().is_some_and(is_packed) {
+        return Err(refused(source, PACKED_ALONE));
     }
 
     let decoded = image::ImageReader::open(source)

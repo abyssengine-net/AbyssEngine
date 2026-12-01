@@ -20,7 +20,7 @@ public static class TextureImporter
 public static IReadOnlyList<string> Extensions { get; }
 ```
 
-The extensions of an image the engine imports as a texture, as its texture importer decodes them: PNG, JPEG, BMP, TGA and WebP, which Bevy's own loader reads too, and a sky's HDR files, Radiance's `.hdr` and OpenEXR's `.exr`, which only an import reads; and a noise texture's settings, `.noise`, which only an import makes texels of.
+The extensions of an image the engine imports as a texture, as its texture importer decodes them: PNG, JPEG, BMP, TGA and WebP, which Bevy's own loader reads too, and a sky's HDR files, Radiance's `.hdr` and OpenEXR's `.exr`, which only an import reads; and a noise texture's settings, `.noise`, and a packed texture's channels, `.texture`, which only an import makes texels of.
 
 ### LightSuffixes
 
@@ -105,6 +105,30 @@ Imports `source` as `settings` say, for the GPUs `target` names, into `artifact`
 **Exceptions**
 
 - `AbyssException`: The source cannot be read or decoded, or the artifact written; the message says which and why.
+- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
+
+### ImportPacked
+
+```csharp
+public static ImportedTexture ImportPacked(IReadOnlyList<PackedChannel> channels, string name, ImportSettings settings, ImportTarget target, string artifact)
+```
+
+Imports a packed texture, its red, green, blue and alpha each read from a channel of an image or set to a number as `channels` say, as `settings` say, for the GPUs `target` names, into `artifact`. Its size is the largest of its images', a smaller one stretched to it; of numbers alone, four texels square.
+
+**Parameters**
+
+- `channels`: Its four channels, red, green, blue and alpha, each image by its whole path.
+- `name`: Its own file, its whole path, named in what an error says.
+- `settings`: How it is imported.
+- `target`: What it is imported for.
+- `artifact`: The KTX2 file to write, its whole path; written whole, its folder made.
+
+**Returns** What it made.
+
+**Exceptions**
+
+- `ArgumentException`: `channels` is not four channels.
+- `AbyssException`: An image cannot be read or decoded, a value is outside 0 to 1, or the artifact cannot be written; the message says which and why.
 - `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
 
 ### Preview

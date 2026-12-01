@@ -135,13 +135,29 @@ Every noise texture tiles. Its edges meet with no seam, and so does a 3D one's d
 
 Click **Apply** to save the changes to the file and import the texture again, or **Revert** to drop them. A built game contains only the imported texture.
 
+## Packed textures
+
+A packed texture puts channels of other images into one texture. Use it when a shader wants several maps in one image, such as the Standard material's **Metallic Roughness Texture**, which reads roughness from green and metalness from blue. Many tools export these as separate gray images.
+
+To make one, select the images in the Project panel, right-click and choose **Pack Textures**. Each image goes to the channel its name suggests: a roughness map to green, a smoothness or gloss map to green inverted, a metallic map to blue, and an occlusion or AO map to red. To start from an empty one, choose **Create ▸ Packed Texture**. Either way it's imported with **sRGB (Color Texture)** off, since it holds data.
+
+| Setting | Description |
+| --- | --- |
+| **Layout** | What the channels are named for: **Metallic-Roughness**, **Occlusion-Roughness-Metallic** or **Custom**. Only the names change. |
+| **Red**, **Green**, **Blue** and **Alpha** | The image each channel reads. Drop one on the slot or pick it with the button. |
+| **Source Channel** | Which channel of that image to read: **Gray**, **Red**, **Green**, **Blue** or **Alpha**. **Gray** is the image's brightness. |
+| **Invert** | Reads one minus the value, so a smoothness map becomes roughness. |
+| **Value** | What a channel with no image holds, from 0 to 1. |
+
+The packed texture is as large as its largest image. Smaller images are stretched to fit. Values are taken as the image stores them. A packed texture is imported again whenever one of its images changes, and still finds an image you move or rename. Click **Apply** to save the changes and import it again. A built game contains only the packed texture, and its images only if something else uses them.
+
 ## Several images at once
 
 Select several images in the Project panel to edit their settings together.
 
 ## Textures in a built game
 
-A built game uses each texture as imported for its platform. A game run with `dotnet run` reads the source images instead, without compression or Max Size, and draws no noise textures.
+A built game uses each texture as imported for its platform. A game run with `dotnet run` reads the source images instead, without compression or Max Size, and draws no noise or packed textures.
 
 To load an image by name from code, make it addressable (see [Addresses and labels](../concepts/assets.md#addresses-and-labels)):
 

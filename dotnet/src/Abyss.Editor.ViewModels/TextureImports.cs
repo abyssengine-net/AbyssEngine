@@ -137,7 +137,7 @@ public sealed class TextureImports
                 continue;
             }
 
-            if (Cache.Current(id, _database.OnDisk(path), settings) is not null)
+            if (Cache.Current(id, _database.OnDisk(path), settings, packed: PackedOf(path)) is not null)
             {
                 Use(path, id, settings);
                 continue;
@@ -169,7 +169,7 @@ public sealed class TextureImports
             return;
         }
 
-        if (!_wanted.ContainsKey(path) && Cache.Current(id, _database.OnDisk(path), settings) is not null)
+        if (!_wanted.ContainsKey(path) && Cache.Current(id, _database.OnDisk(path), settings, packed: PackedOf(path)) is not null)
         {
             Use(path, id, settings);
             _versions[path] = VersionOf(path) + 1;
@@ -228,7 +228,7 @@ public sealed class TextureImports
         _problems.Remove(path);
         _versions[path] = VersionOf(path) + 1;
 
-        var job = new Job(path, id, _database.OnDisk(path), _database.SettingsFor(path, TexturePlatform.Desktop), Cache.ArtifactOf(id), generation, fresh ? null : Cache.Of(id));
+        var job = new Job(path, id, _database.OnDisk(path), _database.SettingsFor(path, TexturePlatform.Desktop), Cache.ArtifactOf(id), generation, fresh ? null : Cache.Of(id), PackedOf(path));
         lock (_running)
         {
             _running.RemoveAll(task => task.IsCompleted);
@@ -281,7 +281,7 @@ public sealed class TextureImports
             return Imported(path);
         }
 
-        return For(platform).Current(own.Id, _database.OnDisk(path), own.Settings, own.Target);
+        return For(platform).Current(own.Id, _database.OnDisk(path), own.Settings, own.Target, PackedOf(path));
     }
 
     /// <summary>Where <paramref name="platform"/>'s import of a texture is, its whole path, as <see cref="ImportedOn"/> finds it; null where there is none.</summary>
@@ -293,7 +293,7 @@ public sealed class TextureImports
         }
 
         PlatformTextures cache = For(platform);
-        return cache.Root.Length > 0 && cache.Current(own.Id, _database.OnDisk(path), own.Settings, own.Target) is not null ? cache.ArtifactOf(own.Id) : null;
+        return cache.Root.Length > 0 && cache.Current(own.Id, _database.OnDisk(path), own.Settings, own.Target, PackedOf(path)) is not null ? cache.ArtifactOf(own.Id) : null;
     }
 
     /// <summary>Whether a texture is importing for <paramref name="platform"/>, for its inspector.</summary>
@@ -323,7 +323,8 @@ public sealed class TextureImports
 
         PlatformTextures cache = For(platform);
         string source = _database.OnDisk(path);
-        if (cache.Root.Length == 0 || !File.Exists(source) || (!fresh && cache.Current(own.Id, source, own.Settings, own.Target) is not null))
+        IReadOnlyList<PackedChannel>? packed = PackedOf(path);
+        if (cache.Root.Length == 0 || !File.Exists(source) || (!fresh && cache.Current(own.Id, source, own.Settings, own.Target, packed) is not null))
         {
             return;
         }
@@ -338,7 +339,7 @@ public sealed class TextureImports
                 await _slots.WaitAsync().ConfigureAwait(false);
                 try
                 {
-                    cache.Import(own.Id, path, source, own.Settings, own.Target);
+                    cache.Import(own.Id, path, source, own.Settings, own.Target, packed);
                     _platformLanded.Enqueue((path, platform, null));
                 }
                 catch (Exception error) when (error is AbyssException or IOException or UnauthorizedAccessException)
@@ -527,13 +528,14 @@ public sealed class TextureImports
             Volatile.Write(ref _current, job.Path);
 
             var file = new FileInfo(job.Source);
-            string hash = TextureCache.HashOf(job.Source);
+            IReadOnlyList<CachedInput>? inputs = TextureCache.InputsNow(job.Packed);
+            string hash = TextureCache.HashOf(job.Source, job.Packed);
             ImportedTexture made = job.Held is { } held && held.Hash == hash && held.Pixels == job.Settings.PixelSettings()
                 && held.Importer == TextureImporter.Version && TextureCache.IsWhole(job.Artifact, job.Settings)
                 ? held.Made
-                : TextureImporter.Import(job.Source, job.Settings, job.Artifact);
+                : ImportFrom(job.Path, job.Source, job.Packed, job.Settings, ImportTarget.Desktop, job.Artifact);
 
-            var entry = new CachedTexture(job.Path, file.Length, file.LastWriteTimeUtc, hash, job.Settings.PixelSettings(), TextureImporter.Version, made);
+            var entry = new CachedTexture(job.Path, file.Length, file.LastWriteTimeUtc, hash, job.Settings.PixelSettings(), TextureImporter.Version, made, Inputs: inputs);
             _landed.Enqueue(new Landed(job, entry, null));
         }
         catch (Exception error) when (error is AbyssException or IOException or UnauthorizedAccessException)
@@ -546,7 +548,48 @@ public sealed class TextureImports
         }
     }
 
-    private sealed record Job(string Path, AssetGuid Id, string Source, ImportSettings Settings, string Artifact, long Generation, CachedTexture? Held);
+    /// <summary>
+    /// Imports a texture from its source: a packed texture's from the images its channels read, as
+    /// they were resolved; any other's from its file. Any thread.
+    /// </summary>
+    /// <exception cref="IOException">A packed texture whose channels are not known: its file is no packed texture's.</exception>
+    /// <exception cref="AbyssException">The source or an image of its cannot be read or decoded, or the import written.</exception>
+    internal static ImportedTexture ImportFrom(string path, string source, IReadOnlyList<PackedChannel>? packed, ImportSettings settings, ImportTarget target, string artifact)
+    {
+        if (!PackedTextureFile.IsPacked(path))
+        {
+            return TextureImporter.Import(source, settings, target, artifact);
+        }
+
+        return packed is null
+            ? throw new IOException($"it is no packed texture's file of version {PackedTextureFile.Format}")
+            : TextureImporter.ImportPacked(packed, source, settings, target, artifact);
+    }
+
+    /// <summary>
+    /// A packed texture's channels as they resolve now, each image by its whole path, as its import
+    /// reads them; null for any other texture, or one whose file cannot be read. Interface thread, as
+    /// the project's files are.
+    /// </summary>
+    /// <param name="path">The texture, by its path under the asset root.</param>
+    public IReadOnlyList<PackedChannel>? PackedOf(string path)
+    {
+        if (!PackedTextureFile.IsPacked(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            return PackedTextureFile.Read(File.ReadAllText(_database.OnDisk(path)))?.Resolved(_database);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private sealed record Job(string Path, AssetGuid Id, string Source, ImportSettings Settings, string Artifact, long Generation, CachedTexture? Held, IReadOnlyList<PackedChannel>? Packed);
 
     private sealed record Landed(Job Job, CachedTexture? Entry, string? Problem);
 }

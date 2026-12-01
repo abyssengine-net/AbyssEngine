@@ -15,6 +15,7 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="Importer">The importer's version; see <see cref="TextureImporter.Version"/>.</param>
 /// <param name="Made">What the import made.</param>
 /// <param name="Target">What it was imported for: a desktop's GPUs, as every texture the editor draws is, or a phone's, in a platform's cache.</param>
+/// <param name="Inputs">The files it was made from besides its source, as they were then: a packed texture's images; null for none.</param>
 public sealed record CachedTexture(
     string Source,
     long Length,
@@ -23,7 +24,14 @@ public sealed record CachedTexture(
     ImportSettings Pixels,
     uint Importer,
     ImportedTexture Made,
-    ImportTarget Target = default);
+    ImportTarget Target = default,
+    IReadOnlyList<CachedInput>? Inputs = null);
+
+/// <summary>A file a texture was made from besides its source, as it was then: an image a packed texture's channel reads.</summary>
+/// <param name="File">The file, its whole path.</param>
+/// <param name="Length">Its length then, in bytes.</param>
+/// <param name="Written">When it was last written then.</param>
+public sealed record CachedInput(string File, long Length, DateTime Written);
 
 /// <summary>
 /// The project's <c>cache</c> folder, beside its <c>assets</c>, <c>scripts</c> and <c>shaders</c>: each
@@ -42,6 +50,10 @@ public sealed record CachedTexture(
 /// current when this importer made it with its current settings from its source as it is, compared
 /// by length and write time and then by hash when those differ, so a touched but unchanged file is
 /// not reimported.
+/// </para>
+/// <para>
+/// A packed texture is made from its images as well as its file, so it is current only while each of
+/// them is as it was too, and its hash is of all of them.
 /// </para>
 /// <para>
 /// A platform's textures (<c>cache/android</c>, as an Android build ships them) are in a folder of
@@ -166,7 +178,8 @@ public sealed class TextureCache
     /// <param name="source">The source, its whole path.</param>
     /// <param name="settings">The settings it has now.</param>
     /// <param name="target">What it is imported for: a desktop's, as the editor's own imports are, where nothing is said.</param>
-    public CachedTexture? Current(AssetGuid id, string source, ImportSettings settings, ImportTarget target = default)
+    /// <param name="packed">A packed texture's channels as they are resolved now, whose images it is made from too; null for any other texture.</param>
+    public CachedTexture? Current(AssetGuid id, string source, ImportSettings settings, ImportTarget target = default, IReadOnlyList<PackedChannel>? packed = null)
     {
         if (Root.Length == 0 || _entries.GetValueOrDefault(id) is not { } held)
         {
@@ -181,12 +194,63 @@ public sealed class TextureCache
         try
         {
             var file = new FileInfo(source);
-            return file.Exists && file.Length == held.Length && file.LastWriteTimeUtc == held.Written ? held : null;
+            return file.Exists && file.Length == held.Length && file.LastWriteTimeUtc == held.Written && Unchanged(held.Inputs ?? [], InputsOf(packed)) ? held : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return null;
         }
+    }
+
+    /// <summary>The images a packed texture's channels read, each once, in the order they are read; none for any other texture.</summary>
+    public static IReadOnlyList<string> InputsOf(IReadOnlyList<PackedChannel>? packed) =>
+        packed is null ? [] : [.. packed.Select(channel => channel.File).OfType<string>().Distinct(StringComparer.Ordinal)];
+
+    /// <summary>What a packed texture's images are now, to record with its import; null for any other texture.</summary>
+    public static IReadOnlyList<CachedInput>? InputsNow(IReadOnlyList<PackedChannel>? packed) =>
+        packed is null ? null : [.. InputsOf(packed).Select(input => new FileInfo(input)).Select(file => new CachedInput(file.FullName, file.Exists ? file.Length : -1, file.Exists ? file.LastWriteTimeUtc : default))];
+
+    /// <summary>
+    /// The SHA-256 of a texture's source and, for a packed texture, of each image its channels read in
+    /// turn, in hexadecimal: what it was made from. Any thread.
+    /// </summary>
+    /// <exception cref="IOException">The source or an image cannot be read, or is not there.</exception>
+    public static string HashOf(string file, IReadOnlyList<PackedChannel>? packed)
+    {
+        string own = HashOf(file);
+        if (packed is null)
+        {
+            return own;
+        }
+
+        var all = new System.Text.StringBuilder(own);
+        foreach (PackedChannel channel in packed)
+        {
+            all.Append('|').Append(channel.File is { } read ? HashOf(read) : "-");
+        }
+
+        return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(all.ToString())));
+    }
+
+    /// <summary>Whether the files a texture was made from besides its source are the same ones, each as it was.</summary>
+    private static bool Unchanged(IReadOnlyList<CachedInput> held, IReadOnlyList<string> now)
+    {
+        if (held.Count != now.Count)
+        {
+            return false;
+        }
+
+        for (int at = 0; at < now.Count; at++)
+        {
+            var file = new FileInfo(now[at]);
+            if (!string.Equals(held[at].File, file.FullName, StringComparison.Ordinal) || !file.Exists
+                || file.Length != held[at].Length || file.LastWriteTimeUtc != held[at].Written)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Whether a hash and settings are what the cache already holds for a texture: a source touched and not changed.</summary>
@@ -312,7 +376,13 @@ public sealed class TextureCache
                 made.GetProperty("depth").GetUInt32()),
             held.TryGetProperty("target", out JsonElement target)
                 ? new ImportTarget((ImportGpu)target.GetProperty("gpu").GetUInt32(), (ImportFormat)target.GetProperty("format").GetUInt32())
-                : ImportTarget.Desktop);
+                : ImportTarget.Desktop,
+            held.TryGetProperty("inputs", out JsonElement inputs)
+                ? [.. inputs.EnumerateArray().Select(input => new CachedInput(
+                    input.GetProperty("file").GetString() ?? string.Empty,
+                    input.GetProperty("length").GetInt64(),
+                    new DateTime(input.GetProperty("written").GetInt64(), DateTimeKind.Utc)))]
+                : null);
     }
 
     private void Write()
@@ -361,6 +431,21 @@ public sealed class TextureCache
                         writer.WriteNumber("gpu", (uint)entry.Target.Gpu);
                         writer.WriteNumber("format", (uint)entry.Target.Format);
                         writer.WriteEndObject();
+                    }
+
+                    if (entry.Inputs is { } inputs)
+                    {
+                        writer.WriteStartArray("inputs");
+                        foreach (CachedInput input in inputs)
+                        {
+                            writer.WriteStartObject();
+                            writer.WriteString("file", input.File);
+                            writer.WriteNumber("length", input.Length);
+                            writer.WriteNumber("written", input.Written.Ticks);
+                            writer.WriteEndObject();
+                        }
+
+                        writer.WriteEndArray();
                     }
 
                     writer.WriteEndObject();

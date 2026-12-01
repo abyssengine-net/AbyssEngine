@@ -61,7 +61,7 @@ internal static class AddressCodeNames
 
     private static readonly string[] Models = [".gltf", ".glb", ".fbx", ".obj"];
 
-    private static readonly string[] Images = [".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp", ".hdr", ".exr", ".noise"];
+    private static readonly string[] Images = [".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp", ".hdr", ".exr", ".noise", ".texture"];
 
     private static readonly string[] Sounds = [".wav", ".ogg", ".mp3", ".flac"];
 

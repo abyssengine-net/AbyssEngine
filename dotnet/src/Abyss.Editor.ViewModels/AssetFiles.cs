@@ -119,6 +119,9 @@ public static class AssetFiles
     /// <summary>What a new noise texture is called before it is renamed, numbered where one is already.</summary>
     public const string NewNoiseName = "NewNoise";
 
+    /// <summary>What a new packed texture is called before it is renamed, numbered where one is already.</summary>
+    public const string NewPackedTextureName = "NewPackedTexture";
+
     /// <summary>What a new animator controller is called before it is renamed, numbered where one is already.</summary>
     public const string NewControllerName = "NewController";
 

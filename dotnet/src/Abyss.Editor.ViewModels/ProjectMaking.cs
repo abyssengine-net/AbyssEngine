@@ -159,6 +159,23 @@ public sealed class ProjectMaking
     /// <summary>Why no noise texture can be made in the open folder, or null where one can: as for a material, in the assets.</summary>
     public string? WhyNoNoise => WhyNotInAssets("a noise texture");
 
+    /// <summary>Why no packed texture can be made in the open folder, or null where one can: as for a material, in the assets.</summary>
+    public string? WhyNoPackedTexture => WhyNotInAssets("a packed texture");
+
+    /// <summary>
+    /// Why <paramref name="images"/> cannot be packed into a packed texture in the open folder, or null
+    /// where they can: one to four images a channel may read, in the assets.
+    /// </summary>
+    /// <param name="images">What is picked, by path under the asset root.</param>
+    public string? WhyNotPacked(IReadOnlyList<string> images)
+    {
+        ArgumentNullException.ThrowIfNull(images);
+        return images.Count is < 1 or > 4 ? "A packed texture has four channels: pick one to four images"
+            : images.FirstOrDefault(image => !PackedTextureFile.Readable(image, _project.Database)) is { } odd
+                ? $"{System.IO.Path.GetFileName(odd)} can't be packed: a channel reads a flat image, not a noise texture, a packed texture or a cubemap"
+            : WhyNoPackedTexture;
+    }
+
     /// <summary>Why no animator controller can be made in the open folder, or null where one can.</summary>
     /// <remarks>Only under the assets, which is where an Animator's controller is read from.</remarks>
     public string? WhyNoController => WhyNotInAssets("an animator controller");
@@ -410,6 +427,45 @@ public sealed class ProjectMaking
 
         return (why, made);
     });
+
+    /// <summary>
+    /// Makes a packed texture in the open folder, picks it, and starts typing its name, as the Create
+    /// menu's Packed Texture does: a metallic-roughness texture of ones, which a material's numbers then
+    /// say alone, imported as numbers.
+    /// </summary>
+    /// <returns>What happened, or null where none can be made; see <see cref="WhyNoPackedTexture"/>.</returns>
+    public FileChange? NewPackedTexture() => MakeInOpen(WhyNoPackedTexture, "packed texture", () =>
+        AsNumbers(Write(AssetFiles.NewPackedTextureName, PackedTextureFile.Extension, PackedTextureFile.New)));
+
+    /// <summary>
+    /// Makes a packed texture of <paramref name="images"/> in the open folder, each in the channel its
+    /// name says it is for (see <see cref="PackedTextureFile.Guessed"/>), named after them, picks it, and
+    /// starts typing its name, as a picked image's Pack Textures does.
+    /// </summary>
+    /// <param name="images">What is picked, by path under the asset root.</param>
+    /// <returns>What happened, or null where they cannot be packed; see <see cref="WhyNotPacked"/>.</returns>
+    public FileChange? PackTextures(IReadOnlyList<string> images)
+    {
+        ArgumentNullException.ThrowIfNull(images);
+
+        AssetDatabase database = _project.Database;
+        PackedTextureFile packed = PackedTextureFile.Guessed([.. images.Select(image => (image, database.IdOf(image)))]);
+        string name = PackedTextureFile.NameOf([.. images.Select(System.IO.Path.GetFileNameWithoutExtension).OfType<string>()], packed.Layout)
+            ?? AssetFiles.NewPackedTextureName;
+        return MakeInOpen(WhyNotPacked(images), "packed texture", () => AsNumbers(Write(name, PackedTextureFile.Extension, packed.ToJson())));
+    }
+
+    /// <summary>Has a texture just written be imported as numbers, before the project reads it again, which imports it.</summary>
+    private (string? Why, string Made) AsNumbers((string? Why, string Made) written)
+    {
+        if (written.Why is null && _project.AssetPathOf(written.Made) is { } asset)
+        {
+            _project.Database.Refresh();
+            _project.Database.Set(asset, _project.Database.SettingsOf(asset) with { Color = ImportColor.Linear });
+        }
+
+        return written;
+    }
 
     /// <summary>
     /// Makes an animator controller in the open folder, picks it, and starts typing its name, as the

@@ -2062,6 +2062,18 @@
           "summary": "A package's version, major.minor.patch with a pre-release after - if it is one, as its manifest gives it (PackageManifest.IsVersion), compared as semantic versions are, and the ranges a package's dependencies are given in: ^1.2.0, ~1.2.0, 1.2.0."
         },
         {
+          "page": "abyss.core.packedchannel",
+          "title": "PackedChannel",
+          "kind": "Record struct",
+          "summary": "One channel of a packed texture as its import reads it: a channel of an image, as it is stored, or a number; see ImportPacked."
+        },
+        {
+          "page": "abyss.core.packedchannelsource",
+          "title": "PackedChannelSource",
+          "kind": "Enum",
+          "summary": "Which channel of its image a packed texture's channel reads."
+        },
+        {
           "page": "abyss.core.paintbatch",
           "title": "PaintBatch",
           "kind": "Record struct",

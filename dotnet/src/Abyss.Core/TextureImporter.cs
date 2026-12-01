@@ -166,9 +166,9 @@ public static unsafe class TextureImporter
     /// The extensions of an image the engine imports as a texture, as its texture importer decodes them:
     /// PNG, JPEG, BMP, TGA and WebP, which Bevy's own loader reads too, and a sky's HDR files, Radiance's
     /// <c>.hdr</c> and OpenEXR's <c>.exr</c>, which only an import reads; and a noise texture's settings,
-    /// <c>.noise</c>, which only an import makes texels of.
+    /// <c>.noise</c>, and a packed texture's channels, <c>.texture</c>, which only an import makes texels of.
     /// </summary>
-    public static IReadOnlyList<string> Extensions { get; } = [".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp", ".hdr", ".exr", ".noise"];
+    public static IReadOnlyList<string> Extensions { get; } = [".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp", ".hdr", ".exr", ".noise", ".texture"];
 
     /// <summary>Whether <paramref name="path"/> names an image the engine imports as a texture; see <see cref="Extensions"/>.</summary>
     public static bool IsImage(string path) =>
@@ -234,6 +234,58 @@ public static unsafe class TextureImporter
         ImportedTexture made;
         AbyssFfi.ThrowIfFailed(
             AbyssFfi.abyss_texture_import(source, &settings, &target, artifact, &made));
+        return made;
+    }
+
+    /// <summary>
+    /// Imports a packed texture, its red, green, blue and alpha each read from a channel of an image or
+    /// set to a number as <paramref name="channels"/> say, as <paramref name="settings"/> say, for the GPUs
+    /// <paramref name="target"/> names, into <paramref name="artifact"/>. Its size is the largest of its
+    /// images', a smaller one stretched to it; of numbers alone, four texels square.
+    /// </summary>
+    /// <param name="channels">Its four channels, red, green, blue and alpha, each image by its whole path.</param>
+    /// <param name="name">Its own file, its whole path, named in what an error says.</param>
+    /// <param name="settings">How it is imported.</param>
+    /// <param name="target">What it is imported for.</param>
+    /// <param name="artifact">The KTX2 file to write, its whole path; written whole, its folder made.</param>
+    /// <returns>What it made.</returns>
+    /// <exception cref="ArgumentException"><paramref name="channels"/> is not four channels.</exception>
+    /// <exception cref="AbyssException">An image cannot be read or decoded, a value is outside 0 to 1, or the artifact cannot be written; the message says which and why.</exception>
+    /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
+    public static ImportedTexture ImportPacked(IReadOnlyList<PackedChannel> channels, string name, ImportSettings settings, ImportTarget target, string artifact)
+    {
+        ArgumentNullException.ThrowIfNull(channels);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentException.ThrowIfNullOrEmpty(artifact);
+        if (channels.Count != 4)
+        {
+            throw new ArgumentException($"a packed texture has 4 channels, not {channels.Count}", nameof(channels));
+        }
+
+        using var stream = new MemoryStream();
+        using (var writer = new System.Text.Json.Utf8JsonWriter(stream))
+        {
+            writer.WriteStartArray();
+            foreach (PackedChannel channel in channels)
+            {
+                writer.WriteStartObject();
+                if (channel.File is { } file)
+                {
+                    writer.WriteString("file", file);
+                }
+
+                writer.WriteString("from", System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(channel.From.ToString()));
+                writer.WriteBoolean("invert", channel.Invert);
+                writer.WriteNumber("value", channel.Value);
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+        }
+
+        ImportedTexture made;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_texture_import_packed(System.Text.Encoding.UTF8.GetString(stream.ToArray()), name, &settings, &target, artifact, &made));
         return made;
     }
 
