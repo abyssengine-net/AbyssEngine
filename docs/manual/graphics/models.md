@@ -26,6 +26,8 @@ To change how a model imports:
 
 Every instance of the model in the open scene updates. If the import fails, the **Logs** panel says why. See [Importing](../concepts/assets.md#importing).
 
+The preview at the foot of the Inspector shows the model in a soft studio. Drag across it to turn it, and use the wheel to move closer. The bulb button switches its light off and on, the curved arrow button puts the view back where it started, and the arrow beside **Preview** folds it away. When a new **Scale Factor** is applied, the view starts over, so the model fits again.
+
 ### Scene
 
 | Property | Description |

@@ -84,6 +84,8 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
         check("abyss_preview_hide", abyss_preview_hide(nothing()));
         check("abyss_preview_adopt", abyss_preview_adopt(nothing(), 0));
         check("abyss_preview_orbit", abyss_preview_orbit(nothing(), 0.0, 0.0, 1.0));
+        check("abyss_preview_light", abyss_preview_light(nothing(), 1));
+        check("abyss_preview_reframe", abyss_preview_reframe(nothing()));
         check(
             "abyss_sprite_islands",
             abyss_sprite_islands(none(), 1, nothing(), 0, nothing(), nothing(), nothing()),

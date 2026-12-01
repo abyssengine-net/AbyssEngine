@@ -21,10 +21,25 @@
 //! # Framed, and orbited
 //!
 //! The camera looks at the center of what the model draws and stands back far enough to see all
-//! of it, from its meshes' bounds once loaded, recomputed only when more of them load; a clip
-//! moving it afterwards does not move the camera. It orbits that center by an [`Orbit`] the
+//! of it, from its meshes' bounds once loaded, recomputed when more of them load, when one is read
+//! again (as an import of another scale lands in place), or when asked ([`reframe`]); each of
+//! those, and adopting a model, frames it afresh for a few frames, while its bounds and transforms
+//! catch up. A clip moving it afterwards does not move the camera. It orbits that center by an [`Orbit`] the
 //! editor sets while it is dragged, and the light rotates with it, so the side the model is seen
 //! from is always lit.
+//!
+//! # In a studio
+//!
+//! The camera's environment is a studio's light (`crate::texture::studio`), which a metal
+//! reflects, turned with the camera as the light is; it lights in place of a flat ambient light,
+//! which Bevy would add on top. The light can be switched off ([`light`]), to see what the studio
+//! alone lights, or what glows by itself. A world keeping no images, a test's, has the flat
+//! ambient light alone.
+//!
+//! # A material too
+//!
+//! What is shown is any entity tree: a model's instance, or one of the engine's shapes drawn with
+//! a material the editor inspects.
 
 use bevy_asset::Handle;
 use bevy_camera::primitives::Aabb;
@@ -55,6 +70,21 @@ pub const PREVIEW_RENDER_LAYER: usize = 3;
 /// The color behind the model: the editor's darker panel gray, sRGB `#1b1e26`.
 const BACKGROUND: Color = Color::srgb(0.106, 0.118, 0.149);
 
+/// How strong the preview's light is, in lux: a bright day, a little under the daylight the
+/// camera's exposure, Bevy's default, is set for, so a light surface is not washed out.
+const LIGHT_LUX: f32 = 7_500.0;
+
+/// How bright the studio is, in cd/m^2, for each one its light holds: its walls hold about a
+/// third, the middle of its soft lights six.
+const STUDIO_BRIGHTNESS: f32 = 800.0;
+
+/// How many frames the camera frames the model afresh after it is adopted or a mesh of its is read
+/// again: what its bounds and its transforms take to catch up.
+const SETTLE_FRAMES: u8 = 3;
+
+/// How bright the flat ambient light is where there is no studio, in cd/m^2.
+const AMBIENT_BRIGHTNESS: f32 = 250.0;
+
 /// The preview's camera, its light, and the model it shows; see the module's notes.
 #[derive(Resource, Debug)]
 pub struct Preview {
@@ -63,6 +93,8 @@ pub struct Preview {
     root: Option<Entity>,
     orbit: Orbit,
     framed: Option<Framing>,
+    /// How many more frames it is framed afresh; see [`SETTLE_FRAMES`].
+    settling: u8,
 }
 
 impl Preview {
@@ -244,7 +276,16 @@ pub fn adopt(world: &mut World, root: Option<Entity>) -> AbyssResult<()> {
     let mut preview = preview(world);
     preview.root = root;
     preview.framed = None;
+    preview.settling = SETTLE_FRAMES;
     Ok(())
+}
+
+/// Frames the model afresh, from its meshes' bounds as they are now: what a camera reset asks once
+/// the model has changed under it.
+pub fn reframe(world: &mut World) {
+    let mut preview = preview(world);
+    preview.framed = None;
+    preview.settling = SETTLE_FRAMES;
 }
 
 /// Turns the camera round the model; see [`Orbit`].
@@ -258,10 +299,30 @@ pub fn orbit(world: &mut World, orbit: Orbit) -> AbyssResult<()> {
     Ok(())
 }
 
+/// Switches the preview's light on or off; off, the studio alone lights what is shown.
+pub fn light(world: &mut World, on: bool) {
+    let light = preview(world).light;
+    let lux = if on { LIGHT_LUX } else { 0.0 };
+    if let Some(mut held) = world.get_mut::<DirectionalLight>(light)
+        && held.illuminance != lux
+    {
+        held.illuminance = lux;
+    }
+}
+
+/// Whether the preview's light is on.
+pub fn lit(world: &World) -> bool {
+    world
+        .get_resource::<Preview>()
+        .and_then(|preview| world.get::<DirectionalLight>(preview.light))
+        .is_none_or(|light| light.illuminance > 0.0)
+}
+
 /// The preview's camera and light, made the first time they are wanted.
 fn preview(world: &mut World) -> bevy_ecs::world::Mut<'_, Preview> {
     if !world.contains_resource::<Preview>() {
         let layer = RenderLayers::layer(PREVIEW_RENDER_LAYER);
+        let studio = studio(world);
         let camera = world
             .spawn((
                 Camera3d::default(),
@@ -273,17 +334,25 @@ fn preview(world: &mut World) -> bevy_ecs::world::Mut<'_, Preview> {
                     ..Default::default()
                 },
                 Projection::Perspective(PerspectiveProjection::default()),
-                // Its own, so the model is seen as lit as the scene's ambient would not light it.
-                AmbientLight { color: Color::WHITE, brightness: 250.0, ..Default::default() },
+                // Its own, so the model is seen as lit as the scene's ambient would not light it:
+                // none where the studio lights it, which Bevy would add it on top of.
+                AmbientLight {
+                    color: Color::WHITE,
+                    brightness: if studio.is_some() { 0.0 } else { AMBIENT_BRIGHTNESS },
+                    ..Default::default()
+                },
                 Transform::default(),
                 layer.clone(),
                 crate::engine::EngineOwned,
                 bevy_ecs::name::Name::new("Preview Camera"),
             ))
             .id();
+        if let Some(studio) = studio {
+            world.entity_mut(camera).insert(studio);
+        }
         let light = world
             .spawn((
-                DirectionalLight { illuminance: 10_000.0, ..Default::default() },
+                DirectionalLight { illuminance: LIGHT_LUX, ..Default::default() },
                 Transform::default(),
                 layer,
                 crate::engine::EngineOwned,
@@ -296,9 +365,25 @@ fn preview(world: &mut World) -> bevy_ecs::world::Mut<'_, Preview> {
             root: None,
             orbit: Orbit::default(),
             framed: None,
+            settling: 0,
         });
     }
     world.resource_mut::<Preview>()
+}
+
+/// The studio's light for the preview's camera, its cubes kept with the world's images; none for a
+/// world keeping no images, or where the studio could not be made, which is said.
+fn studio(world: &mut World) -> Option<bevy_light::EnvironmentMapLight> {
+    let mut images = world.get_resource_mut::<bevy_asset::Assets<Image>>()?;
+    let [diffuse, specular] = crate::texture::studio::light()
+        .inspect_err(|why| bevy_log::warn!("The preview is lit without its studio: {why}"))
+        .ok()?;
+    Some(bevy_light::EnvironmentMapLight {
+        diffuse_map: images.add(diffuse),
+        specular_map: images.add(specular),
+        intensity: STUDIO_BRIGHTNESS,
+        ..Default::default()
+    })
 }
 
 /// Frames the model once its meshes are there, and puts the camera and the light where the orbit
@@ -307,11 +392,28 @@ pub(crate) fn place(
     preview: Option<ResMut<Preview>>,
     children: Query<&Children>,
     meshes: Query<(&Aabb, &GlobalTransform), With<Mesh3d>>,
+    reread: Query<(), (With<Mesh3d>, bevy_asset::asset_changed::AssetChanged<Mesh3d>)>,
     mut placed: Query<(&mut Transform, Option<&mut Projection>)>,
+    mut studios: Query<&mut bevy_light::EnvironmentMapLight>,
 ) {
     let Some(mut preview) = preview else {
         return;
     };
+
+    // A mesh of the model read again - an import of another scale lands its meshes in place after
+    // the model was framed with what they were - is framed afresh, as a model just adopted is,
+    // until its bounds and transforms have caught up.
+    if let Some(root) = preview.root
+        && std::iter::once(root)
+            .chain(children.iter_descendants(root))
+            .any(|entity| reread.contains(entity))
+    {
+        preview.settling = SETTLE_FRAMES;
+    }
+    if preview.settling > 0 {
+        preview.settling -= 1;
+        preview.framed = None;
+    }
 
     let bounds = preview.root.map(|root| {
         let mut low = Vec3::splat(f32::INFINITY);
@@ -366,6 +468,13 @@ pub(crate) fn place(
         .looking_at(framing.center, Vec3::Y);
     if *transform != looking {
         *transform = looking;
+    }
+
+    // The studio laid out round the camera, as its light is.
+    if let Ok(mut studio) = studios.get_mut(camera)
+        && studio.rotation != looking.rotation
+    {
+        studio.rotation = looking.rotation;
     }
     if let Some(mut projection) = projection
         && let Projection::Perspective(perspective) = &mut *projection

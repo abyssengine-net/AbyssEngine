@@ -801,6 +801,31 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
+    /// Switches the preview's light on or off. The preview stands in a studio, a gray room with soft
+    /// lights that a metal reflects; with its light off, the studio alone lights what it shows.
+    /// </summary>
+    /// <param name="on">Whether the light is on, as it starts.</param>
+    /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
+    public void LightPreview(bool on)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_light(_handle, on ? 1u : 0u));
+        RefreshVersion();
+    }
+
+    /// <summary>
+    /// Frames the preview's model afresh, from its meshes' bounds as they are now, as it is framed
+    /// when it is first shown: after it has changed size under the camera, say.
+    /// </summary>
+    /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
+    public void ReframePreview()
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preview_reframe(_handle));
+        RefreshVersion();
+    }
+
+    /// <summary>
     /// How many of the game's own cameras are drawing: active, and not the engine's. Zero in a
     /// world that does not render; a Game view warns at zero.
     /// </summary>

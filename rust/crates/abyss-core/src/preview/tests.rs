@@ -195,9 +195,18 @@ fn the_framing_follows_more_meshes_not_a_moving_one() {
     world.run_system_once(place).unwrap();
     assert!((looked_at(&world) - Vec3::new(4.0, 0.0, 0.0)).length() < 1e-3);
 
+    // Settled, as a few frames settle a model adopted: a mesh moving then moves nothing.
+    for _ in 0..super::SETTLE_FRAMES {
+        world.run_system_once(place).unwrap();
+    }
     world.entity_mut(first).insert(GlobalTransform::from_xyz(9.0, 0.0, 0.0));
     world.run_system_once(place).unwrap();
     assert!((looked_at(&world) - Vec3::new(4.0, 0.0, 0.0)).length() < 1e-3, "a mesh moving");
+
+    // Asked to, it is framed afresh where the mesh is now.
+    super::reframe(&mut world);
+    world.run_system_once(place).unwrap();
+    assert!((looked_at(&world) - Vec3::new(9.0, 0.0, 0.0)).length() < 1e-3, "reframed");
 
     world.spawn((
         Mesh3d(Handle::default()),
@@ -227,4 +236,104 @@ fn the_framing_follows_more_meshes_not_a_moving_one() {
     adopt(&mut world, None).unwrap();
     world.run_system_once(place).unwrap();
     assert!(looked_at(&world).length() < 1e-3);
+}
+
+/// Where the world keeps images, the camera stands in the studio: its light in place of a flat
+/// ambient one, turned with the camera as it goes round. Without, the flat ambient light alone.
+/// The light switched off holds none, and on again its daylight.
+#[test]
+fn the_preview_stands_in_a_studio_turned_with_the_camera_and_its_light_switches() {
+    use bevy_light::{AmbientLight, DirectionalLight, EnvironmentMapLight};
+
+    let mut bare = World::new();
+    show_in(&mut bare, Handle::default(), 1.0).unwrap();
+    let camera = bare.resource::<Preview>().camera();
+    assert!(bare.get::<EnvironmentMapLight>(camera).is_none());
+    assert!(bare.get::<AmbientLight>(camera).unwrap().brightness > 0.0, "the flat light alone");
+
+    let mut world = World::new();
+    world.init_resource::<bevy_asset::Assets<Image>>();
+    let root = two_cubes(&mut world);
+    show_in(&mut world, Handle::default(), 1.0).unwrap();
+    adopt(&mut world, Some(root)).unwrap();
+    world.run_system_once(place).unwrap();
+    let (camera, light) = {
+        let preview = world.resource::<Preview>();
+        (preview.camera(), preview.light())
+    };
+    let studio = world.get::<EnvironmentMapLight>(camera).unwrap();
+    let images = world.resource::<bevy_asset::Assets<Image>>();
+    assert!(images.contains(&studio.diffuse_map) && images.contains(&studio.specular_map));
+    assert_eq!(world.get::<AmbientLight>(camera).unwrap().brightness, 0.0, "not on top of it");
+    let turned = |world: &World| world.get::<EnvironmentMapLight>(camera).unwrap().rotation;
+    assert_eq!(turned(&world), world.get::<Transform>(camera).unwrap().rotation);
+
+    orbit(&mut world, Orbit { yaw: 120.0, pitch: 40.0, zoom: 1.0 }).unwrap();
+    world.run_system_once(place).unwrap();
+    assert_eq!(turned(&world), world.get::<Transform>(camera).unwrap().rotation, "turned with it");
+
+    assert!(super::lit(&world));
+    super::light(&mut world, false);
+    assert_eq!(world.get::<DirectionalLight>(light).unwrap().illuminance, 0.0);
+    assert!(!super::lit(&world));
+    super::light(&mut world, true);
+    assert_eq!(world.get::<DirectionalLight>(light).unwrap().illuminance, super::LIGHT_LUX);
+}
+
+/// A mesh of the model read again in place, as an import of another scale lands its meshes after
+/// the model was framed, frames the model afresh with its new bounds, though as many meshes are
+/// there as before.
+#[test]
+fn a_mesh_read_again_frames_the_model_afresh() {
+    use bevy_asset::AssetApp as _;
+    use bevy_asset::Assets;
+    use bevy_mesh::Mesh;
+    use bevy_shape::Cuboid;
+
+    let mut abyss = crate::world::AbyssWorld::new();
+    let app = abyss.app_mut().unwrap();
+    app.add_plugins(bevy_asset::AssetPlugin::default());
+    app.init_asset::<Mesh>();
+    super::install(app);
+
+    let (handle, cube, camera) = {
+        let world = app.world_mut();
+        let handle = world.resource_mut::<Assets<Mesh>>().add(Mesh::from(Cuboid::from_length(1.0)));
+        let root = world.spawn((Transform::default(), GlobalTransform::default())).id();
+        let cube = world
+            .spawn((
+                Mesh3d(handle.clone()),
+                Aabb::from_min_max(Vec3::splat(-0.5), Vec3::splat(0.5)),
+                GlobalTransform::default(),
+                ChildOf(root),
+            ))
+            .id();
+        show_in(world, Handle::default(), 1.0).unwrap();
+        adopt(world, Some(root)).unwrap();
+        (handle, cube, world.resource::<Preview>().camera())
+    };
+    let distance =
+        |app: &bevy_app::App| app.world().get::<Transform>(camera).unwrap().translation.length();
+    for _ in 0..5 {
+        app.update();
+    }
+    let before = distance(app);
+
+    // Read again ten times as large, its bounds with it, as Bevy's own bounds follow a mesh's.
+    {
+        let world = app.world_mut();
+        world
+            .resource_mut::<Assets<Mesh>>()
+            .insert(handle.id(), Mesh::from(Cuboid::from_length(10.0)))
+            .unwrap();
+        world.entity_mut(cube).insert(Aabb::from_min_max(Vec3::splat(-5.0), Vec3::splat(5.0)));
+    }
+    for _ in 0..5 {
+        app.update();
+    }
+    let after = distance(app);
+    assert!(
+        (after / before - 10.0).abs() < 1e-2,
+        "stood back ten times as far: {before} -> {after}"
+    );
 }

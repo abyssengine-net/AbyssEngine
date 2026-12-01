@@ -489,6 +489,9 @@ internal sealed partial class Panels
     /// <summary>Whether a model's preview was drawn this frame, which keeps the model it shows.</summary>
     private bool _previewFollowed;
 
+    /// <summary>Whether a material's preview was drawn this frame; one not drawn lets go of the material it showed.</summary>
+    private bool _materialPreviewFollowed;
+
     /// <summary>Whether a sound clip's inspector was drawn this frame, which its sound follows; see <see cref="DrawSound"/>.</summary>
     private bool _soundFollowed;
 
@@ -1410,6 +1413,7 @@ internal sealed partial class Panels
         _wasHovering = hovering;
         PreviewView = null;
         _previewFollowed = false;
+        _materialPreviewFollowed = false;
         _soundFollowed = false;
         DropShown = false;
         DeleteShown = false;
@@ -1507,6 +1511,11 @@ internal sealed partial class Panels
         if (!_previewFollowed)
         {
             _editor.Preview.Follow(null);
+        }
+
+        if (!_materialPreviewFollowed)
+        {
+            _editor.MaterialPreview.Follow(null);
         }
 
         // And a sound clip's not drawn stops the sound of it that played.

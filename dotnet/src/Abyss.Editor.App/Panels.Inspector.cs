@@ -58,6 +58,9 @@ internal sealed partial class Panels
             // the inspector's foot; see DrawModelImport.
             ImportViewModel? model = file is ImportViewModel { IsModel: true } shown ? shown : null;
 
+            // And a material's rows over its picture; see DrawMaterialFile.
+            MaterialFileViewModel? previewed = file is MaterialFileViewModel { Problem: null, Material: not null } readable ? readable : null;
+
             switch (file)
             {
                 case MaterialFileViewModel filed:
@@ -122,6 +125,11 @@ internal sealed partial class Panels
             if (model is not null)
             {
                 DrawModelPreview(model);
+            }
+
+            if (previewed is not null)
+            {
+                DrawMaterialPreview(previewed);
             }
 
             ImGui.End();

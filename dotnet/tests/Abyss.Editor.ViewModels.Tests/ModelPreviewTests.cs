@@ -197,6 +197,48 @@ public sealed class ModelPreviewTests : IDisposable
         Assert.NotNull(Row(world, editor.Preview.Instance));
     }
 
+    /// <summary>
+    /// A model turned and moved in on, imported again at another Scale Factor, is another size under
+    /// the camera, which starts over as it does for a model first shown; imported again at the same
+    /// one, it stays where it was turned. Reset puts it back where it starts.
+    /// </summary>
+    [Fact]
+    public void AModelImportedAtAnotherScaleIsSeenAfresh()
+    {
+        (World _, EditorViewModel editor) = Project();
+        editor.Models.Finish();
+        editor.Show();
+        ImportViewModel import = Inspector(editor, DoorModel);
+        import.Poll();
+        editor.Preview.Follow(import);
+        (float Yaw, float Pitch, float Zoom) start = (editor.Preview.Yaw, editor.Preview.Pitch, editor.Preview.Zoom);
+
+        editor.Preview.Orbit(40f, 20f);
+        editor.Preview.ZoomBy(3f);
+        (float Yaw, float Pitch, float Zoom) turned = (editor.Preview.Yaw, editor.Preview.Pitch, editor.Preview.Zoom);
+        Assert.NotEqual(start, turned);
+
+        import.SetLoop("Close", true);
+        Assert.True(import.Save());
+        editor.Models.Finish();
+        editor.Show();
+        import.Poll();
+        editor.Preview.Follow(import);
+        Assert.Equal(turned, (editor.Preview.Yaw, editor.Preview.Pitch, editor.Preview.Zoom));
+
+        import.ScaleFactor = 3f;
+        Assert.True(import.Save());
+        editor.Models.Finish();
+        editor.Show();
+        import.Poll();
+        editor.Preview.Follow(import);
+        Assert.Equal(start, (editor.Preview.Yaw, editor.Preview.Pitch, editor.Preview.Zoom));
+
+        editor.Preview.Orbit(40f, 20f);
+        editor.Preview.ResetView();
+        Assert.Equal(start, (editor.Preview.Yaw, editor.Preview.Pitch, editor.Preview.Zoom));
+    }
+
     /// <summary>A model not imported yet says so, and is shown once it is.</summary>
     [Fact]
     public void AModelNotImportedYetIsShownOnceItIs()

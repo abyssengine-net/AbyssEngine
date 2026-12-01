@@ -433,7 +433,9 @@ public sealed class EditorViewModel
             }
         };
         SpriteEditor.Applied += _ => Project.SlicesChanged();
-        Preview = new ModelPreview(engine, Models, () => Project.Database);
+        var stage = new PreviewStage(engine);
+        Preview = new ModelPreview(engine, Models, () => Project.Database) { Stage = stage };
+        MaterialPreview = new MaterialPreview(engine, stage, () => Preferences, () => Project.Database);
 
         // Every file's identity and where it is, told to the world whenever either database is read,
         // so a material file's image or shader moved or renamed is found by its identity.
@@ -823,6 +825,9 @@ public sealed class EditorViewModel
 
     /// <summary>The model a model's inspector shows a picture of; see <see cref="ModelPreview"/>.</summary>
     public ModelPreview Preview { get; }
+
+    /// <summary>The material a material file's inspector shows a picture of; see <see cref="ViewModels.MaterialPreview"/>.</summary>
+    public MaterialPreview MaterialPreview { get; }
 
     /// <summary>The variants drawing asks the game's shaders for, compiled into the cache in the background; see <see cref="ShaderVariants"/>.</summary>
     public ShaderVariants Variants { get; }

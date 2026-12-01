@@ -40,6 +40,8 @@ To save a model's materials as material files, use **Extract Materials** in its 
 
 The **Shader** list picks **Standard** or one of your shaders.
 
+The preview at the foot of the Inspector shows the material as you edit it. The buttons beside **Preview** pick the shape: a sphere, cube, cylinder, capsule or plane. The editor remembers your choice for every material. Drag across the preview to turn it, and use the wheel to move closer. The lit bulb button switches the preview's light off and on. With the light off, you see only the soft studio around the shape, which shows what a metal reflects and what glows by itself. The curved arrow button puts the view back where it started. Click the arrow beside **Preview** to fold it away and give the material's settings more room.
+
 ### Standard
 
 | Property | Description |

@@ -561,7 +561,7 @@ internal sealed partial class Panels
         }
 
         DrawModelTabs("one");
-        ImGui.BeginChild("##settings", new Vector2(0f, -(ModelPaneHeight + ApplyHeight())));
+        ImGui.BeginChild("##settings", new Vector2(0f, -(PreviewPaneHeight(_editor.Preview.Folded) + ApplyHeight())));
         _inspectorPlaces["settings"] = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
 
         if (import.Focused is { } focused)
@@ -2168,11 +2168,34 @@ internal sealed partial class Panels
         _previewFollowed = true;
         ClipTimeline timeline = import.Timeline;
         timeline.Advance(ImGui.GetIO().DeltaTime);
-        _editor.Preview.Follow(import);
+        ModelPreview preview = _editor.Preview;
 
         ImGui.PushID("model-preview");
         ImGui.Separator();
+        if (PreviewFold(preview.Folded))
+        {
+            preview.Folded = !preview.Folded;
+        }
+
+        ImGui.SameLine();
+        ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted("Preview");
+        if (preview.Folded)
+        {
+            preview.Follow(null);
+            ImGui.PopID();
+            return;
+        }
+
+        preview.Follow(import);
+        PreviewFlow();
+        PreviewLight(preview.Stage);
+        PreviewFlow();
+        if (PreviewButton("preview-reset", Icons.ArrowCounterClockwise, false, "Reset the view"))
+        {
+            preview.ResetView();
+        }
+
         ImGui.SameLine();
         if (timeline.Clip is { } clip)
         {
@@ -2189,6 +2212,120 @@ internal sealed partial class Panels
             Said(import.Clips.Count > 0 ? "As it was bound; pick a clip to see it" : "As it was bound");
         }
 
+        PreviewPicture(preview.Orbit, preview.ZoomBy, preview.Status);
+        ImGui.PopID();
+    }
+
+    /// <summary>
+    /// Puts a preview's next button after the last on its row, or on a row of its own where the
+    /// inspector is too narrow for it there, so none is cut off at its edge.
+    /// </summary>
+    private static void PreviewFlow()
+    {
+        ImGui.SameLine();
+        if (ImGui.GetContentRegionAvail().X < ImGui.GetFrameHeight())
+        {
+            ImGui.NewLine();
+        }
+    }
+
+    /// <summary>A preview's caret: down while it is shown, right while it is folded away to its row.</summary>
+    /// <returns>Whether it was clicked.</returns>
+    private bool PreviewFold(bool folded) =>
+        PreviewButton("preview-fold", folded ? Icons.CaretRight : Icons.CaretDown, false, folded ? "Show the preview" : "Fold the preview away");
+
+    /// <summary>How tall a preview is at an inspector's foot: its row and its picture, or its row alone while it is folded away.</summary>
+    private static float PreviewPaneHeight(bool folded) =>
+        folded ? ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().ItemSpacing.Y : ModelPaneHeight;
+
+    /// <summary>
+    /// A material's picture, at its inspector's foot: one of the engine's shapes drawn with it, picked
+    /// by the buttons beside its name and kept for every material, turned round by dragging and moved
+    /// in and out by the wheel; and its light, which off leaves the studio alone lighting it. Its caret
+    /// folds it away to its row, giving the material's rows the room, and showing nothing meanwhile.
+    /// </summary>
+    private void DrawMaterialPreview(MaterialFileViewModel file)
+    {
+        _materialPreviewFollowed = true;
+        MaterialPreview preview = _editor.MaterialPreview;
+
+        ImGui.PushID("material-preview");
+        ImGui.Separator();
+        if (PreviewFold(preview.Folded))
+        {
+            preview.Folded = !preview.Folded;
+        }
+
+        ImGui.SameLine();
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Preview");
+        if (preview.Folded)
+        {
+            preview.Follow(null);
+            ImGui.PopID();
+            return;
+        }
+
+        preview.Follow(file);
+        foreach (PreviewShape shape in MaterialPreview.Shapes)
+        {
+            PreviewFlow();
+            if (PreviewButton($"preview-shape:{shape}", ShapeIcon(shape), preview.Shape == shape, shape.ToString()))
+            {
+                preview.SetShape(shape);
+            }
+        }
+
+        PreviewFlow();
+        PreviewLight(preview.Stage);
+        PreviewFlow();
+        if (PreviewButton("preview-reset", Icons.ArrowCounterClockwise, false, "Reset the view"))
+        {
+            preview.ResetView();
+        }
+
+        PreviewPicture(preview.Orbit, preview.ZoomBy, string.Empty);
+        ImGui.PopID();
+    }
+
+    /// <summary>The icon of a shape a material is shown on.</summary>
+    private static string ShapeIcon(PreviewShape shape) => shape switch
+    {
+        PreviewShape.Cube => Icons.Cube,
+        PreviewShape.Cylinder => Icons.Cylinder,
+        PreviewShape.Capsule => Icons.Pill,
+        PreviewShape.Plane => Icons.Square,
+        _ => Icons.Sphere,
+    };
+
+    /// <summary>A preview's light switch: lit while the light is on.</summary>
+    private void PreviewLight(PreviewStage stage)
+    {
+        if (PreviewButton("preview-light", Icons.Lightbulb, stage.Lit, stage.Lit ? "Light on" : "Light off: the studio alone lights it"))
+        {
+            stage.SwitchLight();
+        }
+    }
+
+    /// <summary>One of a preview's buttons, an icon a frame high; lit while what it picks is in use.</summary>
+    private bool PreviewButton(string id, string icon, bool lit, string tip)
+    {
+        float size = ImGui.GetFrameHeight();
+        ImGui.PushStyleColor(ImGuiCol.Button, lit ? ImGui.GetColorU32(ImGuiCol.ButtonActive) : 0u);
+        bool pressed = IconButton(id, icon, new Vector2(size, size));
+        ImGui.PopStyleColor();
+        Placed(_inspectorPlaces, id);
+        Tooltips.ForItem(tip);
+        return pressed;
+    }
+
+    /// <summary>
+    /// The preview's picture, filling the rest of the inspector: a drag over it turns the camera round
+    /// what it shows, the wheel moves it in and out, and <paramref name="status"/> says why nothing is
+    /// shown, where it says anything.
+    /// </summary>
+    private void PreviewPicture(Action<float, float> orbit, Action<float> zoom, string status)
+    {
         Vector2 size = ImGui.GetContentRegionAvail();
         size = new Vector2(MathF.Max(size.X, 1f), MathF.Max(size.Y, 1f));
         PreviewView = (size.X, size.Y);
@@ -2204,26 +2341,23 @@ internal sealed partial class Panels
 
         _inspectorPlaces["preview-pane"] = (corner, corner + size);
 
-        // Over the picture: a drag turns round the model, the wheel moves in and out.
         ImGui.SetCursorScreenPos(corner);
         ImGui.InvisibleButton("##turn", size);
         if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 0f))
         {
             Vector2 moved = ImGui.GetIO().MouseDelta;
-            _editor.Preview.Orbit(moved.X, moved.Y);
+            orbit(moved.X, moved.Y);
         }
 
         if (ImGui.IsItemHovered() && ImGui.GetIO().MouseWheel != 0f)
         {
-            _editor.Preview.ZoomBy(ImGui.GetIO().MouseWheel);
+            zoom(ImGui.GetIO().MouseWheel);
         }
 
-        if (_editor.Preview.Status.Length > 0)
+        if (status.Length > 0)
         {
-            ImGui.GetWindowDrawList().AddText(corner + new Vector2(8f, 8f), ImGui.GetColorU32(ImGuiCol.TextDisabled), _editor.Preview.Status);
+            ImGui.GetWindowDrawList().AddText(corner + new Vector2(8f, 8f), ImGui.GetColorU32(ImGuiCol.TextDisabled), status);
         }
-
-        ImGui.PopID();
     }
 
     /// <summary>

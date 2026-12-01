@@ -21,6 +21,7 @@
 //! - `noise`: a noise texture's import, its texels generated from its `.noise` file's settings.
 //! - `packed`: a packed texture's import, each of its channels read from a channel of an image or
 //!   set to a number; see [`import_packed_for`].
+//! - `studio`: the light of the room the editor's preview shows a model or a material in.
 //!
 //! # KTX2
 //!
@@ -58,6 +59,8 @@ pub(crate) mod noise;
 pub(crate) mod packed;
 #[cfg(feature = "editor")]
 mod resample;
+#[cfg(feature = "editor")]
+pub(crate) mod studio;
 #[cfg(feature = "editor")]
 pub(crate) mod volume;
 

@@ -6731,6 +6731,34 @@ Turns the preview's camera round its model: `yaw` degrees round from in front, `
 - `AbyssException`: A number outside those.
 - `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
 
+### LightPreview
+
+```csharp
+public void LightPreview(bool on)
+```
+
+Switches the preview's light on or off. The preview stands in a studio, a gray room with soft lights that a metal reflects; with its light off, the studio alone lights what it shows.
+
+**Parameters**
+
+- `on`: Whether the light is on, as it starts.
+
+**Exceptions**
+
+- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
+
+### ReframePreview
+
+```csharp
+public void ReframePreview()
+```
+
+Frames the preview's model afresh, from its meshes' bounds as they are now, as it is framed when it is first shown: after it has changed size under the camera, say.
+
+**Exceptions**
+
+- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
+
 ### GameCameras
 
 ```csharp

@@ -52,7 +52,7 @@ internal sealed partial class Panels
     /// <summary>How many of the Project panel's pictures there are textures for at once; past it, the one drawn longest ago gives its up.</summary>
     internal const int ThumbnailSlots = 256;
 
-    /// <summary>How tall a model's preview is under its inspector, its row and its picture, in logical pixels.</summary>
+    /// <summary>How tall a preview is at an inspector's foot, a model's or a material's, its row and its picture, in logical pixels.</summary>
     internal const float ModelPaneHeight = 240f;
 
     /// <summary>What the closed panels are written as in the layout file.</summary>

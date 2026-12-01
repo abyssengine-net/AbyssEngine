@@ -803,6 +803,38 @@ pub unsafe extern "C" fn abyss_preview_orbit(
     })
 }
 
+/// Switches the preview's light on, for a nonzero `on`, or off, which leaves its studio alone
+/// lighting what it shows. See `abyss_core::preview::light`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_preview_light(world: *mut AbyssWorldHandle, on: u32) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.light_preview(on != 0)
+    })
+}
+
+/// Frames the preview's model afresh, from its meshes' bounds as they are now: a camera reset.
+/// See `abyss_core::preview::reframe`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_preview_reframe(world: *mut AbyssWorldHandle) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.reframe_preview()
+    })
+}
+
 /// How many of the game's cameras are drawing: active, and not the engine's. Zero without
 /// rendering. What a Game view says "no cameras rendering" by; see
 /// `abyss_core::render::game_cameras`.

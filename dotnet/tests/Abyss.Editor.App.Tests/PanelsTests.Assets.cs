@@ -85,6 +85,8 @@ public sealed partial class PanelsTests
         using GuiRuntime gui = Start(world);
         (EditorViewModel editor, Panels panels) = MaterialProject(gui, folder);
 
+        // Its picture folded away, so its rows have the room the test's window gives them.
+        editor.MaterialPreview.Folded = true;
         ClickOn(gui, panels, "assets/Red.mat");
         RedRead(editor);
         Settle(gui, panels);
@@ -904,6 +906,9 @@ public sealed partial class PanelsTests
         var editor = new EditorViewModel(new Immediately(world));
         editor.Saver.Root = folder.Root;
         editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts"]);
+
+        // Its picture folded away, so its rows have the room the test's window gives them.
+        editor.MaterialPreview.Folded = true;
         var panels = new Panels(editor);
         Settle(gui, panels);
 

@@ -1578,6 +1578,9 @@ fn a_preview_needs_a_renderer_and_takes_a_model_and_an_orbit() {
         );
         assert_eq!(abyss_preview_orbit(world, 30.0, 15.0, 1.0), ABYSS_OK);
         assert_ne!(abyss_preview_orbit(world, 30.0, 15.0, 0.0), ABYSS_OK, "no zoom at all");
+        assert_eq!(abyss_preview_light(world, 0), ABYSS_OK, "its light off");
+        assert_eq!(abyss_preview_light(world, 1), ABYSS_OK, "and on");
+        assert_eq!(abyss_preview_reframe(world), ABYSS_OK, "framed afresh");
         assert_ne!(abyss_animator_pose(world, 1, 1, 0.5), ABYSS_OK, "no such clip");
 
         abyss_world_destroy(world);

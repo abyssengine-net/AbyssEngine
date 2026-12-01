@@ -29,6 +29,7 @@ public sealed class EditorPreferences
                 VideosFolder = read.RootElement.TryGetProperty("videos", out JsonElement videos) && videos.ValueKind == JsonValueKind.String && videos.GetString() is { Length: > 0 } kept ? kept : null;
                 Backups = read.RootElement.TryGetProperty("sceneBackups", out JsonElement backups) && backups.ValueKind == JsonValueKind.String && BackupsNamed(backups.GetString()) is { } mode ? mode : DefaultBackups;
                 NewScripts = read.RootElement.TryGetProperty("newScripts", out JsonElement scripts) && scripts.ValueKind == JsonValueKind.String && ScriptsNamed(scripts.GetString()) is { } kind ? kind : DefaultNewScripts;
+                PreviewShape = read.RootElement.TryGetProperty("previewShape", out JsonElement shape) && shape.ValueKind == JsonValueKind.String && Named<PreviewShape>(shape.GetString()) is { } named ? named : DefaultPreviewShape;
             }
         }
         catch (Exception unread) when (unread is JsonException or IOException or UnauthorizedAccessException)
@@ -131,6 +132,31 @@ public sealed class EditorPreferences
         Write();
     }
 
+    /// <summary>What a material's preview shows it on unless a person says otherwise: a sphere.</summary>
+    public const PreviewShape DefaultPreviewShape = PreviewShape.Sphere;
+
+    /// <summary>What a material's preview in the Inspector shows it on.</summary>
+    public PreviewShape PreviewShape { get; private set; } = DefaultPreviewShape;
+
+    /// <summary>Says what a material's preview shows it on from now on; written at once.</summary>
+    /// <exception cref="IOException">The preferences could not be written.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="shape"/> is none of <see cref="ViewModels.PreviewShape"/>.</exception>
+    public void SetPreviewShape(PreviewShape shape)
+    {
+        if (!Enum.IsDefined(shape))
+        {
+            throw new ArgumentOutOfRangeException(nameof(shape), shape, "not a shape a material is shown on");
+        }
+
+        PreviewShape = shape;
+        Write();
+    }
+
+    /// <summary>What a file's word for a choice means; null for a word it does not know.</summary>
+    private static T? Named<T>(string? word)
+        where T : struct, Enum =>
+        Enum.GetValues<T>().Where(choice => Word(choice) == word).Select(choice => (T?)choice).FirstOrDefault();
+
     /// <summary>What a file's word for what a new script holds means; null for a word it does not know.</summary>
     private static NewScriptKind? ScriptsNamed(string? word) =>
         Enum.GetValues<NewScriptKind>().Where(kind => Word(kind) == word).Select(kind => (NewScriptKind?)kind).FirstOrDefault();
@@ -176,6 +202,11 @@ public sealed class EditorPreferences
         if (NewScripts != DefaultNewScripts)
         {
             writer.WriteString("newScripts", Word(NewScripts));
+        }
+
+        if (PreviewShape != DefaultPreviewShape)
+        {
+            writer.WriteString("previewShape", Word(PreviewShape));
         }
 
         writer.WriteEndObject();

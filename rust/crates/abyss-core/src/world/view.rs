@@ -264,6 +264,28 @@ impl AbyssWorld {
         )
     }
 
+    /// Switches the preview's light on or off; see [`crate::preview::light`].
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut), for a world no longer reachable.
+    #[cfg(feature = "editor")]
+    pub fn light_preview(&mut self, on: bool) -> AbyssResult<()> {
+        crate::preview::light(self.try_bevy_world_mut()?, on);
+        Ok(())
+    }
+
+    /// Frames the preview's model afresh; see [`crate::preview::reframe`].
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut), for a world no longer reachable.
+    #[cfg(feature = "editor")]
+    pub fn reframe_preview(&mut self) -> AbyssResult<()> {
+        crate::preview::reframe(self.try_bevy_world_mut()?);
+        Ok(())
+    }
+
     /// How many of the game's cameras are drawing; see [`crate::render::game_cameras`]. Zero
     /// without rendering.
     pub fn game_cameras(&mut self) -> u32 {

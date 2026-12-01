@@ -27,6 +27,12 @@ public sealed class ModelPreview
 {
     private const string Source = "preview";
 
+    /// <summary>Where the camera starts round a model: a little to the side, as a model's picture is usually taken.</summary>
+    private const float DefaultYaw = 30f;
+
+    /// <summary>And a little above.</summary>
+    private const float DefaultPitch = 15f;
+
     private readonly IEngineGateway _engine;
     private readonly ModelImports _models;
     private readonly Func<AssetDatabase> _database;
@@ -39,6 +45,7 @@ public sealed class ModelPreview
     private string? _path;
     private string? _clipsOf;
     private int _version = -1;
+    private float _scale = float.NaN;
     private (string Clip, float Time)? _posed;
 
     /// <summary>Makes the preview for an editor.</summary>
@@ -53,7 +60,11 @@ public sealed class ModelPreview
         _engine = engine;
         _models = models;
         _database = database;
+        Stage = new PreviewStage(engine);
     }
+
+    /// <summary>The engine's preview, which a material's Inspector shares; its own unless the editor gives it the shared one.</summary>
+    public PreviewStage Stage { get; internal init; }
 
     /// <summary>The instance's root once it is built, or zero. Engine thread only.</summary>
     internal ulong Instance => _root;
@@ -68,13 +79,27 @@ public sealed class ModelPreview
     public string Status { get; private set; } = string.Empty;
 
     /// <summary>Degrees round the model the camera is, from in front.</summary>
-    public float Yaw { get; private set; } = 30f;
+    public float Yaw { get; private set; } = DefaultYaw;
 
     /// <summary>Degrees above it.</summary>
-    public float Pitch { get; private set; } = 15f;
+    public float Pitch { get; private set; } = DefaultPitch;
 
     /// <summary>How many times as far as it takes to see all of it.</summary>
     public float Zoom { get; private set; } = 1f;
+
+    /// <summary>Whether the picture is folded away, its row alone shown, so the model's settings have the room; folded, nothing is shown.</summary>
+    public bool Folded { get; set; }
+
+    /// <summary>
+    /// Puts the camera back where it starts, framing the model afresh from its bounds as they are
+    /// now: after it has changed size under the camera, say.
+    /// </summary>
+    public void ResetView()
+    {
+        (Yaw, Pitch, Zoom) = (DefaultYaw, DefaultPitch, 1f);
+        Send();
+        _engine.Post(world => world.ReframePreview());
+    }
 
     /// <summary>
     /// Shows the model <paramref name="model"/> is the inspector of, posed as its timeline says,
@@ -110,6 +135,15 @@ public sealed class ModelPreview
         bool unposed = model.Timeline.Clip is null && _posed is not null;
         if (_path != path || _version != version || unposed || _clipsOf != model.Path)
         {
+            // Imported again at another Scale Factor, it is another size under the camera, which
+            // starts over as it does for a model first shown.
+            float scale = _database().SettingsOf(path).ScaleFactor;
+            if (_path == path && !float.IsNaN(_scale) && scale != _scale)
+            {
+                (Yaw, Pitch, Zoom) = (DefaultYaw, DefaultPitch, 1f);
+            }
+
+            _scale = scale;
             Build(path, artifact, version);
             _clipsOf = model.Path;
         }
@@ -186,6 +220,7 @@ public sealed class ModelPreview
         string prefab = ModelImporter.PrefabOf(artifact);
         AssetDatabase database = _database();
         (float yaw, float pitch, float zoom) = (Yaw, Pitch, Zoom);
+        bool lit = Stage.Lit;
         _engine.Post(world =>
         {
             SceneDocument document;
@@ -209,7 +244,9 @@ public sealed class ModelPreview
             _root = load.Entities[0];
             _parts = load.Named;
             world.AdoptPreview(_root);
+            Stage.Holder = this;
             world.OrbitPreview(yaw, pitch, zoom);
+            world.LightPreview(lit);
         });
     }
 
@@ -226,7 +263,13 @@ public sealed class ModelPreview
                 _parts = new Dictionary<string, ulong>();
             }
 
-            world.AdoptPreview(0);
+            // A material's picked meanwhile shows its own, which this one leaves where it is.
+            if (Stage.Holder == this)
+            {
+                world.AdoptPreview(0);
+                Stage.Holder = null;
+            }
+
             foreach (ClipId clip in _clips.Values)
             {
                 world.Release(clip);

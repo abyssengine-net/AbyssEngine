@@ -30,6 +30,16 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_preview_orbit(nint world, float yaw, float pitch, float zoom);
 
+    /// <summary>Switches the preview's light on, for a nonzero <c>on</c>, or off, which leaves its studio alone lighting what it shows.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_preview_light(nint world, uint on);
+
+    /// <summary>Frames the preview's model afresh, from its meshes' bounds as they are now.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_preview_reframe(nint world);
+
     /// <summary>
     /// Starts preparing what a game will draw: mesh <c>meshes[i]</c> with material <c>materials[i]</c>
     /// for each of <c>drawCount</c>, and the instance under each of <c>roots</c>, drawn once where
