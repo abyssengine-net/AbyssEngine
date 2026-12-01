@@ -61,6 +61,32 @@ public static class Log
     /// <summary>Says something failed, as the game.</summary>
     public static void Error(string message) => Write(LogSeverity.Error, Game, message);
 
+    /// <summary>Says something worth knowing, as the game, written from an interpolated string without making one: <c>Log.Info($"Score: {score}")</c>.</summary>
+    public static void Info(ref LogTextHandler message) => Write(LogSeverity.Info, Game, ref message);
+
+    /// <summary>Says something that is probably not what was meant, as the game, written from an interpolated string without making one.</summary>
+    public static void Warning(ref LogTextHandler message) => Write(LogSeverity.Warning, Game, ref message);
+
+    /// <summary>Says something failed, as the game, written from an interpolated string without making one.</summary>
+    public static void Error(ref LogTextHandler message) => Write(LogSeverity.Error, Game, ref message);
+
+    /// <summary>Says something as <paramref name="source"/>, written from an interpolated string without making one.</summary>
+    /// <param name="severity">How serious it is.</param>
+    /// <param name="source">Who is speaking, as <see cref="Write(LogSeverity, string, string)"/> takes it.</param>
+    /// <param name="message">What to say, written by the compiler from <c>$"..."</c>.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="severity"/> is not one of the three.</exception>
+    public static void Write(LogSeverity severity, string source, ref LogTextHandler message)
+    {
+        try
+        {
+            Say(severity, source, message.Written);
+        }
+        finally
+        {
+            message.Free();
+        }
+    }
+
     /// <summary>Says something as <paramref name="source"/>.</summary>
     /// <param name="severity">How serious it is.</param>
     /// <param name="source">
@@ -69,10 +95,16 @@ public static class Log
     /// </param>
     /// <param name="message">What to say. Anything a string can hold, lines and all.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="severity"/> is not one of the three.</exception>
-    public static unsafe void Write(LogSeverity severity, string source, string message)
+    public static void Write(LogSeverity severity, string source, string message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        Say(severity, source, message);
+    }
+
+    /// <summary>Hands <paramref name="message"/> to the engine as UTF-8, through a buffer it borrows: what every writer comes to.</summary>
+    private static unsafe void Say(LogSeverity severity, string source, scoped ReadOnlySpan<char> message)
     {
         ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(message);
 
         if (severity is not (LogSeverity.Info or LogSeverity.Warning or LogSeverity.Error))
         {

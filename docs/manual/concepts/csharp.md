@@ -80,7 +80,7 @@ public static partial class Wobbling
 
 Keep `[MethodImpl(MethodImplOptions.AggressiveInlining)]` on a per-entity system. Without it, the system runs several times slower (warning `ABYSS010`). `Fixed = true` runs the system at the fixed rate, and `Parallel = true` spreads it across cores (see [How a frame runs](ecs.md#how-a-frame-runs)).
 
-A system that needs entity ids, such as one that despawns entities, is written by hand with `schedule.Add` (see [Changing the world](ecs.md#changing-the-world)). `Log.Info`, `Log.Warning` and `Log.Error` write to the **Logs** panel.
+A system that needs entity ids, such as one that despawns entities, is written by hand with `schedule.Add` (see [Changing the world](ecs.md#changing-the-world)). `Log.Info`, `Log.Warning` and `Log.Error` write to the **Logs** panel. An interpolated message, such as `Log.Info($"Score: {score}")`, is written without making a string, so logging every frame makes no garbage.
 
 ## Plugins
 

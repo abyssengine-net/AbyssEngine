@@ -47,6 +47,46 @@ public sealed class LogTests
     }
 
     /// <summary>
+    /// An interpolated message arrives as the string it would have made, formats, alignment and
+    /// text longer than its buffer starts with and all; and saying one every frame makes no garbage.
+    /// </summary>
+    [Fact]
+    public void AnInterpolatedMessageArrivesAsItsStringWouldAndMakesNoGarbage()
+    {
+        LogReader reader = LogReader.FromNow();
+        string marker = Marker();
+        int score = 1250;
+        double seconds = 3.25;
+        string longer = new('x', 3000);
+
+        Log.Info($"{marker} [{score,6}|{"left",-6}|{'é'}] in {seconds:F1} s");
+        Log.Error($"{marker} {longer}{score}");
+        Log.Write(LogSeverity.Warning, "inventory", $"{marker} {score:N0}");
+
+        Assert.Equal(
+            [
+                (LogSeverity.Info, Log.Game, $"{marker} [  1250|left  |é] in {seconds:F1} s"),
+                (LogSeverity.Error, Log.Game, $"{marker} {longer}1250"),
+                (LogSeverity.Warning, "inventory", $"{marker} {score:N0}"),
+            ],
+            Said(reader, marker).Select(entry => (entry.Severity, entry.Source, entry.Message)));
+
+        for (int frame = 0; frame < 3; frame++)
+        {
+            Log.Info($"{marker} frame {frame} in {seconds:F1} s");
+        }
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int frame = 0; frame < 50; frame++)
+        {
+            Log.Info($"{marker} frame {frame} in {seconds:F1} s");
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal($"{marker} frame 49 in {seconds:F1} s", Said(reader, marker)[^1].Message);
+    }
+
+    /// <summary>
     /// A message longer than the reader's buffer arrives whole, lines and all.
     /// </summary>
     /// <remarks>

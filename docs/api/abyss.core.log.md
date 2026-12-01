@@ -60,6 +60,60 @@ Says something failed, as the game.
 
 - `message`
 
+### Info
+
+```csharp
+public static void Info(ref LogTextHandler message)
+```
+
+Says something worth knowing, as the game, written from an interpolated string without making one: `Log.Info($"Score: {score}")`.
+
+**Parameters**
+
+- `message`
+
+### Warning
+
+```csharp
+public static void Warning(ref LogTextHandler message)
+```
+
+Says something that is probably not what was meant, as the game, written from an interpolated string without making one.
+
+**Parameters**
+
+- `message`
+
+### Error
+
+```csharp
+public static void Error(ref LogTextHandler message)
+```
+
+Says something failed, as the game, written from an interpolated string without making one.
+
+**Parameters**
+
+- `message`
+
+### Write
+
+```csharp
+public static void Write(LogSeverity severity, string source, ref LogTextHandler message)
+```
+
+Says something as `source`, written from an interpolated string without making one.
+
+**Parameters**
+
+- `severity`: How serious it is.
+- `source`: Who is speaking, as [`Log.Write`](abyss.core.log.md#write-1) takes it.
+- `message`: What to say, written by the compiler from `$"..."`.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: `severity` is not one of the three.
+
 ### Write
 
 ```csharp

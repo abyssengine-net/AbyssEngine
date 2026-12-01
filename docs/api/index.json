@@ -1786,6 +1786,12 @@
           "summary": "How serious a message is."
         },
         {
+          "page": "abyss.core.logtexthandler",
+          "title": "LogTextHandler",
+          "kind": "Struct",
+          "summary": "What Log.Info and its neighbors are given in place of a string: an interpolated string's pieces, written into a buffer it borrows as the compiler hands them over, so a message makes no garbage."
+        },
+        {
           "page": "abyss.core.mapname",
           "title": "MapName",
           "kind": "Record struct",
