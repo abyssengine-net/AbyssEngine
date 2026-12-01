@@ -246,6 +246,54 @@ public sealed class PackageCodeTests : IDisposable
     }
 
     /// <summary>
+    /// The game's settings class and its rules, loaded again as a Play loads the game: still a page,
+    /// still checked by its rules, which see a change to its values; made as the new load's class; and
+    /// nothing of the load before held by them, which is unloaded.
+    /// </summary>
+    [Fact]
+    public void ASettingsClassAndItsRulesAreLoadedAgainWithTheGame()
+    {
+        GameProject game = GameProject.Find(_game);
+        GameBuild built = game.Build();
+        Assert.True(built.Built, string.Join("\n", built.Errors));
+
+        using World world = World.Create();
+        List<string> notes = [];
+        using GameScripts scripts = GameScripts.Open(game, built, built.Library, world, notes);
+        Assert.Empty(notes);
+        string shop = Assert.Single(world.SettingsTypes(), type => type.Title == "Shop").File;
+        Assert.Equal(["The shop sells nothing."], Checked(world, shop));
+
+        WeakReference old = LoadOf(scripts);
+        Assert.True(scripts.LoadAgain(world, notes));
+        Assert.Empty(notes);
+
+        Assert.Equal("Shop", Assert.Single(world.SettingsTypes(), type => type.File == shop).Title);
+        Assert.Equal(["The shop sells nothing."], Checked(world, shop));
+        world.UseSettings(shop, """{"abyssSettings": 1, "fields": {"Items": ["Sword"]}}""");
+        Assert.Empty(Checked(world, shop));
+
+        Type twin = scripts.Code!.GetType("Made.Game.ShopSettings")!;
+        object made = typeof(WorldSettings).GetMethod(nameof(WorldSettings.Settings))!.MakeGenericMethod(twin).Invoke(null, [world])!;
+        Assert.Same(twin, made.GetType());
+
+        for (int attempt = 0; attempt < 10 && old.IsAlive; attempt++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.False(old.IsAlive, "the load before is unloaded");
+    }
+
+    // What the world finds wrong with the settings in a file, checked now.
+    private static IEnumerable<string> Checked(World world, string file) => world.CheckSettings(file).Select(problem => problem.Message);
+
+    // The load the game's scripts are in, held weakly, from a frame that is gone once this returns.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference LoadOf(GameScripts scripts) => new(System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(scripts.Code!));
+
+    /// <summary>
     /// A package's component renamed with its file after the game has built, its assembly beside
     /// the game's, is renamed in its package's code and in the package that needs it, read as their
     /// projects rather than as the assemblies built of them.
