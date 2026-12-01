@@ -392,7 +392,6 @@ public sealed class GameProjectTests
                     <TargetFramework>net10.0</TargetFramework>
                     <Nullable>enable</Nullable>
                     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-                    <GenerateDocumentationFile>true</GenerateDocumentationFile>
                   </PropertyGroup>
                   <ItemGroup>
                     <ProjectReference Include="{Path.Combine(engine, "Abyss.Core", "Abyss.Core.csproj")}" />

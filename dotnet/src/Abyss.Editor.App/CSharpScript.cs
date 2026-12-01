@@ -17,8 +17,10 @@ namespace Abyss.Editor.App;
 /// file finds them (<see cref="ComponentRenames.Plan"/>).
 /// </para>
 /// <para>
-/// Each is written like the sample's <c>Wobble</c>, documentation included, since a game that builds
-/// with warnings as errors, as the sample does, refuses an undocumented public type.
+/// Its comments are plain <c>//</c> ones, which somebody new to C# reads where a documentation
+/// comment's tags would be in the way, and name no type, which a rename would leave as it was; an
+/// empty class, chosen by those who know what to put in it, has none. A game builds no documentation
+/// file, so nothing asks for more.
 /// </para>
 /// </remarks>
 internal static class CSharpScript
@@ -40,16 +42,11 @@ internal static class CSharpScript
 
                 namespace {{@namespace}};
 
-                /// <summary>A component of the game's own, which an entity can carry.</summary>
-                /// <remarks>
-                /// Each field is shown in the inspector and kept in a scene, and a system a plugin adds reads
-                /// and writes it while the game plays.
-                /// </remarks>
+                // A component of the game's own: add it to an entity in the Inspector, and read it in a system.
                 [AbyssComponent]
                 [StructLayout(LayoutKind.Sequential)]
                 public partial struct {{name}}
                 {
-                    /// <summary>A number it holds.</summary>
                     public float Value;
                 }
 
@@ -59,7 +56,6 @@ internal static class CSharpScript
 
                 namespace {{@namespace}};
 
-                /// <summary>A class of the game's own.</summary>
                 public class {{name}}
                 {
                 }
@@ -74,19 +70,17 @@ internal static class CSharpScript
 
                 namespace {{@namespace}};
 
-                /// <summary>A component of the game's own: add it to an entity in the Inspector.</summary>
+                // A component of the game's own: add it to an entity in the Inspector.
                 [AbyssComponent]
                 [StructLayout(LayoutKind.Sequential)]
                 public partial struct {{name}}
                 {
-                    /// <summary>How fast it moves up, in units a second.</summary>
                     public float Speed = 1f;
                 }
 
-                /// <summary>What <see cref="{{name}}"/> does: runs every frame for each entity that carries one.</summary>
+                // What the component does: runs every frame for each entity that carries one.
                 public static partial class {{SystemOf(name)}}
                 {
-                    /// <summary>Moves the entity up, and says where it is.</summary>
                     [AbyssSystem]
                     [MethodImpl(MethodImplOptions.AggressiveInlining)]
                     private static void {{UpdateOf(name)}}(ref Transform transform, in {{name}} {{ParameterOf(name)}}, in SystemContext context)
@@ -96,10 +90,9 @@ internal static class CSharpScript
                     }
                 }
 
-                /// <summary>Adds <see cref="{{SystemOf(name)}}"/> to the game each time it starts playing.</summary>
+                // Adds the system to the game each time it starts playing.
                 public sealed class {{PluginOf(name)}} : IPlugin
                 {
-                    /// <inheritdoc/>
                     public void Build(Schedule schedule)
                     {
                         World world = schedule.World;
