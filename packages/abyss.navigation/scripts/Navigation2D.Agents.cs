@@ -197,7 +197,7 @@ public sealed partial class Navigation2D
             float angle = now + Math.Clamp(turn, -most, most);
             Quaternion inWorld = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, angle);
             Quaternion turned = Quaternion.Normalize(Quaternion.Inverse(Navigation3D.RotationOf(parent)) * inWorld);
-            transform.Rotation = Vector128.Create(turned.X, turned.Y, turned.Z, turned.W);
+            transform.Rotation = turned;
         }
     }
 

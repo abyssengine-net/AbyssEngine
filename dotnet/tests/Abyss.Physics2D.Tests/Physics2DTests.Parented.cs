@@ -71,7 +71,7 @@ public sealed partial class Physics2DTests
     {
         ulong facing = Spawn(Vector2.Zero, (_rigidbody, new Rigidbody2D { GravityScale = 0f, AngularDamping = 0f, AngularVelocity = 90f }), (_box, CrateBox));
         Transform turned = _world.ReadTransform(facing)!.Value;
-        turned.Rotation = Vector128.Create(0f, 1f, 0f, 0f);
+        turned.Rotation = new System.Numerics.Quaternion(0f, 1f, 0f, 0f);
         _world.WriteTransform(facing, turned);
         _world.RunBevyFrame();
 

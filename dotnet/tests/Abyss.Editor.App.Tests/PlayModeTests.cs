@@ -888,14 +888,8 @@ public sealed class PlayModeTests
 
         public Quaternion Rotation
         {
-            get
-            {
-                Vector128<float> held = _cubes.Resolve()[0].GetSpan<Transform>(0)[0].Rotation;
-                return new Quaternion(held.GetElement(0), held.GetElement(1), held.GetElement(2), held.GetElement(3));
-            }
-
-            set => _cubes.Resolve()[0].GetSpan<Transform>(0)[0].Rotation =
-                Vector128.Create(value.X, value.Y, value.Z, value.W);
+            get => _cubes.Resolve()[0].GetSpan<Transform>(0)[0].Rotation;
+            set => _cubes.Resolve()[0].GetSpan<Transform>(0)[0].Rotation = value;
         }
 
         public float Speed => _cubes.Resolve()[0].GetReadOnlySpan<Spin>(1)[0].Speed;

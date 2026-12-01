@@ -50,6 +50,30 @@ public float RotationW { readonly get; set; }
 
 Rotation quaternion, w component.
 
+### Rotation
+
+```csharp
+public Quaternion Rotation { readonly get; set; }
+```
+
+Rotation as a quaternion: [`Transform.RotationSimd`](abyss.core.transform.md#rotationsimd) seen as one, at no cost.
+
+### Translation
+
+```csharp
+public Vector3 Translation { readonly get; set; }
+```
+
+Offset from the parent's origin: [`Transform.TranslationX`](abyss.core.transform.md#translationx), [`Transform.TranslationY`](abyss.core.transform.md#translationy) and [`Transform.TranslationZ`](abyss.core.transform.md#translationz) as one.
+
+### Scale
+
+```csharp
+public Vector3 Scale { readonly get; set; }
+```
+
+Scale along each axis: [`Transform.ScaleX`](abyss.core.transform.md#scalex), [`Transform.ScaleY`](abyss.core.transform.md#scaley) and [`Transform.ScaleZ`](abyss.core.transform.md#scalez) as one.
+
 ### Identity
 
 ```csharp
@@ -60,15 +84,15 @@ No translation, no rotation, unit scale.
 
 ## Fields
 
-### Rotation
+### RotationSimd
 
 ```csharp
-public Vector128<float> Rotation
+public Vector128<float> RotationSimd
 ```
 
-Rotation as a quaternion, in `x, y, z, w` order.
+Rotation as a quaternion, in `x, y, z, w` order, as the SIMD value Bevy stores: what [`Transform.Rotation`](abyss.core.transform.md#rotation) reads and writes as a `Quaternion`.
 
-A SIMD lane, as in Rust, which gives the struct Bevy's 16-byte alignment. Build one with `Vector128.Create(x, y, z, w)`; read the parts with [`Transform.RotationX`](abyss.core.transform.md#rotationx) and its neighbors.
+A SIMD value, as glam's `Quat` is in Rust, which gives the struct Bevy's size of 48 bytes and its 16-byte alignment, where a `Quaternion` field would give 40 aligned to 4.
 
 ### TranslationX
 

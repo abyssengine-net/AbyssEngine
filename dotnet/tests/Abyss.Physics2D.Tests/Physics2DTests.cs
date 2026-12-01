@@ -1401,7 +1401,7 @@ public sealed partial class Physics2DTests : IDisposable
     {
         Transform turned = _world.ReadTransform(entity)!.Value;
         float half = degrees * (MathF.PI / 360f);
-        turned.Rotation = Vector128.Create(0f, 0f, MathF.Sin(half), MathF.Cos(half));
+        turned.Rotation = new System.Numerics.Quaternion(0f, 0f, MathF.Sin(half), MathF.Cos(half));
         _world.WriteTransform(entity, turned);
         _world.RunBevyFrame();
     }

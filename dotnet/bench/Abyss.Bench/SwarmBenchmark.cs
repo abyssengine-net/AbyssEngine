@@ -44,7 +44,7 @@ internal static class SwarmBenchmark
             ref Circling round = ref swirls[i];
             round.Angle += DeltaTime * round.Speed;
             Quaternion rotation = Quaternion.CreateFromAxisAngle(Vector3.Normalize(new Vector3(0.3f, 1f, 0.2f)), round.Angle);
-            transforms[i].Rotation = Vector128.Create(rotation.X, rotation.Y, rotation.Z, rotation.W);
+            transforms[i].Rotation = rotation;
         }
     }
 

@@ -470,11 +470,7 @@ public sealed class HierarchyCreateTests
     private static Quaternion Turned(World world, ulong entity)
     {
         Transform transform = world.ReadTransform(entity)!.Value;
-        return new Quaternion(
-            transform.Rotation.GetElement(0),
-            transform.Rotation.GetElement(1),
-            transform.Rotation.GetElement(2),
-            transform.Rotation.GetElement(3));
+        return transform.Rotation;
     }
 
     private static Vector3 Moved(World world, ulong entity)

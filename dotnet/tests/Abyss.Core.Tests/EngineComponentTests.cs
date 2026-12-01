@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
@@ -158,6 +159,71 @@ public sealed partial class EngineComponentTests
         Assert.Equal(0f, spawned.ScaleX);
         Assert.Equal(0f, spawned.RotationW);
         Assert.NotEqual(Transform.Identity.ScaleX, spawned.ScaleX);
+    }
+
+    /// <summary>
+    /// Translation, Rotation and Scale are the fields seen as one value each: set whole, every part
+    /// holds its number, and set by a part, the whole reads it back.
+    /// </summary>
+    [Fact]
+    public void TranslationRotationAndScaleAreTheFieldsAsOne()
+    {
+        Transform transform = Transform.Identity;
+        Quaternion turn = Quaternion.Normalize(new Quaternion(0.1f, 0.2f, 0.3f, 0.9f));
+        transform.Translation = new Vector3(1f, 2f, 3f);
+        transform.Rotation = turn;
+        transform.Scale = new Vector3(4f, 5f, 6f);
+
+        Assert.Equal((1f, 2f, 3f), (transform.TranslationX, transform.TranslationY, transform.TranslationZ));
+        Assert.Equal((turn.X, turn.Y, turn.Z, turn.W), (transform.RotationX, transform.RotationY, transform.RotationZ, transform.RotationW));
+        Assert.Equal(Vector128.Create(turn.X, turn.Y, turn.Z, turn.W), transform.RotationSimd);
+        Assert.Equal((4f, 5f, 6f), (transform.ScaleX, transform.ScaleY, transform.ScaleZ));
+
+        transform.TranslationY = 7f;
+        transform.RotationW = 0.5f;
+        transform.ScaleZ = 8f;
+        Assert.Equal(new Vector3(1f, 7f, 3f), transform.Translation);
+        Assert.Equal(new Quaternion(turn.X, turn.Y, turn.Z, 0.5f), transform.Rotation);
+        Assert.Equal(new Vector3(4f, 5f, 8f), transform.Scale);
+
+        transform.Translation += Vector3.UnitX * 2f;
+        transform.Scale *= 0.5f;
+        Assert.Equal(new Vector3(3f, 7f, 3f), transform.Translation);
+        Assert.Equal(new Vector3(2f, 2.5f, 4f), transform.Scale);
+    }
+
+    /// <summary>
+    /// Bevy places an entity by what the three were set to: in the world it is where Translation
+    /// says, turned as Rotation says, its x, y, z and w in that order, and as large as Scale says.
+    /// </summary>
+    [Fact]
+    public void BevyPlacesAnEntityByTranslationRotationAndScale()
+    {
+        using var world = World.Create();
+        var transform = world.Transform();
+        var global = world.GlobalTransform();
+        var node = world.CreateArchetype(transform.Id, global.Id);
+
+        // A turn with every part different from the others, so parts read in another order differ.
+        Quaternion turn = Quaternion.CreateFromYawPitchRoll(0.4f, 0.7f, 1.1f);
+        var commands = world.CreateCommandBuffer();
+        var batch = commands.Spawn(node, 1);
+        Transform placed = Transform.Identity;
+        placed.Translation = new Vector3(1f, 2f, 3f);
+        placed.Rotation = turn;
+        placed.Scale = new Vector3(2f, 3f, 4f);
+        batch.GetSpan<Transform>(0)[0] = placed;
+        ulong entity = batch.Entities[0];
+        world.Apply(commands);
+
+        Assert.True(world.RunBevyFrame());
+
+        WorldSpace.Decompose(ReadGlobals(world, global)[entity], out Vector3 scale, out Quaternion rotation, out Vector3 position);
+        Assert.Equal(new Vector3(1f, 2f, 3f), position);
+        Assert.True(Vector3.Distance(new Vector3(2f, 3f, 4f), scale) < 1e-5f, $"scale {scale}");
+
+        // q and -q are the same turn, so the two compare by how far apart they turn.
+        Assert.True(MathF.Abs(Quaternion.Dot(turn, rotation)) > 0.99999f, $"rotation {rotation}, set {turn}");
     }
 
     /// <summary>

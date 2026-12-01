@@ -1096,10 +1096,8 @@ internal sealed partial class PhysicsWorld3D : IDisposable
     /// <summary>Puts a body's pose in a Transform: its place and turn; its scale as it is.</summary>
     private static void Write(Pose3D pose, ref Transform transform)
     {
-        transform.TranslationX = pose.Position.X;
-        transform.TranslationY = pose.Position.Y;
-        transform.TranslationZ = pose.Position.Z;
-        transform.Rotation = Vector128.Create(pose.Rotation.X, pose.Rotation.Y, pose.Rotation.Z, pose.Rotation.W);
+        transform.Translation = pose.Position;
+        transform.Rotation = pose.Rotation;
     }
 
     private static RawTransform Raw(in Transform transform) =>

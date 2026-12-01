@@ -856,7 +856,7 @@ public sealed partial class Physics3DTests : IDisposable
         child.TranslationX = 1f;
         child.TranslationY = 2f;
         child.TranslationZ = 0.5f;
-        child.Rotation = Vector128.Create(quarter.X, quarter.Y, quarter.Z, quarter.W);
+        child.Rotation = quarter;
         child.ScaleX = 2f;
         Frame3D frame = Frame3D.Of(child).Then(Frame3D.Scaled(new Vector3(1f, 1f, 3f)));
         (Vector3 scale, Quaternion rotation, Vector3 offset) = frame.Parts();
@@ -897,7 +897,7 @@ public sealed partial class Physics3DTests : IDisposable
             ulong crate = Crate(new Vector3((at % 3) * 0.3f, 1f + (at * 0.7f), (at % 2) * 0.25f));
             Transform turned = _world.ReadTransform(crate)!.Value;
             Quaternion turn = Quaternion.CreateFromYawPitchRoll(at * 0.3f, at * 0.2f, at * 0.1f);
-            turned.Rotation = Vector128.Create(turn.X, turn.Y, turn.Z, turn.W);
+            turned.Rotation = turn;
             _world.WriteTransform(crate, turned);
             crates.Add(crate);
         }
@@ -950,7 +950,7 @@ public sealed partial class Physics3DTests : IDisposable
     private void Turn(ulong entity, Quaternion turn)
     {
         Transform turned = _world.ReadTransform(entity)!.Value;
-        turned.Rotation = Vector128.Create(turn.X, turn.Y, turn.Z, turn.W);
+        turned.Rotation = turn;
         _world.WriteTransform(entity, turned);
         _world.RunBevyFrame();
     }

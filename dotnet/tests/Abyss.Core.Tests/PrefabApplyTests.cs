@@ -817,7 +817,7 @@ public sealed class PrefabApplyTests : IDisposable
         CommandBuffer spawning = world.CreateCommandBuffer();
         SpawnBatch batch = spawning.Spawn(world.CreateArchetype(world.Transform().Id), 1, scene);
         ulong entity = batch.Entities[0];
-        batch.GetSpan<Transform>(0)[0] = new Transform { Rotation = System.Runtime.Intrinsics.Vector128.Create(0f, 0f, 0f, 1f), ScaleX = 1f, ScaleY = 1f, ScaleZ = 1f };
+        batch.GetSpan<Transform>(0)[0] = new Transform { Rotation = System.Numerics.Quaternion.Identity, ScaleX = 1f, ScaleY = 1f, ScaleZ = 1f };
         world.Apply(spawning);
 
         CommandBuffer parenting = world.CreateCommandBuffer();

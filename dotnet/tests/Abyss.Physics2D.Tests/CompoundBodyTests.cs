@@ -139,7 +139,7 @@ public sealed class CompoundBodyTests
         placed.ScaleX = scale.X;
         placed.ScaleY = scale.Y;
         float half = degrees * (MathF.PI / 360f);
-        placed.Rotation = Vector128.Create(0f, 0f, MathF.Sin(half), MathF.Cos(half));
+        placed.Rotation = new System.Numerics.Quaternion(0f, 0f, MathF.Sin(half), MathF.Cos(half));
         return placed;
     }
 

@@ -185,7 +185,7 @@ public sealed partial class Navigation3D
             float yaw = now + Math.Clamp(turn, -most, most);
             Quaternion inWorld = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
             Quaternion turned = Quaternion.Normalize(Quaternion.Inverse(RotationOf(parent)) * inWorld);
-            transform.Rotation = Vector128.Create(turned.X, turned.Y, turned.Z, turned.W);
+            transform.Rotation = turned;
         }
     }
 

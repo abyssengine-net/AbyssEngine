@@ -163,10 +163,7 @@ internal sealed class Spinning : IPlugin
                     // From where it is, so a rotation set while editing is where it turns on from;
                     // normalized, as a quaternion multiplied every frame drifts off unit length.
                     Quaternion step = Quaternion.CreateFromAxisAngle(CubeGrid.Axis, context.DeltaTime * spins[i].Speed);
-                    Vector128<float> now = transforms[i].Rotation;
-                    Quaternion turned = Quaternion.Normalize(
-                        step * new Quaternion(now.GetElement(0), now.GetElement(1), now.GetElement(2), now.GetElement(3)));
-                    transforms[i].Rotation = Vector128.Create(turned.X, turned.Y, turned.Z, turned.W);
+                    transforms[i].Rotation = Quaternion.Normalize(step * transforms[i].Rotation);
                 }
             }
         });

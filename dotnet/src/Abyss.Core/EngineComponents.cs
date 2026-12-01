@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
@@ -30,13 +31,14 @@ namespace Abyss.Core;
 public struct Transform
 {
     /// <summary>
-    /// Rotation as a quaternion, in <c>x, y, z, w</c> order.
+    /// Rotation as a quaternion, in <c>x, y, z, w</c> order, as the SIMD value Bevy stores: what
+    /// <see cref="Rotation"/> reads and writes as a <see cref="Quaternion"/>.
     /// </summary>
     /// <remarks>
-    /// A SIMD lane, as in Rust, which gives the struct Bevy's 16-byte alignment. Build one with
-    /// <c>Vector128.Create(x, y, z, w)</c>; read the parts with <see cref="RotationX"/> and its neighbors.
+    /// A SIMD value, as glam's <c>Quat</c> is in Rust, which gives the struct Bevy's size of 48 bytes and its
+    /// 16-byte alignment, where a <see cref="Quaternion"/> field would give 40 aligned to 4.
     /// </remarks>
-    public Vector128<float> Rotation;
+    public Vector128<float> RotationSimd;
 
     /// <summary>Offset from the parent's origin.</summary>
     public float TranslationX;
@@ -59,35 +61,56 @@ public struct Transform
     /// <summary>Rotation quaternion, x component.</summary>
     public float RotationX
     {
-        readonly get => Rotation.GetElement(0);
-        set => Rotation = Rotation.WithElement(0, value);
+        readonly get => RotationSimd.GetElement(0);
+        set => RotationSimd = RotationSimd.WithElement(0, value);
     }
 
     /// <summary>Rotation quaternion, y component.</summary>
     public float RotationY
     {
-        readonly get => Rotation.GetElement(1);
-        set => Rotation = Rotation.WithElement(1, value);
+        readonly get => RotationSimd.GetElement(1);
+        set => RotationSimd = RotationSimd.WithElement(1, value);
     }
 
     /// <summary>Rotation quaternion, z component.</summary>
     public float RotationZ
     {
-        readonly get => Rotation.GetElement(2);
-        set => Rotation = Rotation.WithElement(2, value);
+        readonly get => RotationSimd.GetElement(2);
+        set => RotationSimd = RotationSimd.WithElement(2, value);
     }
 
     /// <summary>Rotation quaternion, w component.</summary>
     public float RotationW
     {
-        readonly get => Rotation.GetElement(3);
-        set => Rotation = Rotation.WithElement(3, value);
+        readonly get => RotationSimd.GetElement(3);
+        set => RotationSimd = RotationSimd.WithElement(3, value);
+    }
+
+    /// <summary>Rotation as a quaternion: <see cref="RotationSimd"/> seen as one, at no cost.</summary>
+    public Quaternion Rotation
+    {
+        readonly get => RotationSimd.AsQuaternion();
+        set => RotationSimd = value.AsVector128();
+    }
+
+    /// <summary>Offset from the parent's origin: <see cref="TranslationX"/>, <see cref="TranslationY"/> and <see cref="TranslationZ"/> as one.</summary>
+    public Vector3 Translation
+    {
+        readonly get => new(TranslationX, TranslationY, TranslationZ);
+        set => (TranslationX, TranslationY, TranslationZ) = (value.X, value.Y, value.Z);
+    }
+
+    /// <summary>Scale along each axis: <see cref="ScaleX"/>, <see cref="ScaleY"/> and <see cref="ScaleZ"/> as one.</summary>
+    public Vector3 Scale
+    {
+        readonly get => new(ScaleX, ScaleY, ScaleZ);
+        set => (ScaleX, ScaleY, ScaleZ) = (value.X, value.Y, value.Z);
     }
 
     /// <summary>No translation, no rotation, unit scale.</summary>
     public static Transform Identity => new()
     {
-        Rotation = Vector128.Create(0f, 0f, 0f, 1f),
+        RotationSimd = Vector128.Create(0f, 0f, 0f, 1f),
         ScaleX = 1f,
         ScaleY = 1f,
         ScaleZ = 1f,
@@ -105,7 +128,7 @@ public struct Transform
         Transform probe = default;
         ref byte origin = ref Unsafe.As<Transform, byte>(ref probe);
 
-        int rotation = EngineMirror.OffsetOf(ref origin, ref Unsafe.As<Vector128<float>, byte>(ref probe.Rotation));
+        int rotation = EngineMirror.OffsetOf(ref origin, ref Unsafe.As<Vector128<float>, byte>(ref probe.RotationSimd));
 
         // The lane has to be x, y, z, w in that order - which is glam's choice, not something the
         // shape of a quaternion decides - so all four are checked, not just where it starts.

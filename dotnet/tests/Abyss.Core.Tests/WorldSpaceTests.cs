@@ -135,7 +135,7 @@ public sealed class WorldSpaceTests
 
     private static Transform Local(Vector3 scale, Quaternion rotation, Vector3 position) => new()
     {
-        Rotation = Vector128.Create(rotation.X, rotation.Y, rotation.Z, rotation.W),
+        Rotation = rotation,
         TranslationX = position.X,
         TranslationY = position.Y,
         TranslationZ = position.Z,

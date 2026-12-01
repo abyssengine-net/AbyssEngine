@@ -18,19 +18,20 @@ In C#, `Transform` is a struct laid out like Bevy's. `world.Transform()` gives i
 
 | Member | Description |
 | --- | --- |
-| `Rotation` | The rotation as a quaternion, a `Vector128<float>` of x, y, z and w. |
-| `RotationX`, `RotationY`, `RotationZ`, `RotationW` | The quaternion's parts, to read or set one at a time. |
-| `TranslationX`, `TranslationY`, `TranslationZ` | The position, relative to the parent. |
-| `ScaleX`, `ScaleY`, `ScaleZ` | The scale along each axis. |
+| `Translation` | The position, relative to the parent, as a `Vector3`. |
+| `Rotation` | The rotation as a `Quaternion`. |
+| `Scale` | The scale along each axis, as a `Vector3`. |
+| `TranslationX`, `RotationX`, `ScaleX` and the rest | One part at a time, to read or set. |
+| `RotationSimd` | The rotation as Bevy holds it, a `Vector128<float>` of x, y, z and w. |
 | `Transform.Identity` | At the origin, unrotated, at scale 1. |
 
 A zeroed `Transform` has no size, so fill spawned transforms with `Transform.Identity` (see [Spawning entities](systems.md#spawning-entities)).
 
-Build rotations with `System.Numerics.Quaternion` and store them with `Vector128.Create`. `Quaternion.CreateFromYawPitchRoll(yaw, pitch, roll)`, in radians, turns in the same order as the Inspector's angles, with Y as yaw, X as pitch and Z as roll.
+`Translation`, `Rotation` and `Scale` are the `System.Numerics` types, so their math works on them directly. `Quaternion.CreateFromYawPitchRoll(yaw, pitch, roll)`, in radians, turns in the same order as the Inspector's angles, with Y as yaw, X as pitch and Z as roll.
 
 ```csharp
-Quaternion turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, spinner.Angle);
-transform.Rotation = Vector128.Create(turn.X, turn.Y, turn.Z, turn.W);
+transform.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, spinner.Angle);
+transform.Translation += direction * speed * context.DeltaTime;
 ```
 
 Between frames, such as in a flow, use `world.ReadTransform(entity)`, which returns null if there's none, and `world.WriteTransform(entity, transform)`.

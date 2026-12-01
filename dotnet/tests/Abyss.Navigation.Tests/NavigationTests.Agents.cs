@@ -126,7 +126,7 @@ public sealed partial class NavigationTests
             ulong wall = Entity("Wall", new Vector3(0f, 1f, 0f));
             Transform turned = _world.ReadTransform(wall)!.Value;
             Quaternion quarter = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 4f);
-            turned.Rotation = System.Runtime.Intrinsics.Vector128.Create(quarter.X, quarter.Y, quarter.Z, quarter.W);
+            turned.Rotation = quarter;
             _world.WriteTransform(wall, turned);
             _world.AddComponent(wall, _obstacle.Id);
             Write(wall, _obstacle, new NavMeshObstacle3D { Carve = true, Size = new Vector3(8f, 2f, 1f) });

@@ -100,7 +100,7 @@ public sealed class PlacementTests
         turned.TranslationY = -1.25f;
         turned.TranslationZ = 12.5f;
         Quaternion rotation = Quaternion.CreateFromYawPitchRoll(0.9f, -0.4f, 2.1f);
-        turned.Rotation = Vector128.Create(rotation.X, rotation.Y, rotation.Z, rotation.W);
+        turned.Rotation = rotation;
         world.WriteTransform(parent, turned);
 
         ulong child = Spawned(world);
@@ -110,7 +110,7 @@ public sealed class PlacementTests
         started.TranslationY = -9f;
         started.TranslationZ = -0.233559f;
         rotation = Quaternion.CreateFromYawPitchRoll(-2.158f, -0.535f, 0.291f);
-        started.Rotation = Vector128.Create(rotation.X, rotation.Y, rotation.Z, rotation.W);
+        started.Rotation = rotation;
         world.WriteTransform(child, started);
 
         for (int trip = 0; trip < 5; trip++)

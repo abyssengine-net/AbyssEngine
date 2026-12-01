@@ -43,7 +43,7 @@ public static class Spinning
                 for (int i = 0; i < transforms.Length; i++)
                 {
                     Quaternion turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, spins[i].Speed * MathF.Tau * slice.DeltaTime);
-                    transforms[i].Rotation = Quaternion.Normalize(turn * transforms[i].Rotation.AsQuaternion()).AsVector128();
+                    transforms[i].Rotation = Quaternion.Normalize(turn * transforms[i].Rotation);
                 }
             }));
     }

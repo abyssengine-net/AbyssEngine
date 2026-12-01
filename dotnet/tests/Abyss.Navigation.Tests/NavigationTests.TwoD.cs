@@ -155,7 +155,7 @@ public sealed partial class NavigationTests
             ulong gate = Entity("Gate", new Vector3(-5f, -2f, 0f));
             Transform turned = _world.ReadTransform(gate)!.Value;
             Quaternion eighth = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 4f);
-            turned.Rotation = System.Runtime.Intrinsics.Vector128.Create(eighth.X, eighth.Y, eighth.Z, eighth.W);
+            turned.Rotation = eighth;
             _world.WriteTransform(gate, turned);
             _world.AddComponent(gate, _obstacle2D.Id);
             Write(gate, _obstacle2D, new NavMeshObstacle2D { Carve = true, Size = new Vector2(4f, 1f) });

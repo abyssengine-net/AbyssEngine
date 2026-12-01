@@ -102,8 +102,7 @@ internal static class Program
                         Vector3.Normalize(new Vector3(0.3f, 1f, 0.2f)),
                         angle);
 
-                    transforms[i].Rotation =
-                        Vector128.Create(rotation.X, rotation.Y, rotation.Z, rotation.W);
+                    transforms[i].Rotation = rotation;
                 }
             }));
 

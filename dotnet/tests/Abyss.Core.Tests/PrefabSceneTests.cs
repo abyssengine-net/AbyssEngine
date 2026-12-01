@@ -735,7 +735,7 @@ public sealed class PrefabSceneTests : IDisposable
         // at once, which is the one moment it does not have to be described field by field.
         batch.GetSpan<Transform>(0)[0] = new Transform
         {
-            Rotation = Vector128.Create(0f, 0f, 0f, 1f),
+            Rotation = System.Numerics.Quaternion.Identity,
             TranslationZ = z,
             ScaleX = 1f,
             ScaleY = 1f,

@@ -1300,7 +1300,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         if (x == 0f && y == 0f)
         {
             (float sine, float cosine) = MathF.SinCos(pose.Angle * 0.5f);
-            transform.Rotation = Vector128.Create(0f, 0f, sine, cosine);
+            transform.Rotation = new Quaternion(0f, 0f, sine, cosine);
             return;
         }
 
@@ -1311,7 +1311,7 @@ internal sealed partial class PhysicsWorld2D : IDisposable
         // The turn about Z by that much, then the Transform's own: (0, 0, s, c) * (x, y, z, w).
         var turned = new Quaternion((c * x) - (s * y), (c * y) + (s * x), (c * z) + (s * w), (c * w) - (s * z));
         turned = Quaternion.Normalize(turned);
-        transform.Rotation = Vector128.Create(turned.X, turned.Y, turned.Z, turned.W);
+        transform.Rotation = turned;
     }
 
     private static RawTransform Raw(in Transform transform) =>

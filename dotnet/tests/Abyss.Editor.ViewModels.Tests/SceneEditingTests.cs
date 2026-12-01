@@ -91,7 +91,7 @@ public sealed class SceneEditingTests : IDisposable
         SpawnBatch batch = commands.Spawn(_world.CreateArchetype([_world.Transform().Id, _fence.Id, _peg.Id, _rail.Id]), 1);
         Transform placed = Transform.Identity;
         placed.ScaleX = 2f;
-        placed.Rotation = System.Runtime.Intrinsics.Vector128.Create(0f, 0f, MathF.Sin(MathF.PI / 4f), MathF.Cos(MathF.PI / 4f));
+        placed.Rotation = new System.Numerics.Quaternion(0f, 0f, MathF.Sin(MathF.PI / 4f), MathF.Cos(MathF.PI / 4f));
         batch.GetSpan<Transform>(0)[0] = placed;
         _entity = batch.Entities[0];
         _world.Apply(commands);
