@@ -1184,7 +1184,7 @@ internal sealed class GameAssembly : AssemblyLoadContext
             .OrderBy(type => type.FullName, StringComparer.Ordinal);
     }
 
-    /// <summary>The project's settings an assembly declares: every struct marked <c>[ProjectSettings]</c>.</summary>
+    /// <summary>The project's settings an assembly declares: every struct and class marked <c>[ProjectSettings]</c>.</summary>
     public static IEnumerable<Type> ProjectSettings(Assembly assembly)
     {
         Type?[] types;
@@ -1199,7 +1199,7 @@ internal sealed class GameAssembly : AssemblyLoadContext
 
         return types
             .OfType<Type>()
-            .Where(type => type.IsValueType && type.IsDefined(typeof(ProjectSettingsAttribute), inherit: false))
+            .Where(type => type.IsDefined(typeof(ProjectSettingsAttribute), inherit: false))
             .OrderBy(type => type.FullName, StringComparer.Ordinal);
     }
 

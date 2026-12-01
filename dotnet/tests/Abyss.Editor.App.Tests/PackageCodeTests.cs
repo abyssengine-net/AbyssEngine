@@ -57,6 +57,27 @@ public sealed class PackageCodeTests : IDisposable
                 public float Value;
             }
 
+            /// <summary>The game's settings that are a class: a page of Project Settings, checked by its rules.</summary>
+            [ProjectSettings("Shop")]
+            public sealed partial class ShopSettings
+            {
+                /// <summary>What it sells.</summary>
+                public System.Collections.Generic.List<string> Items { get; set; } = [];
+            }
+
+            /// <summary>What the shop's attributes cannot say.</summary>
+            public sealed class ShopRules : SettingsRules<ShopSettings>
+            {
+                /// <inheritdoc/>
+                public override void Check(ShopSettings settings, SettingsProblems problems)
+                {
+                    if (settings.Items.Count == 0)
+                    {
+                        problems.Add("The shop sells nothing.");
+                    }
+                }
+            }
+
             /// <summary>The game's plugin, built after its packages'.</summary>
             public sealed class Gaming : IPlugin
             {
@@ -200,6 +221,12 @@ public sealed class PackageCodeTests : IDisposable
         using World world = World.Create();
         Assert.Equal(["Acme.Zesty.Zest", "Acme.Demo.Spin", "Made.Game.Health"], GameAssembly.RegisterAll(game, packages, world, notes).Select(found => found.Name));
         Assert.Empty(notes);
+
+        // The game's settings that are a class, a page with its rules, as a struct's would be.
+        SettingsType shop = Assert.Single(world.SettingsTypes(), type => type.Title == "Shop");
+        Assert.NotNull(shop.Shape);
+        world.CheckSettings(shop.File);
+        Assert.Equal(["The shop sells nothing."], world.SettingsProblems(shop.File).Select(problem => problem.Message));
         Assert.Equal(["Zesting", "Demoing"], packages.SelectMany(AbyssPluginAttribute.In).Select(plugin => plugin.Plugin.Name));
         Assert.Equal(["Zesting", "Demoing", "Gaming"], Program.Plugins(GameProject.Find(_game), game, packages).Select(plugin => plugin.Name));
 
