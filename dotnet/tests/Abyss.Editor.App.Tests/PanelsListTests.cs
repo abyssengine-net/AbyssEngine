@@ -1,3 +1,4 @@
+using System.Numerics;
 using Abyss.Core;
 using Abyss.Editor.Gui;
 using Abyss.Editor.Gui.Tests;
@@ -68,6 +69,39 @@ public sealed partial class PanelsTests
         FieldChange picked = Assert.IsType<FieldChange>(Assert.Single(changes));
         Assert.Equal(FieldValue.Whole(4L), picked.After.Value);
     }
+    /// <summary>
+    /// Each item of a fixed list has a handle and a cross: its handle dragged past the next item moves
+    /// it there, and its cross takes it out, those after it moving down; each one change.
+    /// </summary>
+    [Fact]
+    public void AListsItemIsMovedByItsHandleAndTakenOutByItsCross()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        EditorViewModel editor = Editor();
+        editor.Select(2);
+        List<EntitySnapshot> tree = Tree();
+        editor.Apply(new InspectionSnapshot(2, 2, tree.Count, 0, tree, [ListedBody()]));
+        var changes = new List<Change>();
+        editor.Inspector.Changed += changes.Add;
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+        FieldListViewModel points = editor.Inspector.Components[0].ListNamed("Points")!;
+        double[] Xs() => [.. Enumerable.Range(0, points.Count!.Value).Select(at => points.Item(at)!.Values[0].Value)];
+        Assert.Equal([1d, 2d], Xs());
+
+        Vector2 first = Center(Assert.NotNull(panels.PlaceOfInspectorItem("list:Points:0:handle")));
+        Vector2 second = Center(Assert.NotNull(panels.PlaceOfInspectorItem("list:Points:1:handle")));
+        DragRow(gui, panels, first, second + new Vector2(0f, 4f));
+        Assert.Equal("Body.Points", Assert.IsType<ManyChange>(Assert.Single(changes)).Title);
+        Assert.Equal([2d, 1d], Xs());
+
+        changes.Clear();
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("list:Points:0:remove"))));
+        Assert.Equal("Body.Points", Assert.IsType<ManyChange>(Assert.Single(changes)).Title);
+        Assert.Equal([1d], Xs());
+    }
+
     /// <summary>A list component holding two stops, as the engine's capture shows one.</summary>
     private static ComponentSnapshot ListedStops() => new(
         new ComponentId(13),

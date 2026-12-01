@@ -728,9 +728,9 @@ internal sealed partial class Panels
 
     /// <summary>
     /// A fixed list a component holds: its name, which folds it away, its size to type and Enter, +
-    /// to add a copy of the last and - to take out the last; and
-    /// under it each item it holds, Element 0, Element 1, a row each - or by their names, where they
-    /// have them: a node's blend shapes, with a search over them where there are many.
+    /// to add a copy of the last and - to take out the last; and under it each item it holds, Element 0,
+    /// Element 1, a row each after a handle that moves it and before a cross that takes it out - or by
+    /// their names, where they have them: a node's blend shapes, with a search over them where there are many.
     /// </summary>
     private void DrawFieldList(FieldListViewModel list)
     {
@@ -795,6 +795,11 @@ internal sealed partial class Panels
                 Placed(_inspectorPlaces, $"list:{list.Name}:search");
             }
 
+            // Each item's handle moves it and its cross takes it out; not a node's blend shapes, which are
+            // its mesh's, nor while a search shows some items only.
+            bool arranged = !list.ReadOnly && !list.Named && search.Length == 0;
+            List<int> ids = SettingsItemIds("field|" + ImGui.GetID("##items").ToString(System.Globalization.CultureInfo.InvariantCulture), held);
+            float row = ImGui.GetFrameHeight();
             for (int index = 0; index < held; index++)
             {
                 string label = list.LabelOf(index);
@@ -802,31 +807,82 @@ internal sealed partial class Panels
                 {
                     continue;
                 }
+
                 IReadOnlyList<FieldViewModel> parts = list.PartsOf(index);
-                if (parts.Count > 1 || (parts.Count == 1 && parts[0] != list.Item(index)))
-                {
-                    DrawListStruct(list, index, label, parts);
-                }
-                else if (list.Item(index) is not { } item)
+                bool isStruct = parts.Count > 1 || (parts.Count == 1 && parts[0] != list.Item(index));
+                if (!isStruct && list.Item(index) is null)
                 {
                     continue;
                 }
-                else if (item.Choices.Count > 0)
+
+                if (arranged && ArrangedItem(list, ids, index, row, spacing))
                 {
-                    DrawEnumChoice(item, label);
+                    break;
+                }
+
+                // A struct's header reaches under the cross, drawn first so it takes the click there.
+                s_rowEnd = arranged && !isStruct ? row + spacing : 0f;
+                if (isStruct)
+                {
+                    DrawListStruct(list, index, label, parts);
+                }
+                else if (list.Item(index) is { Choices.Count: > 0 } choice)
+                {
+                    DrawEnumChoice(choice, label);
                 }
                 else
                 {
+                    FieldViewModel item = list.Item(index)!;
                     s_rowChanged = ListChangedAt(list, item.Name);
                     DrawField(item, label);
                     s_rowChanged = null;
                 }
+
+                s_rowEnd = 0f;
             }
 
             ImGui.Unindent();
         }
 
         ImGui.PopID();
+    }
+
+    /// <summary>
+    /// An item's cross at the right of its line, which takes it out, and its handle at the left, which,
+    /// dragged past the item before or after it, moves it a place that way; the cursor left after the
+    /// handle for the item's row. Each keeps its identity as its item moves, so a drag goes on holding it.
+    /// </summary>
+    /// <returns>Whether the item was taken out, which ends drawing the list this frame.</returns>
+    private bool ArrangedItem(FieldListViewModel list, List<int> ids, int index, float row, float spacing)
+    {
+        Vector2 start = ImGui.GetCursorScreenPos();
+        ImGui.PushID(ids[index]);
+        ImGui.SetCursorScreenPos(new Vector2(start.X + ImGui.GetContentRegionAvail().X - row, start.Y));
+        if (Buttons.Icon("##remove", Icons.X, new Vector2(row, row)))
+        {
+            list.RemoveAt(index);
+            ids.RemoveAt(index);
+            ImGui.PopID();
+            return true;
+        }
+
+        Placed(_inspectorPlaces, $"list:{list.Name}:{index}:remove");
+        ImGui.SetCursorScreenPos(start);
+        Buttons.IconSelectable("##handle", Icons.DotsSixVertical, false, ImGuiSelectableFlags.AllowOverlap, new Vector2(row, row));
+        Placed(_inspectorPlaces, $"list:{list.Name}:{index}:handle");
+        if (ImGui.IsItemActive() && !ImGui.IsItemHovered())
+        {
+            int to = index + (ImGui.GetMouseDragDelta(ImGuiMouseButton.Left).Y < 0f ? -1 : 1);
+            if (list.Move(index, to))
+            {
+                (ids[index], ids[to]) = (ids[to], ids[index]);
+                ImGui.ResetMouseDragDelta(ImGuiMouseButton.Left);
+            }
+        }
+
+        ImGui.PopID();
+        ImGui.SameLine(0f, spacing);
+        return false;
     }
 
     /// <summary>What marks a list component's row the instance changed from its prefab, as a scene names it; nothing for a fixed list's.</summary>

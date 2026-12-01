@@ -324,4 +324,50 @@ public sealed class InspectorChoiceAndListTests
             ],
             edits);
     }
+
+    /// <summary>
+    /// An item moved, as its dragged handle moves it, takes its place, those between it and where it
+    /// was moving a place toward that, as one change; moved back, the list is as it was; and nothing
+    /// moves to where it is, nor past the list's end.
+    /// </summary>
+    [Fact]
+    public void AnItemMovedTakesItsPlaceAndThoseBetweenMakeRoom()
+    {
+        var inspector = new InspectorViewModel();
+        inspector.Apply(Body(kind: 0, touching: 0, count: 3, 1, 2, 3, 4, 5, 6));
+        (List<FieldEdit> edits, List<string> titles) = Gathered(inspector);
+        FieldListViewModel points = inspector.Components[0].Lists[0];
+
+        Assert.False(points.Move(1, 1));
+        Assert.False(points.Move(0, 3));
+        Assert.False(points.Move(-1, 0));
+        Assert.Empty(edits);
+
+        Assert.True(points.Move(0, 2));
+        Assert.Equal(
+            [
+                new FieldEdit(Entity, new ComponentId(12), 12, FieldKind.F32, FieldValue.Of(3)),
+                new FieldEdit(Entity, new ComponentId(12), 16, FieldKind.F32, FieldValue.Of(4)),
+                new FieldEdit(Entity, new ComponentId(12), 20, FieldKind.F32, FieldValue.Of(5)),
+                new FieldEdit(Entity, new ComponentId(12), 24, FieldKind.F32, FieldValue.Of(6)),
+                new FieldEdit(Entity, new ComponentId(12), 28, FieldKind.F32, FieldValue.Of(1)),
+                new FieldEdit(Entity, new ComponentId(12), 32, FieldKind.F32, FieldValue.Of(2)),
+            ],
+            edits);
+        Assert.Equal(["Body.Points"], titles);
+
+        edits.Clear();
+        inspector.Apply(Body(kind: 0, touching: 0, count: 3, 3, 4, 5, 6, 1, 2).Again());
+        Assert.True(points.Move(2, 0));
+        Assert.Equal(
+            [
+                new FieldEdit(Entity, new ComponentId(12), 28, FieldKind.F32, FieldValue.Of(5)),
+                new FieldEdit(Entity, new ComponentId(12), 32, FieldKind.F32, FieldValue.Of(6)),
+                new FieldEdit(Entity, new ComponentId(12), 20, FieldKind.F32, FieldValue.Of(3)),
+                new FieldEdit(Entity, new ComponentId(12), 24, FieldKind.F32, FieldValue.Of(4)),
+                new FieldEdit(Entity, new ComponentId(12), 12, FieldKind.F32, FieldValue.Of(1)),
+                new FieldEdit(Entity, new ComponentId(12), 16, FieldKind.F32, FieldValue.Of(2)),
+            ],
+            edits);
+    }
 }

@@ -49,7 +49,7 @@ Each row has the field's name on the left and its value on the right. Names are 
 | `LayerMask` | A list of layers to tick. |
 | `FixedText32` to `FixedText256`, [`SharedText`](../scripting/texts.md) | A text box. |
 | [`LocalizedString`](../localization/strings.md#strings-in-components) | A slot that names a string. Click it to pick or create one. |
-| `FixedList8<T>` to `FixedList128<T>`, a [list component](../scripting/lists.md) | A foldout of items. **+** adds a copy of the last item and **-** removes the last. |
+| `FixedList8<T>` to `FixedList128<T>`, a [list component](../scripting/lists.md) | A foldout of items. **+** adds a copy of the last item and **-** removes the last. Drag an item's handle to move it, or click its cross to remove it. |
 | Your own struct | A foldout with a row per field. |
 | Asset, file or entity | A slot. See [Slots](#slots). |
 | Color | A swatch. See [Colors](#colors). |

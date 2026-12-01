@@ -148,6 +148,50 @@ public sealed class FieldListViewModel
     }
 
     /// <summary>
+    /// Moves the item at <paramref name="from"/> to <paramref name="to"/>, those between moving a place
+    /// toward where it was, as a dragged handle does; one change.
+    /// </summary>
+    /// <returns>Whether it moved: not to where it is, nor from or to a place the list does not hold.</returns>
+    public bool Move(int from, int to)
+    {
+        if (Count is not { } count || from < 0 || from >= count || to < 0 || to >= count || from == to || ReadOnly)
+        {
+            return false;
+        }
+
+        using IDisposable together = _component.Together($"{_component.Name}.{Name}");
+        string source = FieldHint.ItemOf(Name, from);
+        Dictionary<(string Inside, string Label), FieldValue> moved = [];
+        foreach (FieldViewModel row in PartsOf(from))
+        {
+            foreach (FieldValueViewModel value in row.Values)
+            {
+                moved[(row.Name[source.Length..], value.Label)] = value.Exact;
+            }
+        }
+
+        int step = from < to ? 1 : -1;
+        for (int at = from; at != to; at += step)
+        {
+            Copy(at + step, at);
+        }
+
+        string target = FieldHint.ItemOf(Name, to);
+        foreach (FieldViewModel row in PartsOf(to))
+        {
+            foreach (FieldValueViewModel value in row.Values)
+            {
+                if (moved.TryGetValue((row.Name[target.Length..], value.Label), out FieldValue held) && held != value.Exact)
+                {
+                    value.Exact = held;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// The rows of the item at <paramref name="index"/>: its own, <c>Areas[0]</c>, holding the numbers
     /// of an item that is a struct, and each of what is inside it that is a row of its own - a fixed
     /// text, <c>Areas[0].Name</c>, a vector or a struct, <c>Areas[0].Color</c> - in the order the
