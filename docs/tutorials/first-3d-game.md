@@ -27,7 +27,7 @@ The editor opens the `Main` scene. Your C# goes in the namespace `GemHunt`.
 The code adds the components **Player**, **Gem** and **Follow Player**, and the systems that move them.
 
 1. In the **Project** panel, open the `scripts` folder.
-2. Click **+** and choose **Component Script**.
+2. Click **+** and choose **C# Script**.
 3. Name the script `GemHunt`.
 4. Double-click `GemHunt.cs` to open it in your code editor.
 5. Replace its contents with this code:

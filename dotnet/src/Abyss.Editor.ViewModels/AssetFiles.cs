@@ -96,10 +96,10 @@ public static class AssetFiles
     public const string NewFolderName = "New Folder";
 
     /// <summary>
-    /// What a script is called when it is made, until somebody names it: the name of the component
-    /// it declares, too, so the name typed renames both.
+    /// What a script is called when it is made, until somebody names it: the name of the type it
+    /// declares, too, and what its other types are named after, so the name typed renames them all.
     /// </summary>
-    public const string NewScriptName = "NewComponent";
+    public const string NewScriptName = "NewScript";
 
     /// <summary>What a script of the game's page is called when it is made, until somebody names it after the class whose <c>[JSImport]</c> methods call it.</summary>
     public const string NewWebScriptName = "NewWebScript";
@@ -444,7 +444,7 @@ public static class AssetFiles
 
     /// <summary>
     /// Makes a C# file named <see cref="NewScriptName"/> in a project folder, holding what
-    /// <paramref name="text"/> writes for that name, numbered (<c>NewComponent1</c>) when a script under
+    /// <paramref name="text"/> writes for that name, numbered (<c>NewScript1</c>) when a script under
     /// <paramref name="within"/> already has the name.
     /// </summary>
     /// <param name="root">The asset root.</param>

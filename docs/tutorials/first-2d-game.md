@@ -18,7 +18,7 @@ The editor opens the `Main` scene in the 2D view. The camera shows 10 units from
 The code adds the components **Paddle**, **Star** and **Star Spawner**, and their systems.
 
 1. In the **Project** panel, open the `scripts` folder.
-2. Click **+** and choose **Component Script**.
+2. Click **+** and choose **C# Script**.
 3. Name the script `StarCatcher`.
 4. Double-click `StarCatcher.cs` to open it in your code editor.
 5. Replace its contents with this code:

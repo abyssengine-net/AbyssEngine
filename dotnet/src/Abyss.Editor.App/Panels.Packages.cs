@@ -58,6 +58,9 @@ internal sealed partial class Panels
     /// <summary>What each way of backing scenes up is called in Preferences, in <see cref="SceneBackupMode"/>'s order.</summary>
     internal static readonly string[] BackupNames = ["Off", "Every 10 Minutes", "Every 10 Minutes and at Play"];
 
+    /// <summary>What each kind of new script is called in Preferences, in <see cref="NewScriptKind"/>'s order.</summary>
+    internal static readonly string[] ScriptNames = ["Component, System and Plugin", "Component", "Empty Class"];
+
     /// <summary>Where Preferences' controls were drawn this frame: <c>backups</c>, and <c>backups:1</c> for a choice while its list is open.</summary>
     internal IReadOnlyDictionary<string, (Vector2 Min, Vector2 Max)> PreferencesPlaces => _preferencesPlaces;
 
@@ -288,6 +291,30 @@ internal sealed partial class Panels
                 Placed(_preferencesPlaces, "backups");
             }
 
+            // What the Project panel's C# Script holds.
+            ImGui.SeparatorText("Scripts");
+            float scriptsWidth = Named("New C# Script", "What a script made in the Project panel holds: a component with a system and a plugin, a component alone, or an empty class");
+            ImGui.SetNextItemWidth(scriptsWidth);
+            int scripts = (int)preferences.NewScripts;
+            if (ImGui.BeginCombo("##new-scripts", ScriptNames[scripts]))
+            {
+                for (int kind = 0; kind < ScriptNames.Length; kind++)
+                {
+                    if (Buttons.Selectable(ScriptNames[kind], kind == scripts))
+                    {
+                        SetNewScripts((NewScriptKind)kind);
+                    }
+
+                    Placed(_preferencesPlaces, $"new-scripts:{kind}");
+                }
+
+                ImGui.EndCombo();
+            }
+            else
+            {
+                Placed(_preferencesPlaces, "new-scripts");
+            }
+
             if (_preferencesProblem is { } problem)
             {
                 Wrapped(problem, WarningColor);
@@ -295,6 +322,20 @@ internal sealed partial class Panels
         }
 
         ImGui.End();
+    }
+
+    /// <summary>Sets what a new script holds, saying where it could not be written.</summary>
+    private void SetNewScripts(NewScriptKind kind)
+    {
+        try
+        {
+            _editor.Preferences.SetNewScripts(kind);
+            _preferencesProblem = null;
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            _preferencesProblem = $"The preferences could not be written to {_editor.Preferences.File}: {refused.Message}";
+        }
     }
 
     /// <summary>Sets when scenes are backed up, saying where it could not be written.</summary>

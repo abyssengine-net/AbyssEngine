@@ -28,7 +28,14 @@ internal sealed record DeclaredComponent(string Type, string Name);
 /// <param name="Was">The component as it is declared.</param>
 /// <param name="Now">The component as it is to be.</param>
 /// <param name="Why">Why it keeps its name, or null when it is to be renamed.</param>
-internal sealed record ComponentRenamePlan(string File, DeclaredComponent Was, DeclaredComponent Now, string? Why);
+internal sealed record ComponentRenamePlan(string File, DeclaredComponent Was, DeclaredComponent Now, string? Why)
+{
+    /// <summary>
+    /// Whether what is renamed is a component, which scenes name; false for a type that is not, named
+    /// after its file all the same (<see cref="ComponentRenames.Plan"/>), which no scene names.
+    /// </summary>
+    public bool Component { get; init; } = true;
+}
 
 /// <summary>What renaming a component's struct did, or why it did nothing.</summary>
 /// <param name="Plan">What was asked.</param>
@@ -51,7 +58,13 @@ internal sealed record ScenesRenamed(IReadOnlyList<string> Rewritten, IReadOnlyL
 /// file's old name. A file declaring several renames none and says so, since nothing says which was
 /// meant; a file whose one component has another name keeps it, like any other type in it. A
 /// component is never given a name another component has or had, which a scene would read as that
-/// one (<see cref="Taken"/>).
+/// one (<see cref="Taken"/>). A file declaring no component renames the type named after it, unless
+/// that type is partial: another file or the source generator declares it too.
+/// </para>
+/// <para>
+/// What a script names after its type besides - the class holding its system, the system's method
+/// and what it calls the component, the plugin (<see cref="CSharpScript"/>) - is renamed with it,
+/// where the file declares it under that name; one named otherwise keeps its name.
 /// </para>
 /// <para>
 /// A scene names a component by name, not by a file identity (<see cref="FormerlySerializedAsAttribute"/>),
@@ -124,7 +137,8 @@ internal static class ComponentRenames
 
     /// <summary>
     /// What renaming a C# file from <paramref name="from"/> to <paramref name="to"/> asks of the
-    /// component in it, whose text is <paramref name="text"/>: null when it declares none.
+    /// component in it, whose text is <paramref name="text"/>, or of the type named after it where it
+    /// declares no component: null when it has neither.
     /// </summary>
     /// <param name="from">Where the file was.</param>
     /// <param name="to">Where it is now.</param>
@@ -152,7 +166,7 @@ internal static class ComponentRenames
         switch (declared)
         {
             case []:
-                return null;
+                return PlainPlan(to, text, was, now);
             case [_, _, ..]:
                 return new ComponentRenamePlan(to, declared[0], declared[0],
                     $"{file} declares {declared.Count} components, {Joined([.. declared.Select(component => component.Name)])}, so none is renamed with it: " +
@@ -186,9 +200,40 @@ internal static class ComponentRenames
     }
 
     /// <summary>
+    /// What renaming a C# file that declares no component asks of the type named after it: one that
+    /// is not <c>partial</c>, declared outside any other type, renamed with it; null when it has none.
+    /// </summary>
+    /// <remarks>
+    /// A partial type is left alone: another file or the engine's source generator declares it too,
+    /// as a UI document's class is, whose name its document says.
+    /// </remarks>
+    private static ComponentRenamePlan? PlainPlan(string file, string text, string was, string now)
+    {
+        if (PlainType(CSharpSyntaxTree.ParseText(text, Parsing).GetRoot(), was) is not { } type)
+        {
+            return null;
+        }
+
+        var declared = new DeclaredComponent(was, FullName(type));
+        if (!SyntaxFacts.IsValidIdentifier(now) || SyntaxFacts.GetKeywordKind(now) != SyntaxKind.None)
+        {
+            return new ComponentRenamePlan(file, declared, declared, $"{declared.Name} keeps its name: '{now}' cannot be a type's name") { Component = false };
+        }
+
+        return new ComponentRenamePlan(file, declared, new DeclaredComponent(now, declared.Name[..^was.Length] + now), null) { Component = false };
+    }
+
+    /// <summary>The type called <paramref name="name"/> that a file declares outside any other type, not partial; null where it has none.</summary>
+    private static BaseTypeDeclarationSyntax? PlainType(SyntaxNode root, string name) =>
+        root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+            .OfType<BaseTypeDeclarationSyntax>()
+            .FirstOrDefault(type => type.Identifier.ValueText == name && !type.Modifiers.Any(SyntaxKind.PartialKeyword));
+
+    /// <summary>
     /// What a copy of the C# file named <paramref name="was"/> holds when the copy is named
-    /// <paramref name="now"/>: the file's component, named after the file, renamed to the copy's name;
-    /// or the file as it was, with the reason, when it declares none, several, or one with another name.
+    /// <paramref name="now"/>: the file's component, named after the file, renamed to the copy's name,
+    /// or the type named after it where it declares no component, with what the script names after it;
+    /// or the file as it was, with the reason, when it declares several, or one with another name.
     /// </summary>
     /// <param name="text">The file's text.</param>
     /// <param name="was">The file's name, without <c>.cs</c>.</param>
@@ -196,7 +241,8 @@ internal static class ComponentRenames
     /// <remarks>
     /// <para>
     /// The rename's rule applies (<see cref="Plan"/>): a file declaring one component named after the
-    /// file. A copy of any other file that declares a type declares it twice, which the build refuses
+    /// file, or a type named after it that is not partial, and what the script names after either. A
+    /// copy of any other file that declares a type declares it twice, which the build refuses
     /// until one is renamed, and this says so; so does a copy of a component's file that declares
     /// another type too, whose component is renamed anyway. A file declaring no type needs no note.
     /// </para>
@@ -222,19 +268,22 @@ internal static class ComponentRenames
         SyntaxTree tree = CSharpSyntaxTree.ParseText(text, Parsing);
         SyntaxNode root = tree.GetRoot();
         IReadOnlyList<DeclaredComponent> declared = Declared(text);
+        BaseTypeDeclarationSyntax? plain = declared is [] ? PlainType(root, was) : null;
         (string file, string copy) = (was + ".cs", now + ".cs");
 
         string? why = declared switch
         {
-            [] when root.DescendantNodes().Any(node => node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax or GlobalStatementSyntax) || Assembly(root).Any() =>
+            [] when plain is null && (root.DescendantNodes().Any(node => node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax or GlobalStatementSyntax) || Assembly(root).Any()) =>
                 $"{copy} declares what {file} does, which is not a component, so the game will not build until one of them is renamed",
-            [] => null,
+            [] when plain is null => null,
             [_, _, ..] =>
                 $"{copy} declares {declared.Count} components, {Joined([.. declared.Select(component => component.Name)])}, as {file} does: only a script declaring one component has it renamed in its copy, so the game will not build until the copy's are renamed",
             [var one] when one.Type != was =>
                 $"{copy} declares {one.Name} as {file} does: a component is renamed in its copy only when it is named as its file, so the game will not build until one of them is renamed",
             _ when !SyntaxFacts.IsValidIdentifier(now) || SyntaxFacts.GetKeywordKind(now) != SyntaxKind.None =>
-                $"{copy} declares {declared[0].Name} as {file} does: '{now}' cannot be a struct's name, so the game will not build until one of them is renamed",
+                plain is null
+                    ? $"{copy} declares {declared[0].Name} as {file} does: '{now}' cannot be a struct's name, so the game will not build until one of them is renamed"
+                    : $"{copy} declares {FullName(plain)} as {file} does: '{now}' cannot be a type's name, so the game will not build until one of them is renamed",
             _ => string.Empty,
         };
 
@@ -244,18 +293,42 @@ internal static class ComponentRenames
         }
 
         SemanticModel model = CSharpCompilation.Create("copy", [tree]).GetSemanticModel(tree);
-        INamedTypeSymbol symbol = root.DescendantNodes()
-            .OfType<StructDeclarationSyntax>()
-            .Where(declaration => declaration.Identifier.ValueText == was && Marked(declaration))
-            .Select(declaration => model.GetDeclaredSymbol(declaration))
-            .OfType<INamedTypeSymbol>()
-            .First();
+        INamedTypeSymbol symbol = plain is not null
+            ? (INamedTypeSymbol)model.GetDeclaredSymbol(plain)!
+            : root.DescendantNodes()
+                .OfType<StructDeclarationSyntax>()
+                .Where(declaration => declaration.Identifier.ValueText == was && Marked(declaration))
+                .Select(declaration => model.GetDeclaredSymbol(declaration))
+                .OfType<INamedTypeSymbol>()
+                .First();
+
+        // The type and what the file names after it (CSharpScript), each with the copy's name.
+        Dictionary<ISymbol, string> renames = new(SymbolEqualityComparer.Default) { [symbol] = now };
+        INamedTypeSymbol? system = TopSymbol(CSharpScript.SystemOf(was));
+        if (system is not null)
+        {
+            renames[system] = CSharpScript.SystemOf(now);
+            if (system.GetMembers(CSharpScript.UpdateOf(was)).OfType<IMethodSymbol>().FirstOrDefault() is { } update)
+            {
+                renames[update] = CSharpScript.UpdateOf(now);
+                (string given, string giving) = (CSharpScript.ParameterOf(was), CSharpScript.ParameterOf(now));
+                if (given != giving && update.Parameters.FirstOrDefault(parameter => parameter.Name == given) is { } parameter)
+                {
+                    renames[parameter] = giving;
+                }
+            }
+        }
+
+        if (TopSymbol(CSharpScript.PluginOf(was)) is { } plugin)
+        {
+            renames[plugin] = CSharpScript.PluginOf(now);
+        }
 
         SourceText source = SourceText.From(text);
         List<TextSpan> gone = [];
 
-        // What the original is known by: taken off every part of the struct in the file.
-        foreach (TypeDeclarationSyntax part in root.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(part => Means(model.GetDeclaredSymbol(part), symbol)))
+        // What the original component is known by: taken off every part of the struct in the file.
+        foreach (TypeDeclarationSyntax part in root.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(part => plain is null && Means(model.GetDeclaredSymbol(part), symbol)))
         {
             foreach (AttributeListSyntax list in part.AttributeLists)
             {
@@ -283,43 +356,73 @@ internal static class ComponentRenames
 
         foreach (SyntaxToken token in root.DescendantTokens(descendIntoTrivia: true))
         {
-            if (token.IsKind(SyntaxKind.IdentifierToken) && token.ValueText == was && !gone.Any(span => span.Contains(token.Span)) && Named(token))
+            if (!token.IsKind(SyntaxKind.IdentifierToken) || gone.Any(span => span.Contains(token.Span)))
             {
-                changes.Add(new TextChange(token.Span, now));
+                continue;
+            }
+
+            if (Renamed(token) is { } renamed)
+            {
+                changes.Add(new TextChange(token.Span, renamed));
+            }
+            else if (system is not null && token.ValueText == CSharpScript.AddOf(was) && token.Parent is IdentifierNameSyntax name && Adds(name, model, system.Name))
+            {
+                changes.Add(new TextChange(token.Span, CSharpScript.AddOf(now)));
             }
         }
 
-        // Any other type the file declares, its copy declares again.
+        string copied = source.WithChanges(changes.OrderBy(change => change.Span.Start)).ToString();
+
+        // Any other type the file declares, its copy declares again; and what it says of the
+        // assembly, where the copy says it alike.
         List<string> others = [.. root.DescendantNodes()
             .OfType<MemberDeclarationSyntax>()
-            .Where(declared => declared.Parent is BaseNamespaceDeclarationSyntax or CompilationUnitSyntax
-                && !(declared is TypeDeclarationSyntax part && Means(model.GetDeclaredSymbol(part), symbol)))
-            .Select(declared => declared switch
+            .Where(member => member.Parent is BaseNamespaceDeclarationSyntax or CompilationUnitSyntax
+                && !(model.GetDeclaredSymbol(member) is { } own && renames.ContainsKey(Original(own))))
+            .Select(member => member switch
             {
                 BaseTypeDeclarationSyntax type => type.Identifier.ValueText,
                 DelegateDeclarationSyntax called => called.Identifier.ValueText,
                 _ => null,
             })
             .OfType<string>()
-            .Concat(Assembly(root))
+            .Concat(Assembly(root).Intersect(Assembly(CSharpSyntaxTree.ParseText(copied, Parsing).GetRoot())))
             .Distinct()];
 
         return new ScriptCopy(
-            source.WithChanges(changes.OrderBy(change => change.Span.Start)).ToString(),
-            others.Count == 0 ? null : $"{copy} declares {Joined(others)} as {file} does, beside its component, so the game will not build until one of them is renamed");
+            copied,
+            others.Count == 0 ? null : $"{copy} declares {Joined(others)} as {file} does, beside {(plain is null ? "its component" : "its " + now)}, so the game will not build until one of them is renamed");
 
-        // Whether a token called what the struct is means the struct: its name where it is declared, a
-        // constructor's, or a name the compiler binds to it - which a `new`, a `nameof` and a `cref`
-        // all are.
-        bool Named(SyntaxToken token) => token.Parent switch
+        // The type the file declares called so, outside any other type, as a symbol.
+        INamedTypeSymbol? TopSymbol(string named) =>
+            root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+                .OfType<BaseTypeDeclarationSyntax>()
+                .Where(type => type.Identifier.ValueText == named)
+                .Select(type => model.GetDeclaredSymbol(type))
+                .OfType<INamedTypeSymbol>()
+                .FirstOrDefault();
+
+        // What a token called as one of the renamed is called in the copy: where it declares one -
+        // a type, a constructor, the method, its parameter - or the compiler binds it to one, which
+        // a `new`, a `nameof`, a `cref` and a type argument all are; null where it is none of them.
+        string? Renamed(SyntaxToken token)
         {
-            TypeDeclarationSyntax part when part.Identifier == token => Means(model.GetDeclaredSymbol(part), symbol),
-            ConstructorDeclarationSyntax made => Means(model.GetDeclaredSymbol(made)?.ContainingType, symbol),
-            SimpleNameSyntax name => model.GetSymbolInfo(name) is var info
-                && (info.Symbol is { } one ? [one] : info.CandidateSymbols).Any(found => Means(found, symbol)),
-            _ => false,
-        };
+            ISymbol? meant = token.Parent switch
+            {
+                BaseTypeDeclarationSyntax part when part.Identifier == token => model.GetDeclaredSymbol(part),
+                ConstructorDeclarationSyntax made when made.Identifier == token => model.GetDeclaredSymbol(made)?.ContainingType,
+                MethodDeclarationSyntax method when method.Identifier == token => model.GetDeclaredSymbol(method),
+                ParameterSyntax parameter when parameter.Identifier == token => model.GetDeclaredSymbol(parameter),
+                SimpleNameSyntax name => model.GetSymbolInfo(name) is var info ? info.Symbol ?? info.CandidateSymbols.FirstOrDefault() : null,
+                _ => null,
+            };
+
+            return meant is not null && Original(meant) is var original && original.Name == token.ValueText && renames.TryGetValue(original, out string? to) ? to : null;
+        }
     }
+
+    /// <summary>A type as it is declared, not as a use of it with type arguments; any other symbol as it is.</summary>
+    private static ISymbol Original(ISymbol symbol) => symbol is INamedTypeSymbol type ? type.OriginalDefinition : symbol;
 
     /// <summary>
     /// What a file says of the whole assembly, as a sentence names it - <c>[assembly: AbyssPlugin&lt;OrbitGame&gt;]</c> -
@@ -474,12 +577,16 @@ internal static class ComponentRenames
             }
         }
 
-        if (renaming is null || await Struct(solution.GetDocument(renaming)!, was, cancel) is not { } symbol)
+        INamedTypeSymbol? symbol = renaming is null ? null
+            : plan.Component ? await Struct(solution.GetDocument(renaming)!, was, cancel)
+            : await TopType(solution.GetDocument(renaming)!, was, cancel);
+        if (symbol is null)
         {
-            return new ComponentRenamed(plan, [], $"{plan.Was.Name} keeps its name: its struct was not found in {Path.GetFileName(plan.File)}");
+            return new ComponentRenamed(plan, [], $"{plan.Was.Name} keeps its name: its {(plan.Component ? "struct" : "type")} was not found in {Path.GetFileName(plan.File)}");
         }
 
         Solution after = await Renamer.RenameSymbolAsync(solution, symbol, new SymbolRenameOptions(), now, cancel);
+        after = await RenameCompanions(after, renaming!, was, now, cancel);
 
         HashSet<(string?, int)> had = [.. (await ErrorsIn(solution, cancel)).Select(Where)];
 
@@ -744,10 +851,10 @@ internal static class ComponentRenames
     };
 
     /// <summary>
-    /// A struct's full name, as a game's component is named by it: its namespace, the types it is in
-    /// and its own, joined by dots.
+    /// A type's full name, as a game's component is named by its struct's: its namespace, the types it
+    /// is in and its own, joined by dots.
     /// </summary>
-    private static string FullName(StructDeclarationSyntax declared) =>
+    private static string FullName(BaseTypeDeclarationSyntax declared) =>
         string.Join(".", declared.Ancestors().Reverse()
             .Select(node => node switch
             {
@@ -820,6 +927,97 @@ internal static class ComponentRenames
             return (Encoding.Latin1.GetString(bytes), Encoding.Latin1);
         }
     }
+
+    /// <summary>The type called <paramref name="name"/> that a document declares outside any other type, as a symbol; null where it has none.</summary>
+    private static async Task<INamedTypeSymbol?> TopType(Document document, string name, CancellationToken cancel)
+    {
+        SyntaxNode root = (await document.GetSyntaxRootAsync(cancel))!;
+        SemanticModel model = (await document.GetSemanticModelAsync(cancel))!;
+
+        return root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+            .OfType<BaseTypeDeclarationSyntax>()
+            .Where(declared => declared.Identifier.ValueText == name)
+            .Select(declared => model.GetDeclaredSymbol(declared, cancel))
+            .OfType<INamedTypeSymbol>()
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Renames, after the type the file is named after, what a script names after that type where the
+    /// file declares it (<see cref="CSharpScript"/>): the class holding its system, the system's method
+    /// and what the method calls the component, each call of what the source generator adds the system
+    /// with, and the plugin. One the developer has named otherwise is not found, and keeps its name.
+    /// </summary>
+    private static async Task<Solution> RenameCompanions(Solution solution, DocumentId file, string was, string now, CancellationToken cancel)
+    {
+        string system = CSharpScript.SystemOf(now);
+        if (await TopType(solution.GetDocument(file)!, CSharpScript.SystemOf(was), cancel) is { } held)
+        {
+            solution = await Renamer.RenameSymbolAsync(solution, held, new SymbolRenameOptions(), system, cancel);
+
+            // Found again after each rename, as a symbol is its solution's.
+            (string given, string giving) = (CSharpScript.ParameterOf(was), CSharpScript.ParameterOf(now));
+            if (given != giving && await Update(solution, file, system, was, cancel) is { } before
+                && before.Parameters.FirstOrDefault(parameter => parameter.Name == given) is { } parameter)
+            {
+                solution = await Renamer.RenameSymbolAsync(solution, parameter, new SymbolRenameOptions(), giving, cancel);
+            }
+
+            if (await Update(solution, file, system, was, cancel) is { } update)
+            {
+                solution = await Renamer.RenameSymbolAsync(solution, update, new SymbolRenameOptions(), CSharpScript.UpdateOf(now), cancel);
+            }
+
+            solution = await RenameAdds(solution, system, was, now, cancel);
+        }
+
+        if (await TopType(solution.GetDocument(file)!, CSharpScript.PluginOf(was), cancel) is { } plugin)
+        {
+            solution = await Renamer.RenameSymbolAsync(solution, plugin, new SymbolRenameOptions(), CSharpScript.PluginOf(now), cancel);
+        }
+
+        return solution;
+    }
+
+    /// <summary>The system's method named after the type <paramref name="was"/>, in the class <paramref name="system"/>; null where it has none.</summary>
+    private static async Task<IMethodSymbol?> Update(Solution solution, DocumentId file, string system, string was, CancellationToken cancel) =>
+        (await TopType(solution.GetDocument(file)!, system, cancel))?.GetMembers(CSharpScript.UpdateOf(was)).OfType<IMethodSymbol>().FirstOrDefault();
+
+    /// <summary>
+    /// Renames each call of what the source generator adds the system with - <c>MoverSystem.AddUpdateMover</c> -
+    /// to the renamed system's: the generator does not run here, so nothing binds the name for Roslyn to
+    /// rename it by. A call on the class <paramref name="system"/>, or one inside it.
+    /// </summary>
+    private static async Task<Solution> RenameAdds(Solution solution, string system, string was, string now, CancellationToken cancel)
+    {
+        string add = CSharpScript.AddOf(was);
+        foreach (DocumentId id in solution.Projects.SelectMany(project => project.DocumentIds).ToList())
+        {
+            Document document = solution.GetDocument(id)!;
+            SyntaxNode root = (await document.GetSyntaxRootAsync(cancel))!;
+            List<IdentifierNameSyntax> named = [.. root.DescendantNodes().OfType<IdentifierNameSyntax>().Where(name => name.Identifier.ValueText == add)];
+            if (named.Count == 0)
+            {
+                continue;
+            }
+
+            SemanticModel model = (await document.GetSemanticModelAsync(cancel))!;
+            List<TextChange> changes = [.. named.Where(name => Adds(name, model, system)).Select(name => new TextChange(name.Identifier.Span, CSharpScript.AddOf(now)))];
+            if (changes.Count > 0)
+            {
+                solution = solution.WithDocumentText(id, (await document.GetTextAsync(cancel)).WithChanges(changes));
+            }
+        }
+
+        return solution;
+    }
+
+    /// <summary>Whether a name is a call of what the source generator adds a system of the class <paramref name="system"/> with.</summary>
+    private static bool Adds(IdentifierNameSyntax name, SemanticModel model, string system) => name.Parent switch
+    {
+        MemberAccessExpressionSyntax access when access.Name == name => model.GetSymbolInfo(access.Expression).Symbol is INamedTypeSymbol { Name: var held } && held == system,
+        _ => name.Ancestors().OfType<BaseTypeDeclarationSyntax>().Any(type => type.Identifier.ValueText == system),
+    };
 
     /// <summary>The struct called <paramref name="name"/> marked as a component in a document, as a symbol.</summary>
     private static async Task<INamedTypeSymbol?> Struct(Document document, string name, CancellationToken cancel)

@@ -1036,8 +1036,8 @@ internal sealed partial class Panels
         }
     }
 
-    /// <summary>What the menus call a new script: one declaring a component; see <see cref="ComponentScript"/>.</summary>
-    private const string ScriptItem = "Component Script";
+    /// <summary>What the menus call a new script, which holds what Edit > Preferences says; see <see cref="CSharpScript"/>.</summary>
+    private const string ScriptItem = "C# Script";
 
     /// <summary>What the menus call a new shader - lit, unlit or a UI element's - from <see cref="ShaderTemplates"/>, and where each is placed for a test.</summary>
     private static readonly (string Label, ShaderTemplate Template, string Key)[] ShaderItems =

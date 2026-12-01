@@ -453,18 +453,18 @@ public sealed class ProjectScriptsTests : IDisposable
 
         Assert.True(made.Done);
         Assert.Equal(FileChangeKind.Made, made.Kind);
-        Assert.Equal("made the script scripts/components/NewComponent.cs", made.Said);
-        Assert.Equal(("scripts/components", "scripts/components/NewComponent.cs"), (made.From, made.To));
-        Assert.Equal("struct NewComponent { }\n", File.ReadAllText(In("scripts/components/NewComponent.cs")));
+        Assert.Equal("made the script scripts/components/NewScript.cs", made.Said);
+        Assert.Equal(("scripts/components", "scripts/components/NewScript.cs"), (made.From, made.To));
+        Assert.Equal("struct NewScript { }\n", File.ReadAllText(In("scripts/components/NewScript.cs")));
         Assert.Equal(string.Empty, project.Search);
-        Assert.Equal("scripts/components/NewComponent.cs", project.Picked!.Path);
+        Assert.Equal("scripts/components/NewScript.cs", project.Picked!.Path);
         Assert.Same(project.Picked, project.Renaming);
-        Assert.Equal("NewComponent", project.RenameText);
+        Assert.Equal("NewScript", project.RenameText);
         Assert.Equal([made], changes);
 
         project.RenameText = "Health.cs";
         FileChange renamed = project.EndRename(true)!;
-        Assert.Equal(("scripts/components/NewComponent.cs", "scripts/components/Health.cs"), (renamed.From, renamed.To));
+        Assert.Equal(("scripts/components/NewScript.cs", "scripts/components/Health.cs"), (renamed.From, renamed.To));
         Assert.Empty(Directory.GetFiles(In("scripts"), "*" + AssetDatabase.Sidecar, SearchOption.AllDirectories));
     }
 
@@ -475,15 +475,15 @@ public sealed class ProjectScriptsTests : IDisposable
     [Fact]
     public void ANewScriptIsNumberedAgainstEveryScript()
     {
-        Make("scripts/newcomponent.cs", "struct newcomponent { }");
+        Make("scripts/newscript.cs", "struct newscript { }");
         ProjectViewModel project = Scanned();
         project.Scripts = Template;
         project.OpenFolder(project.FolderAt("scripts/components")!);
 
-        Assert.Equal("scripts/components/NewComponent1.cs", project.Making.NewScript()!.To);
+        Assert.Equal("scripts/components/NewScript1.cs", project.Making.NewScript()!.To);
         project.EndRename(false);
-        Assert.Equal("scripts/components/NewComponent2.cs", project.Making.NewScript()!.To);
-        Assert.Equal("struct NewComponent2 { }\n", File.ReadAllText(In("scripts/components/NewComponent2.cs")));
+        Assert.Equal("scripts/components/NewScript2.cs", project.Making.NewScript()!.To);
+        Assert.Equal("struct NewScript2 { }\n", File.ReadAllText(In("scripts/components/NewScript2.cs")));
     }
 
     /// <summary>
@@ -505,7 +505,7 @@ public sealed class ProjectScriptsTests : IDisposable
 
         Assert.Equal("A script is made in the scripts folder, beside the assets", project.Making.WhyNoScript);
         Assert.Null(project.Making.NewScript());
-        Assert.Empty(Directory.GetFiles(_game, "NewComponent*", SearchOption.AllDirectories));
+        Assert.Empty(Directory.GetFiles(_game, "NewScript*", SearchOption.AllDirectories));
 
         Assert.True(project.TakesScripts(project.FolderAt("scripts/components")!));
         Assert.True(project.TakesScripts(project.Tops[1]));
@@ -535,7 +535,7 @@ public sealed class ProjectScriptsTests : IDisposable
 
         Assert.NotNull(refused);
         Assert.Equal(string.Empty, made);
-        Assert.Equal("someone else's", File.ReadAllText(Path.Combine(scripts, "NewComponent.cs")));
+        Assert.Equal("someone else's", File.ReadAllText(Path.Combine(scripts, "NewScript.cs")));
     }
 
     /// <summary>
@@ -660,5 +660,31 @@ public sealed class ProjectScriptsTests : IDisposable
         }
 
         Assert.True(heard);
+    }
+
+    /// <summary>
+    /// The editor's preferences say what a new script holds: a component, a system and a plugin unless
+    /// a person says otherwise, which is written and read back; a word the file does not know is the default.
+    /// </summary>
+    [Fact]
+    public void PreferencesSayWhatANewScriptHolds()
+    {
+        string file = Path.Combine(_game, "editor.json");
+        var preferences = new EditorPreferences(file);
+        Assert.Equal(NewScriptKind.ComponentSystemAndPlugin, preferences.NewScripts);
+
+        preferences.SetNewScripts(NewScriptKind.EmptyClass);
+        Assert.Contains("\"newScripts\": \"emptyClass\"", File.ReadAllText(file), StringComparison.Ordinal);
+        Assert.Equal(NewScriptKind.EmptyClass, new EditorPreferences(file).NewScripts);
+
+        preferences.SetNewScripts(NewScriptKind.Component);
+        Assert.Equal(NewScriptKind.Component, new EditorPreferences(file).NewScripts);
+
+        preferences.SetNewScripts(NewScriptKind.ComponentSystemAndPlugin);
+        Assert.DoesNotContain("newScripts", File.ReadAllText(file), StringComparison.Ordinal);
+        Assert.Throws<ArgumentOutOfRangeException>(() => preferences.SetNewScripts((NewScriptKind)7));
+
+        File.WriteAllText(file, """{ "abyssEditor": 1, "newScripts": "everything" }""");
+        Assert.Equal(NewScriptKind.ComponentSystemAndPlugin, new EditorPreferences(file).NewScripts);
     }
 }

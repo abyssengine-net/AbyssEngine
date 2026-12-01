@@ -581,7 +581,7 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// The + button's Component Script makes a script in the open folder of the scripts, holding
+    /// The + button's C# Script makes a script in the open folder of the scripts, holding
     /// what the editor writes for its name, with the name being typed without its <c>.cs</c>. In
     /// the assets it is there, grayed, and makes nothing.
     /// </summary>
@@ -598,7 +598,7 @@ public sealed partial class PanelsTests
 
         ClickOn(gui, panels, "make");
         ClickOn(gui, panels, "menu:script");
-        Assert.Empty(Directory.GetFiles(folder.Home, "NewComponent*", SearchOption.AllDirectories));
+        Assert.Empty(Directory.GetFiles(folder.Home, "NewScript*", SearchOption.AllDirectories));
         Assert.Null(editor.Project.Renaming);
 
         // A grayed item leaves the menu open, and a click anywhere else puts it away.
@@ -611,8 +611,8 @@ public sealed partial class PanelsTests
         ClickOn(gui, panels, "make");
         ClickOn(gui, panels, "menu:script");
 
-        Assert.Equal("struct NewComponent { }\n", File.ReadAllText(Path.Combine(scripts, "NewComponent.cs")));
-        Assert.Equal("NewComponent.cs", editor.Project.Renaming?.Name);
+        Assert.Equal("struct NewScript { }\n", File.ReadAllText(Path.Combine(scripts, "NewScript.cs")));
+        Assert.Equal("NewScript.cs", editor.Project.Renaming?.Name);
         Assert.True(ImGui.GetIO().WantTextInput);
 
         Type(gui, panels, "Health");
@@ -645,9 +645,9 @@ public sealed partial class PanelsTests
         RightClick(gui, panels, Middle(panels, "tree:scripts/components"));
         ClickOn(gui, panels, "menu:new-script");
 
-        Assert.True(File.Exists(Path.Combine(folder.Home, "scripts", "components", "NewComponent.cs")));
+        Assert.True(File.Exists(Path.Combine(folder.Home, "scripts", "components", "NewScript.cs")));
         Assert.Equal("scripts/components", editor.Project.Open.Path);
-        Assert.Equal("NewComponent.cs", editor.Project.Renaming?.Name);
+        Assert.Equal("NewScript.cs", editor.Project.Renaming?.Name);
     }
 
     /// <summary>

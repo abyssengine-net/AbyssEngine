@@ -130,14 +130,15 @@ public sealed class RenameWithFileTests : IDisposable
     }
 
     /// <summary>
-    /// Nothing is asked of a file that is not C# before and after, or that declares no component.
+    /// Nothing is asked of a file that is not C# before and after, or that declares no component and
+    /// no type named after it.
     /// </summary>
     [Fact]
     public void NothingIsAskedOfAFileWithNoComponent()
     {
         Assert.Null(ComponentRenames.Plan("Wobble.cs", "Wobble.txt", Component, (_, _) => null));
         Assert.Null(ComponentRenames.Plan("Wobble.txt", "Wobble.cs", Component, (_, _) => null));
-        Assert.Null(ComponentRenames.Plan("Program.cs", "Main.cs", Registers, (_, _) => null));
+        Assert.Null(ComponentRenames.Plan("Main.cs", "Start.cs", Registers, (_, _) => null));
         Assert.NotNull(ComponentRenames.Plan("Wobble.CS", "Bobbing.Cs", Component, (_, _) => null));
     }
 
@@ -169,6 +170,102 @@ public sealed class RenameWithFileTests : IDisposable
             "Game.Wobble keeps its name: a component is called Game.Orbit already",
             ComponentRenames.Plan("Wobble.cs", "Orbit.cs", Component, Orbit)?.Why);
         Assert.Null(ComponentRenames.Plan("Wobble.cs", "Spin.cs", Component, Orbit)?.Why);
+    }
+
+    /// <summary>
+    /// A file declaring no component renames the type named after it, which no scene names, wherever
+    /// the game means it; not a partial one, which another file or the source generator declares too,
+    /// as a UI document's class is, nor one inside another type; and not to a name no type can have.
+    /// </summary>
+    [Fact]
+    public async Task ATypeNamedAsItsFileIsRenamedWithIt()
+    {
+        ComponentRenamePlan plan = ComponentRenames.Plan("Program.cs", "Main.cs", Registers, (_, _) => null)!;
+        Assert.False(plan.Component);
+        Assert.Null(plan.Why);
+        Assert.Equal((new DeclaredComponent("Program", "Game.Program"), new DeclaredComponent("Main", "Game.Main")), (plan.Was, plan.Now));
+        Assert.Equal("Game.Program keeps its name: 'class' cannot be a type's name", ComponentRenames.Plan("Program.cs", "class.cs", Registers, (_, _) => null)?.Why);
+        Assert.Null(ComponentRenames.Plan("Menu.cs", "Pause.cs", "namespace Game; public partial class Menu { }", (_, _) => null));
+        Assert.Null(ComponentRenames.Plan("Inner.cs", "Outer.cs", "class Holder { class Inner { } }", (_, _) => null));
+
+        string bag = Script("scripts/Bag.cs", "namespace Game;\n\npublic class Inventory\n{\n    public static Inventory Made() => new();\n}\n");
+        string user = Script("scripts/User.cs", "namespace Game;\n\nclass User { Inventory held = Inventory.Made(); }\n");
+
+        ComponentRenamed renamed = await Rename("Inventory.cs", bag);
+
+        Assert.Null(renamed.Why);
+        Assert.Equal([bag, user], renamed.Scripts);
+        Assert.Equal("namespace Game;\n\npublic class Bag\n{\n    public static Bag Made() => new();\n}\n", File.ReadAllText(bag));
+        Assert.Equal("namespace Game;\n\nclass User { Bag held = Bag.Made(); }\n", File.ReadAllText(user));
+    }
+
+    /// <summary>
+    /// What a new script names after its component is renamed with it wherever the game means it - the
+    /// class holding its system, the system's method and what it calls the component, each call of what
+    /// the source generator adds the system with, and the plugin, the assembly's attribute's too - so the
+    /// file is as a script made with the new name; a call of another class's method reading the same is
+    /// left, and so is a type the developer named otherwise, with what it holds.
+    /// </summary>
+    [Fact]
+    public async Task WhatAScriptNamesAfterItsComponentIsRenamedWithIt()
+    {
+        string lift = Script("scripts/Lift.cs", CSharpScript.Text("Game", "Mover", NewScriptKind.ComponentSystemAndPlugin));
+        string other = Script("scripts/Other.cs", """
+            namespace Game;
+
+            static class Other
+            {
+                static void Build(Abyss.Core.Schedule schedule)
+                {
+                    MoverSystem.AddUpdateMover(schedule, schedule.World.Transform(), schedule.World.Component<Mover>());
+                    Elsewhere.AddUpdateMover();
+                    _ = new MoverPlugin();
+                }
+            }
+
+            static class Elsewhere
+            {
+                public static void AddUpdateMover() { }
+            }
+
+            """);
+
+        ComponentRenamed renamed = await Rename("Mover.cs", lift);
+
+        Assert.Null(renamed.Why);
+        Assert.Equal(CSharpScript.Text("Game", "Lift", NewScriptKind.ComponentSystemAndPlugin), File.ReadAllText(lift));
+        string said = File.ReadAllText(other);
+        Assert.Contains("LiftSystem.AddUpdateLift(schedule, schedule.World.Transform(), schedule.World.Component<Lift>());", said, StringComparison.Ordinal);
+        Assert.Contains("Elsewhere.AddUpdateMover();", said, StringComparison.Ordinal);
+        Assert.Contains("_ = new LiftPlugin();", said, StringComparison.Ordinal);
+
+        // A system the developer named otherwise keeps its name, and its method and adder theirs.
+        string spin = Script("scripts/Turn.cs", CSharpScript.Text("Game", "Spin", NewScriptKind.ComponentSystemAndPlugin).Replace("SpinSystem", "Turning", StringComparison.Ordinal));
+        Assert.Null((await Rename("Spin.cs", spin)).Why);
+        string turned = File.ReadAllText(spin);
+        Assert.Contains("public static partial class Turning", turned, StringComparison.Ordinal);
+        Assert.Contains("private static void UpdateSpin(ref Transform transform, in Turn spin, in SystemContext context)", turned, StringComparison.Ordinal);
+        Assert.Contains("Turning.AddUpdateSpin(schedule, world.Transform(), world.Component<Turn>());", turned, StringComparison.Ordinal);
+        Assert.Contains("public sealed class TurnPlugin : IPlugin", turned, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A rename whose plugin would take a name another of the game's types has is not made, the
+    /// component's included, and says the first error it would bring.
+    /// </summary>
+    [Fact]
+    public async Task ARenameWhosePluginsNameIsTakenIsNotMade()
+    {
+        string made = CSharpScript.Text("Game", "Mover", NewScriptKind.ComponentSystemAndPlugin);
+        string lift = Script("scripts/Lift.cs", made);
+        Script("scripts/Taken.cs", "namespace Game;\n\nclass LiftPlugin { }\n");
+
+        ComponentRenamed renamed = await Rename("Mover.cs", lift);
+
+        Assert.Equal(
+            $"Game.Mover keeps its name: calling it Lift would stop {Path.GetFileName(_game)} building: The namespace 'Game' already contains a definition for 'LiftPlugin'",
+            renamed.Why);
+        Assert.Equal(made, File.ReadAllText(lift));
     }
 
     /// <summary>

@@ -174,7 +174,7 @@ public sealed class ProjectPackagesTests : IDisposable
     [Fact]
     public void AScriptMadeInAPackageIsWrittenInItsNamespace()
     {
-        Make("packages/acme.demo/scripts/NewComponent.cs", "struct NewComponent { }");
+        Make("packages/acme.demo/scripts/NewScript.cs", "struct NewScript { }");
         ProjectViewModel project = Scanned();
         project.Scripts = new ScriptTemplate("scripts", (space, name) => $"namespace {space}; struct {name} {{ }}") { Namespace = () => "Made.Game" };
         string built = "Made Game.dll";
@@ -188,8 +188,8 @@ public sealed class ProjectPackagesTests : IDisposable
         project.OpenFolder(project.Tops[2]);
         FileChange made = project.Making.NewScript()!;
         Assert.True(made.Done, made.Said);
-        Assert.Equal("packages/acme.demo/scripts/NewComponent1.cs", made.To);
-        Assert.Equal("namespace Acme.Demo; struct NewComponent1 { }", File.ReadAllText(In(made.To)));
+        Assert.Equal("packages/acme.demo/scripts/NewScript1.cs", made.To);
+        Assert.Equal("namespace Acme.Demo; struct NewScript1 { }", File.ReadAllText(In(made.To)));
         project.EndRename(keep: false);
 
         project.Picked = project.Contents.Single(item => item.Name == "Body.cs");
@@ -198,8 +198,8 @@ public sealed class ProjectPackagesTests : IDisposable
         project.Show(null);
         project.OpenFolder(project.Tops[2]);
         FileChange own = project.Making.NewScript()!;
-        Assert.Equal("scripts/NewComponent.cs", own.To);
-        Assert.Equal("namespace Made.Game; struct NewComponent { }", File.ReadAllText(In(own.To)));
+        Assert.Equal("scripts/NewScript.cs", own.To);
+        Assert.Equal("namespace Made.Game; struct NewScript { }", File.ReadAllText(In(own.To)));
         project.EndRename(keep: false);
 
         project.Picked = project.Contents.Single(item => item.Name == "Wobble.cs");

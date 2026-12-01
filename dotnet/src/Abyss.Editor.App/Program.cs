@@ -233,7 +233,7 @@ internal static partial class Program
 
         // The namespace a script made in the Project panel is written in: the game's, as its last build
         // said, or as the SDK would make it of its name before one has.
-        string scriptNamespace = built?.RootNamespace ?? ComponentScript.Namespace(game.Name);
+        string scriptNamespace = built?.RootNamespace ?? CSharpScript.Namespace(game.Name);
 
         // The assembly a script is built into, as the inspector names it: the file the last build made.
         string? assembly = built is { Built: true, Assembly: { } made } ? Path.GetFileName(made) : null;
@@ -548,7 +548,9 @@ internal static partial class Program
                 return;
             }
 
-            notice.Say($"{change.Said}; renaming the component {plan.Was.Name} to {plan.Now.Name} in {game.Name}'s scripts...");
+            notice.Say(plan.Component
+                ? $"{change.Said}; renaming the component {plan.Was.Name} to {plan.Now.Name} in {game.Name}'s scripts..."
+                : $"{change.Said}; renaming {plan.Was.Type} to {plan.Now.Type} in {game.Name}'s scripts...");
             IReadOnlyList<string> references = ComponentRenames.References(scripts.Built);
             renaming = Task.Run(() => ComponentRenames.Rename(game.Folder, plan, references));
         }
@@ -573,7 +575,11 @@ internal static partial class Program
             List<string> notes = [];
 
             string what;
-            if (was.Name != now.Name)
+            if (!result.Plan.Component)
+            {
+                what = $"renamed {was.Type} to {now.Type} in {ComponentRenames.Listed(files)}";
+            }
+            else if (was.Name != now.Name)
             {
                 world.SayRenamed(was.Name, now.Name);
 
@@ -1100,7 +1106,7 @@ internal static partial class Program
         // And gives a script's copy a component of its own name; see ComponentRenames.Copied. And
         // makes a UI document's half of its class from its Inspector; see UiDocumentScript.
         // Each in the namespace of the game, or of the package whose scripts it is made in.
-        editor.Project.Scripts = new ScriptTemplate(GameProject.ScriptsFolder, ComponentScript.Text)
+        editor.Project.Scripts = new ScriptTemplate(GameProject.ScriptsFolder, (space, name) => CSharpScript.Text(space, name, editor.Preferences.NewScripts))
         {
             Namespace = () => scriptNamespace,
             Copy = ComponentRenames.Copied,

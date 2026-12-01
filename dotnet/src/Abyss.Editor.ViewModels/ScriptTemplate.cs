@@ -6,7 +6,7 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <param name="Folder">The top-level folder a game's C# is in, and a package's in its folder: <c>scripts</c>.</param>
 /// <param name="Text">
-/// What a script declaring a component of the name it is given holds, in the namespace it is given:
+/// What a script of the name it is given holds, as <see cref="EditorPreferences.NewScripts"/> says, in the namespace it is given:
 /// the game's, or a package's, as the Project panel says where it is made
 /// (<see cref="ProjectViewModel.NamespaceOf"/>).
 /// </param>
@@ -32,6 +32,19 @@ public sealed record ScriptTemplate(string Folder, Func<string, string, string> 
     /// the asset folder and the handlers it can implement; null where no such script can be made.
     /// </summary>
     public Func<string, string, string, IReadOnlyList<string>, string>? Document { get; init; }
+}
+
+/// <summary>What a script made in the Project panel holds; see <see cref="EditorPreferences.NewScripts"/>.</summary>
+public enum NewScriptKind
+{
+    /// <summary>A component, a system that moves what carries it, and a plugin adding the system: something to see at Play.</summary>
+    ComponentSystemAndPlugin,
+
+    /// <summary>A component alone, for a system of the game's to read.</summary>
+    Component,
+
+    /// <summary>A class with nothing in it.</summary>
+    EmptyClass,
 }
 
 /// <summary>What a copy of a script holds, and why it stops the game building, if it does.</summary>

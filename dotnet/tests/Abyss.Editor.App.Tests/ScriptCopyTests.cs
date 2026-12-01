@@ -171,7 +171,7 @@ public sealed class ScriptCopyTests
             new ScriptCopy(Wobble, "Mover1.cs declares Game.Wobble as Mover.cs does: a component is renamed in its copy only when it is named as its file, so the game will not build until one of them is renamed"),
             ComponentRenames.Copied(Wobble, "Mover", "Mover1"));
 
-        const string helpers = "static class Helpers { }";
+        const string helpers = "static class Tools { }";
         Assert.Equal(
             new ScriptCopy(helpers, "Helpers1.cs declares what Helpers.cs does, which is not a component, so the game will not build until one of them is renamed"),
             ComponentRenames.Copied(helpers, "Helpers", "Helpers1"));
@@ -203,6 +203,28 @@ public sealed class ScriptCopyTests
         Assert.Equal(
             "Named1.cs declares what Named.cs does, which is not a component, so the game will not build until one of them is renamed",
             ComponentRenames.Copied("[module: Skip]", "Named", "Named1").Why);
+    }
+
+    /// <summary>
+    /// A new script's copy, of each kind, is the script made with the copy's name: its component or
+    /// class, and what it names after them - its system's class, method and what it calls the
+    /// component, the adder's call and the plugin, the assembly's attribute's too - so nothing is in
+    /// the way. A type named after its file that is not a component is renamed, but not a partial one.
+    /// </summary>
+    [Theory]
+    [InlineData(NewScriptKind.ComponentSystemAndPlugin)]
+    [InlineData(NewScriptKind.Component)]
+    [InlineData(NewScriptKind.EmptyClass)]
+    public void ANewScriptsCopyIsTheScriptMadeWithItsName(NewScriptKind kind)
+    {
+        Assert.Equal(
+            new ScriptCopy(CSharpScript.Text("Game", "Mover1", kind), null),
+            ComponentRenames.Copied(CSharpScript.Text("Game", "Mover", kind), "Mover", "Mover1"));
+
+        Assert.Equal(new ScriptCopy("static class Helpers1 { }", null), ComponentRenames.Copied("static class Helpers { }", "Helpers", "Helpers1"));
+        Assert.Equal(
+            "Menu1.cs declares what Menu.cs does, which is not a component, so the game will not build until one of them is renamed",
+            ComponentRenames.Copied("partial class Menu { }", "Menu", "Menu1").Why);
     }
 
     /// <summary>What compiling the texts together finds wrong, against the .NET libraries and the engine.</summary>

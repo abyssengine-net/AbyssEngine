@@ -7,7 +7,7 @@ namespace Abyss.Editor.ViewModels;
 /// <summary>
 /// What a person sets of the editor itself, whatever project it opens - Edit > Preferences - kept in
 /// a file of theirs, <see cref="DefaultFile"/>: where the package registry is, where screenshots and videos go,
-/// and when the open scene is backed up.
+/// when the open scene is backed up, and what a new script holds.
 /// </summary>
 /// <remarks>Read as it is made, and written each time something is set; a file that cannot be read is as one that says nothing.</remarks>
 public sealed class EditorPreferences
@@ -28,6 +28,7 @@ public sealed class EditorPreferences
                 ScreenshotsFolder = read.RootElement.TryGetProperty("screenshots", out JsonElement screenshots) && screenshots.ValueKind == JsonValueKind.String && screenshots.GetString() is { Length: > 0 } shots ? shots : null;
                 VideosFolder = read.RootElement.TryGetProperty("videos", out JsonElement videos) && videos.ValueKind == JsonValueKind.String && videos.GetString() is { Length: > 0 } kept ? kept : null;
                 Backups = read.RootElement.TryGetProperty("sceneBackups", out JsonElement backups) && backups.ValueKind == JsonValueKind.String && BackupsNamed(backups.GetString()) is { } mode ? mode : DefaultBackups;
+                NewScripts = read.RootElement.TryGetProperty("newScripts", out JsonElement scripts) && scripts.ValueKind == JsonValueKind.String && ScriptsNamed(scripts.GetString()) is { } kind ? kind : DefaultNewScripts;
             }
         }
         catch (Exception unread) when (unread is JsonException or IOException or UnauthorizedAccessException)
@@ -110,6 +111,34 @@ public sealed class EditorPreferences
         Write();
     }
 
+    /// <summary>What a new script holds unless a person says otherwise: a component, a system and a plugin.</summary>
+    public const NewScriptKind DefaultNewScripts = NewScriptKind.ComponentSystemAndPlugin;
+
+    /// <summary>What the Project panel's C# Script holds.</summary>
+    public NewScriptKind NewScripts { get; private set; } = DefaultNewScripts;
+
+    /// <summary>Says what a new script holds from now on; written at once.</summary>
+    /// <exception cref="IOException">The preferences could not be written.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="kind"/> is none of <see cref="NewScriptKind"/>.</exception>
+    public void SetNewScripts(NewScriptKind kind)
+    {
+        if (!Enum.IsDefined(kind))
+        {
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "not a kind of script");
+        }
+
+        NewScripts = kind;
+        Write();
+    }
+
+    /// <summary>What a file's word for what a new script holds means; null for a word it does not know.</summary>
+    private static NewScriptKind? ScriptsNamed(string? word) =>
+        Enum.GetValues<NewScriptKind>().Where(kind => Word(kind) == word).Select(kind => (NewScriptKind?)kind).FirstOrDefault();
+
+    /// <summary>What a file says for a choice: its name in camel case, <c>emptyClass</c>.</summary>
+    private static string Word<T>(T choice)
+        where T : struct, Enum => JsonNamingPolicy.CamelCase.ConvertName(choice.ToString());
+
     /// <summary>What a file's word for when scenes are backed up means; null for a word it does not know.</summary>
     private static SceneBackupMode? BackupsNamed(string? word) =>
         Enum.GetValues<SceneBackupMode>().Where(mode => BackupsWord(mode) == word).Select(mode => (SceneBackupMode?)mode).FirstOrDefault();
@@ -142,6 +171,11 @@ public sealed class EditorPreferences
         if (Backups != DefaultBackups)
         {
             writer.WriteString("sceneBackups", BackupsWord(Backups));
+        }
+
+        if (NewScripts != DefaultNewScripts)
+        {
+            writer.WriteString("newScripts", Word(NewScripts));
         }
 
         writer.WriteEndObject();

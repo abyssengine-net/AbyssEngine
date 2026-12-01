@@ -14,7 +14,7 @@ Put every type in your game's namespace, the project's name by default, or one i
 
 ## Declaring a component
 
-A component is a `partial struct` marked `[AbyssComponent]`. **Component Script** in the Project panel makes one in `scripts`:
+A component is a `partial struct` marked `[AbyssComponent]`. **C# Script** in the Project panel makes one in `scripts`, with a system and a plugin that use it (see [New scripts](../editor/project-panel.md#new-scripts)). A component on its own looks like this:
 
 ```csharp
 [AbyssComponent]

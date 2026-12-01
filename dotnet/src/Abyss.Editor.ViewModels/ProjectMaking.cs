@@ -333,7 +333,7 @@ public sealed class ProjectMaking
 
     /// <summary>
     /// Makes a script in the open folder, picks it, and starts typing its name, as the + button's
-    /// Component Script does: a C# file declaring a component, named as the file is.
+    /// C# Script does: a C# file holding what <see cref="ScriptTemplate.Text"/> writes, named as the file is.
     /// </summary>
     /// <returns>What happened, or null where no script can be made; see <see cref="WhyNoScript"/>.</returns>
     /// <remarks>

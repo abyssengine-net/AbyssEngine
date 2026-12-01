@@ -372,9 +372,10 @@ public sealed class GameProjectTests
     }
 
     /// <summary>
-    /// A script made in the Project panel, and named there, builds in a game of its own, with its
-    /// warnings as errors: its component is registered by the name typed, in the namespace the
-    /// build says, which is the one it was written in before any build had said.
+    /// A script made in the Project panel as a new one is by default, and named there, builds in a
+    /// game of its own, with its warnings as errors: its component, system and plugin are named as
+    /// typed, in the namespace the build says, which is the one it was written in before any build
+    /// had said; and played, its system moves what carries the component up and says where it is.
     /// </summary>
     [Fact]
     public async Task AScriptMadeInTheProjectPanelBuildsAsTheComponentNamed()
@@ -408,9 +409,9 @@ public sealed class GameProjectTests
             {
                 Scripts = new Abyss.Editor.ViewModels.ScriptTemplate(
                     GameProject.ScriptsFolder,
-                    ComponentScript.Text)
+                    (space, name) => CSharpScript.Text(space, name, NewScriptKind.ComponentSystemAndPlugin))
                 {
-                    Namespace = () => ComponentScript.Namespace("Made Game"),
+                    Namespace = () => CSharpScript.Namespace("Made Game"),
                 },
             };
             project.Scan(assets, AssetDatabase.Open(assets), [GameProject.ScriptsFolder]);
@@ -425,6 +426,12 @@ public sealed class GameProjectTests
             ComponentRenamePlan plan = ComponentRenames.Plan(named.From, file, File.ReadAllText(file), (_, _) => null)!;
             ComponentRenamed renamed = await ComponentRenames.Rename(scratch, plan, ComponentRenames.References(null));
             Assert.Null(renamed.Why);
+            string text = File.ReadAllText(file);
+            Assert.DoesNotContain("NewScript", text, StringComparison.Ordinal);
+            foreach (string expected in (string[])["[assembly: AbyssPlugin<Made_Game.HealthPlugin>]", "partial struct Health", "partial class HealthSystem", "void UpdateHealth(", "in Health health,", "health.Speed", "HealthSystem.AddUpdateHealth(", "class HealthPlugin"])
+            {
+                Assert.Contains(expected, text, StringComparison.Ordinal);
+            }
 
             GameBuild built = GameProject.Find(scratch).Build();
 
@@ -439,7 +446,28 @@ public sealed class GameProjectTests
             List<string> notes = [];
             Assert.Equal(["Health"], GameAssembly.Register(game, world, notes).Select(found => found.Name));
             Assert.Empty(notes);
-            Assert.Equal(FieldKind.F32, world.LayoutOf("Health")["Value"].Kind);
+            ComponentLayout layout = world.LayoutOf("Health");
+            Assert.Equal(FieldKind.F32, layout["Speed"].Kind);
+
+            // Played: what carries it, two units a second for half of one, is one up, and the log says so.
+            var commands = world.CreateCommandBuffer();
+            SpawnBatch carrier = commands.Spawn(world.CreateArchetype(world.Transform().Id), 1);
+            carrier.GetSpan<Transform>(0)[0] = Transform.Identity;
+            ulong entity = carrier.Entities[0];
+            world.Apply(commands);
+            world.AddComponent(entity, layout.Id);
+            world.WriteComponent(entity, layout.Id, layout["Speed"].Offset, BitConverter.GetBytes(2f));
+
+            LogReader reader = LogReader.FromNow();
+            using var schedule = new Schedule(world);
+            schedule.AddPlugins(game);
+            schedule.Run(0.5f);
+
+            Assert.Equal(0, schedule.FailureCount);
+            Assert.Equal(1f, world.ReadTransform(entity)!.Value.TranslationY);
+            List<LogEntry> said = [];
+            reader.Read(said);
+            Assert.Contains(said, entry => entry.Source == Log.Game && entry.Message == "Y = 1");
         }
         finally
         {

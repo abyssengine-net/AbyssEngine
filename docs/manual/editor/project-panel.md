@@ -51,23 +51,44 @@ Assets go under `assets`, scripts under `scripts` and shaders under `shaders`. I
 
 ### New scripts
 
-**Component Script** creates `NewComponent.cs`. Type a name, such as `Health`, and both the file and the component are named `Health`:
+**C# Script** creates `NewScript.cs`. Type a name, such as `Mover`, and the file and what it declares are named after it: a component, a system that moves each entity carrying the component up and logs its height, and a plugin that adds the system:
 
 ```csharp
-using System.Runtime.InteropServices;
-using Abyss.Core;
+[assembly: AbyssPlugin<MyGame.MoverPlugin>]
 
 namespace MyGame;
 
 [AbyssComponent]
 [StructLayout(LayoutKind.Sequential)]
-public partial struct Health
+public partial struct Mover
 {
-    public float Value;
+    public float Speed = 1f;
+}
+
+public static partial class MoverSystem
+{
+    [AbyssSystem]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void UpdateMover(ref Transform transform, in Mover mover, in SystemContext context)
+    {
+        transform.TranslationY += mover.Speed * context.DeltaTime;
+        Log.Info($"Y = {transform.TranslationY}");
+    }
+}
+
+public sealed class MoverPlugin : IPlugin
+{
+    public void Build(Schedule schedule)
+    {
+        World world = schedule.World;
+        MoverSystem.AddUpdateMover(schedule, world.Transform(), world.Component<Mover>());
+    }
 }
 ```
 
-The editor builds your scripts, and the new component appears in **Add Component**. See [Declaring a component](../concepts/csharp.md#declaring-a-component).
+The editor builds your scripts, and the new component appears in **Add Component**. Add it to an entity and press Play: the entity rises, and the **Logs** panel shows its height. Then change the system to do what your game needs. See [C# in a game](../concepts/csharp.md).
+
+To make a new script hold only a component, or an empty class, set **New C# Script** under **Scripts** in **Edit ▸ Preferences...**.
 
 ## Rename, move, copy and delete
 
@@ -79,7 +100,7 @@ The editor builds your scripts, and the new component appears in **Add Component
 | **Copy**, **Cut**, **Paste** | Ctrl+C, Ctrl+X, Ctrl+V | Copies or moves the selection into the open folder. |
 | **Delete** | Delete (Cmd+Backspace on a Mac) | Moves the selection to the Recycle Bin, or to the Trash on macOS and Linux, after asking. |
 
-Renaming a script renames its component. If `Wobble.cs` declares one component named `Wobble`, renaming the file to `Bob.cs` renames the struct in your C# and in every scene and prefab that uses it.
+Renaming a script renames its component. If `Wobble.cs` declares one component named `Wobble`, renaming the file to `Bob.cs` renames the struct in your C# and in every scene and prefab that uses it. The system and plugin named after it are renamed too: `WobbleSystem`, its `UpdateWobble` and `WobblePlugin` become `BobSystem`, `UpdateBob` and `BobPlugin`. A script with no component renames the class named after it. Copying a script renames the same names in the copy.
 
 Each copy is a new asset with its own ID. See [Moving, renaming and copying](../concepts/assets.md#moving-renaming-and-copying). You can't move files between top folders, or between the project and a package.
 
