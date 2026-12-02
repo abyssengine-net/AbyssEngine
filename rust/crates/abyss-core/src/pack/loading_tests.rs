@@ -341,7 +341,8 @@ fn a_catalog_is_no_asset() {
     assert_eq!(EntryKind::from_u32(19), Some(EntryKind::File));
     assert_eq!(EntryKind::from_u32(20), Some(EntryKind::Strings));
     assert_eq!(EntryKind::from_u32(21), Some(EntryKind::Localized));
-    assert_eq!(EntryKind::from_u32(22), None);
+    assert_eq!(EntryKind::from_u32(22), Some(EntryKind::RenderTexture));
+    assert_eq!(EntryKind::from_u32(23), None);
 }
 
 /// A pack unmounted is read no more: what was loaded from it stays loaded, what is loaded after is

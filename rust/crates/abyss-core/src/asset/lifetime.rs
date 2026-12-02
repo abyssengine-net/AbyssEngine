@@ -227,6 +227,7 @@ impl AssetRegistry {
             self.shader_imports.remove(&id);
             self.layouts.remove(&id);
             self.asked_colors.remove(&id);
+            self.render_textures.remove(&id);
             self.image_samplings.remove(&id);
             self.from_imports.remove(&id);
             self.waiting_imports.remove(&id);
@@ -389,7 +390,11 @@ impl AssetRegistry {
             // A cubemap or a 3D texture is put in its handle from its import or a pack once either
             // is in hand, and never asked of the server, which has not heard of the handle (see
             // `load_cubemap` and `load_volume`).
-            Some(AssetKind::Image) if self.is_cubemap(id) || self.is_volume(id) => {
+            // A render texture's picture is made at once, as its file is read: there once it is in
+            // the collection, which the server never hears of (`super::render_textures`).
+            Some(AssetKind::Image)
+                if self.is_cubemap(id) || self.is_volume(id) || self.is_render_texture(id) =>
+            {
                 let handle = self.image(id)?;
                 world
                     .get_resource::<Assets<Image>>()

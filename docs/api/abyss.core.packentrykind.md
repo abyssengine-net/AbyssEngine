@@ -34,3 +34,4 @@ public enum PackEntryKind : uint
 | `File` | 19 | A file of a package's own kind a scene's [`FileRef`](abyss.core.fileref.md) names, as it is: what [`World.ReadFile`](abyss.core.world.md#readfile) reads. |
 | `Strings` | 20 | One language's strings of every string table, packed as [`Pack`](abyss.core.stringtable.md#pack) packs them, named `strings/` and the language's code: what a game hands its [`Localization`](abyss.core.localization.md). |
 | `Localized` | 21 | A localized asset's file, JSON naming its default and each language's file by their paths, as [`LocalizedAsset.ToJson`](abyss.core.localizedasset.md#tojson) writes it with no identities. |
+| `RenderTexture` | 22 | A render texture's file as it is, JSON of its size and how it is drawn, as [`RenderTextureFile.ToJson`](abyss.core.rendertexturefile.md#tojson) writes it: what the engine makes its picture by. |

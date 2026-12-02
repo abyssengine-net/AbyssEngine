@@ -1138,6 +1138,8 @@ public static class SceneJson
             ReadReference(field.Name, FieldAsset.File, field.Value, path),
         JsonValueKind.Object when field.Value.TryGetProperty("scene", out JsonElement path) =>
             ReadReference(field.Name, FieldAsset.Scene, field.Value, path),
+        JsonValueKind.Object when field.Value.TryGetProperty("renderTexture", out JsonElement path) =>
+            ReadReference(field.Name, FieldAsset.RenderTexture, field.Value, path),
         JsonValueKind.Object when field.Value.TryGetProperty("entity", out JsonElement entity) =>
             ReadEntity(field.Name, entity),
         JsonValueKind.Object when field.Value.TryGetProperty("string", out JsonElement said) =>
@@ -1258,6 +1260,7 @@ public static class SceneJson
         FieldAsset.Data => "asset",
         FieldAsset.File => "file",
         FieldAsset.Scene => "scene",
+        FieldAsset.RenderTexture => "renderTexture",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a kind of asset a field names."),
     };
 
@@ -1269,6 +1272,7 @@ public static class SceneJson
         FieldAsset.Data => "a data asset",
         FieldAsset.File => "a file",
         FieldAsset.Scene => "a scene",
+        FieldAsset.RenderTexture => "a render texture",
         _ => "a prefab",
     };
 

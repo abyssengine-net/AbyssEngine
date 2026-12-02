@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam.
+Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam, or drawing into a render texture.
 
 ```csharp
 public readonly struct WorldCameras
@@ -20,7 +20,7 @@ A camera with a Camera Follow 2D follows its Target while the game plays, kept i
 public WorldCameras(World world)
 ```
 
-Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam.
+Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam, or drawing into a render texture.
 
 **Parameters**
 
@@ -47,3 +47,20 @@ Shakes `camera` around its position by at most `strength` units, fading over `se
 **Exceptions**
 
 - `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed entity, and `AbyssStatus.InvalidCameraEffect` for an entity that is not a camera, or an invalid strength or duration.
+
+### SetTexture
+
+```csharp
+public void SetTexture(ulong camera, ImageId? texture)
+```
+
+Has `camera` draw into a render texture in place of the screen, or into the screen again for null: over its Target Texture, which this takes away. The texture is one made by [`World.CreateRenderTexture`](abyss.core.world.md#createrendertexture) or loaded from a `.rtex` file; a material, a UI image or a sprite shows it as any image.
+
+**Parameters**
+
+- `camera`: The camera's entity.
+- `texture`: The render texture, or null for the screen.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed entity, and `AbyssStatus.InvalidImage` for an entity that is not a camera, or an image that is no render texture.

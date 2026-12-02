@@ -125,6 +125,9 @@ public static class AssetFiles
     /// <summary>What a new animator controller is called before it is renamed, numbered where one is already.</summary>
     public const string NewControllerName = "NewController";
 
+    /// <summary>What a new render texture is called before it is renamed, numbered where one is already.</summary>
+    public const string NewRenderTextureName = "NewRenderTexture";
+
     /// <summary>What a UI document made in the Project panel is called until somebody names it.</summary>
     public const string NewUiDocumentName = "NewUIDocument";
 

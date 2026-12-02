@@ -345,6 +345,9 @@ public static class Icons
     /// <summary>Phosphor's <c>monitor</c>, for the screen a UI document's canvas is laid out as.</summary>
     public const string Monitor = "\uE32E";
 
+    /// <summary>Phosphor's <c>monitor-play</c>, for a render texture: a picture a camera draws into.</summary>
+    public const string MonitorPlay = "\uE58C";
+
     /// <summary>Phosphor's <c>mouse</c>: a binding of the mouse, on the Input page.</summary>
     public const string Mouse = "\uE33A";
 
@@ -533,7 +536,7 @@ public static class Icons
     /// Only these, because each size of each is a square of the atlas: every icon at every size
     /// would take more of it than all of the text.
     /// </remarks>
-    public static IReadOnlyList<string> Large { get; } = [Blueprint, Bone, Cpu, Cube, CubeFocus, FileAudio, FileCode, FileCSharp, FileCss, FileDashed, FileJs, FileMd, FileRs, FileTxt, FilmSlate, FilmStrip, Folder, Globe, Image, Layout, PersonSimpleRun, Sphere, TextAa, Translate];
+    public static IReadOnlyList<string> Large { get; } = [Blueprint, Bone, Cpu, Cube, CubeFocus, FileAudio, FileCode, FileCSharp, FileCss, FileDashed, FileJs, FileMd, FileRs, FileTxt, FilmSlate, FilmStrip, Folder, Globe, Image, Layout, MonitorPlay, PersonSimpleRun, Sphere, TextAa, Translate];
 
     /// <summary>
     /// The icons the Scene panel marks its lights, 2D lights among them, cameras, camera bounds, sources of sound, particle planes and emitters, trails, lines and fog volumes with,

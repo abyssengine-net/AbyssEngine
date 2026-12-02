@@ -60,7 +60,7 @@ How many models plugins have asked to be baked since the world was made; see [`W
 public WorldCameras Cameras { get; }
 ```
 
-Cameras, as a game shakes them; see [`WorldCameras`](abyss.core.worldcameras.md).
+Cameras, as a game shakes them and points them at render textures; see [`WorldCameras`](abyss.core.worldcameras.md).
 
 ### DataAssetsVersion
 
@@ -1313,6 +1313,42 @@ What material an entity is drawn with, mesh or no mesh, or `null` if it has none
 **Parameters**
 
 - `entity`
+
+### CreateRenderTexture
+
+```csharp
+public ImageId CreateRenderTexture(int width, int height, bool hdr = false)
+```
+
+Makes a render texture with no file: a picture a camera draws into, given to it with [`WorldCameras.SetTexture`](abyss.core.worldcameras.md#settexture), which a material, a UI image or a sprite shows as it shows any image - a picture-in-picture, a split screen, a portrait. Empty until a camera draws into it. A `.rtex` file makes one the editor can name in a material and a camera's Target Texture.
+
+**Parameters**
+
+- `width`: Pixels across, 1 to [`Assets.LargestImage`](abyss.core.assets.md#largestimage).
+- `height`: Pixels down, 1 to [`Assets.LargestImage`](abyss.core.assets.md#largestimage).
+- `hdr`: Whether it holds colors brighter than white, 16 bits a channel; 8 bits a channel in sRGB otherwise.
+
+**Exceptions**
+
+- `AbyssException`: A side is zero or larger than [`Assets.LargestImage`](abyss.core.assets.md#largestimage).
+
+### ReloadRenderTexture
+
+```csharp
+public void ReloadRenderTexture(string path)
+```
+
+Reads a render texture's `.rtex` file again, its picture made again in place for everything showing it.
+
+**Parameters**
+
+- `path`: Relative to the asset root.
+
+**Exceptions**
+
+- `AbyssException`: The path is not a render texture's, or it cannot be read; the picture made before is kept.
+
+What the editor does when it saves one. One nothing has loaded yet is left to be read when something does.
 
 ### CreateImage
 

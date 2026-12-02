@@ -271,6 +271,9 @@ pub enum EntryKind {
     /// one of its own, by their paths: read through Bevy's asset server for a font, and by the
     /// engine for an image or a sound; see [`crate::asset::localized`].
     Localized = 21,
+    /// A render texture's file as it is, JSON of its size and how it is drawn: what the engine makes
+    /// its picture by; see [`crate::render_texture`].
+    RenderTexture = 22,
 }
 
 impl EntryKind {
@@ -298,6 +301,7 @@ impl EntryKind {
             19 => Self::File,
             20 => Self::Strings,
             21 => Self::Localized,
+            22 => Self::RenderTexture,
             _ => return None,
         })
     }

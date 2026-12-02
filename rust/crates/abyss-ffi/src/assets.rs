@@ -828,6 +828,71 @@ pub unsafe extern "C" fn abyss_image_update(
     })
 }
 
+/// Makes a render texture with no file, `width` by `height` pixels, HDR where `hdr` is not zero,
+/// for a camera to draw into and a material to show, and writes its image id to `out_image`. See
+/// `abyss_core::render_texture`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_image` must be valid for writing a `u64`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_render_texture_create(
+    world: *mut AbyssWorldHandle,
+    width: u32,
+    height: u32,
+    hdr: u32,
+    out_image: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let image = handle.world.create_render_texture(width, height, hdr != 0)?;
+        // SAFETY: forwarded to the caller's obligation on `out_image`.
+        unsafe { write_out(out_image, image, "out_image") }
+    })
+}
+
+/// Has the camera `camera` draw into the render texture `image` in place of the screen, or into the
+/// screen again where `image` is zero, over its Target Texture. See
+/// `abyss_core::world::AbyssWorld::set_camera_texture`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_camera_set_texture(
+    world: *mut AbyssWorldHandle,
+    camera: u64,
+    image: u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.set_camera_texture(camera, (image != 0).then_some(image))
+    })
+}
+
+/// Reads the render texture at `path` again, its picture made again in place for everything
+/// showing it, as the editor saves its file. See
+/// `abyss_core::asset::AssetRegistry::reload_render_texture`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `path` must be a null-terminated UTF-8 string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_render_texture_reload(
+    world: *mut AbyssWorldHandle,
+    path: *const c_char,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let path = unsafe { text_arg(path, "path") }?;
+        handle.world.reload_render_texture(path)
+    })
+}
+
 /// Tells an image made from pixels how to be drawn: `filter`, `wrap` and `aniso` numbered as an
 /// imported texture's are, and `mip_levels` its levels, its own counted - 1 for no mipmaps, 0 for
 /// every level down to one texel - made of its pixels, and made again of every pixels it is given

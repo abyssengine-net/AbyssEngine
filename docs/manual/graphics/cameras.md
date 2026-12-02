@@ -33,6 +33,8 @@ To draw one camera over another, for a minimap or a view model:
 1. Give the top camera a higher **Order**.
 2. Set its **Clear Color** to **None**.
 
+To draw a camera into a picture that a material or a UI image shows, such as a security monitor, see [Render textures](render-textures.md).
+
 ### Projection from code
 
 `World.SetProjection` sets a camera's projection and `ProjectionOf` reads it. A field of view of 0 makes it orthographic, `Across` world units along the view's shorter side. To get `camera`, see [Cameras from code](#cameras-from-code).
@@ -258,5 +260,6 @@ if (context.Input.Pointer is Vector2 pointer
 
 - [Lights](lights.md)
 - [Textures](textures.md)
+- [Render textures](render-textures.md)
 - [2D cameras](../2d/cameras-2d.md)
 - Scripting API: [World](../../api/abyss.core.world.md), [SceneProjection](../../api/abyss.core.sceneprojection.md), [CameraSky](../../api/abyss.core.camerasky.md), [CameraSkybox](../../api/abyss.core.cameraskybox.md), [CameraFog](../../api/abyss.core.camerafog.md), [CameraVolumetricFog](../../api/abyss.core.cameravolumetricfog.md), [FogVolume](../../api/abyss.core.fogvolume.md), [CameraBloom](../../api/abyss.core.camerabloom.md), [CameraDepthOfField](../../api/abyss.core.cameradepthoffield.md), [DepthOfFieldMode](../../api/abyss.core.depthoffieldmode.md), [WorldCameras](../../api/abyss.core.worldcameras.md), [Ray3D](../../api/abyss.core.ray3d.md)

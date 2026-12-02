@@ -59,6 +59,7 @@
             { "path": "graphics/lights", "title": "Lights" },
             { "path": "graphics/meshes-and-materials", "title": "Meshes and materials" },
             { "path": "graphics/textures", "title": "Textures" },
+            { "path": "graphics/render-textures", "title": "Render textures" },
             { "path": "graphics/models", "title": "Models" },
             { "path": "graphics/blend-shapes", "title": "Blend shapes" },
             { "path": "graphics/shaders", "title": "Shaders" },

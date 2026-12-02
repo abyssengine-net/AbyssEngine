@@ -116,6 +116,7 @@ public sealed class ManualViewModel
         ["UiOpacity"] = "manual/ui/documents#transform-and-opacity",
         ["UiTransformOrigin"] = "manual/ui/documents#transform-and-opacity",
         ["UiSounds"] = "manual/ui/style-sheets#sounds",
+        ["TargetTexture"] = "manual/graphics/render-textures",
         ["UiNavigation"] = "manual/ui/documents#keys-and-a-gamepad",
         ["UiFocusFirst"] = "manual/ui/documents#keys-and-a-gamepad",
     };

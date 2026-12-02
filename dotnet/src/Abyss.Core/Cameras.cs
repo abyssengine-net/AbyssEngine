@@ -4,7 +4,7 @@ namespace Abyss.Core;
 
 /// <summary>
 /// Cameras, as a game moves them from its code beyond what their components say: shaken for a hit
-/// or a boss's slam.
+/// or a boss's slam, or drawing into a render texture.
 /// </summary>
 /// <remarks>
 /// A camera with a Camera Follow 2D follows its Target while the game plays, kept inside the Camera
@@ -34,11 +34,31 @@ public readonly unsafe struct WorldCameras(World world)
         AbyssFfi.ThrowIfFailed(
             AbyssFfi.abyss_camera_shake(world.CheckedHandle, camera, strength, seconds));
     }
+
+    /// <summary>
+    /// Has <paramref name="camera"/> draw into a render texture in place of the screen, or into the
+    /// screen again for null: over its Target Texture, which this takes away. The texture is one made
+    /// by <see cref="World.CreateRenderTexture"/> or loaded from a <c>.rtex</c> file; a material, a UI
+    /// image or a sprite shows it as any image.
+    /// </summary>
+    /// <param name="camera">The camera's entity.</param>
+    /// <param name="texture">The render texture, or null for the screen.</param>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity,
+    /// <see cref="AbyssStatus.EntityNotFound"/> for a removed entity, and
+    /// <see cref="AbyssStatus.InvalidImage"/> for an entity that is not a camera, or an image that is no
+    /// render texture.
+    /// </exception>
+    public void SetTexture(ulong camera, ImageId? texture)
+    {
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_camera_set_texture(world.CheckedHandle, camera, texture?.Value ?? 0));
+    }
 }
 
 public sealed partial class World
 {
-    /// <summary>Cameras, as a game shakes them; see <see cref="WorldCameras"/>.</summary>
+    /// <summary>Cameras, as a game shakes them and points them at render textures; see <see cref="WorldCameras"/>.</summary>
     public WorldCameras Cameras => new(this);
 }
 

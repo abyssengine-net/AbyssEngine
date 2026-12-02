@@ -242,6 +242,7 @@ public sealed record FieldHint(string Field)
                         "prefab" => FieldAsset.Prefab,
                         "controller" => FieldAsset.Controller,
                         "ui" => FieldAsset.Ui,
+                        "rendertexture" => FieldAsset.RenderTexture,
                         _ => FieldAsset.None,
                     }
                     : FieldAsset.None,
@@ -330,4 +331,7 @@ public enum FieldAsset
 
     /// <summary>A scene, as a <see cref="SceneRef"/> holds it.</summary>
     Scene = 7,
+
+    /// <summary>A render texture: a camera's Target Texture.</summary>
+    RenderTexture = 8,
 }

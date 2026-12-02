@@ -345,6 +345,9 @@ internal static partial class Program
         // And the clip files, so a sprite plays a clip as it is saved.
         using var animationClips = new SaveWatcher(Host.AssetRoot, "*" + AnimationClipFiles.Extension);
 
+        // And the render textures, so a camera draws into one as it is saved.
+        using var renderTextures = new SaveWatcher(Host.AssetRoot, "*" + RenderTextureFile.Extension);
+
         // And the stylesheets, so a document is styled by a sheet as it is saved.
         using var styleSheets = new SaveWatcher(Host.AssetRoot, "*" + StyleSheetFiles.Extension);
 
@@ -1404,6 +1407,11 @@ internal static partial class Program
                 editor.AnimationClipSaved(saved);
             }
 
+            foreach (string saved in renderTextures.Due())
+            {
+                editor.RenderTextureSaved(saved);
+            }
+
             IReadOnlyList<string> dataSaved = dataAssets.Due();
             foreach (string saved in dataSaved)
             {
@@ -1480,6 +1488,10 @@ internal static partial class Program
                 else if (parts[1] == "assets" && named.EndsWith(AnimationClipFiles.Extension, StringComparison.OrdinalIgnoreCase))
                 {
                     editor.AnimationClipSaved(named);
+                }
+                else if (parts[1] == "assets" && RenderTextureFile.Is(named))
+                {
+                    editor.RenderTextureSaved(named);
                 }
                 else if (parts[1] == "assets" && DataAssetFile.Is(named))
                 {

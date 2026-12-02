@@ -139,6 +139,11 @@ internal sealed class ChangeWriter
 
                 break;
 
+            // The render texture's file written whole, and its picture made again as it now says.
+            case RenderTextureFileChange texture:
+                _editor.WriteRenderTexture(texture.Path, forward ? texture.After : texture.Before);
+                break;
+
             case AssignChange assigned:
                 _engine.Post(world => Quietly(() => Assign(world, assigned, forward)));
                 _editor.RequestCapture();

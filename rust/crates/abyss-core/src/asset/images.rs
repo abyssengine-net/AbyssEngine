@@ -117,6 +117,12 @@ impl AssetRegistry {
             return Ok(found);
         }
 
+        // A render texture: a picture made as its file says, which no loader reads; see
+        // [`render_textures`](super::render_textures).
+        if crate::render_texture::is_render_texture(path) {
+            return self.load_render_texture(world, path);
+        }
+
         // Read before anything is inserted, so a setting this build does not name costs the caller
         // an error rather than an id that names a load nobody asked for.
         settings.read()?;
@@ -501,6 +507,7 @@ impl AssetRegistry {
         self.settle_frames(world);
         self.settle_audio(world);
         self.settle_controllers(world);
+        self.settle_render_textures(world);
         self.settle_localized(world);
 
         for model in std::mem::take(&mut self.described_models) {

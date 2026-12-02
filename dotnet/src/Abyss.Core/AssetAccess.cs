@@ -137,6 +137,9 @@ public readonly struct AssetAccess
     public ImageId CreateImage(int width, int height, ReadOnlySpan<byte> rgba, ImageColor color = ImageColor.Srgb) =>
         _world.CreateImage(width, height, rgba, color);
 
+    /// <inheritdoc cref="World.CreateRenderTexture"/>
+    public ImageId CreateRenderTexture(int width, int height, bool hdr = false) => _world.CreateRenderTexture(width, height, hdr);
+
     /// <inheritdoc cref="World.UpdateImage"/>
     public void UpdateImage(ImageId image, int width, int height, ReadOnlySpan<byte> rgba) =>
         _world.UpdateImage(image, width, height, rgba);

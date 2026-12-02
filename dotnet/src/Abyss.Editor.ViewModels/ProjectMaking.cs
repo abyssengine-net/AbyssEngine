@@ -180,6 +180,10 @@ public sealed class ProjectMaking
     /// <remarks>Only under the assets, which is where an Animator's controller is read from.</remarks>
     public string? WhyNoController => WhyNotInAssets("an animator controller");
 
+    /// <summary>Why no render texture can be made in the open folder, or null where one can.</summary>
+    /// <remarks>Only under the assets, which is where a camera's Target Texture and a material read one from.</remarks>
+    public string? WhyNoRenderTexture => WhyNotInAssets("a render texture");
+
     /// <summary>Why no UI document can be made in the open folder, or null where one can.</summary>
     /// <remarks>Only under the assets, which is where a UI Document's document is read from.</remarks>
     public string? WhyNoUiDocument => WhyNotInAssets("a UI document");
@@ -474,6 +478,14 @@ public sealed class ProjectMaking
     /// <returns>What happened, or null where none can be made; see <see cref="WhyNoController"/>.</returns>
     public FileChange? NewController() => MakeInOpen(WhyNoController, "animator controller", () =>
         Write(AssetFiles.NewControllerName, ControllerFiles.Extension, ControllerFiles.New));
+
+    /// <summary>
+    /// Makes a render texture in the open folder, 512 by 512 pixels, picks it, and starts typing its
+    /// name, as the Create menu's Render Texture does.
+    /// </summary>
+    /// <returns>What happened, or null where none can be made; see <see cref="WhyNoRenderTexture"/>.</returns>
+    public FileChange? NewRenderTexture() => MakeInOpen(WhyNoRenderTexture, "render texture", () =>
+        Write(AssetFiles.NewRenderTextureName, RenderTextureFile.Extension, new RenderTextureFile().ToJson()));
 
     /// <summary>
     /// Makes a stylesheet in the open folder, picks it, and starts typing its name, as the Create

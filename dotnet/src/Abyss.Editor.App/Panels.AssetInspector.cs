@@ -67,6 +67,103 @@ internal sealed partial class Panels
         Placed(_inspectorPlaces, "clip-loop");
     }
 
+    /// <summary>A render texture picked in the Project panel, in the Inspector: its size, in pixels or by the screen, whether it holds HDR colors, and how it is sampled.</summary>
+    private void DrawRenderTextureFile(RenderTextureFileViewModel file)
+    {
+        if (file.Problem is { } problem)
+        {
+            ImGui.PushTextWrapPos(0f);
+            Said($"It cannot be read: {problem}", WarningColor);
+            ImGui.PopTextWrapPos();
+            return;
+        }
+
+        if (file.Texture is not { } texture)
+        {
+            return;
+        }
+
+        ImGui.BeginDisabled(!file.Editable);
+        float wide = Named("Size", "Fixed: so many pixels. Screen: a share of the screen, made again as it changes size");
+        ImGui.SetNextItemWidth(wide);
+        if (ImGui.BeginCombo("##rt-size", texture.Size.ToString()))
+        {
+            foreach (RenderTextureSize size in Enum.GetValues<RenderTextureSize>())
+            {
+                if (Buttons.Selectable(size.ToString(), size == texture.Size) && size != texture.Size)
+                {
+                    Later(() => file.SetSize(size));
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        Placed(_inspectorPlaces, "rt-size");
+        if (texture.Size == RenderTextureSize.Fixed)
+        {
+            wide = Named("Width", "How many pixels across");
+            int width = texture.Width;
+            ImGui.SetNextItemWidth(wide);
+            ImGui.InputInt("##rt-width", ref width, 0, 0);
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
+                file.SetWidth(Math.Clamp(width, 1, RenderTextureFile.Largest));
+            }
+
+            Placed(_inspectorPlaces, "rt-width");
+            wide = Named("Height", "How many pixels down");
+            int height = texture.Height;
+            ImGui.SetNextItemWidth(wide);
+            ImGui.InputInt("##rt-height", ref height, 0, 0);
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
+                file.SetHeight(Math.Clamp(height, 1, RenderTextureFile.Largest));
+            }
+
+            Placed(_inspectorPlaces, "rt-height");
+        }
+        else
+        {
+            wide = Named("Scale", "What share of the screen it is: 1 the whole of it, 0.5 half across and half down");
+            float scale = texture.Scale;
+            ImGui.SetNextItemWidth(wide);
+            ImGui.DragFloat("##rt-scale", ref scale, 0.01f, RenderTextureFileViewModel.LeastScale, RenderTextureFileViewModel.MostScale, "%.3g");
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
+                file.SetScale(Math.Clamp(scale, RenderTextureFileViewModel.LeastScale, RenderTextureFileViewModel.MostScale));
+            }
+
+            Placed(_inspectorPlaces, "rt-scale");
+        }
+
+        Named("HDR", "Holds colors brighter than white, 16 bits a channel, for a material that glows by them");
+        bool hdr = texture.Hdr;
+        if (ImGui.Checkbox("##rt-hdr", ref hdr))
+        {
+            Later(() => file.SetHdr(hdr));
+        }
+
+        Placed(_inspectorPlaces, "rt-hdr");
+        wide = Named("Filter", "Linear blends its pixels where it is drawn larger or smaller; Nearest keeps each square, for pixel art");
+        ImGui.SetNextItemWidth(wide);
+        if (ImGui.BeginCombo("##rt-filter", texture.Filter.ToString()))
+        {
+            foreach (RenderTextureFilter filter in Enum.GetValues<RenderTextureFilter>())
+            {
+                if (Buttons.Selectable(filter.ToString(), filter == texture.Filter) && filter != texture.Filter)
+                {
+                    Later(() => file.SetFilter(filter));
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        Placed(_inspectorPlaces, "rt-filter");
+        ImGui.EndDisabled();
+    }
+
     /// <summary>
     /// Several files and folders picked in the Project panel: a button for each kind of them, reading
     /// how many and of what, which picks those alone.

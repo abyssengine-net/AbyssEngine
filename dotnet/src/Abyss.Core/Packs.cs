@@ -70,6 +70,9 @@ public enum PackEntryKind : uint
 
     /// <summary>A localized asset's file, JSON naming its default and each language's file by their paths, as <see cref="LocalizedAsset.ToJson"/> writes it with no identities.</summary>
     Localized = 21,
+
+    /// <summary>A render texture's file as it is, JSON of its size and how it is drawn, as <see cref="RenderTextureFile.ToJson"/> writes it: what the engine makes its picture by.</summary>
+    RenderTexture = 22,
 }
 
 /// <summary>

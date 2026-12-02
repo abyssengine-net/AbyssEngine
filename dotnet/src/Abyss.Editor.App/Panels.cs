@@ -2029,6 +2029,10 @@ internal sealed partial class Panels
     private string? DraggedController =>
         _dragging is [AssetEntryViewModel { IsController: true, AssetPath: { } path }] ? path : null;
 
+    /// <summary>The render texture being dragged from the Project panel, alone, by its path under the assets; null for anything else.</summary>
+    private string? DraggedRenderTexture =>
+        _dragging is [AssetEntryViewModel { IsRenderTexture: true, AssetPath: { } path }] ? path : null;
+
     /// <summary>The data asset being dragged from the Project panel, by its path under the assets, where it is of the kind <paramref name="type"/> names; null otherwise.</summary>
     private string? DraggedData(string? type) =>
         type is not null && _dragging is [AssetEntryViewModel { IsDataAsset: true, AssetPath: { } path } entry] && _editor.Project.DataAssetKindOf(entry) == type ? path : null;

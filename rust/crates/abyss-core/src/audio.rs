@@ -41,7 +41,8 @@
 //! # The listener
 //!
 //! Sound is heard from the first entity with an [`AudioListener`], or, where a game has none, from
-//! its first camera: what is to its right is heard on the right.
+//! its first camera that draws the screen, not into a render texture: what is to its right is
+//! heard on the right.
 //!
 //! # An Audio Source
 //!
@@ -1703,6 +1704,10 @@ fn quaternion(rotation: Quat) -> mint::Quaternion<f32> {
     }
 }
 
+/// The cameras sound may be heard from where a game has no listener: the game's own, but one that
+/// draws into a render texture, which is no player's view.
+type HeardFrom = (Without<EngineOwned>, Without<crate::render_texture::DrawsInto>);
+
 /// Plays what was asked of sound and moves every sound on; see [`AudioOutput::frame`]. After the
 /// transforms are worked out, so a sound in the world is where its entity is drawn.
 #[allow(clippy::needless_pass_by_value, clippy::too_many_arguments)]
@@ -1715,7 +1720,7 @@ fn play_sound(
     clock: Option<Res<Time<Virtual>>>,
     settings: Option<Res<crate::time::TimeSettings>>,
     listeners: Query<(Entity, &GlobalTransform), With<AudioListener>>,
-    cameras: Query<(Entity, &GlobalTransform, &Camera), Without<EngineOwned>>,
+    cameras: Query<(Entity, &GlobalTransform, &Camera), HeardFrom>,
     places: Query<&GlobalTransform>,
     sources: Query<(Entity, Ref<AudioSource>), Without<EngineOwned>>,
 ) {

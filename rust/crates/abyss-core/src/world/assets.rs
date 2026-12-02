@@ -248,6 +248,71 @@ impl AbyssWorld {
         })
     }
 
+    /// Makes a render texture with no file, for a camera to draw into; see
+    /// [`crate::asset::AssetRegistry::create_render_texture`].
+    pub fn create_render_texture(
+        &mut self,
+        width: u32,
+        height: u32,
+        hdr: bool,
+    ) -> AbyssResult<u64> {
+        self.with_registry(|world, registry| {
+            registry.create_render_texture(world, width, height, hdr)
+        })
+    }
+
+    /// Reads the render texture at `path` again, as the editor saves it; see
+    /// [`crate::asset::AssetRegistry::reload_render_texture`].
+    pub fn reload_render_texture(&mut self, path: &str) -> AbyssResult<()> {
+        self.with_registry(|world, registry| registry.reload_render_texture(world, path))
+    }
+
+    /// Has the camera `camera`, by its bits, draw into the render texture `image` in place of the
+    /// screen, or into the screen again for `None`: what a game's code says over the camera's Target
+    /// Texture, which it takes away. See [`crate::render_texture`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::EntityNotFound`] for no entity, [`AbyssError::InvalidImage`] for an entity
+    /// that is no camera or an image that is no render texture, which a camera cannot draw into,
+    /// and what [`crate::asset::AssetRegistry::image`] says of an id naming no image.
+    pub fn set_camera_texture(&mut self, camera: u64, image: Option<u64>) -> AbyssResult<()> {
+        let entity = crate::world::entity_of(camera)?;
+        let handle = match image {
+            Some(id) if !self.asset_registry.is_render_texture(id) => {
+                return Err(AbyssError::InvalidImage(format!(
+                    "image {id} is no render texture, so a camera cannot draw into it: make one with CreateRenderTexture or a .rtex file"
+                )));
+            }
+            Some(id) => Some(self.asset_registry.image(id)?),
+            None => None,
+        };
+        let world = self.try_bevy_world_mut()?;
+        let mut found =
+            world.get_entity_mut(entity).map_err(|_| AbyssError::EntityNotFound(camera))?;
+        if !found.contains::<bevy_camera::Camera>() {
+            return Err(AbyssError::InvalidImage(format!(
+                "entity {camera} is no camera, so it draws into no render texture"
+            )));
+        }
+        found.remove::<crate::render_texture::TargetTexture>();
+        match handle {
+            Some(handle) => {
+                found.insert((
+                    crate::render_texture::DrawsInto(handle),
+                    crate::render_texture::AimedByCode,
+                ));
+            }
+            None => {
+                found.remove::<(
+                    crate::render_texture::DrawsInto,
+                    crate::render_texture::AimedByCode,
+                )>();
+            }
+        }
+        Ok(())
+    }
+
     /// Gives an image new pixels in place; see [`crate::asset::AssetRegistry::update_image`].
     pub fn update_image(
         &mut self,

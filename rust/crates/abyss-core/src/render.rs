@@ -163,6 +163,9 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     // And Pixel Perfect Cameras, which a world with no renderer holds and saves as a drawn one
     // does; see `crate::pixel_camera`.
     crate::pixel_camera::install(app);
+    // And render textures, which a camera draws into in place of the screen, in a world with no
+    // renderer as in a drawn one; see `crate::render_texture`.
+    crate::render_texture::install(app);
     // And Parallax 2D, which a world with no renderer holds and saves as a drawn one does; see
     // `crate::parallax`.
     crate::parallax::install(app);
@@ -1107,10 +1110,12 @@ impl GameView {
     }
 }
 
-/// The game's cameras: every camera the engine did not spawn for its own use.
+/// The game's cameras that draw the screen: every camera the engine did not spawn for its own use,
+/// but one that draws into a render texture (`crate::render_texture`).
 type GameCamera = (
     bevy_ecs::query::With<bevy_camera::Camera>,
     bevy_ecs::query::Without<crate::engine::EngineOwned>,
+    bevy_ecs::query::Without<crate::render_texture::DrawsInto>,
 );
 
 /// Points the game's cameras at the Game view; see [`GameView`].
@@ -1544,7 +1549,8 @@ mod tests {
     }
 
     /// Every camera of the game's is pointed at the Game view, and the engine's own is left where
-    /// it was - once, since pointing one where it already is would recompute it at every frame.
+    /// it was - once, since pointing one where it already is would recompute it at every frame - and
+    /// so is one that draws into a render texture.
     #[test]
     fn the_game_s_cameras_draw_into_the_game_view_and_the_engine_s_does_not() {
         use bevy_camera::RenderTarget;
@@ -1557,6 +1563,13 @@ mod tests {
         let game =
             world.spawn((bevy_camera::Camera::default(), bevy_camera::Projection::default())).id();
         let engine = world.spawn((bevy_camera::Camera::default(), crate::engine::EngineOwned)).id();
+        let picture = bevy_asset::Handle::<bevy_image::Image>::default();
+        let monitor = world
+            .spawn((
+                bevy_camera::Camera::default(),
+                crate::render_texture::DrawsInto(picture.clone()),
+            ))
+            .id();
 
         world.run_system_once(route_game_cameras).expect("it runs");
         assert!(
@@ -1580,6 +1593,10 @@ mod tests {
         assert_eq!(routed(&world), Some((image.clone(), 1.5)));
         assert!(touched(&world), "Bevy has to be told the target changed");
         assert!(matches!(world.get::<RenderTarget>(engine), Some(RenderTarget::Window(_))));
+        assert!(
+            matches!(world.get::<RenderTarget>(monitor), Some(RenderTarget::Window(_))),
+            "a camera drawing into a render texture is not the Game view's",
+        );
 
         world.clear_trackers();
         world.run_system_once(route_game_cameras).expect("it runs");

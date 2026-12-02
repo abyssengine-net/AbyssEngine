@@ -2398,6 +2398,24 @@
           "summary": "The renderer."
         },
         {
+          "page": "abyss.core.rendertexturefile",
+          "title": "RenderTextureFile",
+          "kind": "Record",
+          "summary": "A render texture's file, .rtex: a picture a camera draws into each frame, which a material, a UI image or a sprite shows as any image - a monitor in the level, a minimap, a portrait."
+        },
+        {
+          "page": "abyss.core.rendertexturefilter",
+          "title": "RenderTextureFilter",
+          "kind": "Enum",
+          "summary": "How a render texture is sampled where it is drawn larger or smaller than it is."
+        },
+        {
+          "page": "abyss.core.rendertexturesize",
+          "title": "RenderTextureSize",
+          "kind": "Enum",
+          "summary": "How a render texture is sized."
+        },
+        {
           "page": "abyss.core.requiredattribute",
           "title": "RequiredAttribute",
           "kind": "Class",
@@ -3241,7 +3259,7 @@
           "page": "abyss.core.worldcameras",
           "title": "WorldCameras",
           "kind": "Struct",
-          "summary": "Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam."
+          "summary": "Cameras, as a game moves them from its code beyond what their components say: shaken for a hit or a boss's slam, or drawing into a render texture."
         },
         {
           "page": "abyss.core.worldlights2d",

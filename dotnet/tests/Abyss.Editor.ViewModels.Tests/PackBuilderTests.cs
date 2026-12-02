@@ -1181,6 +1181,55 @@ public sealed class PackBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// A render texture a level's camera draws into goes into the pack as its file is, which a built
+    /// game makes its picture by and loads as an image; one nothing names stays out.
+    /// </summary>
+    [Fact]
+    public void ARenderTextureACameraDrawsIntoGoesIntoThePack()
+    {
+        Directory.CreateDirectory(Path.Combine(Assets, "screens"));
+        string monitor = new RenderTextureFile { Width = 320, Height = 180, Hdr = true }.ToJson();
+        File.WriteAllText(Path.Combine(Assets, "screens", "monitor.rtex"), monitor);
+        File.WriteAllText(Path.Combine(Assets, "screens", "unused.rtex"), new RenderTextureFile().ToJson());
+        World world = Ready(Assets);
+        EditorViewModel editor = Editor(world, Assets);
+        AssetDatabase database = editor.Project.Database;
+        File.WriteAllText(
+            Path.Combine(Assets, "scenes", "monitor.scene"),
+            $$"""
+            {
+              "abyssScene": 1,
+              "assets": [],
+              "entities": [
+                { "id": 1, "name": "Monitor Camera", "transform": {}, "components": { "Camera3d": {}, "TargetTexture": { "texture": { "renderTexture": "screens/monitor.rtex", "guid": "{{database.IdOf("screens/monitor.rtex")}}" } } } }
+              ]
+            }
+            """);
+        new BuildSettings { Scenes = { new BuildScene("scenes/monitor.scene", AssetGuid.None) } }.Write(_game);
+        new PlayerSettings { Product = "Level" }.Write(_game);
+        editor.Project.Rescan();
+        Assert.Equal(["screens/monitor.rtex", "screens/unused.rtex"], editor.Project.RenderTextures);
+
+        editor.Show();
+        editor.Pack.Start(Packed);
+        Built(editor);
+        Assert.NotNull(editor.Pack.Last?.Written);
+        _worlds.Remove(world);
+        world.Dispose();
+        using (Pack pack = Pack.Open(Packed))
+        {
+            Assert.Equal(PackEntryKind.RenderTexture, pack.Find("screens/monitor.rtex").Kind);
+            Assert.Equal(monitor, System.Text.Encoding.UTF8.GetString(pack.Read("screens/monitor.rtex")!));
+            Assert.Equal(PackEntryKind.None, pack.Find("screens/unused.rtex").Kind);
+        }
+
+        World player = Ready(Path.Combine(_game, "player", "assets"));
+        player.MountPack(Packed);
+        ImageId picture = player.LoadImage("screens/monitor.rtex");
+        Assert.Equal(AssetState.Loaded, player.StateOf(picture));
+    }
+
+    /// <summary>
     /// Every UI document goes into the main pack, as the game's code shows any of them by its class
     /// and the engine loads each as the game starts: one no scene of the build reaches, with the
     /// template placed in it and the sheet the template names; but one a group holds is in that

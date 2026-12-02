@@ -219,6 +219,21 @@ public static unsafe partial class AbyssFfi
         byte* pixels,
         ulong length);
 
+    /// <summary>Makes a render texture with no file, for a camera to draw into.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_render_texture_create(nint world, uint width, uint height, uint hdr, ulong* outImage);
+
+    /// <summary>Has a camera draw into a render texture, or the screen again for zero.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_camera_set_texture(nint world, ulong camera, ulong image);
+
+    /// <summary>Reads a render texture's file again, its picture made again in place.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_render_texture_reload(nint world, string path);
+
     /// <summary>Tells an image made from pixels how to be drawn, its mipmaps made of its pixels.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

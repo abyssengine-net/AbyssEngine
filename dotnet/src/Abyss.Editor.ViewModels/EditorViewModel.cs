@@ -361,6 +361,7 @@ public sealed class EditorViewModel
             AnimationWindowShown?.Invoke();
         };
         Project.ClipEdited = Commit;
+        Project.RenderTextureEdited = Commit;
         Project.DataEdited = Commit;
         Project.LocalizedEdited = Commit;
         Project.LanguagesOf = () => Localization.Enabled ? [.. Localization.Languages.OrderBy(language => language != Localization.Default)] : [];
@@ -2482,6 +2483,36 @@ public sealed class EditorViewModel
 
         Project.ReadLocalized(path);
         Localization.Refresh();
+    }
+
+    /// <summary>Writes a render texture's file whole, as an edit or its undo leaves it, and has its picture made again.</summary>
+    internal void WriteRenderTexture(string path, string text)
+    {
+        if (WroteWhole(path, text))
+        {
+            RenderTextureSaved(path);
+        }
+    }
+
+    /// <summary>
+    /// A render texture's file written, here or elsewhere: its picture made again as it now says, for
+    /// every camera drawing into it and everything showing it. Interface thread.
+    /// </summary>
+    /// <param name="path">The file, by its path under the asset root.</param>
+    public void RenderTextureSaved(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        _engine.Post(world =>
+        {
+            try
+            {
+                world.ReloadRenderTexture(path);
+            }
+            catch (AbyssException refused)
+            {
+                Log.Write(LogSeverity.Warning, "render", $"{path} could not be read again: {refused.Message}");
+            }
+        });
     }
 
     /// <summary>Writes a data asset's file whole, as an edit or its undo leaves it, and has it read again.</summary>

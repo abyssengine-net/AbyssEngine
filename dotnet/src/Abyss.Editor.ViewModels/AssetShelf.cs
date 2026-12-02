@@ -70,6 +70,9 @@ public enum AssetFlavor
 
     /// <summary>A localized asset, <c>.localized</c>: an image, a sound or a font that is a file for each of a game's languages; see <see cref="LocalizedAsset"/>.</summary>
     Localized,
+
+    /// <summary>A render texture, <c>.rtex</c>: a picture a camera draws into, which a material, a sprite or a UI image shows; see <see cref="RenderTextureFile"/>.</summary>
+    RenderTexture,
 }
 
 /// <summary>What the editor knows about one asset it has asked for.</summary>
@@ -196,6 +199,11 @@ public sealed class AssetShelf
             return AssetFlavor.Material;
         }
 
+        if (RenderTextureFile.Is(path))
+        {
+            return AssetFlavor.RenderTexture;
+        }
+
         if (AudioImport.IsAudio(path))
         {
             return AssetFlavor.Audio;
@@ -298,6 +306,10 @@ public sealed class AssetShelf
                         new AssetStatus(world.LoadMaterial(path).Value, AssetState.Loaded),
                     AssetFlavor.Audio =>
                         new AssetStatus(world.LoadAudioClip(path).Value, AssetState.Loading),
+
+                    // Made at once as its file says, empty until a camera draws into it.
+                    AssetFlavor.RenderTexture =>
+                        new AssetStatus(world.LoadImage(path).Value, AssetState.Loaded),
                     _ => new AssetStatus(
                         Assets.None,
                         AssetState.Failed,

@@ -119,6 +119,7 @@ pub mod reflect;
 pub mod reload;
 pub mod render;
 pub mod render_layers;
+pub mod render_texture;
 pub mod resource;
 pub mod scene;
 #[cfg(feature = "editor")]

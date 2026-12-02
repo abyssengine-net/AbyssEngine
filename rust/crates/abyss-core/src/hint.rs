@@ -174,7 +174,7 @@ pub struct ColorUsage(pub bool, pub bool);
 pub struct AssetRef(pub &'static str);
 
 /// The kinds of file [`AssetRef`] can name.
-pub const ASSET_KINDS: [&str; 4] = ["audio", "prefab", "controller", "ui"];
+pub const ASSET_KINDS: [&str; 5] = ["audio", "prefab", "controller", "ui", "rendertexture"];
 
 /// A `u64` field that names a bus of the game's mix by its identity, which the inspector shows as a
 /// list of the buses by their names: an Audio Source's Output. `#[reflect(@AudioBusRef)]`. See

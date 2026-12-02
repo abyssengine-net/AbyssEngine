@@ -1136,6 +1136,31 @@ public sealed record AnimationClipFileChange(string Path, string Before, string 
 }
 
 /// <summary>
+/// A render texture's file as it was before and after one edit made in its inspector: undone and done
+/// by writing it whole and having the world make its picture again.
+/// </summary>
+/// <param name="Path">The file's path under the asset folder.</param>
+/// <param name="Before">Its text before.</param>
+/// <param name="After">Its text after.</param>
+/// <param name="Name">What was done, for the Edit menu: <c>monitor width</c>.</param>
+public sealed record RenderTextureFileChange(string Path, string Before, string After, string Name) : Change
+{
+    /// <inheritdoc/>
+    public override string Name { get; } = Name;
+
+    /// <inheritdoc/>
+    internal override bool Lasting => true;
+
+    /// <inheritdoc/>
+    /// <remarks>A number dragged is one edit, the file as it was before the drag and as it is now.</remarks>
+    internal override Change? Fold(Change later) =>
+        later is RenderTextureFileChange next && next.Path == Path && next.Name == Name ? this with { After = next.After } : null;
+
+    /// <inheritdoc/>
+    internal override bool Unchanged => Before == After;
+}
+
+/// <summary>
 /// Files written whole by one edit - a UI document's, from its inspector, and the script whose class
 /// a rename renamed with it; a stylesheet's, from the Style Sheets panel or a rule's inspector - each
 /// as it was before and after: undone and done by writing each again.

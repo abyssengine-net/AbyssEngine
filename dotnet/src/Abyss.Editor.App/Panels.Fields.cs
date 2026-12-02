@@ -1963,7 +1963,10 @@ internal sealed partial class Panels
         // And each localized image, whole, after them.
         choices.AddRange(_editor.Project.LocalizedOf(LocalizedKind.Image));
 
-        string? dragged = DraggedImageOrLocalized ?? (row.Slices && DraggedSlice is var (sliced, slice) ? SpriteImageRow.KeyOf(sliced, slice.Id) : null);
+        // And each render texture, which a camera draws into, after those.
+        choices.AddRange(_editor.Project.RenderTextures);
+
+        string? dragged = DraggedImageOrLocalized ?? DraggedRenderTexture ?? (row.Slices && DraggedSlice is var (sliced, slice) ? SpriteImageRow.KeyOf(sliced, slice.Id) : null);
         bool builtIn(string key) => SpriteImageRow.Shapes.Contains(key) || key == ParticleEmitterEditor.SameAsParticles;
         string named(string key) => key == ParticleEmitterEditor.SameAsParticles ? SameAsParticles : SpriteImageRow.Shapes.Contains(key) ? key : SpriteKeyName(key);
         bool localized = !row.Mixed && LocalizedAsset.Is(row.Key);

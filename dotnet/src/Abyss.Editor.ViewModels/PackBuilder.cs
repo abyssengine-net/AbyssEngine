@@ -409,6 +409,13 @@ public sealed partial class PackBuilder
             fonts.Add((path, database.IdOf(path)));
         }
 
+        List<(string Path, AssetGuid Id)> renderTextures = [];
+        foreach (string path in _project.RenderTextures)
+        {
+            listed.Add(path);
+            renderTextures.Add((path, database.IdOf(path)));
+        }
+
         List<Clip> clips = [];
         foreach (string path in _project.AudioClips)
         {
@@ -803,6 +810,7 @@ public sealed partial class PackBuilder
             InputProblem = unbound,
             StyleSheets = styleSheets,
             Fonts = fonts,
+            RenderTextures = renderTextures,
             Ui = ui,
             UiProblem = unthemed,
             Time = time,
@@ -1121,6 +1129,11 @@ public sealed partial class PackBuilder
         foreach ((string path, _) in plan.Fonts)
         {
             kinds[path] = AssetKind.Font;
+        }
+
+        foreach ((string path, _) in plan.RenderTextures)
+        {
+            kinds[path] = AssetKind.RenderTexture;
         }
 
         var localized = new Dictionary<string, LocalizedAsset>(StringComparer.OrdinalIgnoreCase);
@@ -1840,6 +1853,23 @@ public sealed partial class PackBuilder
                     }
                 }
 
+                // Each render texture's file as it is: its size and how it is drawn, which the engine
+                // makes its picture by.
+                foreach ((string path, AssetGuid id) in plan.RenderTextures.Where(texture => pack.Files.Contains(texture.Path)))
+                {
+                    Step(path);
+                    try
+                    {
+                        byte[] texture = await File.ReadAllBytesAsync(plan.Database.OnDisk(path)).ConfigureAwait(false);
+                        writer.Add(id, 0, PackEntryKind.RenderTexture, path, texture);
+                        held.Add(path);
+                    }
+                    catch (Exception refused) when (refused is AbyssException or IOException or UnauthorizedAccessException)
+                    {
+                        notes.Add($"{path} could not be packed, so it is not in {pack.File}: {refused.Message}");
+                    }
+                }
+
                 // Each clip file as the engine reads it, each frame's image named where it is now.
                 foreach ((string path, AssetGuid id) in plan.AnimationClips.Where(clip => pack.Files.Contains(clip.Path)))
                 {
@@ -2324,6 +2354,9 @@ public sealed partial class PackBuilder
 
         /// <summary>A file of a package's own kind a reference names, packed as it is.</summary>
         File,
+
+        /// <summary>A render texture's file, packed as it is: what the engine makes its picture by.</summary>
+        RenderTexture,
     }
 
     /// <summary>What one pack is to hold: its group, its file's name, whether it is the main one, its files under the asset root and its shaders.</summary>
@@ -2367,7 +2400,7 @@ public sealed partial class PackBuilder
         AssetCatalog Catalog,
         List<(string Address, string First, List<string> Others)> Repeated)
     {
-        public int Pieces => Images.Count + Models.Count + Materials.Count + Clips.Count + Controllers.Count + AnimationClips.Count + Shaders.Count + Scenes.Count + 1 + (Settings is null ? 0 : 1) + (Player is null ? 0 : 1) + (Mix is null ? 0 : 1) + (Sorting is null ? 0 : 1) + (Input is null ? 0 : 1) + StyleSheets.Count + Fonts.Count + (Ui is null ? 0 : 1) + (Time is null ? 0 : 1) + (Downloads is null ? 0 : 1) + (Layers is null ? 0 : 1) + (Localization is null ? 0 : 1) + Strings.Count + Declared.Count + DataAssets.Count;
+        public int Pieces => Images.Count + Models.Count + Materials.Count + Clips.Count + Controllers.Count + AnimationClips.Count + Shaders.Count + Scenes.Count + 1 + (Settings is null ? 0 : 1) + (Player is null ? 0 : 1) + (Mix is null ? 0 : 1) + (Sorting is null ? 0 : 1) + (Input is null ? 0 : 1) + StyleSheets.Count + Fonts.Count + RenderTextures.Count + (Ui is null ? 0 : 1) + (Time is null ? 0 : 1) + (Downloads is null ? 0 : 1) + (Layers is null ? 0 : 1) + (Localization is null ? 0 : 1) + Strings.Count + Declared.Count + DataAssets.Count;
 
         /// <summary>Every animator controller, by its path and identity.</summary>
         public List<(string Path, AssetGuid Id)> Controllers { get; init; } = [];
@@ -2404,6 +2437,9 @@ public sealed partial class PackBuilder
 
         /// <summary>Every font, by its path and identity.</summary>
         public List<(string Path, AssetGuid Id)> Fonts { get; init; } = [];
+
+        /// <summary>Every render texture, by its path and identity.</summary>
+        public List<(string Path, AssetGuid Id)> RenderTextures { get; init; } = [];
 
         /// <summary>The game's interface's settings, where it has a <c>settings/ui.json</c> that could be read; null otherwise.</summary>
         public UiSettings? Ui { get; init; }

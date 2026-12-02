@@ -1711,6 +1711,10 @@ public sealed class ProjectViewModel
     public IReadOnlyList<string> StyleSheets =>
         AssetsWhere(entry => entry.IsStyleSheet);
 
+    /// <summary>Every render texture under the assets, by its path there, in order: what a camera's Target Texture, a material's texture slot, a sprite and a UI image offer, and what a pack holds.</summary>
+    public IReadOnlyList<string> RenderTextures =>
+        AssetsWhere(entry => entry.IsRenderTexture);
+
     /// <summary>Every font under the assets, by its path there, in order: what a pack holds where a stylesheet names it.</summary>
     public IReadOnlyList<string> Fonts =>
         AssetsWhere(entry => entry.IsFont);
@@ -3139,6 +3143,9 @@ public sealed class ProjectViewModel
     /// </summary>
     public Action<Change>? ClipEdited { get; set; }
 
+    /// <summary>Told an edit a render texture's inspector made, for the editor to write and keep for an undo.</summary>
+    public Action<Change>? RenderTextureEdited { get; set; }
+
     /// <summary>Told a clip file double-clicked, by its path under the asset root: for the Animation window to open it.</summary>
     public event Action<string>? ClipOpened;
 
@@ -3179,6 +3186,7 @@ public sealed class ProjectViewModel
             { IsAudio: true, AssetPath: { } clip } when _database.Root.Length > 0 => new AudioClipViewModel(_database, entry.Path, clip, AudioApplied, Clips),
             { IsController: true, AssetPath: { } controller } => new ControllerFileViewModel(controller, OnDisk(entry.Path)),
             { IsAnimationClip: true, AssetPath: { } clip } => new AnimationClipFileViewModel(clip, OnDisk(entry.Path), change => ClipEdited?.Invoke(change)),
+            { IsRenderTexture: true, AssetPath: { } texture } => new RenderTextureFileViewModel(texture, OnDisk(entry.Path), change => RenderTextureEdited?.Invoke(change)),
             { IsUiDocument: true, AssetPath: { } document } => new UiDocumentFileViewModel(entry.Path, document, OnDisk(entry.Path), _home, Scripts, RequestOpen, ScriptMade, ScriptsFolderOf(entry.Path), PackageOf(entry.Path) is null ? null : NamespaceOf(entry.Path))
             {
                 SheetChoices = () => StyleSheets,
@@ -3216,7 +3224,7 @@ public sealed class ProjectViewModel
         if (inspected is not null
             && _database.Root.Length > 0
             && entry is { AssetPath: { } held }
-            && (entry.Flavor is AssetFlavor.Image or AssetFlavor.Model or AssetFlavor.Material or AssetFlavor.Prefab or AssetFlavor.Scene or AssetFlavor.Audio or AssetFlavor.Controller or AssetFlavor.AnimationClip or AssetFlavor.Localized || entry.IsStringTable))
+            && (entry.Flavor is AssetFlavor.Image or AssetFlavor.Model or AssetFlavor.Material or AssetFlavor.Prefab or AssetFlavor.Scene or AssetFlavor.Audio or AssetFlavor.Controller or AssetFlavor.AnimationClip or AssetFlavor.Localized or AssetFlavor.RenderTexture || entry.IsStringTable))
         {
             inspected.Address = new AddressViewModel(_database, held, _home);
         }

@@ -108,6 +108,9 @@ internal sealed partial class Panels
                 case AnimationClipFileViewModel clip:
                     DrawAnimationClipFile(clip);
                     break;
+                case RenderTextureFileViewModel texture:
+                    DrawRenderTextureFile(texture);
+                    break;
                 case DataAssetFileViewModel data:
                     DrawDataAssetFile(data);
                     break;

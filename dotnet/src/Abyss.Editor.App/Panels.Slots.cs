@@ -422,8 +422,9 @@ internal sealed partial class Panels
                 : System.IO.Path.GetFileNameWithoutExtension(texture.Path);
 
             bool localized = texture.Filled && LocalizedAsset.Is(texture.Path);
-            IReadOnlyList<string> images = [.. _editor.Project.FlatImages, .. _editor.Project.LocalizedOf(LocalizedKind.Image)];
-            if (AssetSlot(texture.Name, width, localized ? Icons.Globe : Icons.Image, missing ? WarningColor : localized ? LocalizedColor : null, shown, DraggedImageOrLocalized, images, empty: "None", held: texture.Filled && !missing ? texture.Path : null) is { } picked)
+            IReadOnlyList<string> images = [.. _editor.Project.FlatImages, .. _editor.Project.LocalizedOf(LocalizedKind.Image), .. _editor.Project.RenderTextures];
+            bool drawn = texture.Filled && RenderTextureFile.Is(texture.Path);
+            if (AssetSlot(texture.Name, width, localized ? Icons.Globe : drawn ? Icons.MonitorPlay : Icons.Image, missing ? WarningColor : localized ? LocalizedColor : null, shown, DraggedImageOrLocalized ?? DraggedRenderTexture, images, empty: "None", held: texture.Filled && !missing ? texture.Path : null) is { } picked)
             {
                 file.PickTexture(texture.Name, picked.Length == 0 ? null : picked);
             }
@@ -563,7 +564,7 @@ internal sealed partial class Panels
     /// <summary>
     /// A field naming a file: a <see cref="PrefabRef"/>, an Audio Source's clip, an Animator's
     /// controller, a UI Document's document, a data asset, or a <see cref="FileRef"/>'s file of a
-    /// package's own kind, or a scene. A slot showing the prefab, model, sound clip, controller, document, file or scene
+    /// package's own kind, a scene, or a camera's Target Texture. A slot showing the prefab, model, sound clip, controller, document, file or scene
     /// it names, which takes one dropped on it from the Project panel, and whose button lists the
     /// project's, None first. Set on every entity picked, as one change.
     /// </summary>
@@ -576,16 +577,18 @@ internal sealed partial class Panels
         bool data = field.Asset == FieldAsset.Data;
         bool file = field.Asset == FieldAsset.File;
         bool scene = field.Asset == FieldAsset.Scene;
+        bool texture = field.Asset == FieldAsset.RenderTexture;
         string fileKind = field.FileKind is { Length: > 1 } ending ? $"{ending[1..].ToUpperInvariant()} File" : "File";
         string dataKind = _editor.Project.DataAssetTypes.FirstOrDefault(type => type.Name == field.DataType)?.Title
             ?? field.DataType?.Split('.')[^1] ?? "Data Asset";
-        (string kind, string icon) = clip ? ("Audio Clip", Icons.FileAudio) : controller ? ("Animator Controller", Icons.PersonSimpleRun) : ui ? ("UI Document", Icons.Layout) : data ? (dataKind, Icons.Blueprint) : file ? (fileKind, Icons.File) : scene ? ("Scene", Icons.FilmSlate) : ("Prefab", Icons.Cube);
+        (string kind, string icon) = clip ? ("Audio Clip", Icons.FileAudio) : controller ? ("Animator Controller", Icons.PersonSimpleRun) : ui ? ("UI Document", Icons.Layout) : data ? (dataKind, Icons.Blueprint) : file ? (fileKind, Icons.File) : scene ? ("Scene", Icons.FilmSlate) : texture ? ("Render Texture", Icons.MonitorPlay) : ("Prefab", Icons.Cube);
         string said = data ? $"Drop a {dataKind} here, or pick one with the button"
             : file ? $"Drop {(field.FileKind is { } kindOf ? $"a {kindOf} file" : "a file")} here, or pick one with the button"
             : clip ? "Drop a sound clip here, or pick one with the button"
             : controller ? "Drop an animator controller here, or pick one with the button: it picks what this plays as the game runs"
             : ui ? "Drop a UI document here, or pick one with the button: it is shown as the game plays"
             : scene ? "Drop a scene here, or pick one with the button"
+            : texture ? "Drop a render texture here, or pick one with the button: the camera draws into it in place of the screen"
             : "Drop a prefab or a model here, or pick one with the button";
         float width = Named(Words.Of(field.Name), field.Tooltip ?? said, code: field.Name);
         ProjectViewModel project = _editor.Project;
@@ -599,14 +602,14 @@ internal sealed partial class Panels
         };
 
         ImGui.BeginDisabled(field.ReadOnly);
-        string? dragged = data ? DraggedData(field.DataType) : file ? DraggedFile(field.FileKind) : clip ? DraggedAudio : controller ? DraggedController : ui ? DraggedUiDocument : scene ? DraggedScene : DraggedPrefab;
-        IReadOnlyList<string> choices = data ? project.DataAssets(field.DataType ?? string.Empty) : file ? project.FilesEnding(field.FileKind) : clip ? [.. project.AudioClips, .. project.LocalizedOf(LocalizedKind.Sound)] : controller ? project.Controllers : ui ? project.UiDocuments : scene ? project.Scenes : project.Prefabs;
+        string? dragged = data ? DraggedData(field.DataType) : file ? DraggedFile(field.FileKind) : clip ? DraggedAudio : controller ? DraggedController : ui ? DraggedUiDocument : scene ? DraggedScene : texture ? DraggedRenderTexture : DraggedPrefab;
+        IReadOnlyList<string> choices = data ? project.DataAssets(field.DataType ?? string.Empty) : file ? project.FilesEnding(field.FileKind) : clip ? [.. project.AudioClips, .. project.LocalizedOf(LocalizedKind.Sound)] : controller ? project.Controllers : ui ? project.UiDocuments : scene ? project.Scenes : texture ? project.RenderTextures : project.Prefabs;
         if (clip && named is not null && LocalizedAsset.Is(named))
         {
             icon = Icons.Globe;
         }
 
-        if (AssetSlot(data ? "data-slot" : file ? "file-slot" : clip ? "clip-slot" : controller ? "controller-slot" : ui ? "ui-slot" : scene ? "scene-slot" : "prefab-slot", width, icon, tint, shown, dragged, choices, empty: "None", held: named) is { } picked)
+        if (AssetSlot(data ? "data-slot" : file ? "file-slot" : clip ? "clip-slot" : controller ? "controller-slot" : ui ? "ui-slot" : scene ? "scene-slot" : texture ? "render-texture-slot" : "prefab-slot", width, icon, tint, shown, dragged, choices, empty: "None", held: named) is { } picked)
         {
             field.Refer(picked.Length == 0 ? AssetGuid.None : project.Database.IdOf(picked));
         }
@@ -615,7 +618,7 @@ internal sealed partial class Panels
         ImGui.PopID();
 
         // A sound clip in its color, as the Project panel draws it, a controller and a document; a prefab in its own, a model and a scene in the text's.
-        Vector4? Tint(string path) => data ? DataAssetColor : file || scene ? null : clip && LocalizedAsset.Is(path) ? LocalizedColor : clip ? AudioColor : controller ? ControllerColor : ui ? UiDocumentColor : ModelImporter.IsModel(path) ? null : PrefabColor;
+        Vector4? Tint(string path) => data ? DataAssetColor : file || scene || texture ? null : clip && LocalizedAsset.Is(path) ? LocalizedColor : clip ? AudioColor : controller ? ControllerColor : ui ? UiDocumentColor : ModelImporter.IsModel(path) ? null : PrefabColor;
     }
 
     /// <summary>

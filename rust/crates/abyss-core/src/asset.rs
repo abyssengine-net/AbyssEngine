@@ -32,6 +32,7 @@ pub mod material_file;
 mod meshes;
 mod models;
 mod rebind;
+mod render_textures;
 mod shaders;
 pub(crate) mod unread;
 
@@ -846,6 +847,8 @@ pub struct AssetRegistry {
     /// The packs a built game reads from, which a load looks in before the project's folder; see
     /// [`mount_pack`](Self::mount_pack).
     packs: Packs,
+    /// What each render texture's file says, by the id of its picture; see [`render_textures`].
+    render_textures: HashMap<u64, crate::render_texture::RenderTextureFile>,
     /// Clips, by id; see [`clips`].
     clips: Held<bevy_animation::AnimationClip>,
     /// Clips asked for, by path: `models/fox.gltf#Walk`.
@@ -974,6 +977,7 @@ impl Default for AssetRegistry {
             reading_meshes: Default::default(),
             failed_meshes: Default::default(),
             packs: Packs::default(),
+            render_textures: HashMap::default(),
             clips: Held::new(AssetKind::Clip),
             loaded_clips: HashMap::default(),
             relatives: HashMap::default(),

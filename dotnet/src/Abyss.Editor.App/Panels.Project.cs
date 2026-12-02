@@ -952,6 +952,15 @@ internal sealed partial class Panels
         Tooltips.ForItem(noPacked);
         Placed("menu:packed-texture");
 
+        string? noRenderTexture = project.Making.WhyNoRenderTexture;
+        if (Menus.Item(prefix + "Render Texture", Icons.MonitorPlay, enabled: noRenderTexture is null))
+        {
+            Later(() => project.Making.NewRenderTexture());
+        }
+
+        Tooltips.ForItem(noRenderTexture);
+        Placed("menu:render-texture");
+
         string? noController = project.Making.WhyNoController;
         if (Menus.Item(prefix + "Animator Controller", Icons.PersonSimpleRun, enabled: noController is null))
         {
@@ -2168,6 +2177,7 @@ internal sealed partial class Panels
         AssetFlavor.Controller => Icons.PersonSimpleRun,
         AssetFlavor.AnimationClip => Icons.FilmStrip,
         AssetFlavor.UiDocument => Icons.Layout,
+        AssetFlavor.RenderTexture => Icons.MonitorPlay,
         AssetFlavor.StyleSheet => Icons.FileCss,
         AssetFlavor.StringTable => Icons.Translate,
         AssetFlavor.Localized => Icons.Globe,

@@ -59,6 +59,9 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
     /// <summary>Whether it is a localized asset, whose files the inspector edits.</summary>
     public bool IsLocalized => Flavor == AssetFlavor.Localized;
 
+    /// <summary>Whether it is a render texture, which a camera draws into and whose size the inspector edits.</summary>
+    public bool IsRenderTexture => Flavor == AssetFlavor.RenderTexture;
+
     /// <summary>
     /// What a localized asset is, as its default's kind says - a localized image, sound or font - read
     /// from the file as the project is scanned, and again only once it has been written since; null
