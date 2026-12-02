@@ -1595,6 +1595,12 @@ internal static partial class Program
                 pluginWindows.Use(world.EditorWindows, world.EditorWindowStateOf);
             }
 
+            // And those a plugin's code asked to show, opened as their Window menu items would be.
+            foreach (EditorWindowItem shown in world.TakeEditorWindowsToShow())
+            {
+                pluginWindows.Open(shown);
+            }
+
             (float width, float height, float scale) = world.WindowSize() ?? (1440f, 810f, 1f);
 
             // A minimized window has no pixels, and the game goes on running in it -- but nothing

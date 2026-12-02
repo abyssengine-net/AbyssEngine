@@ -73,6 +73,35 @@ public sealed class EditorWindowsTests
     }
 
     /// <summary>
+    /// A plugin's code asks a window of its own to show, by the plugin and its path as it was given:
+    /// the editor takes each once, in the order asked, a window asked for twice taken once; another
+    /// plugin's path, or one no window has, shows nothing; and a window let go of with its schedule is
+    /// not shown.
+    /// </summary>
+    [Fact]
+    public void APluginShowsItsOwnWindowOnce()
+    {
+        using World world = World.Create();
+        Checked.Register(world);
+        var schedule = new Schedule(world);
+        schedule.AddPlugin(new Windows());
+        Assert.Empty(world.TakeEditorWindowsToShow());
+
+        Assert.True(world.ShowEditorWindow(typeof(Windows), "Level Check"));
+        Assert.True(world.ShowEditorWindow(typeof(Windows), "Checks/ Notes"));
+        Assert.True(world.ShowEditorWindow(typeof(Windows), "Level Check"));
+        Assert.False(world.ShowEditorWindow(typeof(Windows), "Notes"));
+        Assert.False(world.ShowEditorWindow(typeof(EditorWindowsTests), "Level Check"));
+        Assert.Equal(["Level Check", "Checks/Notes"], world.TakeEditorWindowsToShow().Select(window => window.Path));
+        Assert.Empty(world.TakeEditorWindowsToShow());
+
+        Assert.True(world.ShowEditorWindow(typeof(Windows), "Broken"));
+        schedule.Dispose();
+        Assert.Empty(world.TakeEditorWindowsToShow());
+        Assert.False(world.ShowEditorWindow(typeof(Windows), "Broken"));
+    }
+
+    /// <summary>
     /// Each window is kept as the plugin's that gave it, in its order, its path trimmed, known by the
     /// plugin's name and its path; the world's version moves as they come and go, with the schedule.
     /// </summary>

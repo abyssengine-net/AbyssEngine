@@ -2249,6 +2249,31 @@ Has a plugin's item change the component it is on the menu of, on `entity`: the 
 
 - `AbyssException`: The entity is gone, or does not carry the component.
 
+### ShowEditorWindow
+
+```csharp
+public bool ShowEditorWindow(Type plugin, string path)
+```
+
+Opens the window `plugin` gave the editor at `path`, or brings it forward where it is open, as its Window menu item does: for a plugin's code that needs the person at the editor to answer there, as a test store does when the game buys. A game on its own has no editor, and no window to show.
+
+**Parameters**
+
+- `plugin`: The plugin whose [`IPlugin.Build`](abyss.core.iplugin.md#build) gave it.
+- `path`: Its path, as it was given.
+
+**Returns** Whether such a window was given; false where none was, as in a game on its own.
+
+Engine thread. Shown as the editor next reads the windows, before its next frame's panels.
+
+### TakeEditorWindowsToShow
+
+```csharp
+public IReadOnlyList<EditorWindowItem> TakeEditorWindowsToShow()
+```
+
+The windows [`ShowEditorWindow`](abyss.core.world.md#showeditorwindow) asked for since this was last called, in the order they were asked for: the editor's to open. Each is handed over once.
+
 ### DrawEditorWindow
 
 ```csharp
@@ -4523,7 +4548,7 @@ Whether batch `batch` of [`Prepare`](abyss.core.world.md#prepare) is done; true 
 ### RegisterSettings\<T\>
 
 ```csharp
-public ResourceType<T> RegisterSettings<T>(ReadOnlySpan<ComponentFieldSpec> fields, ReadOnlySpan<FieldHint> hints, string name, string title, string file, in T start) where T : unmanaged
+public ResourceType<T> RegisterSettings<T>(ReadOnlySpan<ComponentFieldSpec> fields, ReadOnlySpan<FieldHint> hints, string name, string title, string file, in T start, string? parent = null) where T : unmanaged
 ```
 
 Registers a project settings struct: as a component nothing has, so its fields are described and shown like a component's, and as the resource `T`, set to its starting value. The generator behind [`ProjectSettingsAttribute`](abyss.core.projectsettingsattribute.md) calls it from a game's or package's registration.
@@ -4540,20 +4565,21 @@ Registers a project settings struct: as a component nothing has, so its fields a
 - `title`: Its page's name in Project Settings.
 - `file`: Its file under `settings`, without `.json`.
 - `start`: Its starting value.
+- `parent`: The file of the settings whose page its page is under; null for none.
 
 **Returns** The resource, which [`World.Resource`](abyss.core.world.md#resourcet) also finds.
 
 **Exceptions**
 
-- `ArgumentException`: The title or file is reserved by the engine, or not a valid file name.
-- `InvalidOperationException`: Other settings already have the title or file.
+- `ArgumentException`: The title or file is reserved by the engine, or not a valid file name, or the page is under itself.
+- `InvalidOperationException`: Other settings already have the file, or the title under the same page.
 
 The same struct again returns its existing registration. The same struct rebuilt (a game's or package's scripts rebuilt, with the same full name) replaces it, whether or not [`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom) released the old one.
 
 ### RegisterSettings\<T\>
 
 ```csharp
-public SettingsType RegisterSettings<T>(string name, string title, string file, SettingsShape shape) where T : class, ISettingsData, new()
+public SettingsType RegisterSettings<T>(string name, string title, string file, SettingsShape shape, string? parent = null) where T : class, ISettingsData, new()
 ```
 
 Registers project settings that are a class: what they start as, a new one's members written out, and their page and file. The generator behind [`ProjectSettingsAttribute`](abyss.core.projectsettingsattribute.md) calls it from a game's or package's registration; [`WorldSettings.Settings`](abyss.core.worldsettings.md#settingst) reads them.
@@ -4568,13 +4594,14 @@ Registers project settings that are a class: what they start as, a new one's mem
 - `title`: Its page's name in Project Settings.
 - `file`: Its file under `settings`, without `.json`.
 - `shape`: Its members, described, and what a new one is.
+- `parent`: The file of the settings whose page its page is under; null for none.
 
 **Returns** The settings, described.
 
 **Exceptions**
 
-- `ArgumentException`: The title or file is reserved by the engine, or not a valid file name.
-- `InvalidOperationException`: Other settings already have the title or file.
+- `ArgumentException`: The title or file is reserved by the engine, or not a valid file name, or the page is under itself.
+- `InvalidOperationException`: Other settings already have the file, or the title under the same page.
 
 The same class again returns its existing registration. The same class rebuilt replaces it, as a struct's does.
 
@@ -4613,6 +4640,18 @@ What is wrong with the settings kept in `file` as they are now: what their attri
 **Exceptions**
 
 - `KeyNotFoundException`: No settings are kept in that file.
+
+### KeyNames
+
+```csharp
+public IReadOnlyList<string>? KeyNames(string of)
+```
+
+The names of the keys the list marked [`KeysAttribute`](abyss.core.keysattribute.md) with `of` makes, as its settings are now, in its order; null where no list makes them.
+
+**Parameters**
+
+- `of`
 
 ### SettingsProblems
 

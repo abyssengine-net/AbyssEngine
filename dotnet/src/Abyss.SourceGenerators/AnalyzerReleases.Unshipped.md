@@ -58,3 +58,4 @@ ABYSS050 | AbyssEngine | Error | An attribute cannot check this member of settin
 ABYSS051 | AbyssEngine | Error | A member of settings cannot make keys.
 ABYSS052 | AbyssEngine | Error | Two lists make the same class of keys.
 ABYSS053 | AbyssEngine | Warning | A settings file's keys cannot all be written.
+ABYSS054 | AbyssEngine | Error | Project settings cannot be under their Parent's page.

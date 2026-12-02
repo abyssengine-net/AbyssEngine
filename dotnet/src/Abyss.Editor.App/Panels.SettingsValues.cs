@@ -230,12 +230,12 @@ internal sealed partial class Panels
         ImGui.TreePop();
     }
 
-    /// <summary>An item that is a class, named by its key's name, or else the first text of its own it holds, or by its place.</summary>
+    /// <summary>An item that is a class, named by its key's name, or else the first text or key of its own it holds, or by its place.</summary>
     private static string SettingsItemTitle(SettingsMember member, JsonNode? item, int at)
     {
         if (item is JsonObject members && member.Object is { } shape)
         {
-            foreach (SettingsMember held in shape.Members.Where(held => held.Kind == SettingsValueKind.Text && !held.IsList).OrderByDescending(held => held.KeyName))
+            foreach (SettingsMember held in shape.Members.Where(held => held.Kind is SettingsValueKind.Text or SettingsValueKind.Key && !held.IsList).OrderByDescending(held => held.KeyName))
             {
                 if (members[held.Name] is JsonValue value && value.TryGetValue(out string? text) && !string.IsNullOrWhiteSpace(text))
                 {
@@ -284,6 +284,27 @@ internal sealed partial class Panels
                     foreach (string choice in member.Choices)
                     {
                         if (Buttons.Selectable(Words.Of(choice), choice == current) && choice != current)
+                        {
+                            page.Set(path, JsonValue.Create(choice), SettingsWhat(path));
+                        }
+                    }
+
+                    ImGui.EndCombo();
+                }
+
+                return;
+            }
+
+            case SettingsValueKind.Key:
+            {
+                // The names the list that makes these keys has now, as its page is edited.
+                string current = node is JsonValue held && held.TryGetValue(out string? named) ? named ?? string.Empty : string.Empty;
+                ImGui.SetNextItemWidth(width);
+                if (ImGui.BeginCombo("##value", current))
+                {
+                    foreach (string choice in member.KeyOf is { } of ? page.KeyNames(of) ?? [] : [])
+                    {
+                        if (Buttons.Selectable(choice, choice == current) && choice != current)
                         {
                             page.Set(path, JsonValue.Create(choice), SettingsWhat(path));
                         }

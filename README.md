@@ -52,7 +52,7 @@ See [Entities, components and systems](docs/manual/concepts/ecs.md) and [C# in a
 | [Animation](docs/manual/animation/clips.md) and [Audio](docs/manual/audio/sources.md) | Clips, the Animator, audio sources, buses and effects |
 | [UI](docs/manual/ui/documents.md) and [Input](docs/manual/input/actions.md) | UI documents, style sheets, UI from code, input actions, devices |
 | [Effects](docs/manual/effects/particle-emitter.md) | Particles, trails, lines, force fields |
-| [Physics 2D](docs/manual/physics-2d/bodies.md), [Physics 3D](docs/manual/physics-3d/bodies.md), [Navigation](docs/manual/navigation/navmeshes.md) | The official packages |
+| [Physics 2D](docs/manual/physics-2d/bodies.md), [Physics 3D](docs/manual/physics-3d/bodies.md), [Navigation](docs/manual/navigation/navmeshes.md), [Purchases](docs/manual/purchases/purchases.md) | The official packages |
 | [Packages](docs/manual/packages/using.md) and [the web](docs/manual/web/javascript.md) | Using and making packages, web builds |
 | [Scripting API](https://abyssengine.net/docs/api) | Every public type in the engine and the official packages |
 

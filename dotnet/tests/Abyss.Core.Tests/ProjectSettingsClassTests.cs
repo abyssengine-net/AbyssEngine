@@ -91,6 +91,8 @@ public sealed partial class TestKeyed
 {
     [Keys("TestKeys", typeof(TestKey))]
     public List<TestKeyedItem> Items { get; set; } = [];
+
+    public List<TestGrant> Grants { get; set; } = [];
 }
 
 /// <summary>An item of the keyed list.</summary>
@@ -98,6 +100,12 @@ public sealed partial class TestKeyedItem
 {
     [KeyName]
     public string Name { get; set; } = "";
+}
+
+/// <summary>An item that names one of the keyed list's keys.</summary>
+public sealed partial class TestGrant
+{
+    public TestKey Key { get; set; } = new(string.Empty);
 }
 
 /// <summary>
@@ -291,6 +299,30 @@ public sealed class ProjectSettingsClassTests : IDisposable
             world.CheckSettings("test-keyed"));
     }
 
+    /// <summary>
+    /// A key names an item of the list that makes its class of keys: a blank one is asked for, one the
+    /// list has not is said, and one no list makes said too; the world gives the list's names, and the
+    /// settings read the key.
+    /// </summary>
+    [Fact]
+    public void AKeyNamesAnItemOfItsList()
+    {
+        using World world = World.Create();
+        SettingsType type = TestKeyed.Register(world);
+        Assert.Equal((SettingsValueKind.Key, "TestKeys"), (type.Shape!.Members[1].Object!.Members[0].Kind, type.Shape.Members[1].Object!.Members[0].KeyOf));
+
+        world.UseSettings("test-keyed", """{"abyssSettings": 1, "fields": {"Items": [{"Name": "Gems"}, {"Name": "Coins"}], "Grants": [{"Key": "Gems"}, {"Key": ""}, {"Key": "Stars"}]}}""");
+        Assert.Equal(["Gems", "Coins"], world.KeyNames("TestKeys"));
+        Assert.Null(world.KeyNames("Nothing"));
+        Assert.Equal(
+            [new SettingsProblem("Grants/1/Key", "Required: pick one of TestKeys."), new SettingsProblem("Grants/2/Key", "TestKeys has no Stars.")],
+            world.CheckSettings("test-keyed"));
+        Assert.Equal("Gems", world.Settings<TestKeyed>().Grants[0].Key.Name);
+
+        var values = System.Text.Json.Nodes.JsonNode.Parse("""{"Items": [], "Grants": [{"Key": "Gems"}]}""")!.AsObject();
+        Assert.Equal([new SettingsProblem("Grants/0/Key", "No list makes the keys TestKeys.")], SettingsChecks.Check(type.Shape, values, _ => null));
+    }
+
     /// <summary>A struct's and a class's settings take their pages and files from one another, as two structs' do.</summary>
     [Fact]
     public void AStructsAndAClasssPagesAndFilesAreOneAnothers()
@@ -303,5 +335,25 @@ public sealed class ProjectSettingsClassTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => world.RegisterSettings<TestShop>("A.Shop", "Elsewhere", "test-physics", shape));
         Assert.Throws<ArgumentException>(() => world.RegisterSettings<TestShop>("A.Shop", "Time", "clock", shape));
         Assert.Throws<InvalidOperationException>(() => world.Settings<TestShop>());
+    }
+
+    /// <summary>
+    /// Settings are told of the page theirs is under; pages under different pages may share a title,
+    /// which two under one page may not, and no settings can be under their own page.
+    /// </summary>
+    [Fact]
+    public void PagesUnderDifferentPagesMayShareATitle()
+    {
+        using World world = World.Create();
+        TestPhysics.Register(world);
+
+        SettingsType under = world.RegisterSettings<TestShop>("A.Shop", "Test Physics", "test-physics-shop", new SettingsShape("A.Shop", []), parent: "test-physics");
+        Assert.Equal("test-physics", under.Parent);
+        Assert.Null(world.SettingsTypes().Single(type => type.File == "test-physics").Parent);
+
+        var keyed = new SettingsShape("A.Keyed", []);
+        Assert.Throws<InvalidOperationException>(() => world.RegisterSettings<TestKeyed>("A.Keyed", "test physics", "other", keyed, parent: "test-physics"));
+        Assert.Throws<ArgumentException>(() => world.RegisterSettings<TestKeyed>("A.Keyed", "Own", "own", keyed, parent: "own"));
+        Assert.Equal("Shop Two", world.RegisterSettings<TestKeyed>("A.Keyed", "Shop Two", "shop-two", keyed, parent: "test-physics").Title);
     }
 }

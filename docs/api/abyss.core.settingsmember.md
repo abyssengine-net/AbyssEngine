@@ -154,3 +154,11 @@ public bool KeyName { get; init; }
 ```
 
 Whether [`KeyNameAttribute`](abyss.core.keynameattribute.md) makes it what names each item's key: required, unique, and a name C\# can have.
+
+### KeyOf
+
+```csharp
+public string? KeyOf { get; init; }
+```
+
+For [`SettingsValueKind.Key`](abyss.core.settingsvaluekind.md), the class of keys it is one of, which the list marked [`KeysAttribute`](abyss.core.keysattribute.md) with that name makes - `Rewards` - and so must name an item of that list; null for any other kind.

@@ -35,6 +35,7 @@ public sealed class SettingsGenerator : IIncrementalGenerator
     private const string RulesName = "Abyss.Core.SettingsRules<T>";
     private const string KeysName = "Abyss.Core.KeysAttribute";
     private const string KeyNameName = "Abyss.Core.KeyNameAttribute";
+    private const string SettingsKeysName = "Abyss.Core.SettingsKeysAttribute";
     private const string Core = "global::Abyss.Core.";
 
     /// <summary>What each value a member holds is, as <c>SettingsValueKind</c> names it, by its type's full name.</summary>
@@ -181,16 +182,16 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         }
 
         Location location = context.TargetNode.GetLocation();
-        string title = (context.Attributes.FirstOrDefault()?.ConstructorArguments.FirstOrDefault().Value as string ?? string.Empty).Trim();
-        string file = context.Attributes
-            .SelectMany(attribute => attribute.NamedArguments)
-            .Where(pair => pair.Key == "File")
-            .Select(pair => pair.Value.Value as string)
-            .FirstOrDefault() ?? Abyss.Core.ProjectSettingsNames.FileOf(title);
+        (string title, string file, string? parent, string? refused) = SettingsPages.Of(type, context.Attributes.FirstOrDefault());
         // Written all the same, the error stopping the build: the game's registration names Register either way.
         if (Abyss.Core.ProjectSettingsNames.WhyNot(title, file) is { } why)
         {
             diagnostics.Add(Diagnostic.Create(Diagnostics.SettingsMisnamed, location, type.Name, why));
+        }
+
+        if (refused is not null)
+        {
+            diagnostics.Add(Diagnostic.Create(Diagnostics.SettingsParentUnusable, location, type.Name, refused));
         }
 
         if (!Makeable(type))
@@ -202,19 +203,21 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         var classes = new List<ClassModel>();
         var described = new HashSet<string>(System.StringComparer.Ordinal);
         var holding = new HashSet<string>(System.StringComparer.Ordinal);
-        ClassModel settings = Describe(type, location, classes, described, holding, diagnostics, root: true);
+        ClassModel settings = Describe(type, location, context.SemanticModel.Compilation, classes, described, holding, diagnostics, root: true);
         var sources = classes.Select(model => (model.HintName, Emit(model))).ToImmutableArray();
-        return new Result(sources, diagnostics.ToImmutableArray()) { Registered = new Registration(settings, title, file) };
+        return new Result(sources, diagnostics.ToImmutableArray()) { Registered = new Registration(settings, title, file, parent) };
     }
 
     /// <summary>
     /// A class's members, described, and each class they hold described before it into
     /// <paramref name="classes"/>; <paramref name="holding"/> the classes being described around it, one
-    /// of which it may not hold.
+    /// of which it may not hold. A key is found among the lists of <paramref name="compilation"/>'s
+    /// settings and of the packages it references.
     /// </summary>
     private static ClassModel Describe(
         INamedTypeSymbol type,
         Location location,
+        Compilation compilation,
         List<ClassModel> classes,
         HashSet<string> described,
         HashSet<string> holding,
@@ -258,9 +261,22 @@ public sealed class SettingsGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                // A class of this project's is said why it cannot be held; any other is a type settings do not keep.
+                // A key a list makes, of these settings or a package's, a struct or a class: kept as its name.
                 ITypeSymbol element = ElementOf(memberType, out bool isList);
-                if (element is INamedTypeSymbol { TypeKind: TypeKind.Class, SpecialType: not SpecialType.System_String } held
+                string? keyOf = element is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class, SpecialType: SpecialType.None } keyType
+                    && !Kinds.ContainsKey(element.ToDisplayString())
+                        ? KeysOf(keyType, compilation)
+                        : null;
+                string? keyText = keyOf is not null ? KeyText((INamedTypeSymbol)element) : null;
+                if (keyOf is not null && keyText is null)
+                {
+                    diagnostics.Add(Diagnostic.Create(Diagnostics.SettingNotKept, at, symbol.Name, memberType.ToDisplayString(), $"{element.Name} needs a public string property named as what its constructor takes, which keeps the key's name"));
+                    continue;
+                }
+
+                // A class of this project's is said why it cannot be held; any other is a type settings do not keep.
+                if (keyOf is null
+                    && element is INamedTypeSymbol { TypeKind: TypeKind.Class, SpecialType: not SpecialType.System_String } held
                     && held.Locations.Any(found => found.IsInSource))
                 {
                     string heldName = held.ToDisplayString();
@@ -278,14 +294,14 @@ public sealed class SettingsGenerator : IIncrementalGenerator
 
                     if (!described.Contains(heldName))
                     {
-                        Describe(held, at, classes, described, holding, diagnostics);
+                        Describe(held, at, compilation, classes, described, holding, diagnostics);
                     }
                 }
 
-                if (PreferencesGenerator.ShapeOf(memberType, static candidate => WhyNotHeld(candidate) is null) is not { } shape
-                    || KindOf(element) is not { } kind)
+                if (PreferencesGenerator.ShapeOf(memberType, static candidate => WhyNotHeld(candidate) is null, candidate => keyText is not null && SymbolEqualityComparer.Default.Equals(candidate, element) ? keyText : null) is not { } shape
+                    || (keyText is not null ? "Key" : KindOf(element)) is not { } kind)
                 {
-                    diagnostics.Add(Diagnostic.Create(Diagnostics.SettingNotKept, at, symbol.Name, memberType.ToDisplayString(), "its type is none settings keep: numbers, true or false, text, vectors, enums, classes of this project's, and lists of those"));
+                    diagnostics.Add(Diagnostic.Create(Diagnostics.SettingNotKept, at, symbol.Name, memberType.ToDisplayString(), "its type is none settings keep: numbers, true or false, text, vectors, enums, keys a [Keys] list makes, classes of this project's, and lists of those"));
                     continue;
                 }
 
@@ -328,7 +344,8 @@ public sealed class SettingsGenerator : IIncrementalGenerator
                     unique,
                     pattern,
                     keyed,
-                    keyName));
+                    keyName,
+                    keyOf));
             }
         }
 
@@ -396,6 +413,79 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         }
 
         return new KeyedList(name, key!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), names[0].Kept.Name);
+    }
+
+    /// <summary>
+    /// The class of keys a <c>[Keys]</c> list makes of <paramref name="key"/> - <c>Rewards</c> for
+    /// <c>RewardKey</c> - said of a package's assembly, or on a list of this project's settings; null
+    /// for none.
+    /// </summary>
+    private static string? KeysOf(INamedTypeSymbol key, Compilation compilation)
+    {
+        foreach (IAssemblySymbol assembly in compilation.SourceModule.ReferencedAssemblySymbols)
+        {
+            foreach (AttributeData said in assembly.GetAttributes())
+            {
+                if (said.AttributeClass?.ToDisplayString() == SettingsKeysName
+                    && said.ConstructorArguments.Length == 5
+                    && SymbolEqualityComparer.Default.Equals(said.ConstructorArguments[4].Value as ITypeSymbol, key))
+                {
+                    return said.ConstructorArguments[3].Value as string;
+                }
+            }
+        }
+
+        foreach (INamedTypeSymbol type in TypesIn(compilation.Assembly.GlobalNamespace))
+        {
+            foreach (ISymbol member in type.GetMembers())
+            {
+                if (AttributeOf(member, KeysName) is { ConstructorArguments.Length: 2 } keys
+                    && SymbolEqualityComparer.Default.Equals(keys.ConstructorArguments[1].Value as ITypeSymbol, key))
+                {
+                    return keys.ConstructorArguments[0].Value as string;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Every type declared in <paramref name="space"/>, those inside others too.</summary>
+    private static IEnumerable<INamedTypeSymbol> TypesIn(INamespaceSymbol space)
+    {
+        foreach (INamespaceOrTypeSymbol member in space.GetMembers())
+        {
+            IEnumerable<INamedTypeSymbol> found = member switch
+            {
+                INamespaceSymbol inner => TypesIn(inner),
+                INamedTypeSymbol type => new[] { type }.Concat(NestedIn(type)),
+                _ => Enumerable.Empty<INamedTypeSymbol>(),
+            };
+            foreach (INamedTypeSymbol type in found)
+            {
+                yield return type;
+            }
+        }
+    }
+
+    private static IEnumerable<INamedTypeSymbol> NestedIn(INamedTypeSymbol type) =>
+        type.GetTypeMembers().SelectMany(nested => new[] { nested }.Concat(NestedIn(nested)));
+
+    /// <summary>
+    /// The public string property of a key that holds its name: named as the parameter of its
+    /// constructor that takes the name, as a record's is; null where it has none.
+    /// </summary>
+    private static string? KeyText(INamedTypeSymbol key)
+    {
+        IMethodSymbol? made = key.InstanceConstructors.FirstOrDefault(constructor => constructor.DeclaredAccessibility == Accessibility.Public
+            && constructor.Parameters.Length == 1
+            && constructor.Parameters[0].Type.SpecialType == SpecialType.System_String);
+        return made is null
+            ? null
+            : key.GetMembers().OfType<IPropertySymbol>().FirstOrDefault(property => !property.IsStatic
+                && property.Type.SpecialType == SpecialType.System_String
+                && property.GetMethod is { DeclaredAccessibility: Accessibility.Public }
+                && string.Equals(property.Name, made.Parameters[0].Name, System.StringComparison.OrdinalIgnoreCase))?.Name;
     }
 
     /// <summary>Each attribute a member has that cannot check it, and why: one a kind of value cannot be held to.</summary>
@@ -515,7 +605,7 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         writer.Line("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
         writer.Line($"public static {Core}SettingsType Register({Core}World world, string? name = null)");
         writer.Open();
-        writer.Line($"{Core}SettingsType type = world.RegisterSettings<{model.Spelled}>(name ?? {Literal(model.FullName)}, {Literal(registration.Title)}, {Literal(registration.File)}, AbyssShape);");
+        writer.Line($"{Core}SettingsType type = world.RegisterSettings<{model.Spelled}>(name ?? {Literal(model.FullName)}, {Literal(registration.Title)}, {Literal(registration.File)}, AbyssShape{(registration.Parent is null ? string.Empty : $", parent: {Literal(registration.Parent)}")});");
         foreach (string check in checks)
         {
             writer.Line($"world.RegisterSettingsRules<{model.Spelled}>(new {check}());");
@@ -709,6 +799,11 @@ public sealed class SettingsGenerator : IIncrementalGenerator
             init.Add("KeyName = true");
         }
 
+        if (member.KeyOf is not null)
+        {
+            init.Add($"KeyOf = {Literal(member.KeyOf)}");
+        }
+
         return init.Count == 0 ? line : line + " { " + string.Join(", ", init) + " }";
     }
 
@@ -733,13 +828,14 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         bool Unique,
         string? Pattern,
         KeyedList? Keyed,
-        bool KeyName);
+        bool KeyName,
+        string? KeyOf);
 
     /// <summary>A list that makes keys: the class of keys, what each is as code spells it, and the member of its items that names it.</summary>
     private sealed record KeyedList(string Name, string Key, string NamedBy);
 
-    /// <summary>The settings themselves: their class, their page's title and their file.</summary>
-    private sealed record Registration(ClassModel Settings, string Title, string File);
+    /// <summary>The settings themselves: their class, their page's title, their file, and the file of the settings their page is under.</summary>
+    private sealed record Registration(ClassModel Settings, string Title, string File, string? Parent);
 
     /// <summary>A class that checks settings: its name, as written and as code outside spells it, the settings' full name, why it cannot be used, and where it is.</summary>
     private sealed record RulesModel(string Name, string Spelled, string Settings, string? Problem, Location Location);

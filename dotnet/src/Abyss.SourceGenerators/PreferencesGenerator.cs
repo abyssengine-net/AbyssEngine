@@ -218,25 +218,29 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
         return null;
     }
 
-    /// <summary>How a member of <paramref name="type"/> is written and read, or null for a type no player's preferences keep.</summary>
-    internal static Shape? ShapeOf(ITypeSymbol type, System.Func<INamedTypeSymbol, bool>? nested = null)
+    /// <summary>
+    /// How a member of <paramref name="type"/> is written and read, or null for a type no player's
+    /// preferences keep; a key, where <paramref name="keyText"/> names the member that holds a key
+    /// type's name, as that name.
+    /// </summary>
+    internal static Shape? ShapeOf(ITypeSymbol type, System.Func<INamedTypeSymbol, bool>? nested = null, System.Func<INamedTypeSymbol, string?>? keyText = null)
     {
         if (type is IArrayTypeSymbol { Rank: 1 } array)
         {
-            return ValueOf(array.ElementType, nested) is { } element ? new Shape(Collection.Array, element, Nullable(type)) : null;
+            return ValueOf(array.ElementType, nested, keyText) is { } element ? new Shape(Collection.Array, element, Nullable(type)) : null;
         }
 
         if (type is INamedTypeSymbol { IsGenericType: true } generic
             && generic.ConstructedFrom.ToDisplayString() == "System.Collections.Generic.List<T>")
         {
-            return ValueOf(generic.TypeArguments[0], nested) is { } element ? new Shape(Collection.List, element, Nullable(type)) : null;
+            return ValueOf(generic.TypeArguments[0], nested, keyText) is { } element ? new Shape(Collection.List, element, Nullable(type)) : null;
         }
 
-        return ValueOf(type, nested) is { } value ? new Shape(Collection.None, value, Nullable(type)) : null;
+        return ValueOf(type, nested, keyText) is { } value ? new Shape(Collection.None, value, Nullable(type)) : null;
     }
 
     /// <summary>One value's kind and type, or null for none a player's preferences keep: a class held inside another, one <paramref name="nested"/> takes, by default one marked [Preferences] or reading itself.</summary>
-    internal static Value? ValueOf(ITypeSymbol type, System.Func<INamedTypeSymbol, bool>? nested = null)
+    internal static Value? ValueOf(ITypeSymbol type, System.Func<INamedTypeSymbol, bool>? nested = null, System.Func<INamedTypeSymbol, string?>? keyText = null)
     {
         string full = type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString();
         string spelled = type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -248,6 +252,11 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
         if (type.TypeKind == TypeKind.Enum)
         {
             return new Value(ValueKind.Enum, spelled, false);
+        }
+
+        if (keyText is not null && type is INamedTypeSymbol { TypeKind: TypeKind.Struct or TypeKind.Class } key && keyText(key) is { } text)
+        {
+            return new Value(ValueKind.Key, spelled, false) { KeyText = (key.IsReferenceType ? "?." : ".") + text };
         }
 
         bool held = type is INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false } named
@@ -353,6 +362,7 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
 
     private static string WriteCall(Value value, string expression) => value.Kind switch
     {
+        ValueKind.Key => $"{Fields}.WriteValue(writer, {expression}{value.KeyText} ?? string.Empty);",
         ValueKind.Enum => $"{Fields}.WriteEnum<{value.Type}>(writer, {expression});",
         ValueKind.Nested => $"{Fields}.WriteNested(writer, {expression});",
         _ => $"{Fields}.WriteValue(writer, {expression});",
@@ -424,6 +434,12 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     /// </summary>
     private static (string Condition, string Value) ReadCall(Value value, string source, string into, string? current)
     {
+        // A key is read as its name, a null refused, and made of it.
+        if (value.Kind == ValueKind.Key)
+        {
+            return ($"{Fields}.TryRead({source}, out string? {into}) && {into} is {{ }} {into}Kept", $"new {value.Type}({into}Kept)");
+        }
+
         string call = value.Kind switch
         {
             ValueKind.Enum => $"{Fields}.TryReadEnum<{value.Type}>({source}, out {value.Type} {into})",
@@ -443,6 +459,9 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
         Text,
         Enum,
         Nested,
+
+        /// <summary>A key a settings list makes, kept as its name: <see cref="Value.KeyText"/>.</summary>
+        Key,
     }
 
     internal enum Collection
@@ -453,7 +472,11 @@ public sealed class PreferencesGenerator : IIncrementalGenerator
     }
 
     /// <summary>One value's kind, its type as code spells it, and whether it may be null.</summary>
-    internal sealed record Value(ValueKind Kind, string Type, bool Nullable);
+    internal sealed record Value(ValueKind Kind, string Type, bool Nullable)
+    {
+        /// <summary>For a key, how its name is read of it: the member that holds it, which its constructor takes, after <c>?.</c> for a class.</summary>
+        public string? KeyText { get; init; }
+    }
 
     /// <summary>A member's value, or its array or list of them, and whether it may be null.</summary>
     internal sealed record Shape(Collection Collection, Value Element, bool Nullable);

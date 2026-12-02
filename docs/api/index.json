@@ -4290,6 +4290,167 @@
           "summary": "A body that went into, came out of or is inside a trigger: Physics3D.TriggersEntered, Physics3D.TriggersExited and Physics3D.TriggersStaying."
         }
       ]
+    },
+    {
+      "name": "Abyss.Purchases",
+      "types": [
+        {
+          "page": "abyss.purchases.buyoutcome",
+          "title": "BuyOutcome",
+          "kind": "Enum",
+          "summary": "How a Purchases.Buy ended."
+        },
+        {
+          "page": "abyss.purchases.buyresult",
+          "title": "BuyResult",
+          "kind": "Record",
+          "summary": "How a Purchases.Buy ended."
+        },
+        {
+          "page": "abyss.purchases.ipurchasestore",
+          "title": "IPurchaseStore",
+          "kind": "Interface",
+          "summary": "A store that sells a game's products: what a store's package gives Purchases.AddStore as its plugin builds."
+        },
+        {
+          "page": "abyss.purchases.istoreevents",
+          "title": "IStoreEvents",
+          "kind": "Interface",
+          "summary": "What a store tells the game of between calls: a purchase that arrived, and owning that changed."
+        },
+        {
+          "page": "abyss.purchases.ownedproduct",
+          "title": "OwnedProduct",
+          "kind": "Record",
+          "summary": "A product the player owns: a non-consumable bought, or a subscription that runs."
+        },
+        {
+          "page": "abyss.purchases.ownedresult",
+          "title": "OwnedResult",
+          "kind": "Record",
+          "summary": "What the player owns, as Purchases.Owned or Purchases.Restore found."
+        },
+        {
+          "page": "abyss.purchases.ownership",
+          "title": "Ownership",
+          "kind": "Enum",
+          "summary": "Whether the player owns a product, as far as the store could say."
+        },
+        {
+          "page": "abyss.purchases.productdefinition",
+          "title": "ProductDefinition",
+          "kind": "Class",
+          "summary": "A product the game sells, as Project Settings > Purchases lists it."
+        },
+        {
+          "page": "abyss.purchases.productinfo",
+          "title": "ProductInfo",
+          "kind": "Record",
+          "summary": "A product as the store sells it now: its title, description and price in the player's own currency."
+        },
+        {
+          "page": "abyss.purchases.productkey",
+          "title": "ProductKey",
+          "kind": "Record struct",
+          "summary": "A product of Project Settings > Purchases as code names it: Products.Gems100, one of the keys the game's build makes of the list, named by each product's ProductDefinition.Name."
+        },
+        {
+          "page": "abyss.purchases.productkind",
+          "title": "ProductKind",
+          "kind": "Enum",
+          "summary": "What buying a product gives the player."
+        },
+        {
+          "page": "abyss.purchases.productsresult",
+          "title": "ProductsResult",
+          "kind": "Record",
+          "summary": "What Purchases.Products found the store sells now."
+        },
+        {
+          "page": "abyss.purchases.purchase",
+          "title": "Purchase",
+          "kind": "Record",
+          "summary": "A purchase the store says is paid for, as OnBought is handed it to grant."
+        },
+        {
+          "page": "abyss.purchases.purchaseerror",
+          "title": "PurchaseError",
+          "kind": "Enum",
+          "summary": "What kind of thing kept the store from doing what was asked."
+        },
+        {
+          "page": "abyss.purchases.purchasefailure",
+          "title": "PurchaseFailure",
+          "kind": "Record",
+          "summary": "Why the store could not do what was asked."
+        },
+        {
+          "page": "abyss.purchases.purchases",
+          "title": "Purchases",
+          "kind": "Class",
+          "summary": "The game's purchases, a world service: what the store sells and at what price, buying, granting what was bought, what the player owns, and restoring it."
+        },
+        {
+          "page": "abyss.purchases.purchasesplugin",
+          "title": "PurchasesPlugin",
+          "kind": "Class",
+          "summary": "Purchases as a plugin: the Purchases service, made each time the game plays from Project Settings > Purchases, and its store picked as the game starts - the Test Store in the editor, else the one a store's package added for where the game runs."
+        },
+        {
+          "page": "abyss.purchases.purchasessettings",
+          "title": "PurchasesSettings",
+          "kind": "Class",
+          "summary": "The products the game sells, Project Settings > Purchases: each named for code, known to the stores by one id, and of a kind."
+        },
+        {
+          "page": "abyss.purchases.rewardamount",
+          "title": "RewardAmount",
+          "kind": "Class",
+          "summary": "How much of a reward a product gives."
+        },
+        {
+          "page": "abyss.purchases.rewarddefinition",
+          "title": "RewardDefinition",
+          "kind": "Class",
+          "summary": "Something a product gives the player, as Project Settings > Purchases lists it: what the game grants it as is the game's own."
+        },
+        {
+          "page": "abyss.purchases.rewardkey",
+          "title": "RewardKey",
+          "kind": "Record struct",
+          "summary": "A reward of Project Settings > Purchases as code names it: Rewards.Gems, one of the keys the game's build makes of the list, named by each reward's RewardDefinition.Name."
+        },
+        {
+          "page": "abyss.purchases.storebuy",
+          "title": "StoreBuy",
+          "kind": "Record",
+          "summary": "How a store's Buy ended."
+        },
+        {
+          "page": "abyss.purchases.storeproduct",
+          "title": "StoreProduct",
+          "kind": "Record",
+          "summary": "A product of Project Settings > Purchases as a store is handed it: what code calls it, its id and its kind."
+        },
+        {
+          "page": "abyss.purchases.storepurchase",
+          "title": "StorePurchase",
+          "kind": "Record",
+          "summary": "A purchase as a store reports it: paid for, and not yet finished."
+        },
+        {
+          "page": "abyss.purchases.testlisting",
+          "title": "TestListing",
+          "kind": "Class",
+          "summary": "What the editor's Test Store sells a product as: its title and its price."
+        },
+        {
+          "page": "abyss.purchases.teststoreplugin",
+          "title": "TestStorePlugin",
+          "kind": "Class",
+          "summary": "The editor's Test Store, which the game buys in as it plays there, and its window, Window > Purchases > Test Store: what it asks of each purchase, and what it keeps."
+        }
+      ]
     }
   ]
 }

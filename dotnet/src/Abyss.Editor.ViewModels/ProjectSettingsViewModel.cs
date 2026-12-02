@@ -219,21 +219,130 @@ public sealed class ProjectSettingsViewModel
     public bool Found(GamePlatform platform) =>
         PlatformFields.TryGetValue(platform, out string[]? fields) && (Found(platform.Name) || fields.Any(Found));
 
+    /// <summary>The pages a game's and its packages' code declare: listed after the engine's own, as a tree.</summary>
+    public Func<IEnumerable<DeclaredPage>> Declared { get; set; } = static () => [];
+
+    /// <summary>The declared pages whose pages under them are hidden, by their keys; none at first.</summary>
+    private readonly HashSet<string> _folded = new(StringComparer.Ordinal);
+
     /// <summary>
-    /// The pages a game's and its packages' code declare, each by its title and what its fields are
-    /// called: listed after the engine's own, in the order of their titles.
+    /// The rows of the categories' list the search finds, in their order: the engine's own, then those
+    /// code declares, each followed by the pages under it, a step further in, unless it is folded.
+    /// While searching, a page found is shown with the pages above it, and none is folded.
     /// </summary>
-    public Func<IEnumerable<(string Title, IReadOnlyList<string> Fields)>> Declared { get; set; } = static () => [];
+    public IReadOnlyList<SettingsCategory> Rows => Listed(folding: true);
 
-    /// <summary>The categories the search finds, in their order: the engine's own, then those code declares.</summary>
-    public IReadOnlyList<string> Categories =>
-        [.. new[] { (PlayerCategory, (IReadOnlyList<string>)PlayerFields), (InputCategory, InputFields), (LayersCategory, LayersFields), (TimeCategory, TimeFields), (UiCategory, UiFields), (LocalizationCategory, LocalizationFields), (AddOnsCategory, AddOnsFields), (ShaderVariantsCategory, ShaderVariantsFields), (VersionControlCategory, VersionControlFields), (ServicesCategory, ServicesFields) }
-            .Concat(Declared())
-            .Where(category => Search.Trim().Length == 0 || Found(category.Item1) || category.Item2.Any(Found))
-            .Select(category => category.Item1)];
+    /// <summary>The categories the search finds, by their keys, in the order of <see cref="Rows"/>: those under a folded page too.</summary>
+    public IReadOnlyList<string> Categories => [.. Listed(folding: false).Select(row => row.Key)];
 
-    /// <summary>The category shown.</summary>
+    /// <summary>The category shown, by its key: an engine page's title, or a declared page's file.</summary>
     public string Category { get; set; } = PlayerCategory;
+
+    /// <summary>Whether the pages under the declared page <paramref name="key"/> are hidden.</summary>
+    public bool IsFolded(string key) => _folded.Contains(key);
+
+    /// <summary>Hides the pages under the declared page <paramref name="key"/>, or shows them where they are hidden.</summary>
+    public void Fold(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (!_folded.Add(key))
+        {
+            _folded.Remove(key);
+        }
+    }
+
+    /// <summary>The keys of the declared pages under <paramref name="key"/>, and under those, however far down.</summary>
+    public IReadOnlyList<string> PagesUnder(string key)
+    {
+        List<DeclaredPage> pages = [.. Declared()];
+        Dictionary<string, string?> above = Above(pages);
+        return [.. pages.Where(page => IsUnder(page.Key, key, above)).Select(page => page.Key)];
+    }
+
+    /// <summary>The engine's own pages, each by its title and what its fields are called.</summary>
+    private static (string Title, IReadOnlyList<string> Fields)[] EnginePages =>
+        [(PlayerCategory, PlayerFields), (InputCategory, InputFields), (LayersCategory, LayersFields), (TimeCategory, TimeFields), (UiCategory, UiFields), (LocalizationCategory, LocalizationFields), (AddOnsCategory, AddOnsFields), (ShaderVariantsCategory, ShaderVariantsFields), (VersionControlCategory, VersionControlFields), (ServicesCategory, ServicesFields)];
+
+    /// <summary>The rows the search finds; with <paramref name="folding"/>, without those under a folded page.</summary>
+    private List<SettingsCategory> Listed(bool folding)
+    {
+        bool searching = Search.Trim().Length > 0;
+        List<SettingsCategory> rows = [.. EnginePages
+            .Where(page => !searching || Found(page.Title) || page.Fields.Any(Found))
+            .Select(page => new SettingsCategory(page.Title, page.Title, 0, false, false))];
+
+        List<DeclaredPage> pages = [.. Declared()];
+        Dictionary<string, string?> above = Above(pages);
+        var shown = new HashSet<string>(StringComparer.Ordinal);
+        foreach (DeclaredPage page in pages.Where(page => !searching || Found(page.Title) || page.Fields.Any(Found)))
+        {
+            for (string? at = page.Key; at is not null && shown.Add(at); at = above[at])
+            {
+            }
+        }
+
+        ILookup<string?, DeclaredPage> under = pages
+            .Where(page => shown.Contains(page.Key))
+            .OrderBy(page => page.Title, StringComparer.OrdinalIgnoreCase)
+            .ToLookup(page => above[page.Key], StringComparer.Ordinal);
+        void Add(string? parent, int depth)
+        {
+            foreach (DeclaredPage page in under[parent])
+            {
+                bool parenting = under[page.Key].Any();
+                rows.Add(new SettingsCategory(page.Key, page.Title, depth, parenting, page.Fields.Count == 0));
+                if (!folding || searching || !_folded.Contains(page.Key))
+                {
+                    Add(page.Key, depth + 1);
+                }
+            }
+        }
+
+        Add(null, 0);
+        return rows;
+    }
+
+    /// <summary>
+    /// The page each declared page is under, by their keys: null for one under no page, under a page
+    /// that is not declared, or under pages that lead back to it.
+    /// </summary>
+    private static Dictionary<string, string?> Above(List<DeclaredPage> pages)
+    {
+        var keys = pages.Select(page => page.Key).ToHashSet(StringComparer.Ordinal);
+        var parents = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (DeclaredPage page in pages)
+        {
+            parents[page.Key] = page.Parent is { } parent && keys.Contains(parent) ? parent : null;
+        }
+
+        var above = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (DeclaredPage page in pages)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal) { page.Key };
+            string? at = parents[page.Key];
+            while (at is not null && seen.Add(at))
+            {
+                at = parents[at];
+            }
+
+            above[page.Key] = at is null ? parents[page.Key] : null;
+        }
+
+        return above;
+    }
+
+    private static bool IsUnder(string key, string top, Dictionary<string, string?> above)
+    {
+        for (string? at = above[key]; at is not null; at = above[at])
+        {
+            if (at == top)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Who makes the game.</summary>
     public string Company
@@ -1136,3 +1245,18 @@ public sealed class ProjectSettingsViewModel
         return relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? null : relative.Replace('\\', '/');
     }
 }
+
+/// <summary>A page a game's or a package's code declares, for the categories' list.</summary>
+/// <param name="Key">What picks it: its settings' file.</param>
+/// <param name="Title">Its name in the list.</param>
+/// <param name="Parent">The key of the page it is under; null for none.</param>
+/// <param name="Fields">What its fields are called, which the search finds it by; none for a page that only holds pages under it.</param>
+public sealed record DeclaredPage(string Key, string Title, string? Parent, IReadOnlyList<string> Fields);
+
+/// <summary>A row of the categories' list.</summary>
+/// <param name="Key">What picks it, <see cref="ProjectSettingsViewModel.Category"/>: an engine page's title, or a declared page's file.</param>
+/// <param name="Title">Its name.</param>
+/// <param name="Depth">How many pages it is under.</param>
+/// <param name="Parenting">Whether pages are under it, which it folds away.</param>
+/// <param name="Empty">Whether it has no fields of its own, so picking it folds it rather than showing nothing.</param>
+public sealed record SettingsCategory(string Key, string Title, int Depth, bool Parenting, bool Empty);

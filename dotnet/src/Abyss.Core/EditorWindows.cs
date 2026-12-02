@@ -253,6 +253,9 @@ public sealed partial class World
     /// <summary>The structs windows' states are, by their names; see <see cref="RegisterWindowState{T}"/>.</summary>
     private readonly Dictionary<string, RegisteredWindowState> _windowStates = new(StringComparer.Ordinal);
 
+    /// <summary>The windows a plugin's code asked to show since the editor last took them; see <see cref="ShowEditorWindow"/>.</summary>
+    private readonly List<EditorWindowItem> _windowsToShow = [];
+
     /// <summary>The windows plugins gave the editor, in the order they were given.</summary>
     public IReadOnlyList<EditorWindowItem> EditorWindows => _editorWindows;
 
@@ -268,10 +271,60 @@ public sealed partial class World
     internal void RemoveEditorWindow(EditorWindowItem window)
     {
         _windowsFailing.Remove(window);
+        _windowsToShow.Remove(window);
         if (_editorWindows.Remove(window))
         {
             EditorWindowsVersion++;
         }
+    }
+
+    /// <summary>
+    /// Opens the window <paramref name="plugin"/> gave the editor at <paramref name="path"/>, or brings
+    /// it forward where it is open, as its Window menu item does: for a plugin's code that needs the
+    /// person at the editor to answer there, as a test store does when the game buys. A game on its
+    /// own has no editor, and no window to show.
+    /// </summary>
+    /// <remarks>Engine thread. Shown as the editor next reads the windows, before its next frame's panels.</remarks>
+    /// <param name="plugin">The plugin whose <see cref="IPlugin.Build"/> gave it.</param>
+    /// <param name="path">Its path, as it was given.</param>
+    /// <returns>Whether such a window was given; false where none was, as in a game on its own.</returns>
+    public bool ShowEditorWindow(Type plugin, string path)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        ArgumentNullException.ThrowIfNull(path);
+        ThrowIfDisposed();
+
+        // Trimmed part by part, as the path it was given with was (Schedule.MenuPath).
+        string trimmed = string.Join('/', path.Split('/').Select(part => part.Trim()));
+        EditorWindowItem? window = _editorWindows.FirstOrDefault(window => window.Plugin == plugin && window.Path == trimmed);
+        if (window is null)
+        {
+            return false;
+        }
+
+        if (!_windowsToShow.Contains(window))
+        {
+            _windowsToShow.Add(window);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The windows <see cref="ShowEditorWindow"/> asked for since this was last called, in the order
+    /// they were asked for: the editor's to open. Each is handed over once.
+    /// </summary>
+    public IReadOnlyList<EditorWindowItem> TakeEditorWindowsToShow()
+    {
+        ThrowIfDisposed();
+        if (_windowsToShow.Count == 0)
+        {
+            return [];
+        }
+
+        EditorWindowItem[] taken = [.. _windowsToShow];
+        _windowsToShow.Clear();
+        return taken;
     }
 
     /// <summary>

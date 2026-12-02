@@ -121,6 +121,124 @@ public sealed class SettingsClassGeneratorTests
         Assert.Equal(2, generated.Split(" Register(global::Abyss.Core.World world").Length - 1);
     }
 
+    /// <summary>
+    /// Settings under a class's page, one that holds nothing but the pages under it, are registered
+    /// under its file; a Parent that is no settings is refused.
+    /// </summary>
+    [Fact]
+    public void SettingsUnderAClassesPageAreRegisteredUnderItsFile()
+    {
+        const string source = """
+            using Abyss.Core;
+            namespace Space.Game;
+            [ProjectSettings("Stores")] public sealed partial class Stores { }
+            [ProjectSettings("Google Play", Parent = typeof(Stores))] public sealed partial class GooglePlay { public string Key { get; set; } = ""; }
+            """;
+
+        (_, string generated, IReadOnlyList<Diagnostic> diagnostics) = Build(source);
+        Assert.Empty(diagnostics);
+        Assert.Contains("world.RegisterSettings<global::Space.Game.Stores>(name ?? \"Space.Game.Stores\", \"Stores\", \"stores\", AbyssShape);", generated, StringComparison.Ordinal);
+        Assert.Contains("world.RegisterSettings<global::Space.Game.GooglePlay>(name ?? \"Space.Game.GooglePlay\", \"Google Play\", \"stores-google-play\", AbyssShape, parent: \"stores\");", generated, StringComparison.Ordinal);
+
+        (_, _, IReadOnlyList<Diagnostic> refused) = Build("""
+            using Abyss.Core;
+            public sealed class Helper { }
+            [ProjectSettings("Google Play", Parent = typeof(Helper))] public sealed partial class GooglePlay { public string Key { get; set; } = ""; }
+            """);
+        Assert.Equal("ABYSS054", Assert.Single(refused).Id);
+    }
+
+    private const string Rewarded = """
+        using System.Collections.Generic;
+        using Abyss.Core;
+
+        namespace Space.Game;
+
+        [ProjectSettings("Rewarded")]
+        public sealed partial class RewardedSettings
+        {
+            [Keys("Rewards", typeof(RewardKey))]
+            public List<RewardEntry> Rewards { get; set; } = [];
+            public List<Grant> Gives { get; set; } = [];
+            public List<RewardKey> Featured { get; set; } = [];
+        }
+
+        public sealed partial class RewardEntry { [KeyName] public string Name { get; set; } = ""; }
+
+        public sealed partial class Grant
+        {
+            public RewardKey Reward { get; set; }
+            public int Amount { get; set; } = 1;
+        }
+
+        public readonly record struct RewardKey(string Name);
+        """;
+
+    /// <summary>
+    /// A member that is a key a list makes, alone or in a list, is described as one of that list's
+    /// keys and kept by its name, a new one's blank; what is written is read back as the same keys.
+    /// </summary>
+    [Fact]
+    public void AKeyIsDescribedAndKeptByItsName()
+    {
+        (Assembly game, _, IReadOnlyList<Diagnostic> diagnostics) = Build(Rewarded);
+        Assert.Empty(diagnostics);
+        SettingsShape grant = ShapeOf(game, "Space.Game.Grant");
+        Assert.Equal((SettingsValueKind.Key, "Rewards", false), (grant.Members[0].Kind, grant.Members[0].KeyOf, grant.Members[0].IsList));
+        Assert.Equal("""{"Reward":"","Amount":1}""", grant.Start);
+        SettingsMember featured = ShapeOf(game, "Space.Game.RewardedSettings").Members[2];
+        Assert.Equal((SettingsValueKind.Key, "Rewards", true), (featured.Kind, featured.KeyOf, featured.IsList));
+
+        const string file = """{"Rewards":[{"Name":"Gems"}],"Gives":[{"Reward":"Gems","Amount":100}],"Featured":["Gems"]}""";
+        var settings = (IPreferencesData)Activator.CreateInstance(game.GetType("Space.Game.RewardedSettings", throwOnError: true)!)!;
+        using (JsonDocument document = JsonDocument.Parse(file))
+        {
+            settings.ReadPreferences(document.RootElement);
+        }
+
+        Assert.Equal(file, PreferencesFields.Written(settings));
+        dynamic read = settings;
+        Assert.Equal("Gems", (string)read.Gives[0].Reward.Name);
+    }
+
+    /// <summary>A key a package's list makes, said of its assembly, is kept as one of that package's keys.</summary>
+    [Fact]
+    public void AKeyAPackagesListMakesIsKept()
+    {
+        CSharpCompilation package = CSharpCompilation.Create(
+            assemblyName: "Acme.Shop",
+            syntaxTrees: [CSharpSyntaxTree.ParseText("""
+                [assembly: Abyss.Core.SettingsKeys("purchases", "Products", "Name", "Products", typeof(Acme.Shop.ProductKey))]
+                namespace Acme.Shop;
+                public readonly record struct ProductKey(string Name);
+                """, new CSharpParseOptions(LanguageVersion.Latest))],
+            references: MetadataReferences,
+            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var image = new MemoryStream();
+        Assert.True(package.Emit(image).Success);
+
+        CSharpCompilation game = Compilation("""
+            using Abyss.Core;
+            [ProjectSettings("Featured")]
+            public sealed partial class Featured { public Acme.Shop.ProductKey Product { get; set; } }
+            """).AddReferences(MetadataReference.CreateFromImage(image.ToArray()));
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new SettingsGenerator()).RunGeneratorsAndUpdateCompilation(game, out _, out _);
+        GeneratorRunResult run = driver.GetRunResult().Results.Single();
+        Assert.Empty(run.Diagnostics);
+        Assert.Contains("SettingsValueKind.Key, false, false) { KeyOf = \"Products\" }", string.Join("\n", run.GeneratedSources.Select(found => found.SourceText.ToString())), StringComparison.Ordinal);
+    }
+
+    /// <summary>A key no list makes, and a key whose name is kept by no property its constructor names, are not kept, and said so.</summary>
+    [Theory]
+    [InlineData("""public readonly record struct LoneKey(string Name); [ProjectSettings("S")] public sealed partial class S { public LoneKey Key { get; set; } }""", "keys a [Keys] list makes")]
+    [InlineData("""public readonly struct OddKey { public OddKey(string name) { } } public sealed partial class Odd { [KeyName] public string Name { get; set; } = ""; } [ProjectSettings("S")] public sealed partial class S { [Keys("Odds", typeof(OddKey))] public System.Collections.Generic.List<Odd> Odds { get; set; } = []; public OddKey Key { get; set; } }""", "needs a public string property")]
+    public void AKeyThatCannotBeKeptIsSaidSo(string declared, string why)
+    {
+        (_, _, IReadOnlyList<Diagnostic> diagnostics) = Build("using Abyss.Core;\n" + declared, emit: false);
+        Diagnostic said = Assert.Single(diagnostics, diagnostic => diagnostic.Id == "ABYSS047");
+        Assert.Contains(why, said.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
     private const string Checked = """
         using System.Collections.Generic;
         using Abyss.Core;

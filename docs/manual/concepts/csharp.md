@@ -196,6 +196,29 @@ public readonly record struct ShopItemKey(string Name);
 
 Your code then names an item by its key, such as `ShopItems.Sword`, so a typo fails the build. `ShopItems.All` lists every key. The keys change as you edit the list. A key's name is required, unique and a valid C# name, and the page says where one isn't.
 
+A field of a key type picks one of those keys. The page shows a dropdown of the list's names, and the file keeps the chosen name. The page also flags a blank key, or a name the list no longer has. This works for keys from other settings and from packages too, such as Purchases' `ProductKey`:
+
+```csharp
+[ProjectSettings("Daily Deal")]
+public sealed partial class DailyDealSettings
+{
+    public ShopItemKey Item { get; set; }
+    public List<ProductKey> Featured { get; set; } = [];
+}
+```
+
+To list a page under another, give it a `Parent`: other settings, from your game or from a package it uses. The page's file then starts with its parent's, as `settings/shop-prices.json`:
+
+```csharp
+[ProjectSettings("Prices", Parent = typeof(ShopSettings))]
+public sealed partial class PriceSettings
+{
+    public double Tax { get; set; }
+}
+```
+
+Click the arrow beside a page to fold the pages under it. To group pages that need no settings of their own, give them an empty class as their parent; clicking it folds its pages. Pages under different parents can have the same title. A `Parent` that isn't settings, or a chain of parents that comes back to the page, fails the build.
+
 ## Data assets declared in code
 
 A struct marked `[DataAsset]` is a kind of asset file that you create in the Project panel and edit in the Inspector:

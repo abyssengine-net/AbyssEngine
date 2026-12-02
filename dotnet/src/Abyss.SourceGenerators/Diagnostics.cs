@@ -517,6 +517,15 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
+    /// <summary>Project settings whose Parent is no settings, or whose pages above lead back to them.</summary>
+    internal static readonly DiagnosticDescriptor SettingsParentUnusable = new(
+        id: "ABYSS054",
+        title: "Project settings cannot be under their Parent's page",
+        messageFormat: "{0} cannot be under its Parent's page: {1}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>An attribute on a member of settings that are a class that cannot check what the member holds.</summary>
     internal static readonly DiagnosticDescriptor SettingsAttributeMisplaced = new(
         id: "ABYSS050",

@@ -21,16 +21,50 @@ public static class SettingsChecks
     /// <summary>The problems with <paramref name="values"/>, every member's, in the order the class declares them.</summary>
     /// <param name="shape">The class, described.</param>
     /// <param name="values">Its values, as <see cref="ProjectSettingsFile.ReadValues"/> gives them.</param>
-    public static IReadOnlyList<SettingsProblem> Check(SettingsShape shape, JsonObject values)
+    /// <param name="keys">
+    /// The names of the keys of a class of keys, which a key must be one of: those of the list that
+    /// makes them, or null where none does. None at all leaves a key that is named unchecked.
+    /// </param>
+    public static IReadOnlyList<SettingsProblem> Check(SettingsShape shape, JsonObject values, Func<string, IReadOnlyCollection<string>?>? keys = null)
     {
         ArgumentNullException.ThrowIfNull(shape);
         ArgumentNullException.ThrowIfNull(values);
         var problems = new List<SettingsProblem>();
-        Object(shape, values, string.Empty, problems);
+        Object(shape, values, string.Empty, problems, keys);
         return problems;
     }
 
-    private static void Object(SettingsShape shape, JsonObject values, string at, List<SettingsProblem> problems)
+    /// <summary>
+    /// The names of the keys <paramref name="list"/>, a list marked <see cref="KeysAttribute"/>, makes
+    /// of its settings' <paramref name="values"/>: each item's member marked <see cref="KeyNameAttribute"/>,
+    /// in the list's order, blank ones left out.
+    /// </summary>
+    public static IReadOnlyList<string> KeyNames(SettingsMember list, JsonObject? values)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        string? named = list.Object?.Members.FirstOrDefault(member => member.KeyName)?.Name;
+        if (named is null || values?[list.Name] is not JsonArray items)
+        {
+            return [];
+        }
+
+        return [.. items
+            .Select(item => (item as JsonObject)?[named] is JsonValue held && held.TryGetValue(out string? text) ? text : null)
+            .OfType<string>()
+            .Where(text => !string.IsNullOrWhiteSpace(text))];
+    }
+
+    /// <summary>
+    /// Whether a member of <paramref name="shape"/>, or of a class it holds, names a key: settings a
+    /// change to another's list can make wrong, so checked again as any settings change.
+    /// </summary>
+    public static bool NamesKeys(SettingsShape shape)
+    {
+        ArgumentNullException.ThrowIfNull(shape);
+        return shape.Members.Any(member => member.Kind == SettingsValueKind.Key || (member.Object is { } held && NamesKeys(held)));
+    }
+
+    private static void Object(SettingsShape shape, JsonObject values, string at, List<SettingsProblem> problems, Func<string, IReadOnlyCollection<string>?>? keys)
     {
         foreach (SettingsMember member in shape.Members)
         {
@@ -38,7 +72,7 @@ public static class SettingsChecks
             JsonNode? node = values[member.Name];
             if (member.IsList)
             {
-                List(member, node as JsonArray, path, problems);
+                List(member, node as JsonArray, path, problems, keys);
             }
             else
             {
@@ -51,12 +85,12 @@ public static class SettingsChecks
                     problems.Add(new SettingsProblem(path, "Required."));
                 }
 
-                Value(member, node, path, problems);
+                Value(member, node, path, problems, keys);
             }
         }
     }
 
-    private static void List(SettingsMember member, JsonArray? items, string path, List<SettingsProblem> problems)
+    private static void List(SettingsMember member, JsonArray? items, string path, List<SettingsProblem> problems, Func<string, IReadOnlyCollection<string>?>? keys)
     {
         if (member.Required && (items is null || items.Count == 0))
         {
@@ -70,7 +104,7 @@ public static class SettingsChecks
 
         for (int index = 0; index < items.Count; index++)
         {
-            Value(member, items[index], Item(path, index), problems);
+            Value(member, items[index], Item(path, index), problems, keys);
         }
 
         // A list of values whose items may not repeat.
@@ -99,8 +133,8 @@ public static class SettingsChecks
         }
     }
 
-    /// <summary>What a value of its own asks: its text's pattern, its number's range, and a class's members.</summary>
-    private static void Value(SettingsMember member, JsonNode? node, string path, List<SettingsProblem> problems)
+    /// <summary>What a value of its own asks: its text's pattern, its number's range, a key that names one, and a class's members.</summary>
+    private static void Value(SettingsMember member, JsonNode? node, string path, List<SettingsProblem> problems, Func<string, IReadOnlyCollection<string>?>? keys)
     {
         switch (member.Kind)
         {
@@ -114,10 +148,28 @@ public static class SettingsChecks
                 break;
 
             case SettingsValueKind.Object when node is JsonObject members && member.Object is { } shape:
-                Object(shape, members, path, problems);
+                Object(shape, members, path, problems, keys);
                 break;
 
-            case not (SettingsValueKind.Bool or SettingsValueKind.Text or SettingsValueKind.Enum or SettingsValueKind.Object
+            case SettingsValueKind.Key when member.KeyOf is { } of:
+                string name = node is JsonValue named && named.TryGetValue(out string? picked) ? picked ?? string.Empty : string.Empty;
+                IReadOnlyCollection<string>? known = keys?.Invoke(of);
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    problems.Add(new SettingsProblem(path, $"Required: pick one of {of}."));
+                }
+                else if (keys is not null && known is null)
+                {
+                    problems.Add(new SettingsProblem(path, $"No list makes the keys {of}."));
+                }
+                else if (known is not null && !known.Contains(name))
+                {
+                    problems.Add(new SettingsProblem(path, $"{of} has no {name}."));
+                }
+
+                break;
+
+            case not (SettingsValueKind.Bool or SettingsValueKind.Text or SettingsValueKind.Enum or SettingsValueKind.Object or SettingsValueKind.Key
                 or SettingsValueKind.Vector2 or SettingsValueKind.Vector3 or SettingsValueKind.Vector4 or SettingsValueKind.Quaternion)
                 when (member.Minimum is not null || member.Maximum is not null) && Number(node) is { } number
                 && (number < (member.Minimum ?? double.MinValue) || number > (member.Maximum ?? double.MaxValue)):

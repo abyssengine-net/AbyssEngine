@@ -473,7 +473,7 @@ public sealed class EditorViewModel
         Packages = new PackagesViewModel(() => new PackageRegistry(Preferences.Registry), Project, () => Account);
         ProjectSettings = new ProjectSettingsViewModel(Project)
         {
-            Declared = () => SettingsPages.Pages.Select(page => (page.Title, page.FieldNames)),
+            Declared = () => SettingsPages.Pages.Select(page => new DeclaredPage(page.Type.File, page.Title, page.Type.Parent, page.FieldNames)),
             Signing = () => Build.Signing,
             BuildPlatform = () => BuildSettings.Platform,
         };

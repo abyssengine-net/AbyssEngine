@@ -60,9 +60,28 @@ public sealed class SettingsPagesViewModel
     /// <summary>Whether a game is open, whose settings these are.</summary>
     public bool HasGame => _home.Length > 0;
 
-    /// <summary>The page called <paramref name="title"/>, or null for none.</summary>
-    public SettingsPageViewModel? PageTitled(string title) =>
-        _pages.FirstOrDefault(page => string.Equals(page.Title, title, StringComparison.Ordinal));
+    /// <summary>
+    /// The names of the keys the list marked <see cref="KeysAttribute"/> with <paramref name="of"/>
+    /// makes, as its page shows it now, edits not yet told to the world included; null where no
+    /// page's list makes them.
+    /// </summary>
+    public IReadOnlyList<string>? KeyNames(string of)
+    {
+        ArgumentNullException.ThrowIfNull(of);
+        foreach (SettingsPageViewModel page in _pages)
+        {
+            if (page.Type.Shape?.Members.FirstOrDefault(member => member.Keys == of) is { } list)
+            {
+                return SettingsChecks.KeyNames(list, page.Values);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The page of the settings kept in <paramref name="file"/>, which picks it in the categories' list; null for none.</summary>
+    public SettingsPageViewModel? PageOf(string file) =>
+        _pages.FirstOrDefault(page => string.Equals(page.Type.File, file, StringComparison.Ordinal));
 
     /// <summary>Reads each page's file from the game at <paramref name="home"/> and tells the world: what opening a game does.</summary>
     /// <param name="home">The game's folder; empty for none.</param>
@@ -212,6 +231,13 @@ public sealed class SettingsPagesViewModel
                 // The game's scripts were built again and these settings are no longer among them;
                 // the next capture takes the page away.
             }
+
+            // A key names an item of a list that may be in these settings, which may be read after
+            // the key's own: pages are told in the order of their titles.
+            foreach (SettingsType other in world.SettingsTypes().Where(other => other.File != file && other.Shape is { } shape && SettingsChecks.NamesKeys(shape)))
+            {
+                world.CheckSettings(other.File);
+            }
         });
     }
 }
@@ -315,6 +341,9 @@ public sealed class SettingsPageViewModel : IComponentHost
 
     /// <summary>The value at <paramref name="path"/>: members by their names and items by their numbers, joined by slashes, <c>Products/2/Name</c>; null for none.</summary>
     public JsonNode? ValueAt(string path) => Values is null ? null : At(Values, path);
+
+    /// <summary>The names a key of <paramref name="of"/> can be, as the page whose list makes them shows it now; null where no page's list does.</summary>
+    public IReadOnlyList<string>? KeyNames(string of) => _owner.KeyNames(of);
 
     /// <summary>The member a value at <paramref name="path"/> is of, a list's item its list's; null for none.</summary>
     public SettingsMember? MemberAt(string path)

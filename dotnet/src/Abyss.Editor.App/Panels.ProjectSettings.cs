@@ -118,6 +118,11 @@ internal sealed partial class Panels
     private void DrawSettingsContents(ProjectSettingsViewModel settings, float em)
     {
         ImGui.BeginChild("##categories", new Vector2(em * 12f, 0f));
+
+        // What of the list shows, where its rows are cut, for the tests.
+        ImDrawListPtr shown = ImGui.GetWindowDrawList();
+        _settingsPlaces["categories"] = (shown.GetClipRectMin(), shown.GetClipRectMax());
+
         string search = settings.Search;
         ImGui.SetNextItemWidth(-1f);
         if (ImGui.InputTextWithHint("##search", $"{Icons.MagnifyingGlass} Search", ref search, SearchLimit))
@@ -126,30 +131,13 @@ internal sealed partial class Panels
         }
 
         SettingsPlaced("search");
-        foreach (string category in settings.Categories)
+        IReadOnlyList<SettingsCategory> rows = settings.Rows;
+        foreach (SettingsCategory row in rows)
         {
-            // A page with problems is red, its count after its name.
-            int problems = _editor.SettingsPages.PageTitled(category)?.Problems.Count ?? 0;
-            if (problems > 0)
-            {
-                ImGui.PushStyleColor(ImGuiCol.Text, ErrorColor);
-            }
-
-            string counted = problems > 0 ? $"  ({problems.ToString(CultureInfo.InvariantCulture)})" : string.Empty;
-            if (Buttons.PaneRow($"{CategoryIcon(category)}  {category}{counted}###{category}", settings.Category == category))
-            {
-                settings.Category = category;
-            }
-
-            if (problems > 0)
-            {
-                ImGui.PopStyleColor();
-            }
-
-            SettingsPlaced($"category:{category}");
+            DrawCategoryRow(settings, row, em);
         }
 
-        if (settings.Categories.Count == 0)
+        if (rows.Count == 0)
         {
             Said("Nothing is called that");
         }
@@ -221,7 +209,7 @@ internal sealed partial class Panels
             return;
         }
 
-        if (_editor.SettingsPages.PageTitled(settings.Category) is { } declared)
+        if (_editor.SettingsPages.PageOf(settings.Category) is { } declared)
         {
             DrawDeclaredSettings(declared);
             ImGui.EndChild();
@@ -932,9 +920,71 @@ internal sealed partial class Panels
         ProjectSettingsViewModel.ShaderVariantsCategory => Icons.FileCode,
         ProjectSettingsViewModel.VersionControlCategory => Icons.GitBranch,
         ProjectSettingsViewModel.ServicesCategory => Icons.CloudArrowUp,
-        _ when _editor.SettingsPages.PageTitled(category) is not null => Icons.SlidersHorizontal,
+        _ when _editor.SettingsPages.PageOf(category) is not null => Icons.SlidersHorizontal,
         _ => Icons.GameController,
     };
+
+    /// <summary>
+    /// A row of the categories' list, set in by the pages it is under: one with pages under it has an
+    /// arrow at its right that folds them away, as a click anywhere on one with no fields of its own
+    /// does. A page with problems is red, their count after its name; a folded one counts those under
+    /// it too.
+    /// </summary>
+    private void DrawCategoryRow(ProjectSettingsViewModel settings, SettingsCategory row, float em)
+    {
+        bool folded = row.Parenting && settings.IsFolded(row.Key);
+        int problems = ProblemsOf(row.Key) + (folded ? settings.PagesUnder(row.Key).Sum(ProblemsOf) : 0);
+        string arrow = row.Parenting ? (folded ? Icons.CaretRight : Icons.CaretDown) : string.Empty;
+        float arrowWidth = arrow.Length > 0 ? ImGui.CalcTextSize(arrow).X : 0f;
+        bool picked = Buttons.PaneRow($"###{row.Key}", settings.Category == row.Key);
+        SettingsPlaced($"category:{row.Key}");
+
+        // The item's rectangle is the row widened by half the spacing each way (imgui_widgets.cpp:6930-6935),
+        // which PaneRow makes a frame's padding: the words go in by that, where the library puts a
+        // selectable's own, and the arrow stops short of the right edge by as much.
+        // The highlight is cut where the list's window clips (imgui.cpp:7991), short of the widened
+        // right edge: the arrow is padded from the edge that shows, as the words are from the left.
+        (Vector2 min, Vector2 max) = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
+        ImDrawListPtr draw = ImGui.GetWindowDrawList();
+        float inset = ImGui.GetStyle().FramePadding.X;
+        float left = min.X + inset + (row.Depth * em * CategoryIndent);
+        float right = Math.Min(max.X, draw.GetClipRectMax().X) - inset;
+        float arrowLeft = right - arrowWidth;
+        if (picked)
+        {
+            if (row.Parenting && (row.Empty || ImGui.GetMousePos().X >= arrowLeft - inset))
+            {
+                settings.Fold(row.Key);
+            }
+            else
+            {
+                settings.Category = row.Key;
+            }
+        }
+
+        string counted = problems > 0 ? $"  ({problems.ToString(CultureInfo.InvariantCulture)})" : string.Empty;
+        string label = $"{CategoryIcon(row.Key)}  {row.Title}{counted}";
+        uint ink = problems > 0 ? ImGui.ColorConvertFloat4ToU32(ErrorColor) : ImGui.GetColorU32(ImGuiCol.Text);
+
+        // Level with the words of a frame-tall row, which Buttons.Selectable centers.
+        float y = min.Y + ((max.Y - min.Y - ImGui.GetTextLineHeight()) * 0.5f);
+        float wordsEnd = arrow.Length > 0 ? arrowLeft - inset : right;
+        draw.PushClipRect(new Vector2(left, min.Y), new Vector2(wordsEnd, max.Y), true);
+        draw.AddText(new Vector2(left, y), ink, label);
+        draw.PopClipRect();
+        _settingsPlaces[$"label:{row.Key}"] = (new Vector2(left, min.Y), new Vector2(Math.Min(left + ImGui.CalcTextSize(label).X, wordsEnd), max.Y));
+        if (arrow.Length > 0)
+        {
+            draw.AddText(new Vector2(arrowLeft, y), ImGui.GetColorU32(ImGuiCol.TextDisabled), arrow);
+            _settingsPlaces[$"fold:{row.Key}"] = (new Vector2(arrowLeft, min.Y), new Vector2(right, max.Y));
+        }
+    }
+
+    /// <summary>How far a page is set in for each page it is under, in the font's size.</summary>
+    private const float CategoryIndent = 1.1f;
+
+    /// <summary>How many problems the declared page <paramref name="key"/> has; none for an engine page's.</summary>
+    private int ProblemsOf(string key) => _editor.SettingsPages.PageOf(key)?.Problems.Count ?? 0;
 
     /// <summary>
     /// A page of Project Settings that code declares - a struct marked <c>[ProjectSettings]</c>,

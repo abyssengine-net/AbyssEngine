@@ -119,16 +119,16 @@ public sealed class SettingsPagesViewModelTests : IDisposable
     {
         (EditorViewModel editor, World world) = Editor();
         SettingsPageViewModel page = Assert.Single(editor.SettingsPages.Pages);
-        Assert.Same(page, editor.SettingsPages.PageTitled("Pace"));
+        Assert.Same(page, editor.SettingsPages.PageOf("pace"));
         Assert.Equal(["Speed", "Steps", "Meets"], page.Component.Fields.Select(field => field.Name));
         Assert.True(page.Component.Fields.Single(field => field.Name == "Meets").IsLayerMatrix);
         Assert.Equal("How fast.", page.Component.Fields.Single(field => field.Name == "Speed").Tooltip);
         Assert.Null(page.Text);
         Assert.False(File.Exists(FileOf));
 
-        Assert.Contains("Pace", editor.ProjectSettings.Categories);
+        Assert.Contains("pace", editor.ProjectSettings.Categories);
         editor.ProjectSettings.Search = "steps";
-        Assert.Equal(["Pace"], editor.ProjectSettings.Categories);
+        Assert.Equal(["pace"], editor.ProjectSettings.Categories);
         editor.ProjectSettings.Search = string.Empty;
 
         FieldViewModel speed = page.Component.Fields.Single(field => field.Name == "Speed");

@@ -142,6 +142,67 @@ public sealed class SettingsClassPagesTests : IDisposable
     }
 
     /// <summary>
+    /// The names a key can be are those of the list that makes its keys, as that list's page shows it,
+    /// read from any page; none where no page's list makes them.
+    /// </summary>
+    [Fact]
+    public void AKeysNamesAreItsListsAsItsPageShowsThem()
+    {
+        (EditorViewModel editor, World world, SettingsPageViewModel shop) = Editor();
+        var reward = new SettingsShape("Tests.Reward", [new SettingsMember("Name", SettingsValueKind.Text, false, false) { KeyName = true }]) { Start = """{"Name":""}""" };
+        var rewards = new SettingsShape("Tests.Rewards", [new SettingsMember("Rewards", SettingsValueKind.Object, true, false) { Object = reward, Keys = "Rewards" }]) { Start = """{"Rewards":[]}""" };
+        world.RegisterSettings<Unread>("Tests.Rewards", "Rewards", "rewards", rewards);
+        editor.Refresh();
+        editor.Show();
+        SettingsPageViewModel page = editor.SettingsPages.PageOf("rewards")!;
+        Assert.Empty(shop.KeyNames("Rewards")!);
+
+        page.Add("Rewards", "Rewards");
+        page.Set("Rewards/0/Name", JsonValue.Create("Gems"), "Rewards.Name");
+        page.Add("Rewards", "Rewards");
+        page.Set("Rewards/1/Name", JsonValue.Create("NoAds"), "Rewards.Name");
+        Assert.Equal(["Gems", "NoAds"], shop.KeyNames("Rewards"));
+        Assert.Null(shop.KeyNames("Coins"));
+    }
+
+    /// <summary>
+    /// A key in one page names an item of another page's list: checked once that list is read, though
+    /// its page comes first, and checked again as the list changes.
+    /// </summary>
+    [Fact]
+    public void AKeyIsCheckedAgainAsItsListChanges()
+    {
+        (EditorViewModel editor, World world, _) = Editor();
+        Directory.CreateDirectory(Path.Combine(_game, "settings"));
+        File.WriteAllText(Path.Combine(_game, "settings", "rewards.json"), """{"abyssSettings": 1, "fields": {"Rewards": [{"Name": "Gems"}]}}""");
+        File.WriteAllText(Path.Combine(_game, "settings", "deal.json"), """{"abyssSettings": 1, "fields": {"Reward": "Gems"}}""");
+        var reward = new SettingsShape("Tests.Reward", [new SettingsMember("Name", SettingsValueKind.Text, false, false) { KeyName = true }]) { Start = """{"Name":""}""" };
+        world.RegisterSettings<Unread>("Tests.Rewards", "Rewards", "rewards", new SettingsShape("Tests.Rewards", [new SettingsMember("Rewards", SettingsValueKind.Object, true, false) { Object = reward, Keys = "Rewards" }]) { Start = """{"Rewards":[]}""" });
+        world.RegisterSettings<Unread>("Tests.Deal", "Deal", "deal", new SettingsShape("Tests.Deal", [new SettingsMember("Reward", SettingsValueKind.Key, false, false) { KeyOf = "Rewards" }]) { Start = """{"Reward":""}""" });
+        editor.Refresh();
+        editor.Show();
+        editor.Refresh();
+        Assert.Empty(world.SettingsProblems("deal"));
+
+        editor.SettingsPages.PageOf("rewards")!.Set("Rewards/0/Name", JsonValue.Create("Coins"), "Rewards.Name");
+        Assert.Equal([new SettingsProblem("Reward", "Rewards has no Gems.")], world.SettingsProblems("deal"));
+        editor.SettingsPages.PageOf("rewards")!.Set("Rewards/0/Name", JsonValue.Create("Gems"), "Rewards.Name");
+        Assert.Empty(world.SettingsProblems("deal"));
+    }
+
+    /// <summary>Settings whose values these tests never read.</summary>
+    private sealed class Unread : ISettingsData
+    {
+        public void WritePreferences(Utf8JsonWriter writer) => throw new NotSupportedException();
+
+        public void ReadPreferences(JsonElement element)
+        {
+        }
+
+        public void VisitSettings(string path, Action<object, string> visit) => visit(this, path);
+    }
+
+    /// <summary>
     /// What the world finds wrong as a page's file changes comes back with the next capture, shown at its
     /// member; while it is there it keeps Play and both builds waiting, with one line that names the
     /// page, and fixed, nothing waits.

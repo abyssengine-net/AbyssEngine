@@ -108,6 +108,7 @@ public static partial class ProjectSettingsFile
         {
             SettingsValueKind.Bool => JsonValue.Create(false),
             SettingsValueKind.Text => member.Nullable ? null : JsonValue.Create(string.Empty),
+            SettingsValueKind.Key => JsonValue.Create(string.Empty),
             SettingsValueKind.Vector2 => new JsonArray(0, 0),
             SettingsValueKind.Vector3 => new JsonArray(0, 0, 0),
             SettingsValueKind.Vector4 => new JsonArray(0, 0, 0, 0),
@@ -206,7 +207,7 @@ public static partial class ProjectSettingsFile
             SettingsValueKind.Long => Whole(element, long.MinValue, long.MaxValue),
             SettingsValueKind.ULong => element.ValueKind == JsonValueKind.Number && element.TryGetUInt64(out ulong large) ? JsonValue.Create(large) : null,
             SettingsValueKind.Float or SettingsValueKind.Double => element.ValueKind == JsonValueKind.Number && element.TryGetDouble(out double number) ? JsonValue.Create(number) : null,
-            SettingsValueKind.Text => element.ValueKind == JsonValueKind.String ? JsonValue.Create(element.GetString()) : null,
+            SettingsValueKind.Text or SettingsValueKind.Key => element.ValueKind == JsonValueKind.String ? JsonValue.Create(element.GetString()) : null,
             SettingsValueKind.Vector2 => Numbers(element, 2),
             SettingsValueKind.Vector3 => Numbers(element, 3),
             SettingsValueKind.Vector4 or SettingsValueKind.Quaternion => Numbers(element, 4),
@@ -257,6 +258,7 @@ public static partial class ProjectSettingsFile
     {
         SettingsValueKind.Bool => "true or false",
         SettingsValueKind.Text => "text",
+        SettingsValueKind.Key => "key's name",
         SettingsValueKind.Vector2 => "two numbers",
         SettingsValueKind.Vector3 => "three numbers",
         SettingsValueKind.Vector4 or SettingsValueKind.Quaternion => "four numbers",

@@ -25,6 +25,7 @@
     <Project Path="tests/Abyss.Navigation.Tests/Abyss.Navigation.Tests.csproj" />
     <Project Path="tests/Abyss.Physics2D.Tests/Abyss.Physics2D.Tests.csproj" />
     <Project Path="tests/Abyss.Physics3D.Tests/Abyss.Physics3D.Tests.csproj" />
+    <Project Path="tests/Abyss.Purchases.Tests/Abyss.Purchases.Tests.csproj" />
     <Project Path="tests/Abyss.DearImGui.Tests/Abyss.DearImGui.Tests.csproj" />
     <Project Path="tests/Abyss.Editor.App.Tests/Abyss.Editor.App.Tests.csproj" />
     <Project Path="tests/Abyss.Editor.Gui.Tests/Abyss.Editor.Gui.Tests.csproj" />

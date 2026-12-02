@@ -256,20 +256,22 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             .Select(pair => pair.Value.Value as string)
             .FirstOrDefault();
 
-        // A project's settings: their page's title, and the file the title makes unless they say one.
+        // A project's settings: their page's title, the file the title makes unless they say one, and
+        // the file of the settings whose page theirs is under.
         string? title = null;
         string? file = null;
+        string? parent = null;
         if (kind == DescribedKind.Settings)
         {
-            title = (context.Attributes.FirstOrDefault()?.ConstructorArguments.FirstOrDefault().Value as string ?? string.Empty).Trim();
-            file = context.Attributes
-                .SelectMany(attribute => attribute.NamedArguments)
-                .Where(pair => pair.Key == "File")
-                .Select(pair => pair.Value.Value as string)
-                .FirstOrDefault() ?? Abyss.Core.ProjectSettingsNames.FileOf(title);
+            (title, file, parent, string? refused) = SettingsPages.Of(type, context.Attributes.FirstOrDefault());
             if (Abyss.Core.ProjectSettingsNames.WhyNot(title, file) is { } why)
             {
                 diagnostics.Add(Diagnostic.Create(Diagnostics.SettingsMisnamed, location, type.Name, why));
+            }
+
+            if (refused is not null)
+            {
+                diagnostics.Add(Diagnostic.Create(Diagnostics.SettingsParentUnusable, location, type.Name, refused));
             }
         }
 
@@ -302,6 +304,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             needsConstructor: Initialized(type) && !type.InstanceConstructors.Any(constructor => constructor.Parameters.Length == 0 && !constructor.IsImplicitlyDeclared),
             settingsTitle: title,
             settingsFile: file,
+            settingsParent: parent,
             dataTitle: dataTitle,
             dataMenu: dataMenu);
 
@@ -898,7 +901,8 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             writer.Line("/// <summary>Registers these settings, field table, hints and all, as the page and the file they are, and the resource they are from now on: what their fields' initializers say.</summary>");
             writer.Line($"public static global::Abyss.Core.ResourceType<{model.TypeName}> Register(global::Abyss.Core.World world, string? name = null) =>");
             writer.Indent();
-            writer.Line($"world.RegisterSettings<{model.TypeName}>(AbyssFields, AbyssHints, name ?? {Quote(model.GameName)}, {Quote(model.SettingsTitle!)}, {Quote(model.SettingsFile!)}, new {model.TypeName}());");
+            string parent = model.SettingsParent is null ? string.Empty : $", parent: {Quote(model.SettingsParent)}";
+            writer.Line($"world.RegisterSettings<{model.TypeName}>(AbyssFields, AbyssHints, name ?? {Quote(model.GameName)}, {Quote(model.SettingsTitle!)}, {Quote(model.SettingsFile!)}, new {model.TypeName}(){parent});");
             writer.Outdent();
             writer.Blank();
         }

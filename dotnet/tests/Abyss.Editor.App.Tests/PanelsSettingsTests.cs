@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Abyss.Core;
+using Abyss.DearImGui;
 using Abyss.Editor.Gui;
 using Abyss.Editor.ViewModels;
 
@@ -44,9 +45,9 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
 
         OnEdit(gui, panels, "Edit/Project Settings...");
-        Assert.Contains("category:Rules", panels.SettingsPlaces.Keys);
-        Assert.True(Middle(panels.SettingsPlaces["category:UI"]).Y < Middle(panels.SettingsPlaces["category:Rules"]).Y, "after the engine's own");
-        Click(gui, panels, Middle(panels.SettingsPlaces["category:Rules"]));
+        Assert.Contains("category:rules", panels.SettingsPlaces.Keys);
+        Assert.True(Middle(panels.SettingsPlaces["category:UI"]).Y < Middle(panels.SettingsPlaces["category:rules"]).Y, "after the engine's own");
+        Click(gui, panels, Middle(panels.SettingsPlaces["category:rules"]));
         Settle(gui, panels);
 
         // Default and Player: Default's row ticks both, Player's its own, Player's column first.
@@ -67,4 +68,86 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
         Assert.Equal(LayerMatrix.All, MemoryMarshal.Read<Rules>(world.SettingsBytes("rules")).Meets);
     }
+
+    /// <summary>
+    /// A page under another's is listed under it, its words set in further; every row's words start
+    /// a frame's padding in from the row's edge, and a page with pages under it has its arrow at its
+    /// right, as far in from that edge. The arrow folds the pages under it away and back, and the
+    /// page's name shows it; a page with no fields of its own folds wherever it is clicked.
+    /// </summary>
+    [Fact]
+    public void APageUnderAnothersIsListedUnderItAndFolds()
+    {
+        using var folder = new Folders();
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
+        world.EnablePainting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Immediately(world));
+        editor.Project.Scan(folder.Root);
+        editor.Refresh();
+        TestStores.Register(world);
+        TestGooglePlay.Register(world);
+        world.RegisterSettings([new ComponentFieldSpec("Speed", 0, FieldKind.F32, 1)], [], "Tests.Rules", "Rules", "rules", new Rules { Speed = 1f });
+        world.RegisterSettings([new ComponentFieldSpec("Speed", 0, FieldKind.F32, 1)], [], "Tests.Pace", "Pace", "rules-pace", new Rules { Speed = 2f }, parent: "rules");
+        var panels = new Panels(editor);
+        Shown(editor, gui, panels);
+        OnEdit(gui, panels, "Edit/Project Settings...");
+
+        (Vector2 Min, Vector2 Max) rules = panels.SettingsPlaces["category:rules"];
+        Assert.True(panels.SettingsPlaces["category:rules-pace"].Min.Y > rules.Min.Y, "under its page");
+        Assert.True(panels.SettingsPlaces["category:test-stores-google-play"].Min.Y > panels.SettingsPlaces["category:test-stores"].Min.Y, "under its page");
+
+        // Words and arrows kept off the rows' edges; a page under another set in further.
+        float padding = ImGui.GetStyle().FramePadding.X;
+        foreach (string key in new[] { ProjectSettingsViewModel.PlayerCategory, "rules", "test-stores" })
+        {
+            Assert.True(panels.SettingsPlaces[$"label:{key}"].Min.X >= panels.SettingsPlaces[$"category:{key}"].Min.X + padding, $"{key}'s words at the row's left edge");
+        }
+
+        // The arrow as far in from the list's right edge, where the rows are cut, as the words from its left.
+        (Vector2 Min, Vector2 Max) arrow = panels.SettingsPlaces["fold:rules"];
+        (Vector2 Min, Vector2 Max) list = panels.SettingsPlaces["categories"];
+        Assert.True(arrow.Min.X > Middle(rules).X, "the arrow at the row's left");
+        Assert.Equal(panels.SettingsPlaces["label:rules"].Min.X - Math.Max(rules.Min.X, list.Min.X), Math.Min(rules.Max.X, list.Max.X) - arrow.Max.X, 1f);
+        Assert.True(arrow.Max.X <= list.Max.X - padding, "the arrow at the list's right edge");
+        Assert.True(panels.SettingsPlaces["label:rules"].Max.X < arrow.Min.X, "the words under the arrow");
+        Assert.False(panels.SettingsPlaces.ContainsKey("fold:rules-pace"));
+        Assert.True(panels.SettingsPlaces["label:rules-pace"].Min.X > panels.SettingsPlaces["label:rules"].Min.X, "not set in under its page");
+
+        // The arrow folds; the page's name shows the page.
+        Click(gui, panels, Middle(arrow));
+        Settle(gui, panels);
+        Assert.DoesNotContain("category:rules-pace", panels.SettingsPlaces.Keys);
+        Assert.Equal(ProjectSettingsViewModel.PlayerCategory, editor.ProjectSettings.Category);
+        Click(gui, panels, Middle(panels.SettingsPlaces["label:rules"]));
+        Settle(gui, panels);
+        Assert.Equal("rules", editor.ProjectSettings.Category);
+        Click(gui, panels, Middle(panels.SettingsPlaces["fold:rules"]));
+        Settle(gui, panels);
+        Click(gui, panels, Middle(panels.SettingsPlaces["category:rules-pace"]));
+        Settle(gui, panels);
+        Assert.Equal("rules-pace", editor.ProjectSettings.Category);
+
+        // A page of nothing but the pages under it folds wherever it is clicked, and is never shown.
+        Click(gui, panels, Middle(panels.SettingsPlaces["category:test-stores"]));
+        Settle(gui, panels);
+        Assert.DoesNotContain("category:test-stores-google-play", panels.SettingsPlaces.Keys);
+        Assert.Equal("rules-pace", editor.ProjectSettings.Category);
+        Click(gui, panels, Middle(panels.SettingsPlaces["category:test-stores"]));
+        Settle(gui, panels);
+        Assert.Contains("category:test-stores-google-play", panels.SettingsPlaces.Keys);
+    }
+}
+
+/// <summary>Settings of nothing but the pages under theirs.</summary>
+[ProjectSettings("Test Stores")]
+internal sealed partial class TestStores
+{
+}
+
+/// <summary>Settings under <see cref="TestStores"/>' page.</summary>
+[ProjectSettings("Google Play", Parent = typeof(TestStores))]
+internal sealed partial class TestGooglePlay
+{
+    public string Key { get; set; } = string.Empty;
 }

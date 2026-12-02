@@ -56,6 +56,9 @@ public enum SettingsValueKind
 
     /// <summary>A class of members of its own: <see cref="SettingsMember.Object"/>.</summary>
     Object,
+
+    /// <summary>A key a list of settings makes, kept by its name: one of <see cref="SettingsMember.KeyOf"/>.</summary>
+    Key,
 }
 
 /// <summary>
@@ -103,6 +106,13 @@ public sealed record SettingsMember(string Name, SettingsValueKind Kind, bool Is
 
     /// <summary>Whether <see cref="KeyNameAttribute"/> makes it what names each item's key: required, unique, and a name C# can have.</summary>
     public bool KeyName { get; init; }
+
+    /// <summary>
+    /// For <see cref="SettingsValueKind.Key"/>, the class of keys it is one of, which the list marked
+    /// <see cref="KeysAttribute"/> with that name makes - <c>Rewards</c> - and so must name an item of
+    /// that list; null for any other kind.
+    /// </summary>
+    public string? KeyOf { get; init; }
 }
 
 /// <summary>What is wrong with settings that are a class, and where: a member's path, or empty for the settings as a whole.</summary>

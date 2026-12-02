@@ -234,6 +234,7 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
         bool needsConstructor = false,
         string? settingsTitle = null,
         string? settingsFile = null,
+        string? settingsParent = null,
         string? dataTitle = null,
         string? dataMenu = null)
     {
@@ -242,6 +243,7 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
         DataMenu = dataMenu;
         SettingsTitle = settingsTitle;
         SettingsFile = settingsFile;
+        SettingsParent = settingsParent;
         ContainingNamespace = containingNamespace;
         NeedsConstructor = needsConstructor;
         TypeNesting = typeNesting;
@@ -294,6 +296,9 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
     /// <summary>For a project's settings, their file under <c>settings</c>, without <c>.json</c>.</summary>
     internal string? SettingsFile { get; }
 
+    /// <summary>For a project's settings, the file of the settings whose page theirs is under; null for none.</summary>
+    internal string? SettingsParent { get; }
+
     /// <summary>Whether it is a project's settings rather than a component or an event.</summary>
     internal bool IsSettings => Kind == DescribedKind.Settings;
 
@@ -328,6 +333,7 @@ internal sealed class ComponentModel : IEquatable<ComponentModel>
         && Kind == other.Kind
         && SettingsTitle == other.SettingsTitle
         && SettingsFile == other.SettingsFile
+        && SettingsParent == other.SettingsParent
         && DataTitle == other.DataTitle
         && DataMenu == other.DataMenu
         && NeedsConstructor == other.NeedsConstructor

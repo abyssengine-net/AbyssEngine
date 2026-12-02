@@ -85,6 +85,14 @@ public SettingsShape? Shape { get; init; }
 
 A class's members, what it starts as among them; null for a struct.
 
+### Parent
+
+```csharp
+public string? Parent { get; init; }
+```
+
+The file of the settings whose page theirs is under, without `.json`; null for a page of its own.
+
 ### PathName
 
 ```csharp

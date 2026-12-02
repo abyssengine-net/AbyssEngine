@@ -30,3 +30,4 @@ public enum SettingsValueKind
 | `Quaternion` | 15 | A `Quaternion`, kept as four numbers. |
 | `Enum` | 16 | An enum, kept by the name of its value: [`SettingsMember.Choices`](abyss.core.settingsmember.md#choices). |
 | `Object` | 17 | A class of members of its own: [`SettingsMember.Object`](abyss.core.settingsmember.md#object). |
+| `Key` | 18 | A key a list of settings makes, kept by its name: one of [`SettingsMember.KeyOf`](abyss.core.settingsmember.md#keyof). |

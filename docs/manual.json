@@ -148,6 +148,14 @@
           ]
         },
         {
+          "title": "Purchases",
+          "pages": [
+            { "path": "purchases/purchases", "title": "In-app purchases" },
+            { "path": "purchases/test-store", "title": "The Test Store" },
+            { "path": "purchases/stores", "title": "Stores" }
+          ]
+        },
+        {
           "title": "Packages",
           "pages": [
             { "path": "packages/using", "title": "Using packages" },

@@ -55,10 +55,18 @@ public sealed class ProjectSettingsAttribute : Attribute
 
     /// <summary>
     /// The file they are kept in, without <c>.json</c>, under <c>settings</c>: by default the title in
-    /// small letters, a hyphen between its words - <c>physics-2d</c>. Said to keep a file as the
-    /// title changes.
+    /// small letters, a hyphen between its words - <c>physics-2d</c> - after the file of the page they
+    /// are under and a hyphen where they are under one - <c>purchases-google-play</c>. Said to keep a
+    /// file as the title changes.
     /// </summary>
     public string? File { get; init; }
+
+    /// <summary>
+    /// The settings whose page theirs is under in Project Settings - another <c>[ProjectSettings]</c>
+    /// struct or class, of the game's or a package's it uses - or null for a page of its own. Its
+    /// title need only differ from the others' under the same page.
+    /// </summary>
+    public Type? Parent { get; init; }
 }
 
 /// <summary>A project's settings declared in code, described for an editor to show and a file to keep. See <see cref="World.SettingsTypes"/>.</summary>
@@ -72,6 +80,9 @@ public sealed record SettingsType(string Title, string File, string Name, IReadO
 {
     /// <summary>A class's members, what it starts as among them; null for a struct.</summary>
     public SettingsShape? Shape { get; init; }
+
+    /// <summary>The file of the settings whose page theirs is under, without <c>.json</c>; null for a page of its own.</summary>
+    public string? Parent { get; init; }
 
     /// <summary>Where a game keeps them, and its pack: <c>settings/physics-2d.json</c>.</summary>
     public string PathName => BuildSettings.FolderName + "/" + File + ".json";
@@ -184,26 +195,25 @@ public sealed unsafe partial class World
     /// <param name="title">Its page's name in Project Settings.</param>
     /// <param name="file">Its file under <c>settings</c>, without <c>.json</c>.</param>
     /// <param name="start">Its starting value.</param>
+    /// <param name="parent">The file of the settings whose page its page is under; null for none.</param>
     /// <returns>The resource, which <see cref="Resource{T}"/> also finds.</returns>
-    /// <exception cref="ArgumentException">The title or file is reserved by the engine, or not a valid file name.</exception>
-    /// <exception cref="InvalidOperationException">Other settings already have the title or file.</exception>
+    /// <exception cref="ArgumentException">The title or file is reserved by the engine, or not a valid file name, or the page is under itself.</exception>
+    /// <exception cref="InvalidOperationException">Other settings already have the file, or the title under the same page.</exception>
     public ResourceType<T> RegisterSettings<T>(
         ReadOnlySpan<ComponentFieldSpec> fields,
         ReadOnlySpan<FieldHint> hints,
         string name,
         string title,
         string file,
-        in T start)
+        in T start,
+        string? parent = null)
         where T : unmanaged
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(file);
-        if (ProjectSettingsNames.WhyNot(title, file) is { } why)
-        {
-            throw new ArgumentException(why + ".", nameof(file));
-        }
+        ThrowIfMisnamed(title, file, parent);
 
         if (_projectSettings.TryGetValue(file, out RegisteredSettings? held))
         {
@@ -220,11 +230,7 @@ public sealed unsafe partial class World
             Forget(file, held);
         }
 
-        if (_projectSettings.Values.FirstOrDefault(other => string.Equals(other.Described.Title, title.Trim(), StringComparison.OrdinalIgnoreCase)) is { } named)
-        {
-            throw new InvalidOperationException($"Project Settings has a page called {named.Described.Title} already, {named.Type.FullName}'s, so {typeof(T).FullName} cannot be called it.");
-        }
-
+        ThrowIfTitled<T>(title, parent);
         ComponentType<T> described = RegisterComponent<T>(fields, hints, name, start);
         ResourceType<T> resource = RegisterResource<T>();
         InsertResource(resource);
@@ -236,7 +242,10 @@ public sealed unsafe partial class World
             name,
             LayoutOf(described.Id)?.Fields ?? [],
             HintsOf(described.Id),
-            StartOf(described.Id));
+            StartOf(described.Id))
+        {
+            Parent = parent,
+        };
         _projectSettings[file] = new RegisteredSettings(typeof(T), type, described.Id, resource.Id);
         SettingsVersion++;
         return resource;
@@ -256,10 +265,11 @@ public sealed unsafe partial class World
     /// <param name="title">Its page's name in Project Settings.</param>
     /// <param name="file">Its file under <c>settings</c>, without <c>.json</c>.</param>
     /// <param name="shape">Its members, described, and what a new one is.</param>
+    /// <param name="parent">The file of the settings whose page its page is under; null for none.</param>
     /// <returns>The settings, described.</returns>
-    /// <exception cref="ArgumentException">The title or file is reserved by the engine, or not a valid file name.</exception>
-    /// <exception cref="InvalidOperationException">Other settings already have the title or file.</exception>
-    public SettingsType RegisterSettings<T>(string name, string title, string file, SettingsShape shape)
+    /// <exception cref="ArgumentException">The title or file is reserved by the engine, or not a valid file name, or the page is under itself.</exception>
+    /// <exception cref="InvalidOperationException">Other settings already have the file, or the title under the same page.</exception>
+    public SettingsType RegisterSettings<T>(string name, string title, string file, SettingsShape shape, string? parent = null)
         where T : class, ISettingsData, new()
     {
         ThrowIfDisposed();
@@ -267,11 +277,7 @@ public sealed unsafe partial class World
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(shape);
-        if (ProjectSettingsNames.WhyNot(title, file) is { } why)
-        {
-            throw new ArgumentException(why + ".", nameof(file));
-        }
-
+        ThrowIfMisnamed(title, file, parent);
         if (_projectSettings.TryGetValue(file, out RegisteredSettings? held))
         {
             if (held.Type == typeof(T))
@@ -287,15 +293,35 @@ public sealed unsafe partial class World
             Forget(file, held);
         }
 
-        if (_projectSettings.Values.FirstOrDefault(other => string.Equals(other.Described.Title, title.Trim(), StringComparison.OrdinalIgnoreCase)) is { } named)
-        {
-            throw new InvalidOperationException($"Project Settings has a page called {named.Described.Title} already, {named.Type.FullName}'s, so {typeof(T).FullName} cannot be called it.");
-        }
-
-        var type = new SettingsType(title.Trim(), file, name, [], [], []) { Shape = shape };
+        ThrowIfTitled<T>(title, parent);
+        var type = new SettingsType(title.Trim(), file, name, [], [], []) { Shape = shape, Parent = parent };
         _projectSettings[file] = new RegisteredSettings(typeof(T), type, default, default) { Values = shape.Start, Make = static () => new T() };
         SettingsVersion++;
         return type;
+    }
+
+    /// <summary>Refuses settings that cannot be called <paramref name="title"/>, kept in <paramref name="file"/> or be under <paramref name="parent"/>'s page.</summary>
+    private static void ThrowIfMisnamed(string title, string file, string? parent)
+    {
+        if (ProjectSettingsNames.WhyNot(title, file) is { } why)
+        {
+            throw new ArgumentException(why + ".", nameof(file));
+        }
+
+        if (parent == file)
+        {
+            throw new ArgumentException($"The settings kept in settings/{file}.json cannot be under their own page.", nameof(parent));
+        }
+    }
+
+    /// <summary>Refuses <typeparamref name="T"/> a title another page under the same page has; pages under others may share it.</summary>
+    private void ThrowIfTitled<T>(string title, string? parent)
+    {
+        if (_projectSettings.Values.FirstOrDefault(other => other.Described.Parent == parent && string.Equals(other.Described.Title, title.Trim(), StringComparison.OrdinalIgnoreCase)) is { } named)
+        {
+            string where = parent is null ? "Project Settings has a page" : $"The page of settings/{parent}.json has a page under it";
+            throw new InvalidOperationException($"{where} called {named.Described.Title} already, {named.Type.FullName}'s, so {typeof(T).FullName} cannot be called it.");
+        }
     }
 
     /// <summary>
@@ -334,7 +360,7 @@ public sealed unsafe partial class World
 
         string text = held.Values ?? shape.Start;
         var values = System.Text.Json.Nodes.JsonNode.Parse(text) as System.Text.Json.Nodes.JsonObject ?? [];
-        List<SettingsProblem> problems = [.. SettingsChecks.Check(shape, values)];
+        List<SettingsProblem> problems = [.. SettingsChecks.Check(shape, values, KeyNames)];
         if (held.Rules is { } rules && held.Make is { } make)
         {
             try
@@ -364,6 +390,25 @@ public sealed unsafe partial class World
         }
 
         return problems;
+    }
+
+    /// <summary>
+    /// The names of the keys the list marked <see cref="KeysAttribute"/> with <paramref name="of"/>
+    /// makes, as its settings are now, in its order; null where no list makes them.
+    /// </summary>
+    public IReadOnlyList<string>? KeyNames(string of)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(of);
+        foreach (RegisteredSettings held in _projectSettings.Values)
+        {
+            if (held.Described.Shape is { } shape && shape.Members.FirstOrDefault(member => member.Keys == of) is { } list)
+            {
+                return SettingsChecks.KeyNames(list, System.Text.Json.Nodes.JsonNode.Parse(held.Values ?? shape.Start) as System.Text.Json.Nodes.JsonObject);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>What <see cref="CheckSettings"/> last found wrong with the settings kept in <paramref name="file"/>; empty for none, or none checked.</summary>

@@ -86,6 +86,82 @@ public sealed class ProjectSettingsGeneratorTests
         Assert.Equal((id, DiagnosticSeverity.Error), (said.Id, said.Severity));
     }
 
+    /// <summary>
+    /// Settings under another's page are registered under its file, and kept in a file after it: the
+    /// page above's own where it names one, and a page under a page under it after both. The whole
+    /// compiles.
+    /// </summary>
+    [Fact]
+    public void SettingsUnderAnothersPageAreRegisteredUnderItsFile()
+    {
+        const string source = """
+            using Abyss.Core;
+
+            namespace Space.Game;
+
+            [ProjectSettings("Shop", File = "store")]
+            public partial struct Shop { public float A; }
+
+            [ProjectSettings("Google Play", Parent = typeof(Shop))]
+            public partial struct GooglePlay { public float B; }
+
+            [ProjectSettings("Testing Track", Parent = typeof(GooglePlay))]
+            public partial struct Track { public float C; }
+
+            [ProjectSettings("Kept", Parent = typeof(Shop), File = "own")]
+            public partial struct Kept { public float D; }
+            """;
+
+        (ImmutableArray<Diagnostic> diagnostics, string generated) = Run(source);
+        Assert.Empty(diagnostics);
+        Assert.Empty(Errors(source));
+        Assert.Contains("world.RegisterSettings<Shop>(AbyssFields, AbyssHints, name ?? \"Space.Game.Shop\", \"Shop\", \"store\", new Shop());", generated, StringComparison.Ordinal);
+        Assert.Contains("\"Google Play\", \"store-google-play\", new GooglePlay(), parent: \"store\");", generated, StringComparison.Ordinal);
+        Assert.Contains("\"Testing Track\", \"store-google-play-testing-track\", new Track(), parent: \"store-google-play\");", generated, StringComparison.Ordinal);
+        Assert.Contains("\"Kept\", \"own\", new Kept(), parent: \"store\");", generated, StringComparison.Ordinal);
+    }
+
+    /// <summary>A package's settings, read from its assembly, have a game's or another package's under their page.</summary>
+    [Fact]
+    public void SettingsAreUnderAPackagesPage()
+    {
+        CSharpCompilation package = CSharpCompilation.Create(
+            assemblyName: "Acme.Shop",
+            syntaxTrees: [CSharpSyntaxTree.ParseText("""
+                using Abyss.Core;
+                namespace Acme.Shop;
+                [ProjectSettings("Purchases")]
+                public partial struct PurchasesSettings { public float A; }
+                """, new CSharpParseOptions(LanguageVersion.Latest))],
+            references: MetadataReferences,
+            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+        using var image = new MemoryStream();
+        Assert.True(package.Emit(image).Success);
+
+        CSharpCompilation game = Compilation("""
+            using Abyss.Core;
+            [ProjectSettings("Google Play", Parent = typeof(Acme.Shop.PurchasesSettings))]
+            public partial struct GooglePlay { public float B; }
+            """).AddReferences(MetadataReference.CreateFromImage(image.ToArray()));
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ComponentGenerator())
+            .RunGeneratorsAndUpdateCompilation(game, out _, out ImmutableArray<Diagnostic> diagnostics);
+
+        Assert.Empty(diagnostics);
+        string generated = string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(tree => tree.GetText().ToString()));
+        Assert.Contains("\"Google Play\", \"purchases-google-play\", new GooglePlay(), parent: \"purchases\");", generated, StringComparison.Ordinal);
+    }
+
+    /// <summary>A Parent that is no settings, settings under their own page, and pages that lead back to one under them are each refused.</summary>
+    [Theory]
+    [InlineData("""public sealed class Helper { } [ProjectSettings("S", Parent = typeof(Helper))] public partial struct S { public float A; }""", 1)]
+    [InlineData("""[ProjectSettings("S", Parent = typeof(S))] public partial struct S { public float A; }""", 1)]
+    [InlineData("""[ProjectSettings("A", Parent = typeof(B))] public partial struct A { public float X; } [ProjectSettings("B", Parent = typeof(A))] public partial struct B { public float Y; }""", 2)]
+    public void AParentThatCannotBeUsedIsRefused(string declared, int refused)
+    {
+        (ImmutableArray<Diagnostic> diagnostics, _) = Run("using Abyss.Core;\n" + declared);
+        Assert.Equal(refused, diagnostics.Count(diagnostic => diagnostic.Id == "ABYSS054" && diagnostic.Severity == DiagnosticSeverity.Error));
+    }
+
     private static (ImmutableArray<Diagnostic> Diagnostics, string Source) Run(string source)
     {
         CSharpCompilation compilation = Compilation(source);

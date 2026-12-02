@@ -620,6 +620,55 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
         Assert.Equal(search.Trim().Length > 0 && "Copyright".Contains(search.Trim(), StringComparison.OrdinalIgnoreCase), settings.Found("Copyright"));
     }
 
+    /// <summary>
+    /// Declared pages follow the engine's as a tree: each under its page a step further in, in the
+    /// order of their titles, a page under one not declared or under pages leading back to it at the
+    /// top. Folded, the pages under one are hidden from the list, though still categories; searching,
+    /// a page found is shown with the pages above it, none folded.
+    /// </summary>
+    [Fact]
+    public void DeclaredPagesAreATreeThatFolds()
+    {
+        ProjectSettingsViewModel settings = Editor().ProjectSettings;
+        settings.Declared = () =>
+        [
+            new DeclaredPage("purchases-google-play", "Google Play", "purchases", ["Key"]),
+            new DeclaredPage("purchases", "Purchases", null, ["Products"]),
+            new DeclaredPage("purchases-app-store", "App Store", "purchases", ["Shared Secret"]),
+            new DeclaredPage("purchases-google-play-tracks", "Tracks", "purchases-google-play", ["Track"]),
+            new DeclaredPage("physics-2d", "Physics 2D", null, ["Gravity"]),
+            new DeclaredPage("lost", "Lost", "gone", ["Lost"]),
+            new DeclaredPage("a", "Loop A", "b", []),
+            new DeclaredPage("b", "Loop B", "a", []),
+        ];
+
+        Assert.Equal(
+            [
+                ("a", 0, false, true), ("b", 0, false, true), ("lost", 0, false, false), ("physics-2d", 0, false, false), ("purchases", 0, true, false),
+                ("purchases-app-store", 1, false, false), ("purchases-google-play", 1, true, false), ("purchases-google-play-tracks", 2, false, false),
+            ],
+            Declared(settings));
+        Assert.Equal(ProjectSettingsViewModel.PlayerCategory, settings.Rows[0].Key);
+        Assert.Equal(["purchases-google-play", "purchases-app-store", "purchases-google-play-tracks"], settings.PagesUnder("purchases"));
+
+        settings.Fold("purchases-google-play");
+        Assert.True(settings.IsFolded("purchases-google-play"));
+        Assert.DoesNotContain(settings.Rows, row => row.Key == "purchases-google-play-tracks");
+        Assert.Contains("purchases-google-play-tracks", settings.Categories);
+
+        settings.Search = "track";
+        Assert.Equal([("purchases", 0, true, false), ("purchases-google-play", 1, true, false), ("purchases-google-play-tracks", 2, false, false)], Declared(settings));
+
+        settings.Search = string.Empty;
+        settings.Fold("purchases-google-play");
+        settings.Fold("purchases");
+        Assert.Equal(["a", "b", "lost", "physics-2d", "purchases"], Declared(settings).Select(row => row.Key));
+    }
+
+    /// <summary>The declared pages' rows: each by its key, how far in it is, whether pages are under it and whether it has no fields.</summary>
+    private static List<(string Key, int Depth, bool Parenting, bool Empty)> Declared(ProjectSettingsViewModel settings) =>
+        [.. settings.Rows.Where(row => char.IsLower(row.Key[0])).Select(row => (row.Key, row.Depth, row.Parenting, row.Empty))];
+
     /// <summary>The Build Settings window, saving its scenes, leaves Player's file as it is.</summary>
     [Fact]
     public void BuildSettingsLeavesPlayersFileAsItIs()

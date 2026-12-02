@@ -46,4 +46,12 @@ The page's name in Project Settings.
 public string? File { get; init; }
 ```
 
-The file they are kept in, without `.json`, under `settings`: by default the title in small letters, a hyphen between its words - `physics-2d`. Said to keep a file as the title changes.
+The file they are kept in, without `.json`, under `settings`: by default the title in small letters, a hyphen between its words - `physics-2d` - after the file of the page they are under and a hyphen where they are under one - `purchases-google-play`. Said to keep a file as the title changes.
+
+### Parent
+
+```csharp
+public Type? Parent { get; init; }
+```
+
+The settings whose page theirs is under in Project Settings - another `[ProjectSettings]` struct or class, of the game's or a package's it uses - or null for a page of its own. Its title need only differ from the others' under the same page.
