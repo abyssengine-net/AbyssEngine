@@ -257,6 +257,9 @@ pub(crate) fn is_engine(found: &bevy_ecs::world::EntityRef) -> bool {
         // A gamepad, which keeps its settings when it is unplugged (bevy_input 0.20.1,
         // `src/gamepad.rs:1542-1545`).
         || found.contains::<bevy_input::gamepad::GamepadSettings>()
+        // A picture asked of the renderer, which Bevy despawns once it is taken (bevy_render
+        // 0.20.1, `src/view/window/screenshot.rs`): an editor's screenshot or thumbnail.
+        || found.contains::<bevy_render::view::screenshot::Screenshot>()
 }
 
 /// The components an entity carries, by id, in a stable order.

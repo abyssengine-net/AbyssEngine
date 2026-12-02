@@ -36,6 +36,8 @@ pub(super) struct Fbx<'a> {
     /// Whether its texture is moved in UV space: scaled a half and a quarter, then moved a quarter
     /// and a half, as the file's texture `Scaling` and `Translation` say.
     pub moved: bool,
+    /// The material's property its texture is linked to; empty for `DiffuseColor`.
+    pub linked: &'a str,
 }
 
 /// An FBX file as text, written by hand as an exporter writes one: authored +Z up and -Y front, in
@@ -45,6 +47,7 @@ pub(super) struct Fbx<'a> {
 /// held at a path of the exporting machine, named relative to the file, and clamped.
 pub(super) fn write_fbx(path: &Path, said: &Fbx<'_>) {
     let texture = if said.texture.is_empty() { "paint.png" } else { said.texture };
+    let linked = if said.linked.is_empty() { "DiffuseColor" } else { said.linked };
     let along = if said.turned { "100,50,0" } else { "100,0,0" };
     let turned = if said.turned {
         "\n\t\t\tP: \"Lcl Rotation\", \"Lcl Rotation\", \"\", \"A\",0,0,90\
@@ -181,7 +184,7 @@ Connections:  {{
 	C: "OO",2001,2000
 	C: "OO",1000,2001
 	C: "OO",3000,2001
-	C: "OP",4000,3000, "DiffuseColor"
+	C: "OP",4000,3000, "{linked}"
 {see_through}{video_link}}}
 "#
     );
@@ -597,7 +600,7 @@ fn an_fbx_authored_z_up_in_centimeters_is_read_upright_in_meters() {
     let source = root.join("quad.fbx");
     write_fbx(&source, &Fbx::default());
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     let described = &read.description;
     let names: Vec<&str> = described.nodes.iter().map(|node| node.name.as_str()).collect();
     assert_eq!(names, ["Parent", "Quad"]);
@@ -639,7 +642,7 @@ fn an_fbx_skin_binds_each_vertex_where_it_is_drawn() {
     let source = root.join("rig.fbx");
     std::fs::write(&source, RIG).unwrap();
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     let described = &read.description;
     let node = |name: &str| described.nodes.iter().position(|node| node.name == name).unwrap();
     let [skin] = &read.skins[..] else { panic!("one skin") };
@@ -726,7 +729,7 @@ fn an_fbx_bone_that_holds_no_vertex_is_a_joint_of_its_skeletons_skin() {
     let source = root.join("rig.fbx");
     std::fs::write(&source, rig_with_more_bones()).unwrap();
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     let described = &read.description;
     let node = |name: &str| described.nodes.iter().position(|node| node.name == name).unwrap();
     let [skin] = &read.skins[..] else { panic!("one skin") };
@@ -765,7 +768,7 @@ fn an_fbx_clip_is_baked_into_keys_turned_as_its_nodes_are() {
     let source = root.join("rig.fbx");
     std::fs::write(&source, RIG).unwrap();
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     let described = &read.description;
     let node = |name: &str| described.nodes.iter().position(|node| node.name == name).unwrap();
     let names: Vec<&str> = read.clips.iter().map(|clip| clip.name.as_str()).collect();
@@ -831,7 +834,7 @@ fn every_vertex_of_an_fbx_is_where_it_was_in_the_world() {
     let source = root.join("quad.fbx");
     write_fbx(&source, &Fbx { turned: true, ..Fbx::default() });
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     let described = &read.description;
     let world =
         transform_of(described, 0).compute_affine() * transform_of(described, 1).compute_affine();
@@ -855,7 +858,7 @@ fn an_fbx_material_is_its_phong_and_its_texture_is_found_beside_it() {
     write_fbx(&source, &Fbx { texture: "maps/paint.png", ..Fbx::default() });
     std::fs::write(root.join("paint.png"), b"an image").unwrap();
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     let [material] = &read.description.materials[..] else { panic!("one material") };
     assert_eq!((material.name.as_deref(), material.label.as_str()), (Some("Paint"), "Material0"));
     assert_eq!(material.base_color, [0.125, 0.25, 0.375, 1.0]);
@@ -879,12 +882,12 @@ fn an_fbx_texture_moved_in_uv_space_is_its_materials_tiling_and_offset() {
 
     // ufbx reads a texture at the UV's inverse of its scale and move (`uv_to_texture`): a UV scaled
     // a half and a quarter reads its texture two and four times over.
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     let [material] = &read.description.materials[..] else { panic!("one material") };
     assert_eq!((material.tiling, material.offset), ([2.0, 4.0], [-0.5, -1.0]));
 
     write_fbx(&source, &Fbx::default());
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     assert_eq!(
         (read.description.materials[0].tiling, read.description.materials[0].offset),
         ([1.0, 1.0], [0.0, 0.0])
@@ -899,7 +902,7 @@ fn an_fbx_material_seen_through_its_image_is_blended() {
     let source = root.join("quad.fbx");
     write_fbx(&source, &Fbx { see_through: true, ..Fbx::default() });
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     let [material] = &read.description.materials[..] else { panic!("one material") };
     assert_eq!((material.alpha, material.base_color_texture), (Alpha::Blend, Some(0)));
     assert_eq!(material.base_color[3], 1.0, "its alpha the image's alone");
@@ -915,7 +918,7 @@ fn an_fbx_texture_is_found_where_the_file_says() {
     let source = root.join("models/quad.fbx");
     write_fbx(&source, &Fbx { texture: "../textures/paint.png", ..Fbx::default() });
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     assert_eq!(read.description.textures[0].file.as_deref(), Some("../textures/paint.png"));
     assert_eq!(read.description.textures[0].problem, None);
 }
@@ -928,7 +931,7 @@ fn an_fbx_texture_found_nowhere_is_named_beside_the_model_and_said() {
     let source = root.join("quad.fbx");
     write_fbx(&source, &Fbx::default());
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     let texture = &read.description.textures[0];
     assert_eq!(texture.file.as_deref(), Some("paint.png"));
     assert!(texture.problem.as_deref().is_some_and(|why| why.contains("paint.png")), "{texture:?}");
@@ -962,7 +965,7 @@ fn an_obj_is_a_primitive_for_each_material_its_mtl_names() {
     write_obj(&source);
     std::fs::write(root.join("wood.png"), b"an image").unwrap();
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     let described = &read.description;
     assert_eq!(described.nodes[0].name, "Crate");
     let primitives: Vec<(&str, &str, Option<usize>)> = described.meshes[0]
@@ -1003,7 +1006,7 @@ fn an_obj_without_its_mtl_is_imported_white() {
     write_obj(&source);
     std::fs::remove_file(root.join("crate.mtl")).unwrap();
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     let materials: Vec<(Option<&str>, [f32; 4])> = read
         .description
         .materials
@@ -1067,7 +1070,7 @@ fn the_images_a_model_carries_are_written_out() {
     let pyramid = root.join("pyramid.gltf");
     std::fs::write(&pyramid, super::PYRAMID).unwrap();
     let out = root.join("out-gltf");
-    assert_eq!(crate::model::extract_images(&pyramid, &out).unwrap(), 1);
+    assert_eq!(crate::model::extract_images(None, &pyramid, &out).unwrap(), 1);
     let written = std::fs::read(out.join("Texture0.png")).unwrap();
     assert_eq!(image::guess_format(&written).unwrap(), image::ImageFormat::Png);
 
@@ -1078,12 +1081,12 @@ fn the_images_a_model_carries_are_written_out() {
     let quad = root.join("quad.fbx");
     write_fbx(&quad, &Fbx { texture: "paint.tga", carried: Some(&tga), ..Fbx::default() });
     let out = root.join("out-fbx");
-    assert_eq!(crate::model::extract_images(&quad, &out).unwrap(), 1);
+    assert_eq!(crate::model::extract_images(None, &quad, &out).unwrap(), 1);
     assert!(out.join("Texture0.png").is_file(), "a TGA written out as the PNG it is read as");
 
     let obj = root.join("crate.obj");
     write_obj(&obj);
-    assert_eq!(crate::model::extract_images(&obj, &root.join("out-obj")).unwrap(), 0);
+    assert_eq!(crate::model::extract_images(None, &obj, &root.join("out-obj")).unwrap(), 0);
 }
 
 /// An FBX texture's UV transform is its material's tiling and offset in the engine's UVs, whose V

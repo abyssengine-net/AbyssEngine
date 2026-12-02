@@ -834,24 +834,91 @@ pub unsafe extern "C" fn abyss_texture_source(
         // SAFETY: forwarded to the caller's obligations.
         let source = unsafe { text_arg(source, "source") }?;
         let shown = abyss_core::texture::source(std::path::Path::new(source), largest)?;
-
-        if pixels.is_null() || (capacity as usize) < shown.pixels.len() {
-            return Err(AbyssError::InvalidImage(format!(
-                "a picture {} by {} is {} bytes, and the buffer holds {capacity}",
-                shown.width,
-                shown.height,
-                shown.pixels.len()
-            )));
-        }
-
-        // SAFETY: checked against `capacity` immediately above, and the caller guarantees the
-        // buffer is valid for that many bytes.
+        // SAFETY: forwarded to the caller's obligations on the buffer and the outs.
         unsafe {
-            core::ptr::copy_nonoverlapping(shown.pixels.as_ptr(), pixels, shown.pixels.len());
-            write_out(out_width, shown.width, "out_width")?;
-            write_out(out_height, shown.height, "out_height")?;
-            write_out(out_source_width, shown.source_width, "out_source_width")?;
-            write_out(out_source_height, shown.source_height, "out_source_height")
+            write_source(
+                &shown,
+                pixels,
+                capacity,
+                [out_width, out_height, out_source_width, out_source_height],
+            )
         }
     })
+}
+
+/// Writes the image the packed texture `name`'s channels make - `channels`, JSON as for
+/// [`abyss_texture_import_packed`] - as [`abyss_texture_source`] writes an image file's: no wider or
+/// taller than `largest`, to `pixels` as four bytes a pixel, the size drawn to `out_width` and
+/// `out_height` and its own to `out_source_width` and `out_source_height`. Takes no world. See
+/// `abyss_core::texture::packed_source`.
+///
+/// # Safety
+///
+/// As [`abyss_texture_source`]; `channels` and `name` must be null-terminated UTF-8 strings.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "its channels and name, how large, where the pixels go, and both sizes"
+)]
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_texture_source_packed(
+    channels: *const c_char,
+    name: *const c_char,
+    largest: u32,
+    pixels: *mut u8,
+    capacity: u32,
+    out_width: *mut u32,
+    out_height: *mut u32,
+    out_source_width: *mut u32,
+    out_source_height: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let channels = unsafe { text_arg(channels, "channels") }?;
+        // SAFETY: as above.
+        let name = unsafe { text_arg(name, "name") }?;
+        let shown =
+            abyss_core::texture::packed_source(channels, std::path::Path::new(name), largest)?;
+        // SAFETY: forwarded to the caller's obligations on the buffer and the outs.
+        unsafe {
+            write_source(
+                &shown,
+                pixels,
+                capacity,
+                [out_width, out_height, out_source_width, out_source_height],
+            )
+        }
+    })
+}
+
+/// Copies `shown`'s pixels into `pixels` and its sizes into `outs`: width, height, and the
+/// source's own width and height.
+///
+/// # Safety
+///
+/// `pixels` must be valid for writing `capacity` bytes, and each of `outs` for writing a `u32`.
+unsafe fn write_source(
+    shown: &abyss_core::texture::Source,
+    pixels: *mut u8,
+    capacity: u32,
+    [width, height, source_width, source_height]: [*mut u32; 4],
+) -> AbyssResult<()> {
+    if pixels.is_null() || (capacity as usize) < shown.pixels.len() {
+        return Err(AbyssError::InvalidImage(format!(
+            "a picture {} by {} is {} bytes, and the buffer holds {capacity}",
+            shown.width,
+            shown.height,
+            shown.pixels.len()
+        )));
+    }
+
+    // SAFETY: checked against `capacity` immediately above, and the caller guarantees the buffer
+    // is valid for that many bytes and each out for a `u32`.
+    unsafe {
+        core::ptr::copy_nonoverlapping(shown.pixels.as_ptr(), pixels, shown.pixels.len());
+        write_out(width, shown.width, "out_width")?;
+        write_out(height, shown.height, "out_height")?;
+        write_out(source_width, shown.source_width, "out_source_width")?;
+        write_out(source_height, shown.source_height, "out_source_height")
+    }
 }

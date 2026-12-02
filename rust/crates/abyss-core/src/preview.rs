@@ -72,7 +72,7 @@ const BACKGROUND: Color = Color::srgb(0.106, 0.118, 0.149);
 
 /// How strong the preview's light is, in lux: a bright day, a little under the daylight the
 /// camera's exposure, Bevy's default, is set for, so a light surface is not washed out.
-const LIGHT_LUX: f32 = 7_500.0;
+pub(crate) const LIGHT_LUX: f32 = 7_500.0;
 
 /// How bright the studio is, in cd/m^2, for each one its light holds: its walls hold about a
 /// third, the middle of its soft lights six.
@@ -83,7 +83,7 @@ const STUDIO_BRIGHTNESS: f32 = 800.0;
 const SETTLE_FRAMES: u8 = 3;
 
 /// How bright the flat ambient light is where there is no studio, in cd/m^2.
-const AMBIENT_BRIGHTNESS: f32 = 250.0;
+pub(crate) const AMBIENT_BRIGHTNESS: f32 = 250.0;
 
 /// The preview's camera, its light, and the model it shows; see the module's notes.
 #[derive(Resource, Debug)]
@@ -371,20 +371,32 @@ fn preview(world: &mut World) -> bevy_ecs::world::Mut<'_, Preview> {
     world.resource_mut::<Preview>()
 }
 
-/// The studio's light for the preview's camera, its cubes kept with the world's images; none for a
-/// world keeping no images, or where the studio could not be made, which is said.
-fn studio(world: &mut World) -> Option<bevy_light::EnvironmentMapLight> {
+/// The studio's light for a camera that stands in it - the preview's, and the thumbnails'
+/// (`crate::thumbnail`) - its cubes kept with the world's images, made the first time and the
+/// same cubes after; none for a world keeping no images, or where the studio could not be made,
+/// which is said.
+pub(crate) fn studio(world: &mut World) -> Option<bevy_light::EnvironmentMapLight> {
+    if let Some(made) = world.get_resource::<Studio>() {
+        return made.0.clone();
+    }
     let mut images = world.get_resource_mut::<bevy_asset::Assets<Image>>()?;
-    let [diffuse, specular] = crate::texture::studio::light()
+    let made = crate::texture::studio::light()
         .inspect_err(|why| bevy_log::warn!("The preview is lit without its studio: {why}"))
-        .ok()?;
-    Some(bevy_light::EnvironmentMapLight {
-        diffuse_map: images.add(diffuse),
-        specular_map: images.add(specular),
-        intensity: STUDIO_BRIGHTNESS,
-        ..Default::default()
-    })
+        .ok()
+        .map(|[diffuse, specular]| bevy_light::EnvironmentMapLight {
+            diffuse_map: images.add(diffuse),
+            specular_map: images.add(specular),
+            intensity: STUDIO_BRIGHTNESS,
+            ..Default::default()
+        });
+    world.insert_resource(Studio(made.clone()));
+    made
 }
+
+/// The studio's light once made, or none where it could not be: what [`studio`] gives every
+/// camera after the first.
+#[derive(Resource)]
+struct Studio(Option<bevy_light::EnvironmentMapLight>);
 
 /// Frames the model once its meshes are there, and puts the camera and the light where the orbit
 /// says; see the module's notes.

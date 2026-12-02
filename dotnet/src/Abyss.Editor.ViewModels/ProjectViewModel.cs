@@ -359,16 +359,27 @@ public sealed class ProjectViewModel
     /// <summary>Pictures of the project's images and their slices, which their tiles show in place of an icon.</summary>
     public ProjectThumbnails Thumbnails { get; } = new();
 
+    /// <summary>The project's materials drawn on spheres, which their tiles show in place of an icon; null for none.</summary>
+    public MaterialThumbnails? MaterialPictures { get; set; }
+
     /// <summary>
-    /// The picture of an image or a slice of one, as its tile shows it: at once, or null while it is
-    /// read - its icon shown meanwhile - and for anything that is not an image. Read again once the
-    /// image is imported again (<see cref="TextureImports.VersionOf"/>), as after its file changes.
+    /// The picture of an image or a slice of one, or of a material, as its tile shows it: at once, or
+    /// null while it is read or drawn - its icon shown meanwhile - and for anything else. Read again
+    /// once the image is imported again (<see cref="TextureImports.VersionOf"/>), as after its file
+    /// changes, and once a material is drawn again (<see cref="MaterialThumbnails"/>).
     /// </summary>
     public Thumbnail? ThumbnailOf(ProjectItemViewModel item)
     {
         if (_database.Root.Length == 0)
         {
             return null;
+        }
+
+        if (item is AssetEntryViewModel { Flavor: AssetFlavor.Material, AssetPath: { } material })
+        {
+            return MaterialPictures?.PictureOf(material) is { } picture
+                ? Thumbnails.Of(item.Path, picture.File, picture.Version, smooth: true)
+                : null;
         }
 
         (AssetEntryViewModel? image, (int, int, int, int)? region) = item switch
@@ -384,7 +395,7 @@ public sealed class ProjectViewModel
         }
 
         string version = (Textures?.VersionOf(asset) ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return Thumbnails.Of(item.Path, System.IO.Path.Combine(_database.Root, asset), version, region);
+        return Thumbnails.Of(item.Path, System.IO.Path.Combine(_database.Root, asset), version, region, packed: PackedTextureFile.IsPacked(asset) ? () => Textures?.PackedOf(asset) : null);
     }
 
     /// <summary>The project's shaders' compiled variants, which a shader's inspector lists, or null with none.</summary>

@@ -257,6 +257,49 @@ public static unsafe class TextureImporter
         ArgumentNullException.ThrowIfNull(channels);
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentException.ThrowIfNullOrEmpty(artifact);
+
+        ImportedTexture made;
+        AbyssFfi.ThrowIfFailed(
+            AbyssFfi.abyss_texture_import_packed(ChannelsJson(channels), name, &settings, &target, artifact, &made));
+        return made;
+    }
+
+    /// <summary>
+    /// The image a packed texture's <paramref name="channels"/> make, as <see cref="ImportPacked"/>
+    /// imports it, given as <see cref="Source"/> gives an image file: no wider or taller than
+    /// <paramref name="largest"/>, made smaller evenly where it is larger, with its own size.
+    /// </summary>
+    /// <param name="channels">Its four channels, red, green, blue and alpha, each image by its whole path.</param>
+    /// <param name="name">Its own file, its whole path, named in what an error says.</param>
+    /// <param name="largest">The widest and tallest the picture is.</param>
+    /// <exception cref="ArgumentException"><paramref name="channels"/> is not four channels.</exception>
+    /// <exception cref="AbyssException">An image cannot be read or decoded, or a value is outside 0 to 1.</exception>
+    /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
+    public static SourcePicture SourcePacked(IReadOnlyList<PackedChannel> channels, string name, uint largest)
+    {
+        ArgumentNullException.ThrowIfNull(channels);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentOutOfRangeException.ThrowIfZero(largest);
+
+        string json = ChannelsJson(channels);
+        var pixels = new byte[(long)largest * largest * 4];
+        uint width;
+        uint height;
+        uint sourceWidth;
+        uint sourceHeight;
+        fixed (byte* buffer = pixels)
+        {
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_texture_source_packed(json, name, largest, buffer, (uint)Math.Min(pixels.LongLength, uint.MaxValue), &width, &height, &sourceWidth, &sourceHeight));
+        }
+
+        return new SourcePicture(width, height, sourceWidth, sourceHeight, pixels[..(int)(width * height * 4)]);
+    }
+
+    /// <summary>A packed texture's four channels as the engine reads them: a JSON list, red first.</summary>
+    /// <exception cref="ArgumentException"><paramref name="channels"/> is not four channels.</exception>
+    private static string ChannelsJson(IReadOnlyList<PackedChannel> channels)
+    {
         if (channels.Count != 4)
         {
             throw new ArgumentException($"a packed texture has 4 channels, not {channels.Count}", nameof(channels));
@@ -283,10 +326,7 @@ public static unsafe class TextureImporter
             writer.WriteEndArray();
         }
 
-        ImportedTexture made;
-        AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_texture_import_packed(System.Text.Encoding.UTF8.GetString(stream.ToArray()), name, &settings, &target, artifact, &made));
-        return made;
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
     }
 
     /// <summary>

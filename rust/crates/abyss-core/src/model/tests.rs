@@ -17,6 +17,7 @@ mod animation;
 mod cameras;
 mod cut;
 mod fbx;
+mod packed;
 mod root_motion;
 mod scene;
 mod shapes;

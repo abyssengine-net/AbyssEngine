@@ -1588,6 +1588,28 @@ fn a_preview_needs_a_renderer_and_takes_a_model_and_an_orbit() {
 }
 
 #[test]
+fn a_thumbnail_needs_a_renderer_and_none_is_finished_before_one_is_asked_for() {
+    unsafe {
+        let mut world = ptr::null_mut();
+        assert_eq!(abyss_world_create(core::ptr::null(), &mut world), ABYSS_OK);
+
+        let file = std::ffi::CString::new("thumbs/a.png").unwrap();
+        assert_eq!(abyss_thumbnail_take(world, 1, file.as_ptr()), AbyssError::NoRenderer.code());
+        assert_eq!(
+            abyss_thumbnail_take(world, 1, ptr::null()),
+            AbyssError::NullArgument("file").code(),
+            "a file is needed"
+        );
+
+        let (mut root, mut written, mut taken) = (7u64, 7i32, 7i32);
+        assert_eq!(abyss_thumbnail_finished(world, &mut root, &mut written, &mut taken), ABYSS_OK);
+        assert_eq!(taken, 0, "none asked for, none finished");
+
+        abyss_world_destroy(world);
+    }
+}
+
+#[test]
 fn a_game_view_needs_a_renderer_and_a_camera_says_what_bevy_works_out() {
     unsafe {
         let mut world = ptr::null_mut();
@@ -4006,6 +4028,60 @@ fn a_curves_value_and_the_canvas_held_cross_the_abi() {
     }
 }
 
+/// A packed texture's picture crosses as its channels make it, at the size asked, with its own; a
+/// buffer too small for it and channels missing are refused.
+#[test]
+fn a_packed_textures_picture_crosses_the_abi() {
+    let root = std::env::temp_dir().join("abyss-ffi-packed-picture");
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).expect("a temp directory");
+    let rough = root.join("rough.png");
+    image::GrayImage::from_pixel(16, 16, image::Luma([90])).save(&rough).expect("the fixture");
+    // A JSON string of the path, its backslashes doubled.
+    let file = rough.to_str().unwrap().replace('\\', "\\\\");
+    let channels =
+        std::ffi::CString::new(format!(r#"[{{}}, {{"file": "{file}"}}, {{"value": 0}}, {{}}]"#))
+            .unwrap();
+    let name = std::ffi::CString::new(root.join("rock.texture").to_str().unwrap()).unwrap();
+
+    unsafe {
+        let (mut width, mut height, mut wide, mut high) = (0, 0, 0, 0);
+        let mut pixels = vec![0u8; 8 * 8 * 4];
+        let mut shown = |capacity: usize| {
+            abyss_texture_source_packed(
+                channels.as_ptr(),
+                name.as_ptr(),
+                8,
+                pixels.as_mut_ptr(),
+                capacity as u32,
+                &mut width,
+                &mut height,
+                &mut wide,
+                &mut high,
+            )
+        };
+        assert_eq!(shown(8 * 8 * 4), ABYSS_OK);
+        assert_eq!(shown(4), AbyssError::InvalidImage(String::new()).code(), "too small");
+        assert_eq!((width, height, wide, high), (8, 8, 16, 16));
+        assert_eq!(&pixels[..4], &[255, 90, 0, 255]);
+
+        assert_eq!(
+            abyss_texture_source_packed(
+                ptr::null(),
+                name.as_ptr(),
+                8,
+                pixels.as_mut_ptr(),
+                0,
+                &mut width,
+                &mut height,
+                &mut wide,
+                &mut high,
+            ),
+            AbyssError::NullArgument("channels").code()
+        );
+    }
+}
+
 /// An image's slices cross as their sidecar's text, given and taken away, and refused saying
 /// why; a source image crosses as it is, its islands as rectangles of four numbers, as many as
 /// the buffer holds and how many there are, and a slice traced as its loops' corners and their
@@ -4511,6 +4587,7 @@ fn a_model_import_crosses_the_abi() {
         let mut made = abyss_core::model::ImportedModel::default();
         assert_eq!(
             abyss_model_import(
+                ptr::null(),
                 source.as_ptr(),
                 ptr::null(),
                 ptr::null(),
@@ -4590,6 +4667,7 @@ fn a_model_import_crosses_the_abi() {
     assert_eq!(
         unsafe {
             abyss_model_import(
+                ptr::null(),
                 missing.as_ptr(),
                 ptr::null(),
                 ptr::null(),

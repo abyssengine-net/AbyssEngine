@@ -12,15 +12,19 @@ use super::*;
 ///
 /// `clips` is JSON (`{"import": false}` to leave its clips out, `"loop": [names]` for the clips
 /// that loop) or null for the defaults. See `abyss_core::model::animation::AnimationImport`.
+/// `root` is the asset root, which an image whose maps are packed is found under by its name where
+/// it is not where the file says, or null to look nowhere else; see
+/// `abyss_core::model::import_under`.
 ///
 /// # Safety
 ///
-/// `source` and `artifact` must be null-terminated UTF-8 strings, `settings` null (the defaults)
-/// or valid for reading an `ImportSettings`, `clips` null or a null-terminated UTF-8 string, and
-/// `out` valid for writing an `ImportedModel`.
+/// `source` and `artifact` must be null-terminated UTF-8 strings, `root` null or one,
+/// `settings` null (the defaults) or valid for reading an `ImportSettings`, `clips` null or a
+/// null-terminated UTF-8 string, and `out` valid for writing an `ImportedModel`.
 #[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_model_import(
+    root: *const c_char,
     source: *const c_char,
     settings: *const abyss_core::import::ImportSettings,
     clips: *const c_char,
@@ -28,6 +32,8 @@ pub unsafe extern "C" fn abyss_model_import(
     out: *mut abyss_core::model::ImportedModel,
 ) -> i32 {
     guard(|| {
+        // SAFETY: forwarded to the caller's obligation on `root`.
+        let root = unsafe { optional_text(root) }?;
         // SAFETY: forwarded to the caller's obligations.
         let source = unsafe { text_arg(source, "source") }?;
         // SAFETY: as above.
@@ -39,7 +45,8 @@ pub unsafe extern "C" fn abyss_model_import(
             optional_text(clips)
         }?))?;
 
-        let made = abyss_core::model::import(
+        let made = abyss_core::model::import_under(
+            (!root.is_empty()).then(|| std::path::Path::new(root)),
             std::path::Path::new(source),
             &settings,
             &clips,
@@ -54,15 +61,17 @@ pub unsafe extern "C" fn abyss_model_import(
 /// names, beside `artifact` as its own import puts them - `<id>.Texture0.ktx2` - and writes how
 /// many were imported to `out_made` and how many could not be to `out_refused`: a model's textures
 /// as a game built for a phone ships them. Takes no world. See
-/// `abyss_core::model::import_textures_for`.
+/// `abyss_core::model::import_textures_for`; `root` as for [`abyss_model_import`].
 ///
 /// # Safety
 ///
-/// `source` and `artifact` must be null-terminated UTF-8 strings, `target` null - a desktop's - or
-/// valid for reading an `ImportTarget`, and the outs valid for writing a `u32` each.
+/// `source` and `artifact` must be null-terminated UTF-8 strings, `root` null or one, `target`
+/// null - a desktop's - or valid for reading an `ImportTarget`, and the outs valid for writing a
+/// `u32` each.
 #[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_model_import_textures(
+    root: *const c_char,
     source: *const c_char,
     target: *const abyss_core::import::ImportTarget,
     artifact: *const c_char,
@@ -76,8 +85,11 @@ pub unsafe extern "C" fn abyss_model_import_textures(
         let artifact = unsafe { text_arg(artifact, "artifact") }?;
         // SAFETY: forwarded to the caller's obligation on `target`.
         let target = unsafe { import_target(target) };
+        // SAFETY: forwarded to the caller's obligation on `root`.
+        let root = unsafe { optional_text(root) }?;
 
         let (made, refused) = abyss_core::model::import_textures_for(
+            (!root.is_empty()).then(|| std::path::Path::new(root)),
             std::path::Path::new(source),
             &target,
             std::path::Path::new(artifact),
@@ -93,26 +105,30 @@ pub unsafe extern "C" fn abyss_model_import_textures(
 /// Writes each image the model's file `source` carries inside it into the folder `folder`, as it
 /// carries it, named by its texture's label - `Texture0.png` - and how many it wrote to `out`: what
 /// the editor's Extract Materials writes out. Takes no world. See
-/// `abyss_core::model::extract_images`.
+/// `abyss_core::model::extract_images`; `root` as for [`abyss_model_import`].
 ///
 /// # Safety
 ///
-/// `source` and `folder` must be null-terminated UTF-8 strings, and `out` valid for writing a
-/// `u32`.
+/// `source` and `folder` must be null-terminated UTF-8 strings, `root` null or one, and `out`
+/// valid for writing a `u32`.
 #[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_model_extract_images(
+    root: *const c_char,
     source: *const c_char,
     folder: *const c_char,
     out: *mut u32,
 ) -> i32 {
     guard(|| {
+        // SAFETY: forwarded to the caller's obligation on `root`.
+        let root = unsafe { optional_text(root) }?;
         // SAFETY: forwarded to the caller's obligations.
         let source = unsafe { text_arg(source, "source") }?;
         // SAFETY: as above.
         let folder = unsafe { text_arg(folder, "folder") }?;
 
         let written = abyss_core::model::extract_images(
+            (!root.is_empty()).then(|| std::path::Path::new(root)),
             std::path::Path::new(source),
             std::path::Path::new(folder),
         )?;

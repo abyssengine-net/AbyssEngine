@@ -59,13 +59,20 @@ public sealed class ProjectThumbnails
     /// <param name="file">The image file, its whole path.</param>
     /// <param name="version">Which version of the file it is: changed, the file is read again.</param>
     /// <param name="region">The slice's rectangle in the image's pixels, from its top left; null for the whole image.</param>
-    public Thumbnail? Of(string id, string file, string version, (int X, int Y, int Width, int Height)? region = null)
+    /// <param name="smooth">Whether it is drawn smooth at any size, as a picture the editor drew is, rather than crisp where it fits.</param>
+    /// <param name="packed">
+    /// For a packed texture, whose file is no image, its channels, each image by its whole path:
+    /// asked for on this thread only when the picture is to be made, and made from them; null for an
+    /// image.
+    /// </param>
+    public Thumbnail? Of(string id, string file, string version, (int X, int Y, int Width, int Height)? region = null, bool smooth = false, Func<IReadOnlyList<PackedChannel>?>? packed = null)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(version);
 
         string key = region is { } slice ? $"{version}:{slice.X},{slice.Y},{slice.Width},{slice.Height}" : version;
+        Thumbnail? shown;
         lock (_lock)
         {
             bool known = _made.TryGetValue(id, out (string Key, Thumbnail? Picture) made);
@@ -74,13 +81,16 @@ public sealed class ProjectThumbnails
                 return made.Picture;
             }
 
-            if (_making.Add(id))
+            shown = known ? made.Picture : null;
+            if (!_making.Add(id))
             {
-                _ = Task.Run(() => Make(id, key, file, version, region));
+                return shown;
             }
-
-            return known ? made.Picture : null;
         }
+
+        IReadOnlyList<PackedChannel>? channels = packed?.Invoke();
+        _ = Task.Run(() => Make(id, key, file, version, region, smooth, channels));
+        return shown;
     }
 
     /// <summary>Waits until every picture asked for so far is made: for tests.</summary>
@@ -179,18 +189,18 @@ public sealed class ProjectThumbnails
         return (width, height, cut);
     }
 
-    private async Task Make(string id, string key, string file, string version, (int X, int Y, int Width, int Height)? region)
+    private async Task Make(string id, string key, string file, string version, (int X, int Y, int Width, int Height)? region, bool smooth, IReadOnlyList<PackedChannel>? packed)
     {
         await _gate.WaitAsync().ConfigureAwait(false);
         Thumbnail? made = null;
         try
         {
-            SourcePicture picture = Read(file, version);
+            SourcePicture picture = packed is null ? Read(file, version) : TextureImporter.SourcePacked(packed, file, Widest);
             (int width, int height, byte[] pixels) = region is { } slice
                 ? Cut(picture, slice)
                 : ((int)picture.Width, (int)picture.Height, picture.Pixels);
             (int Width, int Height, byte[] Pixels, bool Exact) fitted = Fit(pixels, width, height);
-            made = new Thumbnail(fitted.Width, fitted.Height, fitted.Pixels, fitted.Exact, Interlocked.Increment(ref _version));
+            made = new Thumbnail(fitted.Width, fitted.Height, fitted.Pixels, fitted.Exact && !smooth, Interlocked.Increment(ref _version));
         }
         catch (Exception unread) when (unread is AbyssException or IOException or ArgumentException)
         {

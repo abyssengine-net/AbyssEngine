@@ -131,6 +131,26 @@ Imports a packed texture, its red, green, blue and alpha each read from a channe
 - `AbyssException`: An image cannot be read or decoded, a value is outside 0 to 1, or the artifact cannot be written; the message says which and why.
 - `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
 
+### SourcePacked
+
+```csharp
+public static SourcePicture SourcePacked(IReadOnlyList<PackedChannel> channels, string name, uint largest)
+```
+
+The image a packed texture's `channels` make, as [`ImportPacked`](abyss.core.textureimporter.md#importpacked) imports it, given as [`TextureImporter.Source`](abyss.core.textureimporter.md#source) gives an image file: no wider or taller than `largest`, made smaller evenly where it is larger, with its own size.
+
+**Parameters**
+
+- `channels`: Its four channels, red, green, blue and alpha, each image by its whole path.
+- `name`: Its own file, its whole path, named in what an error says.
+- `largest`: The widest and tallest the picture is.
+
+**Exceptions**
+
+- `ArgumentException`: `channels` is not four channels.
+- `AbyssException`: An image cannot be read or decoded, or a value is outside 0 to 1.
+- `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
+
 ### Preview
 
 ```csharp

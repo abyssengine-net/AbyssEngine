@@ -282,6 +282,10 @@ pub struct Texture {
     pub settings: ImportSettings,
     /// Why one the model carries could not be imported.
     pub problem: Option<String>,
+    /// The textures, by index into [`Description::textures`], whose maps the import packed into
+    /// this one, which the model then carries: its roughness map and its metalness map, either
+    /// left out where it is not; none for a texture of the file.
+    pub packed_from: Vec<usize>,
 }
 
 impl Description {
@@ -375,7 +379,7 @@ impl Description {
             .textures
             .iter()
             .map(|texture| {
-                serde_json::json!({
+                let mut said = serde_json::json!({
                     "label": texture.label,
                     "file": texture.file,
                     "color": texture.settings.color,
@@ -383,7 +387,11 @@ impl Description {
                     "wrap": texture.settings.wrap,
                     "textureType": texture.settings.texture_type,
                     "problem": texture.problem,
-                })
+                });
+                if !texture.packed_from.is_empty() {
+                    said["packedFrom"] = texture.packed_from.clone().into();
+                }
+                said
             })
             .collect();
 
@@ -571,6 +579,7 @@ impl Description {
                     file: text(&texture["file"]),
                     settings,
                     problem: text(&texture["problem"]),
+                    packed_from: indices(&texture["packedFrom"]).unwrap_or_default(),
                 })
             })
             .collect::<Option<Vec<_>>>()?;

@@ -826,6 +826,43 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
+    /// Asks for a picture of <paramref name="root"/>, and what is under it, to be drawn and written
+    /// to the PNG <paramref name="file"/>, its folder made: a material's thumbnail, of the sphere the
+    /// editor drew it on. It is drawn once those asked for before it are done, apart from every
+    /// scene, and is the engine's from now on; <see cref="FinishedThumbnail"/> says when it is done,
+    /// after which the caller despawns it.
+    /// </summary>
+    /// <param name="root">The entity to draw, with what is under it.</param>
+    /// <param name="file">Where its picture goes, its whole path.</param>
+    /// <exception cref="AbyssException">
+    /// The world does not render (<see cref="AbyssStatus.NoRenderer"/>), the entity is not there, or
+    /// in a game's executable, which is built without what only the editor does
+    /// (<see cref="AbyssStatus.NotInBuiltGame"/>).
+    /// </exception>
+    public void TakeThumbnail(ulong root, string file)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(file);
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_thumbnail_take(_handle, root, file));
+        RefreshVersion();
+    }
+
+    /// <summary>
+    /// The oldest thumbnail done with since this was last asked - the entity it was drawn of and
+    /// whether its picture was written, the log saying why not - or null where none has been.
+    /// </summary>
+    public (ulong Root, bool Written)? FinishedThumbnail()
+    {
+        ThrowIfDisposed();
+
+        ulong root;
+        int written;
+        int taken;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_thumbnail_finished(_handle, &root, &written, &taken));
+        return taken != 0 ? (root, written != 0) : null;
+    }
+
+    /// <summary>
     /// How many of the game's own cameras are drawing: active, and not the engine's. Zero in a
     /// world that does not render; a Game view warns at zero.
     /// </summary>

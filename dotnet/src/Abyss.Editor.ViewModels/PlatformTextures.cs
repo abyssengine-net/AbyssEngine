@@ -164,26 +164,34 @@ public sealed class PlatformTextures
     /// </summary>
     /// <param name="id">The model's identity.</param>
     /// <param name="source">The model file, its whole path.</param>
+    /// <param name="root">The asset root, its whole path, where an image whose maps are packed is found by its name (<see cref="ModelImporter.Import"/>); null to look nowhere else.</param>
+    /// <param name="packed">The images the editor's import packed maps from, by their paths under <paramref name="root"/>: made again when one changes.</param>
     /// <returns>Where a mesh of its would be: its textures are where <see cref="ModelImporter.TextureOf"/> puts them beside it.</returns>
     /// <exception cref="Abyss.Native.AbyssException">The model cannot be read.</exception>
     /// <exception cref="IOException">The model cannot be read, or its record written.</exception>
-    public string ImportModelTextures(AssetGuid id, string source)
+    public string ImportModelTextures(AssetGuid id, string source, string? root = null, IReadOnlyList<CachedBeside>? packed = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(source);
 
         string artifact = ModelArtifactOf(id);
-        // What they were made from - the model's length and when it was written, and the two
-        // importers' versions - beside them, a line of four numbers.
+        // What they were made from - the model's length and when it was written, the two importers'
+        // versions, then each image its maps were packed from, its length and when it was written -
+        // beside them, a line of numbers.
         string stamp = Path.ChangeExtension(artifact, ".textures");
         var file = new FileInfo(source);
-        string wanted = string.Join(' ', [file.Length.ToString(CultureInfo.InvariantCulture), file.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture), ModelImporter.Version.ToString(CultureInfo.InvariantCulture), TextureImporter.Version.ToString(CultureInfo.InvariantCulture)]);
+        IEnumerable<string> images = root is null
+            ? []
+            : (packed ?? []).Select(image => new FileInfo(ModelCache.OnDisk(root, image.Path))).SelectMany(image => image.Exists
+                ? [image.Length.ToString(CultureInfo.InvariantCulture), image.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture)]
+                : (string[])["-"]);
+        string wanted = string.Join(' ', [file.Length.ToString(CultureInfo.InvariantCulture), file.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture), ModelImporter.Version.ToString(CultureInfo.InvariantCulture), TextureImporter.Version.ToString(CultureInfo.InvariantCulture), .. images]);
         if (File.Exists(stamp) && File.ReadAllText(stamp) == wanted)
         {
             return artifact;
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(artifact)!);
-        ModelImporter.ImportTextures(source, new ImportTarget(ImportGpu.Mobile, ImportFormat.Automatic), artifact);
+        ModelImporter.ImportTextures(source, new ImportTarget(ImportGpu.Mobile, ImportFormat.Automatic), artifact, root);
         File.WriteAllText(stamp, wanted);
         return artifact;
     }

@@ -128,7 +128,7 @@ public static class MaterialExtraction
         string scratch = Path.Combine(Path.GetTempPath(), $"abyss-extract-{Guid.NewGuid():N}");
         try
         {
-            ModelImporter.ExtractImages(database.OnDisk(model), scratch);
+            ModelImporter.ExtractImages(database.OnDisk(model), scratch, database.Located(model).Root);
             string stem = Path.GetFileNameWithoutExtension(model);
             for (int at = 0; at < described.Textures.Count; at++)
             {

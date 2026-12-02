@@ -248,7 +248,7 @@ fn an_fbxs_blend_shape_is_imported_as_its_channel_names_it() {
     let source = root.join("rig.fbx");
     std::fs::write(&source, super::fbx::RIG).unwrap();
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     assert_eq!(
         read.description.meshes[0].shapes,
         [ShapeEntry { name: "Raised".into(), weight: 0.0 }]
@@ -369,7 +369,7 @@ fn an_fbxs_in_betweens_are_drawn_as_the_file_draws_them() {
     let source = root.join("rig.fbx");
     std::fs::write(&source, rig_with_in_betweens()).unwrap();
 
-    let read = fbx::read(&source).unwrap();
+    let read = fbx::read(&source, None).unwrap();
     assert_eq!(
         read.description.meshes[0].shapes,
         [ShapeEntry { name: "Raised".into(), weight: 0.0 }]

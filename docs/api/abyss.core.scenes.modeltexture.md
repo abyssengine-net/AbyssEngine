@@ -58,3 +58,11 @@ public string? Problem { get; init; }
 ```
 
 Why one the model carries could not be imported, or null.
+
+### PackedFrom
+
+```csharp
+public IReadOnlyList<int> PackedFrom { get; init; }
+```
+
+The textures, by their place in [`ModelDescription.Textures`](abyss.core.scenes.modeldescription.md#textures), whose roughness and metalness maps the import packed into this one, which the model then carries: none for a texture of the file.

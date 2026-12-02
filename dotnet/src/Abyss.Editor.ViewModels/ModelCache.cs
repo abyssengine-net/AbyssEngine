@@ -35,6 +35,10 @@ public sealed record CachedBeside(string Path, long Length, DateTime Written);
 /// at the time); zero when none was made or the record predates the field. A prefab in another format
 /// is made again, since the reader takes only its own.
 /// </param>
+/// <param name="Packed">
+/// The image files its import packed roughness and metalness maps from, as they were then; the
+/// model is imported again when one changes. Null or empty for none.
+/// </param>
 public sealed record CachedModel(
     string Source,
     long Length,
@@ -52,7 +56,8 @@ public sealed record CachedModel(
     string Unfound = "",
     bool CastsShadows = true,
     bool ReceivesShadows = true,
-    int Scene = 0)
+    int Scene = 0,
+    IReadOnlyList<CachedBeside>? Packed = null)
 {
     /// <summary>
     /// Whether its import is what <paramref name="settings"/> and <paramref name="clips"/> would make:
@@ -169,6 +174,7 @@ public sealed class ModelCache
         {
             return Unchanged(root, held.Source, held.Length, held.Written)
                 && held.Beside.All(beside => Unchanged(root, beside.Path, beside.Length, beside.Written))
+                && PackedUnchanged(root, held)
                 && BesideOf(root, held.Source).SequenceEqual(held.Beside.Select(beside => beside.Path), StringComparer.OrdinalIgnoreCase)
                 ? held
                 : null;
@@ -322,6 +328,61 @@ public sealed class ModelCache
     /// <summary>A file under the asset root, its whole path.</summary>
     public static string OnDisk(string root, string path) => Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
 
+    /// <summary>
+    /// The image files the import at <paramref name="artifact"/> of <paramref name="source"/> packed
+    /// maps from, as they are now, by their paths under the asset root: each its description says a
+    /// packed texture was made from, in a file of its own under the root. Any thread.
+    /// </summary>
+    /// <param name="root">The asset root, its whole path.</param>
+    /// <param name="source">The model, by its path under the asset root.</param>
+    /// <param name="artifact">Its import, its whole path.</param>
+    /// <exception cref="IOException">Its description cannot be read.</exception>
+    public static IReadOnlyList<CachedBeside> PackedOf(string root, string source, string artifact)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(artifact);
+
+        Abyss.Core.Scenes.ModelDescription described;
+        try
+        {
+            described = Abyss.Core.Scenes.ModelDescription.Read(ModelImporter.DescriptionOf(artifact));
+        }
+        catch (Exception unread) when (unread is JsonException or InvalidDataException or UnauthorizedAccessException)
+        {
+            throw new IOException($"{source}'s description could not be read: {unread.Message}", unread);
+        }
+
+        var packed = new List<CachedBeside>();
+        foreach (int from in described.Textures.SelectMany(texture => texture.PackedFrom).Distinct())
+        {
+            if (from < 0 || from >= described.Textures.Count
+                || described.Textures[from] is not { File: { } file, Problem: null }
+                || Abyss.Core.Scenes.ModelPrefab.BesideOf(source, file) is not { } path
+                || packed.Exists(known => string.Equals(known.Path, path, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var image = new FileInfo(OnDisk(root, path));
+            if (image.Exists)
+            {
+                packed.Add(new CachedBeside(path, image.Length, image.LastWriteTimeUtc));
+            }
+        }
+
+        return packed;
+    }
+
+    /// <summary>Whether every image a model's import packed maps from is as it was then. Any thread.</summary>
+    /// <param name="root">The asset root, its whole path.</param>
+    /// <param name="held">What the cache holds of the model.</param>
+    public static bool PackedUnchanged(string root, CachedModel held)
+    {
+        ArgumentNullException.ThrowIfNull(held);
+        return (held.Packed ?? []).All(image => Unchanged(root, image.Path, image.Length, image.Written));
+    }
+
     private static bool Unchanged(string root, string path, long length, DateTime written)
     {
         var file = new FileInfo(OnDisk(root, path));
@@ -414,7 +475,13 @@ public sealed class ModelCache
             held.TryGetProperty("unfound", out JsonElement unfound) ? unfound.GetString() ?? string.Empty : string.Empty,
             !held.TryGetProperty("castsShadows", out JsonElement casts) || casts.ValueKind != JsonValueKind.False,
             !held.TryGetProperty("receivesShadows", out JsonElement receives) || receives.ValueKind != JsonValueKind.False,
-            held.TryGetProperty("scene", out JsonElement scene) && scene.TryGetInt32(out int format) ? format : 0);
+            held.TryGetProperty("scene", out JsonElement scene) && scene.TryGetInt32(out int format) ? format : 0,
+            held.TryGetProperty("packed", out JsonElement packed)
+                ? [.. packed.EnumerateArray().Select(image => new CachedBeside(
+                    image.GetProperty("path").GetString() ?? string.Empty,
+                    image.GetProperty("length").GetInt64(),
+                    new DateTime(image.GetProperty("written").GetInt64(), DateTimeKind.Utc)))]
+                : null);
     }
 
     private void Write()
@@ -497,6 +564,21 @@ public sealed class ModelCache
                     if (entry.Unfound.Length > 0)
                     {
                         writer.WriteString("unfound", entry.Unfound);
+                    }
+
+                    if (entry.Packed is { Count: > 0 } packed)
+                    {
+                        writer.WriteStartArray("packed");
+                        foreach (CachedBeside image in packed)
+                        {
+                            writer.WriteStartObject();
+                            writer.WriteString("path", image.Path);
+                            writer.WriteNumber("length", image.Length);
+                            writer.WriteNumber("written", image.Written.Ticks);
+                            writer.WriteEndObject();
+                        }
+
+                        writer.WriteEndArray();
                     }
 
                     writer.WriteEndObject();

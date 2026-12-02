@@ -1622,7 +1622,31 @@ pub fn source(source: &Path, largest: u32) -> AbyssResult<Source> {
         .decode()
         .map_err(|error| refused(source, &error.to_string()))?
         .into_rgba8();
+    Ok(fitted(decoded, largest))
+}
 
+/// The image the packed texture `name`'s `channels` make - what [`import_packed_for`] imports -
+/// as [`source`] gives an image file: no wider or taller than `largest`, made smaller evenly where
+/// it is larger, and its own size. Its numbers as stored, a byte each.
+///
+/// # Errors
+///
+/// As [`import_packed_for`]'s reading of its channels and images, and
+/// [`AbyssError::InvalidImage`] for a `largest` of nothing.
+#[cfg(feature = "editor")]
+pub fn packed_source(channels: &str, name: &Path, largest: u32) -> AbyssResult<Source> {
+    if largest == 0 {
+        return Err(AbyssError::InvalidImage("a picture has to be at least one pixel".into()));
+    }
+    let channels = packed::channels(channels, name)?;
+    let texels = packed::image(&channels, name)?;
+    Ok(fitted(image::DynamicImage::ImageRgba32F(texels).into_rgba8(), largest))
+}
+
+/// `decoded` no wider or taller than `largest`, made smaller evenly where it is larger, with its
+/// own size.
+#[cfg(feature = "editor")]
+fn fitted(decoded: image::RgbaImage, largest: u32) -> Source {
     let (source_width, source_height) = decoded.dimensions();
     let (width, height) = fit(source_width, source_height, largest);
     let shown = if (width, height) == (source_width, source_height) {
@@ -1631,7 +1655,7 @@ pub fn source(source: &Path, largest: u32) -> AbyssResult<Source> {
         image::imageops::resize(&decoded, width, height, image::imageops::FilterType::Triangle)
     };
 
-    Ok(Source { width, height, source_width, source_height, pixels: shown.into_raw() })
+    Source { width, height, source_width, source_height, pixels: shown.into_raw() }
 }
 
 /// The size a texture is imported at: its longest side brought down to `largest`, its shape kept

@@ -151,6 +151,8 @@ To make one, select the images in the Project panel, right-click and choose **Pa
 
 The packed texture is as large as its largest image. Smaller images are stretched to fit. Values are taken as the image stores them. A packed texture is imported again whenever one of its images changes, and still finds an image you move or rename. Click **Apply** to save the changes and import it again. A built game contains only the packed texture, and its images only if something else uses them.
 
+An FBX or OBJ model whose materials link separate roughness and metalness images packs them on import by itself (see [Models](models.md#materials)).
+
 ## Several images at once
 
 Select several images in the Project panel to edit their settings together.

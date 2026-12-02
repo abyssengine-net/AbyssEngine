@@ -116,7 +116,15 @@ public sealed record ModelSkin(int Joints, IReadOnlyList<string> Meshes);
 /// <param name="File">Where its image is, relative to the model, when that is a file of its own; null when the model carries it and it was imported beside the model's meshes.</param>
 /// <param name="Settings">How the import read and samples one the model carries: as numbers or color, a normal map or not, its filter and wrap.</param>
 /// <param name="Problem">Why one the model carries could not be imported, or null.</param>
-public sealed record ModelTexture(string Label, string? File, ImportSettings Settings, string? Problem);
+public sealed record ModelTexture(string Label, string? File, ImportSettings Settings, string? Problem)
+{
+    /// <summary>
+    /// The textures, by their place in <see cref="ModelDescription.Textures"/>, whose roughness and
+    /// metalness maps the import packed into this one, which the model then carries: none for a
+    /// texture of the file.
+    /// </summary>
+    public IReadOnlyList<int> PackedFrom { get; init; } = [];
+}
 
 /// <summary>
 /// What an import says of a model besides its meshes - its nodes, materials and textures - read
@@ -317,7 +325,12 @@ public sealed record ModelDescription(
             Wrap = (ImportWrap)texture.GetProperty("wrap").GetUInt32(),
             TextureType = (ImportTextureType)texture.GetProperty("textureType").GetUInt32(),
         },
-        Text(texture.GetProperty("problem")));
+        Text(texture.GetProperty("problem")))
+    {
+        PackedFrom = texture.TryGetProperty("packedFrom", out JsonElement from) && from.ValueKind == JsonValueKind.Array
+            ? [.. from.EnumerateArray().Select(index => index.GetInt32())]
+            : [],
+    };
 
     private static string? Text(JsonElement value) => value.ValueKind == JsonValueKind.Null ? null : value.GetString();
 

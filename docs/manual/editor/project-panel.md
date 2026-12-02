@@ -14,7 +14,7 @@ Click a folder in the tree to open it. The bar along the top holds **+**, the pa
 | `rust` | Your Rust code. Shown once it has a file. See [Rust in a game](../concepts/rust.md). |
 | `web` | Scripts for a web build's page. See [JavaScript in a web game](../web/javascript.md). |
 
-Files show without their extension. Sliced images and models have an arrow on their tile. Click it to show the slices, or the model's meshes, materials, clips and **Skeleton**. You can drag each of these like a file.
+Files show without their extension. An image's tile shows the image, and a material's tile shows the material on a sphere. The editor draws a material's picture when its tile first appears, and again after the material, its images or its shader change. Sliced images and models have an arrow on their tile. Click it to show the slices, or the model's meshes, materials, clips and **Skeleton**. You can drag each of these like a file.
 
 In a Git repository, a mark on a tile shows a change since the last commit. See [Version Control](version-control.md).
 

@@ -395,6 +395,7 @@ pub(crate) fn describe(source: &Path, opened: &Opened) -> AbyssResult<Descriptio
                 file,
                 settings,
                 problem: None,
+                packed_from: Vec::new(),
             }
         })
         .collect();

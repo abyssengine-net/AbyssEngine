@@ -387,6 +387,9 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // What takes an editor's screenshots of the Game view; see `crate::capture`.
     #[cfg(feature = "editor")]
     crate::capture::install_rendering(app);
+    // What draws the Project panel's pictures of materials; see `crate::thumbnail`.
+    #[cfg(feature = "editor")]
+    crate::thumbnail::install_rendering(app);
     // What records an editor's videos of the Game view; see `crate::record`.
     #[cfg(feature = "editor")]
     crate::record::install_rendering(app);

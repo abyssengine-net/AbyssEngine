@@ -275,6 +275,37 @@ impl AbyssWorld {
         Ok(())
     }
 
+    /// Asks for the picture of the entity `root`, and what is under it, to be drawn and written
+    /// to the PNG `file`; see [`crate::thumbnail::take`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::NoRenderer`] in a world that draws nothing,
+    /// [`AbyssError::MalformedEntityId`] or [`AbyssError::EntityNotFound`] for a root that is
+    /// not there, and as [`crate::thumbnail::take`].
+    #[cfg(feature = "editor")]
+    pub fn take_thumbnail(&mut self, root: u64, file: &std::path::Path) -> AbyssResult<()> {
+        if self.render_entities.is_none() {
+            return Err(AbyssError::NoRenderer);
+        }
+        let root = entity_of(root)?;
+        crate::thumbnail::take(self.try_bevy_world_mut()?, root, file)?;
+        // Marking it puts every entity of it in another table.
+        self.invalidate();
+        Ok(())
+    }
+
+    /// The oldest thumbnail done with since this was last asked, or none; see
+    /// [`crate::thumbnail::take_finished`].
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut), for a world no longer reachable.
+    #[cfg(feature = "editor")]
+    pub fn finished_thumbnail(&mut self) -> AbyssResult<Option<crate::thumbnail::Finished>> {
+        Ok(crate::thumbnail::take_finished(self.try_bevy_world_mut()?))
+    }
+
     /// Frames the preview's model afresh; see [`crate::preview::reframe`].
     ///
     /// # Errors

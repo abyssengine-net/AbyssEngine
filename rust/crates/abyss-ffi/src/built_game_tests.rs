@@ -51,11 +51,31 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
                 nothing(),
             ),
         );
-        check("abyss_model_import", abyss_model_import(none(), none(), none(), none(), nothing()));
-        check("abyss_model_extract_images", abyss_model_extract_images(none(), none(), nothing()));
+        check(
+            "abyss_texture_source_packed",
+            abyss_texture_source_packed(
+                none(),
+                none(),
+                1,
+                nothing(),
+                0,
+                nothing(),
+                nothing(),
+                nothing(),
+                nothing(),
+            ),
+        );
+        check(
+            "abyss_model_import",
+            abyss_model_import(none(), none(), none(), none(), none(), nothing()),
+        );
+        check(
+            "abyss_model_extract_images",
+            abyss_model_extract_images(none(), none(), none(), nothing()),
+        );
         check(
             "abyss_model_import_textures",
-            abyss_model_import_textures(none(), none(), none(), nothing(), nothing()),
+            abyss_model_import_textures(none(), none(), none(), none(), nothing(), nothing()),
         );
         check("abyss_audio_import", abyss_audio_import(none(), none(), none(), nothing()));
         check("abyss_audio_peaks", abyss_audio_peaks(none(), 1, nothing(), 0, nothing()));
@@ -86,6 +106,11 @@ fn the_editors_entry_points_refuse_in_a_built_game() {
         check("abyss_preview_orbit", abyss_preview_orbit(nothing(), 0.0, 0.0, 1.0));
         check("abyss_preview_light", abyss_preview_light(nothing(), 1));
         check("abyss_preview_reframe", abyss_preview_reframe(nothing()));
+        check("abyss_thumbnail_take", abyss_thumbnail_take(nothing(), 0, none()));
+        check(
+            "abyss_thumbnail_finished",
+            abyss_thumbnail_finished(nothing(), nothing(), nothing(), nothing()),
+        );
         check(
             "abyss_sprite_islands",
             abyss_sprite_islands(none(), 1, nothing(), 0, nothing(), nothing(), nothing()),

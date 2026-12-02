@@ -41,6 +41,22 @@ public static unsafe partial class AbyssFfi
     public static partial int abyss_preview_reframe(nint world);
 
     /// <summary>
+    /// Asks for the picture of entity <c>root</c>, and what is under it, to be drawn and written to
+    /// the PNG <c>file</c>, once those asked for before it are done; the engine's from then on.
+    /// </summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_thumbnail_take(nint world, ulong root, string file);
+
+    /// <summary>
+    /// The oldest thumbnail done with since this was last asked: its entity, whether its PNG was
+    /// written, and 1 into <c>outTaken</c>; or 0 into <c>outTaken</c> where none has been.
+    /// </summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_thumbnail_finished(nint world, ulong* outRoot, int* outWritten, int* outTaken);
+
+    /// <summary>
     /// Starts preparing what a game will draw: mesh <c>meshes[i]</c> with material <c>materials[i]</c>
     /// for each of <c>drawCount</c>, and the instance under each of <c>roots</c>, drawn once where
     /// nobody sees it; the batch goes to <c>outBatch</c>.
@@ -392,6 +408,24 @@ public static unsafe partial class AbyssFfi
         uint* outSourceHeight);
 
     /// <summary>
+    /// Writes the image a packed texture's channels make - JSON as for
+    /// <see cref="abyss_texture_import_packed"/> - as <see cref="abyss_texture_source"/> writes an
+    /// image file's. Takes no world.
+    /// </summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_texture_source_packed(
+        string channels,
+        string name,
+        uint largest,
+        byte* pixels,
+        uint capacity,
+        uint* outWidth,
+        uint* outHeight,
+        uint* outSourceWidth,
+        uint* outSourceHeight);
+
+    /// <summary>
     /// Writes one mipmap of an imported texture, one slice of a 3D texture's, one channel or its
     /// color, as four bytes a pixel no wider or taller than <c>largest</c>. Takes no world.
     /// </summary>
@@ -482,11 +516,12 @@ public static unsafe partial class AbyssFfi
     /// <remarks>
     /// <c>clips</c> is JSON - <c>{"import": false}</c> to leave the clips out, <c>"loop": [names]</c>
     /// for those that loop - or null for the defaults; the skins and clips go beside the meshes as an
-    /// <c>.abyanim</c> file.
+    /// <c>.abyanim</c> file. <c>root</c> is the asset root, which an image whose maps are packed is
+    /// found under by its name where it is not where the file says, or null to look nowhere else.
     /// </remarks>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_model_import(string source, void* settings, string? clips, string artifact, void* outModel);
+    public static partial int abyss_model_import(string? root, string source, void* settings, string? clips, string artifact, void* outModel);
 
     /// <summary>
     /// Writes each image a model's file carries inside it into a folder, as it carries it, named by
@@ -494,7 +529,7 @@ public static unsafe partial class AbyssFfi
     /// </summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_model_extract_images(string source, string folder, uint* written);
+    public static partial int abyss_model_extract_images(string? root, string source, string folder, uint* written);
 
     /// <summary>
     /// Imports each texture a model's file carries inside it again, for the GPUs <c>target</c>
@@ -504,7 +539,7 @@ public static unsafe partial class AbyssFfi
     /// <remarks><c>target</c> points at an <c>Abyss.Core.ImportTarget</c>, null for a desktop's.</remarks>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_model_import_textures(string source, void* target, string artifact, uint* made, uint* refused);
+    public static partial int abyss_model_import_textures(string? root, string source, void* target, string artifact, uint* made, uint* refused);
 
     /// <summary>
     /// Writes what an imported model holds, as JSON, from its tables alone; ask with a null buffer

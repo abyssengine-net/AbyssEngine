@@ -155,17 +155,22 @@ public static unsafe class ModelImporter
     /// <param name="settings">How it is imported.</param>
     /// <param name="artifact">The <c>.abymesh</c> file to write, its whole path; written whole, its folder made.</param>
     /// <param name="clips">How its clips are imported, beside its meshes as an <c>.abyanim</c> file (<see cref="AnimationOf"/>); null for the defaults.</param>
+    /// <param name="root">
+    /// The asset root, its whole path: where an image whose roughness or metalness the import packs
+    /// is found by its name nearest the model when it is neither where the file says nor beside the
+    /// model, as <see cref="Scenes.ModelImages"/> finds one; null to look nowhere else.
+    /// </param>
     /// <returns>What it made.</returns>
     /// <exception cref="AbyssException">The source cannot be read or is not a model, or the artifact cannot be written; the message says which and why.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static ImportedModel Import(string source, ImportSettings settings, string artifact, ClipSettings? clips = null)
+    public static ImportedModel Import(string source, ImportSettings settings, string artifact, ClipSettings? clips = null, string? root = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(source);
         ArgumentException.ThrowIfNullOrEmpty(artifact);
 
         ImportedModel made;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_model_import(source, &settings, clips?.ToJson(), artifact, &made));
+            AbyssFfi.abyss_model_import(root, source, &settings, clips?.ToJson(), artifact, &made));
         return made;
     }
 
@@ -177,16 +182,17 @@ public static unsafe class ModelImporter
     /// </summary>
     /// <param name="source">The model's file, its whole path.</param>
     /// <param name="folder">Where the images go, its whole path; made if it is not there.</param>
+    /// <param name="root">The asset root, its whole path, as for <see cref="Import"/>; null to look nowhere else.</param>
     /// <returns>How many it wrote.</returns>
     /// <exception cref="AbyssException">The source cannot be read, or an image cannot be written.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static int ExtractImages(string source, string folder)
+    public static int ExtractImages(string source, string folder, string? root = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(source);
         ArgumentException.ThrowIfNullOrEmpty(folder);
 
         uint written;
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_model_extract_images(source, folder, &written));
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_model_extract_images(root, source, folder, &written));
         return (int)written;
     }
 
@@ -199,10 +205,11 @@ public static unsafe class ModelImporter
     /// <param name="source">The model file, its whole path.</param>
     /// <param name="target">What its textures are imported for.</param>
     /// <param name="artifact">Where a mesh of this import would be, its whole path; its textures go beside it.</param>
+    /// <param name="root">The asset root, its whole path, as for <see cref="Import"/>; null to look nowhere else.</param>
     /// <returns>How many were imported, and how many could not be.</returns>
     /// <exception cref="AbyssException">The source cannot be read.</exception>
     /// <exception cref="AbyssException">In a game's executable, which is built without what only the editor does (<see cref="AbyssStatus.NotInBuiltGame"/>).</exception>
-    public static (int Made, int Refused) ImportTextures(string source, ImportTarget target, string artifact)
+    public static (int Made, int Refused) ImportTextures(string source, ImportTarget target, string artifact, string? root = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(source);
         ArgumentException.ThrowIfNullOrEmpty(artifact);
@@ -210,7 +217,7 @@ public static unsafe class ModelImporter
         uint made;
         uint refused;
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_model_import_textures(source, &target, artifact, &made, &refused));
+            AbyssFfi.abyss_model_import_textures(root, source, &target, artifact, &made, &refused));
         return ((int)made, (int)refused);
     }
 

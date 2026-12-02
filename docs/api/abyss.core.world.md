@@ -6759,6 +6759,31 @@ Frames the preview's model afresh, from its meshes' bounds as they are now, as i
 
 - `AbyssException`: In a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
 
+### TakeThumbnail
+
+```csharp
+public void TakeThumbnail(ulong root, string file)
+```
+
+Asks for a picture of `root`, and what is under it, to be drawn and written to the PNG `file`, its folder made: a material's thumbnail, of the sphere the editor drew it on. It is drawn once those asked for before it are done, apart from every scene, and is the engine's from now on; [`World.FinishedThumbnail`](abyss.core.world.md#finishedthumbnail) says when it is done, after which the caller despawns it.
+
+**Parameters**
+
+- `root`: The entity to draw, with what is under it.
+- `file`: Where its picture goes, its whole path.
+
+**Exceptions**
+
+- `AbyssException`: The world does not render (`AbyssStatus.NoRenderer`), the entity is not there, or in a game's executable, which is built without what only the editor does (`AbyssStatus.NotInBuiltGame`).
+
+### FinishedThumbnail
+
+```csharp
+public (ulong Root, bool Written)? FinishedThumbnail()
+```
+
+The oldest thumbnail done with since this was last asked - the entity it was drawn of and whether its picture was written, the log saying why not - or null where none has been.
+
 ### GameCameras
 
 ```csharp

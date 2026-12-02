@@ -680,13 +680,25 @@ public sealed class ModelImports
 
     /// <summary>
     /// Makes a model's prefab again where an image it was made without is in the project now, put
-    /// there after the model was imported: its instances drawn with it at once.
+    /// there after the model was imported: its instances drawn with it at once. Where the image is
+    /// one its import packs a map from, the model is imported again instead.
     /// </summary>
     private void FindAgain(string path, AssetGuid id, CachedModel held)
     {
         if (held.Unfound.Length == 0
-            || !held.Unfound.Split('\n').Any(file => ModelImages.Find(_database, path, file) is not null)
-            || Described(path, id) is not { } described)
+            || !held.Unfound.Split('\n').Any(file => ModelImages.Find(_database, path, file) is not null))
+        {
+            return;
+        }
+
+        // Its source unchanged, so made again whatever the cache holds.
+        if (MapFoundOf(path, id))
+        {
+            Want(path, fresh: true);
+            return;
+        }
+
+        if (Described(path, id) is not { } described)
         {
             return;
         }
@@ -696,6 +708,25 @@ public sealed class ModelImports
             Cache.Record(id, held with { Unfound = UnfoundOf(described) });
             PrefabMade?.Invoke(id);
         }
+    }
+
+    /// <summary>Whether an image a model's import packs a map from, which it could not find, is in the project now.</summary>
+    private bool MapFoundOf(string path, AssetGuid id)
+    {
+        ModelDescription read;
+        try
+        {
+            read = ModelDescription.Read(ModelImporter.DescriptionOf(Cache.ArtifactOf(id)));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            return false;
+        }
+
+        return read.Textures.SelectMany(texture => texture.PackedFrom).Distinct().Any(from =>
+            from >= 0 && from < read.Textures.Count
+            && read.Textures[from] is { File: { } file, Problem: not null }
+            && ModelImages.Find(_database, path, file) is not null);
     }
 
     /// <summary>The images a model names that are not in the project, as it names them, a line each; empty for none.</summary>
@@ -716,10 +747,12 @@ public sealed class ModelImports
             bool kept = job.Held is { } held && held.Hash == hash
                 && held.Imports(job.Settings, job.Clips, File.Exists(ModelImporter.AnimationOf(job.Artifact)))
                 && held.Importer == ModelImporter.Version && File.Exists(job.Artifact)
-                && File.Exists(ModelImporter.DescriptionOf(job.Artifact));
+                && File.Exists(ModelImporter.DescriptionOf(job.Artifact))
+                && ModelCache.PackedUnchanged(job.Root, held);
             ImportedModel made = kept
                 ? job.Held!.Made
-                : ModelImporter.Import(ModelCache.OnDisk(job.Root, job.Inside), job.Settings, job.Artifact, job.Clips);
+                : ModelImporter.Import(ModelCache.OnDisk(job.Root, job.Inside), job.Settings, job.Artifact, job.Clips, job.Root);
+            IReadOnlyList<CachedBeside> packed = kept ? job.Held!.Packed ?? [] : ModelCache.PackedOf(job.Root, job.Inside, job.Artifact);
 
             var source = new FileInfo(ModelCache.OnDisk(job.Root, job.Inside));
             var entry = new CachedModel(
@@ -734,7 +767,8 @@ public sealed class ModelImports
                 job.Settings.KeepsHierarchy,
                 Clips: job.Clips.ToJson() ?? string.Empty,
                 CastsShadows: job.Settings.CastsShadows,
-                ReceivesShadows: job.Settings.ReceivesShadows);
+                ReceivesShadows: job.Settings.ReceivesShadows,
+                Packed: packed);
             _landed.Enqueue(new Landed(job, entry, null, !kept));
         }
         catch (Exception error) when (error is AbyssException or IOException or UnauthorizedAccessException)

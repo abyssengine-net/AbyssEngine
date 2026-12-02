@@ -260,6 +260,8 @@ public sealed class EditorViewModel
         // a project opened opens its cache, and a folder read again looks at its textures again.
         Textures = new TextureImports(engine);
         Project.Textures = Textures;
+        MaterialPictures = new MaterialThumbnails(engine, Textures.IsImporting);
+        Project.MaterialPictures = MaterialPictures;
 
         // Its sound clips the same way, those asked to be Vorbis, ADPCM or PCM.
         Clips = new AudioImports(engine);
@@ -545,6 +547,7 @@ public sealed class EditorViewModel
                 _texturesOf = Project.Database;
                 Textures.Open(Project.Home, Project.Database, () => Project.Images);
                 Models.Open(Project.Home, Project.Database, () => Project.ModelFiles);
+                MaterialPictures.Open(Project.Home, Project.Database);
                 Clips.Open(Project.Home, Project.Database, () => Project.AudioClips);
                 Variants.Open(Textures.Cache.Root, Project.Home);
                 VersionControl.Open(Project.Home, look: UsesGit);
@@ -556,6 +559,7 @@ public sealed class EditorViewModel
 
             Textures.Sync();
             Models.Sync();
+            MaterialPictures.Sync();
             Clips.Sync();
             VersionControl.Changed();
         };
@@ -566,6 +570,9 @@ public sealed class EditorViewModel
 
     /// <summary>The project's models' meshes, imported into its cache in the background; see <see cref="ModelImports"/>.</summary>
     public ModelImports Models { get; }
+
+    /// <summary>The project's materials drawn on spheres for their tiles; see <see cref="MaterialThumbnails"/>.</summary>
+    public MaterialThumbnails MaterialPictures { get; }
 
     /// <summary>
     /// Imports each of <paramref name="paths"/> again from its file, whatever its import holds:
@@ -1440,6 +1447,7 @@ public sealed class EditorViewModel
         Project.Apply(_shelf.Latest);
         Textures.Pump();
         Models.Pump();
+        MaterialPictures.Pump();
         Clips.Pump();
         Variants.Pump();
         VersionControl.Pump();

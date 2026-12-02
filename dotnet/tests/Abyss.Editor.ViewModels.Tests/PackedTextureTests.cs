@@ -186,6 +186,43 @@ public sealed class PackedTextureTests : IDisposable
     }
 
     /// <summary>
+    /// A packed texture's tile is a picture of what its channels make, as an image's is of the image -
+    /// roughness in green and metalness in blue, red and alpha their numbers - made again once an
+    /// image it reads changes and it is imported again.
+    /// </summary>
+    [Fact]
+    public void APackedTexturesTileIsAPictureOfWhatItsChannelsMake()
+    {
+        Maps();
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        ProjectViewModel project = editor.Project;
+        Landed(editor);
+        project.OpenFolder(project.FolderAt("assets/textures")!);
+        Assert.True(project.Making.PackTextures([Metallic, Roughness])?.Done);
+        Landed(editor);
+
+        ProjectItemViewModel Tile() => project.Entries.Single(entry => entry.Path == "assets/textures/Road_MetallicRoughness.texture");
+        Thumbnail Picture()
+        {
+            project.ThumbnailOf(Tile());
+            project.Thumbnails.Finish();
+            return Assert.IsType<Thumbnail>(project.ThumbnailOf(Tile()));
+        }
+
+        Thumbnail picture = Picture();
+        Assert.Equal((8, 8), (picture.Width, picture.Height));
+        Assert.Equal([255, 100, 255, 255], picture.Pixels[..4]);
+
+        string roughness = Path.Combine(Assets, Roughness);
+        File.WriteAllBytes(roughness, Gray(8, 200));
+        File.SetLastWriteTimeUtc(roughness, DateTime.UtcNow.AddMinutes(1));
+        editor.Textures.Sync();
+        Landed(editor);
+        Assert.Equal([255, 200, 255, 255], Picture().Pixels[..4]);
+    }
+
+    /// <summary>
     /// A packed texture is imported again as an image it reads changes, though its own file does not;
     /// an image moved is still read, found by its identity; and one gone is said, by its name.
     /// </summary>
@@ -286,7 +323,7 @@ public sealed class PackedTextureTests : IDisposable
     }
 
     /// <summary>A gray PNG <paramref name="size"/> texels square, every one <paramref name="value"/>.</summary>
-    private static byte[] Gray(int size, byte value)
+    internal static byte[] Gray(int size, byte value)
     {
         using var raw = new MemoryStream();
         for (int y = 0; y < size; y++)

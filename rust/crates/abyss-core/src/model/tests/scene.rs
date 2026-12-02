@@ -401,7 +401,7 @@ fn the_textures_a_model_carries_are_imported_again_for_a_phone() {
     let artifact = root.join("cache").join("android").join("kit.abymesh");
     let phone =
         crate::import::ImportTarget { gpu: crate::import::ImportGpu::Mobile as u32, format: 0 };
-    let made = crate::model::import_textures_for(&source, &phone, &artifact).unwrap();
+    let made = crate::model::import_textures_for(None, &source, &phone, &artifact).unwrap();
     assert_eq!(made, (1, 1));
     assert!(!artifact.exists(), "no mesh of its own");
 
@@ -411,7 +411,7 @@ fn the_textures_a_model_carries_are_imported_again_for_a_phone() {
     assert!(!texture_of(&artifact, "Texture1").exists());
 
     let unknown = crate::import::ImportTarget { gpu: 5, format: 0 };
-    assert!(crate::model::import_textures_for(&source, &unknown, &artifact).is_err());
+    assert!(crate::model::import_textures_for(None, &source, &unknown, &artifact).is_err());
 }
 
 /// A JPEG a model carries - glTF's other image format - is imported beside its meshes as a PNG is.

@@ -513,14 +513,16 @@ public sealed class ModelImportTests : IDisposable
             KeepsHierarchy: true,
             Prefab: ModelPrefab.Version,
             CastsShadows: false,
-            Scene: SceneDocument.CurrentVersion);
+            Scene: SceneDocument.CurrentVersion,
+            Packed: [new CachedBeside("textures/rough.png", 78, new DateTime(2026, 10, 3, 3, 0, 0, DateTimeKind.Utc))]);
         cache.Record(id, entry);
 
         var again = new ModelCache();
         Assert.True(again.Open(_game));
         CachedModel read = Assert.IsType<CachedModel>(again.Of(id));
-        Assert.Equal(entry with { Beside = [] }, read with { Beside = [] });
+        Assert.Equal(entry with { Beside = [], Packed = null }, read with { Beside = [], Packed = null });
         Assert.Equal(entry.Beside, read.Beside);
+        Assert.Equal(entry.Packed, read.Packed);
         Assert.Null(again.Current(id, Assets, settings));
 
         File.WriteAllText(Path.Combine(Cache, ModelCache.ManifestName), "{ nope");
@@ -1183,6 +1185,116 @@ public sealed class ModelImportTests : IDisposable
         Assert.Equal(2, made.Count(id => id == crate));
         Assert.Equal(("art/wood.png", database.IdOf("art/wood.png")), ImageOf(PrefabOf(editor, "models/crate.obj"), "Wood"));
         Assert.Empty(Assert.IsType<CachedModel>(editor.Models.Imported("models/crate.obj")).Unfound);
+    }
+
+    /// <summary>A gray PNG of four texels, each <paramref name="value"/>.</summary>
+    private static byte[] GrayPng(byte value) => PackedTextureTests.Gray(2, value);
+
+    /// <summary>The image a model's prefab draws its material named <paramref name="material"/>'s roughness and metalness with, by its path.</summary>
+    private static string? MapOf(SceneDocument prefab, string material)
+    {
+        string? key = prefab.Assets.Single(asset => asset.Name == material).Material?.MetallicRoughnessTexture;
+        return prefab.Assets.SingleOrDefault(asset => asset.Kind == SceneAssetKind.Image && asset.Name == key)?.Path;
+    }
+
+    /// <summary>
+    /// An OBJ's wood with roughness and metalness maps of its own, <c>map_Pr</c> and <c>map_Pm</c>,
+    /// is drawn with the one image its import packs them into, which the model carries, and which its
+    /// Inspector says it was packed from. The cache's record keeps the images it was packed from, and
+    /// one of them changed imports the model again.
+    /// </summary>
+    [Fact]
+    public void AnObjsMapsArePackedIntoAnImageItCarriesAndAChangedOneImportsItAgain()
+    {
+        Crate();
+        File.WriteAllText(Path.Combine(Assets, "models", "crate.mtl"), "newmtl Wood\nKd 1 1 1\nmap_Pr rough.png\nmap_Pm metal.png\n\nnewmtl Metal\nKd 0.5 0.5 0.5\n");
+        File.WriteAllBytes(Path.Combine(Assets, "models", "rough.png"), GrayPng(64));
+        File.WriteAllBytes(Path.Combine(Assets, "models", "metal.png"), GrayPng(200));
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        Landed(editor);
+
+        CachedModel held = Assert.IsType<CachedModel>(editor.Models.Imported("models/crate.obj"));
+        Assert.Equal(["models/metal.png", "models/rough.png"], held.Packed!.Select(image => image.Path).Order(StringComparer.Ordinal));
+        ModelDescription described = Assert.IsType<ModelDescription>(editor.Models.DescriptionOf("models/crate.obj"));
+        ModelMaterial wood = described.Materials.Single(material => material.Name == "Wood");
+        ModelTexture packed = described.Textures[Assert.IsType<int>(wood.MetallicRoughnessTexture)];
+        Assert.Equal($"models/crate.obj#{packed.Label}", MapOf(PrefabOf(editor, "models/crate.obj"), "Wood"));
+
+        ImportViewModel import = Inspector(editor, "models/crate.obj");
+        import.Poll();
+        Assert.Contains(("Metallic Roughness", $"{packed.Label}, packed from rough.png and metal.png"), Assert.IsType<ModelMaterialFacts>(import.FactsOf(wood.Label)).Images);
+
+        editor.Models.Sync();
+        Assert.False(editor.Models.Busy);
+        File.WriteAllBytes(Path.Combine(Assets, "models", "rough.png"), GrayPng(10));
+        File.SetLastWriteTimeUtc(Path.Combine(Assets, "models", "rough.png"), DateTime.UtcNow.AddMinutes(1));
+        editor.Models.Sync();
+        Assert.True(editor.Models.IsImporting("models/crate.obj"));
+    }
+
+    /// <summary>
+    /// A map an OBJ names in a folder of another machine is the project's image of its name nearest
+    /// the model, which its import packs. One the project lacks is not packed, and the wood is drawn
+    /// with its own roughness; put in the project after, the model is imported again, packing it.
+    /// </summary>
+    [Fact]
+    public void AMapPutInTheProjectAfterItsModelIsImportedImportsItAgain()
+    {
+        Crate();
+        File.WriteAllText(Path.Combine(Assets, "models", "crate.mtl"), "newmtl Wood\nKd 1 1 1\nPr 0.5\nmap_Pr ..\\Face\\rough.png\n\nnewmtl Metal\nKd 0.5 0.5 0.5\n");
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        Landed(editor);
+
+        Assert.Null(MapOf(PrefabOf(editor, "models/crate.obj"), "Wood"));
+        Assert.Equal("rough.png", Assert.IsType<CachedModel>(editor.Models.Imported("models/crate.obj")).Unfound);
+        editor.Models.Sync();
+        Assert.False(editor.Models.Busy, "nothing imported again while it is not there");
+
+        Directory.CreateDirectory(Path.Combine(Assets, "art"));
+        File.WriteAllBytes(Path.Combine(Assets, "art", "rough.png"), GrayPng(64));
+        editor.Project.Database.Refresh();
+        editor.Models.Sync();
+        Assert.True(editor.Models.IsImporting("models/crate.obj"));
+
+        Landed(editor);
+        Assert.StartsWith("models/crate.obj#", MapOf(PrefabOf(editor, "models/crate.obj"), "Wood"), StringComparison.Ordinal);
+        Assert.Equal("art/rough.png", Assert.Single(Assert.IsType<CachedModel>(editor.Models.Imported("models/crate.obj")).Packed!).Path);
+    }
+
+    /// <summary>
+    /// A build for a phone imports the image an OBJ's maps are packed into for its GPUs, beside where
+    /// its mesh would be; built again, it is kept as it is, and imported again only once an image
+    /// its maps are packed from changes.
+    /// </summary>
+    [Fact]
+    public void APhoneImportsAPackedImageAgainOnlyOnceAMapChanges()
+    {
+        Crate();
+        File.WriteAllText(Path.Combine(Assets, "models", "crate.mtl"), "newmtl Wood\nKd 1 1 1\nmap_Pr rough.png\nmap_Pm metal.png\n\nnewmtl Metal\nKd 0.5 0.5 0.5\n");
+        File.WriteAllBytes(Path.Combine(Assets, "models", "rough.png"), GrayPng(64));
+        File.WriteAllBytes(Path.Combine(Assets, "models", "metal.png"), GrayPng(200));
+        using World world = Project();
+        EditorViewModel editor = Editor(world, Assets);
+        Landed(editor);
+
+        CachedModel held = Assert.IsType<CachedModel>(editor.Models.Imported("models/crate.obj"));
+        ModelDescription described = Assert.IsType<ModelDescription>(editor.Models.DescriptionOf("models/crate.obj"));
+        string label = described.Textures.Single(texture => texture.PackedFrom.Count > 0).Label;
+        PlatformTextures phone = editor.Textures.For(TexturePlatform.Android);
+        AssetGuid id = editor.Project.Database.IdOf("models/crate.obj");
+        string source = Path.Combine(Assets, "models", "crate.obj");
+
+        string packed = ModelImporter.TextureOf(phone.ImportModelTextures(id, source, Assets, held.Packed), label);
+        DateTime first = File.GetLastWriteTimeUtc(packed);
+        phone.ImportModelTextures(id, source, Assets, held.Packed);
+        Assert.Equal(first, File.GetLastWriteTimeUtc(packed));
+
+        File.WriteAllBytes(Path.Combine(Assets, "models", "rough.png"), GrayPng(10));
+        File.SetLastWriteTimeUtc(Path.Combine(Assets, "models", "rough.png"), DateTime.UtcNow.AddMinutes(1));
+        phone.ImportModelTextures(id, source, Assets, held.Packed);
+        Assert.NotEqual(first, File.GetLastWriteTimeUtc(packed));
     }
 
     /// <summary>

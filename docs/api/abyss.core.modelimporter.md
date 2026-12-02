@@ -122,7 +122,7 @@ What `baker` baked of an import's meshes, beside it: `....abyss.physics3d.bake`;
 ### Import
 
 ```csharp
-public static ImportedModel Import(string source, ImportSettings settings, string artifact, ClipSettings? clips = null)
+public static ImportedModel Import(string source, ImportSettings settings, string artifact, ClipSettings? clips = null, string? root = null)
 ```
 
 Imports the meshes of `source` as `settings` say, into `artifact`; and beside it, what the file says of its nodes, materials and textures ([`ModelImporter.DescriptionOf`](abyss.core.modelimporter.md#descriptionof)) and each texture it carries ([`ModelImporter.TextureOf`](abyss.core.modelimporter.md#textureof)).
@@ -133,6 +133,7 @@ Imports the meshes of `source` as `settings` say, into `artifact`; and beside it
 - `settings`: How it is imported.
 - `artifact`: The `.abymesh` file to write, its whole path; written whole, its folder made.
 - `clips`: How its clips are imported, beside its meshes as an `.abyanim` file ([`ModelImporter.AnimationOf`](abyss.core.modelimporter.md#animationof)); null for the defaults.
+- `root`: The asset root, its whole path: where an image whose roughness or metalness the import packs is found by its name nearest the model when it is neither where the file says nor beside the model, as [`ModelImages`](abyss.core.scenes.modelimages.md) finds one; null to look nowhere else.
 
 **Returns** What it made.
 
@@ -144,7 +145,7 @@ Imports the meshes of `source` as `settings` say, into `artifact`; and beside it
 ### ExtractImages
 
 ```csharp
-public static int ExtractImages(string source, string folder)
+public static int ExtractImages(string source, string folder, string? root = null)
 ```
 
 Writes each image `source` carries inside it into `folder`, as it carries it - a PNG as a PNG, a JPEG as a JPEG, a TGA as the PNG it is read as - named by its texture's label, `Texture0.png`: what Extract Materials writes out beside the material files it makes. Reads the whole file, so any thread but not every frame.
@@ -153,6 +154,7 @@ Writes each image `source` carries inside it into `folder`, as it carries it - a
 
 - `source`: The model's file, its whole path.
 - `folder`: Where the images go, its whole path; made if it is not there.
+- `root`: The asset root, its whole path, as for [`ModelImporter.Import`](abyss.core.modelimporter.md#import); null to look nowhere else.
 
 **Returns** How many it wrote.
 
@@ -164,7 +166,7 @@ Writes each image `source` carries inside it into `folder`, as it carries it - a
 ### ImportTextures
 
 ```csharp
-public static (int Made, int Refused) ImportTextures(string source, ImportTarget target, string artifact)
+public static (int Made, int Refused) ImportTextures(string source, ImportTarget target, string artifact, string? root = null)
 ```
 
 Imports each texture the model file `source` carries inside it again, for the GPUs `target` names, beside `artifact` where [`ModelImporter.TextureOf`](abyss.core.modelimporter.md#textureof) puts them: the textures a game built for a phone ships of a model, whose meshes are the same for every GPU and are not made again.
@@ -174,6 +176,7 @@ Imports each texture the model file `source` carries inside it again, for the GP
 - `source`: The model file, its whole path.
 - `target`: What its textures are imported for.
 - `artifact`: Where a mesh of this import would be, its whole path; its textures go beside it.
+- `root`: The asset root, its whole path, as for [`ModelImporter.Import`](abyss.core.modelimporter.md#import); null to look nowhere else.
 
 **Returns** How many were imported, and how many could not be.
 

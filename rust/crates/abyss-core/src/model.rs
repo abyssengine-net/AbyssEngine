@@ -103,7 +103,7 @@ pub(crate) fn import_for_test(
 /// The importer's version: a cache holding a model imported by any other is imported again.
 ///
 /// Raised whenever what [`import`] makes from the same source and settings changes.
-pub const IMPORTER_VERSION: u32 = 1;
+pub const IMPORTER_VERSION: u32 = 2;
 
 /// The extension an imported model's file has.
 pub const EXTENSION: &str = "abymesh";
@@ -168,6 +168,24 @@ pub fn import(
     clips: &animation::AnimationImport,
     artifact: &Path,
 ) -> AbyssResult<ImportedModel> {
+    import_under(None, source, settings, clips, artifact)
+}
+
+/// As [`import`], an image whose maps are packed found under `root`, the asset root, by its name
+/// nearest the model where it is neither where the file says nor beside the model, as the editor
+/// finds an image a model names; none looks for none.
+///
+/// # Errors
+///
+/// As [`import`].
+#[cfg(feature = "editor")]
+pub fn import_under(
+    root: Option<&Path>,
+    source: &Path,
+    settings: &ImportSettings,
+    clips: &animation::AnimationImport,
+    artifact: &Path,
+) -> AbyssResult<ImportedModel> {
     let wanted = settings.model()?;
     let source::Source {
         description: mut described,
@@ -176,7 +194,7 @@ pub fn import(
         skins,
         clips: read_clips,
         morph_channels,
-    } = read(source)?;
+    } = read(source, root)?;
     scene::settle(&mut described, &wanted);
 
     // Blend shapes left out where the settings say, and past the most Bevy draws: whole shapes, a
@@ -305,8 +323,9 @@ pub fn import(
 /// Imports each texture `source`, a model's file, carries inside it again for the GPUs `target`
 /// names, each where [`texture_of`] puts it beside `artifact`, read and sampled as its own import
 /// reads them ([`import`]'s step 7): the textures a game built for a phone ships of a model, kept
-/// in that platform's cache beside no mesh, a model's meshes being the same for every GPU. How
-/// many were imported, and how many could not be.
+/// in that platform's cache beside no mesh, a model's meshes being the same for every GPU. An image
+/// whose maps are packed is found under `root` as [`import_under`] finds it. How many were
+/// imported, and how many could not be.
 ///
 /// # Errors
 ///
@@ -314,27 +333,30 @@ pub fn import(
 /// [`import`]'s reading.
 #[cfg(feature = "editor")]
 pub fn import_textures_for(
+    root: Option<&Path>,
     source: &Path,
     target: &crate::import::ImportTarget,
     artifact: &Path,
 ) -> AbyssResult<(u32, u32)> {
     target.target()?;
-    let source::Source { mut description, carried, .. } = read(source)?;
+    let source::Source { mut description, carried, .. } = read(source, root)?;
     Ok(scene::import_textures(source, carried, &mut description, target, artifact))
 }
 
 /// Writes each image `source`, a model's file, carries inside it into `folder`, as it carries it -
 /// a PNG as a PNG, a JPEG as a JPEG, a TGA an FBX carries as the PNG it is read as - named by its
 /// texture's label, `Texture0.png`; and says how many it wrote. What the editor's Extract Materials
-/// writes out beside the material files it makes. One whose kind cannot be told is left out.
+/// writes out beside the material files it makes. One whose kind cannot be told is left out. Maps
+/// the import packs are packed and written too, their images found under `root` as
+/// [`import_under`] finds them.
 ///
 /// # Errors
 ///
 /// As [`import`]'s reading, and [`AbyssError::InvalidMesh`] for a folder or an image that cannot be
 /// written.
 #[cfg(feature = "editor")]
-pub fn extract_images(source: &Path, folder: &Path) -> AbyssResult<u32> {
-    let read = read(source)?;
+pub fn extract_images(root: Option<&Path>, source: &Path, folder: &Path) -> AbyssResult<u32> {
+    let read = read(source, root)?;
     let failed = |error: std::io::Error| {
         AbyssError::InvalidMesh(format!(
             "`{}`'s images could not be written to `{}`: {error}",
@@ -369,8 +391,8 @@ pub fn extract_images(source: &Path, folder: &Path) -> AbyssResult<u32> {
 ///
 /// As the reader's; see [`fbx::read`] and [`gltf::read`].
 #[cfg(feature = "editor")]
-fn read(source: &Path) -> AbyssResult<source::Source> {
-    if fbx::reads(source) { fbx::read(source) } else { gltf::read(source) }
+fn read(source: &Path, root: Option<&Path>) -> AbyssResult<source::Source> {
+    if fbx::reads(source) { fbx::read(source, root) } else { gltf::read(source) }
 }
 
 /// The most blend shapes a mesh keeps: as many as Bevy draws (bevy_mesh 0.20.1,

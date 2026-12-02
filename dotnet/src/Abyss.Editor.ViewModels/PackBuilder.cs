@@ -369,6 +369,8 @@ public sealed partial class PackBuilder
                 _models.BakesOf(path))
             {
                 Source = TexturePlatforms.IsPhone(_platform) && Carries(_models.ArtifactOf(path)) ? database.OnDisk(path) : null,
+                Root = database.Located(path).Root,
+                Packed = _models.Imported(path)?.Packed,
             });
         }
 
@@ -1566,7 +1568,7 @@ public sealed partial class PackBuilder
             Step($"{model.Path} for {named}");
             try
             {
-                models[at] = model with { Textures = cache.ImportModelTextures(model.Id, model.Source!) };
+                models[at] = model with { Textures = cache.ImportModelTextures(model.Id, model.Source!, model.Root, model.Packed) };
             }
             catch (Exception error) when (error is Abyss.Native.AbyssException or IOException or UnauthorizedAccessException)
             {
@@ -2273,6 +2275,12 @@ public sealed partial class PackBuilder
 
         /// <summary>Where the platform's imports of its textures are, beside where a mesh would be; null where they are the editor's.</summary>
         public string? Textures { get; init; }
+
+        /// <summary>The asset root it is under, its whole path, where an image its maps are packed from is found by its name.</summary>
+        public string? Root { get; init; }
+
+        /// <summary>The images the editor's import packed its maps from, by their paths under <see cref="Root"/>; null for none.</summary>
+        public IReadOnlyList<CachedBeside>? Packed { get; init; }
     }
 
     /// <summary>A sound clip, and the import made of it where it is imported.</summary>

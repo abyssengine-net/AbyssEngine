@@ -204,3 +204,27 @@ fn a_packed_texture_is_imported_as_its_channels_make() {
     );
     assert!(!is_made("road/Road.png"));
 }
+
+/// A packed texture's picture, as the Project panel shows its tile, is what its channels make, its
+/// numbers as stored, made smaller to fit as an image's is, with its own size; a picture of no size,
+/// and channels not said right, are refused.
+#[test]
+fn a_packed_textures_picture_is_what_its_channels_make() {
+    let root = folder("picture");
+    let roughness = gray(&root, "roughness", (32, 16), 100);
+    let json = format!(
+        r#"[{{}}, {{"file": {}}}, {{"value": 0}}, {{}}]"#,
+        serde_json::to_string(&roughness).unwrap()
+    );
+    let name = root.join("road.texture");
+
+    let shown = crate::texture::packed_source(&json, &name, 8).unwrap();
+    assert_eq!(
+        (shown.width, shown.height, shown.source_width, shown.source_height),
+        (8, 4, 32, 16)
+    );
+    assert!(shown.pixels.chunks(4).all(|texel| texel == [255, 100, 0, 255]), "numbers as stored");
+
+    assert!(crate::texture::packed_source(&json, &name, 0).is_err());
+    assert!(crate::texture::packed_source("[]", &name, 8).is_err());
+}

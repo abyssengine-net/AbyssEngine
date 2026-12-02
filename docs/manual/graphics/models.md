@@ -76,6 +76,8 @@ The tab has a slot for each of the model's materials. To replace one, drop a mat
 
 If a model names an image path your project doesn't have, the editor uses the nearest image of that name. Set a normal map's **Texture Type** to **Normal Map** yourself (see [Textures](textures.md)).
 
+Some FBX and OBJ materials link a roughness image and a metalness image of their own, as an OBJ's `map_Pr` and `map_Pm` do. The import packs them into one image the model carries, roughness in green and metalness in blue, and the material's **Metallic Roughness Texture** uses it (see [Packed textures](textures.md#packed-textures)). A glossiness or shininess image is turned over into roughness. The Materials tab says which images each was packed from, and when one of them changes, the model is imported again.
+
 ## A model's parts in the Project panel
 
 Click the arrow on a model's tile to show its meshes, materials, clips and skeleton. Drag a mesh onto the **Mesh** slot of a **Mesh 3D**, a material onto the **Material** slot of a **Mesh Material 3D**, or a clip onto an animator state's **Clip** slot.

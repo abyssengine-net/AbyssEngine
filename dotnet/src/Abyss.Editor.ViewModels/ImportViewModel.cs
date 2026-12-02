@@ -1106,7 +1106,9 @@ public sealed class ImportViewModel : InspectedFileViewModel, ITextureImportSett
             if (index is int at && at >= 0 && at < described.Textures.Count)
             {
                 Abyss.Core.Scenes.ModelTexture texture = described.Textures[at];
-                images.Add((slot, texture.File ?? $"{texture.Label}, carried in the model"));
+                images.Add((slot, texture.File ?? (texture.PackedFrom.Count > 0
+                    ? $"{texture.Label}, packed from {string.Join(" and ", texture.PackedFrom.Where(from => from >= 0 && from < described.Textures.Count).Select(from => described.Textures[from].File ?? described.Textures[from].Label))}"
+                    : $"{texture.Label}, carried in the model")));
             }
         }
 

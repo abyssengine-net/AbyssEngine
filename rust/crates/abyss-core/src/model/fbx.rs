@@ -27,6 +27,11 @@
 //! it was on the exporting machine, or by its name beside the model; an embedded one is imported
 //! as a glTF's is.
 //!
+//! **Roughness and metalness maps packed** into one image the model carries, as the standard
+//! material reads them, roughness in green and metalness in blue (bevy_pbr 0.20.1,
+//! `src/render/pbr_fragment.wesl:363-365`), where a file links them as images of their own, as an
+//! OBJ's `map_Pr` and `map_Pm` do and an FBX of most tools does; see [`pack_maps`].
+//!
 //! **A skin as a glTF's**: each skin deformer is a skin, with a joint per cluster (the bone it
 //! bends by, bound by the cluster's `geometry_to_bone`, from the mesh as drawn to the bone at bind
 //! time, which is what a glTF inverse bind matrix is), and each vertex weighted to its four
@@ -74,11 +79,11 @@ pub(crate) fn reads(source: &Path) -> bool {
 ///
 /// [`AbyssError::InvalidMesh`](crate::error::AbyssError::InvalidMesh) for a file that cannot be
 /// read, saying why as ufbx does.
-pub(crate) fn read(source: &Path) -> AbyssResult<Source> {
+pub(crate) fn read(source: &Path, root: Option<&Path>) -> AbyssResult<Source> {
     let scene = open(source)?;
     let turn = Turn::of(&scene);
     let index = node_index(&scene);
-    let (description, carried) = describe(source, &scene, &turn, &index);
+    let (description, carried) = describe(source, root, &scene, &turn, &index);
     let primitives = primitives(&scene, &turn);
     let skins = skins(&scene, &turn, &index);
     let (clips, morph_channels) = clips(source, &scene, &turn, &index)?;
@@ -235,6 +240,7 @@ fn positive_zero(value: [f32; 3]) -> [f32; 3] {
 /// What `scene` says besides its meshes, and the bytes of each image it carries, by texture.
 fn describe(
     source: &Path,
+    root: Option<&Path>,
     scene: &ufbx::Scene,
     turn: &Turn,
     index: &HashMap<u32, usize>,
@@ -303,7 +309,8 @@ fn describe(
         })
         .collect();
 
-    let materials = scene.materials.iter().map(|material| describe_material(material)).collect();
+    let mut materials: Vec<Material> =
+        scene.materials.iter().map(|material| describe_material(material)).collect();
 
     // What each texture is used as, which is what it is read as.
     let mut normal = std::collections::HashSet::<u32>::new();
@@ -318,7 +325,7 @@ fn describe(
     }
 
     let folder = source.parent().unwrap_or(Path::new(""));
-    let (textures, carried) = scene
+    let (mut textures, mut carried): (Vec<Texture>, Vec<Carried>) = scene
         .textures
         .iter()
         .map(|texture| {
@@ -345,6 +352,7 @@ fn describe(
                         "it is a {:?} texture, which is not read: only an image is",
                         texture.type_
                     )),
+                    packed_from: Vec::new(),
                 };
                 return (entry, None);
             }
@@ -352,14 +360,17 @@ fn describe(
             // Carried inside the file, as an FBX may: imported as a glTF's is.
             let content = carried_bytes(texture);
             if !content.is_empty() {
-                let entry = Texture { label, file: None, settings, problem: None };
+                let entry =
+                    Texture { label, file: None, settings, problem: None, packed_from: Vec::new() };
                 return (entry, Some(signed(content, texture)));
             }
 
             let (file, problem) = found(folder, texture);
-            (Texture { label, file, settings, problem }, None)
+            (Texture { label, file, settings, problem, packed_from: Vec::new() }, None)
         })
         .unzip();
+
+    pack_maps(scene, folder, root, &mut materials, &mut textures, &mut carried);
 
     let description = Description {
         scene: None,
@@ -441,12 +452,6 @@ fn describe_material(material: &ufbx::Material) -> Material {
     } else {
         [0.0, 0.0, 0.0]
     };
-    let texture = |map: &ufbx::MaterialMap| {
-        map.texture
-            .as_ref()
-            .filter(|_| map.texture_enabled || !map.has_value)
-            .map(|texture| texture.element.typed_id as usize)
-    };
     let placed = |map: &ufbx::MaterialMap| {
         map.texture.as_ref().filter(|texture| texture.has_uv_transform).map(|texture| {
             let m = &texture.uv_to_texture;
@@ -463,22 +468,34 @@ fn describe_material(material: &ufbx::Material) -> Material {
             placed(&pbr.normal_map),
             placed(&pbr.emission_color),
             placed(&pbr.ambient_occlusion),
+            placed(&pbr.roughness),
+            placed(&pbr.glossiness),
+            placed(&pbr.metalness),
         ],
     );
+
+    // A material that says glossiness rather than roughness, as 3ds Max's may, has its roughness
+    // emptied and its glossiness said instead (ufbx 0.23.1, `ufbx.c:20200-20212`).
+    let roughness = if material.features.roughness_as_glossiness.enabled {
+        1.0 - value(&pbr.glossiness, 0.0)
+    } else {
+        // A surface that says nothing of its shine, as a Lambert says nothing, is matte.
+        value(&pbr.roughness, 1.0)
+    };
 
     Material {
         name: (!material.element.name.is_empty()).then(|| material.element.name.to_string()),
         label,
         base_color: [color[0], color[1], color[2], opacity],
-        base_color_texture: texture(&pbr.base_color),
+        base_color_texture: linked(&pbr.base_color),
         metallic: value(&pbr.metalness, 0.0),
-        // A surface that says nothing of its shine, as a Lambert says nothing, is matte.
-        roughness: value(&pbr.roughness, 1.0).clamp(0.0, 1.0),
+        roughness: roughness.clamp(0.0, 1.0),
+        // Packed from the maps it links, once the textures are known; see [`pack_maps`].
         metallic_roughness_texture: None,
-        normal_texture: texture(&pbr.normal_map),
-        occlusion_texture: texture(&pbr.ambient_occlusion),
+        normal_texture: linked(&pbr.normal_map),
+        occlusion_texture: linked(&pbr.ambient_occlusion),
         emissive,
-        emissive_texture: texture(&pbr.emission_color),
+        emissive_texture: linked(&pbr.emission_color),
         alpha: if opacity < 1.0 || see_through { Alpha::Blend } else { Alpha::Opaque },
         alpha_cutoff: 0.5,
         double_sided: material.features.double_sided.enabled,
@@ -486,6 +503,270 @@ fn describe_material(material: &ufbx::Material) -> Material {
         tiling: placement.tiling,
         offset: placement.offset,
     }
+}
+
+/// The texture a material links to `map`, by its index, where it uses it: a texture enabled, or
+/// one linked to a property with no value of its own.
+fn linked(map: &ufbx::MaterialMap) -> Option<usize> {
+    map.texture
+        .as_ref()
+        .filter(|_| map.texture_enabled || !map.has_value)
+        .map(|texture| texture.element.typed_id as usize)
+}
+
+/// The maps a material links that a metallic-roughness texture is packed from, each by its
+/// texture's index: its roughness, and whether it is read turned over, and its metalness.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct Maps {
+    rough: Option<(usize, bool)>,
+    metal: Option<usize>,
+}
+
+impl Maps {
+    /// What `material` links: its roughness map as it is; or, where it links none, a map of its
+    /// shininess or glossiness, turned over - lighter the shinier, as a Phong's shininess map of an
+    /// FBX or an OBJ's `map_Ns` is, and a glossiness map of 3ds Max - and its metalness map. None
+    /// where it links neither.
+    fn of(material: &ufbx::Material) -> Option<Self> {
+        let pbr = &material.pbr;
+        // ufbx reads a Phong's shininess as roughness, its map too (`ufbx.c:19509-19510` and
+        // `:19823`), where Blender writes its roughness map, as it is, into the same property and
+        // is told apart by its own shader (`:19813-19814`).
+        let rough = linked(&pbr.roughness)
+            .map(|at| {
+                let shininess = material.shader_type != ufbx::ShaderType::BlenderPhong
+                    && linked(&material.fbx.specular_exponent) == Some(at);
+                (at, shininess)
+            })
+            .or_else(|| linked(&pbr.glossiness).map(|at| (at, true)));
+        let metal = linked(&pbr.metalness);
+        (rough.is_some() || metal.is_some()).then_some(Self { rough, metal })
+    }
+}
+
+/// Each material's roughness and metalness maps, where it links either, packed into one image the
+/// model carries as a texture of its own, listed after the file's, which its metallic-roughness
+/// texture is: roughness in green, metalness in blue, both read as gray, one where a map is not
+/// linked or cannot be read, and red and alpha one (see [`crate::texture::packed`]). Materials
+/// that link the same maps share one. A map linked is the property's value, so the material's
+/// number for it is one and the map says it all; one not linked keeps the material's number. One
+/// image linked as both, roughness as it is, is packed already, as an exporter writes an image
+/// with occlusion, roughness and metalness, and is the texture as it is.
+///
+/// A map is read from the image the model carries, or from its file; and one in a file found
+/// neither where the file says nor beside the model, by its name nearest the model under `root`,
+/// the asset root, as the editor finds an image a model names ([`nearest`]), its texture then
+/// naming where. One that cannot be read is left out, and the log says so; where neither can be,
+/// the texture is listed with why and the model carries no image for it.
+fn pack_maps(
+    scene: &ufbx::Scene,
+    folder: &Path,
+    root: Option<&Path>,
+    materials: &mut [Material],
+    textures: &mut Vec<Texture>,
+    carried: &mut Vec<Carried>,
+) {
+    use crate::texture::packed::{ChannelSource, Fill};
+
+    let mut decoded: HashMap<usize, Option<image::Rgba32FImage>> = HashMap::default();
+    let mut made: HashMap<Maps, usize> = HashMap::default();
+    let mut images: Option<Vec<String>> = None;
+
+    for (material, described) in scene.materials.iter().zip(materials.iter_mut()) {
+        let Some(maps) = Maps::of(material) else {
+            continue;
+        };
+        if let Maps { rough: Some((rough, false)), metal: Some(metal) } = maps
+            && rough == metal
+        {
+            described.metallic_roughness_texture = Some(rough);
+            described.roughness = 1.0;
+            described.metallic = 1.0;
+            continue;
+        }
+
+        let mut readable = |at: usize| {
+            decoded
+                .entry(at)
+                .or_insert_with(|| {
+                    let read = read_map(at, folder, root, textures, carried, &mut images);
+                    if let Err(why) = &read {
+                        bevy_log::warn!(
+                            "The material `{}` is drawn without its map `{}`: {why}",
+                            described.name.as_deref().unwrap_or(&described.label),
+                            textures.get(at).map_or("?", |texture| texture.label.as_str())
+                        );
+                    }
+                    read.ok()
+                })
+                .is_some()
+        };
+        let read = Maps {
+            rough: maps.rough.filter(|&(at, _)| readable(at)),
+            metal: maps.metal.filter(|&at| readable(at)),
+        };
+
+        // Listed whether or not its maps could be read, so the editor knows to import the model
+        // again when one that was not found is put in the project.
+        let at = *made.entry(maps).or_insert_with(|| {
+            let first = maps.rough.map_or(maps.metal, |(at, _)| Some(at)).unwrap_or_default();
+            let mut settings = ImportSettings::NOTHING_SAID;
+            settings.color = ImportColor::Linear as u32;
+            settings.wrap = textures[first].settings.wrap;
+            let at = textures.len();
+            let unread = read.rough.is_none() && read.metal.is_none();
+            textures.push(Texture {
+                label: format!("Texture{at}"),
+                file: None,
+                settings,
+                problem: unread
+                    .then(|| "none of the maps it is packed from could be read".to_owned()),
+                packed_from: maps.rough.map(|(at, _)| at).into_iter().chain(maps.metal).collect(),
+            });
+            if unread {
+                carried.push(None);
+                return at;
+            }
+
+            let fill =
+                |at: Option<usize>, invert: bool| match at.and_then(|at| decoded[&at].as_ref()) {
+                    Some(image) => Fill::Read { image, from: ChannelSource::Gray, invert },
+                    None => Fill::Value(1.0),
+                };
+            let packed = crate::texture::packed::pack(&[
+                Fill::Value(1.0),
+                fill(read.rough.map(|(at, _)| at), read.rough.is_some_and(|(_, invert)| invert)),
+                fill(read.metal, false),
+                Fill::Value(1.0),
+            ]);
+            carried.push(Some(crate::texture::packed::png(&packed)));
+            at
+        });
+        if read.rough.is_none() && read.metal.is_none() {
+            continue;
+        }
+
+        described.metallic_roughness_texture = Some(at);
+        if read.rough.is_some() {
+            described.roughness = 1.0;
+        }
+        if read.metal.is_some() {
+            described.metallic = 1.0;
+        }
+    }
+}
+
+/// The image of the texture at `at`, its numbers as stored: the one the model carries, or the one
+/// in its file, found by its name under `root` where it is not where the file says (its texture
+/// then naming where it is); or why it cannot be had.
+fn read_map(
+    at: usize,
+    folder: &Path,
+    root: Option<&Path>,
+    textures: &mut [Texture],
+    carried: &[Carried],
+    images: &mut Option<Vec<String>>,
+) -> Result<image::Rgba32FImage, String> {
+    use crate::texture::packed::{decode_bytes, decode_file};
+
+    match carried.get(at) {
+        Some(Some(Ok(bytes))) => return decode_bytes(bytes),
+        Some(Some(Err(why))) => return Err(why.clone()),
+        _ => {}
+    }
+    let texture = textures.get_mut(at).ok_or("the file names no such texture")?;
+    let file = texture
+        .file
+        .clone()
+        .ok_or_else(|| texture.problem.clone().unwrap_or_else(|| "it names no image".to_owned()))?;
+    if texture.problem.is_none() {
+        return decode_file(&folder.join(&file));
+    }
+
+    let found = root.and_then(|root| nearest(root, folder, &file, images));
+    let Some(found) = found else {
+        return Err(texture.problem.clone().unwrap_or_default());
+    };
+    texture.file = Some(relative(folder, &found));
+    texture.problem = None;
+    decode_file(&found)
+}
+
+/// The image named as `said` names one nearest `folder` under `root`, its whole path, as the editor
+/// finds an image a model names that is not where it says (`ModelImages.Find`, in `Abyss.Core`):
+/// of that name, or of its name with another image's extension where none has it; then the one
+/// fewest folders up from the model's, then fewest down, then the first by its path. None where
+/// `folder` is not under `root`, or no image is named so. The images under `root` are listed the
+/// first time, into `images`, and kept for the next.
+fn nearest(
+    root: &Path,
+    folder: &Path,
+    said: &str,
+    images: &mut Option<Vec<String>>,
+) -> Option<PathBuf> {
+    let name = file_name(said)?;
+    let stem = name.rsplit_once('.').map_or(name.as_str(), |(stem, _)| stem);
+    let from: Vec<String> = folder
+        .strip_prefix(root)
+        .ok()?
+        .components()
+        .map(|part| part.as_os_str().to_string_lossy().to_lowercase())
+        .collect();
+
+    let listed = images.get_or_insert_with(|| images_under(root));
+    let mut best: Option<((usize, usize, usize), &String)> = None;
+    for path in listed.iter() {
+        let (parent, found) = path.rsplit_once('/').unwrap_or(("", path));
+        let ending = if found.eq_ignore_ascii_case(&name) {
+            0
+        } else if found.rsplit_once('.').is_some_and(|(other, _)| other.eq_ignore_ascii_case(stem))
+        {
+            1
+        } else {
+            continue;
+        };
+        let to: Vec<String> =
+            parent.split('/').filter(|part| !part.is_empty()).map(str::to_lowercase).collect();
+        let shared = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
+        let rank = (ending, from.len() - shared, to.len() - shared);
+        if best.is_none_or(|(held, by)| rank < held || (rank == held && path < by)) {
+            best = Some((rank, path));
+        }
+    }
+    best.map(|(_, path)| root.join(path))
+}
+
+/// Every image file under `root`, by its path from it with `/` between its folders, the folders
+/// whose names start with a dot left out.
+fn images_under(root: &Path) -> Vec<String> {
+    const IMAGES: [&str; 8] = ["png", "jpg", "jpeg", "bmp", "tga", "webp", "hdr", "exr"];
+
+    let mut found = Vec::new();
+    let mut waiting = vec![(root.to_path_buf(), String::new())];
+    while let Some((folder, under)) = waiting.pop() {
+        let Ok(entries) = std::fs::read_dir(&folder) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let path = if under.is_empty() { name.clone() } else { format!("{under}/{name}") };
+            match entry.file_type() {
+                Ok(kind) if kind.is_dir() && !name.starts_with('.') => {
+                    waiting.push((entry.path(), path));
+                }
+                Ok(kind)
+                    if kind.is_file()
+                        && name.rsplit_once('.').is_some_and(|(_, extension)| {
+                            IMAGES.iter().any(|image| extension.eq_ignore_ascii_case(image))
+                        }) =>
+                {
+                    found.push(path);
+                }
+                _ => {}
+            }
+        }
+    }
+    found
 }
 
 /// Where an FBX texture's UV transform lays it in the engine's UVs, from ufbx's `uv_to_texture`

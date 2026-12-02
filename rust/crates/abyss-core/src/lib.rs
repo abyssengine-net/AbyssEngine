@@ -142,6 +142,8 @@ pub mod sprite;
 pub mod system;
 pub mod text;
 pub mod texture;
+#[cfg(feature = "editor")]
+pub mod thumbnail;
 pub mod tilemap;
 pub mod time;
 pub mod trail;

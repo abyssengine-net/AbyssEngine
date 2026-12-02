@@ -835,6 +835,61 @@ pub unsafe extern "C" fn abyss_preview_reframe(world: *mut AbyssWorldHandle) -> 
     })
 }
 
+/// Asks for the picture of entity `root`, and what is under it - a sphere drawn with a material -
+/// to be drawn and written to the PNG `file`, its folder made, once those asked for before it are
+/// done: the engine's from then on, hidden until its turn. [`abyss_thumbnail_finished`] says when it
+/// is done, after which the caller despawns it. See `abyss_core::thumbnail`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `file` must be a valid null-terminated UTF-8 string.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_thumbnail_take(
+    world: *mut AbyssWorldHandle,
+    root: u64,
+    file: *const c_char,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let file = unsafe { text_arg(file, "file") }?;
+        handle.world.take_thumbnail(root, std::path::Path::new(file))
+    })
+}
+
+/// Takes the oldest thumbnail done with since this was last asked: its sphere into `out_root`, 1
+/// into `out_written` where its PNG was written and 0 where it was given up on - the log says why -
+/// and 1 into `out_taken`; or 0 into `out_taken` where none has been.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; each `out_` pointer must be valid for writing its value.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_thumbnail_finished(
+    world: *mut AbyssWorldHandle,
+    out_root: *mut u64,
+    out_written: *mut i32,
+    out_taken: *mut i32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations on `world`.
+        let handle = unsafe { world_mut(world) }?;
+        let Some(finished) = handle.world.finished_thumbnail()? else {
+            // SAFETY: forwarded to the caller's obligation on `out_taken`.
+            return unsafe { write_out(out_taken, 0, "out_taken") };
+        };
+        // SAFETY: forwarded to the caller's obligations on each pointer.
+        unsafe {
+            write_out(out_root, finished.root.to_bits(), "out_root")?;
+            write_out(out_written, i32::from(finished.written), "out_written")?;
+            write_out(out_taken, 1, "out_taken")
+        }
+    })
+}
+
 /// How many of the game's cameras are drawing: active, and not the engine's. Zero without
 /// rendering. What a Game view says "no cameras rendering" by; see
 /// `abyss_core::render::game_cameras`.
