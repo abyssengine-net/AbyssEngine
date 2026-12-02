@@ -407,10 +407,18 @@ public sealed partial class PanelsTests
             UploadTexture = (texture, width, height, pixels) =>
             {
                 uploads.Add((texture, width, height));
-                uploaded = pixels;
+
+                // The preview's own: the tile's thumbnail of the same image is made on another
+                // thread, and can land after it.
+                if (texture == Panels.PreviewTexture)
+                {
+                    uploaded = pixels;
+                }
+
                 world.SetPaintTexture(texture, width, height, pixels);
             },
         };
+        int Previews() => uploads.Count(upload => upload.Texture == Panels.PreviewTexture);
         editor.Project.OpenFolder(editor.Project.FolderAt("assets/textures")!);
         Settle(gui, panels);
 
@@ -432,9 +440,11 @@ public sealed partial class PanelsTests
         Assert.NotNull(panels.PlaceOfMaterialItem("compression"));
 
         // A small mipmap is uploaded texel by texel, each a square of pixels, the whole preview's size.
+        int before = Previews();
         import.PreviewLevel = 6;
         Settle(gui, panels);
-        Assert.Equal((Panels.PreviewTexture, 256u, 256u), uploads[^1]);
+        Assert.Equal(before + 1, Previews());
+        Assert.Equal((Panels.PreviewTexture, 256u, 256u), uploads.Last(upload => upload.Texture == Panels.PreviewTexture));
         import.PreviewLevel = 0;
         Settle(gui, panels);
 
