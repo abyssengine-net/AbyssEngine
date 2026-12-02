@@ -10,8 +10,8 @@ Not every earlier version receives patches. The table below lists the versions s
 
 | Version | Supported |
 | ------- | --------- |
-| 0.10.x  | Yes       |
-| < 0.10  | No        |
+| 0.11.x  | Yes       |
+| < 0.11  | No        |
 
 ## Reporting a Vulnerability
 

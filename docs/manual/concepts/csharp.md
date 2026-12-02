@@ -7,7 +7,7 @@ Your game's code is C#. You declare components, write systems that run on them, 
 **New Project** in the Hub makes a game's folder and C# project from a template. Your C# goes in `scripts/`. The project file names the engine as an MSBuild SDK:
 
 ```xml
-<Project Sdk="AbyssEngine.Sdk/0.10.2" />
+<Project Sdk="AbyssEngine.Sdk/0.11.0" />
 ```
 
 Put every type in your game's namespace, the project's name by default, or one inside it. A type outside it is build error `ABYSS027`. The examples in this manual leave out the `namespace` line and most `using` lines.
