@@ -57,13 +57,9 @@ use crate::error::{AbyssError, AbyssResult};
 use crate::shading::ShaderMaterial;
 
 /// The render layer the thumbnails' camera and light, and the spheres they draw, are on, and
-/// nothing else is: after the Scene panel's lights' (9), and below the first torn-off window's
-/// (16). No camera of the editor's sees it, so neither does the thumbnails' light light what one
-/// draws.
-pub const THUMBNAIL_RENDER_LAYER: usize = 10;
-
-// Below the torn-off windows', which take every layer from theirs up.
-const _: () = assert!(THUMBNAIL_RENDER_LAYER < crate::paint::FIRST_WINDOW_LAYER);
+/// nothing else is; see [`crate::render_layers::THUMBNAIL`]. No camera of the editor's sees it, so
+/// neither does the thumbnails' light light what one draws.
+pub const THUMBNAIL_RENDER_LAYER: usize = crate::render_layers::THUMBNAIL;
 
 /// How wide and how high a thumbnail is, in pixels: the largest picture the Project panel keeps.
 pub const SIDE: u32 = 128;

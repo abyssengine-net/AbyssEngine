@@ -77,8 +77,9 @@ use crate::hint::Tooltip;
 #[cfg(test)]
 mod tests;
 
-/// The render layer a presenter and its quad are drawn in, which no other camera sees.
-pub const PIXEL_RENDER_LAYER: usize = 8;
+/// The render layer a presenter and its quad are drawn in, which no other camera sees; see
+/// [`crate::render_layers::PIXEL`].
+pub const PIXEL_RENDER_LAYER: usize = crate::render_layers::PIXEL;
 
 /// The picture's pixels: what an image of the Sprite type is read as, so colors come out as drawn.
 const PICTURE_FORMAT: TextureFormat = TextureFormat::Rgba8UnormSrgb;

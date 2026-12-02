@@ -86,8 +86,8 @@ pub(crate) use engage::{PanelEngaged, engage_by_keys, let_go};
 pub use engage::{engage, engaged, in_front, release};
 
 /// The render layer a panel's camera looks at, which nothing else is on: it draws its document and
-/// nothing of the world.
-pub const PANEL_RENDER_LAYER: usize = 6;
+/// nothing of the world; see [`crate::render_layers::PANEL`].
+pub const PANEL_RENDER_LAYER: usize = crate::render_layers::PANEL;
 
 /// The most pixels a panel's picture is across, either way.
 pub const MOST_PIXELS: u32 = 4096;

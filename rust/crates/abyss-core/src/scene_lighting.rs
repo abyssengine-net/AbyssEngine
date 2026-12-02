@@ -45,8 +45,8 @@ use crate::engine::EngineOwned;
 use crate::render::EngineCamera;
 
 /// The render layer the editor's lights are on, which the Scene panel's view alone is given while
-/// its lighting is off: after the pixel camera's (8), before a window's first (16).
-pub const SCENE_LIGHT_LAYER: usize = 9;
+/// its lighting is off; see [`crate::render_layers::SCENE_LIGHT`].
+pub const SCENE_LIGHT_LAYER: usize = crate::render_layers::SCENE_LIGHT;
 
 /// How bright the editor's key light is, in lux: the engine's own sun's.
 const KEY_LUX: f32 = 10_000.0;

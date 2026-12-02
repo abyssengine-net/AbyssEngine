@@ -35,10 +35,9 @@ use bevy_transform::components::Transform;
 use crate::engine::EngineOwned;
 use crate::render::EngineCamera;
 
-/// The render layer the grid is on, which the engine's camera sees and no other: after the
-/// interface's (1), the editor's paint (2) and the model preview's (3), before a window's first
-/// (16).
-pub const SCENE_GRID_LAYER: usize = 4;
+/// The render layer the grid is on, which the engine's camera sees and no other; see
+/// [`crate::render_layers::SCENE_GRID`].
+pub const SCENE_GRID_LAYER: usize = crate::render_layers::SCENE_GRID;
 
 /// How many lines out from the middle the mesh reaches each way, at its spacing.
 const REACH: i32 = 100;

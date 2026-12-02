@@ -43,8 +43,8 @@ pub const DEFAULT: u8 = 0;
 pub const EVERYTHING: u32 = u32::MAX;
 
 /// Where Bevy's render layers for the project's layers start: layer `n`, past Default, is Bevy's
-/// `FIRST_RENDER_LAYER + n`.
-pub const FIRST_RENDER_LAYER: usize = 64;
+/// `FIRST_RENDER_LAYER + n`; see [`crate::render_layers::FIRST_PROJECT`].
+pub const FIRST_RENDER_LAYER: usize = crate::render_layers::FIRST_PROJECT;
 
 /// The layer an entity is on, of the project's 32: Default, zero, unless it says otherwise.
 #[derive(Component, Reflect, Default, Clone, Copy, PartialEq, Eq, Debug)]

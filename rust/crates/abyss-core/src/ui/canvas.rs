@@ -73,10 +73,10 @@ use crate::engine::EngineOwned;
 use crate::error::{AbyssError, AbyssResult};
 use crate::scene::{InScene, Loading, SceneEntities};
 
-/// The render layer the canvas's camera is on, and nothing else is: after the preview's (3) and the
-/// grid's (4), and below the first torn-off window's (16). Its interface is drawn whatever the
-/// layer; the layer keeps the world's sprites out of it.
-pub const CANVAS_RENDER_LAYER: usize = 5;
+/// The render layer the canvas's camera is on, and nothing else is; see
+/// [`crate::render_layers::CANVAS`]. Its interface is drawn whatever the layer; the layer keeps
+/// the world's sprites out of it.
+pub const CANVAS_RENDER_LAYER: usize = crate::render_layers::CANVAS;
 
 /// What is behind a document that draws nothing over part of its screen: a gray a shade lighter
 /// than the editor's panels, sRGB `#262a33`, so the screen's edge shows.

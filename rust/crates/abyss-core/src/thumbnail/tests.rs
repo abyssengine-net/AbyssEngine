@@ -283,24 +283,3 @@ fn a_sphere_nothing_is_drawn_of_is_given_up_on() {
     advance(&mut world);
     assert_eq!(world.get::<Visibility>(next), Some(&Visibility::Inherited), "its turn");
 }
-
-/// The thumbnails' layer is no other layer of the engine's - the in-game interface's, the
-/// editor's, the preview's, the Scene panel's grid and lights, the interface's canvases and
-/// panels, preparing and the pixel camera - nor a torn-off window's or the project's: what the
-/// thumbnails' light lights, no other camera draws.
-#[test]
-fn the_thumbnails_layer_is_no_other_layer() {
-    let others = [
-        1,
-        crate::paint::PAINT_RENDER_LAYER,
-        crate::preview::PREVIEW_RENDER_LAYER,
-        crate::scene_grid::SCENE_GRID_LAYER,
-        crate::scene_lighting::SCENE_LIGHT_LAYER,
-        crate::ui::canvas::CANVAS_RENDER_LAYER,
-        crate::ui::panel::PANEL_RENDER_LAYER,
-        crate::prepare::PREPARE_RENDER_LAYER,
-        crate::pixel_camera::PIXEL_RENDER_LAYER,
-    ];
-    assert!(!others.contains(&THUMBNAIL_RENDER_LAYER), "{THUMBNAIL_RENDER_LAYER} is taken");
-    assert!(!crate::layer::every_layer().intersects(&RenderLayers::layer(THUMBNAIL_RENDER_LAYER)));
-}

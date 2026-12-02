@@ -118,6 +118,7 @@ pub mod recycle;
 pub mod reflect;
 pub mod reload;
 pub mod render;
+pub mod render_layers;
 pub mod resource;
 pub mod scene;
 #[cfg(feature = "editor")]

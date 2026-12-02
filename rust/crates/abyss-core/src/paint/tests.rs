@@ -722,6 +722,30 @@ fn a_second_window_is_drawn_by_a_camera_of_its_own() {
     assert_eq!(painted_on(&mut world, PAINT_RENDER_LAYER), (0, 0), "and none in the primary's");
 }
 
+/// Windows take layers of their own up to the project's first, which a window's camera would
+/// otherwise draw; one more is refused, and its window taken away, while those open stay.
+#[test]
+fn windows_take_layers_below_the_projects() {
+    let (mut world, _) = with_a_second_window();
+    let room = crate::render_layers::FIRST_PROJECT - FIRST_WINDOW_LAYER;
+    let mut layers = Vec::new();
+    for _ in 1..room {
+        let window = world
+            .spawn_window((100, 100), (400, 300), 0, 0xff20_1a17, "Inspector")
+            .expect("a layer of its own");
+        let camera = camera_of(&mut world, window).expect("an interface camera");
+        layers.push(layer_of(&mut world, camera));
+    }
+    assert!(layers.iter().all(|layer| *layer < crate::render_layers::FIRST_PROJECT));
+
+    let windows =
+        world.bevy_world_mut().query::<&bevy_window::Window>().iter(world.bevy_world()).count();
+    assert!(world.spawn_window((100, 100), (400, 300), 0, 0xff20_1a17, "One more").is_err());
+    let after =
+        world.bevy_world_mut().query::<&bevy_window::Window>().iter(world.bevy_world()).count();
+    assert_eq!(after, windows, "the one refused taken away, the others kept");
+}
+
 /// A frame for one window leaves every other window's alone.
 #[test]
 fn a_frame_in_one_window_does_not_touch_another() {

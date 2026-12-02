@@ -63,9 +63,9 @@ use bevy_transform::components::{GlobalTransform, Transform};
 
 use crate::error::{AbyssError, AbyssResult};
 
-/// The render layer the preview's camera, light and model are on, and nothing else is: after the
-/// in-game interface's (1) and the editor's own (2), and below the first torn-off window's (16).
-pub const PREVIEW_RENDER_LAYER: usize = 3;
+/// The render layer the preview's camera, light and model are on, and nothing else is; see
+/// [`crate::render_layers::PREVIEW`].
+pub const PREVIEW_RENDER_LAYER: usize = crate::render_layers::PREVIEW;
 
 /// The color behind the model: the editor's darker panel gray, sRGB `#1b1e26`.
 const BACKGROUND: Color = Color::srgb(0.106, 0.118, 0.149);

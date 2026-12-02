@@ -57,9 +57,9 @@ use bevy_transform::components::{GlobalTransform, Transform};
 use crate::engine::EngineOwned;
 use crate::error::{AbyssError, AbyssResult};
 
-/// The render layer what is prepared is on, which only the copies of the cameras see: past the
-/// engine's own (2 to 6) and below the first torn-off window's (16).
-pub const PREPARE_RENDER_LAYER: usize = 7;
+/// The render layer what is prepared is on, which only the copies of the cameras see; see
+/// [`crate::render_layers::PREPARE`].
+pub const PREPARE_RENDER_LAYER: usize = crate::render_layers::PREPARE;
 
 /// How many frames running a batch waits through with no pipeline made or compiling: one to be
 /// seen, one for its material to reach the GPU, one to be drawn, and one to spare.

@@ -47,11 +47,11 @@ use bevy_transform::components::Transform;
 
 use crate::error::{AbyssError, AbyssResult};
 
-/// The render layer painted geometry lives on.
+/// The render layer painted geometry lives on; see [`crate::render_layers::PAINT`].
 ///
 /// Its own: two cameras on one layer would each draw the other's meshes, and painting has a camera
 /// of its own that composites over everything the game draws.
-pub const PAINT_RENDER_LAYER: usize = 2;
+pub const PAINT_RENDER_LAYER: usize = crate::render_layers::PAINT;
 
 /// The surface painting lays itself out against when there is no window.
 const NOMINAL_SURFACE: (f32, f32) = (1280.0, 720.0);
@@ -389,13 +389,12 @@ fn check(batch: &PaintBatch, position: usize, vertices: usize, indices: &[u32]) 
     Ok(())
 }
 
-/// The first render layer a window besides the primary gets for its interface.
+/// The first render layer a window besides the primary gets for its interface; see
+/// [`crate::render_layers::FIRST_WINDOW`].
 ///
 /// Each window's interface has to be on a layer no other window's camera looks at, or every window
-/// would draw every other window's panels. Sixteen leaves the three the engine already uses - the
-/// scene's default, the in-game interface's and the primary's painted one - and room for a game to
-/// claim a few of its own below it.
-pub const FIRST_WINDOW_LAYER: usize = 16;
+/// would draw every other window's panels.
+pub const FIRST_WINDOW_LAYER: usize = crate::render_layers::FIRST_WINDOW;
 
 /// The cameras, textures and entity pools painted frames need.
 ///
@@ -577,7 +576,8 @@ fn spawn_camera(
 ///
 /// # Errors
 ///
-/// [`AbyssError::PaintNotEnabled`] before [`enable`] has run.
+/// [`AbyssError::PaintNotEnabled`] before [`enable`] has run, and
+/// [`AbyssError::InvalidPaintFrame`] when every layer a window can have is another's.
 pub fn attach(
     world: &mut World,
     runtime: &mut PaintRuntime,
@@ -593,10 +593,16 @@ pub fn attach(
     }
 
     // The lowest free one, so a window closed and another opened reuse the same layer rather than
-    // walking up the range for as long as the editor runs.
-    let render_layer = (FIRST_WINDOW_LAYER..)
+    // walking up the range for as long as the editor runs; below the project's layers, which a
+    // window's camera would otherwise draw.
+    let render_layer = (FIRST_WINDOW_LAYER..crate::render_layers::FIRST_PROJECT)
         .find(|layer| !runtime.windows.values().any(|surface| surface.render_layer == *layer))
-        .expect("the range is unbounded");
+        .ok_or_else(|| {
+            AbyssError::InvalidPaintFrame(format!(
+                "{} windows are open, which is as many as have render layers of their own",
+                runtime.windows.len()
+            ))
+        })?;
 
     let channel = |shift: u32| ((background >> shift) & 0xff) as u8;
     let background = bevy_color::Color::srgba_u8(channel(0), channel(8), channel(16), channel(24));
