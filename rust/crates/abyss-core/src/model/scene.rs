@@ -245,6 +245,7 @@ impl Placement {
     /// The first of `placements` that lays its texture anywhere but once, where the mesh's UVs
     /// put it - the base color's first - or [`Self::NONE`]; where any lays its texture elsewhere
     /// than that one, or it turns, said in the log as the material named `material` cannot hold it.
+    #[cfg(feature = "editor")]
     pub(crate) fn of(material: &str, placements: &[Option<Self>]) -> Self {
         let laid: Vec<Self> =
             placements.iter().flatten().copied().filter(|placed| *placed != Self::NONE).collect();

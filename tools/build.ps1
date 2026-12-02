@@ -89,6 +89,13 @@ Invoke-Step 'cargo clippy' {
     try { cargo clippy --all-targets -- -D warnings } finally { Pop-Location }
 }
 
+# The workspace's check builds abyss-ffi with its default `editor` feature, as the editor loads it;
+# a game's player is the only build without it, so code only the editor calls is checked here too.
+Invoke-Step 'cargo clippy (player)' {
+    Push-Location $rustRoot
+    try { cargo clippy -p abyss-player -- -D warnings } finally { Pop-Location }
+}
+
 # A doc link to something renamed or gone stops the build. A public item's docs linking a private
 # one is how the engine's docs are read, in its source, so that alone is allowed.
 Invoke-Step 'cargo doc' {

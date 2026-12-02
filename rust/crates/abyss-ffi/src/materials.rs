@@ -897,6 +897,7 @@ pub unsafe extern "C" fn abyss_texture_source_packed(
 /// # Safety
 ///
 /// `pixels` must be valid for writing `capacity` bytes, and each of `outs` for writing a `u32`.
+#[cfg(feature = "editor")]
 unsafe fn write_source(
     shown: &abyss_core::texture::Source,
     pixels: *mut u8,

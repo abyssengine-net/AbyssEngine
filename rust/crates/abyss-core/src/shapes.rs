@@ -105,6 +105,7 @@ impl Segment {
 
 /// The weights of a shape's frames in the order Bevy's targets draw them: those above 0 nearest it
 /// first, then those below nearest it first; none at 0, the mesh itself, and one of each weight.
+#[cfg(feature = "editor")]
 pub(crate) fn ordered(frames: impl IntoIterator<Item = f32>) -> Vec<f32> {
     let frames: Vec<f32> = frames.into_iter().filter(|weight| weight.is_finite()).collect();
     let mut above: Vec<f32> = frames.iter().copied().filter(|&weight| weight > 0.0).collect();
