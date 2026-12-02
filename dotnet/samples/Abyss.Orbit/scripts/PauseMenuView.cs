@@ -6,7 +6,7 @@ namespace Abyss.Orbit;
 /// and a partial void for each thing it can do, which this half implements where it wants to
 /// hear it.
 /// </remarks>
-partial class PauseMenu
+partial class PauseMenuView
 {
     // partial void OnPlayClicked() { }
 

@@ -517,6 +517,24 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
+    /// <summary>A UI document's class that does not end in View, as every one does.</summary>
+    internal static readonly DiagnosticDescriptor UiClassNotView = new(
+        id: "ABYSS056",
+        title: "A UI document's class does not end in View",
+        messageFormat: "{0} does not end in View, as every UI document's class does: name it {1} in the document's Inspector, which renames it in its script too",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A UI document's class declared partial in two namespaces, so its half cannot tell which is its own.</summary>
+    internal static readonly DiagnosticDescriptor UiClassInNamespaces = new(
+        id: "ABYSS055",
+        title: "A UI document's class is declared in two namespaces",
+        messageFormat: "{0} is declared partial in {1}, so the half the document writes cannot tell which is its own: rename one of them",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>Project settings whose Parent is no settings, or whose pages above lead back to them.</summary>
     internal static readonly DiagnosticDescriptor SettingsParentUnusable = new(
         id: "ABYSS054",

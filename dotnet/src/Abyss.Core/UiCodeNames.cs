@@ -125,6 +125,32 @@ internal static class UiCodeNames
     /// </summary>
     internal static bool IsClassName(string name) =>
         name.Length > 0 && !name.StartsWith("@", System.StringComparison.Ordinal) && InputCodeNames.Identifier(name) == name;
+
+    /// <summary>
+    /// What every document's class ends in, <c>SettingsView</c>: so a game's UI code is told from its
+    /// other classes at a glance, in any game, and a document never takes the name of the settings or
+    /// data it shows.
+    /// </summary>
+    internal const string ClassEnding = "View";
+
+    /// <summary>Whether <paramref name="name"/> ends in <see cref="ClassEnding"/>, after a name of its own.</summary>
+    internal static bool EndsInView(string name) =>
+        name.Length > ClassEnding.Length && name.EndsWith(ClassEnding, System.StringComparison.Ordinal);
+
+    /// <summary><paramref name="name"/> as a document's class: as it is where it ends in <see cref="ClassEnding"/>, else with it after.</summary>
+    internal static string Viewed(string name) => EndsInView(name) ? name : name + ClassEnding;
+
+    /// <summary>
+    /// The class a document whose file is called <paramref name="file"/>, without its extension, is
+    /// named: the name made an identifier word by word, starting in capitals, ending in View once -
+    /// <c>main menu</c> and <c>main menu view</c> are both <c>MainMenuView</c>.
+    /// </summary>
+    internal static string ClassFor(string file)
+    {
+        string name = InputCodeNames.Identifier(file).TrimStart('@');
+        name = name.Length > 0 && char.IsLower(name[0]) ? char.ToUpperInvariant(name[0]) + name.Substring(1) : name;
+        return Viewed(name);
+    }
 }
 
 /// <summary>What a document's element is, for what its class hears of it; in order of which wins where one is two.</summary>

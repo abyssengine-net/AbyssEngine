@@ -6,9 +6,9 @@ namespace Abyss.Orbit;
 /// The inventory: a panel of cards bound to a list of items as the game plays, a card for each.
 /// Three items as it is shown, one more as Add is clicked, and none after Clear; a card picked by a
 /// click on it, and its item taken out of the list by the card's own x. Each card is an instance of
-/// <c>item-card.ui</c>, its class <see cref="ItemCard"/>.
+/// <c>item-card.ui</c>, its class <see cref="ItemCardView"/>.
 /// </summary>
-partial class Inventory
+partial class InventoryView
 {
     /// <summary>What Add makes items of, in turn.</summary>
     private static readonly (string Name, int Price, string Color)[] Stock =
@@ -25,7 +25,7 @@ partial class Inventory
     private readonly List<Item> _items = [];
 
     private int _next;
-    private ItemCard? _picked;
+    private ItemCardView? _picked;
 
     partial void OnShown()
     {
@@ -35,7 +35,7 @@ partial class Inventory
         }
 
         // A card for each item, in its order, made and taken away as the list changes.
-        Cards.Bind(_items, (ItemCard card, Item item) => card.Show(item, this));
+        Cards.Bind(_items, (ItemCardView card, Item item) => card.Show(item, this));
     }
 
     partial void OnAddClicked() => AddItem();
@@ -55,7 +55,7 @@ partial class Inventory
     }
 
     /// <summary>Picks <paramref name="card"/>: its border lit, the card picked before put out.</summary>
-    internal void Pick(ItemCard card)
+    internal void Pick(ItemCardView card)
     {
         _picked?.Light(false);
         _picked = card;
@@ -64,7 +64,7 @@ partial class Inventory
     }
 
     /// <summary>Takes <paramref name="card"/>'s item out of the list, which takes the card away.</summary>
-    internal void Discard(ItemCard card)
+    internal void Discard(ItemCardView card)
     {
         _items.Remove(card.Item);
         if (_picked == card)

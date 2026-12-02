@@ -26,15 +26,23 @@ public static class UiDocumentFiles
 
     /// <summary>
     /// The class a document at <paramref name="path"/> is named for: its file's name made an
-    /// identifier word by word and starting in capitals - <c>main menu.ui</c> is <c>MainMenu</c>.
+    /// identifier word by word, starting in capitals and ending in View - <c>main menu.ui</c> is
+    /// <c>MainMenuView</c>.
     /// </summary>
     public static string ClassFor(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        string name = InputCodeNames.Identifier(Path.GetFileNameWithoutExtension(path)).TrimStart('@');
-        return name.Length > 0 && char.IsLower(name[0])
-            ? char.ToUpperInvariant(name[0]) + name[1..]
-            : name;
+        return UiCodeNames.ClassFor(Path.GetFileNameWithoutExtension(path));
+    }
+
+    /// <summary>
+    /// <paramref name="name"/> as a document's class must be: as it is where it ends in View, else
+    /// with View after it - <c>Settings</c> is <c>SettingsView</c>.
+    /// </summary>
+    public static string Viewed(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return UiCodeNames.Viewed(name);
     }
 
     /// <summary>
@@ -679,11 +687,11 @@ public static class UiDocumentFiles
         return new UiDocumentCode(name, named, handlers);
     }
 
-    /// <summary>Whether <paramref name="name"/> can name a document's class: an identifier as written, and no keyword.</summary>
+    /// <summary>Whether <paramref name="name"/> can name a document's class: an identifier as written, no keyword, ending in View after a name of its own.</summary>
     public static bool IsClassName(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return UiCodeNames.IsClassName(name);
+        return UiCodeNames.IsClassName(name) && UiCodeNames.EndsInView(name);
     }
 
     /// <summary>A document-local identity no other entity of the document is likely to have: 48 random bits, never zero.</summary>

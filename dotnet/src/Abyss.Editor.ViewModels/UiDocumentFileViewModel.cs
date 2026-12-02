@@ -226,13 +226,19 @@ public sealed class UiDocumentFileViewModel : InspectedFileViewModel
         : null;
 
     /// <summary>
-    /// Names the document's class <paramref name="name"/>, and the class its script declares with it.
+    /// Names the document's class <paramref name="name"/>, with View after it where it does not end
+    /// in View, as every document's class does; and the class its script declares with it.
     /// </summary>
     /// <returns>Why it was not, or null where it was, or was named so already.</returns>
     public string? Rename(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
         name = name.Trim();
+        if (name.Length > 0)
+        {
+            name = UiDocumentFiles.Viewed(name);
+        }
+
         if (name == Class)
         {
             return null;

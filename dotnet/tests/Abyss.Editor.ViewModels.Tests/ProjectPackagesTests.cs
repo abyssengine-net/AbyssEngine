@@ -227,15 +227,15 @@ public sealed class ProjectPackagesTests : IDisposable
         UiDocumentFileViewModel menu = Assert.IsType<UiDocumentFileViewModel>(project.Inspected);
 
         Assert.Null(menu.OpenScript());
-        Assert.Equal("packages/acme.demo/scripts/Menu.cs", menu.Script);
-        Assert.Equal("namespace Acme.Demo; partial class Menu { } // acme.demo://ui/menu.ui\n", File.ReadAllText(In("packages/acme.demo/scripts/Menu.cs")));
+        Assert.Equal("packages/acme.demo/scripts/MenuView.cs", menu.Script);
+        Assert.Equal("namespace Acme.Demo; partial class MenuView { } // acme.demo://ui/menu.ui\n", File.ReadAllText(In("packages/acme.demo/scripts/MenuView.cs")));
 
         // Picked afresh, it finds the script it made where it made it.
         project.Picked = null;
         project.Picked = project.Contents.Single(item => item.Name == "menu.ui");
         UiDocumentFileViewModel again = Assert.IsType<UiDocumentFileViewModel>(project.Inspected);
         Assert.NotSame(menu, again);
-        Assert.Equal("packages/acme.demo/scripts/Menu.cs", again.Script);
+        Assert.Equal("packages/acme.demo/scripts/MenuView.cs", again.Script);
     }
 
     /// <summary>A package taken away while it is shown is shown no more, and its files are known no more.</summary>

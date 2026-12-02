@@ -7,9 +7,9 @@ namespace Abyss.Orbit;
 /// <see cref="GameSettings"/>, kept between runs, and what each says in the log; and its levels, six
 /// instances of ui/level-button.ui placed in it, each its own class, one picked at a time.
 /// </summary>
-partial class Settings
+partial class SettingsView
 {
-    private LevelButton? _picked;
+    private LevelButtonView? _picked;
     private GameSettings _settings = null!;
 
     partial void OnShown()
@@ -21,7 +21,7 @@ partial class Settings
         PlayerName.Bind(() => _settings.PlayerName, name => _settings.PlayerName = name);
         Log.Info($"Settings shown: music {_settings.Music}, volume {_settings.Volume:F2}, name {_settings.PlayerName}");
 
-        LevelButton[] levels = [Level1, Level2, Level3, Level4, Level5, Level6];
+        LevelButtonView[] levels = [Level1, Level2, Level3, Level4, Level5, Level6];
         for (int at = 0; at < levels.Length; at++)
         {
             levels[at].Number = at + 1;
@@ -30,7 +30,7 @@ partial class Settings
     }
 
     /// <summary>Lights the level clicked, and puts out the one picked before.</summary>
-    private void Pick(LevelButton level)
+    private void Pick(LevelButtonView level)
     {
         _picked?.Light(false);
         level.Light(true);

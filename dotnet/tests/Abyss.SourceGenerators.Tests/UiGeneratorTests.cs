@@ -20,7 +20,7 @@ public sealed class UiGeneratorTests
     private const string Menu = """
         {
           "abyssScene": 1,
-          "ui": { "class": "MainMenu" },
+          "ui": { "class": "MainMenuView" },
           "entities": [
             { "id": 17, "name": "Screen", "components": { "Node": {} } },
             { "id": 18, "name": "Title", "parent": 0, "components": { "Text": { "0": "Menu" } } },
@@ -29,7 +29,7 @@ public sealed class UiGeneratorTests
             { "id": 21, "name": "Quit game", "parent": 0, "components": { "bevy_ui_widgets::button::Button": {} } },
             { "id": 22, "name": "class", "parent": 0, "components": {} },
             { "id": 23, "name": "Root", "parent": 0, "components": {} },
-            { "id": 24, "name": "MainMenu", "parent": 0, "components": {} },
+            { "id": 24, "name": "MainMenuView", "parent": 0, "components": {} },
             { "id": 25, "name": "", "parent": 0, "components": { "Button": {} } },
             { "id": 26, "name": "Play", "parent": 0, "components": { "Button": {} } },
             { "id": 281474976710655, "name": "Say <hi>", "parent": 0 }
@@ -42,11 +42,11 @@ public sealed class UiGeneratorTests
     private const string Code = """
         namespace Space.Game;
 
-        partial class MainMenu
+        partial class MainMenuView
         {
             private readonly System.Collections.Generic.List<string> _heard = [];
 
-            internal Abyss.Core.UiElement[] All => [Screen, Title, Play, Label, QuitGame, @class, Root2, MainMenu2, Play2, SayHi];
+            internal Abyss.Core.UiElement[] All => [Screen, Title, Play, Label, QuitGame, @class, Root2, MainMenuView2, Play2, SayHi];
 
             partial void OnPlayClicked() => _heard.Add("Play");
 
@@ -63,7 +63,7 @@ public sealed class UiGeneratorTests
             /// <summary>What the class hears as the engine tells it: each button's click, what else an element did, and an element it has not.</summary>
             public static string Heard()
             {
-                var menu = new MainMenu();
+                var menu = new MainMenuView();
                 menu.Dispatch(0x13, Abyss.Core.UiEventKind.Clicked, 0f);
                 menu.Dispatch(0x13, Abyss.Core.UiEventKind.Pressed, 0f);
                 menu.Dispatch(0x13, (Abyss.Core.UiEventKind)7, 0f);
@@ -100,12 +100,12 @@ public sealed class UiGeneratorTests
 
         Assert.Empty(diagnostics);
         Assert.Contains("namespace Space.Game;", generated, StringComparison.Ordinal);
-        Assert.Contains("partial class MainMenu : global::Abyss.Core.UiView", generated, StringComparison.Ordinal);
+        Assert.Contains("partial class MainMenuView : global::Abyss.Core.UiView", generated, StringComparison.Ordinal);
         Assert.Contains("public global::Abyss.Core.UiElement Screen => Element(0x11UL);", generated, StringComparison.Ordinal);
         Assert.Contains("public global::Abyss.Core.UiElement QuitGame => Element(0x15UL);", generated, StringComparison.Ordinal);
         Assert.Contains("public global::Abyss.Core.UiElement @class => Element(0x16UL);", generated, StringComparison.Ordinal);
         Assert.Contains("public global::Abyss.Core.UiElement Root2 => Element(0x17UL);", generated, StringComparison.Ordinal);
-        Assert.Contains("public global::Abyss.Core.UiElement MainMenu2 => Element(0x18UL);", generated, StringComparison.Ordinal);
+        Assert.Contains("public global::Abyss.Core.UiElement MainMenuView2 => Element(0x18UL);", generated, StringComparison.Ordinal);
         Assert.Contains("public global::Abyss.Core.UiElement Play2 => Element(0x1AUL);", generated, StringComparison.Ordinal);
         Assert.Contains("public global::Abyss.Core.UiElement SayHi => Element(0xFFFFFFFFFFFFUL);", generated, StringComparison.Ordinal);
         Assert.Contains("/// <summary>The element Say &lt;hi&gt;.</summary>", generated, StringComparison.Ordinal);
@@ -120,7 +120,7 @@ public sealed class UiGeneratorTests
         Assert.Equal(["case 0x13UL:", "case 0x15UL:", "case 0x1AUL:"], cases);
 
         Assert.Contains(
-            $"world.Ui.Register<global::Space.Game.MainMenu>(global::Abyss.Core.AssetGuid.Parse(\"{MenuGuid}\"), static () => new global::Space.Game.MainMenu());",
+            $"world.Ui.Register<global::Space.Game.MainMenuView>(global::Abyss.Core.AssetGuid.Parse(\"{MenuGuid}\"), static () => new global::Space.Game.MainMenuView());",
             generated,
             StringComparison.Ordinal);
         Assert.DoesNotContain(output.GetDiagnostics(), diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
@@ -131,7 +131,7 @@ public sealed class UiGeneratorTests
         try
         {
             System.Reflection.Assembly game = context.LoadFromStream(new MemoryStream(image.ToArray()));
-            object? heard = game.GetType("Space.Game.MainMenu")!.GetMethod("Heard")!.Invoke(null, null);
+            object? heard = game.GetType("Space.Game.MainMenuView")!.GetMethod("Heard")!.Invoke(null, null);
             Assert.Equal("Play,Play down,Play2,Quit,Shown,Hidden", heard);
         }
         finally
@@ -151,7 +151,7 @@ public sealed class UiGeneratorTests
         const string bar = """
             {
               "abyssScene": 1,
-              "ui": { "class": "MainMenu" },
+              "ui": { "class": "MainMenuView" },
               "entities": [
                 { "id": 17, "name": "Screen", "components": { "Node": {} } },
                 { "id": 18, "name": "Bar", "parent": 0, "components": { "Node": {} } }
@@ -190,7 +190,7 @@ public sealed class UiGeneratorTests
         const string settings = """
             {
               "abyssScene": 1,
-              "ui": { "class": "Settings" },
+              "ui": { "class": "SettingsView" },
               "entities": [
                 { "id": 1, "name": "Screen", "components": { "Node": {} } },
                 { "id": 2, "name": "Music", "parent": 0, "components": { "Node": {}, "Checkbox": {} } },
@@ -205,7 +205,7 @@ public sealed class UiGeneratorTests
         const string code = """
             namespace Space.Game;
 
-            partial class Settings
+            partial class SettingsView
             {
                 private readonly System.Collections.Generic.List<string> _heard = [];
 
@@ -229,7 +229,7 @@ public sealed class UiGeneratorTests
 
                 public static string Heard()
                 {
-                    var view = new Settings();
+                    var view = new SettingsView();
                     view.Dispatch(0x2, Abyss.Core.UiEventKind.Toggled, 1f);
                     view.Dispatch(0x2, Abyss.Core.UiEventKind.Clicked, 0f);
                     view.Dispatch(0x3, Abyss.Core.UiEventKind.Changed, 0.25f);
@@ -285,7 +285,7 @@ public sealed class UiGeneratorTests
         try
         {
             System.Reflection.Assembly game = context.LoadFromStream(new MemoryStream(image.ToArray()));
-            object? heard = game.GetType("Space.Game.Settings")!.GetMethod("Heard")!.Invoke(null, null);
+            object? heard = game.GetType("Space.Game.SettingsView")!.GetMethod("Heard")!.Invoke(null, null);
             // A number field's handlers read its number, not the event's float: none, for a class
             // shown nowhere.
             Assert.Equal("Music:True,Volume:0.25,Ended:0.5,Typed,Submitted:[],Quality:2,Age:0,AgeSubmitted:0,Cancel,Music:False", heard);
@@ -308,7 +308,7 @@ public sealed class UiGeneratorTests
         const string levels = """
             {
               "abyssScene": 1,
-              "ui": { "class": "Levels" },
+              "ui": { "class": "LevelsView" },
               "assets": [
                 { "name": "level-button", "kind": "prefab", "path": "ui/moved since.ui", "guid": "5E771A6B-0C3F-4D8E-9A2B-7C41D6F0E913" },
                 { "name": "badge", "kind": "prefab", "path": "ui/parts/badge.ui" },
@@ -322,21 +322,21 @@ public sealed class UiGeneratorTests
               ]
             }
             """;
-        const string button = """{ "abyssScene": 1, "ui": { "class": "LevelButton" }, "entities": [{ "id": 7, "name": "Level", "components": { "Button": {} } }] }""";
+        const string button = """{ "abyssScene": 1, "ui": { "class": "LevelButtonView" }, "entities": [{ "id": 7, "name": "Level", "components": { "Button": {} } }] }""";
         const string badge = """{ "abyssScene": 1, "entities": [{ "id": 8, "name": "Badge", "components": { "Node": {} } }] }""";
         const string code = """
             namespace Space.Game;
 
-            partial class Levels
+            partial class LevelsView
             {
-                internal LevelButton First => Level1;
+                internal LevelButtonView First => Level1;
 
-                internal Badge Placed => Badge;
+                internal BadgeView Placed => Badge;
 
                 partial void OnGhostClicked() { }
             }
 
-            partial class LevelButton
+            partial class LevelButtonView
             {
                 partial void OnLevelClicked() { }
             }
@@ -358,13 +358,120 @@ public sealed class UiGeneratorTests
             ]);
 
         Assert.Empty(diagnostics);
-        Assert.Contains("public global::Space.Game.LevelButton Level1 => Template<global::Space.Game.LevelButton>(0x2UL);", generated, StringComparison.Ordinal);
-        Assert.Contains("public global::Space.Game.Badge Badge => Template<global::Space.Game.Badge>(0x3UL);", generated, StringComparison.Ordinal);
+        Assert.Contains("public global::Space.Game.LevelButtonView Level1 => Template<global::Space.Game.LevelButtonView>(0x2UL);", generated, StringComparison.Ordinal);
+        Assert.Contains("public global::Space.Game.BadgeView Badge => Template<global::Space.Game.BadgeView>(0x3UL);", generated, StringComparison.Ordinal);
         Assert.Contains("public global::Abyss.Core.UiElement Ghost => Element(0x4UL);", generated, StringComparison.Ordinal);
         string[] cases = [.. Lines(generated).Where(line => line.StartsWith("case ", StringComparison.Ordinal))];
         Assert.Equal(["case 0x7UL:", "case 0x4UL:"], cases);
         Assert.DoesNotContain("OnLevel1Clicked", generated, StringComparison.Ordinal);
         Assert.DoesNotContain(output.GetDiagnostics(), diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
+    }
+
+    /// <summary>
+    /// A document's class the game declares in a namespace of its own has its half written there, a
+    /// handler it implements heard; a template placed in another document is that namespace's class,
+    /// and each is registered there. A class the game has not declared yet is in its namespace.
+    /// </summary>
+    [Fact]
+    public void AClassTheGameDeclaresInAnotherNamespaceIsWrittenThere()
+    {
+        const string levels = """{ "abyssScene": 1, "ui": { "class": "LevelsView" }, "assets": [{ "name": "level-button", "kind": "prefab", "path": "ui/level-button.ui" }], "entities": [{ "id": 1, "name": "Screen", "components": { "Node": {} } }, { "id": 2, "name": "Level 1", "parent": 0, "prefab": "level-button" }] }""";
+        const string button = """{ "abyssScene": 1, "ui": { "class": "LevelButtonView" }, "entities": [{ "id": 7, "name": "Level", "components": { "Button": {} } }] }""";
+        const string code = """
+            namespace Space.Game.UI
+            {
+                partial class MainMenuView
+                {
+                    partial void OnPlayClicked() { }
+                }
+            }
+
+            namespace Space.Game.UI.Parts
+            {
+                partial class LevelButtonView
+                {
+                    partial void OnLevelClicked() { }
+                }
+            }
+
+            namespace Space.Game
+            {
+                internal static class Program
+                {
+                    private static int Main(string[] args) => AbyssGame.Run(args);
+                }
+            }
+            """;
+        (Compilation output, string generated, IReadOnlyList<Diagnostic> diagnostics) = Run(
+            code,
+            [
+                (MenuPath, Menu),
+                (MenuPath + ".abyss", MenuSidecar),
+                (@"C:\Game\assets\ui\levels.ui", levels),
+                (@"C:\Game\assets\ui\levels.ui.abyss", """{ "version": 1, "guid": "00000000000000000000000000000001" }"""),
+                (@"C:\Game\assets\ui\level-button.ui", button),
+                (@"C:\Game\assets\ui\level-button.ui.abyss", """{ "version": 1, "guid": "00000000000000000000000000000002" }"""),
+            ]);
+
+        Assert.Empty(diagnostics);
+        string text = generated.ReplaceLineEndings("\n");
+        Assert.Contains("namespace Space.Game.UI;\n\n/// <summary>The UI document C:/Game/assets/ui/main menu.ui", text, StringComparison.Ordinal);
+        Assert.Contains("namespace Space.Game.UI.Parts;\n\n/// <summary>The UI document C:/Game/assets/ui/level-button.ui", text, StringComparison.Ordinal);
+        Assert.Contains("namespace Space.Game;\n\n/// <summary>The UI document C:/Game/assets/ui/levels.ui", text, StringComparison.Ordinal);
+        Assert.Contains("public global::Space.Game.UI.Parts.LevelButtonView Level1 => Template<global::Space.Game.UI.Parts.LevelButtonView>(0x2UL);", generated, StringComparison.Ordinal);
+        Assert.Contains("static () => new global::Space.Game.UI.MainMenuView());", generated, StringComparison.Ordinal);
+        Assert.Contains("static () => new global::Space.Game.UI.Parts.LevelButtonView());", generated, StringComparison.Ordinal);
+        Assert.Contains("static () => new global::Space.Game.LevelsView());", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain(output.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    /// <summary>
+    /// A document's class that does not end in View is refused, saying what to call it, and written all
+    /// the same, so the game's half fails the build on that alone; a class named for its file ends in
+    /// View once, the file's name ending in it or not.
+    /// </summary>
+    [Fact]
+    public void AClassThatDoesNotEndInViewIsRefused()
+    {
+        (Compilation output, string generated, IReadOnlyList<Diagnostic> diagnostics) = Run(
+            """
+            namespace Space.Game;
+            partial class Credits { partial void OnBackClicked() { } }
+            internal static class Program { private static int Main(string[] args) => AbyssGame.Run(args); }
+            """,
+            [
+                (@"C:\Game\assets\ui\credits.ui", """{ "ui": { "class": "Credits" }, "entities": [{ "id": 9, "name": "Back", "components": { "Button": {} } }] }"""),
+                (@"C:\Game\assets\ui\credits.ui.abyss", """{ "guid": "00000000000000000000000000000001" }"""),
+                (@"C:\Game\assets\ui\score view.ui", """{ "entities": [{ "id": 4, "name": "Points", "components": { "Text": {} } }] }"""),
+                (@"C:\Game\assets\ui\score view.ui.abyss", """{ "guid": "00000000000000000000000000000002" }"""),
+                (@"C:\Game\assets\ui\lives.ui", """{ "entities": [{ "id": 5, "name": "Hearts", "components": { "Text": {} } }] }"""),
+                (@"C:\Game\assets\ui\lives.ui.abyss", """{ "guid": "00000000000000000000000000000003" }"""),
+            ]);
+
+        Diagnostic said = Assert.Single(diagnostics);
+        Assert.Equal(("ABYSS056", DiagnosticSeverity.Error, "credits.ui"), (said.Id, said.Severity, Path.GetFileName(said.Location.GetLineSpan().Path.Replace('\\', '/'))));
+        Assert.Contains("Credits does not end in View, as every UI document's class does: name it CreditsView", said.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Contains("partial class Credits : global::Abyss.Core.UiView", generated, StringComparison.Ordinal);
+        Assert.Contains("partial class ScoreView : global::Abyss.Core.UiView", generated, StringComparison.Ordinal);
+        Assert.Contains("partial class LivesView : global::Abyss.Core.UiView", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain(output.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    /// <summary>A document's class the game declares partial in two namespaces is said, naming both, for the half cannot tell which is its own.</summary>
+    [Fact]
+    public void AClassDeclaredInTwoNamespacesIsSaid()
+    {
+        (_, _, IReadOnlyList<Diagnostic> diagnostics) = Run(
+            """
+            namespace Space.Game.UI { partial class MainMenuView { } }
+            namespace Space.Game.Data { partial class MainMenuView { } }
+            namespace Space.Game { internal static class Program { private static int Main(string[] args) => AbyssGame.Run(args); } }
+            """,
+            [(MenuPath, Menu), (MenuPath + ".abyss", MenuSidecar)]);
+
+        Diagnostic said = Assert.Single(diagnostics);
+        Assert.Equal(("ABYSS055", DiagnosticSeverity.Error), (said.Id, said.Severity));
+        Assert.Contains("MainMenuView is declared partial in Space.Game.Data, Space.Game.UI", said.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     /// <summary>A click handler misspelt - or left behind by its element renamed - implements nothing the document declared, which does not compile.</summary>
@@ -375,7 +482,7 @@ public sealed class UiGeneratorTests
             """
             namespace Space.Game;
 
-            partial class MainMenu
+            partial class MainMenuView
             {
                 partial void OnPlayClick() { }
             }
@@ -409,16 +516,16 @@ public sealed class UiGeneratorTests
                 (@"C:\Game\assets\ui\other menu.ui", Menu),
                 (MenuPath, Menu),
                 (MenuPath + ".abyss", MenuSidecar),
-                (@"C:\Game\assets\ui\pause.ui", """{ "ui": { "class": "Pause" }, "entities": [{ "id": 9, "name": "Back", "components": { "Button": {} } }] }"""),
+                (@"C:\Game\assets\ui\pause.ui", """{ "ui": { "class": "PauseView" }, "entities": [{ "id": 9, "name": "Back", "components": { "Button": {} } }] }"""),
             ]);
 
-        Assert.Contains("partial class Hud : global::Abyss.Core.UiView", generated, StringComparison.Ordinal);
+        Assert.Contains("partial class HudView : global::Abyss.Core.UiView", generated, StringComparison.Ordinal);
         Assert.Contains("public global::Abyss.Core.UiElement Health => Element(0x5UL);", generated, StringComparison.Ordinal);
-        Assert.Contains("AssetGuid.Parse(\"00000000000000000000000000000001\"), static () => new global::Space.Game.Hud());", generated, StringComparison.Ordinal);
-        Assert.Contains("partial class Pause : global::Abyss.Core.UiView", generated, StringComparison.Ordinal);
-        Assert.DoesNotContain("new global::Space.Game.Pause()", generated, StringComparison.Ordinal);
-        Assert.Single(Lines(generated), line => line.StartsWith("partial class MainMenu", StringComparison.Ordinal));
-        Assert.Contains("new global::Space.Game.MainMenu()", generated, StringComparison.Ordinal);
+        Assert.Contains("AssetGuid.Parse(\"00000000000000000000000000000001\"), static () => new global::Space.Game.HudView());", generated, StringComparison.Ordinal);
+        Assert.Contains("partial class PauseView : global::Abyss.Core.UiView", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("new global::Space.Game.PauseView()", generated, StringComparison.Ordinal);
+        Assert.Single(Lines(generated), line => line.StartsWith("partial class MainMenuView", StringComparison.Ordinal));
+        Assert.Contains("new global::Space.Game.MainMenuView()", generated, StringComparison.Ordinal);
 
         Assert.Equal(
             [
@@ -481,9 +588,9 @@ public sealed class UiGeneratorTests
             isPackage: true);
 
         Assert.Empty(diagnostics);
-        Assert.Contains("partial class MainMenu : global::Abyss.Core.UiView", generated, StringComparison.Ordinal);
+        Assert.Contains("partial class MainMenuView : global::Abyss.Core.UiView", generated, StringComparison.Ordinal);
         Assert.Contains("namespace Space.Game;\n\nstatic partial class AbyssPackage\n{\n    static partial void RegisterUi(global::Abyss.Core.World world)", generated.ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        Assert.Contains($"AssetGuid.Parse(\"{MenuGuid}\"), static () => new global::Space.Game.MainMenu());", generated, StringComparison.Ordinal);
+        Assert.Contains($"AssetGuid.Parse(\"{MenuGuid}\"), static () => new global::Space.Game.MainMenuView());", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("AbyssGame", generated, StringComparison.Ordinal);
         Assert.DoesNotContain(output.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
     }

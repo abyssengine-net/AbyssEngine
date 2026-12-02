@@ -249,8 +249,8 @@ public sealed class GameProjectTests
 
         string[] scripts = [.. Directory.GetFiles(game.Scripts, "*.cs", SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.Ordinal)!];
         Assert.Equal(
-            ["Character3DCheck.cs", "CharacterCheck.cs", "Door.cs", "Fox.cs", "Glow.cs", "InputCheck.cs", "Inventory.cs", "ItemCard.cs", "LevelButton.cs", "MainMenu.cs",
-                "Moons.cs", "PauseMenu.cs", "Program.cs", "Rain.cs", "RippleCheck.cs", "Settings.cs", "Shimmer.cs", "SoundCheck.cs", "Swarm.cs", "Wobble.cs"],
+            ["Character3DCheck.cs", "CharacterCheck.cs", "Door.cs", "Fox.cs", "Glow.cs", "InputCheck.cs", "InventoryView.cs", "ItemCardView.cs", "LevelButtonView.cs", "MainMenuView.cs",
+                "Moons.cs", "PauseMenuView.cs", "Program.cs", "Rain.cs", "RippleCheck.cs", "SettingsView.cs", "Shimmer.cs", "SoundCheck.cs", "Swarm.cs", "Wobble.cs"],
             scripts);
 
         IEnumerable<string> elsewhere = Directory.GetFiles(game.Folder, "*.cs", SearchOption.AllDirectories)

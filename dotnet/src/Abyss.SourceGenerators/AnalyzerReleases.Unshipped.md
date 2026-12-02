@@ -59,3 +59,5 @@ ABYSS051 | AbyssEngine | Error | A member of settings cannot make keys.
 ABYSS052 | AbyssEngine | Error | Two lists make the same class of keys.
 ABYSS053 | AbyssEngine | Warning | A settings file's keys cannot all be written.
 ABYSS054 | AbyssEngine | Error | Project settings cannot be under their Parent's page.
+ABYSS055 | AbyssEngine | Error | A UI document's class is declared in two namespaces.
+ABYSS056 | AbyssEngine | Error | A UI document's class does not end in View.

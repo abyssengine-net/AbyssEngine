@@ -4,15 +4,15 @@ namespace Abyss.Orbit;
 /// A card of the inventory, an instance of <c>item-card.ui</c> made under the inventory's Cards
 /// panel for an item of its list: its own class for each card, hearing its own clicks.
 /// </summary>
-partial class ItemCard
+partial class ItemCardView
 {
-    private Inventory? _inventory;
+    private InventoryView? _inventory;
 
     /// <summary>The item it shows.</summary>
     internal Item Item { get; private set; } = new("Item", 0, "blue");
 
     /// <summary>Shows <paramref name="item"/>, telling <paramref name="inventory"/> as it is picked or taken away.</summary>
-    internal void Show(Item item, Inventory inventory)
+    internal void Show(Item item, InventoryView inventory)
     {
         Item = item;
         _inventory = inventory;

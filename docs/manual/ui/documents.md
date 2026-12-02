@@ -7,7 +7,7 @@ A document is a `.ui` file in `assets`, in the same format as scenes. Its elemen
 ## Make a document
 
 1. In the Project panel, choose **+ ▸ UI Document**.
-2. Name it. `main menu.ui` gets the class `MainMenu`.
+2. Name it. `main menu.ui` gets the class `MainMenuView`.
 
 A new document has a full-screen **Screen** column with a **Title** and a **Play** button, and a style sheet of the same name beside it.
 
@@ -17,13 +17,13 @@ Select a `.ui` file in the Project panel to see it in the Inspector.
 
 | Property | Description |
 | --- | --- |
-| **Class** | The generated class. Renaming it renames it in your script too. |
+| **Class** | The generated class. It always ends in **View**: type `Settings` and it becomes `SettingsView`. Renaming it renames it in your script too. |
 | **Elements** | Each named element, as the class names it. |
 | **Style Sheets** | The sheets that style the document, in order. |
 | **Classes** | Each element's classes, separated by spaces. |
 | **Navigation** | Where keys and a gamepad move focus. See [Keys and a gamepad](#keys-and-a-gamepad). |
 
-Below these are the handlers your script can implement, such as `partial void OnPlayClicked()`. **Create Script** writes your half of the class into `scripts`.
+Below these are the handlers your script can implement, such as `partial void OnPlayClicked()`. **Create Script** writes your half of the class into `scripts`. You can move the script to any folder under `scripts` and put the class in any namespace, such as `MyGame.UI`: the generated half follows it. Declaring the same class partial in two namespaces fails the build, since the build can't tell which one belongs to the document.
 
 ## Edit a document
 

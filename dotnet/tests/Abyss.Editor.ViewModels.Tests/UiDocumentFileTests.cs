@@ -61,7 +61,7 @@ public sealed class UiDocumentFileTests : IDisposable
         FileChange made = project.Making.NewUiDocument()!;
         Assert.True(made.Done);
         Assert.Equal("made the UI document assets/ui/NewUIDocument.ui", made.Said);
-        Assert.Equal("NewUIDocument", ClassOf("assets/ui/NewUIDocument.ui"));
+        Assert.Equal("NewUIDocumentView", ClassOf("assets/ui/NewUIDocument.ui"));
         Assert.Same(project.Picked, project.Renaming);
 
         AssetEntryViewModel picked = Assert.IsType<AssetEntryViewModel>(project.Picked);
@@ -74,13 +74,13 @@ public sealed class UiDocumentFileTests : IDisposable
 
         project.RenameText = "main menu";
         Assert.True(project.EndRename(true)!.Done);
-        Assert.Equal("MainMenu", ClassOf("assets/ui/main menu.ui"));
+        Assert.Equal("MainMenuView", ClassOf("assets/ui/main menu.ui"));
         Assert.Equal(["ui/main menu.ui"], project.UiDocuments);
 
         project.Making.NewUiDocument();
         project.EndRename(false);
         Assert.Equal("assets/ui/NewUIDocument1.ui", project.Making.NewUiDocument()!.To);
-        Assert.Equal("NewUIDocument1", ClassOf("assets/ui/NewUIDocument1.ui"));
+        Assert.Equal("NewUIDocument1View", ClassOf("assets/ui/NewUIDocument1.ui"));
         Assert.Equal("No project is open, and a UI document is made in its assets", new ProjectViewModel().Making.WhyNoUiDocument);
     }
 
@@ -204,30 +204,33 @@ public sealed class UiDocumentFileTests : IDisposable
         project.Picked = project.Contents.Single(item => item.Name == "main menu.ui");
 
         UiDocumentFileViewModel file = Assert.IsType<UiDocumentFileViewModel>(project.Inspected);
-        Assert.Equal(("UI Document", "MainMenu"), (file.Kind, file.Class));
+        Assert.Equal(("UI Document", "MainMenuView"), (file.Kind, file.Class));
         Assert.Equal(["Screen", "Title", "Play", "Label"], file.Members);
         Assert.Equal(["OnPlayClicked()", "OnPlayPressed()", "OnShown()", "OnHidden()", "OnCancel()"], file.Handlers);
         Assert.Null(file.Script);
         Assert.Null(file.WhyNoScript);
 
         Assert.Null(file.OpenScript());
-        Assert.Equal("scripts/MainMenu.cs", file.Script);
-        Assert.Equal(In("scripts/MainMenu.cs"), Assert.Single(opened));
-        Assert.Equal("// ui/main menu.ui in Made.Game\npartial class MainMenu\n{\n    // OnPlayClicked(), OnPlayPressed(), OnShown(), OnHidden(), OnCancel()\n}\n", File.ReadAllText(In("scripts/MainMenu.cs")));
-        Assert.Contains(project.Tops.SelectMany(Files), path => path == "scripts/MainMenu.cs");
+        Assert.Equal("scripts/MainMenuView.cs", file.Script);
+        Assert.Equal(In("scripts/MainMenuView.cs"), Assert.Single(opened));
+        Assert.Equal("// ui/main menu.ui in Made.Game\npartial class MainMenuView\n{\n    // OnPlayClicked(), OnPlayPressed(), OnShown(), OnHidden(), OnCancel()\n}\n", File.ReadAllText(In("scripts/MainMenuView.cs")));
+        Assert.Contains(project.Tops.SelectMany(Files), path => path == "scripts/MainMenuView.cs");
         Assert.Null(file.OpenScript());
         Assert.Equal(2, opened.Count);
 
         Assert.Contains("cannot name a class", file.Rename("Pause Menu"), StringComparison.Ordinal);
-        Assert.Contains("cannot name a class", file.Rename("class"), StringComparison.Ordinal);
+        Assert.Contains("cannot name a class", file.Rename("2Pause"), StringComparison.Ordinal);
         Assert.Null(file.Rename("PauseMenu"));
-        Assert.Equal("PauseMenu", file.Class);
-        Assert.Equal("PauseMenu", ClassOf("assets/ui/main menu.ui"));
-        Assert.Contains("partial class PauseMenu\n", File.ReadAllText(In("scripts/MainMenu.cs")), StringComparison.Ordinal);
-        Assert.Equal("scripts/MainMenu.cs", file.Script);
+        Assert.Equal("PauseMenuView", file.Class);
+        Assert.Equal("PauseMenuView", ClassOf("assets/ui/main menu.ui"));
+        Assert.Contains("partial class PauseMenuView\n", File.ReadAllText(In("scripts/MainMenuView.cs")), StringComparison.Ordinal);
+        Assert.Null(file.Rename("CreditsView"));
+        Assert.Equal("CreditsView", file.Class);
+        Assert.Null(file.Rename("PauseMenu"));
+        Assert.Equal("scripts/MainMenuView.cs", file.Script);
 
         project.Picked = project.Contents.Single(item => item.Name == "main menu.ui");
-        Assert.Equal("scripts/MainMenu.cs", Assert.IsType<UiDocumentFileViewModel>(project.Inspected).Script);
+        Assert.Equal("scripts/MainMenuView.cs", Assert.IsType<UiDocumentFileViewModel>(project.Inspected).Script);
 
         ProjectViewModel bare = Project();
         bare.OpenFolder(bare.FolderAt("assets/ui")!);
@@ -255,7 +258,7 @@ public sealed class UiDocumentFileTests : IDisposable
         string made = File.ReadAllText(In("assets/ui/NewUIDocument.ui"));
         Assert.Equal(["ui/NewUIDocument.css"], UiDocumentFiles.SheetsIn(made).Select(sheet => sheet.Path));
         Assert.Equal(["screen", "title", "button", "button-label"], UiDocumentFiles.ElementsIn(made).Select(element => element.Classes));
-        Assert.Equal("NewUIDocument", UiDocumentFiles.ClassIn(made));
+        Assert.Equal("NewUIDocumentView", UiDocumentFiles.ClassIn(made));
 
         project.RenameText = "main menu";
         Assert.True(project.EndRename(true)!.Done);
@@ -373,7 +376,7 @@ public sealed class UiDocumentFileTests : IDisposable
         Assert.Null(file.SetClasses(2, "button  wide"));
         Assert.Equal("button wide", file.Elements[2].Classes);
         Assert.Equal("button wide", UiDocumentFiles.ElementsIn(Text())[2].Classes);
-        Assert.Equal("MainMenu", file.Class);
+        Assert.Equal("MainMenuView", file.Class);
     }
 
     /// <summary>A document's class read and written, the file otherwise as it was; what is no document is neither.</summary>
@@ -381,8 +384,8 @@ public sealed class UiDocumentFileTests : IDisposable
     public void ADocumentsClassIsReadAndWritten()
     {
         string made = UiDocumentFiles.New("ui/main menu.ui");
-        Assert.Equal("MainMenu", UiDocumentFiles.ClassIn(made));
-        Assert.Null(UiDocumentFiles.WithClass(made, "MainMenu"));
+        Assert.Equal("MainMenuView", UiDocumentFiles.ClassIn(made));
+        Assert.Null(UiDocumentFiles.WithClass(made, "MainMenuView"));
 
         string renamed = UiDocumentFiles.WithClass(made, "Pause")!;
         Assert.Equal("Pause", UiDocumentFiles.ClassIn(renamed));

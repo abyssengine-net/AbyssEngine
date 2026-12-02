@@ -138,16 +138,20 @@ public sealed class UiDocumentTests : IDisposable
     public void ANewDocumentIsNamedForItsFile()
     {
         SceneDocument made = SceneJson.Parse(UiDocumentFiles.New(MenuPath));
-        Assert.Equal("MainMenu", made.UiClass);
+        Assert.Equal("MainMenuView", made.UiClass);
         Assert.Equal(["Screen", "Title", "Play", "Label"], made.Entities.Select(entity => entity.Name));
-        Assert.Equal("MainMenu", SceneJson.Parse(Written(made)).UiClass);
+        Assert.Equal("MainMenuView", SceneJson.Parse(Written(made)).UiClass);
         Assert.Null(SceneJson.Parse(Written(new SceneDocument())).UiClass);
 
-        Assert.Equal("Hud", UiDocumentFiles.ClassFor("ui/hud.ui"));
-        Assert.Equal("_3DOptions", UiDocumentFiles.ClassFor("3D options.ui"));
-        Assert.Equal("Class", UiDocumentFiles.ClassFor("class.ui"));
-        Assert.Equal("PauseMenu", UiDocumentFiles.ClassOnRename("ui/main menu.ui", "ui/pause menu.ui", "MainMenu"));
-        Assert.Equal("Chosen", UiDocumentFiles.ClassOnRename("ui/main menu.ui", "ui/pause menu.ui", "Chosen"));
+        Assert.Equal("HudView", UiDocumentFiles.ClassFor("ui/hud.ui"));
+        Assert.Equal("_3DOptionsView", UiDocumentFiles.ClassFor("3D options.ui"));
+        Assert.Equal("ClassView", UiDocumentFiles.ClassFor("class.ui"));
+        Assert.Equal("SettingsView", UiDocumentFiles.ClassFor("ui/settings view.ui"));
+        Assert.Equal("ViewView", UiDocumentFiles.ClassFor("view.ui"));
+        Assert.Equal(("SettingsView", "SettingsView"), (UiDocumentFiles.Viewed("Settings"), UiDocumentFiles.Viewed("SettingsView")));
+        Assert.Equal([false, true, false, false], new[] { "Settings", "SettingsView", "View", "class" }.Select(UiDocumentFiles.IsClassName));
+        Assert.Equal("PauseMenuView", UiDocumentFiles.ClassOnRename("ui/main menu.ui", "ui/pause menu.ui", "MainMenuView"));
+        Assert.Equal("ChosenView", UiDocumentFiles.ClassOnRename("ui/main menu.ui", "ui/pause menu.ui", "ChosenView"));
         Assert.True(UiDocumentFiles.Is("ui/MENU.UI"));
         Assert.False(UiDocumentFiles.Is("ui/menu.uss"));
     }

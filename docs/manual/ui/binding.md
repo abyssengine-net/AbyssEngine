@@ -7,7 +7,7 @@ Each UI document has a C# class. The build writes one half from the document, an
 The build writes a member for each named element and a `partial void` for each event. Implement the handlers you need in your half:
 
 ```csharp
-partial class MainMenu
+partial class MainMenuView
 {
     partial void OnShown() => Title.Text = "Abyss";
 
@@ -36,7 +36,7 @@ partial class MainMenu
 
 Changes your code makes don't call handlers. Handlers run between frames on the engine thread, so they can change the world freely through `World`.
 
-A system can poll instead. `world.Ui.Find<MainMenu>()` returns the class of a shown document, or null, and `menu.Play.WasClicked` says whether the element was clicked since the last frame. `Find<T>(entity)` returns the one an entity's UI Document shows, such as a health bar with a [UI Follow](documents.md#ui-follow).
+A system can poll instead. `world.Ui.Find<MainMenuView>()` returns the class of a shown document, or null, and `menu.Play.WasClicked` says whether the element was clicked since the last frame. `Find<T>(entity)` returns the one an entity's UI Document shows, such as a health bar with a [UI Follow](documents.md#ui-follow).
 
 ## Read and set elements
 
@@ -110,7 +110,7 @@ if (input.Pressed(Actions.Player.Interact) && panel != 0)
 `Add<T>()` creates a document inside an element while the game runs, as its last child, and returns the instance's class:
 
 ```csharp
-ItemCard card = Cards.Add<ItemCard>();
+ItemCardView card = Cards.Add<ItemCardView>();
 ```
 
 Each instance hears its own buttons. It's styled by the theme, then the outer document's sheets, then its own. `Cards.Items` lists the instances in order. `card.Remove()` removes one, and `Cards.Clear()` removes them all. A template placed in the editor (see [Controls](documents.md#controls)) is a member of the outer class, typed as its template's class.
@@ -150,7 +150,7 @@ partial void OnShown()
 Bind a panel to a list for one template instance per item, added and removed with the items:
 
 ```csharp
-Cards.Bind(items, (ItemCard card, Item item) => card.Show(item, this));
+Cards.Bind(items, (ItemCardView card, Item item) => card.Show(item, this));
 ```
 
 ### Settings kept between runs

@@ -32,11 +32,23 @@ Whether a path names a UI document, by its extension.
 public static string ClassFor(string path)
 ```
 
-The class a document at `path` is named for: its file's name made an identifier word by word and starting in capitals - `main menu.ui` is `MainMenu`.
+The class a document at `path` is named for: its file's name made an identifier word by word, starting in capitals and ending in View - `main menu.ui` is `MainMenuView`.
 
 **Parameters**
 
 - `path`
+
+### Viewed
+
+```csharp
+public static string Viewed(string name)
+```
+
+`name` as a document's class must be: as it is where it ends in View, else with View after it - `Settings` is `SettingsView`.
+
+**Parameters**
+
+- `name`
 
 ### ClassOnRename
 
@@ -213,7 +225,7 @@ What the build writes of `document`'s class, the document at `path`: its name, e
 public static bool IsClassName(string name)
 ```
 
-Whether `name` can name a document's class: an identifier as written, and no keyword.
+Whether `name` can name a document's class: an identifier as written, no keyword, ending in View after a name of its own.
 
 **Parameters**
 

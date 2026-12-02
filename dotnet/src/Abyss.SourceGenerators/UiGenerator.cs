@@ -6,6 +6,7 @@ using System.Linq;
 using Abyss.Core;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Abyss.SourceGenerators;
@@ -23,10 +24,12 @@ namespace Abyss.SourceGenerators;
 /// <c>partial void</c> nothing declared, which is a compile error instead of a click nobody hears.
 /// </para>
 /// <para>
-/// The class name is stored in the document when it is made, so renaming the file keeps it. Elements
-/// are named as the document names them, turned into identifiers word by word as input actions are
+/// The class name is stored in the document when it is made, so renaming the file keeps it, and ends
+/// in View, as every document's class does. Its half is written in the namespace the game declares the
+/// class in, partial, wherever its script is, and in the game's namespace until it does. Elements are
+/// named as the document names them, turned into identifiers word by word as input actions are
 /// (<see cref="InputCodeNames"/>). A template placed in a document is the template's class there
-/// (<c>public LevelButton Level1</c>), which handles its own events; one whose document is not the
+/// (<c>public LevelButtonView Level1</c>), which handles its own events; one whose document is not the
 /// game's is an ordinary element.
 /// </para>
 /// </remarks>
@@ -44,9 +47,18 @@ public sealed class UiGenerator : IIncrementalGenerator
             .Select(static (file, cancel) => (file.Path, file.GetText(cancel)?.ToString()))
             .Collect();
 
-        context.RegisterSourceOutput(project.Combine(files), static (spc, both) =>
+        // The game's own partial classes, by name and namespace, read from its syntax alone: where a
+        // document's class is declared, its half is written.
+        IncrementalValueProvider<ImmutableArray<(string Name, string Namespace)>> declared = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                predicate: static (node, _) => node is ClassDeclarationSyntax { Parent: BaseNamespaceDeclarationSyntax or CompilationUnitSyntax, TypeParameterList: null } type
+                    && type.Modifiers.Any(SyntaxKind.PartialKeyword),
+                transform: static (ctx, _) => (((ClassDeclarationSyntax)ctx.Node).Identifier.ValueText, NamespaceOf(ctx.Node)))
+            .Collect();
+
+        context.RegisterSourceOutput(project.Combine(files).Combine(declared), static (spc, all) =>
         {
-            ((ProjectKind kind, string? ns), ImmutableArray<(string Path, string? Text)> found) = both;
+            (((ProjectKind kind, string? ns), ImmutableArray<(string Path, string? Text)> found), ImmutableArray<(string Name, string Namespace)> declared) = all;
             if (kind == ProjectKind.Other)
             {
                 return;
@@ -83,6 +95,13 @@ public sealed class UiGenerator : IIncrementalGenerator
                     continue;
                 }
 
+                // Written all the same, so the error the build stops on is this one, not each handler
+                // the game's half implements.
+                if (!UiCodeNames.EndsInView(document.Class))
+                {
+                    spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.UiClassNotView, where, document.Class, UiCodeNames.Viewed(document.Class)));
+                }
+
                 // The class finds each element by its id, so of two with one, as a file edited by hand or
                 // merged can have, it finds one for both.
                 var first = new Dictionary<ulong, ElementRead>();
@@ -117,13 +136,33 @@ public sealed class UiGenerator : IIncrementalGenerator
                 : placed.Path is { } at ? read.Where(each => Normal(each.Path).EndsWith("/" + at, StringComparison.OrdinalIgnoreCase)).Select(each => each.Document.Class).FirstOrDefault()
                 : null;
 
+            // Where each class is: the namespace the game declares it in, partial, or the game's before
+            // it does. Of two such, the half cannot tell which is its own.
+            var spaces = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach ((string path, DocumentRead document) in read)
+            {
+                string[] declaredIn = [.. declared.Where(each => each.Name == document.Class).Select(each => each.Namespace).Distinct(StringComparer.Ordinal).OrderBy(each => each, StringComparer.Ordinal)];
+                if (declaredIn.Length > 1)
+                {
+                    spc.ReportDiagnostic(Diagnostic.Create(
+                        Diagnostics.UiClassInNamespaces,
+                        Location.Create(path, default(TextSpan), default(LinePositionSpan)),
+                        document.Class,
+                        string.Join(", ", declaredIn.Select(each => each.Length == 0 ? "the global namespace" : each))));
+                }
+
+                spaces[document.Class] = declaredIn.Length == 0 ? ns : declaredIn[0].Length == 0 ? null : declaredIn[0];
+            }
+
+            string Full(string type) => spaces.TryGetValue(type, out string? space) && space is not null ? $"global::{space}.{type}" : $"global::{type}";
+
             var registered = new List<(string Guid, string Class)>();
             foreach ((string path, DocumentRead document) in read)
             {
-                spc.AddSource($"{document.Class}.ui.g.cs", Emit(ns, document, path, ClassOf));
+                spc.AddSource($"{document.Class}.ui.g.cs", Emit(spaces[document.Class], document, path, ClassOf, Full));
                 if (guids.TryGetValue(Normal(path), out string? guid))
                 {
-                    registered.Add((guid, document.Class));
+                    registered.Add((guid, Full(document.Class)));
                 }
                 else
                 {
@@ -143,6 +182,21 @@ public sealed class UiGenerator : IIncrementalGenerator
     private static bool IsSidecar(string path) => path.EndsWith(".ui.abyss", StringComparison.OrdinalIgnoreCase);
 
     private static string Normal(string path) => path.Replace('\\', '/');
+
+    /// <summary>The namespace a declaration is in, its namespaces' names joined by dots; empty for the global one.</summary>
+    private static string NamespaceOf(SyntaxNode node)
+    {
+        var names = new List<string>();
+        for (SyntaxNode? at = node.Parent; at is not null; at = at.Parent)
+        {
+            if (at is BaseNamespaceDeclarationSyntax space)
+            {
+                names.Insert(0, space.Name.ToString());
+            }
+        }
+
+        return string.Join(".", names);
+    }
 
     /// <summary>The identity a sidecar says, as thirty-two hexadecimal digits, or null.</summary>
     private static string? GuidOf(string text)
@@ -250,21 +304,19 @@ public sealed class UiGenerator : IIncrementalGenerator
     private static string Called(ElementRead element) => element.Name.Length > 0 ? $"'{element.Name}'" : "an element with no name";
 
     /// <summary>What a document with no class named in it is named for: its file's name, as the engine names a new one.</summary>
-    private static string ClassFor(string path)
-    {
-        string file = System.IO.Path.GetFileNameWithoutExtension(Normal(path));
-        string name = InputCodeNames.Identifier(file).TrimStart('@');
-        return name.Length > 0 && char.IsLower(name[0]) ? char.ToUpperInvariant(name[0]) + name.Substring(1) : name;
-    }
+    private static string ClassFor(string path) => UiCodeNames.ClassFor(System.IO.Path.GetFileNameWithoutExtension(Normal(path)));
 
     // -----------------------------------------------------------------------------------------
     // Emission
     // -----------------------------------------------------------------------------------------
 
-    private static string Emit(string? ns, DocumentRead document, string path, Func<TemplateRead, string?> classOf)
+    /// <param name="ns">The namespace of the document's class; null for the global one.</param>
+    /// <param name="document">The document.</param>
+    /// <param name="path">Its file.</param>
+    /// <param name="classOf">The class of a template placed in it, by its name; null for one not the game's.</param>
+    /// <param name="full">A document's class as code outside spells it: <c>global::Space.Game.UI.LevelButton</c>.</param>
+    private static string Emit(string? ns, DocumentRead document, string path, Func<TemplateRead, string?> classOf, Func<string, string> full)
     {
-        string prefix = ns is null ? "global::" : $"global::{ns}.";
-
         // Elements by name, made identifiers and numbered where taken, as the Inspector names them;
         // a template placed in it, whose document is the game's, by that document's class, which hears
         // what it does in place of this one.
@@ -304,7 +356,7 @@ public sealed class UiGenerator : IIncrementalGenerator
             if (placed.TryGetValue(element.Id, out string? type))
             {
                 writer.Line($"/// <summary>The template {Escape(element.Name)}, placed in the document: its class.</summary>");
-                writer.Line($"public {prefix}{type} {member} => Template<{prefix}{type}>({Hex(element.Id)});");
+                writer.Line($"public {full(type)} {member} => Template<{full(type)}>({Hex(element.Id)});");
                 writer.Blank();
                 continue;
             }
@@ -416,6 +468,9 @@ public sealed class UiGenerator : IIncrementalGenerator
         return writer.ToString();
     }
 
+    /// <param name="ns">The game's or package's namespace.</param>
+    /// <param name="registered">Each document's identity and its class, as code outside spells it.</param>
+    /// <param name="kind">Whether a game or a package registers them.</param>
     private static string EmitRegistration(string? ns, List<(string Guid, string Class)> registered, ProjectKind kind)
     {
         var writer = new IndentedWriter();
@@ -434,10 +489,9 @@ public sealed class UiGenerator : IIncrementalGenerator
         writer.Open();
         writer.Line("static partial void RegisterUi(global::Abyss.Core.World world)");
         writer.Open();
-        string prefix = ns is null ? "global::" : $"global::{ns}.";
         foreach ((string guid, string named) in registered)
         {
-            writer.Line($"world.Ui.Register<{prefix}{named}>(global::Abyss.Core.AssetGuid.Parse(\"{guid}\"), static () => new {prefix}{named}());");
+            writer.Line($"world.Ui.Register<{named}>(global::Abyss.Core.AssetGuid.Parse(\"{guid}\"), static () => new {named}());");
         }
 
         writer.Close();
