@@ -138,6 +138,8 @@ pub(crate) struct DocumentStyle {
     made_of: Vec<AssetId<StyleSheet>>,
     named: Vec<String>,
     sources: Vec<Handle<StyleSheet>>,
+    /// The sounds of the sheets it is made of, in the same order (`super::sound`).
+    sounds: Vec<Handle<super::sound::SheetSounds>>,
     /// For a template's instance, the top whose sheets come before its own: what it was made in.
     host: Option<Entity>,
     /// Whether it was hidden until its sheet is made.
@@ -151,6 +153,18 @@ pub(crate) struct DocumentStyle {
     /// The safe area its sheet was made with, as its top's variables, in its own pixels
     /// ([`compose`]).
     insets: crate::display::SafeArea,
+}
+
+impl DocumentStyle {
+    /// The sounds of the sheets it is styled by, in order.
+    pub(crate) fn sounds(&self) -> &[Handle<super::sound::SheetSounds>] {
+        &self.sounds
+    }
+
+    /// Whether its sheet is made, and applied from the frame it was made in.
+    pub(crate) fn is_composed(&self) -> bool {
+        self.composed.is_some()
+    }
 }
 
 /// The class every shown document's top has while the game is shown right to left, so a sheet can
@@ -805,6 +819,11 @@ pub(crate) fn compose(
                     server.load(crate::packages::to_bevy(&path))
                 })
                 .collect();
+            // From each sheet's own file, as a twin is the same sheet read right to left.
+            style.sounds = named
+                .iter()
+                .map(|path| server.load(crate::packages::to_bevy(&super::sound::named(path))))
+                .collect();
             style.named = named;
             style.twins = rtl;
         }
@@ -820,14 +839,18 @@ pub(crate) fn compose(
         }
 
         // Waits for what is still being read, and for what it reads in turn: the fonts its
-        // `@font-face` rules name, and its images. A document is so first seen in its own fonts -
-        // made before its font was read, its text was drawn a frame in the default one at the
-        // default size, a font's size waiting with its face. Leaves out what cannot be read.
-        if sources.iter().any(|sheet| {
-            server.is_managed(sheet.id())
-                && (server.load_state(sheet.id()).is_loading()
-                    || server.recursive_dependency_load_state(sheet.id()).is_loading())
-        }) {
+        // `@font-face` rules name, and its images; and its sounds, so its top's sound plays as it
+        // is first seen. A document is so first seen in its own fonts - made before its font was
+        // read, its text was drawn a frame in the default one at the default size, a font's size
+        // waiting with its face. Leaves out what cannot be read.
+        let reading = |id: bevy_asset::UntypedAssetId| {
+            server.is_managed(id)
+                && (server.load_state(id).is_loading()
+                    || server.recursive_dependency_load_state(id).is_loading())
+        };
+        if sources.iter().any(|sheet| reading(sheet.id().untyped()))
+            || style.sounds.iter().any(|sounds| reading(sounds.id().untyped()))
+        {
             continue;
         }
 
@@ -913,14 +936,17 @@ fn safe_sides(safe: crate::display::SafeArea) -> [(&'static str, f32); 4] {
     [("top", safe.top), ("right", safe.right), ("bottom", safe.bottom), ("left", safe.left)]
 }
 
-/// Reads the sheet at `path` again, and its right-to-left twin where it was read, and restyles
-/// every document styled by either once it is read: what the editor does as a sheet is saved.
+/// Reads the sheet at `path` again, and its right-to-left twin and its sounds where they were read,
+/// and restyles every document styled by either once it is read: what the editor does as a sheet
+/// is saved.
 pub(crate) fn reload(world: &World, path: &str) {
     let server = world.resource::<AssetServer>();
     server.reload(crate::packages::to_bevy(path));
-    let twin = crate::packages::to_bevy(&super::logical::right_to_left_path(path));
-    if server.get_handle_untyped(&twin).is_some() {
-        server.reload(twin);
+    for other in [super::logical::right_to_left_path(path), super::sound::named(path)] {
+        let other = crate::packages::to_bevy(&other);
+        if server.get_handle_untyped(&other).is_some() {
+            server.reload(other);
+        }
     }
 }
 

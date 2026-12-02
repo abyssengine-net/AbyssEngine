@@ -7,7 +7,8 @@ namespace Abyss.Core;
 /// the sheets it is styled by, and the project names a theme beneath them all in
 /// <see cref="UiSettings"/>; a rule selects an element by its type - <c>button</c>, <c>text</c> -
 /// its classes, its name, and its state - <c>:hover</c>, <c>:active</c>, <c>:focus</c> - and sets
-/// what it looks like and how it is laid out, with transitions and <c>@keyframes</c>.
+/// what it looks like and how it is laid out, with transitions and <c>@keyframes</c>, and the
+/// sounds it makes as it is used, by <c>@sound</c> and <c>sound-enter</c>.
 /// </summary>
 /// <remarks>
 /// An element's own values, as its document gives them, are beneath every rule: what a rule stops
@@ -44,6 +45,54 @@ public static partial class StyleSheetFiles
                 yield return path;
             }
         }
+    }
+
+    /// <summary>
+    /// The sound files a stylesheet names, as the sheet writes them: each its <c>@sound</c> rules'
+    /// <c>src</c> names, and each its rules' <c>sound-enter</c>, <c>sound-leave</c>,
+    /// <c>sound-change</c> and <c>sound-submit</c> name by a <c>url()</c> or a string, each once;
+    /// <see cref="Resolved"/> gives the file each names. The engine plays each by its path, from a
+    /// built game's pack, so a build packs each with the sheet.
+    /// </summary>
+    public static IEnumerable<string> SoundsNamedIn(string css)
+    {
+        ArgumentNullException.ThrowIfNull(css);
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match declared in SoundFiles().Matches(Comments().Replace(css, " ")))
+        {
+            foreach (Match named in Named().Matches(declared.Groups["value"].Value))
+            {
+                string path = named.Groups["url"].Success ? named.Groups["url"].Value.Trim().Trim('"', '\'').Trim() : named.Groups["quoted"].Value.Trim();
+                if ((AudioImport.IsAudio(path) || path.EndsWith(LocalizedAsset.Extension, StringComparison.OrdinalIgnoreCase)) && found.Add(path))
+                {
+                    yield return path;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The names a stylesheet's <c>@sound</c> rules give their sounds, in order, each once: what its
+    /// rules, and those of the sheets beside it on a document, name a sound by.
+    /// </summary>
+    public static IEnumerable<string> SoundNamesIn(string css)
+    {
+        ArgumentNullException.ThrowIfNull(css);
+        return SoundRules().Matches(Comments().Replace(css, " "))
+            .Select(rule => rule.Groups["name"].Value)
+            .Distinct(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// What a sheet at <paramref name="sheet"/> writes to name <paramref name="path"/>, a file under
+    /// the asset root, as a rule newly naming it does: from the sheet's folder, <c>tap.ogg</c> beside
+    /// it and <c>../audio/tap.ogg</c> elsewhere; a package's file by its whole name.
+    /// </summary>
+    public static string FromSheet(string sheet, string path)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        ArgumentNullException.ThrowIfNull(path);
+        return Written(sheet, path, path.Replace('\\', '/').Split("://")[^1].Split('/')[^1]);
     }
 
     /// <summary>
@@ -159,6 +208,21 @@ public static partial class StyleSheetFiles
 
     [GeneratedRegex("""url\(\s*(?<url>[^)]*)\)|["'](?<quoted>[^"']+)["']""")]
     private static partial Regex Named();
+
+    /// <summary>A comment.</summary>
+    [GeneratedRegex("""/\*.*?\*/""", RegexOptions.Singleline)]
+    private static partial Regex Comments();
+
+    /// <summary>An <c>@sound</c> rule's start, and the name it gives its sound.</summary>
+    [GeneratedRegex("""@sound\s+(?<name>[\w-]+)\s*\{""", RegexOptions.IgnoreCase)]
+    private static partial Regex SoundRules();
+
+    /// <summary>
+    /// The value of a sound property, or of an <c>@sound</c>'s <c>src</c> - inside its block, so not a
+    /// font face's - to the declaration's end.
+    /// </summary>
+    [GeneratedRegex("""(?:\bsound-(?:enter|leave|change|submit)|(?<=@sound\s+[\w-]+\s*\{[^}]*)\bsrc)\s*:\s*(?<value>[^;}]*)""", RegexOptions.IgnoreCase)]
+    private static partial Regex SoundFiles();
 
     /// <summary>
     /// The sheet a document at <paramref name="document"/> is made with beside it: the same name,

@@ -392,6 +392,7 @@ public sealed class EditorViewModel
 
         StyleSheets.AssetRoot = () => Project.Root;
         StyleSheets.InReach = SheetsInReach;
+        StyleSheets.SoundFiles = () => [.. Project.Database.Files.Select(file => file.Path).Where(AudioImport.IsAudio)];
         StyleSheets.Edited += change => History.Record(change);
         StyleSheets.PickedChanged += picked =>
         {

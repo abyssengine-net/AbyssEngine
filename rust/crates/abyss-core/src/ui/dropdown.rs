@@ -514,7 +514,8 @@ pub fn close(world: &mut World, dropdown: Entity, refocus: bool) -> AbyssResult<
 }
 
 /// Picks `dropdown`'s option at `place`, the last where there are fewer: heard as
-/// [`ui_event_kind::CHANGED`] where it changed and `heard`, a pick by the player.
+/// [`ui_event_kind::CHANGED`] where it changed and `heard`, a pick by the player, with its
+/// `sound-change` (`super::sound`).
 pub(crate) fn pick(world: &mut World, dropdown: Entity, place: u32, heard: bool) {
     let count = u32::try_from(parts(world, dropdown).options.len()).unwrap_or(u32::MAX);
     if count == 0 {
@@ -534,6 +535,7 @@ pub(crate) fn pick(world: &mut World, dropdown: Entity, place: u32, heard: bool)
             kind: ui_event_kind::CHANGED,
             value: place as f32,
         });
+        super::sound::play_moment(world, dropdown, super::sound::Moment::Change);
     }
 }
 

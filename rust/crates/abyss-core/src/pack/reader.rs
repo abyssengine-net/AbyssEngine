@@ -91,20 +91,28 @@ impl PackedReader {
 
 impl AssetReader for PackedReader {
     /// A stylesheet is read with its logical properties physical ones, and its right-to-left twin
-    /// from the same file (`crate::ui::logical`); an image a sheet names as nothing, as the
-    /// engine's loader reads it (`crate::ui::sheet_image`); anything else as it is.
+    /// from the same file (`crate::ui::logical`); its sounds as its own text, as the engine's
+    /// loader reads them (`crate::ui::sound`); an image a sheet names as nothing, as the engine's
+    /// loader reads it (`crate::ui::sheet_image`); anything else as it is.
     async fn read<'a>(&'a self, path: &'a Path) -> Result<Box<dyn Reader + 'a>, AssetReaderError> {
         if crate::ui::sheet_image::reads_as_nothing(path) {
             return Ok(Box::new(VecReader::new(Vec::new())));
         }
+        let not_found = |error| match error {
+            AssetReaderError::NotFound(_) => AssetReaderError::NotFound(path.to_path_buf()),
+            other => other,
+        };
+        if let Some(sheet) = crate::ui::sound::sheet_of(path) {
+            let bytes = self.bytes(&sheet).await.map_err(not_found)?;
+            return Ok(Box::new(VecReader::new(bytes)));
+        }
         if let Some((file, right_to_left)) = crate::ui::logical::sheet_file(path) {
-            let bytes = self.bytes(&file).await.map_err(|error| match error {
-                AssetReaderError::NotFound(_) => AssetReaderError::NotFound(path.to_path_buf()),
-                other => other,
-            })?;
+            let bytes = self.bytes(&file).await.map_err(not_found)?;
+            let sheet = file.to_string_lossy().replace('\\', "/");
             return Ok(Box::new(VecReader::new(crate::ui::logical::physical_bytes(
                 bytes,
                 right_to_left,
+                &sheet,
             ))));
         }
         match self.packs.raw_at(path) {

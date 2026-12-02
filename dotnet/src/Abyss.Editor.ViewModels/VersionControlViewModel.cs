@@ -583,13 +583,14 @@ public sealed partial class VersionControlViewModel
         /Cargo.toml
         /Cargo.lock
 
-        # Editors' own files, but VS Code's settings and the extensions it suggests, which the editor
-        # writes for everyone working on the game.
+        # Editors' own files, but VS Code's settings, the extensions it suggests and what it is told of
+        # the engine's CSS, which the editor writes for everyone working on the game.
         .vs/
         .idea/
         .vscode/*
         !.vscode/settings.json
         !.vscode/extensions.json
+        !.vscode/abyss.css-data.json
         *.user
 
         """.ReplaceLineEndings("\n");

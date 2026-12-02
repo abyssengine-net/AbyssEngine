@@ -101,6 +101,35 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// A rule giving an element a sound is shown with its Sound group open, the sound it names drawn,
+    /// and one none of the sheets in reach names said to play nothing.
+    /// </summary>
+    [Fact]
+    public void ARulesSoundsAreShownInTheirOwnGroup()
+    {
+        using var folder = new Folders("ui/");
+        File.WriteAllText(Path.Combine(folder.Root, "ui", "menu.css"), "@sound tap { src: url(\"tap.ogg\"); }\n\n.b {\n    sound-enter: tap;\n    sound-leave: gone;\n}\n");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, Panels panels, Documents documents) = Staging(world, gui, folder, document: StyledDocument);
+        editor.StyleSheets.Engine = new WorldStyleSheets(world);
+        documents.Open(folder.Root, "ui/menu.ui");
+        Shown(editor, gui, panels);
+        panels.Show(Panels.StyleSheetsPanel);
+        Settle(gui, panels);
+
+        (Vector2 Min, Vector2 Max) b = panels.StylePlaces["rule:ui/menu.css:1"];
+        ClickAt(gui, panels, (b.Min + b.Max) / 2f);
+        Settle(gui, panels);
+        StyleRuleViewModel picked = Assert.IsType<StyleRuleViewModel>(editor.Inspector.File);
+        Assert.Equal(["tap"], picked.Sounds);
+        Assert.True(panels.StylePlaces.ContainsKey("row:sound-enter"), "the Sound group it sets open");
+        Assert.True(panels.StylePlaces.ContainsKey("row:sound-change"));
+        StyleRow leave = picked.Groups.SelectMany(group => group.Rows).Single(row => row.Property.Css == "sound-leave");
+        Assert.Contains("gone", picked.SoundProblem(leave), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// On a document's canvas each rule says how many elements it applies to, and the one picked has
     /// them outlined; a field's violet mark picks the rule that sets it, the panel brought forward,
     /// and with Ctrl opens its sheet at the rule; the Add box offers the element's own selectors but

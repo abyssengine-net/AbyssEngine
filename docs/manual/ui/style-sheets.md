@@ -116,6 +116,37 @@ A font set in the theme applies to every document. For a pixel font, `-bevy-font
 
 Set an element's image with `background-image`, `background` or `-bevy-image`, such as `background-image: url("panel.png")`. A [localized image](../localization/assets.md) shows the file for the current language.
 
+### Sounds
+
+A sheet can give an element sounds. Name each sound once in an `@sound` rule, then use the name in a rule:
+
+```css
+@sound hover { src: url("/audio/ui/hover.ogg"); volume: 0.4; bus: "UI"; }
+@sound tap { src: url("/audio/ui/tap-1.ogg"), url("/audio/ui/tap-2.ogg"); bus: "UI"; }
+
+button:hover { sound-enter: hover; }
+button:active { sound-enter: tap; }
+.toggle:checked { sound-enter: url("/audio/ui/on.ogg"); sound-leave: url("/audio/ui/off.ogg"); }
+```
+
+| Property | Plays |
+|---|---|
+| `sound-enter` | When the element takes the rule's state or class, such as `:hover`, `:active`, `:checked` or `.low` |
+| `sound-leave` | When the element loses that state or class |
+| `sound-change` | When the player moves a slider past a step, or picks a dropdown option |
+| `sound-submit` | When the player presses Enter in a text or number field |
+
+- `src` takes one file or several. With several, one is picked at random each time.
+- `volume` goes from 0 to 1, or 0% to 100%. `bus` names a bus of the [mixer](../audio/mixer.md). Without one, the sound plays on Master.
+- A property can also name a file with `url()`, played at full volume on Master. `none` plays nothing.
+- When a document opens, only its top element plays its `sound-enter`. Its `sound-leave` plays when the document is hidden. Use them for a menu's open and close sounds.
+- A slider ticks a few times a second at most, however fast it's dragged.
+- A key or a gamepad button that presses a button, toggle or dropdown gives it `:active` for a moment, so `:active` sounds play for every input.
+- A disabled control is `:active` while it's pressed, so `button:disabled:active` can play a refusal sound. To keep the pressed look off disabled buttons, write `button:active:not(:disabled)`.
+- Sounds play only while the game plays. A slider or dropdown changed by code plays nothing, but a class that code changes does.
+- `@sound` rules reach documents the way fonts do. The theme's work for every document, a document's sheet can replace one with the same name, and `@import` brings in another sheet's.
+- A name that no `@sound` gives plays nothing. The Inspector and the log say so.
+
 ### Paths in a sheet
 
 A path is relative to the sheet's folder, or to your assets folder when it starts with a slash. In `ui/menu.css`, `panel.png` and `/ui/panel.png` both mean `ui/panel.png`. Another package's files take its full name, such as `acme.demo://ui/frame.png`.
@@ -129,11 +160,11 @@ To add a rule:
 1. Type a selector in **Add new selector...**. The box suggests selectors for the element selected on the canvas.
 2. Press Enter.
 
-Click a rule to edit it in the Inspector, or drag it to move it. Edit `@import`, `@media` conditions and `@keyframes` in the file.
+Click a rule to edit it in the Inspector, or drag it to move it. Edit `@import`, `@media` conditions, `@keyframes` and `@sound` in the file.
 
 ## A rule in the Inspector
 
-A property the rule sets has a violet bar. Change a value to write it into the rule. Right-click a row for **Unset**, **Use Variable** or **Remove Variable**. To add a variable, type its name and value in the last row of **Variables** and click **+**.
+A property the rule sets has a violet bar. Change a value to write it into the rule. Right-click a row for **Unset**, **Use Variable** or **Remove Variable**. To add a variable, type its name and value in the last row of **Variables** and click **+**. A row of the **Sound** group picks a sound the sheets name or one of your sound files.
 
 ## Rules in an element's Inspector
 

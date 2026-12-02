@@ -6,21 +6,51 @@ using Abyss.Core.Scenes;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// What a game's folder tells VS Code: that the engine's own files are JSON, and which extensions the
-/// game's code wants. Kept in <c>.vscode/settings.json</c> and <c>.vscode/extensions.json</c>, and
-/// updated when the editor opens the game.
+/// What a game's folder tells VS Code: that the engine's own files are JSON, what the engine adds to
+/// CSS, and which extensions the game's code wants. Kept in <c>.vscode/settings.json</c>,
+/// <c>.vscode/extensions.json</c> and <see cref="CssData"/>, and updated when the editor opens the
+/// game.
 /// </summary>
 /// <remarks>
-/// The files are merged, never overwritten: only what is missing is added, so a file ending another
-/// setting already maps keeps its mapping, an extension listed as unwanted is not suggested, and
-/// nothing else is touched; a file with nothing missing is not written. A file with comments, which
-/// VS Code allows, is left alone even when something is missing, since rewriting it would lose them;
-/// the log says what to add.
+/// The settings and the extensions are merged, never overwritten: only what is missing is added, so a
+/// file ending another setting already maps keeps its mapping, an extension listed as unwanted is not
+/// suggested, and nothing else is touched; a file with nothing missing is not written. A file with
+/// comments, which VS Code allows, is left alone even when something is missing, since rewriting it
+/// would lose them; the log says what to add. <see cref="CssData"/> is the engine's own, written
+/// again whenever it says something else.
 /// </remarks>
 public static class CodeEditorSettings
 {
     /// <summary>The folder VS Code reads a workspace's settings from.</summary>
     public const string Folder = ".vscode";
+
+    /// <summary>
+    /// The file in <see cref="Folder"/> that tells VS Code's CSS support what the engine adds to CSS:
+    /// <c>@sound</c> and the sound properties, described where the pointer rests on them, offered as
+    /// they are typed, and not marked unknown. The settings' <c>css.customData</c> names it.
+    /// </summary>
+    public const string CssData = "abyss.css-data.json";
+
+    /// <summary>What <c>css.customData</c> names <see cref="CssData"/> by: from the game's folder, as VS Code reads a workspace's paths.</summary>
+    public const string CssDataSetting = Folder + "/" + CssData;
+
+    /// <summary>The manual's section on a stylesheet's sounds, which each description links to.</summary>
+    private static readonly Uri SoundsPage = new(AbyssSite.Default, "docs/manual/ui/style-sheets#sounds");
+
+    /// <summary>The CSS properties the engine adds, each with what it does: what <see cref="CssData"/> describes.</summary>
+    public static IReadOnlyList<(string Name, string Description)> CssProperties { get; } =
+    [
+        ("sound-enter", "The sound an element plays as it takes this rule's state or class, such as :hover, :active, :checked or .low. A name an @sound gives, a sound file by url(), or none."),
+        ("sound-leave", "The sound an element plays as it loses this rule's state or class. A name an @sound gives, a sound file by url(), or none."),
+        ("sound-change", "The sound an element plays as the player changes its value: a slider at each step, a dropdown's pick. A name an @sound gives, a sound file by url(), or none."),
+        ("sound-submit", "The sound a text or number field plays as the player presses Enter in it. A name an @sound gives, a sound file by url(), or none."),
+    ];
+
+    /// <summary>The at-rules the engine adds, each with what it does: what <see cref="CssData"/> describes.</summary>
+    public static IReadOnlyList<(string Name, string Description)> CssAtRules { get; } =
+    [
+        ("@sound", "Names a sound for the rules of this sheet, and of every document it styles: @sound tap { src: url(\"tap.ogg\"); volume: 0.5; bus: \"UI\"; }. With several src files, one is picked at random each time. volume is 0 to 1; bus names a bus of the mix, Master where none."),
+    ];
 
     private const string Source = "editor";
 
@@ -49,15 +79,93 @@ public static class CodeEditorSettings
 
     private static readonly JsonSerializerOptions Written = new() { WriteIndented = true, IndentSize = 4 };
 
-    /// <summary>Brings both files in <paramref name="home"/> up to date, as the class's notes say; what cannot be written is said in the log.</summary>
+    /// <summary>As <see cref="Written"/>, its quotes and apostrophes as they are, so the CSS in a description reads as written.</summary>
+    private static readonly JsonSerializerOptions WrittenPlainly = new()
+    {
+        WriteIndented = true,
+        IndentSize = 4,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    /// <summary>Brings the files in <paramref name="home"/> up to date, as the class's notes say; what cannot be written is said in the log.</summary>
     /// <param name="home">The game's folder.</param>
     public static void Write(string home)
     {
         ArgumentException.ThrowIfNullOrEmpty(home);
 
         string folder = Path.Combine(home, Folder);
-        Merge(Path.Combine(folder, "settings.json"), Associate);
+        Merge(Path.Combine(folder, "settings.json"), root => [.. Associate(root), .. UseCssData(root)]);
         Merge(Path.Combine(folder, "extensions.json"), root => Recommend(root, Directory.Exists(Path.Combine(home, "rust"))));
+        WriteCssData(Path.Combine(folder, CssData));
+    }
+
+    /// <summary>Adds <see cref="CssDataSetting"/> to <c>css.customData</c> where it is not there; what it added. A setting that is no list is left as it is.</summary>
+    internal static List<string> UseCssData(JsonObject root)
+    {
+        if (root["css.customData"] is null)
+        {
+            root["css.customData"] = new JsonArray();
+        }
+
+        if (root["css.customData"] is not JsonArray data
+            || data.Any(each => each?.GetValueKind() == JsonValueKind.String && string.Equals(each.GetValue<string>(), CssDataSetting, StringComparison.OrdinalIgnoreCase)))
+        {
+            return [];
+        }
+
+        data.Add((JsonNode)JsonValue.Create(CssDataSetting));
+        return [$"css.customData: {CssDataSetting}"];
+    }
+
+    /// <summary>
+    /// What <see cref="CssData"/> holds: VS Code's custom data for CSS, version 1.1, describing
+    /// <see cref="CssProperties"/> and <see cref="CssAtRules"/>, each linking to the manual.
+    /// </summary>
+    public static string CssDataText()
+    {
+        JsonArray Described(IEnumerable<(string Name, string Description)> each, bool none) => [.. each.Select(item =>
+        {
+            var described = new JsonObject
+            {
+                ["name"] = item.Name,
+                ["description"] = item.Description,
+            };
+            if (none)
+            {
+                described["values"] = new JsonArray(new JsonObject { ["name"] = "none", ["description"] = "No sound." });
+            }
+
+            described["references"] = new JsonArray(new JsonObject { ["name"] = "Abyss Engine manual", ["url"] = SoundsPage.ToString() });
+            return (JsonNode)described;
+        })];
+
+        var root = new JsonObject
+        {
+            ["version"] = 1.1,
+            ["properties"] = Described(CssProperties, none: true),
+            ["atDirectives"] = Described(CssAtRules, none: false),
+        };
+        return root.ToJsonString(WrittenPlainly).ReplaceLineEndings("\n") + "\n";
+    }
+
+    /// <summary>Writes <see cref="CssDataText"/> to <paramref name="path"/> where it holds something else, or nothing.</summary>
+    private static void WriteCssData(string path)
+    {
+        string text = CssDataText();
+        try
+        {
+            if (File.Exists(path) && File.ReadAllText(path) == text)
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            Log.Write(LogSeverity.Warning, Source, $"{Folder}/{CssData} could not be written: {refused.Message}");
+        }
     }
 
     /// <summary>Adds each JSON ending <c>files.associations</c> does not map yet; what it added.</summary>

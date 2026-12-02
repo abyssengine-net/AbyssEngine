@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-A stylesheet's file: `.css`, CSS as a web page's is, read by bevy\_flair. A UI document names the sheets it is styled by, and the project names a theme beneath them all in [`UiSettings`](abyss.core.uisettings.md); a rule selects an element by its type - `button`, `text` - its classes, its name, and its state - `:hover`, `:active`, `:focus` - and sets what it looks like and how it is laid out, with transitions and `@keyframes`.
+A stylesheet's file: `.css`, CSS as a web page's is, read by bevy\_flair. A UI document names the sheets it is styled by, and the project names a theme beneath them all in [`UiSettings`](abyss.core.uisettings.md); a rule selects an element by its type - `button`, `text` - its classes, its name, and its state - `:hover`, `:active`, `:focus` - and sets what it looks like and how it is laid out, with transitions and `@keyframes`, and the sounds it makes as it is used, by `@sound` and `sound-enter`.
 
 ```csharp
 public static class StyleSheetFiles
@@ -37,6 +37,43 @@ The images a stylesheet's rules name, as the sheet writes them: each `url()` or 
 **Parameters**
 
 - `css`
+
+### SoundsNamedIn
+
+```csharp
+public static IEnumerable<string> SoundsNamedIn(string css)
+```
+
+The sound files a stylesheet names, as the sheet writes them: each its `@sound` rules' `src` names, and each its rules' `sound-enter`, `sound-leave`, `sound-change` and `sound-submit` name by a `url()` or a string, each once; [`StyleSheetFiles.Resolved`](abyss.core.stylesheetfiles.md#resolved) gives the file each names. The engine plays each by its path, from a built game's pack, so a build packs each with the sheet.
+
+**Parameters**
+
+- `css`
+
+### SoundNamesIn
+
+```csharp
+public static IEnumerable<string> SoundNamesIn(string css)
+```
+
+The names a stylesheet's `@sound` rules give their sounds, in order, each once: what its rules, and those of the sheets beside it on a document, name a sound by.
+
+**Parameters**
+
+- `css`
+
+### FromSheet
+
+```csharp
+public static string FromSheet(string sheet, string path)
+```
+
+What a sheet at `sheet` writes to name `path`, a file under the asset root, as a rule newly naming it does: from the sheet's folder, `tap.ogg` beside it and `../audio/tap.ogg` elsewhere; a package's file by its whole name.
+
+**Parameters**
+
+- `sheet`
+- `path`
 
 ### Resolved
 

@@ -1,0 +1,81 @@
+{
+    "version": 1.1,
+    "properties": [
+        {
+            "name": "sound-enter",
+            "description": "The sound an element plays as it takes this rule's state or class, such as :hover, :active, :checked or .low. A name an @sound gives, a sound file by url(), or none.",
+            "values": [
+                {
+                    "name": "none",
+                    "description": "No sound."
+                }
+            ],
+            "references": [
+                {
+                    "name": "Abyss Engine manual",
+                    "url": "https://abyssengine.net/docs/manual/ui/style-sheets#sounds"
+                }
+            ]
+        },
+        {
+            "name": "sound-leave",
+            "description": "The sound an element plays as it loses this rule's state or class. A name an @sound gives, a sound file by url(), or none.",
+            "values": [
+                {
+                    "name": "none",
+                    "description": "No sound."
+                }
+            ],
+            "references": [
+                {
+                    "name": "Abyss Engine manual",
+                    "url": "https://abyssengine.net/docs/manual/ui/style-sheets#sounds"
+                }
+            ]
+        },
+        {
+            "name": "sound-change",
+            "description": "The sound an element plays as the player changes its value: a slider at each step, a dropdown's pick. A name an @sound gives, a sound file by url(), or none.",
+            "values": [
+                {
+                    "name": "none",
+                    "description": "No sound."
+                }
+            ],
+            "references": [
+                {
+                    "name": "Abyss Engine manual",
+                    "url": "https://abyssengine.net/docs/manual/ui/style-sheets#sounds"
+                }
+            ]
+        },
+        {
+            "name": "sound-submit",
+            "description": "The sound a text or number field plays as the player presses Enter in it. A name an @sound gives, a sound file by url(), or none.",
+            "values": [
+                {
+                    "name": "none",
+                    "description": "No sound."
+                }
+            ],
+            "references": [
+                {
+                    "name": "Abyss Engine manual",
+                    "url": "https://abyssengine.net/docs/manual/ui/style-sheets#sounds"
+                }
+            ]
+        }
+    ],
+    "atDirectives": [
+        {
+            "name": "@sound",
+            "description": "Names a sound for the rules of this sheet, and of every document it styles: @sound tap { src: url(\"tap.ogg\"); volume: 0.5; bus: \"UI\"; }. With several src files, one is picked at random each time. volume is 0 to 1; bus names a bus of the mix, Master where none.",
+            "references": [
+                {
+                    "name": "Abyss Engine manual",
+                    "url": "https://abyssengine.net/docs/manual/ui/style-sheets#sounds"
+                }
+            ]
+        }
+    ]
+}

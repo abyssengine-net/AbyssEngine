@@ -59,6 +59,7 @@ mod shaders;
 pub(crate) mod shadow;
 pub mod sheet;
 pub mod sheet_image;
+pub mod sound;
 pub mod style;
 pub mod template;
 pub(crate) mod visibility;
@@ -76,6 +77,7 @@ pub use opacity::UiOpacity;
 pub use origin::UiTransformOrigin;
 pub use pointer::{POINTER, UiReference};
 pub use scrollbar::UiScrollbar;
+pub use sound::{UiSound, UiSoundPlayed, UiSounds};
 pub use style::{UiClasses, UiInline, UiStyleSheets, UiTheme, UiTouch};
 pub use template::TemplateRoot;
 
@@ -201,6 +203,8 @@ pub(crate) fn install(app: &mut App) {
     crate::asset::localized::install_fonts(app);
     // The images a stylesheet names, read as the engine reads an image, a localized one too.
     sheet_image::install(app);
+    // The sounds a stylesheet gives an interface as it is used; see [`sound`].
+    sound::install(app);
 
     // A game's documents: each shown as it is built, which camera draws it, the engine's pointer,
     // the focus let go of while the game has no keyboard, the reference resolution and what the

@@ -1209,14 +1209,16 @@ public sealed partial class PackBuilder
                         break;
 
                     // The sheets it imports and the fonts its @font-face rules name, which the asset
-                    // server reads as it reads this one, and the images its rules name, which the
-                    // engine reads as their imports: each from the sheet's folder, or from the root
-                    // after a slash, as bevy_flair finds them.
+                    // server reads as it reads this one, the images its rules name, which the
+                    // engine reads as their imports, and the sounds they play, which the engine
+                    // plays by their paths: each from the sheet's folder, or from the root after a
+                    // slash, as bevy_flair finds them.
                     case AssetKind.StyleSheet:
                         string css = File.ReadAllText(database.OnDisk(path));
                         found.Files.AddRange(SceneReferences.Imported(css).Select(written => StyleSheetFiles.Resolved(path, written)));
                         found.Files.AddRange(FontFiles.NamedIn(css).Select(written => StyleSheetFiles.Resolved(path, written)));
                         found.Files.AddRange(StyleSheetFiles.ImagesNamedIn(css).Select(written => StyleSheetFiles.Resolved(path, written)));
+                        found.Files.AddRange(StyleSheetFiles.SoundsNamedIn(css).Select(written => StyleSheetFiles.Resolved(path, written)));
                         break;
 
                     // Every file it shows, where it is packed whole.

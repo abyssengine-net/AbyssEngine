@@ -48,6 +48,9 @@ public sealed class StyleSheetsViewModel
     /// <summary>The asset root's folder on disk, which a sheet's path is under, as it is now.</summary>
     public Func<string> AssetRoot { get; set; } = () => string.Empty;
 
+    /// <summary>The project's sound files, by their paths under the asset root: what a sound property can play.</summary>
+    public Func<IReadOnlyList<string>> SoundFiles { get; set; } = () => [];
+
     /// <summary>The sheets in reach, each with its rules.</summary>
     public IReadOnlyList<StyleSheetViewModel> Sheets => _sheets;
 
@@ -264,6 +267,42 @@ public sealed class StyleSheetsViewModel
             .Where(rule => each.Rules[rule].Selector != ":root" && !(each == sheet && rule == own))
             .SelectMany(rule => Said(each, rule)));
         return [.. Said(sheet, own).Concat(roots).Concat(others).DistinctBy(each => each.Name, StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// The sounds the sheets in reach give names by their <c>@sound</c> rules, and the sheets they
+    /// import, each once: what a rule's sound property can name, as a document styled by them plays.
+    /// </summary>
+    internal IReadOnlyList<string> SoundsInReach()
+    {
+        var names = new List<string>();
+        var read = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void From(string path, string css, int depth)
+        {
+            // Bounded, so sheets that import each other stop.
+            if (depth > 16 || !read.Add(path))
+            {
+                return;
+            }
+
+            foreach (string imported in SceneReferences.Imported(css).Select(written => StyleSheetFiles.Resolved(path, written)))
+            {
+                string file = FullPathOf(imported);
+                if (!imported.Contains("://", StringComparison.Ordinal) && File.Exists(file))
+                {
+                    From(imported, File.ReadAllText(file), depth + 1);
+                }
+            }
+
+            names.AddRange(StyleSheetFiles.SoundNamesIn(css));
+        }
+
+        foreach (StyleSheetViewModel sheet in _sheets)
+        {
+            From(sheet.Path, sheet.Text, 0);
+        }
+
+        return [.. names.Distinct(StringComparer.Ordinal)];
     }
 
     private UiMatch? MatchOf(string sheet, int line) =>
@@ -665,6 +704,33 @@ public sealed class StyleRuleViewModel : InspectedFileViewModel
     /// <summary>Opens its sheet in the code editor at its line.</summary>
     public void Open() => _panel.Open(Sheet, Line);
 
+    /// <summary>The sounds the sheets in reach name, which its sound properties can play: see <see cref="StyleSheetsViewModel.SoundsInReach"/>.</summary>
+    public IReadOnlyList<string> Sounds { get; private set; } = [];
+
+    /// <summary>The project's sound files, which its sound properties can play.</summary>
+    public IReadOnlyList<string> SoundFiles() => _panel.SoundFiles();
+
+    /// <summary>Sets the sound property <paramref name="css"/> to play <paramref name="path"/>, a sound file under the asset root, named from its sheet's folder.</summary>
+    public bool SetSoundFile(string css, string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return Set(css, $"url(\"{StyleSheetFiles.FromSheet(Sheet.Path, path)}\")");
+    }
+
+    /// <summary>
+    /// Why <paramref name="row"/>, a sound property, plays nothing: it names a sound no sheet in reach
+    /// gives that name. Null for any other row, and for none, a file or a variable.
+    /// </summary>
+    public string? SoundProblem(StyleRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        string named = row.Value?.Text.Trim() ?? string.Empty;
+        bool isName = named.Length > 0 && named.All(letter => char.IsLetterOrDigit(letter) || letter is '-' or '_');
+        return StyleGroup.Of(row.Property.Css) == StyleGroup.Sound && isName && named != "none" && !Sounds.Contains(named, StringComparer.Ordinal)
+            ? $"No sheet in reach has an @sound called {named}, so it plays nothing"
+            : null;
+    }
+
     /// <summary>
     /// The variables its Inspector lists: its own, then those of the <c>:root</c> rules of the sheets
     /// in reach, which every element of a document can use; each with a color to pick where it is one.
@@ -883,6 +949,7 @@ public sealed class StyleRuleViewModel : InspectedFileViewModel
 
         _values = Editable ? engine.Values(Sheet.Text, Rule) : [];
         Available = Editable ? _panel.VariablesInReach(Sheet, Rule) : [];
+        Sounds = Editable ? _panel.SoundsInReach() : [];
         Variables = [.. Available
             .Where(each => (each.Sheet == Sheet && each.Rule == Rule) || each.Selector == ":root")
             .Select(VariableRow)];
@@ -932,9 +999,12 @@ internal static class CssColor
 /// <param name="Rows">Its properties, in the order bevy_flair has them.</param>
 public sealed record StyleGroup(string Name, IReadOnlyList<StyleRow> Rows)
 {
+    /// <summary>The group of the sounds a rule gives an element: <c>sound-enter</c> and the others.</summary>
+    public const string Sound = "Sound";
+
     /// <summary>The groups, in the order the Inspector shows them, as an element's sections go.</summary>
     public static readonly string[] Order =
-        ["Layout", "Size", "Position", "Flex", "Grid", "Spacing", "Border", "Background", "Image", "Text", "Transform", "Other"];
+        ["Layout", "Size", "Position", "Flex", "Grid", "Spacing", "Border", "Background", "Image", "Text", "Transform", Sound, "Other"];
 
     /// <summary>The group a property is shown in.</summary>
     public static string Of(string css)
@@ -956,6 +1026,7 @@ public sealed record StyleGroup(string Name, IReadOnlyList<StyleRow> Rows)
             "color" or "line-height" or "letter-spacing" or "text-align" or "content" or "text-shadow" or "-bevy-font-smooth" or "-bevy-line-break" => "Text",
             _ when css.StartsWith("font", StringComparison.Ordinal) || css.StartsWith("text-", StringComparison.Ordinal) => "Text",
             "translate" or "scale" or "rotate" => "Transform",
+            _ when css.StartsWith("sound-", StringComparison.Ordinal) => Sound,
             _ => "Other",
         };
     }

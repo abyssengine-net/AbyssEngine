@@ -720,6 +720,10 @@ internal sealed partial class Panels
         {
             Said(problem, WarningColor);
         }
+        else if (rule.SoundProblem(row) is { } silent)
+        {
+            Said(silent, WarningColor);
+        }
 
         ImGui.PopID();
     }
@@ -993,6 +997,42 @@ internal sealed partial class Panels
                 {
                     _styleNumber = null;
                     Later(() => rule.Set(css, CssNumber(let.Value, string.Empty)));
+                }
+
+                break;
+            }
+
+            // A sound: none, one an @sound in reach names, or one of the project's sound files.
+            case StylePropertyKind.Text when StyleGroup.Of(css) == StyleGroup.Sound:
+            {
+                string now = row.Shown;
+                if (ImGui.BeginCombo("##sound", now))
+                {
+                    foreach (string name in rule.Sounds.Prepend("none"))
+                    {
+                        if (Buttons.Selectable(name, name == now) && name != now)
+                        {
+                            Later(() => rule.Set(css, name));
+                        }
+                    }
+
+                    IReadOnlyList<string> files = rule.SoundFiles();
+                    if (files.Count > 0)
+                    {
+                        ImGui.Separator();
+                    }
+
+                    ImGui.PushID("files");
+                    foreach (string file in files)
+                    {
+                        if (Buttons.Selectable(file, false))
+                        {
+                            Later(() => rule.SetSoundFile(css, file));
+                        }
+                    }
+
+                    ImGui.PopID();
+                    ImGui.EndCombo();
                 }
 
                 break;

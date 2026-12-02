@@ -155,7 +155,8 @@ pub fn wanted(world: &mut World) -> Vec<UiWanted> {
         .collect()
 }
 
-/// Takes the document under `root` away, every element of it.
+/// Takes the document under `root` away, every element of it, its top's `sound-leave` played: a
+/// menu's close (`super::sound`).
 ///
 /// # Returns
 ///
@@ -164,6 +165,7 @@ pub fn hide(world: &mut World, root: Entity) -> bool {
     if world.get::<DocumentRoot>(root).is_none() {
         return false;
     }
+    super::sound::play_moment(world, root, super::sound::Moment::Leave);
     world.entity_mut(root).despawn();
     true
 }

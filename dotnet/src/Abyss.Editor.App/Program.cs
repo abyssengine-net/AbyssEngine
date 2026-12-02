@@ -1302,7 +1302,8 @@ internal static partial class Program
         // about first, over the editor, since it is this one that writes its files from now on.
         editor.Questions.Stamp(ask: true, Quit);
 
-        // And VS Code told that the engine's files are JSON, and which extensions the game wants.
+        // And VS Code told that the engine's files are JSON, what the engine adds to CSS, and which
+        // extensions the game wants.
         if (editor.Project.Home.Length > 0)
         {
             CodeEditorSettings.Write(editor.Project.Home);

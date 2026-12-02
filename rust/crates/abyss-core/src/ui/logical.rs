@@ -90,26 +90,32 @@ pub(crate) fn sheet_path(path: &str) -> String {
 /// The text of the stylesheet at `path` as flair parses it: its sheet's file, `read` by its path,
 /// with its logical properties physical ones, right to left for a twin.
 pub(crate) fn sheet_text(path: &str, read: impl Fn(&str) -> Option<String>) -> Option<String> {
-    read(&sheet_path(path)).map(|text| physical(&text, path.ends_with(TWIN)))
+    let sheet = sheet_path(path);
+    read(&sheet).map(|text| physical(&text, path.ends_with(TWIN), &sheet))
 }
 
-/// A stylesheet's bytes with each logical property its physical one, the start its left, or its
-/// right where `right_to_left`; bytes that are no text are as they are.
-pub(crate) fn physical_bytes(bytes: Vec<u8>, right_to_left: bool) -> Vec<u8> {
+/// The bytes of the stylesheet at `sheet`, by its path as the engine names it, with each logical
+/// property its physical one, the start its left, or its right where `right_to_left`; bytes that
+/// are no text are as they are. See [`physical`].
+pub(crate) fn physical_bytes(bytes: Vec<u8>, right_to_left: bool, sheet: &str) -> Vec<u8> {
     match String::from_utf8(bytes) {
-        Ok(text) => physical(&text, right_to_left).into_bytes(),
+        Ok(text) => physical(&text, right_to_left, sheet).into_bytes(),
         Err(not_text) => not_text.into_bytes(),
     }
 }
 
-/// A stylesheet's text with each logical property its physical one: the start's side left, or right
-/// where `right_to_left`, and a shorthand of both sides two declarations. Right to left, an
-/// `@import`ed sheet is its twin. A `background` that may hold a conic gradient or an image is
-/// named as the engine's twin of it, which reads its angles as written and its image as the engine
-/// reads one ([`super::conic`]). A web page's `env(safe-area-inset-top)` and the other sides are
-/// the variables the engine gives a document's top ([`safe_area`]). Comments and strings, and every
-/// other declaration, are as they are.
-pub(crate) fn physical(css: &str, right_to_left: bool) -> String {
+/// The text of the stylesheet at `sheet`, by its path as the engine names it, with each logical
+/// property its physical one: the start's side left, or right where `right_to_left`, and a
+/// shorthand of both sides two declarations. Right to left, an `@import`ed sheet is its twin. A
+/// `background` that may hold a conic gradient or an image is named as the engine's twin of it,
+/// which reads its angles as written and its image as the engine reads one ([`super::conic`]). A
+/// web page's `env(safe-area-inset-top)` and the other sides are the variables the engine gives a
+/// document's top ([`safe_area`]). Its `@sound` rules are left out, which flair does not read, and
+/// a file a sound property names is found from the sheet's folder ([`super::sound`]). Comments and
+/// strings, and every other declaration, are as they are.
+pub(crate) fn physical(css: &str, right_to_left: bool, sheet: &str) -> String {
+    let kept = super::sound::without_sounds(css);
+    let css = kept.as_ref();
     let sides = if right_to_left { ("right", "left") } else { ("left", "right") };
     let mut out = String::with_capacity(css.len());
     let mut at = 0;
@@ -160,7 +166,7 @@ pub(crate) fn physical(css: &str, right_to_left: bool) -> String {
                         !(letter.is_ascii_alphanumeric() || letter == '-' || letter == '_')
                     })
                     .unwrap_or(rest.len());
-                match logical(rest, name_length, sides) {
+                match logical(rest, name_length, sides, sheet) {
                     Some((written, read)) => {
                         out.push_str(&written);
                         at += read;
@@ -183,9 +189,15 @@ pub(crate) fn physical(css: &str, right_to_left: bool) -> String {
 }
 
 /// The declaration `rest` starts with, its name `name_length` long, written with physical sides,
-/// `sides` the start's and the end's, or a `background` named as the engine's twin of it; and how
-/// much of `rest` it was. `None` for any other declaration, or what is no declaration.
-fn logical(rest: &str, name_length: usize, (start, end): (&str, &str)) -> Option<(String, usize)> {
+/// `sides` the start's and the end's, a `background` named as the engine's twin of it, or a sound's
+/// file found from the folder of the sheet at `sheet`; and how much of `rest` it was. `None` for
+/// any other declaration, or what is no declaration.
+fn logical(
+    rest: &str,
+    name_length: usize,
+    (start, end): (&str, &str),
+    sheet: &str,
+) -> Option<(String, usize)> {
     let name = &rest[..name_length];
     let colon = name_length + rest[name_length..].find(|letter: char| !letter.is_whitespace())?;
     if !rest[colon..].starts_with(':') {
@@ -202,6 +214,11 @@ fn logical(rest: &str, name_length: usize, (start, end): (&str, &str)) -> Option
     let value = rest[colon + 1..value_end].trim();
     // To the value's end: the spaces after it are copied as they are.
     let value_end = colon + 1 + rest[colon + 1..value_end].trim_end().len();
+    if super::sound::is_sound_property(name) {
+        let (file, important) = split_important(value);
+        return super::sound::value_found(file, sheet)
+            .map(|found| (format!("{name}: {found}{important}"), value_end));
+    }
     if let Some(twin) = super::conic::twin(name, value) {
         return Some((twin.to_owned(), name_length));
     }

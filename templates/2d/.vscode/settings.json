@@ -10,5 +10,8 @@
         "*.strings": "json",
         "*.localized": "json",
         "*.abyss": "json"
-    }
+    },
+    "css.customData": [
+        ".vscode/abyss.css-data.json"
+    ]
 }

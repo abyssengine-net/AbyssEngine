@@ -563,6 +563,45 @@ public sealed class StyleSheetsTests : IDisposable
         Assert.Null(StyleRuleViewModel.VariableIn("var(abc)"));
     }
 
+    /// <summary>
+    /// A rule's sounds are in a group of their own, none to begin with: set to a sound an
+    /// <c>@sound</c> of the sheets in reach names - their own, and those of what they import - or to a
+    /// sound file named from the sheet's folder; a name none of them gives is said to play nothing.
+    /// </summary>
+    [Fact]
+    public void ARulesSoundsAreThoseOfTheSheetsInReachOrAFile()
+    {
+        File.WriteAllText(Path.Combine(Assets, "ui", "theme.css"), "@sound hover { src: url(\"hover.ogg\"); }\n");
+        File.WriteAllText(Path.Combine(Assets, "ui", "sounds.css"), "/* @sound old { } */\n@sound tap { src: url(\"tap.ogg\"); }\n");
+        _reach = ["ui/menu.css", "ui/sounds.css"];
+        StyleSheetsViewModel panel = Panel();
+        panel.SoundFiles = () => ["audio/click.ogg"];
+        panel.Pick(panel.Sheets[0], 2);
+        StyleRuleViewModel rule = panel.Picked!;
+
+        Assert.Equal(["hover", "tap"], rule.Sounds);
+        Assert.Equal(["audio/click.ogg"], rule.SoundFiles());
+        StyleGroup sounds = rule.Groups.Single(group => group.Name == StyleGroup.Sound);
+        Assert.Equal(["sound-enter", "sound-leave", "sound-change", "sound-submit"], sounds.Rows.Select(row => row.Property.Css));
+        Assert.Equal((false, "none"), (Row(rule, "sound-enter").IsSet, Row(rule, "sound-enter").Shown));
+        Assert.Null(rule.SoundProblem(Row(rule, "sound-enter")));
+
+        Assert.True(rule.Set("sound-enter", "missing"));
+        Assert.Contains("missing", rule.SoundProblem(Row(rule, "sound-enter")), StringComparison.Ordinal);
+        Assert.True(rule.Set("sound-enter", "tap"));
+        Assert.Null(rule.SoundProblem(Row(rule, "sound-enter")));
+        Assert.Contains("    sound-enter: tap;\n", Menu, StringComparison.Ordinal);
+
+        Assert.True(rule.SetSoundFile("sound-leave", "audio/click.ogg"));
+        Assert.Contains("    sound-leave: url(\"../audio/click.ogg\");\n", Menu, StringComparison.Ordinal);
+        Assert.Null(rule.SoundProblem(Row(rule, "sound-leave")));
+        Assert.False(rule.Set("sound-change", "12px"), "no sound");
+        Assert.Null(rule.SoundProblem(Row(rule, "margin-left")));
+
+        // What a game's folder tells VS Code of the engine's CSS is every sound property the engine reads.
+        Assert.Equal(sounds.Rows.Select(row => row.Property.Css), CodeEditorSettings.CssProperties.Select(each => each.Name));
+    }
+
     private sealed class Immediately(World world) : IEngineGateway
     {
         public void Post(Action<World> work) => work(world);

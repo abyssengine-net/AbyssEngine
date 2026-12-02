@@ -400,6 +400,10 @@ pub(crate) fn written_reflect(value: &dyn PartialReflect) -> String {
     if let Some(written) = written_bevy(value) {
         return written;
     }
+    // A sound, as a sheet writes one (`super::sound`): `none`, `tap`, `url("ui/tap.ogg")`.
+    if let Some(sound) = value.try_downcast_ref::<super::sound::UiSound>() {
+        return sound.to_string();
+    }
     match value.reflect_ref() {
         // A size in a unit of the variant's name - `Px(20.0)` as `20px`, `Rem(1.5)` as `1.5rem` -
         // and a multiple of the font's size as the number alone.

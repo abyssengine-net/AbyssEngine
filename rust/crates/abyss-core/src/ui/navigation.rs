@@ -682,7 +682,9 @@ pub(crate) fn drive(
         }
     }
 
-    // Submit: what has focus pressed, where the control does not hear the key itself.
+    // Submit: what has focus pressed, where the control does not hear the key itself; `:active` for
+    // a moment as it is, as the pointer's press gives it (`super::sound`), which a control hearing
+    // its own key is given as it hears it.
     if submit.flags & action_flags::PRESSED != 0
         && let Some((element, kind)) = focused
     {
@@ -690,15 +692,22 @@ pub(crate) fn drive(
             && (pressed(KeyCode::Enter)
                 || pressed(KeyCode::NumpadEnter)
                 || pressed(KeyCode::Space));
+        let press = move |world: &mut World| super::sound::press_briefly(world, element);
         match kind {
             Kind::Button if !its_own_key => {
-                commands.trigger(bevy_ui_widgets::Activate { entity: element })
+                commands.queue(press);
+                commands.trigger(bevy_ui_widgets::Activate { entity: element });
             }
-            Kind::Toggle if !its_own_key => commands.trigger(ToggleChecked { entity: element }),
+            Kind::Toggle if !its_own_key => {
+                commands.queue(press);
+                commands.trigger(ToggleChecked { entity: element });
+            }
             Kind::Dropdown => {
+                commands.queue(press);
                 commands.trigger(DropdownKey { entity: element, key: DropdownKeys::Open });
             }
             Kind::Option => {
+                commands.queue(press);
                 commands.trigger(DropdownKey { entity: element, key: DropdownKeys::Pick });
             }
             Kind::Field if pad || pressed(KeyCode::Enter) || pressed(KeyCode::NumpadEnter) => {

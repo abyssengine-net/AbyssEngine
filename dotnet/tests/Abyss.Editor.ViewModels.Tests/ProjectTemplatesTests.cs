@@ -39,8 +39,8 @@ public sealed class ProjectTemplatesTests
     /// A template has what the editor writes as it first opens a game made from it, so the game's
     /// first commit has nothing changed after: its packages/.gitignore as the editor writes it once
     /// the packages it lists are restored, checked out as written; its .gitignore the engine's for a
-    /// game, which leaves out the solution each build writes; and VS Code's settings and suggested
-    /// extensions as the editor writes them.
+    /// game, which leaves out the solution each build writes; and VS Code's settings, what it is told
+    /// of the engine's CSS and its suggested extensions, as the editor writes them.
     /// </summary>
     [Theory]
     [InlineData("3d")]
@@ -64,7 +64,7 @@ public sealed class ProjectTemplatesTests
             }
 
             CodeEditorSettings.Write(written);
-            foreach (string file in (string[])["settings.json", "extensions.json"])
+            foreach (string file in (string[])["settings.json", "extensions.json", CodeEditorSettings.CssData])
             {
                 Assert.Equal(
                     File.ReadAllText(Path.Combine(written, CodeEditorSettings.Folder, file)),

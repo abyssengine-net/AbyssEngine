@@ -603,6 +603,7 @@ pub(crate) fn submit_field(world: &mut World, entity: Entity) {
             kind: ui_event_kind::SUBMITTED,
             value: 0.0,
         });
+        super::sound::play_moment(world, entity, super::sound::Moment::Submit);
     }
 }
 
@@ -649,6 +650,7 @@ fn heard_slide(
     change: On<ValueChange<f32>>,
     sliders: Query<(), (With<DocumentPart>, With<Slider>)>,
     mut events: ResMut<UiEvents>,
+    mut commands: Commands,
 ) {
     if !sliders.contains(change.source) {
         return;
@@ -658,6 +660,9 @@ fn heard_slide(
     if change.is_final {
         events.push(UiEvent { entity, kind: ui_event_kind::CHANGE_ENDED, value: change.value });
     }
+    // Its tick, as the player moves it (`super::sound`).
+    let (slider, value) = (change.source, change.value);
+    commands.queue(move |world: &mut World| super::sound::slid(world, slider, value));
 }
 
 /// Hears a document's text or number field changed: its text, not what else Bevy says the same of
