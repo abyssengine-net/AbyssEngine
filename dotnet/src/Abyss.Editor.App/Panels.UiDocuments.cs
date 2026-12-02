@@ -31,7 +31,7 @@ internal sealed partial class Panels
         // Nothing here changes while the document is open on its own: its saving writes over the file.
         if (file.WhyNotChanged is { } open)
         {
-            Wrapped($"{Icons.AppWindow} {open}", UiDocumentColor);
+            Wrapped($"{Icons.Layout} {open}", UiDocumentColor);
             ImGui.Spacing();
         }
 

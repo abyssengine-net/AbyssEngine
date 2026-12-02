@@ -695,7 +695,7 @@ internal sealed partial class Panels
 
             Placed("menu:new-animation-clip");
 
-            if (Menus.Item("New UI Document", Icons.AppWindow))
+            if (Menus.Item("New UI Document", Icons.Layout))
             {
                 Later(() =>
                 {
@@ -971,7 +971,7 @@ internal sealed partial class Panels
         Placed("menu:animation-clip");
 
         string? noUi = project.Making.WhyNoUiDocument;
-        if (Menus.Item(prefix + "UI Document", Icons.AppWindow, enabled: noUi is null))
+        if (Menus.Item(prefix + "UI Document", Icons.Layout, enabled: noUi is null))
         {
             Later(() => project.Making.NewUiDocument());
         }
@@ -2146,7 +2146,7 @@ internal sealed partial class Panels
     /// texture, cube for a model and a prefab, the prefab's in teal, film-slate for a scene,
     /// file-c-sharp for a script, file-code for a shader, sphere for a material, file-audio for a sound
     /// clip, person-simple-run for an animator controller, film-strip for an animation clip,
-    /// app-window for a UI document, file-css for a stylesheet, file-rs for a crate's Rust, file-js for
+    /// layout for a UI document, file-css for a stylesheet, file-rs for a crate's Rust, file-js for
     /// a script of the game's page, cpu for a package's native library, blueprint for a data asset,
     /// text-aa for a font, translate for a string table, globe for a localized asset, file-txt for a text
     /// file - file-md for a <c>.md</c>, <see cref="TextIconOf"/> - and file-dashed for a file the engine
@@ -2167,7 +2167,7 @@ internal sealed partial class Panels
         AssetFlavor.Audio => Icons.FileAudio,
         AssetFlavor.Controller => Icons.PersonSimpleRun,
         AssetFlavor.AnimationClip => Icons.FilmStrip,
-        AssetFlavor.UiDocument => Icons.AppWindow,
+        AssetFlavor.UiDocument => Icons.Layout,
         AssetFlavor.StyleSheet => Icons.FileCss,
         AssetFlavor.StringTable => Icons.Translate,
         AssetFlavor.Localized => Icons.Globe,

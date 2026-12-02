@@ -96,7 +96,7 @@ internal sealed partial class Panels
             switch (stage.Kind)
             {
                 case StageKind.UiDocument:
-                    Said($"{Icons.AppWindow} {stage.Name}", UiDocumentColor);
+                    Said($"{Icons.Layout} {stage.Name}", UiDocumentColor);
                     break;
                 case StageKind.Prefab:
                     Said($"{(_editor.Project.Entries.Any(entry => entry.IsVariant && entry.AssetPath == stage.Path) ? Icons.CubeFocus : Icons.Cube)} {stage.Name}", PrefabColor);

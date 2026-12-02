@@ -579,7 +579,7 @@ internal sealed partial class Panels
         string fileKind = field.FileKind is { Length: > 1 } ending ? $"{ending[1..].ToUpperInvariant()} File" : "File";
         string dataKind = _editor.Project.DataAssetTypes.FirstOrDefault(type => type.Name == field.DataType)?.Title
             ?? field.DataType?.Split('.')[^1] ?? "Data Asset";
-        (string kind, string icon) = clip ? ("Audio Clip", Icons.FileAudio) : controller ? ("Animator Controller", Icons.PersonSimpleRun) : ui ? ("UI Document", Icons.AppWindow) : data ? (dataKind, Icons.Blueprint) : file ? (fileKind, Icons.File) : scene ? ("Scene", Icons.FilmSlate) : ("Prefab", Icons.Cube);
+        (string kind, string icon) = clip ? ("Audio Clip", Icons.FileAudio) : controller ? ("Animator Controller", Icons.PersonSimpleRun) : ui ? ("UI Document", Icons.Layout) : data ? (dataKind, Icons.Blueprint) : file ? (fileKind, Icons.File) : scene ? ("Scene", Icons.FilmSlate) : ("Prefab", Icons.Cube);
         string said = data ? $"Drop a {dataKind} here, or pick one with the button"
             : file ? $"Drop {(field.FileKind is { } kindOf ? $"a {kindOf} file" : "a file")} here, or pick one with the button"
             : clip ? "Drop a sound clip here, or pick one with the button"

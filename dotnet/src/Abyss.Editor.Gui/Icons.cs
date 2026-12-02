@@ -33,7 +33,7 @@ public static class Icons
     /// <summary>Phosphor's <c>apple-logo</c>, for macOS in Build Settings' platforms.</summary>
     public const string AppleLogo = "\uE516";
 
-    /// <summary>Phosphor's <c>app-window</c>, for a UI document.</summary>
+    /// <summary>Phosphor's <c>app-window</c>, for a window a package adds to the editor, and for the game's interface as a whole.</summary>
     public const string AppWindow = "\uE5DA";
 
     /// <summary>Phosphor's <c>arrow-clockwise</c>, for Redo.</summary>
@@ -312,6 +312,9 @@ public static class Icons
     /// <summary>Phosphor's <c>keyboard</c>: the Input page, and a binding of a key.</summary>
     public const string Keyboard = "\uE2D8";
 
+    /// <summary>Phosphor's <c>layout</c>, for a UI document: a page laid out in parts.</summary>
+    public const string Layout = "\uE6D6";
+
     /// <summary>Phosphor's <c>lightbulb</c>, for making a point light, and one in the Scene panel.</summary>
     public const string Lightbulb = "\uE2DC";
 
@@ -530,7 +533,7 @@ public static class Icons
     /// Only these, because each size of each is a square of the atlas: every icon at every size
     /// would take more of it than all of the text.
     /// </remarks>
-    public static IReadOnlyList<string> Large { get; } = [AppWindow, Blueprint, Bone, Cpu, Cube, CubeFocus, FileAudio, FileCode, FileCSharp, FileCss, FileDashed, FileJs, FileMd, FileRs, FileTxt, FilmSlate, FilmStrip, Folder, Globe, Image, PersonSimpleRun, Sphere, TextAa, Translate];
+    public static IReadOnlyList<string> Large { get; } = [Blueprint, Bone, Cpu, Cube, CubeFocus, FileAudio, FileCode, FileCSharp, FileCss, FileDashed, FileJs, FileMd, FileRs, FileTxt, FilmSlate, FilmStrip, Folder, Globe, Image, Layout, PersonSimpleRun, Sphere, TextAa, Translate];
 
     /// <summary>
     /// The icons the Scene panel marks its lights, 2D lights among them, cameras, camera bounds, sources of sound, particle planes and emitters, trails, lines and fog volumes with,
