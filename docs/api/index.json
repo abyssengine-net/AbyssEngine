@@ -1582,6 +1582,24 @@
           "summary": "Marks a class whose static methods answer the JSImportAttribute methods of JSStandInAttribute.Of in the editor and in a desktop build, where there is no page: each the method of the same name, parameters and result."
         },
         {
+          "page": "abyss.core.javaexception",
+          "title": "JavaException",
+          "kind": "Class",
+          "summary": "What Java threw at a JavaImportAttribute method's call, or why it could not be called - its class or its method not there - as Java said it."
+        },
+        {
+          "page": "abyss.core.javaimportattribute",
+          "title": "JavaImportAttribute",
+          "kind": "Class",
+          "summary": "Marks a static partial method whose body the engine writes: on Android it calls the static Java method of the same name, camel-cased, in the Java class named after its class in its package's Android namespace (Billing.PriceOf in the package acme.billing calls acme.billing.Billing.priceOf, kept in the package's android/java), and in the editor and on other platforms the same method of its class's stand-in (JavaStandInAttribute)."
+        },
+        {
+          "page": "abyss.core.javastandinattribute",
+          "title": "JavaStandInAttribute",
+          "kind": "Class",
+          "summary": "Marks a class whose static methods answer the JavaImportAttribute methods of JavaStandInAttribute.Of in the editor and anywhere but on Android, where there is no Java: each the method of the same name, parameters and result."
+        },
+        {
           "page": "abyss.core.key",
           "title": "Key",
           "kind": "Enum",

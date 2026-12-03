@@ -208,6 +208,9 @@ jni = { workspace = true }
 # Only for the test that compares a model's import with what Bevy's glTF loader makes of the file,
 # which installs the loader and the scene type it builds.
 bevy_world_serialization = { workspace = true }
+# Only for the tests of calls into Java (`src/java.rs`), which start a JVM of their own on the
+# desktop, the JDK's at JAVA_HOME.
+jni = { workspace = true, features = ["invocation"] }
 
 # AVFoundation's asset reader, which the tests read a video the editor wrote back with.
 [target.'cfg(target_os = "macos")'.dev-dependencies]

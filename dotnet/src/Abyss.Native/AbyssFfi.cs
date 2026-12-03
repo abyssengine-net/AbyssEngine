@@ -228,6 +228,12 @@ public static class AbyssStatus
     /// <summary>A session that could not be begun on disk: its folder, its log or its marker could not be made; the message says which and why.</summary>
     public const int InvalidSession = -101;
 
+    /// <summary>A call into Java where there is none: anywhere but on Android.</summary>
+    public const int NoJava = -102;
+
+    /// <summary>What a call into Java threw, or why it could not be made - its class or its method not there; the message is Java's.</summary>
+    public const int JavaException = -103;
+
     /// <summary>Vertex data could not describe a mesh; the message says how.</summary>
     public const int InvalidMesh = -34;
 
@@ -329,6 +335,32 @@ public static class AbyssStatus
     /// says what the panic was and where it was raised.
     /// </summary>
     public const int Poisoned = -60;
+}
+
+/// <summary>
+/// One argument of a call into Java, or what kind its result is. Layout must match
+/// <c>abyss_ffi::AbyssJavaArgument</c>.
+/// </summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct NativeJavaArgument
+{
+    /// <summary>Its kind: 0 a <c>boolean</c>, 1 an <c>int</c>, 2 a <c>long</c>, 3 a <c>float</c>, 4 a <c>double</c>, 5 a <c>String</c>, 6 a <c>byte[]</c>; for a result alone, 7 nothing.</summary>
+    public uint Kind;
+
+    /// <summary>1 for a null <c>String</c> or <c>byte[]</c>.</summary>
+    public uint Null;
+
+    /// <summary>A <c>boolean</c>, 0 or 1, an <c>int</c> or a <c>long</c>.</summary>
+    public long Integer;
+
+    /// <summary>A <c>float</c> or a <c>double</c>.</summary>
+    public double Real;
+
+    /// <summary>A <c>String</c>'s UTF-8 or a <c>byte[]</c>'s bytes.</summary>
+    public byte* Data;
+
+    /// <summary>How many bytes <see cref="Data"/> holds.</summary>
+    public uint Length;
 }
 
 /// <summary>

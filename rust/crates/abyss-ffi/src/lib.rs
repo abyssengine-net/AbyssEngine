@@ -597,6 +597,8 @@ mod platform;
 pub use platform::*;
 mod page;
 pub use page::*;
+mod java;
+pub use java::*;
 mod windows;
 pub use windows::*;
 mod render;

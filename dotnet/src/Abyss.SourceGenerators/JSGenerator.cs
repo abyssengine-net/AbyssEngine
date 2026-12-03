@@ -412,7 +412,7 @@ public sealed class JSGenerator : IIncrementalGenerator
         && type.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic"
         && type.Name is "List" or "IReadOnlyList";
 
-    private static bool InGeneric(INamedTypeSymbol type)
+    internal static bool InGeneric(INamedTypeSymbol type)
     {
         for (INamedTypeSymbol? current = type; current is not null; current = current.ContainingType)
         {
@@ -426,7 +426,7 @@ public sealed class JSGenerator : IIncrementalGenerator
     }
 
     /// <summary>Whether the generated code, in the same assembly, can name the type: no part of it private or protected.</summary>
-    private static bool Reachable(INamedTypeSymbol type)
+    internal static bool Reachable(INamedTypeSymbol type)
     {
         for (INamedTypeSymbol? current = type; current is not null; current = current.ContainingType)
         {
@@ -440,7 +440,7 @@ public sealed class JSGenerator : IIncrementalGenerator
     }
 
     /// <summary>The type and those it is inside, outermost first; default where one is not partial.</summary>
-    private static ImmutableArray<TypeNest> Nesting(INamedTypeSymbol type)
+    internal static ImmutableArray<TypeNest> Nesting(INamedTypeSymbol type)
     {
         ImmutableArray<TypeNest> nesting = Abyss.SourceGenerators.Nesting.Of(type, out ImmutableArray<INamedTypeSymbol> notPartial);
         return notPartial.IsEmpty && !nesting.Any(nest => nest.Keyword == "interface") ? nesting : default;
@@ -449,10 +449,10 @@ public sealed class JSGenerator : IIncrementalGenerator
     private static readonly SymbolDisplayFormat Emitted = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
-    private static string Display(ITypeSymbol type) => type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    internal static string Display(ITypeSymbol type) => type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     /// <summary>What a method takes and gives, as two methods must have alike to stand in for each other.</summary>
-    private static string Signature(IMethodSymbol method) =>
+    internal static string Signature(IMethodSymbol method) =>
         (method.ReturnsVoid ? "void" : Display(method.ReturnType)) + "(" + string.Join(", ", method.Parameters.Select(parameter => Display(parameter.Type))) + ")";
 
     private static string Key(INamedTypeSymbol type)
@@ -467,7 +467,7 @@ public sealed class JSGenerator : IIncrementalGenerator
         return key.ToString();
     }
 
-    private static string Keywords(Accessibility accessibility) => accessibility switch
+    internal static string Keywords(Accessibility accessibility) => accessibility switch
     {
         Accessibility.Public => "public",
         Accessibility.Internal => "internal",
@@ -1141,9 +1141,9 @@ public sealed class JSGenerator : IIncrementalGenerator
         return file.ToString();
     }
 
-    private static string Identifier(string name) => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None || SyntaxFacts.GetContextualKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
+    internal static string Identifier(string name) => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None || SyntaxFacts.GetContextualKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
 
-    private static string Literal(string text) => SymbolDisplay.FormatLiteral(text, quote: true);
+    internal static string Literal(string text) => SymbolDisplay.FormatLiteral(text, quote: true);
 
     private static string Quoted(string text) => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 

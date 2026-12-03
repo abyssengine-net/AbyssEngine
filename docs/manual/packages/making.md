@@ -145,6 +145,42 @@ Name the Maven libraries the Java code uses in `package.json`, each at one exact
 
 A build for Android makes each such package a module of the app, built in a Java package named after the package's id: `acme.fx-pack` builds as `acme.fx_pack`. Set `"namespace"` in the same `android` object to use another. The Java code gets the game's activity from `net.abyssengine.Abyss.activity()`.
 
+### Call Java from C#
+
+Mark a `static partial` method `[JavaImport]` and leave out its body. On Android, it calls the static Java method of the same name, camel-cased, in the Java class named after its C# class, in the package's Java package:
+
+```csharp
+// packages/acme.billing/scripts/Billing.cs
+public static partial class Billing
+{
+    [JavaImport]
+    public static partial string? PriceOf(string product);   // acme.billing.Billing.priceOf
+}
+```
+
+```java
+// packages/acme.billing/android/java/acme/billing/Billing.java
+package acme.billing;
+
+public final class Billing {
+    public static String priceOf(String product) { ... }
+}
+```
+
+`bool`, `int`, `long`, `float`, `double`, `string` and `byte[]` cross as Java's `boolean`, `int`, `long`, `float`, `double`, `String` and `byte[]`. A string or an array can be null. The call runs on the thread that makes it. What Java throws, or a class or method that isn't there, arrives as a `JavaException`. A method whose result is a `string` that isn't nullable throws when Java returns null.
+
+In the editor and on other platforms, a class marked `[JavaStandIn]` answers instead, with a static method of the same name, parameters and result. Without one, the method returns its result's default and says so once in the **Logs** panel.
+
+```csharp
+[JavaStandIn(typeof(Billing))]
+internal static class BillingInEditor
+{
+    public static string? PriceOf(string product) => "$0.99";
+}
+```
+
+An Android build defines `ABYSS_ANDROID` for your game and its packages.
+
 ## Export a version
 
 Export writes a package into your registry as a version for other games to install.

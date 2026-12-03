@@ -296,6 +296,7 @@ public sealed class AbyssWritePackageProjects : Task
 
         Property(text, "AbyssPackageId", package.Id);
         Property(text, "AbyssPackageNeeds", string.Join(";", package.Needs));
+        Property(text, "AbyssAndroidNamespace", package.AndroidNamespace);
         Property(text, "RootNamespace", package.Namespace);
         Property(text, "AssemblyName", package.Namespace);
         text.AppendLine("  </PropertyGroup>");

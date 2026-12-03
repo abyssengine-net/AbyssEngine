@@ -552,4 +552,40 @@ internal static class Diagnostics
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
+
+    /// <summary>A [JavaImport] method that is no static partial method without a body, of a class the engine can write the other half of.</summary>
+    internal static readonly DiagnosticDescriptor JavaImportMustBePartial = new(
+        id: "ABYSS057",
+        title: "A [JavaImport] method must be static and partial",
+        messageFormat: "{0} is marked [JavaImport], so its body is the engine's: it is a static partial method with no body, of a partial class that is not generic, with no ref, out or in parameters",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [JavaImport] method taking or giving what does not cross to Java.</summary>
+    internal static readonly DiagnosticDescriptor JavaTypeDoesNotCross = new(
+        id: "ABYSS058",
+        title: "What a method takes or gives does not cross to Java",
+        messageFormat: "{0}'s {1} is {2}, which does not cross to Java: bool, int, long, float, double, string and byte[] do",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A stand-in method whose parameters or result are not its [JavaImport] method's, so it cannot answer for it.</summary>
+    internal static readonly DiagnosticDescriptor JavaStandInDiffers = new(
+        id: "ABYSS059",
+        title: "A stand-in method differs from its [JavaImport] method",
+        messageFormat: "{0} cannot stand in for {1}: it is public or internal, static, and takes and gives what it does, and it is {2} where {1} is {3}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [JavaImport] method outside a package, which has no Java of its own to call.</summary>
+    internal static readonly DiagnosticDescriptor JavaImportOutsidePackage = new(
+        id: "ABYSS060",
+        title: "A [JavaImport] method is a package's",
+        messageFormat: "{0} is marked [JavaImport], which calls the Java in a package's android folder: move it into a package",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }

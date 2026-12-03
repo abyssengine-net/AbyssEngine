@@ -305,6 +305,12 @@ pub enum AbyssError {
     /// A session that could not be begun on disk: its folder, its log or its marker could not be
     /// made; the message says which and why. See `crate::session`.
     InvalidSession(String),
+    /// A call into Java where there is none: anywhere but on Android, where a game's
+    /// `[JavaImport]` methods go to its stand-in instead; see `crate::java`.
+    NoJava,
+    /// What a call into Java threw, or why it could not be made - its class or its method not
+    /// there - as Java says it; see `crate::java`.
+    JavaException(String),
     /// An entry point only the editor calls, called in a game's executable, which is built without
     /// what it does; see `abyss-macros`. Names the entry point.
     NotInBuiltGame(&'static str),
@@ -445,6 +451,8 @@ impl AbyssError {
             Self::InvalidRecording(_) => -95,
             Self::InvalidStrings(_) => -100,
             Self::InvalidSession(_) => -101,
+            Self::NoJava => -102,
+            Self::JavaException(_) => -103,
             Self::AppIsDriving => -28,
             Self::AppExited => -29,
             Self::Panic => -99,
@@ -710,6 +718,10 @@ impl fmt::Display for AbyssError {
             Self::InvalidRecording(why) => write!(f, "{why}"),
             Self::InvalidStrings(why) => write!(f, "{why}"),
             Self::InvalidSession(why) => write!(f, "{why}"),
+            Self::NoJava => {
+                write!(f, "there is no Java to call: the game is not playing on Android")
+            }
+            Self::JavaException(thrown) => write!(f, "{thrown}"),
             Self::InvalidAudio(why) => write!(f, "{why}"),
             Self::InvalidSortingLayers(why) => write!(f, "{why}"),
             Self::InvalidInputActions(why) => write!(f, "{why}"),

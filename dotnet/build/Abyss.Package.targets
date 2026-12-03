@@ -40,10 +40,16 @@
     <DefineConstants>$(DefineConstants);ABYSS_WEB</DefineConstants>
   </PropertyGroup>
 
+  <!-- Built into a game for Android, with ABYSS_ANDROID as the game is: its [JavaImport] methods call its Java. -->
+  <PropertyGroup Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true'">
+    <DefineConstants>$(DefineConstants);ABYSS_ANDROID</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <CompilerVisibleProperty Include="AbyssPackage" />
     <CompilerVisibleProperty Include="AbyssPackageId" />
     <CompilerVisibleProperty Include="AbyssPackageNeeds" />
+    <CompilerVisibleProperty Include="AbyssAndroidNamespace" />
     <CompilerVisibleProperty Include="RootNamespace" />
     <CompilerVisibleProperty Include="AbyssAssets" />
     <CompilerVisibleProperty Include="AbyssShaders" />

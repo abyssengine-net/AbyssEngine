@@ -61,3 +61,7 @@ ABYSS053 | AbyssEngine | Warning | A settings file's keys cannot all be written.
 ABYSS054 | AbyssEngine | Error | Project settings cannot be under their Parent's page.
 ABYSS055 | AbyssEngine | Error | A UI document's class is declared in two namespaces.
 ABYSS056 | AbyssEngine | Error | A UI document's class does not end in View.
+ABYSS057 | AbyssEngine | Error | A [JavaImport] method must be static and partial.
+ABYSS058 | AbyssEngine | Error | What a method takes or gives does not cross to Java.
+ABYSS059 | AbyssEngine | Error | A stand-in method differs from its [JavaImport] method.
+ABYSS060 | AbyssEngine | Error | A [JavaImport] method is a package's.

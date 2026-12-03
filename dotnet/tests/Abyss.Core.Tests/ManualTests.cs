@@ -12,7 +12,7 @@ namespace Abyss.Core.Tests;
 public sealed partial class ManualTests
 {
     /// <summary>The languages a code block may name, the ones the website colors or shows as they are.</summary>
-    private static readonly HashSet<string> Languages = new(StringComparer.Ordinal) { "csharp", "rust", "json", "toml", "shell", "text", "xml", "wgsl", "css", "javascript", "html" };
+    private static readonly HashSet<string> Languages = new(StringComparer.Ordinal) { "csharp", "rust", "json", "toml", "shell", "text", "xml", "wgsl", "css", "javascript", "html", "java" };
 
     /// <summary>The engines a tutorial may compare Abyss with, and nothing else may name.</summary>
     [GeneratedRegex(@"\b(Unity|Godot|Unreal)\b")]

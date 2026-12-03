@@ -62,6 +62,24 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_page_call(string script, string function, byte* args, uint argsLength, uint call, int* outKind);
 
+    /// <summary>
+    /// Calls the static method <paramref name="method"/> of the app's Java class <paramref name="javaClass"/>,
+    /// its binary name, with <paramref name="count"/> arguments, for a result of the kind
+    /// <paramref name="returns"/> (see <see cref="NativeJavaArgument"/>): a <c>boolean</c>, an <c>int</c>
+    /// or a <c>long</c> into <paramref name="outInteger"/>, a <c>float</c> or a <c>double</c> into
+    /// <paramref name="outReal"/>, and a <c>String</c>'s UTF-8 or a <c>byte[]</c>'s length into
+    /// <paramref name="outLength"/>, -1 for null, its bytes kept for <see cref="abyss_java_result"/>.
+    /// Fails with <see cref="AbyssStatus.NoJava"/> anywhere but on Android, and <see cref="AbyssStatus.JavaException"/> with what Java threw.
+    /// </summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_java_call(string javaClass, string method, NativeJavaArgument* arguments, uint count, uint returns, long* outInteger, double* outReal, int* outLength);
+
+    /// <summary>Copies what the last call into Java on this thread returned as a <c>String</c>'s UTF-8 or a <c>byte[]</c>, as much as <paramref name="capacity"/> holds; its whole length goes to <paramref name="outWritten"/>.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_java_result(byte* output, uint capacity, uint* outWritten);
+
     /// <summary>Takes the oldest settled call to the page: its number, whether it was kept, its text 0 of <see cref="abyss_page_text"/>; <paramref name="outTaken"/> is zero when none has settled.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

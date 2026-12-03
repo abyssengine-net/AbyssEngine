@@ -23,6 +23,7 @@ internal static class Projects
     private const string PackageProperty = "build_property.AbyssPackage";
     private const string PackageIdProperty = "build_property.AbyssPackageId";
     private const string PackageNeedsProperty = "build_property.AbyssPackageNeeds";
+    private const string AndroidNamespaceProperty = "build_property.AbyssAndroidNamespace";
     private const string NamespaceProperty = "build_property.RootNamespace";
 
     /// <summary>Whether the project is a game, a package, or neither.</summary>
@@ -38,6 +39,10 @@ internal static class Projects
     /// <summary>A package's id; null where the project is not one, or says none.</summary>
     internal static string? PackageIdOf(AnalyzerConfigOptions global) =>
         global.TryGetValue(PackageIdProperty, out string? id) && !string.IsNullOrWhiteSpace(id) ? id!.Trim() : null;
+
+    /// <summary>The Java package a package's Android code is built in, as its project says it; null where it says none.</summary>
+    internal static string? AndroidNamespaceOf(AnalyzerConfigOptions global) =>
+        global.TryGetValue(AndroidNamespaceProperty, out string? space) && !string.IsNullOrWhiteSpace(space) ? space!.Trim() : null;
 
     /// <summary>The ids of the packages a package needs, as its project says them: joined by semicolons.</summary>
     internal static string PackageNeedsOf(AnalyzerConfigOptions global) =>

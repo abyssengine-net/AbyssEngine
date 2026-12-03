@@ -78,6 +78,9 @@ pub mod implied;
 pub mod import;
 pub mod input;
 pub mod inspect;
+// On Android, and in its tests on the desktop, against a JVM of their own.
+#[cfg(any(target_os = "android", test))]
+pub mod java;
 pub mod kin;
 pub mod layer;
 pub mod layout;
