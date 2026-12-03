@@ -17,11 +17,15 @@ public sealed class AddOnServerTests : IDisposable
     private readonly List<AddOnServer> _servers = [];
     private readonly HttpClient _client = new();
 
+    // This test's own page, which no other server serves: another test's, run beside it, may take
+    // a port this one let go of.
+    private readonly string _page = $"<p>game {Guid.NewGuid():N}</p>";
+
     public AddOnServerTests()
     {
         Directory.CreateDirectory(Path.Combine(_root, "builds", "web"));
         Directory.CreateDirectory(Path.Combine(_root, "builds", "win64-addons"));
-        File.WriteAllText(Path.Combine(_root, "builds", "web", "index.html"), "<p>game</p>");
+        File.WriteAllText(Path.Combine(_root, "builds", "web", "index.html"), _page);
         File.WriteAllBytes(Path.Combine(_root, "builds", "win64-addons", "levels.abypack"), [.. Enumerable.Range(0, 400_000).Select(at => (byte)at)]);
         File.WriteAllText(Path.Combine(_root, "builds", "win64-addons", "catalog_0.1.0.json"), "{}");
         File.WriteAllText(Path.Combine(_root, "secret.txt"), "not served");
@@ -93,7 +97,7 @@ public sealed class AddOnServerTests : IDisposable
         Assert.Equal("{}", await listedAgain.Content.ReadAsStringAsync());
 
         using HttpResponseMessage page = await _client.GetAsync(new Uri(server.Address, "web/?content=/web-addons/"));
-        Assert.Equal("<p>game</p>", await page.Content.ReadAsStringAsync());
+        Assert.Equal(_page, await page.Content.ReadAsStringAsync());
         Assert.Equal("text/html", page.Content.Headers.ContentType?.MediaType);
 
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(new Uri(server.Address, "web/missing.wasm"))).StatusCode);
@@ -123,14 +127,32 @@ public sealed class AddOnServerTests : IDisposable
 
         AddOnServer other = Started();
         Assert.NotEqual(server.Address!.Port, other.Address!.Port);
-        Assert.Equal("<p>game</p>", await _client.GetStringAsync(new Uri(other.Address, "web/index.html")));
+        Assert.Equal(_page, await _client.GetStringAsync(new Uri(other.Address, "web/index.html")));
 
         Uri was = other.Address;
         other.Stop();
         Assert.False(other.Running);
         Assert.Null(other.Address);
-        await Assert.ThrowsAsync<HttpRequestException>(() => _client.GetAsync(new Uri(was, "web/index.html")));
+        Assert.Null(await PageAt(new Uri(was, "web/index.html")));
         Assert.Throws<ArgumentException>(() => other.Start(string.Empty));
+    }
+
+    /// <summary>
+    /// This test's page where <paramref name="uri"/> answers with it, or null: nothing answering, or
+    /// another server, which may have taken the port since.
+    /// </summary>
+    private async Task<string?> PageAt(Uri uri)
+    {
+        try
+        {
+            using HttpResponseMessage response = await _client.GetAsync(uri);
+            string text = await response.Content.ReadAsStringAsync();
+            return response.IsSuccessStatusCode && text == _page ? text : null;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
     }
 
     private AddOnServer Started()
