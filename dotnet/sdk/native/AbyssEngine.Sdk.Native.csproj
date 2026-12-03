@@ -18,6 +18,10 @@
     <PackageId>AbyssEngine.Sdk.Native.$(AbyssNativeRuntime)</PackageId>
     <Description>The AbyssEngine SDK's native library for $(AbyssNativeRuntime), which a game built with AbyssEngine.Sdk on such a machine is given.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://abyssengine.net</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/abyssengine-net/AbyssEngine</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <IsPackable>true</IsPackable>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IncludeSymbols>false</IncludeSymbols>
@@ -28,6 +32,11 @@
 
   <ItemGroup Condition="'$(AbyssNativeLibrary)' != ''">
     <None Include="$(AbyssNativeLibrary)" Pack="true" PackagePath="native/" />
+  </ItemGroup>
+
+  <!-- What nuget.org shows on the package's page. -->
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

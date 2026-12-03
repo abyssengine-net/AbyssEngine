@@ -53,7 +53,8 @@ public sealed class SdkTests : IDisposable
     /// The SDK packed into a folder of the test's, at its own version, with the engine's libraries
     /// built for two other runtimes beside this one's, and a stale one for this runtime that the
     /// library just built is packed in place of: the SDK holding no library but the WebSockets a web
-    /// build compiles in, and a package each of one; a game outside the repository naming it, with a package of its own, built by the
+    /// build compiles in, and a package each of one, every package with its README, the website and
+    /// the repository for nuget.org's page; a game outside the repository naming it, with a package of its own, built by the
     /// editor's build, its package's project importing the SDK by name and version and nothing of
     /// the machine, the library of this runtime's package beside it, and put there again over a
     /// newer one; then built as for an executable with no cargo to run, refused before anything is
@@ -86,6 +87,17 @@ public sealed class SdkTests : IDisposable
         using (System.IO.Compression.ZipArchive package = System.IO.Compression.ZipFile.OpenRead(Path.Combine(feed, $"AbyssEngine.Sdk.Native.{own}.{_version}.nupkg")))
         {
             Assert.True(package.GetEntry($"native/{NativeName}")!.Length > "stale".Length);
+        }
+
+        foreach (string file in Directory.GetFiles(feed))
+        {
+            using System.IO.Compression.ZipArchive package = System.IO.Compression.ZipFile.OpenRead(file);
+            Assert.True(package.GetEntry("README.md")?.Length > 0, file);
+            using var spec = new StreamReader(package.Entries.Single(entry => entry.FullName.EndsWith(".nuspec", StringComparison.Ordinal)).Open());
+            string said = spec.ReadToEnd();
+            Assert.Contains("<readme>README.md</readme>", said, StringComparison.Ordinal);
+            Assert.Contains("<projectUrl>https://abyssengine.net/</projectUrl>", said, StringComparison.Ordinal);
+            Assert.Contains("url=\"https://github.com/abyssengine-net/AbyssEngine\"", said, StringComparison.Ordinal);
         }
 
         string[] Entries(string file)

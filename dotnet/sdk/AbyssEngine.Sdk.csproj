@@ -22,6 +22,10 @@
     <PackageType>MSBuildSdk</PackageType>
     <Description>The AbyssEngine SDK: a game's project is &lt;Project Sdk="AbyssEngine.Sdk/$(Version)"&gt;.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://abyssengine.net</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/abyssengine-net/AbyssEngine</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <IsPackable>true</IsPackable>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IncludeSymbols>false</IncludeSymbols>
@@ -34,6 +38,11 @@
     <!-- Where the engine's libraries built on other machines are put to be packed, a folder each by its runtime's name. -->
     <AbyssSdkNatives Condition="'$(AbyssSdkNatives)' == ''">$(MSBuildThisFileDirectory)..\artifacts\native\</AbyssSdkNatives>
   </PropertyGroup>
+
+  <!-- What nuget.org shows on the package's page. -->
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <!-- Built first, so what is packed is there; nothing of them is this project's. -->
   <ItemGroup>
