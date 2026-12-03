@@ -99,6 +99,8 @@ A material can draw a sprite its own way, such as a hit flash, an outline, a dis
 2. In your assets, choose **+ ▸ Material** and pick the new shader in its **Shader** list.
 3. Drop the material on the sprite's **Material** slot, or pick it there.
 
+The material's Inspector shows it on a white square sprite as you change its values.
+
 A new Sprite shader has a **Color** that tints the sprite and a **Flash** that turns it toward **Flash Color**: at 1, the sprite is a silhouette of that color. See [A sprite's shader](../graphics/shaders.md#a-sprites-shader) to write your own. The Material slot lists only materials running a sprite's shader. A material running a mesh's or a UI shader draws the sprite magenta, and the **Logs** panel says why.
 
 Every sprite drawn with one material shares its values. To flash one enemy, give it a copy:

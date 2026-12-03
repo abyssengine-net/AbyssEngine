@@ -135,6 +135,32 @@ public sealed class MaterialPreviewTests : IDisposable
     }
 
     /// <summary>
+    /// A material running a sprite's shader is shown on a square sprite drawn with it, whatever the
+    /// shape, and says so; one of Bevy's own surface after it is shown on its shape again.
+    /// </summary>
+    [Fact]
+    public void ASpritesMaterialIsShownOnASprite()
+    {
+        Directory.CreateDirectory(Path.Combine(_game, "shaders"));
+        File.WriteAllText(Path.Combine(_game, "shaders", "flash.wesl"), ShaderTemplates.Sprite);
+        File.WriteAllText(Path.Combine(Assets, "materials", "flash.mat"), """{"abyssMaterial": 1, "shader": "shaders/flash.wesl"}""");
+        (World world, EditorViewModel editor) = Project();
+        MaterialPreview preview = editor.MaterialPreview;
+
+        preview.Follow(Inspector<MaterialFileViewModel>(editor, "materials/flash.mat"));
+        Assert.True(preview.ShowsSprite);
+        ulong sprite = preview.Instance;
+        Assert.NotEqual(0UL, sprite);
+        Assert.Contains(SpriteEditor.Component, world.ComponentsOf(sprite).Select(world.NameOf));
+        Assert.Equal("materials/flash.mat", world.PathOf(Assert.NotNull(world.MaterialOf(sprite))));
+        Assert.Equal(world.ImageByName("Square"), world.SpriteImage(sprite));
+
+        preview.Follow(Inspector<MaterialFileViewModel>(editor, Red));
+        Assert.False(preview.ShowsSprite);
+        Assert.DoesNotContain(SpriteEditor.Component, world.ComponentsOf(preview.Instance).Select(world.NameOf));
+    }
+
+    /// <summary>
     /// A model and a material share the engine's preview: one picked while the other is shown takes
     /// it, and the other let go of afterwards, later in the same frame, leaves it showing the one
     /// picked. Its light, switched off, is off for both, and on again.

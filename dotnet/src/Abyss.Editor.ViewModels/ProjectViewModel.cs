@@ -1501,6 +1501,13 @@ public sealed class ProjectViewModel
     private long _drawingAt;
 
     /// <summary>
+    /// Whether the material file at <paramref name="material"/> under the assets runs a sprite's
+    /// shader, which only a sprite is drawn with: what its preview and its picture are drawn on.
+    /// Read from the files each time, as it is asked once for each one drawn.
+    /// </summary>
+    internal bool DrawsSprite(string material) => ShaderKindOf(material) == ShaderKind.Sprite;
+
+    /// <summary>
     /// What the shader the material file at <paramref name="material"/> under the assets runs draws:
     /// the one it names, found by its identity in the shaders folder where it has moved. None for a
     /// material of Bevy's own surface, and for a file or shader that cannot be read.

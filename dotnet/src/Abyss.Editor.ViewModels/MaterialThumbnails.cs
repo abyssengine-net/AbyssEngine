@@ -8,9 +8,10 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// Pictures of the project's materials for the Project panel's tiles: each material drawn by the
-/// engine on a sphere, once, and kept as a PNG in the project's cache, which a tile shows as it
-/// shows an image (<see cref="ProjectThumbnails"/>). A material is drawn again once its file, an
-/// image it names or its shader changes.
+/// engine on a sphere - or one running a sprite's shader on a sprite, which is all it draws - once,
+/// and kept as a PNG in the project's cache, which a tile shows as it shows an image
+/// (<see cref="ProjectThumbnails"/>). A material is drawn again once its file, an image it names or
+/// its shader changes.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -34,6 +35,7 @@ public sealed class MaterialThumbnails
 
     private readonly IEngineGateway _engine;
     private readonly Func<string, bool> _importing;
+    private readonly Func<string, bool> _drawsSprite;
     private readonly Dictionary<string, Known> _known = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _wanted = [];
     private AssetDatabase? _database;
@@ -43,10 +45,12 @@ public sealed class MaterialThumbnails
     /// <summary>Makes the pictures of a project, none until it is opened.</summary>
     /// <param name="engine">The engine thread, which draws them.</param>
     /// <param name="importing">Whether an image, by its path under the asset root, is being imported, which a material drawn with it waits for.</param>
-    internal MaterialThumbnails(IEngineGateway engine, Func<string, bool> importing)
+    /// <param name="drawsSprite">Whether a material file, by its path under the asset root, runs a sprite's shader, which is pictured on a sprite (<see cref="MaterialPreview.Sprite"/>) rather than a sphere.</param>
+    internal MaterialThumbnails(IEngineGateway engine, Func<string, bool> importing, Func<string, bool> drawsSprite)
     {
         _engine = engine;
         _importing = importing;
+        _drawsSprite = drawsSprite;
     }
 
     /// <summary>The folder the pictures are kept in, its whole path; empty before a project is opened.</summary>
@@ -149,9 +153,16 @@ public sealed class MaterialThumbnails
         }
 
         var document = new SceneDocument();
-        document.Assets.Add(new SceneAsset { Name = "Sphere", Kind = SceneAssetKind.Mesh });
-        document.Assets.Add(new SceneAsset { Name = "material", Kind = SceneAssetKind.Material, Path = path, Guid = database.IdOf(path) });
-        document.Entities.Add(new SceneEntity { Name = "Material Thumbnail", Mesh = "Sphere", Material = "material" });
+        if (_drawsSprite(path))
+        {
+            document.Entities.Add(MaterialPreview.Sprite("Material Thumbnail", path));
+        }
+        else
+        {
+            document.Assets.Add(new SceneAsset { Name = "Sphere", Kind = SceneAssetKind.Mesh });
+            document.Assets.Add(new SceneAsset { Name = "material", Kind = SceneAssetKind.Material, Path = path, Guid = database.IdOf(path) });
+            document.Entities.Add(new SceneEntity { Name = "Material Thumbnail", Mesh = "Sphere", Material = "material" });
+        }
 
         var asked = new Drawing(path, known.Stamp, 0);
         _drawing = asked;

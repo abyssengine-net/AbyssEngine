@@ -40,6 +40,15 @@
 //!
 //! What is shown is any entity tree: a model's instance, or one of the engine's shapes drawn with
 //! a material the editor inspects.
+//!
+//! # A sprite
+//!
+//! Only a 2D camera draws a sprite (bevy_core_pipeline 0.20.1, `src/core_2d/mod.rs:396`), so the
+//! preview keeps a 2D camera beside its 3D one, on its layer and drawing into its picture after it
+//! and clearing nothing, as the Scene panel's does (`crate::sprite`): on while the preview draws
+//! and what it shows is a sprite, such as one drawn with a sprite's material. It looks at the
+//! origin from in front, a unit and a little more of the world high, nearer as the orbit zooms in;
+//! it does not turn.
 
 use bevy_asset::Handle;
 use bevy_camera::primitives::Aabb;
@@ -70,6 +79,10 @@ pub const PREVIEW_RENDER_LAYER: usize = crate::render_layers::PREVIEW;
 /// The color behind the model: the editor's darker panel gray, sRGB `#1b1e26`.
 const BACKGROUND: Color = Color::srgb(0.106, 0.118, 0.149);
 
+/// How much of the world the 2D camera sees from top to bottom, in units, unzoomed: a sprite a
+/// unit high and a margin round it.
+pub(crate) const SPRITE_VIEW: f32 = 1.25;
+
 /// How strong the preview's light is, in lux: a bright day, a little under the daylight the
 /// camera's exposure, Bevy's default, is set for, so a light surface is not washed out.
 pub(crate) const LIGHT_LUX: f32 = 7_500.0;
@@ -89,6 +102,8 @@ pub(crate) const AMBIENT_BRIGHTNESS: f32 = 250.0;
 #[derive(Resource, Debug)]
 pub struct Preview {
     camera: Entity,
+    /// The 2D camera, which draws a sprite shown; see the module's notes.
+    sprites: Entity,
     light: Entity,
     root: Option<Entity>,
     orbit: Orbit,
@@ -101,6 +116,11 @@ impl Preview {
     /// The preview's camera.
     pub fn camera(&self) -> Entity {
         self.camera
+    }
+
+    /// The preview's 2D camera, which draws a sprite shown.
+    pub fn sprite_camera(&self) -> Entity {
+        self.sprites
     }
 
     /// The preview's light.
@@ -213,27 +233,51 @@ pub fn show_in(world: &mut World, image: Handle<Image>, scale: f32) -> AbyssResu
         )));
     }
 
-    let camera = preview(world).camera;
-    let mut held = world.entity_mut(camera);
-
-    let already = matches!(
-        held.get::<RenderTarget>(),
-        Some(RenderTarget::Image(current)) if current.handle == image && current.scale_factor == scale
-    );
-    if !already {
-        held.insert(RenderTarget::Image(ImageRenderTarget { handle: image, scale_factor: scale }));
-        // Bevy does not notice a camera's target changing; see `crate::render::set_target`.
-        if let Some(mut projection) = held.get_mut::<Projection>() {
-            projection.set_changed();
+    let (camera, sprites) = {
+        let preview = preview(world);
+        (preview.camera, preview.sprites)
+    };
+    for drawing in [camera, sprites] {
+        let mut held = world.entity_mut(drawing);
+        let already = matches!(
+            held.get::<RenderTarget>(),
+            Some(RenderTarget::Image(current)) if current.handle == image && current.scale_factor == scale
+        );
+        if !already {
+            held.insert(RenderTarget::Image(ImageRenderTarget {
+                handle: image.clone(),
+                scale_factor: scale,
+            }));
+            // Bevy does not notice a camera's target changing; see `crate::render::set_target`.
+            if let Some(mut projection) = held.get_mut::<Projection>() {
+                projection.set_changed();
+            }
         }
     }
 
-    if let Some(mut camera) = held.get_mut::<Camera>()
+    if let Some(mut camera) = world.get_mut::<Camera>(camera)
         && !camera.is_active
     {
         camera.is_active = true;
     }
+    draw_sprites(world);
     Ok(())
+}
+
+/// Has the preview's 2D camera draw while the preview does and what it shows is a sprite, and not
+/// otherwise; see the module's notes.
+fn draw_sprites(world: &mut World) {
+    let Some(preview) = world.get_resource::<Preview>() else {
+        return;
+    };
+    let (camera, sprites, root) = (preview.camera, preview.sprites, preview.root);
+    let drawing = world.get::<Camera>(camera).is_some_and(|camera| camera.is_active);
+    let sprite = root.is_some_and(|root| world.get::<bevy_sprite::Sprite>(root).is_some());
+    if let Some(mut held) = world.get_mut::<Camera>(sprites)
+        && held.is_active != (drawing && sprite)
+    {
+        held.is_active = drawing && sprite;
+    }
 }
 
 /// Stops the preview's camera drawing, while nothing shows what it draws. Nothing, if it was never
@@ -247,6 +291,7 @@ pub fn hide(world: &mut World) {
     {
         camera.is_active = false;
     }
+    draw_sprites(world);
 }
 
 /// Makes `root`, and everything under it, the model the preview shows - the engine's, and on the
@@ -277,6 +322,7 @@ pub fn adopt(world: &mut World, root: Option<Entity>) -> AbyssResult<()> {
     preview.root = root;
     preview.framed = None;
     preview.settling = SETTLE_FRAMES;
+    draw_sprites(world);
     Ok(())
 }
 
@@ -295,7 +341,18 @@ pub fn reframe(world: &mut World) {
 /// As [`Orbit::checked`].
 pub fn orbit(world: &mut World, orbit: Orbit) -> AbyssResult<()> {
     let orbit = orbit.checked()?;
-    preview(world).orbit = orbit;
+    let sprites = {
+        let mut preview = preview(world);
+        preview.orbit = orbit;
+        preview.sprites
+    };
+    // A sprite is not turned round, only seen nearer or further.
+    if let Some(mut projection) = world.get_mut::<Projection>(sprites)
+        && let Projection::Orthographic(seen) = &mut *projection
+        && seen.scale != orbit.zoom
+    {
+        seen.scale = orbit.zoom;
+    }
     Ok(())
 }
 
@@ -350,6 +407,29 @@ fn preview(world: &mut World) -> bevy_ecs::world::Mut<'_, Preview> {
         if let Some(studio) = studio {
             world.entity_mut(camera).insert(studio);
         }
+        let sprites = world
+            .spawn((
+                bevy_camera::Camera2d,
+                Camera {
+                    // After the 3D camera, over what it drew, which clearing would wipe.
+                    order: 0,
+                    is_active: false,
+                    clear_color: ClearColorConfig::None,
+                    msaa_writeback: bevy_camera::MsaaWriteback::Off,
+                    ..Default::default()
+                },
+                Projection::Orthographic(bevy_camera::OrthographicProjection {
+                    scaling_mode: bevy_camera::ScalingMode::FixedVertical {
+                        viewport_height: SPRITE_VIEW,
+                    },
+                    ..bevy_camera::OrthographicProjection::default_2d()
+                }),
+                Transform::default(),
+                layer.clone(),
+                crate::engine::EngineOwned,
+                bevy_ecs::name::Name::new("Preview Camera 2D"),
+            ))
+            .id();
         let light = world
             .spawn((
                 DirectionalLight { illuminance: LIGHT_LUX, ..Default::default() },
@@ -361,6 +441,7 @@ fn preview(world: &mut World) -> bevy_ecs::world::Mut<'_, Preview> {
             .id();
         world.insert_resource(Preview {
             camera,
+            sprites,
             light,
             root: None,
             orbit: Orbit::default(),

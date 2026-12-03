@@ -2462,8 +2462,9 @@ internal sealed partial class Panels
     /// <summary>
     /// A material's picture, at its inspector's foot: one of the engine's shapes drawn with it, picked
     /// by the buttons beside its name and kept for every material, turned round by dragging and moved
-    /// in and out by the wheel; and its light, which off leaves the studio alone lighting it. Its caret
-    /// folds it away to its row, giving the material's rows the room, and showing nothing meanwhile.
+    /// in and out by the wheel; and its light, which off leaves the studio alone lighting it. A sprite's
+    /// material on a sprite, with neither shapes nor light. Its caret folds it away to its row, giving
+    /// the material's rows the room, and showing nothing meanwhile.
     /// </summary>
     private void DrawMaterialPreview(MaterialFileViewModel file)
     {
@@ -2479,17 +2480,23 @@ internal sealed partial class Panels
         }
 
         preview.Follow(file);
-        foreach (PreviewShape shape in MaterialPreview.Shapes)
+
+        // A sprite's material is shown on a sprite, which no shape or light changes.
+        if (!preview.ShowsSprite)
         {
-            PreviewFlow();
-            if (PreviewButton($"preview-shape:{shape}", ShapeIcon(shape), preview.Shape == shape, shape.ToString()))
+            foreach (PreviewShape shape in MaterialPreview.Shapes)
             {
-                preview.SetShape(shape);
+                PreviewFlow();
+                if (PreviewButton($"preview-shape:{shape}", ShapeIcon(shape), preview.Shape == shape, shape.ToString()))
+                {
+                    preview.SetShape(shape);
+                }
             }
+
+            PreviewFlow();
+            PreviewLight(preview.Stage);
         }
 
-        PreviewFlow();
-        PreviewLight(preview.Stage);
         PreviewFlow();
         if (PreviewButton("preview-reset", Icons.ArrowCounterClockwise, false, "Reset the view"))
         {

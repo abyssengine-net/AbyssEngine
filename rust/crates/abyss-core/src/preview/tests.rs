@@ -101,6 +101,52 @@ fn an_adopted_model_is_the_engine_s_and_on_the_preview_s_layer() {
     assert_eq!(world.resource::<Preview>().root(), None);
 }
 
+/// A sprite shown is drawn by the preview's 2D camera: into the same picture, on the same layer,
+/// after the 3D camera and clearing nothing; on while the preview draws a sprite and off for a
+/// model or while hidden; and nearer as the orbit zooms in, never turned.
+#[test]
+fn a_sprite_shown_is_drawn_by_the_preview_s_2d_camera() {
+    let mut world = World::new();
+    let image = Handle::<Image>::default();
+    show_in(&mut world, image.clone(), 1.0).unwrap();
+    let (camera, sprites) = {
+        let preview = world.resource::<Preview>();
+        (preview.camera(), preview.sprite_camera())
+    };
+    let active = |world: &World| world.get::<Camera>(sprites).unwrap().is_active;
+
+    assert!(world.get::<bevy_camera::Camera2d>(sprites).is_some());
+    assert_eq!(layer_of(&world, sprites), Some(RenderLayers::layer(PREVIEW_RENDER_LAYER)));
+    assert!(matches!(
+        world.get::<RenderTarget>(sprites),
+        Some(RenderTarget::Image(target)) if target.handle == image
+    ));
+    let (drawn, after) =
+        (world.get::<Camera>(camera).unwrap(), world.get::<Camera>(sprites).unwrap());
+    assert!(after.order > drawn.order);
+    assert!(matches!(after.clear_color, bevy_camera::ClearColorConfig::None));
+    assert!(!active(&world), "nothing shown");
+
+    let model = world.spawn(Transform::default()).id();
+    adopt(&mut world, Some(model)).unwrap();
+    assert!(!active(&world), "a model");
+
+    let sprite = world.spawn((bevy_sprite::Sprite::default(), Transform::default())).id();
+    adopt(&mut world, Some(sprite)).unwrap();
+    assert!(active(&world), "a sprite");
+    hide(&mut world);
+    assert!(!active(&world), "hidden");
+    show_in(&mut world, image, 1.0).unwrap();
+    assert!(active(&world), "shown again");
+
+    orbit(&mut world, Orbit { yaw: 90.0, pitch: 45.0, zoom: 0.5 }).unwrap();
+    assert!(matches!(
+        world.get::<Projection>(sprites),
+        Some(Projection::Orthographic(seen)) if seen.scale == 0.5
+    ));
+    assert_eq!(world.get::<Transform>(sprites), Some(&Transform::default()), "not turned");
+}
+
 /// A model with two meshes, a unit cube at the origin and another 4 units along X.
 fn two_cubes(world: &mut World) -> bevy_ecs::entity::Entity {
     let root = world.spawn((Transform::default(), GlobalTransform::default())).id();

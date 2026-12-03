@@ -123,6 +123,70 @@ fn a_sphere_is_pictured_once_what_it_is_drawn_with_is_loaded() {
     assert_eq!(shots(&mut world), 1, "once");
 }
 
+/// A sprite is pictured by the thumbnails' 2D camera, into the same picture, looking at the stage:
+/// switched on with the 3D camera while the sprite is drawn, and off for a sphere and when nothing
+/// is. It is loaded once its image and the material it is drawn with are.
+#[test]
+fn a_sprite_is_pictured_by_the_2d_camera_once_its_image_and_material_are_loaded() {
+    use crate::shading::ShaderMaterial;
+    use crate::sprite::material::SpriteShading;
+
+    let mut world = world();
+    world.init_resource::<Assets<ShaderMaterial>>();
+    let image =
+        Handle::<Image>::Uuid(bevy_asset::uuid::Uuid::from_u128(8), std::marker::PhantomData);
+    let material = Handle::<ShaderMaterial>::Uuid(
+        bevy_asset::uuid::Uuid::from_u128(9),
+        std::marker::PhantomData,
+    );
+    let sprite = world
+        .spawn((
+            bevy_sprite::Sprite { image: image.clone(), ..Default::default() },
+            SpriteShading { material: material.clone() },
+            Transform::default(),
+            Visibility::Inherited,
+        ))
+        .id();
+    let (sphere, _) = sphere(&mut world, true);
+
+    assert!(!loaded(&world, sprite), "neither");
+    world.resource_mut::<Assets<Image>>().insert(image.id(), Image::default()).unwrap();
+    assert!(!loaded(&world, sprite), "its material is not loaded");
+    let read = crate::shading::layout::read("").unwrap();
+    world
+        .resource_mut::<Assets<ShaderMaterial>>()
+        .insert(material.id(), ShaderMaterial::new(Handle::default(), &read))
+        .unwrap();
+    assert!(loaded(&world, sprite));
+
+    take(&mut world, sprite, Path::new("thumbs/flash.png")).unwrap();
+    take(&mut world, sphere, Path::new("thumbs/rock.png")).unwrap();
+    let (camera, sprites) = {
+        let thumbnails = world.resource::<Thumbnails>();
+        (thumbnails.camera(), thumbnails.sprite_camera())
+    };
+    let on = |world: &World, camera| world.get::<Camera>(camera).unwrap().is_active;
+    assert_eq!(world.get::<Transform>(sprites).map(|at| at.translation), Some(STAGE));
+    let target = |camera| match world.get::<RenderTarget>(camera) {
+        Some(RenderTarget::Image(target)) => Some(target.handle.clone()),
+        _ => None,
+    };
+    assert!(target(sprites).is_some());
+    assert_eq!(target(sprites), target(camera));
+
+    advance(&mut world);
+    assert!(on(&world, camera) && on(&world, sprites), "drawing the sprite");
+    world.entity_mut(sprite).despawn();
+    advance(&mut world);
+    advance(&mut world);
+    assert!(on(&world, camera) && !on(&world, sprites), "drawing the sphere");
+    world.entity_mut(sphere).despawn();
+    for _ in 0..3 {
+        advance(&mut world);
+    }
+    assert!(!on(&world, camera) && !on(&world, sprites), "drawing nothing");
+}
+
 /// A sphere taken away while it waits for its picture is done with, unwritten; with nothing left to
 /// draw, the camera is switched off.
 #[test]

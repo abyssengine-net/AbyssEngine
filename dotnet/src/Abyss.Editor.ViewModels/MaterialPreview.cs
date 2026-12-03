@@ -41,6 +41,11 @@ public enum PreviewShape
 /// so every material is shown on the one last picked. A plane is the engine's quad turned to face the
 /// camera, whose back is not drawn.
 /// </para>
+/// <para>
+/// A material running a sprite's shader draws nothing but a sprite, so it is shown on one instead,
+/// whatever the shape: the engine's white square (<see cref="Sprite"/>), which the engine's preview
+/// draws with a 2D camera of its own, seen from in front and not turned.
+/// </para>
 /// </remarks>
 public sealed class MaterialPreview
 {
@@ -55,19 +60,24 @@ public sealed class MaterialPreview
     private readonly IEngineGateway _engine;
     private readonly Func<EditorPreferences> _preferences;
     private readonly Func<AssetDatabase> _database;
+    private readonly Func<string, bool> _drawsSprite;
 
     // Touched only by work posted to the engine.
     private ulong _entity;
 
     private (string Path, string Shader, PreviewShape Shape)? _shown;
 
-    internal MaterialPreview(IEngineGateway engine, PreviewStage stage, Func<EditorPreferences> preferences, Func<AssetDatabase> database)
+    internal MaterialPreview(IEngineGateway engine, PreviewStage stage, Func<EditorPreferences> preferences, Func<AssetDatabase> database, Func<string, bool> drawsSprite)
     {
         _engine = engine;
         Stage = stage;
         _preferences = preferences;
         _database = database;
+        _drawsSprite = drawsSprite;
     }
+
+    /// <summary>Whether the material shown runs a sprite's shader, and is shown on a sprite, which no shape or light changes.</summary>
+    public bool ShowsSprite { get; private set; }
 
     /// <summary>The engine's preview, which a model's Inspector shares, and its light.</summary>
     public PreviewStage Stage { get; }
@@ -149,6 +159,7 @@ public sealed class MaterialPreview
         }
 
         _shown = null;
+        ShowsSprite = false;
         LetGo();
     }
 
@@ -192,6 +203,22 @@ public sealed class MaterialPreview
     /// <summary>The engine's mesh a shape is drawn with, by the name a scene gives it.</summary>
     private static string MeshOf(PreviewShape shape) => shape == PreviewShape.Plane ? "Quad" : shape.ToString();
 
+    /// <summary>
+    /// A sprite called <paramref name="name"/> drawn with the material file at <paramref name="material"/>
+    /// under the asset root: the engine's white square a unit across, flat as what a sprite's shader
+    /// draws on, where a circle read as a sphere. What a material running a sprite's shader is
+    /// previewed and pictured on.
+    /// </summary>
+    internal static SceneEntity Sprite(string name, string material)
+    {
+        var sprite = new SceneEntity { Name = name };
+        sprite.Components.Add(new SceneComponent { Name = SpriteEditor.Component, Fields = [new SceneField(SpriteImageRow.Path, [], SpriteImageRow.ValueOf("Square"))] });
+        sprite.Components.Add(new SceneComponent { Name = SpriteEditor.SizeComponent, Fields = [new SceneField(SpriteSizeRow.Path, [], "[1.0,1.0]")] });
+        string drawn = new System.Text.Json.Nodes.JsonObject { ["material"] = material }.ToJsonString();
+        sprite.Components.Add(new SceneComponent { Name = SpriteEditor.MaterialComponent, Fields = [new SceneField(SpriteMaterialRow.Path, [], drawn)] });
+        return sprite;
+    }
+
     /// <summary>Builds the shape afresh with the material, letting go of the one before.</summary>
     private void Build((string Path, string Shader, PreviewShape Shape) wanted)
     {
@@ -202,19 +229,27 @@ public sealed class MaterialPreview
 
         _shown = wanted;
         AssetDatabase database = _database();
-        string mesh = MeshOf(wanted.Shape);
         var document = new SceneDocument();
-        document.Assets.Add(new SceneAsset { Name = mesh, Kind = SceneAssetKind.Mesh });
-        document.Assets.Add(new SceneAsset { Name = "material", Kind = SceneAssetKind.Material, Path = wanted.Path, Guid = database.IdOf(wanted.Path) });
-        var shape = new SceneEntity { Name = "Material Preview", Mesh = mesh, Material = "material" };
-
-        // The quad faces +Z, and the preview looks at a thing from its -Z side: turned half round.
-        if (wanted.Shape == PreviewShape.Plane)
+        ShowsSprite = _drawsSprite(wanted.Path);
+        if (ShowsSprite)
         {
-            shape.Components.Add(new SceneComponent { Name = "Transform", Fields = [new SceneField("rotation.y", [1f]), new SceneField("rotation.w", [0f])] });
+            document.Entities.Add(Sprite("Material Preview", wanted.Path));
         }
+        else
+        {
+            string mesh = MeshOf(wanted.Shape);
+            document.Assets.Add(new SceneAsset { Name = mesh, Kind = SceneAssetKind.Mesh });
+            document.Assets.Add(new SceneAsset { Name = "material", Kind = SceneAssetKind.Material, Path = wanted.Path, Guid = database.IdOf(wanted.Path) });
+            var shape = new SceneEntity { Name = "Material Preview", Mesh = mesh, Material = "material" };
 
-        document.Entities.Add(shape);
+            // The quad faces +Z, and the preview looks at a thing from its -Z side: turned half round.
+            if (wanted.Shape == PreviewShape.Plane)
+            {
+                shape.Components.Add(new SceneComponent { Name = "Transform", Fields = [new SceneField("rotation.y", [1f]), new SceneField("rotation.w", [0f])] });
+            }
+
+            document.Entities.Add(shape);
+        }
         (float yaw, float pitch, float zoom) = (Yaw, Pitch, Zoom);
         bool lit = Stage.Lit;
         _engine.Post(world =>

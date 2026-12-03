@@ -18,6 +18,14 @@
 //! material's is the first time - is taken again [`RETRY_FRAMES`] frames on, up to [`MOST_TRIES`]
 //! times, and then given up on. The camera draws only while one is being drawn.
 //!
+//! # A sprite
+//!
+//! A material running a sprite's shader is drawn on a sprite, which only a 2D camera draws, so the
+//! thumbnails keep one beside their 3D camera, as the preview does (`crate::preview`): on the same
+//! layer, looking at [`STAGE`] and drawing into the same picture after the 3D camera clears it, on
+//! while a sprite is drawn. A sprite waits for its image and its material as a sphere waits for
+//! its mesh and material.
+//!
 //! # Read back as a screenshot
 //!
 //! By Bevy's `Screenshot`, as [`crate::capture`] takes one (bevy_render 0.20.1,
@@ -98,6 +106,8 @@ const SHOT_WAIT: u32 = 30;
 #[derive(Resource)]
 pub struct Thumbnails {
     camera: Entity,
+    /// The 2D camera, which draws a sprite; see the module docs.
+    sprites: Entity,
     light: Entity,
     target: Handle<Image>,
     waiting: VecDeque<Wanted>,
@@ -109,6 +119,11 @@ impl Thumbnails {
     /// The thumbnails' camera.
     pub fn camera(&self) -> Entity {
         self.camera
+    }
+
+    /// The thumbnails' 2D camera, which draws a sprite.
+    pub fn sprite_camera(&self) -> Entity {
+        self.sprites
     }
 
     /// The thumbnails' light.
@@ -259,6 +274,34 @@ fn thumbnails(world: &mut World) -> bevy_ecs::world::Mut<'_, Thumbnails> {
             world.entity_mut(camera).insert(studio);
         }
 
+        let sprites = world
+            .spawn((
+                bevy_camera::Camera2d,
+                Camera {
+                    // After the 3D camera, over what it cleared.
+                    order: -1,
+                    is_active: false,
+                    clear_color: ClearColorConfig::None,
+                    msaa_writeback: bevy_camera::MsaaWriteback::Off,
+                    ..Default::default()
+                },
+                RenderTarget::Image(ImageRenderTarget {
+                    handle: target.clone(),
+                    scale_factor: 1.0,
+                }),
+                Projection::Orthographic(bevy_camera::OrthographicProjection {
+                    scaling_mode: bevy_camera::ScalingMode::FixedVertical {
+                        viewport_height: 2.0 * RADIUS * MARGIN,
+                    },
+                    ..bevy_camera::OrthographicProjection::default_2d()
+                }),
+                Transform::from_translation(STAGE),
+                layer.clone(),
+                crate::engine::EngineOwned,
+                bevy_ecs::name::Name::new("Thumbnail Camera 2D"),
+            ))
+            .id();
+
         // From above the camera and to its left, as the preview's light is.
         let from = looking.rotation * Vec3::new(-1.0, 1.4, 1.0);
         let light = world
@@ -273,6 +316,7 @@ fn thumbnails(world: &mut World) -> bevy_ecs::world::Mut<'_, Thumbnails> {
 
         world.insert_resource(Thumbnails {
             camera,
+            sprites,
             light,
             target,
             waiting: VecDeque::new(),
@@ -289,11 +333,10 @@ pub(crate) fn advance(world: &mut World) {
     let Some(mut thumbnails) = world.get_resource_mut::<Thumbnails>() else {
         return;
     };
-    let camera = thumbnails.camera;
 
     if thumbnails.drawing.is_none() {
         let Some(next) = thumbnails.waiting.pop_front() else {
-            active(world, camera, false);
+            active(world, None);
             return;
         };
         let root = next.root;
@@ -302,7 +345,7 @@ pub(crate) fn advance(world: &mut World) {
         if let Ok(mut held) = world.get_entity_mut(root) {
             held.insert(Visibility::Inherited);
         }
-        active(world, camera, true);
+        active(world, Some(root));
     }
 
     let root = world.resource::<Thumbnails>().drawing.as_ref().map(|drawing| drawing.wanted.root);
@@ -349,17 +392,25 @@ pub(crate) fn advance(world: &mut World) {
     }
 }
 
-/// Switches the thumbnails' camera on or off, where it is not already.
-fn active(world: &mut World, camera: Entity, on: bool) {
-    if let Some(mut held) = world.get_mut::<Camera>(camera)
-        && held.is_active != on
-    {
-        held.is_active = on;
+/// Switches the thumbnails' cameras on while `drawn` is being drawn, the 2D one only while it is a
+/// sprite, and off while nothing is, where they are not already.
+fn active(world: &mut World, drawn: Option<Entity>) {
+    let Some(thumbnails) = world.get_resource::<Thumbnails>() else {
+        return;
+    };
+    let (camera, sprites) = (thumbnails.camera, thumbnails.sprites);
+    let sprite = drawn.is_some_and(|root| world.get::<bevy_sprite::Sprite>(root).is_some());
+    for (held, on) in [(camera, drawn.is_some()), (sprites, sprite)] {
+        if let Some(mut held) = world.get_mut::<Camera>(held)
+            && held.is_active != on
+        {
+            held.is_active = on;
+        }
     }
 }
 
 /// Whether everything `root` and what is under it are drawn with is loaded: each mesh, each
-/// material, and each image a material reads.
+/// material, each image a material reads, and a sprite's image and the material it is drawn with.
 pub(crate) fn loaded(world: &World, root: Entity) -> bool {
     let mut waiting = vec![root];
     while let Some(entity) = waiting.pop() {
@@ -387,6 +438,22 @@ pub(crate) fn loaded(world: &World, root: Entity) -> bool {
         }
         if let Some(material) = world.get::<MeshMaterial3d<ShaderMaterial>>(entity)
             && !material_loaded(world, material.id(), |shaded, read| {
+                (0..4).filter_map(|slot| shaded.texture(slot)).for_each(|image| read(image.id()));
+            })
+        {
+            return false;
+        }
+        if let Some(sprite) = world.get::<bevy_sprite::Sprite>(entity)
+            && sprite.image != Handle::default()
+            && !world
+                .get_resource::<Assets<Image>>()
+                .is_some_and(|images| images.contains(&sprite.image))
+        {
+            return false;
+        }
+        if let Some(shading) = world.get::<crate::sprite::material::SpriteShading>(entity)
+            && shading.material != Handle::default()
+            && !material_loaded(world, shading.material.id(), |shaded, read| {
                 (0..4).filter_map(|slot| shaded.texture(slot)).for_each(|image| read(image.id()));
             })
         {
