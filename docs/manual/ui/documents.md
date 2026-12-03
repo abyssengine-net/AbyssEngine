@@ -6,7 +6,7 @@ A document is a `.ui` file in `assets`, in the same format as scenes. Its elemen
 
 ## Make a document
 
-1. In the Project panel, choose **+ ▸ UI Document**.
+1. In the Project panel, choose **+ ▸ UI ▸ UI Document**.
 2. Name it. `main menu.ui` gets the class `MainMenuView`.
 
 A new document has a full-screen **Screen** column with a **Title** and a **Play** button, and a style sheet of the same name beside it.
@@ -168,7 +168,7 @@ To read the pick or set options from code, see [Dropdowns](binding.md#dropdowns)
 
 ## Material
 
-To draw an element with your own shader, drop a UI material on its **Material** slot. Create the shader with **+ ▸ UI Shader** in a `shaders` folder (see [Shaders](../graphics/shaders.md) and [Elements drawn by a material](binding.md#elements-drawn-by-a-material)).
+To draw an element with your own shader, drop a UI material on its **Material** slot. Create the shader with **+ ▸ Shader ▸ UI** in a `shaders` folder (see [Shaders](../graphics/shaders.md) and [Elements drawn by a material](binding.md#elements-drawn-by-a-material)).
 
 ## Keys and a gamepad
 

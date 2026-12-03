@@ -371,7 +371,7 @@ public sealed class ProjectMaking
 
     /// <summary>
     /// Makes a shader in the open folder, picks it, and starts typing its name, as the Create menu's
-    /// Lit Shader, Unlit Shader and UI Shader do.
+    /// Shader > Lit, Unlit and UI do.
     /// </summary>
     /// <param name="template">
     /// Lit by the scene's lights as Bevy's own surfaces are, from <see cref="ShaderTemplates.Lit"/>; its

@@ -1,6 +1,6 @@
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>What the Project panel's Lit Shader, Unlit Shader and UI Shader make: a WESL file to start from.</summary>
+/// <summary>What the Project panel's Shader > Lit, Unlit and UI make: a WESL file to start from.</summary>
 /// <remarks>
 /// Each draws as it is the moment it is made - a material running it is white, textured where it is
 /// given a texture - and says, in its comments, what the engine reads out of it: the values at

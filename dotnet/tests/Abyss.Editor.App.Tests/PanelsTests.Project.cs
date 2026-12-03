@@ -623,8 +623,8 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A right-click on a folder of the scripts in the tree offers a script, made in it, and one on
-    /// a folder of the assets does not.
+    /// A right-click on a folder of the scripts in the tree opens it, and its Create offers a script,
+    /// made in it; on a folder of the assets the script is grayed and makes nothing.
     /// </summary>
     [Fact]
     public void AFolderOfTheScriptsOffersAScript()
@@ -639,11 +639,16 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
 
         RightClick(gui, panels, Middle(panels, "tree:assets"));
-        Assert.Null(panels.PlaceOfProjectItem("menu:new-script"));
-        ClickOn(gui, panels, "make");
+        Assert.Equal("assets", editor.Project.Open.Path);
+        ClickOn(gui, panels, "menu:create");
+        ClickOn(gui, panels, "menu:script");
+        Assert.Empty(Directory.GetFiles(folder.Home, "NewScript*", SearchOption.AllDirectories));
+        Press(gui, panels, Key.Escape);
 
         RightClick(gui, panels, Middle(panels, "tree:scripts/components"));
-        ClickOn(gui, panels, "menu:new-script");
+        Assert.Equal("scripts/components", editor.Project.Open.Path);
+        ClickOn(gui, panels, "menu:create");
+        ClickOn(gui, panels, "menu:script");
 
         Assert.True(File.Exists(Path.Combine(folder.Home, "scripts", "components", "NewScript.cs")));
         Assert.Equal("scripts/components", editor.Project.Open.Path);
@@ -651,8 +656,9 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A right-click on a file picks it and offers Rename and Delete; on a folder in the tree that
-    /// the contents do not show, Rename types its name in the tree.
+    /// A right-click on a file picks it and offers Rename and Delete; on a folder in the tree it opens
+    /// the folder, which the contents then do not show, so Rename types its name in the tree, and the
+    /// folder stays open under its new name.
     /// </summary>
     [Fact]
     public void ARightClickOffersRenameAndDelete()
@@ -683,7 +689,7 @@ public sealed partial class PanelsTests
         Press(gui, panels, Key.Enter);
 
         Assert.True(File.Exists(Path.Combine(folder.Root, "meshes", "pyramid.gltf")));
-        Assert.Equal("assets/textures", project.Open.Path);
+        Assert.Equal("assets/meshes", project.Open.Path);
     }
 
     /// <summary>
@@ -702,8 +708,6 @@ public sealed partial class PanelsTests
 
         RightClick(gui, panels, Middle(panels, "assets/rock.png"));
         ClickOn(gui, panels, "menu:reveal");
-        RightClick(gui, panels, Middle(panels, "tree:assets/models"));
-        ClickOn(gui, panels, "menu:reveal");
 
         (Vector2 _, Vector2 tileEnd) = Assert.NotNull(panels.PlaceOfProjectItem("assets/rock.png"));
         (Vector2 corner, Vector2 room) = ProjectPlace(panels);
@@ -712,8 +716,11 @@ public sealed partial class PanelsTests
         RightClick(gui, panels, nothing);
         ClickOn(gui, panels, "menu:reveal");
 
+        RightClick(gui, panels, Middle(panels, "tree:assets/models"));
+        ClickOn(gui, panels, "menu:reveal");
+
         Assert.Equal(
-            [Path.Combine(folder.Root, "rock.png"), Path.Combine(folder.Root, "models"), folder.Root],
+            [Path.Combine(folder.Root, "rock.png"), folder.Root, Path.Combine(folder.Root, "models")],
             shown);
     }
 
@@ -736,19 +743,19 @@ public sealed partial class PanelsTests
         ClickOn(gui, panels, "menu:copy-relative-path");
         Assert.Equal("assets/rock.png", gui.Clipboard.Text);
 
-        RightClick(gui, panels, Middle(panels, "tree:assets/models"));
-        ClickOn(gui, panels, "menu:copy-path");
-        Assert.Equal(Path.Combine(folder.Root, "models"), gui.Clipboard.Text);
-        RightClick(gui, panels, Middle(panels, "tree:assets/models"));
-        ClickOn(gui, panels, "menu:copy-relative-path");
-        Assert.Equal("assets/models", gui.Clipboard.Text);
-
         ProjectViewModel project = editor.Project;
         project.Press(project.Contents.Single(item => item.Path == "assets/rock.png"));
         project.Press(project.Contents.Single(item => item.Path == "assets/stone.png"), toggle: true);
         RightClick(gui, panels, Middle(panels, "assets/stone.png"));
         ClickOn(gui, panels, "menu:copy-relative-path");
         Assert.Equal($"assets/rock.png{Environment.NewLine}assets/stone.png", gui.Clipboard.Text);
+
+        RightClick(gui, panels, Middle(panels, "tree:assets/models"));
+        ClickOn(gui, panels, "menu:copy-path");
+        Assert.Equal(Path.Combine(folder.Root, "models"), gui.Clipboard.Text);
+        RightClick(gui, panels, Middle(panels, "tree:assets/models"));
+        ClickOn(gui, panels, "menu:copy-relative-path");
+        Assert.Equal("assets/models", gui.Clipboard.Text);
     }
 
     /// <summary>
@@ -804,13 +811,15 @@ public sealed partial class PanelsTests
         editor.Project.OpenFolder(editor.Project.FolderAt("shaders")!);
         Settle(gui, panels);
         ClickOn(gui, panels, "make");
-        ClickOn(gui, panels, "menu:animation-clip");
+        ClickOn(gui, panels, "menu:group:animation");
+        Assert.Null(panels.PlaceOfProjectItem("menu:animation-clip"));
         Assert.Empty(Directory.GetFiles(folder.Home, "NewAnimation*", SearchOption.AllDirectories));
         ClickOn(gui, panels, "make");
 
         editor.Project.OpenFolder(editor.Project.Tops[0]);
         Settle(gui, panels);
         ClickOn(gui, panels, "make");
+        ClickOn(gui, panels, "menu:group:animation");
         ClickOn(gui, panels, "menu:animation-clip");
 
         Assert.Equal(AnimationClipFiles.New, File.ReadAllText(Path.Combine(folder.Root, "NewAnimation.anim")));
@@ -876,11 +885,81 @@ public sealed partial class PanelsTests
         Assert.Single(BigDrawings(Icons.FilmSlate));
 
         RightClick(gui, panels, Middle(panels, "tree:assets/models"));
-        ClickOn(gui, panels, "menu:new-scene");
+        ClickOn(gui, panels, "menu:create");
+        ClickOn(gui, panels, "menu:scene");
 
         Assert.Equal(made, File.ReadAllText(Path.Combine(folder.Root, "models", "NewScene.scene")));
         Assert.Equal("assets/models", editor.Project.Open.Path);
         Assert.Equal("NewScene.scene", editor.Project.Renaming?.Name);
+    }
+
+    /// <summary>
+    /// The + button keeps shaders, textures, animation and UI under their menus, not beside the rest:
+    /// in the assets Shader is grayed and UI > Style Sheet makes a stylesheet; in the shaders Shader >
+    /// Lit makes a lit shader. A right-click on a file keeps them all under Create, first, which
+    /// makes a material beside it; one on a folder in the tree opens it, and its Create makes there:
+    /// Shader > Unlit in a folder of the shaders, UI > Style Sheet in one of the assets.
+    /// </summary>
+    [Fact]
+    public void CreateKeepsShadersTexturesAnimationAndUiUnderMenus()
+    {
+        using var folder = new Folders("rock.png", "styles/");
+        Directory.CreateDirectory(Path.Combine(folder.Home, "shaders", "water"));
+        File.WriteAllText(Path.Combine(folder.Home, "shaders", "water", "glow.wgsl"), "// glow");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, Panels panels) = Browsing(gui, folder, []);
+        editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts", "shaders"]);
+        editor.Project.ShadersFolder = "shaders";
+
+        editor.Project.OpenFolder(editor.Project.Tops[0]);
+        Settle(gui, panels);
+        ClickOn(gui, panels, "make");
+        Assert.NotNull(panels.PlaceOfProjectItem("menu:material"));
+        foreach (string under in new[] { "lit-shader", "noise", "packed-texture", "render-texture", "controller", "animation-clip", "ui-document", "style-sheet" })
+        {
+            Assert.Null(panels.PlaceOfProjectItem("menu:" + under));
+        }
+
+        ClickOn(gui, panels, "menu:group:shader");
+        Assert.Null(panels.PlaceOfProjectItem("menu:lit-shader"));
+        ClickOn(gui, panels, "menu:group:ui");
+        ClickOn(gui, panels, "menu:style-sheet");
+        Assert.True(File.Exists(Path.Combine(folder.Root, AssetFiles.NewStyleSheetName + StyleSheetFiles.Extension)));
+        Press(gui, panels, Key.Enter);
+
+        RightClick(gui, panels, Middle(panels, "assets/rock.png"));
+        Assert.Null(panels.PlaceOfProjectItem("menu:material"));
+        ClickOn(gui, panels, "menu:create");
+        ClickOn(gui, panels, "menu:material");
+        Assert.True(File.Exists(Path.Combine(folder.Root, "NewMaterial.mat")));
+        Press(gui, panels, Key.Enter);
+
+        editor.Project.OpenFolder(editor.Project.FolderAt("shaders")!);
+        Settle(gui, panels);
+        ClickOn(gui, panels, "make");
+        ClickOn(gui, panels, "menu:group:shader");
+        ClickOn(gui, panels, "menu:lit-shader");
+        Assert.Equal(ShaderTemplates.Lit, File.ReadAllText(Path.Combine(folder.Home, "shaders", AssetFiles.NewLitShaderName + ShaderFiles.Extension)));
+        Assert.Equal(AssetFiles.NewLitShaderName + ShaderFiles.Extension, editor.Project.Renaming?.Name);
+        Press(gui, panels, Key.Enter);
+
+        RightClick(gui, panels, Middle(panels, "tree:shaders/water"));
+        Assert.Equal("shaders/water", editor.Project.Open.Path);
+        ClickOn(gui, panels, "menu:create");
+        ClickOn(gui, panels, "menu:group:shader");
+        ClickOn(gui, panels, "menu:unlit-shader");
+        Assert.Equal(ShaderTemplates.Unlit, File.ReadAllText(Path.Combine(folder.Home, "shaders", "water", AssetFiles.NewUnlitShaderName + ShaderFiles.Extension)));
+        Press(gui, panels, Key.Enter);
+
+        RightClick(gui, panels, Middle(panels, "tree:assets/styles"));
+        Assert.Equal("assets/styles", editor.Project.Open.Path);
+        ClickOn(gui, panels, "menu:create");
+        ClickOn(gui, panels, "menu:group:shader");
+        Assert.Null(panels.PlaceOfProjectItem("menu:unlit-shader"));
+        ClickOn(gui, panels, "menu:group:ui");
+        ClickOn(gui, panels, "menu:style-sheet");
+        Assert.True(File.Exists(Path.Combine(folder.Root, "styles", AssetFiles.NewStyleSheetName + StyleSheetFiles.Extension)));
     }
 
     /// <summary>A material file in the assets, Bevy's own surface, in a browser that has shaders too.</summary>

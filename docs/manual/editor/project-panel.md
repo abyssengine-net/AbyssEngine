@@ -41,11 +41,11 @@ Double-click a file, or select it and click **Open**.
 
 ## Make files
 
-1. Click **+**, or right-click a folder and choose **New**.
+1. Click **+**, or right-click in the Project panel and choose **Create**. Right-clicking a folder in the tree opens it, so the file is made there.
 2. Choose the kind of file.
 3. Type a name and press Enter.
 
-The menu has folders, scripts, shaders, scenes, materials, animator controllers, animation clips, UI documents, style sheets, web scripts and a Rust crate. It also has an item for each kind of data asset your code and packages declare. See [Data assets declared in code](../concepts/csharp.md#data-assets-declared-in-code).
+The menu has folders, scripts, shaders under **Shader**, scenes, materials, noise, packed and render textures under **Texture**, animator controllers and animation clips under **Animation**, UI documents and style sheets under **UI**, string tables, web scripts and a Rust crate. It also has an item for each kind of data asset your code and packages declare. See [Data assets declared in code](../concepts/csharp.md#data-assets-declared-in-code).
 
 Assets go under `assets`, scripts under `scripts` and shaders under `shaders`. In other folders, the item is grayed out.
 

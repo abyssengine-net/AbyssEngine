@@ -17,7 +17,7 @@ The **Animator** component plays clips on the entities under it, which it finds 
 
 An animator controller is a `.controller` file that says what an Animator plays and when.
 
-1. In the **Project** panel, choose **+ ▸ Animator Controller**.
+1. In the **Project** panel, choose **+ ▸ Animation ▸ Animator Controller**.
 2. Drop the new file on an Animator's **Controller** slot.
 3. Double-click the file to open it in the Animator panel.
 

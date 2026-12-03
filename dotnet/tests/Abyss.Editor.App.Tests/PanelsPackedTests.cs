@@ -26,6 +26,7 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
 
         ClickOn(gui, panels, "make");
+        ClickOn(gui, panels, "menu:group:texture");
         ClickOn(gui, panels, "menu:packed-texture");
         Assert.Equal(PackedTextureFile.New, File.ReadAllText(Path.Combine(folder.Root, "NewPackedTexture.texture")));
         Assert.Equal("NewPackedTexture.texture", project.Renaming?.Name);

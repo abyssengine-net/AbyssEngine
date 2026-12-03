@@ -26,13 +26,15 @@ public sealed partial class PanelsTests
         editor.Project.OpenFolder(editor.Project.FolderAt("shaders")!);
         Settle(gui, panels);
         ClickOn(gui, panels, "make");
-        ClickOn(gui, panels, "menu:noise");
+        ClickOn(gui, panels, "menu:group:texture");
+        Assert.Null(panels.PlaceOfProjectItem("menu:noise"));
         Assert.Empty(Directory.GetFiles(folder.Home, "NewNoise*", SearchOption.AllDirectories));
         ClickOn(gui, panels, "make");
 
         editor.Project.OpenFolder(editor.Project.Tops[0]);
         Settle(gui, panels);
         ClickOn(gui, panels, "make");
+        ClickOn(gui, panels, "menu:group:texture");
         ClickOn(gui, panels, "menu:noise");
         Assert.Equal(NoiseFile.New, File.ReadAllText(Path.Combine(folder.Root, "NewNoise.noise")));
         Assert.Equal("NewNoise.noise", editor.Project.Renaming?.Name);

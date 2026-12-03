@@ -47,7 +47,7 @@ To move the entity, tick **Apply Root Motion** on the [Animator](animator.md#ani
 
 ## Clip files
 
-A clip file is an `.anim` file in your assets. To make one, choose **+ ▸ Animation Clip** in the **Project** panel, click **Create** in the **Animation** window, or drag several images into the scene (see [Clips for sprites](#clips-for-sprites)). Select a clip file to set its **Samples** and **Loop** in the Inspector, or double-click it to open it in the Animation window.
+A clip file is an `.anim` file in your assets. To make one, choose **+ ▸ Animation ▸ Animation Clip** in the **Project** panel, click **Create** in the **Animation** window, or drag several images into the scene (see [Clips for sprites](#clips-for-sprites)). Select a clip file to set its **Samples** and **Loop** in the Inspector, or double-click it to open it in the Animation window.
 
 ## The Animation window
 

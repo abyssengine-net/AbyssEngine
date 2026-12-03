@@ -27,6 +27,7 @@ public sealed partial class PanelsTests
         editor.Project.OpenFolder(editor.Project.Tops[0]);
         Settle(gui, panels);
         ClickOn(gui, panels, "make");
+        ClickOn(gui, panels, "menu:group:texture");
         ClickOn(gui, panels, "menu:render-texture");
         string made = Path.Combine(folder.Root, "NewRenderTexture.rtex");
         Assert.Equal(new RenderTextureFile().ToJson(), File.ReadAllText(made));

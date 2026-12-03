@@ -4,7 +4,7 @@ Style sheets set how the elements of a UI document look and are laid out. They'r
 
 ## Create a sheet
 
-1. In the Project panel, choose **+ ▸ Style Sheet**.
+1. In the Project panel, choose **+ ▸ UI ▸ Style Sheet**.
 2. Name it. It starts with example rules.
 
 ```css

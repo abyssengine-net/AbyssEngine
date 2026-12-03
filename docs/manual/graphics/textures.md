@@ -117,7 +117,7 @@ Only a Fog Volume's **Density Texture** takes a 3D texture. From code, `World.Lo
 
 ## Noise textures
 
-The editor can make noise textures itself, so you don't need an outside tool. In the Project panel, choose **Create ▸ Noise Texture**. A noise texture is imported like any image: as **Single Channel** to start, and as a [3D texture](#3d-textures) when you set **Texture Shape** to **3D**.
+The editor can make noise textures itself, so you don't need an outside tool. In the Project panel, choose **+ ▸ Texture ▸ Noise Texture**. A noise texture is imported like any image: as **Single Channel** to start, and as a [3D texture](#3d-textures) when you set **Texture Shape** to **3D**.
 
 Every noise texture tiles. Its edges meet with no seam, and so does a 3D one's depth, so you can repeat it or move it through a Fog Volume.
 
@@ -141,7 +141,7 @@ Click **Apply** to save the changes to the file and import the texture again, or
 
 A packed texture puts channels of other images into one texture. Use it when a shader wants several maps in one image, such as the Standard material's **Metallic Roughness Texture**, which reads roughness from green and metalness from blue. Many tools export these as separate gray images.
 
-To make one, select the images in the Project panel, right-click and choose **Pack Textures**. Each image goes to the channel its name suggests: a roughness map to green, a smoothness or gloss map to green inverted, a metallic map to blue, and an occlusion or AO map to red. To start from an empty one, choose **Create ▸ Packed Texture**. Either way it's imported with **sRGB (Color Texture)** off, since it holds data.
+To make one, select the images in the Project panel, right-click and choose **Pack Textures**. Each image goes to the channel its name suggests: a roughness map to green, a smoothness or gloss map to green inverted, a metallic map to blue, and an occlusion or AO map to red. To start from an empty one, choose **+ ▸ Texture ▸ Packed Texture**. Either way it's imported with **sRGB (Color Texture)** off, since it holds data.
 
 | Setting | Description |
 | --- | --- |

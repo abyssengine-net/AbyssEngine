@@ -4,7 +4,7 @@ A render texture is a picture a camera draws into instead of the screen. A mater
 
 ## Make a render texture
 
-1. In the **Project** panel, choose **+ ▸ Render Texture**.
+1. In the **Project** panel, choose **+ ▸ Texture ▸ Render Texture**.
 2. Select a camera, choose **Add Component ▸ Target Texture**, and drop the render texture on its **Texture** slot.
 3. Drop the render texture on a material's texture slot, a sprite's image or a UI image.
 

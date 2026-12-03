@@ -4,7 +4,7 @@ A shader is a program the GPU runs to draw a surface. Write your own in WESL and
 
 ## The shaders folder
 
-Your shaders are `.wesl` files in the `shaders` folder, beside `assets` and `scripts`. To make one there, choose **Lit Shader**, **Unlit Shader** or **UI Shader** from the Project panel's **+** menu. A Lit Shader is lit and shadowed by the scene's lights, and an Unlit Shader ignores them. A UI Shader draws a UI element (see [UI documents](../ui/documents.md)). The new shader's comments explain what the engine reads from it.
+Your shaders are `.wesl` files in the `shaders` folder, beside `assets` and `scripts`. To make one there, choose **+ ▸ Shader** in the Project panel, then **Lit**, **Unlit** or **UI**. A Lit shader is lit and shadowed by the scene's lights, and an Unlit shader ignores them. A UI shader draws a UI element (see [UI documents](../ui/documents.md)). The new shader's comments explain what the engine reads from it.
 
 Double-click a shader to open it in your code editor. When you save it, everything drawn with it updates. If the file has errors, it keeps drawing as before and the **Logs** panel shows the error. The rest of this page is about shaders for meshes.
 
@@ -67,7 +67,7 @@ A material running this shader has `color`, `speed` and `color_texture`. For the
 
 A Standard material's **Tiling** and **Offset** (see [Meshes and materials](meshes-and-materials.md#standard)) are part of Bevy's own shader. Your shader reads its textures where it decides, so a material running it has Tiling and Offset only if the shader declares them.
 
-The Lit Shader and Unlit Shader start with both, and read their texture where they lay it, as a Standard material does:
+The Lit and Unlit shaders start with both, and read their texture where they lay it, as a Standard material does:
 
 ```wgsl
 struct Params {
@@ -81,7 +81,7 @@ color *= textureSample(color_texture, color_sampler, in.uv * params.tiling + par
 ```
 
 - **To remove them**, delete both fields and read the texture at `in.uv`.
-- **To add them** to another shader, such as a UI Shader, add both fields and read each texture at `in.uv * params.tiling + params.offset`. Keep `in.uv` for anything about the shape, such as a UI element's fill or corners.
+- **To add them** to another shader, such as a UI shader, add both fields and read each texture at `in.uv * params.tiling + params.offset`. Keep `in.uv` for anything about the shape, such as a UI element's fill or corners.
 
 The Inspector shows a row for each. From code, `context.Assets.SetVector(material, "tiling", new Vector4(4f, 2f, 0f, 0f))` sets them; a `vec2` takes the first two numbers.
 
@@ -115,11 +115,11 @@ Set values by name with `SetFloat`, `SetInt` for an `i32` or `u32`, `SetVector` 
 ## Blending and double-sided
 
 - **Transparency** sets how it blends, opaque by default (see [Transparency](meshes-and-materials.md#transparency)). Set it in the Inspector, or with `context.Assets.SetAlphaMode(material, AlphaKind.Blend)`. With **Mask**, the shader drops pixels with `discard`.
-- **Double Sided** draws back faces too. Set it in the Inspector, or with `context.Assets.SetDoubleSided(material, true)`. A back face keeps its front's normal, so a lit shader flips it, as the Lit Shader does with `pbr_functions::prepare_world_normal(in.world_normal, true, is_front)`.
+- **Double Sided** draws back faces too. Set it in the Inspector, or with `context.Assets.SetDoubleSided(material, true)`. A back face keeps its front's normal, so a lit shader flips it, as a new Lit shader does with `pbr_functions::prepare_world_normal(in.world_normal, true, is_front)`.
 
 ### Cut-out shadows
 
-A **Mask** material casts the shadow of its cut-out only if its shader also handles the depth and shadow passes, which Bevy runs with `PREPASS_PIPELINE` on. The Lit Shader shows the pattern:
+A **Mask** material casts the shadow of its cut-out only if its shader also handles the depth and shadow passes, which Bevy runs with `PREPASS_PIPELINE` on. A new Lit shader shows the pattern:
 
 1. Compute the color in a function both passes call.
 2. Mark the main fragment `@if(!PREPASS_PIPELINE)`, and `discard` under `@if(MAY_DISCARD)`.

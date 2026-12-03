@@ -149,7 +149,7 @@ internal sealed partial class Panels
                 // And a right-click on nothing offers what can be made there, and a paste into it.
                 if (ImGui.BeginPopupContextWindow("##space", ImGuiPopupFlags.MouseButtonRight | ImGuiPopupFlags.NoOpenOverItems))
                 {
-                    MakeItems(project, "New ");
+                    CreateMenu(project);
                     ImGui.Separator();
                     PasteItem(project, null);
                     ImGui.Separator();
@@ -490,7 +490,7 @@ internal sealed partial class Panels
         ImGui.EndDragDropTarget();
     }
 
-    /// <summary>What a right-click on a file or a folder among the contents offers: open or load it, show it in the platform's file manager, rename it, delete it, or make a folder.</summary>
+    /// <summary>What a right-click on a file or a folder among the contents offers: what can be made beside it, open or load it, show it in the platform's file manager, rename it or delete it.</summary>
     /// <remarks>
     /// A right-click picks what it is on first, as a left one does, unless it is one of what is
     /// picked, which stays; so the menu is about what is picked. See <see cref="ProjectViewModel.Press"/>.
@@ -507,6 +507,9 @@ internal sealed partial class Panels
         {
             return;
         }
+
+        CreateMenu(project);
+        ImGui.Separator();
 
         if (project.OffersAction)
         {
@@ -580,133 +583,35 @@ internal sealed partial class Panels
         }
 
         ChangeItems(project, null, null);
-        ImGui.Separator();
-        MakeItems(project, "New ");
         ImGui.EndPopup();
     }
 
     /// <summary>
-    /// What a right-click on a folder in the tree offers: show it, show it in the platform's file
-    /// manager, make a folder in it, paste into it, and, for any but a top-level folder, cut, copy,
-    /// rename, duplicate or delete it.
+    /// What a right-click on a folder in the tree offers: what can be made in it, show it in the
+    /// platform's file manager, paste into it, and, for any but a top-level folder, cut, copy, rename,
+    /// duplicate or delete it.
     /// </summary>
+    /// <remarks>
+    /// The right-click opens the folder first, as a click does, so Create, which makes what it does in
+    /// the open folder, makes it there.
+    /// </remarks>
     private void FolderMenu(ProjectViewModel project, FolderViewModel folder)
     {
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+        {
+            project.OpenFolder(folder);
+        }
+
         if (!ImGui.BeginPopupContextItem("##menu"))
         {
             return;
         }
 
-        if (Menus.Item("Open", null))
-        {
-            Later(() => project.OpenFolder(folder));
-        }
-
+        CreateMenu(project);
+        ImGui.Separator();
         RevealItem(project, folder);
         CopyPathItems(project, [folder]);
         ReimportItem(project.ReimportableIn([folder]), folder: true);
-
-        if (Menus.Item("New Folder", Icons.FolderPlus))
-        {
-            Later(() =>
-            {
-                project.OpenFolder(folder);
-                project.Making.NewFolder();
-            });
-        }
-
-        if (project.TakesScripts(folder))
-        {
-            if (Menus.Item("New " + ScriptItem, Icons.FileCSharp))
-            {
-                Later(() =>
-                {
-                    project.OpenFolder(folder);
-                    project.Making.NewScript();
-                });
-            }
-
-            Placed("menu:new-script");
-        }
-
-        if (project.TakesShaders(folder))
-        {
-            foreach ((string label, ShaderTemplate template, string key) in ShaderItems)
-            {
-                if (Menus.Item("New " + label, Icons.FileCode))
-                {
-                    Later(() =>
-                    {
-                        project.OpenFolder(folder);
-                        project.Making.NewShader(template);
-                    });
-                }
-
-                Placed($"menu:new-{key}");
-            }
-        }
-
-        if (project.TakesScenes(folder))
-        {
-            if (Menus.Item("New Scene", Icons.FilmSlate))
-            {
-                Later(() =>
-                {
-                    project.OpenFolder(folder);
-                    project.Making.NewScene();
-                });
-            }
-
-            Placed("menu:new-scene");
-        }
-
-        if (project.TakesMaterials(folder))
-        {
-            if (Menus.Item("New Material", Icons.Sphere))
-            {
-                Later(() =>
-                {
-                    project.OpenFolder(folder);
-                    project.Making.NewMaterial();
-                });
-            }
-
-            Placed("menu:new-material");
-
-            if (Menus.Item("New Animator Controller", Icons.PersonSimpleRun))
-            {
-                Later(() =>
-                {
-                    project.OpenFolder(folder);
-                    project.Making.NewController();
-                });
-            }
-
-            Placed("menu:new-controller");
-
-            if (Menus.Item("New Animation Clip", Icons.FilmStrip))
-            {
-                Later(() =>
-                {
-                    project.OpenFolder(folder);
-                    project.Making.NewAnimationClip();
-                });
-            }
-
-            Placed("menu:new-animation-clip");
-
-            if (Menus.Item("New UI Document", Icons.Layout))
-            {
-                Later(() =>
-                {
-                    project.OpenFolder(folder);
-                    project.Making.NewUiDocument();
-                });
-            }
-
-            Placed("menu:new-ui-document");
-        }
-
         ImGui.Separator();
         if (folder.IsTop)
         {
@@ -881,155 +786,115 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// What can be made in the open folder: a folder, in a game's scripts a component's script, in
-    /// its shaders a lit or an unlit shader, and in its assets a scene and a material, each offered
-    /// elsewhere too, grayed, saying where it is made; and the game's crate, or the package's shown,
-    /// while it has none.
+    /// Create, first in each right-click menu, placed as <c>menu:create</c>: what the + button makes,
+    /// in the open folder.
     /// </summary>
-    private void MakeItems(ProjectViewModel project, string prefix)
+    private void CreateMenu(ProjectViewModel project)
     {
-        if (Menus.Item(prefix + "Folder", Icons.FolderPlus))
+        bool open = Buttons.BeginMenu("Create");
+        Placed("menu:create");
+        if (open)
         {
-            Later(() => project.Making.NewFolder());
+            MakeItems(project);
+            ImGui.EndMenu();
+        }
+    }
+
+    /// <summary>
+    /// What can be made in the open folder, on the + button and under each right-click menu's Create:
+    /// a folder; in a game's scripts a component's script, in its shaders a shader of each template;
+    /// in its assets a scene, a material, and the kinds under Texture, Animation and UI; each offered
+    /// elsewhere too, grayed, saying where it is made; and, last, a script of the game's page and the
+    /// game's crate, or the package's shown, while it has none.
+    /// </summary>
+    private void MakeItems(ProjectViewModel project)
+    {
+        ProjectMaking making = project.Making;
+        MakeItem("Folder", Icons.FolderPlus, "folder", null, making.NewFolder);
+        ImGui.Separator();
+
+        MakeItem(ScriptItem, Icons.FileCSharp, "script", making.WhyNoScript, making.NewScript);
+        if (MakeMenu("Shader", "shader", making.WhyNoShader))
+        {
+            foreach ((string label, ShaderTemplate template, string key) in ShaderItems)
+            {
+                MakeItem(label, Icons.FileCode, key, making.WhyNoShader, () => making.NewShader(template));
+            }
+
+            ImGui.EndMenu();
         }
 
-        Placed("menu:folder");
+        ImGui.Separator();
+        MakeItem("Scene", Icons.FilmSlate, "scene", making.WhyNoScene, making.NewScene);
+        MakeItem("Material", Icons.Sphere, "material", making.WhyNoMaterial, making.NewMaterial);
 
-        string? why = project.Making.WhyNoScript;
-        if (Menus.Item(prefix + ScriptItem, Icons.FileCSharp, enabled: why is null))
+        // Each kind of these is made in the assets, so a menu's items are grayed all together, and the
+        // menu instead says why.
+        if (MakeMenu("Texture", "texture", making.WhyNoNoise))
         {
-            Later(() => project.Making.NewScript());
+            MakeItem("Noise Texture", Icons.Cloud, "noise", making.WhyNoNoise, making.NewNoise);
+            MakeItem("Packed Texture", Icons.IntersectThree, "packed-texture", making.WhyNoPackedTexture, making.NewPackedTexture);
+            MakeItem("Render Texture", Icons.MonitorPlay, "render-texture", making.WhyNoRenderTexture, making.NewRenderTexture);
+            ImGui.EndMenu();
+        }
+
+        if (MakeMenu("Animation", "animation", making.WhyNoController))
+        {
+            MakeItem("Animator Controller", Icons.PersonSimpleRun, "controller", making.WhyNoController, making.NewController);
+            MakeItem("Animation Clip", Icons.FilmStrip, "animation-clip", making.WhyNoAnimationClip, making.NewAnimationClip);
+            ImGui.EndMenu();
+        }
+
+        if (MakeMenu("UI", "ui", making.WhyNoUiDocument))
+        {
+            MakeItem("UI Document", Icons.Layout, "ui-document", making.WhyNoUiDocument, making.NewUiDocument);
+            MakeItem("Style Sheet", Icons.FileCss, "style-sheet", making.WhyNoStyleSheet, making.NewStyleSheet);
+            ImGui.EndMenu();
+        }
+
+        MakeItem("String Table", Icons.Translate, "string-table", making.WhyNoStringTable, making.NewStringTable);
+
+        // The kinds of data asset the game's and its packages' code declare, each under its menu.
+        if (project.DataAssetTypes.Count > 0)
+        {
+            ImGui.Separator();
+            DataAssetItems(project, project.DataAssetTypes, 0);
+        }
+
+        // Last, as most games have neither: a script of the game's page, in its web folder, made with
+        // it where it is not there yet, and opened; and the crate of the game, or of the package
+        // shown, which its rust folder shows once it is made.
+        ImGui.Separator();
+        MakeItem("Web Script", Icons.FileJs, "web-script", making.WhyNoWebScript, making.NewWebScript);
+        MakeItem("Rust Crate", Icons.FileRs, "rust-crate", making.WhyNoCrate, making.NewCrate);
+    }
+
+    /// <summary>
+    /// One of Create's items, placed as <c>menu:</c> and <paramref name="key"/>: grayed, saying why,
+    /// where <paramref name="why"/> says it cannot be made here.
+    /// </summary>
+    private void MakeItem(string label, string icon, string key, string? why, Func<FileChange?> make)
+    {
+        if (Menus.Item(label, icon, enabled: why is null))
+        {
+            Later(() => make());
         }
 
         Tooltips.ForItem(why);
-        Placed("menu:script");
+        Placed("menu:" + key);
+    }
 
-        string? noShader = project.Making.WhyNoShader;
-        foreach ((string label, ShaderTemplate template, string key) in ShaderItems)
-        {
-            if (Menus.Item(prefix + label, Icons.FileCode, enabled: noShader is null))
-            {
-                Later(() => project.Making.NewShader(template));
-            }
-
-            Tooltips.ForItem(noShader);
-            Placed($"menu:{key}");
-        }
-
-        string? noScene = project.Making.WhyNoScene;
-        if (Menus.Item(prefix + "Scene", Icons.FilmSlate, enabled: noScene is null))
-        {
-            Later(() => project.Making.NewScene());
-        }
-
-        Tooltips.ForItem(noScene);
-        Placed("menu:scene");
-
-        string? noMaterial = project.Making.WhyNoMaterial;
-        if (Menus.Item(prefix + "Material", Icons.Sphere, enabled: noMaterial is null))
-        {
-            Later(() => project.Making.NewMaterial());
-        }
-
-        Tooltips.ForItem(noMaterial);
-        Placed("menu:material");
-
-        string? noNoise = project.Making.WhyNoNoise;
-        if (Menus.Item(prefix + "Noise Texture", Icons.Cloud, enabled: noNoise is null))
-        {
-            Later(() => project.Making.NewNoise());
-        }
-
-        Tooltips.ForItem(noNoise);
-        Placed("menu:noise");
-
-        string? noPacked = project.Making.WhyNoPackedTexture;
-        if (Menus.Item(prefix + "Packed Texture", Icons.IntersectThree, enabled: noPacked is null))
-        {
-            Later(() => project.Making.NewPackedTexture());
-        }
-
-        Tooltips.ForItem(noPacked);
-        Placed("menu:packed-texture");
-
-        string? noRenderTexture = project.Making.WhyNoRenderTexture;
-        if (Menus.Item(prefix + "Render Texture", Icons.MonitorPlay, enabled: noRenderTexture is null))
-        {
-            Later(() => project.Making.NewRenderTexture());
-        }
-
-        Tooltips.ForItem(noRenderTexture);
-        Placed("menu:render-texture");
-
-        string? noController = project.Making.WhyNoController;
-        if (Menus.Item(prefix + "Animator Controller", Icons.PersonSimpleRun, enabled: noController is null))
-        {
-            Later(() => project.Making.NewController());
-        }
-
-        Tooltips.ForItem(noController);
-        Placed("menu:controller");
-
-        string? noClip = project.Making.WhyNoAnimationClip;
-        if (Menus.Item(prefix + "Animation Clip", Icons.FilmStrip, enabled: noClip is null))
-        {
-            Later(() => project.Making.NewAnimationClip());
-        }
-
-        Tooltips.ForItem(noClip);
-        Placed("menu:animation-clip");
-
-        string? noUi = project.Making.WhyNoUiDocument;
-        if (Menus.Item(prefix + "UI Document", Icons.Layout, enabled: noUi is null))
-        {
-            Later(() => project.Making.NewUiDocument());
-        }
-
-        Tooltips.ForItem(noUi);
-        Placed("menu:ui-document");
-
-        string? noSheet = project.Making.WhyNoStyleSheet;
-        if (Menus.Item(prefix + "Style Sheet", Icons.FileCss, enabled: noSheet is null))
-        {
-            Later(() => project.Making.NewStyleSheet());
-        }
-
-        Tooltips.ForItem(noSheet);
-        Placed("menu:style-sheet");
-
-        string? noStrings = project.Making.WhyNoStringTable;
-        if (Menus.Item(prefix + "String Table", Icons.Translate, enabled: noStrings is null))
-        {
-            Later(() => project.Making.NewStringTable());
-        }
-
-        Tooltips.ForItem(noStrings);
-        Placed("menu:string-table");
-
-        // The kinds of data asset the game's and its packages' code declare, each under its menu.
-        DataAssetItems(project, prefix, project.DataAssetTypes, 0);
-
-        // A script of the game's page, which most games have none of, in its web folder: made with it
-        // where it is not there yet, and opened.
-        string? noWebScript = project.Making.WhyNoWebScript;
-        if (Menus.Item(prefix + "Web Script", Icons.FileJs, enabled: noWebScript is null))
-        {
-            Later(() => project.Making.NewWebScript());
-        }
-
-        Tooltips.ForItem(noWebScript);
-        Placed("menu:web-script");
-
-        // Last, as most games have no Rust: the crate of the game, or of the package shown, which its
-        // rust folder shows once it is made.
-        string? noCrate = project.Making.WhyNoCrate;
-        if (Menus.Item(prefix + "Rust Crate", Icons.FileRs, enabled: noCrate is null))
-        {
-            Later(() => project.Making.NewCrate());
-        }
-
-        Tooltips.ForItem(noCrate);
-        Placed("menu:rust-crate");
+    /// <summary>
+    /// One of Create's menus, as Shader > Lit, placed as <c>menu:group:</c> and <paramref name="key"/>:
+    /// grayed, saying why, where <paramref name="why"/> says nothing in it can be made here.
+    /// </summary>
+    /// <returns>Whether it is open, its items to be drawn and <see cref="ImGui.EndMenu"/> called.</returns>
+    private bool MakeMenu(string label, string key, string? why)
+    {
+        bool open = Buttons.BeginMenu(label, why is null);
+        Tooltips.ForItem(why);
+        Placed("menu:group:" + key);
+        return open;
     }
 
     /// <summary>
@@ -1037,7 +902,7 @@ internal sealed partial class Panels
     /// kind whose menu ends here an item, and the kinds under one part a menu of their own, as
     /// Physics 2D > Physics Material 2D.
     /// </summary>
-    private void DataAssetItems(ProjectViewModel project, string prefix, IEnumerable<DataAssetType> kinds, int depth)
+    private void DataAssetItems(ProjectViewModel project, IEnumerable<DataAssetType> kinds, int depth)
     {
         string? why = project.Making.WhyNoDataAsset;
         foreach (IGrouping<string, DataAssetType> under in kinds.GroupBy(kind => kind.MenuPath.Split('/')[depth], StringComparer.Ordinal))
@@ -1045,7 +910,7 @@ internal sealed partial class Panels
             List<DataAssetType> deeper = [.. under.Where(kind => kind.MenuPath.Split('/').Length > depth + 1)];
             foreach (DataAssetType kind in under.Except(deeper))
             {
-                if (Menus.Item((depth == 0 ? prefix : string.Empty) + kind.Title, Icons.Blueprint, enabled: why is null))
+                if (Menus.Item(kind.Title, Icons.Blueprint, enabled: why is null))
                 {
                     DataAssetType made = kind;
                     Later(() => project.Making.NewDataAsset(made));
@@ -1064,7 +929,7 @@ internal sealed partial class Panels
             Placed("menu:data-menu:" + string.Join("/", deeper[0].MenuPath.Split('/').Take(depth + 1)));
             if (open)
             {
-                DataAssetItems(project, prefix, deeper, depth + 1);
+                DataAssetItems(project, deeper, depth + 1);
                 ImGui.EndMenu();
             }
         }
@@ -1073,9 +938,9 @@ internal sealed partial class Panels
     /// <summary>What the menus call a new script, which holds what Edit > Preferences says; see <see cref="CSharpScript"/>.</summary>
     private const string ScriptItem = "C# Script";
 
-    /// <summary>What the menus call a new shader - lit, unlit or a UI element's - from <see cref="ShaderTemplates"/>, and where each is placed for a test.</summary>
+    /// <summary>What the Shader menus call each template a new shader starts from - lit, unlit or a UI element's - from <see cref="ShaderTemplates"/>, and where each is placed for a test.</summary>
     private static readonly (string Label, ShaderTemplate Template, string Key)[] ShaderItems =
-        [("Lit Shader", ShaderTemplate.Lit, "lit-shader"), ("Unlit Shader", ShaderTemplate.Unlit, "unlit-shader"), ("UI Shader", ShaderTemplate.Ui, "ui-shader")];
+        [("Lit", ShaderTemplate.Lit, "lit-shader"), ("Unlit", ShaderTemplate.Unlit, "unlit-shader"), ("UI", ShaderTemplate.Ui, "ui-shader")];
 
     /// <summary>
     /// The keys the Project panel answers while it has the keyboard: F2 renames what is picked and
@@ -1428,7 +1293,7 @@ internal sealed partial class Panels
 
         if (ImGui.BeginPopup("##make-menu"))
         {
-            MakeItems(project, string.Empty);
+            MakeItems(project);
             ImGui.EndPopup();
         }
 
