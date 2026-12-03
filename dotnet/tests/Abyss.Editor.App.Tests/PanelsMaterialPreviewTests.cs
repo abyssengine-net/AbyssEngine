@@ -51,7 +51,7 @@ public sealed partial class PanelsTests
         float bottom = Assert.NotNull(panels.PlaceOfMaterialItem("shader")).Max.Y;
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("preview-fold"))));
         Settle(gui, panels);
-        Assert.True(editor.MaterialPreview.Folded);
+        Assert.True(editor.PreviewFolded);
         Assert.Null(panels.PlaceOfMaterialItem("preview-pane"));
         Assert.Null(panels.PlaceOfMaterialItem("preview-shape:Sphere"));
         Assert.Null(editor.MaterialPreview.Shown);
@@ -99,7 +99,7 @@ public sealed partial class PanelsTests
 
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("preview-fold"))));
         Settle(gui, panels);
-        Assert.True(editor.Preview.Folded);
+        Assert.True(editor.PreviewFolded);
         Assert.Null(panels.PlaceOfMaterialItem("preview-pane"));
         Assert.Null(panels.PlaceOfMaterialItem("preview-reset"));
         Assert.Null(editor.Preview.Shown);
@@ -107,7 +107,7 @@ public sealed partial class PanelsTests
 
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("preview-fold"))));
         Settle(gui, panels);
-        Assert.False(editor.Preview.Folded);
+        Assert.False(editor.PreviewFolded);
         Assert.Equal("models/door.gltf", editor.Preview.Shown);
     }
 }

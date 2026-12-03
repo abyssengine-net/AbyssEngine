@@ -18,6 +18,8 @@ To change how an image imports:
 
 The editor imports the image into the `cache/` folder and leaves your file as it is (see [Importing](../concepts/assets.md#importing)).
 
+**Apply** and **Revert** stay at the bottom of the settings. Under them, the preview shows the imported texture. The buttons on its row show its color or one channel, and the slider beside them shows one mipmap. Click the arrow at the start of the row to fold it away and give the settings more room. Folding it folds the preview of every kind of file.
+
 ### Texture
 
 **Texture Type** says what the image is for. A sprite has no mipmaps and clamps at its edges. The other types have mipmaps and repeat.

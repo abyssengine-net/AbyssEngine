@@ -87,9 +87,6 @@ public sealed class ModelPreview
     /// <summary>How many times as far as it takes to see all of it.</summary>
     public float Zoom { get; private set; } = 1f;
 
-    /// <summary>Whether the picture is folded away, its row alone shown, so the model's settings have the room; folded, nothing is shown.</summary>
-    public bool Folded { get; set; }
-
     /// <summary>
     /// Puts the camera back where it starts, framing the model afresh from its bounds as they are
     /// now: after it has changed size under the camera, say.

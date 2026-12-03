@@ -89,9 +89,19 @@ internal sealed partial class Panels
         Placed(_inspectorPlaces, "clip-loop");
     }
 
-    /// <summary>A render texture picked in the Project panel, in the Inspector: its size, in pixels or by the screen, whether it holds HDR colors and has mipmaps, how it is sampled, and its picture as its cameras draw it.</summary>
+    /// <summary>
+    /// A render texture picked in the Project panel, in the Inspector: its name, then its size, in pixels
+    /// or by the screen, whether it holds HDR colors and has mipmaps, and how it is sampled, scrolling
+    /// over its picture as its cameras draw it. It saves as it is edited: no Apply.
+    /// </summary>
     private void DrawRenderTextureFile(RenderTextureFileViewModel file)
     {
+        ImGui.TextUnformatted(Icons.MonitorPlay);
+        ImGui.SameLine();
+        ImGui.TextUnformatted(file.ShownName);
+        ImGui.SameLine();
+        Said(file.Kind);
+
         if (file.Problem is { } problem)
         {
             ImGui.PushTextWrapPos(0f);
@@ -105,6 +115,7 @@ internal sealed partial class Panels
             return;
         }
 
+        BeginSettings(applied: false, previewed: true);
         ImGui.BeginDisabled(!file.Editable);
         float wide = Named("Size", "Fixed: so many pixels. Screen: a share of the screen, made again as it changes size");
         ImGui.SetNextItemWidth(wide);
@@ -192,22 +203,38 @@ internal sealed partial class Panels
 
         Placed(_inspectorPlaces, "rt-filter");
         ImGui.EndDisabled();
+        ImGui.EndChild();
+        DrawRenderTexturePreview(file, texture);
+    }
 
-        // The picture as its cameras draw it, once the engine shows it in the texture: painting one it
-        // was never given is a frame it refuses.
-        RenderTextureView = file.Path;
-        if (RenderTextureBound != (file.Path, true))
+    /// <summary>
+    /// A render texture's picture, at its inspector's foot, as its cameras draw it: how many pixels it
+    /// is made with on its row, and the picture fitted into the rest, once the engine shows it in the
+    /// texture the inspector paints - painting one it was never given is a frame it refuses.
+    /// </summary>
+    private void DrawRenderTexturePreview(RenderTextureFileViewModel file, RenderTextureFile texture)
+    {
+        ImGui.PushID("render-texture-preview");
+        if (!PreviewRow())
         {
+            ImGui.PopID();
             return;
         }
 
         (int across, int down) = GamePixels is { } screen
             ? texture.SizeOn((int)screen.Width, (int)screen.Height)
             : texture.SizeOn(UnknownScreen.Width, UnknownScreen.Height);
-        float shown = MathF.Min(ImGui.GetContentRegionAvail().X, ImportViewModel.PreviewSize);
-        float fit = shown / Math.Max(across, down);
-        ImGui.Image((IntPtr)RenderTextureTexture, new Vector2(across * fit, down * fit));
-        Placed(_inspectorPlaces, "rt-preview");
+        ImGui.SameLine();
+        Said(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{across} x {down}"));
+        Placed(_inspectorPlaces, "rt-pixels");
+        RenderTextureView = file.Path;
+        if (RenderTextureBound == (file.Path, true))
+        {
+            ImGui.Image((IntPtr)RenderTextureTexture, FittedPicture(across, down, 0f));
+            Placed(_inspectorPlaces, "rt-preview");
+        }
+
+        ImGui.PopID();
     }
 
     /// <summary>
@@ -656,15 +683,21 @@ internal sealed partial class Panels
     /// <summary>A tab to show the next time the tabs are drawn, as the one kept from another model is: Dear ImGui keeps its own otherwise.</summary>
     private ModelTab? _modelTabPicked = ModelTab.Model;
 
-    /// <summary>Apply and Revert under a model's settings, where they stay whatever is scrolled; its row is <c>apply-row</c> to a test.</summary>
+    /// <summary>
+    /// Apply and Revert under a file's settings, where they stay whatever is scrolled; its row is
+    /// <c>apply-row</c> to a test, and Apply <c>apply</c>.
+    /// </summary>
     private void DrawPinnedApply(IImportSettings import)
     {
         Vector2 at = ImGui.GetCursorScreenPos();
-        _inspectorPlaces["apply-row"] = (at, at + new Vector2(ImGui.GetContentRegionAvail().X, ImGui.GetFrameHeight()));
+        float height = ImGui.GetFrameHeight();
+        _inspectorPlaces["apply-row"] = (at, at + new Vector2(ImGui.GetContentRegionAvail().X, height));
+        float apply = ImGui.CalcTextSize("Apply").X + (ImGui.GetStyle().FramePadding.X * 2f);
+        _inspectorPlaces["apply"] = (at, at + new Vector2(apply, height));
         DrawApply(import);
     }
 
-    /// <summary>How tall Apply and Revert are, pinned under a model's settings: one row, whatever their note says beside them.</summary>
+    /// <summary>How tall Apply and Revert are, pinned under a file's settings: one row, whatever their note says beside them.</summary>
     private static float ApplyHeight() =>
         ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().ItemSpacing.Y;
 
@@ -704,8 +737,7 @@ internal sealed partial class Panels
         }
 
         DrawModelTabs("one");
-        ImGui.BeginChild("##settings", new Vector2(0f, -(PreviewPaneHeight(_editor.Preview.Folded) + ApplyHeight())));
-        _inspectorPlaces["settings"] = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
+        BeginSettings(applied: true, previewed: true);
 
         if (import.Focused is { } focused)
         {
@@ -788,8 +820,7 @@ internal sealed partial class Panels
         }
 
         DrawModelTabs("several");
-        ImGui.BeginChild("##settings", new Vector2(0f, -ApplyHeight()));
-        _inspectorPlaces["settings"] = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
+        BeginSettings(applied: true, previewed: false);
         switch (_modelTab)
         {
             case ModelTab.Animation:
@@ -2314,16 +2345,7 @@ internal sealed partial class Panels
         ModelPreview preview = _editor.Preview;
 
         ImGui.PushID("model-preview");
-        ImGui.Separator();
-        if (PreviewFold(preview.Folded))
-        {
-            preview.Folded = !preview.Folded;
-        }
-
-        ImGui.SameLine();
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted("Preview");
-        if (preview.Folded)
+        if (!PreviewRow())
         {
             preview.Follow(null);
             ImGui.PopID();
@@ -2372,14 +2394,70 @@ internal sealed partial class Panels
         }
     }
 
-    /// <summary>A preview's caret: down while it is shown, right while it is folded away to its row.</summary>
-    /// <returns>Whether it was clicked.</returns>
-    private bool PreviewFold(bool folded) =>
-        PreviewButton("preview-fold", folded ? Icons.CaretRight : Icons.CaretDown, false, folded ? "Show the preview" : "Fold the preview away");
+    /// <summary>
+    /// The row a preview at an inspector's foot starts with: its caret - down while it is shown, right
+    /// while it is folded away to the row, for every kind of file at once - and, folded, its name,
+    /// <c>preview-name</c> to a test. Shown, the row is the preview's own buttons, which follow the
+    /// caret on the same line.
+    /// </summary>
+    /// <returns>Whether the preview is shown, its picture to be drawn under the row.</returns>
+    private bool PreviewRow()
+    {
+        ImGui.Separator();
+        bool folded = _editor.PreviewFolded;
+        if (PreviewButton("preview-fold", folded ? Icons.CaretRight : Icons.CaretDown, false, folded ? "Show the preview" : "Fold the preview away"))
+        {
+            _editor.PreviewFolded = folded = !folded;
+        }
+
+        if (folded)
+        {
+            ImGui.SameLine();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("Preview");
+            Placed(_inspectorPlaces, "preview-name");
+        }
+
+        return !folded;
+    }
+
+    /// <summary>
+    /// A preview's slider on its row, after its buttons, as wide as the rest of the row; on a row of
+    /// its own where the rest is narrower than its widest label, <paramref name="format"/> showing
+    /// <paramref name="most"/>. Its place is <paramref name="place"/>, to a test.
+    /// </summary>
+    /// <returns>Whether it was moved.</returns>
+    private bool PreviewSlider(string id, string place, ref int value, int most, string format)
+    {
+        ImGui.SameLine();
+        string widest = format.Replace("%d", most.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        if (ImGui.GetContentRegionAvail().X < ImGui.CalcTextSize(widest).X + (ImGui.GetStyle().FramePadding.X * 2f))
+        {
+            ImGui.NewLine();
+        }
+
+        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
+        bool moved = ImGui.SliderInt(id, ref value, 0, most, format);
+        Placed(_inspectorPlaces, place);
+        return moved;
+    }
 
     /// <summary>How tall a preview is at an inspector's foot: its row and its picture, or its row alone while it is folded away.</summary>
-    private static float PreviewPaneHeight(bool folded) =>
-        folded ? ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().ItemSpacing.Y : ModelPaneHeight;
+    private float PreviewPaneHeight() =>
+        _editor.PreviewFolded ? ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().ItemSpacing.Y : ModelPaneHeight;
+
+    /// <summary>
+    /// Begins a file's settings in the Inspector, scrolling over its foot, which stays in sight: Apply
+    /// and Revert where they wait for Apply (<paramref name="applied"/>), under them its preview where
+    /// it has one (<paramref name="previewed"/>). Ended by <see cref="ImGui.EndChild"/>, then the foot
+    /// is drawn; the settings are <c>settings</c> to a test.
+    /// </summary>
+    private void BeginSettings(bool applied, bool previewed)
+    {
+        float foot = (applied ? ApplyHeight() : 0f) + (previewed ? PreviewPaneHeight() : 0f);
+        ImGui.BeginChild("##settings", new Vector2(0f, -foot));
+        _inspectorPlaces["settings"] = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
+    }
 
     /// <summary>
     /// A material's picture, at its inspector's foot: one of the engine's shapes drawn with it, picked
@@ -2393,16 +2471,7 @@ internal sealed partial class Panels
         MaterialPreview preview = _editor.MaterialPreview;
 
         ImGui.PushID("material-preview");
-        ImGui.Separator();
-        if (PreviewFold(preview.Folded))
-        {
-            preview.Folded = !preview.Folded;
-        }
-
-        ImGui.SameLine();
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted("Preview");
-        if (preview.Folded)
+        if (!PreviewRow())
         {
             preview.Follow(null);
             ImGui.PopID();
@@ -2612,6 +2681,7 @@ internal sealed partial class Panels
             Wrapped($"Could not be imported, so its source is drawn: {problem}", WarningColor);
         }
 
+        BeginSettings(applied: true, previewed: true);
         if (import.Noise is { } noise)
         {
             DrawNoise(noise, import.IsVolume);
@@ -2623,7 +2693,8 @@ internal sealed partial class Panels
         }
 
         DrawTextureSettings(import, import);
-        DrawApply(import);
+        ImGui.EndChild();
+        DrawPinnedApply(import);
         DrawPreview(import);
         ImGui.PopID();
     }
@@ -2798,8 +2869,10 @@ internal sealed partial class Panels
             Said("Importing — the originals are shown until they are done", WarningColor);
         }
 
+        BeginSettings(applied: true, previewed: false);
         DrawTextureSettings(several, null);
-        DrawApply(several);
+        ImGui.EndChild();
+        DrawPinnedApply(several);
         ImGui.PopID();
     }
 
@@ -3069,100 +3142,62 @@ internal sealed partial class Panels
         _ => "Automatic",
     };
 
-    /// <summary>A texture's preview: which channel and which mipmap, the picture, and what it is in words.</summary>
+    /// <summary>
+    /// A texture's preview, at its inspector's foot: its row - Volume or Slice for a 3D texture, which
+    /// channel, and the mipmap or the slice - the picture fitted into the rest, and what it is in words
+    /// under the picture. A drag across a 3D texture's cube turns it.
+    /// </summary>
     private void DrawPreview(ImportViewModel import)
     {
-        if (import.Preview is null)
+        ImGui.PushID("texture-preview");
+        if (!PreviewRow() || import.Preview is null)
         {
+            ImGui.PopID();
             return;
         }
 
-        ImGui.Separator();
-
-        // A 3D texture is seen whole, a cube of smoke, or a slice at a time: a row of its own, as the
-        // channels' row is as wide as a narrow inspector.
+        // A 3D texture is seen whole, a cube of smoke, or a slice at a time.
         if (import.PreviewDepth > 1)
         {
             foreach ((bool sliced, string name) in (ReadOnlySpan<(bool, string)>)[(false, "Volume"), (true, "Slice")])
             {
-                bool shown = import.PreviewsSlices == sliced;
-                if (shown)
-                {
-                    ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
-                }
-
-                if (Buttons.Small(name))
+                if (PreviewChoice(name, import.PreviewsSlices == sliced))
                 {
                     import.PreviewsSlices = sliced;
                 }
-
-                Placed(_inspectorPlaces, $"preview:{name}");
-                if (shown)
-                {
-                    ImGui.PopStyleColor();
-                }
-
-                ImGui.SameLine();
             }
-
-            ImGui.NewLine();
         }
 
         foreach (PreviewChannel channel in ImportViewModel.ChannelOptions)
         {
-            bool shown = import.PreviewChannel == channel;
-            if (shown)
-            {
-                ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
-            }
-
-            string name = channel == PreviewChannel.Rgb ? "RGB" : channel.ToString()[..1];
-            if (Buttons.Small(name))
+            if (PreviewChoice(channel == PreviewChannel.Rgb ? "RGB" : channel.ToString()[..1], import.PreviewChannel == channel))
             {
                 import.PreviewChannel = channel;
             }
-
-            Placed(_inspectorPlaces, $"preview:{name}");
-
-            if (shown)
-            {
-                ImGui.PopStyleColor();
-            }
-
-            ImGui.SameLine();
         }
 
         if (import.Imported is { Made.Levels: > 1 and var levels })
         {
             int level = (int)import.PreviewLevel;
-            ImGui.SetNextItemWidth(MathF.Max(60f, ImGui.GetContentRegionAvail().X));
-            if (ImGui.SliderInt("##mip", ref level, 0, (int)levels - 1, "mip %d"))
+            if (PreviewSlider("##mip", "preview:mip", ref level, (int)levels - 1, "mip %d"))
             {
                 import.PreviewLevel = (uint)level;
             }
-
-            Placed(_inspectorPlaces, "preview:mip");
         }
         else if (import.PreviewDepth > 1 && import.PreviewsSlices)
         {
             int slice = (int)import.PreviewSlice;
-            ImGui.SetNextItemWidth(MathF.Max(60f, ImGui.GetContentRegionAvail().X));
-            if (ImGui.SliderInt("##slice", ref slice, 0, (int)import.PreviewDepth - 1, "slice %d"))
+            if (PreviewSlider("##slice", "preview:slice", ref slice, (int)import.PreviewDepth - 1, "slice %d"))
             {
                 import.PreviewSlice = (uint)slice;
             }
-
-            Placed(_inspectorPlaces, "preview:slice");
-        }
-        else
-        {
-            ImGui.NewLine();
         }
 
         // Asked for after the buttons and the slider: one of them may have just made a new picture,
         // and the old one's pixels uploaded under the new one's version would never be replaced.
         if (import.Preview is not { } preview)
         {
+            ImGui.PopID();
             return;
         }
 
@@ -3187,9 +3222,7 @@ internal sealed partial class Panels
 
         if (_previewShown)
         {
-            float wide = MathF.Min(ImGui.GetContentRegionAvail().X, ImportViewModel.PreviewSize);
-            float scale = wide / MathF.Max(preview.Width, preview.Height);
-            var size = new Vector2(preview.Width * scale, preview.Height * scale);
+            Vector2 size = FittedPicture(preview.Width, preview.Height, ImGui.GetTextLineHeightWithSpacing());
             Vector2 corner = ImGui.GetCursorScreenPos();
             ImGui.Image((IntPtr)PreviewTexture, size);
             Placed(_inspectorPlaces, "preview");
@@ -3207,12 +3240,65 @@ internal sealed partial class Panels
             }
         }
 
-        Wrapped(import.PreviewInfo);
+        PreviewLine(import.PreviewInfo, "preview-info");
+        ImGui.PopID();
     }
 
     /// <summary>
-    /// A sound clip's import settings: its name and kind, then its Load Type, and Apply and Revert, as
-    /// a texture's are.
+    /// One of a preview's choices on its row, a word, after the last or on a row of its own where the
+    /// inspector is too narrow for it there; lit while it is the one chosen. Its place is
+    /// <c>preview:</c> and the word, to a test.
+    /// </summary>
+    /// <returns>Whether it was clicked.</returns>
+    private bool PreviewChoice(string name, bool chosen)
+    {
+        ImGui.SameLine();
+        if (ImGui.GetContentRegionAvail().X < ImGui.CalcTextSize(name).X + (ImGui.GetStyle().FramePadding.X * 2f))
+        {
+            ImGui.NewLine();
+        }
+
+        ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(chosen ? ImGuiCol.ButtonActive : ImGuiCol.Button));
+        bool pressed = Buttons.Text(name);
+        ImGui.PopStyleColor();
+        Placed(_inspectorPlaces, $"preview:{name}");
+        return pressed;
+    }
+
+    /// <summary>
+    /// How big a picture <paramref name="width"/> by <paramref name="height"/> is drawn in the rest of
+    /// a preview, <paramref name="under"/> kept below it, as large as fits whole; the cursor moved
+    /// across so it is drawn in the middle.
+    /// </summary>
+    private static Vector2 FittedPicture(float width, float height, float under)
+    {
+        Vector2 room = ImGui.GetContentRegionAvail() - new Vector2(0f, under);
+        float scale = MathF.Max(MathF.Min(room.X / MathF.Max(width, 1f), room.Y / MathF.Max(height, 1f)), 0.01f);
+        var size = new Vector2(MathF.Max(width * scale, 1f), MathF.Max(height * scale, 1f));
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max((room.X - size.X) / 2f, 0f));
+        return size;
+    }
+
+    /// <summary>A line of a preview in words, under its picture: cut to the room there is, the whole of it under the pointer.</summary>
+    private void PreviewLine(string said, string place)
+    {
+        if (said.Length == 0)
+        {
+            return;
+        }
+
+        string shown = Fit(said, ImGui.GetContentRegionAvail().X);
+        Said(shown);
+        Placed(_inspectorPlaces, place);
+        if (shown != said)
+        {
+            Tooltips.ForItem(said);
+        }
+    }
+
+    /// <summary>
+    /// A sound clip's import settings: its name and kind, then its Load Type and the rest scrolling over
+    /// Apply and Revert and its preview, as a texture's are.
     /// </summary>
     private void DrawAudioClip(AudioClipViewModel clip)
     {
@@ -3245,6 +3331,7 @@ internal sealed partial class Panels
             Wrapped($"Could not be imported, so its file is played: {problem}", WarningColor);
         }
 
+        BeginSettings(applied: true, previewed: true);
         bool mono = clip.ForceToMono;
         if (Switch("Force To Mono", ref mono, "Mixes its channels into one as it is imported: half as big, and heard the same from both sides"))
         {
@@ -3291,27 +3378,8 @@ internal sealed partial class Panels
 
         Said(clip.Sizes);
         Placed(_inspectorPlaces, "sizes");
-
-        ImGui.BeginDisabled(!clip.Changed);
-        if (Buttons.Text("Apply"))
-        {
-            clip.Apply.Execute();
-        }
-
-        Placed(_inspectorPlaces, "audio:apply");
-        ImGui.SameLine();
-        if (Buttons.Text("Revert"))
-        {
-            clip.Revert.Execute();
-        }
-
-        ImGui.EndDisabled();
-
-        if (clip.Note.Length > 0)
-        {
-            Said(clip.Note);
-        }
-
+        ImGui.EndChild();
+        DrawPinnedApply(clip);
         DrawSound(clip);
         ImGui.PopID();
     }
@@ -3432,29 +3500,30 @@ internal sealed partial class Panels
     /// <summary>The line parting a waveform's channels, and its row from it.</summary>
     private static readonly Vector4 WaveParting = new(0x2c / 255f, 0x32 / 255f, 0x3d / 255f, 1f);
 
-    /// <summary>How high a waveform is, all its channels together.</summary>
-    private const float WaveHeight = 132f;
-
     /// <summary>
-    /// A sound clip heard in its inspector, under its settings: a line of what
-    /// its file holds; a row of Play - Stop while it plays - and Loop, lit while it is on, and where
-    /// it is and how long it is at the row's right end; and its waveform, a row a channel, the
-    /// playhead a white line, a click on it playing from there. See <see cref="SoundPreview"/>.
+    /// A sound clip heard in its inspector, at its foot: its row of Play - Stop while it plays - and
+    /// Loop, lit while it is on, and where it is and how long it is at the row's right end; a line of
+    /// what its file holds; and its waveform filling the rest, a row a channel, the playhead a white
+    /// line, a click on it playing from there. Folded away, nothing is heard. See <see cref="SoundPreview"/>.
     /// </summary>
     private void DrawSound(AudioClipViewModel clip)
     {
+        // The row's right end, from its start.
+        float right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
+        ImGui.PushID("sound-preview");
+        if (!PreviewRow())
+        {
+            ImGui.PopID();
+            return;
+        }
+
         SoundPreview sound = _editor.Sounds;
         sound.Follow(clip);
         _soundFollowed = true;
 
-        ImGui.Spacing();
-        Said(sound.Info);
-        Placed(_inspectorPlaces, "sound-info");
-
-        // The row.
         bool playing = sound.Playing;
-        var button = new Vector2(ImGui.GetFrameHeight());
-        if (IconButton("sound-play", playing ? Icons.Stop : Icons.Play, button))
+        PreviewFlow();
+        if (PreviewButton("sound-play", playing ? Icons.Stop : Icons.Play, false, playing ? "Stop" : "Play it from its start"))
         {
             if (playing)
             {
@@ -3466,39 +3535,35 @@ internal sealed partial class Panels
             }
         }
 
-        Placed(_inspectorPlaces, "sound-play");
-        Tooltips.ForItem(playing ? "Stop" : "Play it from its start");
-
-        ImGui.SameLine(0f, ImGui.GetStyle().ItemInnerSpacing.X);
         bool looping = sound.Loop;
-        ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(looping ? ImGuiCol.ButtonActive : ImGuiCol.Button));
-        if (IconButton("sound-loop", Icons.Repeat, button))
+        PreviewFlow();
+        if (PreviewButton("sound-loop", Icons.Repeat, looping, looping ? "Loop: it plays again from its start each time it ends" : "Loop: play it once"))
         {
             sound.Loop = !looping;
         }
 
-        ImGui.PopStyleColor();
-        Placed(_inspectorPlaces, "sound-loop");
-        Tooltips.ForItem(looping ? "Loop: it plays again from its start each time it ends" : "Loop: play it once");
-
         string time = sound.Time;
-        float right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
         ImGui.SameLine();
         ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX(), right - ImGui.CalcTextSize(time).X));
         ImGui.AlignTextToFramePadding();
         Said(time);
         Placed(_inspectorPlaces, "sound-time");
 
+        PreviewLine(sound.Info, "sound-info");
+
         // The waveform, a click on it playing from there; no tooltip over a picture.
         Vector2 min = ImGui.GetCursorScreenPos();
         float width = MathF.Max(1f, ImGui.GetContentRegionAvail().X);
-        if (ImGui.InvisibleButton("##waveform", new Vector2(width, WaveHeight)) && sound.Length > 0)
+        float height = MathF.Max(1f, ImGui.GetContentRegionAvail().Y);
+        bool clicked = ImGui.InvisibleButton("##waveform", new Vector2(width, height)) && sound.Length > 0;
+        ImGui.PopID();
+        if (clicked)
         {
             sound.Play(Math.Clamp((ImGui.GetMousePos().X - min.X) / width, 0f, 1f) * sound.Length);
         }
 
         Placed(_inspectorPlaces, "sound-wave");
-        Vector2 max = min + new Vector2(width, WaveHeight);
+        Vector2 max = min + new Vector2(width, height);
         ImDrawListPtr draw = ImGui.GetWindowDrawList();
         draw.AddRectFilled(min, max, ImGui.GetColorU32(WaveGround));
         draw.AddLine(min, new Vector2(max.X, min.Y), ImGui.GetColorU32(WaveParting));
@@ -3509,7 +3574,7 @@ internal sealed partial class Panels
         }
 
         int channels = (int)peaks.Shape.Channels;
-        float row = WaveHeight / channels;
+        float row = height / channels;
         uint wave = ImGui.GetColorU32(WaveColor);
         uint middle = ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.06f));
         int columns = (int)width;

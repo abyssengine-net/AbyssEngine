@@ -134,9 +134,8 @@ internal sealed partial class Panels
         }
 
         // Its rows scroll over its picture, which stays at the inspector's foot, or its row alone
-        // where it is folded away; see DrawMaterialPreview.
-        float pane = PreviewPaneHeight(_editor.MaterialPreview.Folded);
-        ImGui.BeginChild("##material-settings", new Vector2(0f, -pane));
+        // where it is folded away; see DrawMaterialPreview. It saves as it is edited: no Apply.
+        BeginSettings(applied: false, previewed: true);
         ImGui.SetNextItemWidth(Named("Shader", "What the material runs: Bevy's own surface, or one of the game's shaders"));
         bool open = ImGui.BeginCombo("##shader", file.ShaderTitle, ImGuiComboFlags.HeightLarge);
         Placed(_inspectorPlaces, "shader");

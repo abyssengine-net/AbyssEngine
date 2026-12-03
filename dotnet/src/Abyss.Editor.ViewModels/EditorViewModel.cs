@@ -838,6 +838,13 @@ public sealed class EditorViewModel
     /// <summary>The material a material file's inspector shows a picture of; see <see cref="ViewModels.MaterialPreview"/>.</summary>
     public MaterialPreview MaterialPreview { get; }
 
+    /// <summary>
+    /// Whether the preview at the foot of a file's inspector is folded away to its row, giving the
+    /// file's settings the room: one for every kind of file previewed, so folding one folds them all.
+    /// Folded, nothing is drawn or heard there.
+    /// </summary>
+    public bool PreviewFolded { get; set; }
+
     /// <summary>The variants drawing asks the game's shaders for, compiled into the cache in the background; see <see cref="ShaderVariants"/>.</summary>
     public ShaderVariants Variants { get; }
 

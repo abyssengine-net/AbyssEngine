@@ -93,12 +93,6 @@ public sealed class MaterialPreview
     /// <summary>How many times as far as it takes to see all of it.</summary>
     public float Zoom { get; private set; } = 1f;
 
-    /// <summary>
-    /// Whether the picture is folded away, its row alone shown, so a material's rows have the room;
-    /// folded, nothing is shown, which <see cref="Follow"/> of null lets go of.
-    /// </summary>
-    public bool Folded { get; set; }
-
     /// <summary>Puts the camera back where it starts, framing the shape afresh.</summary>
     public void ResetView()
     {

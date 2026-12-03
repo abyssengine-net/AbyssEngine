@@ -8,7 +8,7 @@ A render texture is a picture a camera draws into instead of the screen. A mater
 2. Select a camera, choose **Add Component ▸ Target Texture**, and drop the render texture on its **Texture** slot.
 3. Drop the render texture on a material's texture slot, a sprite's image or a UI image.
 
-The camera now draws into the picture rather than the screen, in the editor too, and whatever shows the picture shows what the camera sees. Select the render texture to see its picture in the **Inspector** as the camera draws it. A `.rtex` file keeps only the settings. Its pixels are made on the GPU and never saved, so a build packs just the settings.
+The camera now draws into the picture rather than the screen, in the editor too, and whatever shows the picture shows what the camera sees. Select the render texture to see its picture at the foot of the **Inspector** as the camera draws it. A `.rtex` file keeps only the settings. Its pixels are made on the GPU and never saved, so a build packs just the settings.
 
 ## Settings
 

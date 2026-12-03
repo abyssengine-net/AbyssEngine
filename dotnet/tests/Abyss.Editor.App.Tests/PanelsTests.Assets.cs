@@ -86,7 +86,7 @@ public sealed partial class PanelsTests
         (EditorViewModel editor, Panels panels) = MaterialProject(gui, folder);
 
         // Its picture folded away, so its rows have the room the test's window gives them.
-        editor.MaterialPreview.Folded = true;
+        editor.PreviewFolded = true;
         ClickOn(gui, panels, "assets/Red.mat");
         RedRead(editor);
         Settle(gui, panels);
@@ -230,7 +230,7 @@ public sealed partial class PanelsTests
 
         clip.LoadType = AudioLoadType.Streaming;
         Settle(gui, panels);
-        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("audio:apply"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("apply"))));
         Assert.False(clip.Changed);
         Assert.Equal(AudioLoadType.Streaming, AssetDatabase.Open(folder.Root).AudioOf("audio/hit.wav").LoadType);
     }
@@ -435,7 +435,11 @@ public sealed partial class PanelsTests
         ImportViewModel import = Assert.IsType<ImportViewModel>(editor.Inspector.File);
         Assert.Contains((Panels.PreviewTexture, 256u, 256u), uploads);
         Assert.NotNull(panels.PlaceOfMaterialItem("preview"));
-        Assert.NotNull(panels.PlaceOfMaterialItem("preview:mip"));
+        (Vector2 Min, Vector2 Max) mip = Assert.NotNull(panels.PlaceOfMaterialItem("preview:mip"));
+        (Vector2 Min, Vector2 Max) rgb = Assert.NotNull(panels.PlaceOfMaterialItem("preview:RGB"));
+        Assert.Equal(rgb.Min.Y, mip.Min.Y, 1f);
+        Assert.True(mip.Min.X > rgb.Max.X, "the mipmap's slider is not after the channels on their row");
+        Assert.Null(panels.PlaceOfMaterialItem("preview-name"));
         Assert.NotNull(panels.PlaceOfMaterialItem("texture-type"));
         Assert.NotNull(panels.PlaceOfMaterialItem("compression"));
 
@@ -477,6 +481,8 @@ public sealed partial class PanelsTests
 
         var editor = new EditorViewModel(new Immediately(world));
         editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts"]);
+        // Its picture folded away, so its rows have the room the test's window gives them.
+        editor.PreviewFolded = true;
         var panels = new Panels(editor) { UploadTexture = (texture, width, height, pixels) => world.SetPaintTexture(texture, width, height, pixels) };
         editor.Project.OpenFolder(editor.Project.FolderAt("assets/textures")!);
         editor.Textures.Finish();
@@ -918,7 +924,7 @@ public sealed partial class PanelsTests
         editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts"]);
 
         // Its picture folded away, so its rows have the room the test's window gives them.
-        editor.MaterialPreview.Folded = true;
+        editor.PreviewFolded = true;
         var panels = new Panels(editor);
         Settle(gui, panels);
 
