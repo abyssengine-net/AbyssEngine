@@ -798,6 +798,14 @@ impl AudioRequests {
         self.lock().by_path.remove(path);
     }
 
+    /// Loads the clip at `path` now, so a sound of it asked for by its path later starts at once.
+    pub fn preload(&self, path: &str) {
+        let mut requested = self.lock();
+        if !requested.by_path.contains_key(path) {
+            requested.unloaded.insert(path.to_owned());
+        }
+    }
+
     /// The paths sounds were asked for by that are not loaded yet, taken: for the world to load.
     pub(crate) fn take_unloaded(&self) -> Vec<String> {
         self.lock().unloaded.drain().collect()
@@ -1878,10 +1886,7 @@ impl GameAudio<'_> {
 
     /// Loads the clip at `path` now, so a sound of it asked for later starts at once.
     pub fn preload(&self, path: &str) {
-        let mut requested = self.requests.lock();
-        if !requested.by_path.contains_key(path) {
-            requested.unloaded.insert(path.to_owned());
-        }
+        self.requests.preload(path);
     }
 
     /// Stops a sound, fading it out over `fade_out` seconds.

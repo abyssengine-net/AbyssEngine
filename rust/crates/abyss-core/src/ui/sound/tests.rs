@@ -43,6 +43,21 @@ fn a_sheets_sounds_are_read_with_their_files_found_from_its_folder() {
     );
 }
 
+/// The files a sheet's rules name themselves, for any of the four moments, are read too, nested
+/// rules' as well, found as a sound's are; a name, `none` and another property's file are not
+/// files of its sounds.
+#[test]
+fn the_files_a_sheets_rules_name_are_read_too() {
+    let css = ".button:hover { sound-enter: url(\"hover.ogg\"); }\n\
+               .list { .item:active { sound-leave: \"/audio/out.ogg\"; } }\n\
+               .field { sound-submit: url(acme.demo://sent.ogg); sound-change: tap; }\n\
+               .quiet { sound-enter: none; background-image: url(\"bg.png\"); }";
+    assert_eq!(
+        read(css, "ui/menu.css").files,
+        ["ui/hover.ogg", "audio/out.ogg", "acme.demo://sent.ogg"]
+    );
+}
+
 /// What a sheet says of sounds that cannot be read is said with its line, and a sound that plays
 /// nothing is none.
 #[test]
@@ -283,6 +298,49 @@ fn a_documents_sounds_are_its_themes_and_its_sheets() {
     assert_eq!(played("two"), ["only.wav"], "the theme's");
     assert_eq!(played("three"), ["ui/mine.wav"], "its own over its import's");
     assert_eq!(played("four"), Vec::<String>::new(), "a name none gives");
+    let _ = std::fs::remove_dir_all(folder);
+}
+
+/// The files of a shown document's sounds - its sheets' `@sound`s and what their rules name - are
+/// loaded as the game plays, so the first sound an element makes starts at once: as soon as a sheet
+/// is read in a game playing, and as an editor plays it, Stop having forgotten every clip a path
+/// loaded. Not while the game is edited, when nothing plays.
+#[test]
+fn a_documents_sound_files_are_loaded_before_they_are_played() {
+    let (mut world, folder) = project(
+        "preload",
+        &[(
+            "ui/menu.css",
+            "@sound tap { src: url(\"tap.wav\"), url(\"tap-2.wav\"); }\n\
+             .a:hover { sound-enter: url(\"/audio/hover.wav\"); }",
+        )],
+    );
+    let asked = |world: &AbyssWorld| {
+        let mut paths = world.bevy_world().resource::<AudioRequests>().take_unloaded();
+        paths.sort();
+        paths
+    };
+    let all = ["audio/hover.wav", "ui/tap-2.wav", "ui/tap.wav"];
+
+    world.set_game_mode(GameMode::Editing).unwrap();
+    let root = world.bevy_world_mut().spawn(Node::default()).id();
+    shown(&mut world, root, &["ui/menu.css"]);
+    assert_eq!(asked(&world), Vec::<String>::new(), "edited, nothing is loaded");
+
+    world.set_game_mode(GameMode::Playing).unwrap();
+    frames(&mut world, 1);
+    assert_eq!(asked(&world), all, "as it plays");
+
+    world.set_game_mode(GameMode::Editing).unwrap();
+    frames(&mut world, 1);
+    world.set_game_mode(GameMode::Playing).unwrap();
+    frames(&mut world, 1);
+    assert_eq!(asked(&world), all, "and as it plays again");
+
+    let other = world.bevy_world_mut().spawn(Node::default()).id();
+    std::fs::write(folder.join("ui/late.css"), "@sound late { src: url(\"late.wav\"); }").unwrap();
+    shown(&mut world, other, &["ui/late.css"]);
+    assert_eq!(asked(&world), ["ui/late.wav"], "a sheet read as the game plays");
     let _ = std::fs::remove_dir_all(folder);
 }
 

@@ -144,6 +144,7 @@ button:active { sound-enter: tap; }
 - A key or a gamepad button that presses a button, toggle or dropdown gives it `:active` for a moment, so `:active` sounds play for every input.
 - A disabled control is `:active` while it's pressed, so `button:disabled:active` can play a refusal sound. To keep the pressed look off disabled buttons, write `button:active:not(:disabled)`.
 - Sounds play only while the game plays. A slider or dropdown changed by code plays nothing, but a class that code changes does.
+- Every file a sheet's sounds name loads as soon as the game reads the sheet, so even the first hover plays at once.
 - `@sound` rules reach documents the way fonts do. The theme's work for every document, a document's sheet can replace one with the same name, and `@import` brings in another sheet's.
 - A name that no `@sound` gives plays nothing. The Inspector and the log say so.
 

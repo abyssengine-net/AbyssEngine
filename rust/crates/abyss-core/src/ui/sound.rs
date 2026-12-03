@@ -35,6 +35,13 @@
 //! document's top plays its enter as it is shown and its leave as it is hidden, a menu's open and
 //! close. A value the game's code sets plays nothing. Sounds play only while the game plays.
 //!
+//! # Loaded ahead
+//!
+//! A sound played by its path waits for its file to be read the first time, so a menu's first
+//! hover would come late. So the files a sheet names - its `@sound`s' and those its rules name
+//! themselves ([`SheetSounds::files`]) - are loaded as soon as its sounds are read, in a game that
+//! plays, and again as an editor plays the game ([`preload`]).
+//!
 //! # Every input presses
 //!
 //! A key or a gamepad's button that presses a button, a toggle or a dropdown gives it `:active` for
@@ -176,6 +183,8 @@ pub struct SoundsRead {
     pub sounds: Vec<SoundDefinition>,
     /// What it imports, in order.
     pub imports: Vec<String>,
+    /// The files its rules name themselves, `sound-enter: url("tap.ogg")`, each once.
+    pub files: Vec<String>,
     /// What cannot be read.
     pub problems: Vec<SoundProblem>,
 }
@@ -186,6 +195,8 @@ pub struct SoundsRead {
 pub struct SheetSounds {
     /// Its own, as written.
     pub sounds: Vec<SoundDefinition>,
+    /// The files its rules name themselves; see [`SoundsRead::files`].
+    pub files: Vec<String>,
     /// Those of what it imports, in order.
     #[dependency]
     pub imports: Vec<Handle<SheetSounds>>,
@@ -310,6 +321,7 @@ pub(crate) fn install(app: &mut App) {
     // As the real clock runs, so a press shows in a paused game's menu too; before the pointer and
     // the panels are routed, which take the world.
     app.add_systems(bevy_app::PreUpdate, let_go_brief_presses.before(super::panel::route));
+    app.add_systems(bevy_app::Update, preload);
     // Once flair has written this frame's styles, and what is written over them: what each element
     // is selected by and what that gives it are as flair found them. Before layout, which takes the
     // world to place a dropdown's list.
@@ -442,8 +454,40 @@ impl<'i> QualifiedRuleParser<'i> for Top<'_> {
         _start: &ParserState,
         input: &mut Parser<'i, 't>,
     ) -> Result<(), ParseError<'i, ()>> {
-        while input.next().is_ok() {}
+        rule_files(input, self.sheet, &mut self.read.files);
         Ok(())
+    }
+}
+
+/// Gathers the files a block names for its sounds itself - `sound-enter: url("tap.ogg")`, any of
+/// the four moments - and those of the rules nested in it, each found from the sheet's folder as
+/// flair finds it ([`resolved`]) and gathered once. A sound's name and `none` are not files, and
+/// neither is what another property names.
+fn rule_files(input: &mut Parser<'_, '_>, sheet: &str, files: &mut Vec<String>) {
+    while let Ok(token) = input.next() {
+        match token.clone() {
+            Token::Ident(name)
+                if CSS_NAMES.iter().any(|(css, _)| name.eq_ignore_ascii_case(css)) =>
+            {
+                let path = input.try_parse(|input| {
+                    input.expect_colon()?;
+                    input.expect_url_or_string().map(|path| path.as_ref().to_owned())
+                });
+                if let Ok(path) = path {
+                    let file = resolved(sheet, &path);
+                    if !files.contains(&file) {
+                        files.push(file);
+                    }
+                }
+            }
+            Token::CurlyBracketBlock => {
+                let _ = input.parse_nested_block(|nested| -> Result<(), ParseError<'_, ()>> {
+                    rule_files(nested, sheet, files);
+                    Ok(())
+                });
+            }
+            _ => {}
+        }
     }
 }
 
@@ -497,8 +541,9 @@ impl<'i> AtRuleParser<'i> for Top<'_> {
         _start: &ParserState,
         input: &mut Parser<'i, 't>,
     ) -> Result<(), ParseError<'i, ()>> {
+        // Another's block, such as an @media's, holds rules that may name files.
         let AtTop::Sound(name, line) = at else {
-            while input.next().is_ok() {}
+            rule_files(input, self.sheet, &mut self.read.files);
             return Ok(());
         };
         let mut body = SoundBody {
@@ -744,7 +789,7 @@ impl AssetLoader for SheetSoundsLoader {
             .iter()
             .map(|path| load_context.load(crate::packages::to_bevy(&self::named(path))))
             .collect();
-        Ok(SheetSounds { sounds: found.sounds, imports })
+        Ok(SheetSounds { sounds: found.sounds, files: found.files, imports })
     }
 
     fn extensions(&self) -> &[&str] {
@@ -830,6 +875,41 @@ fn start(
     let options = PlayOptions { volume: chosen.volume, bus, ..PlayOptions::default() };
     requests.play(ClipRef::Path(chosen.file.clone()), Place::Nowhere, options);
     UiSoundPlayed { element, file: chosen.file, volume: chosen.volume, bus }
+}
+
+/// Loads the files of the sheets' sounds before any is played, so an element's first sound starts
+/// at once rather than once its file has been read: a sheet's as soon as its sounds are read, and
+/// every sheet's as the game starts playing, as an editor plays it after Stop forgot every clip a
+/// path loaded (`crate::audio`). Not while the game is edited or held, when nothing plays. An
+/// interface names a few short sounds, so loading all of them ahead costs little.
+fn preload(
+    mut read: MessageReader<bevy_asset::AssetEvent<SheetSounds>>,
+    sheets: Res<Assets<SheetSounds>>,
+    requests: Option<Res<AudioRequests>>,
+    play: Option<Res<GamePlay>>,
+    mut was_playing: Local<bool>,
+) {
+    let playing = playing(play.as_deref());
+    let started = playing && !*was_playing;
+    *was_playing = playing;
+    let changed: Vec<_> = read
+        .read()
+        .filter_map(|event| match event {
+            bevy_asset::AssetEvent::Added { id } | bevy_asset::AssetEvent::Modified { id } => {
+                Some(*id)
+            }
+            _ => None,
+        })
+        .collect();
+    let Some(requests) = requests.filter(|_| playing) else {
+        return;
+    };
+    let ids = if started { sheets.ids().collect() } else { changed };
+    for sheet in ids.into_iter().filter_map(|id| sheets.get(id)) {
+        for file in sheet.sounds.iter().flat_map(|sound| &sound.files).chain(&sheet.files) {
+            requests.preload(file);
+        }
+    }
 }
 
 /// Whether the game plays, which the interface's sounds play only while it does: a game on its own
