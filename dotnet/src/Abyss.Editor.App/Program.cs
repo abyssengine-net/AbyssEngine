@@ -1657,6 +1657,7 @@ internal static partial class Program
                 TakeScreenshots(world, editor);
                 RecordVideos(world, editor, panels, scale);
                 ShowPreview(world, panels, scale);
+                ShowRenderTexture(world, panels);
                 ShowCanvas(world, editor, panels, scale);
 
                 // What of the devices the playing game has, and where its picture is.

@@ -221,6 +221,11 @@ public static unsafe partial class AbyssFfi
         uint pixelsLength,
         byte nearest);
 
+    /// <summary>Has the texture batches naming an id find show an image of the world's, as it is at each frame.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_paint_show_image(nint world, uint id, ulong image);
+
     /// <summary>Draws one frame of triangles and reports how many reached a mesh.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

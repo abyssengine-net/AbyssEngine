@@ -607,7 +607,7 @@ public ImageId CreateImage(int width, int height, ReadOnlySpan<byte> rgba, Image
 ### CreateRenderTexture
 
 ```csharp
-public ImageId CreateRenderTexture(int width, int height, bool hdr = false)
+public ImageId CreateRenderTexture(int width, int height, bool hdr = false, bool mipmaps = false)
 ```
 
 Makes a render texture with no file: a picture a camera draws into, given to it with [`WorldCameras.SetTexture`](abyss.core.worldcameras.md#settexture), which a material, a UI image or a sprite shows as it shows any image - a picture-in-picture, a split screen, a portrait. Empty until a camera draws into it. A `.rtex` file makes one the editor can name in a material and a camera's Target Texture.
@@ -617,6 +617,7 @@ Makes a render texture with no file: a picture a camera draws into, given to it 
 - `width`: Pixels across, 1 to [`Assets.LargestImage`](abyss.core.assets.md#largestimage).
 - `height`: Pixels down, 1 to [`Assets.LargestImage`](abyss.core.assets.md#largestimage).
 - `hdr`: Whether it holds colors brighter than white, 16 bits a channel; 8 bits a channel in sRGB otherwise.
+- `mipmaps`: Whether it has mipmaps, made again from each picture its cameras draw, so it is smooth where it is shown small or far away; 16 bits a channel then.
 
 **Exceptions**
 

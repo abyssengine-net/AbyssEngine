@@ -51,13 +51,14 @@ public sealed class RenderTextureFileTests : IDisposable
         Assert.True(file.SetScale(0.5f));
         Assert.False(file.SetScale(RenderTextureFileViewModel.MostScale * 2));
         Assert.True(file.SetHdr(true));
+        Assert.True(file.SetMipmaps(true));
         Assert.True(file.SetFilter(RenderTextureFilter.Nearest));
 
-        Assert.Equal(["monitor width", "monitor size", "monitor scale", "monitor HDR", "monitor filter"], told.Select(change => change.Name));
+        Assert.Equal(["monitor width", "monitor size", "monitor scale", "monitor HDR", "monitor mipmaps", "monitor filter"], told.Select(change => change.Name));
         RenderTextureFileChange opened = Assert.IsType<RenderTextureFileChange>(told[0]);
         Assert.Equal((first, "screens/monitor.rtex"), (opened.Before, opened.Path));
         Assert.Equal(
-            new RenderTextureFile { Width = 320, Size = RenderTextureSize.Screen, Scale = 0.5f, Hdr = true, Filter = RenderTextureFilter.Nearest },
+            new RenderTextureFile { Width = 320, Size = RenderTextureSize.Screen, Scale = 0.5f, Hdr = true, Mipmaps = true, Filter = RenderTextureFilter.Nearest },
             RenderTextureFile.Parse(((RenderTextureFileChange)told[^1]).After));
 
         DateTime before = File.GetLastWriteTimeUtc(File_);

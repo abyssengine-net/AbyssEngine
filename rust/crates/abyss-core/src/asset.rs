@@ -37,7 +37,8 @@ mod shaders;
 pub(crate) mod unread;
 
 pub use attach::{attach_material, attach_mesh, attach_meshes};
-use rebind::{rebind_users, repoint, repoint_from};
+pub(crate) use rebind::rebind_users;
+use rebind::{repoint, repoint_from};
 use shaders::default_prepass;
 
 #[cfg(test)]

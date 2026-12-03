@@ -255,9 +255,10 @@ impl AbyssWorld {
         width: u32,
         height: u32,
         hdr: bool,
+        mipmaps: bool,
     ) -> AbyssResult<u64> {
         self.with_registry(|world, registry| {
-            registry.create_render_texture(world, width, height, hdr)
+            registry.create_render_texture(world, width, height, hdr, mipmaps)
         })
     }
 
@@ -268,15 +269,21 @@ impl AbyssWorld {
     }
 
     /// Has the camera `camera`, by its bits, draw into the render texture `image` in place of the
-    /// screen, or into the screen again for `None`: what a game's code says over the camera's Target
-    /// Texture, which it takes away. See [`crate::render_texture`].
+    /// screen, at every frame or only when asked as `every_frame` says, or into the screen again for
+    /// `None`: what a game's code says over the camera's Target Texture, which it takes away. See
+    /// [`crate::render_texture`].
     ///
     /// # Errors
     ///
     /// [`AbyssError::EntityNotFound`] for no entity, [`AbyssError::InvalidImage`] for an entity
     /// that is no camera or an image that is no render texture, which a camera cannot draw into,
     /// and what [`crate::asset::AssetRegistry::image`] says of an id naming no image.
-    pub fn set_camera_texture(&mut self, camera: u64, image: Option<u64>) -> AbyssResult<()> {
+    pub fn set_camera_texture(
+        &mut self,
+        camera: u64,
+        image: Option<u64>,
+        every_frame: bool,
+    ) -> AbyssResult<()> {
         let entity = crate::world::entity_of(camera)?;
         let handle = match image {
             Some(id) if !self.asset_registry.is_render_texture(id) => {
@@ -300,7 +307,7 @@ impl AbyssWorld {
             Some(handle) => {
                 found.insert((
                     crate::render_texture::DrawsInto(handle),
-                    crate::render_texture::AimedByCode,
+                    crate::render_texture::AimedByCode { every_frame },
                 ));
             }
             None => {
@@ -311,6 +318,18 @@ impl AbyssWorld {
             }
         }
         Ok(())
+    }
+
+    /// Has the camera `camera`, by its bits, drawing into its picture only when asked, draw it again;
+    /// see [`crate::render_texture::redraw`].
+    ///
+    /// # Errors
+    ///
+    /// As [`crate::render_texture::redraw`], and [`AbyssError::MalformedEntityId`] for bits that
+    /// name no entity.
+    pub fn redraw_camera(&mut self, camera: u64) -> AbyssResult<()> {
+        let entity = crate::world::entity_of(camera)?;
+        crate::render_texture::redraw(self.try_bevy_world_mut()?, entity)
     }
 
     /// Gives an image new pixels in place; see [`crate::asset::AssetRegistry::update_image`].

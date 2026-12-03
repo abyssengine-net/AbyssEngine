@@ -2,7 +2,10 @@
 
 use std::path::PathBuf;
 
+use bevy_asset::AssetEvent;
 use bevy_camera::{Camera, Camera3d, RenderTarget};
+use bevy_ecs::message::Messages;
+use bevy_pbr::StandardMaterial;
 use bevy_render::render_resource::TextureFormat;
 use bevy_ui::{Node, UiTargetCamera};
 
@@ -138,8 +141,10 @@ fn a_render_texture_loads_as_a_picture_and_is_read_again() {
 fn a_camera_draws_into_its_target_texture() {
     let (mut world, folder) = project("camera", r#"{ "abyssRenderTexture": 1 }"#);
     let file = halves(FileId::parse(MONITOR_ID).unwrap());
-    let camera =
-        world.bevy_world_mut().spawn((Camera3d::default(), TargetTexture { texture: file })).id();
+    let camera = world
+        .bevy_world_mut()
+        .spawn((Camera3d::default(), TargetTexture { texture: file, ..TargetTexture::default() }))
+        .id();
     for _ in 0..3 {
         frame(&mut world);
     }
@@ -153,8 +158,10 @@ fn a_camera_draws_into_its_target_texture() {
     assert_eq!(drawn_into(&world, camera), None, "the screen again");
     assert!(world.bevy_world().get::<DrawsInto>(camera).is_none());
 
-    let nowhere =
-        world.bevy_world_mut().spawn((Camera3d::default(), TargetTexture { texture: [7, 7] })).id();
+    let nowhere = world
+        .bevy_world_mut()
+        .spawn((Camera3d::default(), TargetTexture { texture: [7, 7], ..TargetTexture::default() }))
+        .id();
     for _ in 0..3 {
         frame(&mut world);
     }
@@ -195,12 +202,14 @@ fn a_render_texture_sized_by_the_screen_follows_it() {
 fn code_points_a_camera_at_a_render_texture() {
     let (mut world, folder) = project("code", r#"{ "abyssRenderTexture": 1 }"#);
     let file = halves(FileId::parse(MONITOR_ID).unwrap());
-    let camera =
-        world.bevy_world_mut().spawn((Camera3d::default(), TargetTexture { texture: file })).id();
-    let made_by_code = world.create_render_texture(320, 180, true).unwrap();
+    let camera = world
+        .bevy_world_mut()
+        .spawn((Camera3d::default(), TargetTexture { texture: file, ..TargetTexture::default() }))
+        .id();
+    let made_by_code = world.create_render_texture(320, 180, true, false).unwrap();
     assert_eq!(made(&world, made_by_code), (UVec2::new(320, 180), TextureFormat::Rgba16Float));
 
-    world.set_camera_texture(camera.to_bits(), Some(made_by_code)).unwrap();
+    world.set_camera_texture(camera.to_bits(), Some(made_by_code), true).unwrap();
     for _ in 0..3 {
         frame(&mut world);
     }
@@ -210,28 +219,35 @@ fn code_points_a_camera_at_a_render_texture() {
         "the code's over the file's"
     );
 
-    world.set_camera_texture(camera.to_bits(), None).unwrap();
+    world.set_camera_texture(camera.to_bits(), None, true).unwrap();
     frame(&mut world);
     assert_eq!(drawn_into(&world, camera), None);
 
     let pixels = world.create_image(1, 1, &[0, 0, 0, 255], crate::asset::ImageColor::Srgb).unwrap();
-    assert!(world.set_camera_texture(camera.to_bits(), Some(pixels)).is_err());
+    assert!(world.set_camera_texture(camera.to_bits(), Some(pixels), true).is_err());
     let nobody = world.bevy_world_mut().spawn_empty().id();
-    assert!(world.set_camera_texture(nobody.to_bits(), Some(made_by_code)).is_err());
-    assert!(world.create_render_texture(0, 10, false).is_err());
+    assert!(world.set_camera_texture(nobody.to_bits(), Some(made_by_code), true).is_err());
+    assert!(world.create_render_texture(0, 10, false, false).is_err());
     let _ = std::fs::remove_dir_all(folder);
 }
 
 /// A document that names no camera is drawn by the game's last camera that draws the screen, not one
-/// drawing into a render texture after it; one on that camera itself is drawn into its picture.
+/// drawing into a render texture after it, or waiting for one; one on that camera itself is drawn
+/// into its picture.
 #[test]
 fn a_document_is_drawn_by_a_screens_camera_not_a_textures() {
     let (mut world, folder) = project("document", r#"{ "abyssRenderTexture": 1 }"#);
-    let made_by_code = world.create_render_texture(64, 64, false).unwrap();
+    let made_by_code = world.create_render_texture(64, 64, false, false).unwrap();
     let bevy = world.bevy_world_mut();
     let screen = bevy.spawn(Camera3d::default()).id();
     let monitor = bevy.spawn((Camera3d::default(), Camera { order: 5, ..Camera::default() })).id();
-    world.set_camera_texture(monitor.to_bits(), Some(made_by_code)).unwrap();
+    // The last of all, but waiting for a picture that is never made.
+    bevy.spawn((
+        Camera3d::default(),
+        Camera { order: 9, ..Camera::default() },
+        TargetTexture { texture: [7, 7], ..TargetTexture::default() },
+    ));
+    world.set_camera_texture(monitor.to_bits(), Some(made_by_code), true).unwrap();
 
     let bevy = world.bevy_world_mut();
     let menu = bevy.spawn(Node::default()).id();
@@ -248,5 +264,152 @@ fn a_document_is_drawn_by_a_screens_camera_not_a_textures() {
         |entity: Entity| world.bevy_world().get::<UiTargetCamera>(entity).map(|target| target.0);
     assert_eq!(drawn_by(menu), Some(screen));
     assert_eq!(drawn_by(screen_of_monitor), Some(monitor));
+    let _ = std::fs::remove_dir_all(folder);
+}
+
+/// When a camera drawing into a picture draws, as the render world reads it.
+fn when(world: &AbyssWorld, camera: Entity) -> Option<DrawWhen> {
+    world.bevy_world().get::<DrawWhen>(camera).copied()
+}
+
+/// The changes to standard materials said in a frame, said ones forgotten first: Bevy moves its
+/// messages on only after a fixed step, so the frame before's may still be there.
+fn material_changes_in(world: &mut AbyssWorld) -> Vec<AssetEvent<StandardMaterial>> {
+    world.bevy_world_mut().resource_mut::<Messages<AssetEvent<StandardMaterial>>>().clear();
+    frame(world);
+    world
+        .bevy_world()
+        .resource::<Messages<AssetEvent<StandardMaterial>>>()
+        .iter_current_update_messages()
+        .copied()
+        .collect()
+}
+
+/// A camera drawing only when asked is given a new ask when it is given its picture, when the
+/// picture is made again and when code asks, and keeps its ask between; one drawing at every frame
+/// is never asked, and code asking it changes nothing. Until its picture is read, a camera naming
+/// one draws nothing.
+#[test]
+fn a_camera_drawing_when_asked_is_asked_again_as_its_picture_changes() {
+    let (mut world, folder) = project("asked", r#"{ "abyssRenderTexture": 1 }"#);
+    let file = halves(FileId::parse(MONITOR_ID).unwrap());
+    let camera = world
+        .bevy_world_mut()
+        .spawn((Camera3d::default(), TargetTexture { texture: file, every_frame: false }))
+        .id();
+    frame(&mut world);
+    assert_eq!(when(&world, camera), Some(DrawWhen::Never), "its picture not read yet");
+    frame(&mut world);
+    let Some(DrawWhen::Asked(first)) = when(&world, camera) else {
+        panic!("asked once its picture is read, not {:?}", when(&world, camera));
+    };
+    frame(&mut world);
+    assert_eq!(when(&world, camera), Some(DrawWhen::Asked(first)), "until something changes");
+
+    world.reload_render_texture(MONITOR).unwrap();
+    frame(&mut world);
+    let Some(DrawWhen::Asked(remade)) = when(&world, camera) else {
+        panic!("asked as its picture is made again");
+    };
+    assert_ne!(remade, first);
+
+    world.redraw_camera(camera.to_bits()).unwrap();
+    let Some(DrawWhen::Asked(again)) = when(&world, camera) else {
+        panic!("asked by code");
+    };
+    assert_ne!(again, remade);
+    frame(&mut world);
+    assert_eq!(when(&world, camera), Some(DrawWhen::Asked(again)));
+
+    world.bevy_world_mut().get_mut::<TargetTexture>(camera).unwrap().every_frame = true;
+    frame(&mut world);
+    assert_eq!(when(&world, camera), Some(DrawWhen::EveryFrame));
+    world.redraw_camera(camera.to_bits()).unwrap();
+    assert_eq!(when(&world, camera), Some(DrawWhen::EveryFrame), "asking changes nothing");
+
+    world.bevy_world_mut().entity_mut(camera).insert(TargetTexture::default());
+    frame(&mut world);
+    assert_eq!(when(&world, camera), None, "the screen's again");
+
+    let made_by_code = world.create_render_texture(32, 32, false, false).unwrap();
+    world.set_camera_texture(camera.to_bits(), Some(made_by_code), false).unwrap();
+    frame(&mut world);
+    assert!(matches!(when(&world, camera), Some(DrawWhen::Asked(_))), "as the code says");
+    let nobody = world.bevy_world_mut().spawn_empty().id();
+    assert!(world.redraw_camera(nobody.to_bits()).is_err());
+    let _ = std::fs::remove_dir_all(folder);
+}
+
+/// A render texture with mipmaps is a picture with every level, 16 bits a channel, that its camera
+/// draws into by way of a twin of one level, which the render world fills the picture from; read
+/// again without mipmaps, the camera draws into the picture itself.
+#[test]
+fn a_render_texture_with_mipmaps_is_drawn_into_by_way_of_its_twin() {
+    let (mut world, folder) = project(
+        "mipmaps",
+        r#"{ "abyssRenderTexture": 1, "width": 256, "height": 64, "mipmaps": true }"#,
+    );
+    let file = halves(FileId::parse(MONITOR_ID).unwrap());
+    let camera = world
+        .bevy_world_mut()
+        .spawn((Camera3d::default(), TargetTexture { texture: file, ..TargetTexture::default() }))
+        .id();
+    for _ in 0..3 {
+        frame(&mut world);
+    }
+    let id = world.load_image(MONITOR).unwrap();
+    let picture = world.assets().image(id).unwrap();
+    let images = world.bevy_world().resource::<Assets<Image>>();
+    let made = images.get(&picture).unwrap();
+    assert_eq!(
+        (made.size(), made.texture_descriptor.format, made.texture_descriptor.mip_level_count),
+        (UVec2::new(256, 64), TextureFormat::Rgba16Float, 9),
+        "256 down to 1 across"
+    );
+    let usage = made.texture_descriptor.usage;
+    assert!(usage.contains(TextureUsages::STORAGE_BINDING | TextureUsages::COPY_DST));
+    assert!(!usage.contains(TextureUsages::RENDER_ATTACHMENT), "a camera draws into its twin");
+
+    let twin = drawn_into(&world, camera).unwrap();
+    assert_ne!(twin, picture);
+    let drawn = images.get(&twin).unwrap();
+    assert_eq!((drawn.size(), drawn.texture_descriptor.mip_level_count), (UVec2::new(256, 64), 1));
+    let mipmapped = world.bevy_world().get::<Mipmapped>(camera).unwrap();
+    assert_eq!((&mipmapped.drawn, &mipmapped.picture), (&twin, &picture));
+
+    std::fs::write(
+        folder.join(MONITOR),
+        r#"{ "abyssRenderTexture": 1, "width": 256, "height": 64 }"#,
+    )
+    .unwrap();
+    world.reload_render_texture(MONITOR).unwrap();
+    frame(&mut world);
+    assert_eq!(drawn_into(&world, camera), Some(picture));
+    assert!(world.bevy_world().get::<Mipmapped>(camera).is_none());
+    let _ = std::fs::remove_dir_all(folder);
+}
+
+/// A picture made again, as its file is read again or the screen it is sized by changes, is a new
+/// texture, so each material showing it is bound to it again rather than keeping the old one.
+#[test]
+fn a_material_showing_a_picture_is_bound_again_as_it_is_made_again() {
+    let (mut world, folder) =
+        project("rebind", r#"{ "abyssRenderTexture": 1, "size": "screen", "scale": 0.5 }"#);
+    let id = world.load_image(MONITOR).unwrap();
+    let picture = world.assets().image(id).unwrap();
+    let material = world
+        .bevy_world_mut()
+        .resource_mut::<Assets<StandardMaterial>>()
+        .add(StandardMaterial { base_color_texture: Some(picture), ..StandardMaterial::default() });
+    frame(&mut world);
+    assert_eq!(material_changes_in(&mut world), [], "nothing made again");
+
+    let mut window = Window::default();
+    window.resolution.set_physical_resolution(800, 600);
+    world.bevy_world_mut().spawn((window, PrimaryWindow));
+    assert_eq!(material_changes_in(&mut world), [AssetEvent::Modified { id: material.id() }]);
+
+    world.reload_render_texture(MONITOR).unwrap();
+    assert_eq!(material_changes_in(&mut world), [AssetEvent::Modified { id: material.id() }]);
     let _ = std::fs::remove_dir_all(folder);
 }

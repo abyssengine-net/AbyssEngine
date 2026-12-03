@@ -13,6 +13,28 @@ namespace Abyss.Editor.App;
 /// </summary>
 internal sealed partial class Panels
 {
+    /// <summary>
+    /// The paint texture a render texture's picture is shown in, under its settings: after Player's
+    /// layered icons, four for each of three platforms.
+    /// </summary>
+    internal const uint RenderTextureTexture = LayeredIconTextures + (4 * 3);
+
+    /// <summary>The screen a picture sized by the screen is shown for before the Game view has a size, as the engine makes it.</summary>
+    private static readonly (int Width, int Height) UnknownScreen = (1280, 720);
+
+    /// <summary>
+    /// The render texture whose picture the Inspector showed this frame, by its path, or null where
+    /// none did: which picture the engine is to show in <see cref="RenderTextureTexture"/>.
+    /// </summary>
+    public string? RenderTextureView { get; private set; }
+
+    /// <summary>
+    /// The render texture whose picture the engine was last asked to show in <see cref="RenderTextureTexture"/>,
+    /// and whether it does; null before any. As <see cref="PreviewShown"/>: painting a texture the
+    /// engine has not given anything is a frame it refuses.
+    /// </summary>
+    public (string Path, bool Shown)? RenderTextureBound { get; set; }
+
     /// <summary>An animation clip picked in the Project panel, in the Inspector: how many frames, how long, how many samples a second, and whether it loops.</summary>
     private void DrawAnimationClipFile(AnimationClipFileViewModel file)
     {
@@ -67,7 +89,7 @@ internal sealed partial class Panels
         Placed(_inspectorPlaces, "clip-loop");
     }
 
-    /// <summary>A render texture picked in the Project panel, in the Inspector: its size, in pixels or by the screen, whether it holds HDR colors, and how it is sampled.</summary>
+    /// <summary>A render texture picked in the Project panel, in the Inspector: its size, in pixels or by the screen, whether it holds HDR colors and has mipmaps, how it is sampled, and its picture as its cameras draw it.</summary>
     private void DrawRenderTextureFile(RenderTextureFileViewModel file)
     {
         if (file.Problem is { } problem)
@@ -145,6 +167,14 @@ internal sealed partial class Panels
         }
 
         Placed(_inspectorPlaces, "rt-hdr");
+        Named("Mipmaps", "Made again from each picture its cameras draw, so it is smooth where it is shown small or far away; 16 bits a channel");
+        bool mipmaps = texture.Mipmaps;
+        if (ImGui.Checkbox("##rt-mipmaps", ref mipmaps))
+        {
+            Later(() => file.SetMipmaps(mipmaps));
+        }
+
+        Placed(_inspectorPlaces, "rt-mipmaps");
         wide = Named("Filter", "Linear blends its pixels where it is drawn larger or smaller; Nearest keeps each square, for pixel art");
         ImGui.SetNextItemWidth(wide);
         if (ImGui.BeginCombo("##rt-filter", texture.Filter.ToString()))
@@ -162,6 +192,22 @@ internal sealed partial class Panels
 
         Placed(_inspectorPlaces, "rt-filter");
         ImGui.EndDisabled();
+
+        // The picture as its cameras draw it, once the engine shows it in the texture: painting one it
+        // was never given is a frame it refuses.
+        RenderTextureView = file.Path;
+        if (RenderTextureBound != (file.Path, true))
+        {
+            return;
+        }
+
+        (int across, int down) = GamePixels is { } screen
+            ? texture.SizeOn((int)screen.Width, (int)screen.Height)
+            : texture.SizeOn(UnknownScreen.Width, UnknownScreen.Height);
+        float shown = MathF.Min(ImGui.GetContentRegionAvail().X, ImportViewModel.PreviewSize);
+        float fit = shown / Math.Max(across, down);
+        ImGui.Image((IntPtr)RenderTextureTexture, new Vector2(across * fit, down * fit));
+        Placed(_inspectorPlaces, "rt-preview");
     }
 
     /// <summary>

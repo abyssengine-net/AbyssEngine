@@ -45,11 +45,12 @@ public sealed class RenderTextureTests : IDisposable
     [Fact]
     public void ARenderTexturesFileIsReadAsItIsWritten()
     {
-        var texture = new RenderTextureFile { Size = RenderTextureSize.Screen, Scale = 0.5f, Hdr = true, Filter = RenderTextureFilter.Nearest };
+        var texture = new RenderTextureFile { Size = RenderTextureSize.Screen, Scale = 0.5f, Hdr = true, Mipmaps = true, Filter = RenderTextureFilter.Nearest };
         string json = texture.ToJson();
         Assert.Equal(texture, RenderTextureFile.Parse(json));
         Assert.Contains("\"abyssRenderTexture\": 1", json, StringComparison.Ordinal);
         Assert.Contains("\"size\": \"screen\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"mipmaps\": true", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\r", json, StringComparison.Ordinal);
         Assert.Equal(new RenderTextureFile(), RenderTextureFile.Parse("{}"));
 
@@ -88,6 +89,7 @@ public sealed class RenderTextureTests : IDisposable
 
         Assert.Contains($"\"renderTexture\": \"{Monitor}\"", json, StringComparison.Ordinal);
         Assert.Contains($"\"guid\": \"{id}\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"every_frame\": 0", json, StringComparison.Ordinal);
         SceneField field = SceneJson.Parse(json).Entities[0].Components.Single(component => component.Name == "TargetTexture").Fields.Single(each => each.Name == "texture");
         Assert.Equal(new SceneReference(FieldAsset.RenderTexture, Monitor, id), field.Reference);
         Assert.Equal(json, SceneJson.ToJson(SceneJson.Parse(json)));
@@ -125,6 +127,35 @@ public sealed class RenderTextureTests : IDisposable
         Assert.Throws<AbyssException>(() => world.ReloadRenderTexture("screens/monitor.png"));
     }
 
+    /// <summary>
+    /// A camera code points at a render texture drawing only when asked draws again when code asks;
+    /// asking one drawing at every frame changes nothing, and asking what is no camera is refused. A
+    /// render texture with mipmaps is made as one without, and the editor shows its picture in a
+    /// texture it paints, but in the id kept for nothing.
+    /// </summary>
+    [Fact]
+    public void CodeAsksACameraToDrawAgain()
+    {
+        World world = Made();
+        AssetDatabase database = AssetDatabase.Open(_root);
+        SceneLoad load = SceneFile.Apply(world, MonitorCamera(AssetGuid.None), database);
+        (ulong camera, ulong nobody) = (load.Entities[0], load.Entities[1]);
+
+        ImageId photo = world.CreateRenderTexture(256, 256, mipmaps: true);
+        world.Cameras.SetTexture(camera, photo, everyFrame: false);
+        world.RunBevyFrame();
+        world.Cameras.Redraw(camera);
+        world.RunBevyFrame();
+        world.Cameras.SetTexture(camera, photo);
+        world.Cameras.Redraw(camera);
+        Assert.Equal(AbyssStatus.InvalidImage, Assert.Throws<AbyssException>(() => world.Cameras.Redraw(nobody)).Status);
+
+        world.EnablePainting();
+        world.ShowImageIn(7, photo);
+        world.ShowImageIn(7, photo);
+        Assert.Throws<AbyssException>(() => world.ShowImageIn(uint.MaxValue, photo));
+    }
+
     /// <summary>A world reading the test's folder, its first frame run, disposed with the test.</summary>
     private World Made()
     {
@@ -141,7 +172,7 @@ public sealed class RenderTextureTests : IDisposable
               "abyssScene": {{SceneDocument.CurrentVersion}},
               "assets": [],
               "entities": [
-                { "id": 1, "name": "Monitor Camera", "transform": {}, "components": { "Camera3d": {}, "TargetTexture": { "texture": { "renderTexture": "{{Monitor}}", "guid": "{{id}}" } } } }
+                { "id": 1, "name": "Monitor Camera", "transform": {}, "components": { "Camera3d": {}, "TargetTexture": { "texture": { "renderTexture": "{{Monitor}}", "guid": "{{id}}" }, "every_frame": false } } }
               ]
             }
             """

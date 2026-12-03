@@ -62,6 +62,9 @@ public sealed record RenderTextureFile
     /// <summary>Whether it holds colors brighter than white, 16 bits a channel, for a material that glows by them; 8 bits a channel in sRGB otherwise.</summary>
     public bool Hdr { get; init; }
 
+    /// <summary>Whether it has mipmaps, made again from each picture its cameras draw, so it is smooth rather than grainy where it is shown small or far away; 16 bits a channel then.</summary>
+    public bool Mipmaps { get; init; }
+
     /// <summary>How it is sampled.</summary>
     public RenderTextureFilter Filter { get; init; } = RenderTextureFilter.Linear;
 
@@ -101,6 +104,7 @@ public sealed record RenderTextureFile
                 Height = root.TryGetProperty("height", out JsonElement height) ? height.GetInt32() : read.Height,
                 Scale = root.TryGetProperty("scale", out JsonElement scale) ? scale.GetSingle() : read.Scale,
                 Hdr = root.TryGetProperty("hdr", out JsonElement hdr) ? hdr.GetBoolean() : read.Hdr,
+                Mipmaps = root.TryGetProperty("mipmaps", out JsonElement mipmaps) ? mipmaps.GetBoolean() : read.Mipmaps,
                 Filter = root.TryGetProperty("filter", out JsonElement filter) && filter.GetString() is { } filtered
                     ? filtered switch
                     {
@@ -130,6 +134,7 @@ public sealed record RenderTextureFile
             writer.WriteNumber("height", Height);
             writer.WriteNumber("scale", Scale);
             writer.WriteBoolean("hdr", Hdr);
+            writer.WriteBoolean("mipmaps", Mipmaps);
             writer.WriteString("filter", Filter == RenderTextureFilter.Nearest ? "nearest" : "linear");
             writer.WriteEndObject();
         }

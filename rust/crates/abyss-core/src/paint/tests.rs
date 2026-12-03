@@ -930,3 +930,46 @@ fn a_hidden_game_leaves_every_window_clearing() {
     assert!(matches!(clear(bevy, panel), ClearColorConfig::None), "back where it was");
     assert!(matches!(clear(bevy, primary), ClearColorConfig::Default));
 }
+
+/// A texture showing an image of the world's paints that image, as it is at each frame: its
+/// material is pointed at it, whole where the GPU fills it, and at another image as it is shown
+/// one; the id kept for nothing is refused.
+#[test]
+fn a_texture_showing_an_image_paints_it_whole() {
+    let mut world = World::new();
+    world.init_resource::<Assets<Image>>();
+    world.init_resource::<Assets<StandardMaterial>>();
+    let mut runtime = PaintRuntime::default();
+    let file = crate::render_texture::RenderTextureFile {
+        mipmaps: true,
+        ..crate::render_texture::RenderTextureFile::default()
+    };
+    let size = bevy_math::UVec2::new(64, 64);
+    let (picture, other) = {
+        let mut images = world.resource_mut::<Assets<Image>>();
+        (
+            images.add(crate::render_texture::picture(&file, size)),
+            images.add(Image::new_fill(
+                Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+                TextureDimension::D2,
+                &[255; 4],
+                TextureFormat::Rgba8UnormSrgb,
+                RenderAssetUsages::default(),
+            )),
+        )
+    };
+
+    show_image(&mut world, &mut runtime, 4, picture.clone()).expect("shown");
+    assert!(runtime.has_texture(4));
+    let material = material_for(&mut world, &runtime.textures, &mut runtime.materials, 4).unwrap();
+    let shown = |world: &World| {
+        let materials = world.resource::<Assets<StandardMaterial>>();
+        let shown = materials.get(&material).expect("kept");
+        (shown.base_color_texture.clone(), shown.alpha_mode)
+    };
+    assert_eq!(shown(&world), (Some(picture.clone()), AlphaMode::Opaque), "filled on the GPU");
+
+    show_image(&mut world, &mut runtime, 4, other.clone()).expect("shown");
+    assert_eq!(shown(&world), (Some(other), AlphaMode::Blend), "an image of pixels");
+    assert!(show_image(&mut world, &mut runtime, NOTHING, picture).is_err());
+}

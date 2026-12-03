@@ -1123,8 +1123,9 @@ public sealed unsafe partial class World
     /// <param name="width">Pixels across, 1 to <see cref="Assets.LargestImage"/>.</param>
     /// <param name="height">Pixels down, 1 to <see cref="Assets.LargestImage"/>.</param>
     /// <param name="hdr">Whether it holds colors brighter than white, 16 bits a channel; 8 bits a channel in sRGB otherwise.</param>
+    /// <param name="mipmaps">Whether it has mipmaps, made again from each picture its cameras draw, so it is smooth where it is shown small or far away; 16 bits a channel then.</param>
     /// <exception cref="AbyssException">A side is zero or larger than <see cref="Assets.LargestImage"/>.</exception>
-    public ImageId CreateRenderTexture(int width, int height, bool hdr = false)
+    public ImageId CreateRenderTexture(int width, int height, bool hdr = false, bool mipmaps = false)
     {
         ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(width);
@@ -1134,7 +1135,7 @@ public sealed unsafe partial class World
         lock (_assets)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_render_texture_create(_handle, (uint)width, (uint)height, hdr ? 1u : 0u, &image));
+                AbyssFfi.abyss_render_texture_create(_handle, (uint)width, (uint)height, hdr ? 1u : 0u, mipmaps ? 1u : 0u, &image));
         }
 
         return new ImageId(image);

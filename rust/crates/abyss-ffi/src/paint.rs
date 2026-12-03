@@ -69,6 +69,25 @@ pub unsafe extern "C" fn abyss_paint_texture_sampled(
     })
 }
 
+/// Has paint texture `id` show the image `image`, as it is at each frame: a render texture's
+/// picture as its camera draws it. See `abyss_core::paint::show_image`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_paint_show_image(
+    world: *mut AbyssWorldHandle,
+    id: u32,
+    image: u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.show_paint_image(id, image)
+    })
+}
+
 /// Draws one frame of triangles.
 ///
 /// One crossing for a whole frame of UI, the same bargain every other bulk path here makes: an

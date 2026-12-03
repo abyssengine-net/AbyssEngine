@@ -363,6 +363,9 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     crate::light2d::install_rendering(app);
     // What draws a Pixel Perfect Camera small and shows it large; see `crate::pixel_camera`.
     crate::pixel_camera::install_rendering(app);
+    // What fills a render texture with mipmaps, and leaves out a camera drawing into one only when
+    // asked between; see `crate::render_texture`.
+    crate::render_texture::install_rendering(app);
     // What draws a Parallax 2D layer where the game's camera would see it; see `crate::parallax`.
     crate::parallax::install_rendering(app);
     // What moves a following camera after its target, and shakes a camera; see
@@ -449,6 +452,8 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
             crate::sprite::follow.before(bevy_transform::TransformSystems::Propagate),
         )
             .chain()
+            // After the cameras drawing into render textures are known, which draw no screen.
+            .after(crate::render_texture::Paced)
             .before(bevy_camera::CameraUpdateSystems),
     );
 
@@ -1111,11 +1116,12 @@ impl GameView {
 }
 
 /// The game's cameras that draw the screen: every camera the engine did not spawn for its own use,
-/// but one that draws into a render texture (`crate::render_texture`).
+/// but one that draws into a render texture or waits for one (`crate::render_texture`).
 type GameCamera = (
     bevy_ecs::query::With<bevy_camera::Camera>,
     bevy_ecs::query::Without<crate::engine::EngineOwned>,
     bevy_ecs::query::Without<crate::render_texture::DrawsInto>,
+    bevy_ecs::query::Without<crate::render_texture::DrawWhen>,
 );
 
 /// Points the game's cameras at the Game view; see [`GameView`].

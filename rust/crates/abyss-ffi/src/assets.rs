@@ -828,9 +828,9 @@ pub unsafe extern "C" fn abyss_image_update(
     })
 }
 
-/// Makes a render texture with no file, `width` by `height` pixels, HDR where `hdr` is not zero,
-/// for a camera to draw into and a material to show, and writes its image id to `out_image`. See
-/// `abyss_core::render_texture`.
+/// Makes a render texture with no file, `width` by `height` pixels, HDR where `hdr` is not zero and
+/// with mipmaps where `mipmaps` is not, for a camera to draw into and a material to show, and writes
+/// its image id to `out_image`. See `abyss_core::render_texture`.
 ///
 /// # Safety
 ///
@@ -841,19 +841,21 @@ pub unsafe extern "C" fn abyss_render_texture_create(
     width: u32,
     height: u32,
     hdr: u32,
+    mipmaps: u32,
     out_image: *mut u64,
 ) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        let image = handle.world.create_render_texture(width, height, hdr != 0)?;
+        let image = handle.world.create_render_texture(width, height, hdr != 0, mipmaps != 0)?;
         // SAFETY: forwarded to the caller's obligation on `out_image`.
         unsafe { write_out(out_image, image, "out_image") }
     })
 }
 
-/// Has the camera `camera` draw into the render texture `image` in place of the screen, or into the
-/// screen again where `image` is zero, over its Target Texture. See
+/// Has the camera `camera` draw into the render texture `image` in place of the screen, at every
+/// frame where `every_frame` is not zero and only when asked where it is, or into the screen again
+/// where `image` is zero, over its Target Texture. See
 /// `abyss_core::world::AbyssWorld::set_camera_texture`.
 ///
 /// # Safety
@@ -864,11 +866,27 @@ pub unsafe extern "C" fn abyss_camera_set_texture(
     world: *mut AbyssWorldHandle,
     camera: u64,
     image: u64,
+    every_frame: u32,
 ) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.set_camera_texture(camera, (image != 0).then_some(image))
+        handle.world.set_camera_texture(camera, (image != 0).then_some(image), every_frame != 0)
+    })
+}
+
+/// Has the camera `camera`, drawing into its render texture only when asked, draw it again from the
+/// next frame. See `abyss_core::render_texture::redraw`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_camera_redraw(world: *mut AbyssWorldHandle, camera: u64) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.redraw_camera(camera)
     })
 }
 

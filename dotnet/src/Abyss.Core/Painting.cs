@@ -122,6 +122,21 @@ public sealed unsafe partial class World
         RefreshVersion();
     }
 
+    /// <summary>
+    /// Has batches naming <paramref name="id"/> show <paramref name="image"/>, an image of the world's,
+    /// as it is at each frame: a render texture's picture as its camera draws it. Showing the image it
+    /// shows already changes nothing, so a caller may say it at every frame.
+    /// </summary>
+    /// <param name="id">What batches name: any number but <see cref="uint.MaxValue"/>, the engine's.</param>
+    /// <param name="image">The image.</param>
+    /// <exception cref="AbyssException">The id is the engine's, or the image is not one of the world's.</exception>
+    public void ShowImageIn(uint id, ImageId image)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_paint_show_image(_handle, id, image.Value));
+        RefreshVersion();
+    }
+
     /// <summary>Draws one frame of triangles, in one crossing however many controls it has.</summary>
     /// <param name="vertices">Every vertex of the frame.</param>
     /// <param name="indices">Triangle indices into <paramref name="vertices"/>.</param>

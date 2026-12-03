@@ -179,6 +179,33 @@ internal static partial class Program
         panels.PreviewShown = true;
     }
 
+    /// <summary>
+    /// Has the texture a render texture's Inspector paints show the picture of the one it showed this
+    /// frame, as its cameras draw it: given once for each render texture picked, and kept between.
+    /// </summary>
+    /// <remarks>
+    /// One the engine refuses is said once and not asked for again until another is picked; the
+    /// Inspector paints the texture only where the engine shows the picture.
+    /// </remarks>
+    internal static void ShowRenderTexture(World world, Panels panels)
+    {
+        if (panels.RenderTextureView is not { } path || panels.RenderTextureBound?.Path == path)
+        {
+            return;
+        }
+
+        try
+        {
+            world.ShowImageIn(Panels.RenderTextureTexture, world.LoadImage(path));
+            panels.RenderTextureBound = (path, true);
+        }
+        catch (AbyssException refused)
+        {
+            Log.Write(LogSeverity.Warning, "render texture", $"{path}'s picture cannot be shown: {refused.Message}");
+            panels.RenderTextureBound = (path, false);
+        }
+    }
+
     /// <summary>Moves the editor's camera to a window, if it is not already there.</summary>
     private static void Aim(World world, WindowId window, ref WindowId current)
     {

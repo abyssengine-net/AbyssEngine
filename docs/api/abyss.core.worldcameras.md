@@ -51,7 +51,7 @@ Shakes `camera` around its position by at most `strength` units, fading over `se
 ### SetTexture
 
 ```csharp
-public void SetTexture(ulong camera, ImageId? texture)
+public void SetTexture(ulong camera, ImageId? texture, bool everyFrame = true)
 ```
 
 Has `camera` draw into a render texture in place of the screen, or into the screen again for null: over its Target Texture, which this takes away. The texture is one made by [`World.CreateRenderTexture`](abyss.core.world.md#createrendertexture) or loaded from a `.rtex` file; a material, a UI image or a sprite shows it as any image.
@@ -60,7 +60,24 @@ Has `camera` draw into a render texture in place of the screen, or into the scre
 
 - `camera`: The camera's entity.
 - `texture`: The render texture, or null for the screen.
+- `everyFrame`: Whether it draws at every frame. Otherwise it draws once it has the texture, and again for [`WorldCameras.Redraw`](abyss.core.worldcameras.md#redraw), and the texture keeps the picture between.
 
 **Exceptions**
 
 - `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed entity, and `AbyssStatus.InvalidImage` for an entity that is not a camera, or an image that is no render texture.
+
+### Redraw
+
+```csharp
+public void Redraw(ulong camera)
+```
+
+Has `camera`, drawing into its render texture only when asked - its Target Texture's Every Frame off, or [`WorldCameras.SetTexture`](abyss.core.worldcameras.md#settexture) told so - draw it again from the next frame: a photo taken, or a picture of a scene that has finished loading. A camera drawing at every frame, or into the screen, draws as it did.
+
+**Parameters**
+
+- `camera`: The camera's entity.
+
+**Exceptions**
+
+- `AbyssException`: `AbyssStatus.MalformedEntityId` for bits that are not an entity, `AbyssStatus.EntityNotFound` for a removed entity, and `AbyssStatus.InvalidImage` for an entity that is not a camera.

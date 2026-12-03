@@ -188,7 +188,7 @@ pub fn install_rendering(app: &mut bevy_app::App) {
 
 /// What the renderer keeps of a camera while it draws, which Bevy takes off a camera that stops
 /// drawing (bevy_render 0.20.1, `src/camera.rs:512-522`), and its visible entities with them.
-type ExtractedCameraParts = (
+pub(crate) type ExtractedCameraParts = (
     bevy_render::camera::ExtractedCamera,
     bevy_render::view::ExtractedView,
     bevy_render::view::ResolvedCompositingSpace,

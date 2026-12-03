@@ -1705,8 +1705,12 @@ fn quaternion(rotation: Quat) -> mint::Quaternion<f32> {
 }
 
 /// The cameras sound may be heard from where a game has no listener: the game's own, but one that
-/// draws into a render texture, which is no player's view.
-type HeardFrom = (Without<EngineOwned>, Without<crate::render_texture::DrawsInto>);
+/// draws into a render texture or waits for one, which is no player's view.
+type HeardFrom = (
+    Without<EngineOwned>,
+    Without<crate::render_texture::DrawsInto>,
+    Without<crate::render_texture::DrawWhen>,
+);
 
 /// Plays what was asked of sound and moves every sound on; see [`AudioOutput::frame`]. After the
 /// transforms are worked out, so a sound in the world is where its entity is drawn.

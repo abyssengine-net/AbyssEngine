@@ -1412,6 +1412,7 @@ internal sealed partial class Panels
 
         _wasHovering = hovering;
         PreviewView = null;
+        RenderTextureView = null;
         _previewFollowed = false;
         _materialPreviewFollowed = false;
         _soundFollowed = false;

@@ -43,16 +43,37 @@ public readonly unsafe struct WorldCameras(World world)
     /// </summary>
     /// <param name="camera">The camera's entity.</param>
     /// <param name="texture">The render texture, or null for the screen.</param>
+    /// <param name="everyFrame">
+    /// Whether it draws at every frame. Otherwise it draws once it has the texture, and again for
+    /// <see cref="Redraw"/>, and the texture keeps the picture between.
+    /// </param>
     /// <exception cref="AbyssException">
     /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity,
     /// <see cref="AbyssStatus.EntityNotFound"/> for a removed entity, and
     /// <see cref="AbyssStatus.InvalidImage"/> for an entity that is not a camera, or an image that is no
     /// render texture.
     /// </exception>
-    public void SetTexture(ulong camera, ImageId? texture)
+    public void SetTexture(ulong camera, ImageId? texture, bool everyFrame = true)
     {
         AbyssFfi.ThrowIfFailed(
-            AbyssFfi.abyss_camera_set_texture(world.CheckedHandle, camera, texture?.Value ?? 0));
+            AbyssFfi.abyss_camera_set_texture(world.CheckedHandle, camera, texture?.Value ?? 0, everyFrame ? 1u : 0u));
+    }
+
+    /// <summary>
+    /// Has <paramref name="camera"/>, drawing into its render texture only when asked - its Target
+    /// Texture's Every Frame off, or <see cref="SetTexture"/> told so - draw it again from the next
+    /// frame: a photo taken, or a picture of a scene that has finished loading. A camera drawing at
+    /// every frame, or into the screen, draws as it did.
+    /// </summary>
+    /// <param name="camera">The camera's entity.</param>
+    /// <exception cref="AbyssException">
+    /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity,
+    /// <see cref="AbyssStatus.EntityNotFound"/> for a removed entity, and
+    /// <see cref="AbyssStatus.InvalidImage"/> for an entity that is not a camera.
+    /// </exception>
+    public void Redraw(ulong camera)
+    {
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_camera_redraw(world.CheckedHandle, camera));
     }
 }
 

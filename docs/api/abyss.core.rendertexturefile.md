@@ -54,6 +54,14 @@ public bool Hdr { get; init; }
 
 Whether it holds colors brighter than white, 16 bits a channel, for a material that glows by them; 8 bits a channel in sRGB otherwise.
 
+### Mipmaps
+
+```csharp
+public bool Mipmaps { get; init; }
+```
+
+Whether it has mipmaps, made again from each picture its cameras draw, so it is smooth rather than grainy where it is shown small or far away; 16 bits a channel then.
+
 ### Filter
 
 ```csharp

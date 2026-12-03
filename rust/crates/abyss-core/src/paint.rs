@@ -789,6 +789,42 @@ pub fn set_texture_sampled(
     Ok(())
 }
 
+/// Has texture `id` show `image`, an image of the world's, as it is at each frame: the picture a
+/// render texture's camera draws, shown as it draws. Showing the image it shows already changes
+/// nothing, so a caller may say it every frame.
+///
+/// The material painting with the id is pointed at the image, as a material holds the texture it
+/// was bound to; and the image, made again, binds it again, as every material showing it is
+/// (`crate::asset::rebind_users`).
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidPaintFrame`] for the id kept for drawing nothing.
+pub fn show_image(
+    world: &mut World,
+    runtime: &mut PaintRuntime,
+    id: u32,
+    image: Handle<Image>,
+) -> AbyssResult<()> {
+    if id == NOTHING {
+        return Err(AbyssError::InvalidPaintFrame(format!(
+            "texture id {NOTHING} is reserved for a layer that is drawing nothing"
+        )));
+    }
+    if runtime.textures.get(&id) == Some(&image) {
+        return Ok(());
+    }
+    runtime.textures.insert(id, image.clone());
+    if let Some(material) = runtime.materials.get(&id)
+        && let Some(mut materials) = world.get_resource_mut::<Assets<StandardMaterial>>()
+        && let Some(mut shown) = materials.get_mut(material)
+    {
+        shown.base_color_texture = Some(image);
+    }
+    rebind(world, runtime, id);
+    Ok(())
+}
+
 /// Marks the material painting texture `id` changed, so it is bound again to the texture its image
 /// is now.
 ///
@@ -816,7 +852,7 @@ fn rebind(world: &mut World, runtime: &PaintRuntime, id: u32) {
 }
 
 /// How a texture is laid over what was painted before it: by its alpha, as an interface's images
-/// are, or whole where a camera draws into it, as a window shows what a camera draws.
+/// are, or whole where the GPU draws it, as a window shows what a camera draws.
 ///
 /// **What a camera leaves in a pixel's alpha is never shown by a window**, so nothing makes it 1: a
 /// game's shader writes what its arithmetic gave (a mipmap's 0.81 for a distant leaf), which
@@ -824,7 +860,13 @@ fn rebind(world: &mut World, runtime: &PaintRuntime, id: u32) {
 /// hides what was painted before it by its depth, and what comes after is drawn over it, so batch
 /// order still holds.
 fn alpha_of(image: &Image) -> AlphaMode {
-    if image.texture_descriptor.usage.contains(TextureUsages::RENDER_ATTACHMENT) {
+    // Written on the GPU: drawn by a camera, or filled from one's picture, as a render texture
+    // with mipmaps is (`crate::render_texture`).
+    if image
+        .texture_descriptor
+        .usage
+        .intersects(TextureUsages::RENDER_ATTACHMENT | TextureUsages::STORAGE_BINDING)
+    {
         AlphaMode::Opaque
     } else {
         AlphaMode::Blend

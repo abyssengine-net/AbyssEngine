@@ -87,6 +87,10 @@ public sealed class RenderTextureFileViewModel : InspectedFileViewModel
     /// <returns>Whether it changed.</returns>
     public bool SetHdr(bool hdr) => Edit("HDR", texture => texture with { Hdr = hdr });
 
+    /// <summary>Gives it mipmaps, or none, as one change.</summary>
+    /// <returns>Whether it changed.</returns>
+    public bool SetMipmaps(bool mipmaps) => Edit("mipmaps", texture => texture with { Mipmaps = mipmaps });
+
     /// <summary>Sets how it is sampled, as one change.</summary>
     /// <returns>Whether it changed.</returns>
     public bool SetFilter(RenderTextureFilter filter) => Edit("filter", texture => texture with { Filter = filter });

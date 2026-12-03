@@ -233,7 +233,13 @@ pub(crate) fn adopt(mut expected: ResMut<Expected>, there: Query<()>, mut comman
 type DrawingCamera<'w, 's> = Query<
     'w,
     's,
-    (Entity, &'static Camera, Has<EngineOwned>, Has<crate::render_texture::DrawsInto>),
+    (
+        Entity,
+        &'static Camera,
+        Has<EngineOwned>,
+        Has<crate::render_texture::DrawsInto>,
+        Has<crate::render_texture::DrawWhen>,
+    ),
     Or<(With<Camera2d>, With<Camera3d>)>,
 >;
 
@@ -249,9 +255,9 @@ pub(crate) fn place(
 ) {
     let last = cameras
         .iter()
-        // One that draws into a render texture draws no screen: a document is drawn into its
-        // picture only where the camera is the document's own.
-        .filter(|(_, camera, engine, into)| camera.is_active && !engine && !into)
+        // One that draws into a render texture, or waits for its picture, draws no screen: a
+        // document is drawn into its picture only where the camera is the document's own.
+        .filter(|(_, camera, engine, into, waits)| camera.is_active && !engine && !into && !waits)
         .max_by_key(|(entity, camera, ..)| (camera.order, entity.index()))
         .map(|(entity, ..)| entity);
 

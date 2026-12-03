@@ -219,15 +219,20 @@ public static unsafe partial class AbyssFfi
         byte* pixels,
         ulong length);
 
-    /// <summary>Makes a render texture with no file, for a camera to draw into.</summary>
+    /// <summary>Makes a render texture with no file, HDR and with mipmaps where each is one, for a camera to draw into.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_render_texture_create(nint world, uint width, uint height, uint hdr, ulong* outImage);
+    public static partial int abyss_render_texture_create(nint world, uint width, uint height, uint hdr, uint mipmaps, ulong* outImage);
 
-    /// <summary>Has a camera draw into a render texture, or the screen again for zero.</summary>
+    /// <summary>Has a camera draw into a render texture, at every frame where <c>everyFrame</c> is one and only when asked where it is zero, or the screen again for zero.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_camera_set_texture(nint world, ulong camera, ulong image);
+    public static partial int abyss_camera_set_texture(nint world, ulong camera, ulong image, uint everyFrame);
+
+    /// <summary>Has a camera drawing into its render texture only when asked draw it again.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_camera_redraw(nint world, ulong camera);
 
     /// <summary>Reads a render texture's file again, its picture made again in place.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]

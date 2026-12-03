@@ -854,6 +854,21 @@ impl AbyssWorld {
         result
     }
 
+    /// Has paint texture `id` show the image `image`, as it is at each frame; see
+    /// [`crate::paint::show_image`].
+    ///
+    /// # Errors
+    ///
+    /// As [`crate::paint::show_image`], and what [`crate::asset::AssetRegistry::image`] says of an id
+    /// naming no image.
+    pub fn show_paint_image(&mut self, id: u32, image: u64) -> AbyssResult<()> {
+        let handle = self.asset_registry.image(image)?;
+        let result =
+            self.with_paint(|world, paint| crate::paint::show_image(world, paint, id, handle));
+        self.invalidate();
+        result
+    }
+
     /// Draws one frame of triangles, returning how many reached a mesh.
     ///
     /// # Errors

@@ -8,9 +8,7 @@
 //! yet, and at the next tick each is loaded here and given to them. A file that cannot be read is
 //! said in the log once, and not read again until it is reloaded.
 
-use bevy_asset::Assets;
 use bevy_ecs::prelude::World;
-use bevy_image::Image;
 
 use super::AssetRegistry;
 use super::index::FileId;
@@ -27,14 +25,7 @@ impl AssetRegistry {
         path: &str,
     ) -> AbyssResult<u64> {
         let file = self.read_render_texture(path)?;
-        let size = file.size_on(render_texture::screen_now(world));
-        let handle = world
-            .get_resource_mut::<Assets<Image>>()
-            .ok_or(AbyssError::AssetsNotEnabled)?
-            .add(render_texture::picture(&file, size));
-        if let Some(mut textures) = world.get_resource_mut::<TargetTextures>() {
-            textures.size_by_screen(&handle, file);
-        }
+        let handle = render_texture::make(world, file)?;
         let id = self.images.insert(handle);
         self.loaded_images.insert(path.to_owned(), id);
         self.paths.insert(id, path.to_owned());
@@ -63,14 +54,7 @@ impl AssetRegistry {
             return Ok(());
         };
         let handle = self.images.handle(id)?;
-        let size = file.size_on(render_texture::screen_now(world));
-        let _ = world
-            .get_resource_mut::<Assets<Image>>()
-            .ok_or(AbyssError::AssetsNotEnabled)?
-            .insert(&handle, render_texture::picture(&file, size));
-        if let Some(mut textures) = world.get_resource_mut::<TargetTextures>() {
-            textures.size_by_screen(&handle, file);
-        }
+        render_texture::remake(world, handle.id(), file)?;
         self.render_textures.insert(id, file);
         Ok(())
     }
@@ -133,8 +117,9 @@ impl AssetRegistry {
         }
     }
 
-    /// Makes a render texture with no file, `width` by `height` pixels, HDR where `hdr`, for a
-    /// game's code to point a camera at and show as any image; the id it is known by.
+    /// Makes a render texture with no file, `width` by `height` pixels, HDR where `hdr` and with
+    /// mipmaps where `mipmaps`, for a game's code to point a camera at and show as any image; the id
+    /// it is known by.
     ///
     /// # Errors
     ///
@@ -147,6 +132,7 @@ impl AssetRegistry {
         width: u32,
         height: u32,
         hdr: bool,
+        mipmaps: bool,
     ) -> AbyssResult<u64> {
         let largest = render_texture::LARGEST;
         if width == 0 || height == 0 || width > largest || height > largest {
@@ -154,12 +140,9 @@ impl AssetRegistry {
                 "a render texture is 1 to {largest} pixels each way, not {width} by {height}"
             )));
         }
-        let file = RenderTextureFile { width, height, hdr, ..RenderTextureFile::default() };
-        let size = file.size_on(render_texture::UNKNOWN_SCREEN);
-        let handle = world
-            .get_resource_mut::<Assets<Image>>()
-            .ok_or(AbyssError::AssetsNotEnabled)?
-            .add(render_texture::picture(&file, size));
+        let file =
+            RenderTextureFile { width, height, hdr, mipmaps, ..RenderTextureFile::default() };
+        let handle = render_texture::make(world, file)?;
         let id = self.images.insert(handle);
         self.render_textures.insert(id, file);
         Ok(id)

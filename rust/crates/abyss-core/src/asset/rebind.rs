@@ -7,7 +7,7 @@ use super::*;
 /// material of Bevy's own made from it (bevy_sprite_render 0.20.1,
 /// `src/sprite_mesh/sprite_mesh_material.rs`), and a 2D mesh with a color material, each holding
 /// the texture it was bound to as the 3D ones do.
-pub(super) fn rebind_users(world: &mut World, image: bevy_asset::AssetId<Image>) {
+pub(crate) fn rebind_users(world: &mut World, image: bevy_asset::AssetId<Image>) {
     let uses = |texture: Option<&Handle<Image>>| texture.is_some_and(|held| held.id() == image);
 
     if let Some(mut materials) =
