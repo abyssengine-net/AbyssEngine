@@ -401,6 +401,55 @@ fn a_camera_shown_after_its_scene_loaded_is_set_up_again() {
     }
 }
 
+/// What a system waits to see added: as Bevy gives a sprite its quad only when its `Sprite` was
+/// added since it last looked (bevy_sprite_render 0.20.1, `src/sprite_mesh/mod.rs:61-80`).
+#[derive(Component)]
+struct Awaited;
+
+/// What [`notice`] saw added, in the order it saw it.
+#[derive(bevy_ecs::resource::Resource, Default)]
+struct Noticed(Vec<Entity>);
+
+fn notice(
+    added: bevy_ecs::system::Query<Entity, bevy_ecs::query::Added<Awaited>>,
+    mut noticed: bevy_ecs::system::ResMut<Noticed>,
+) {
+    noticed.0.extend(&added);
+}
+
+/// A scene shown after frames of loading is new to every system: each left its entities out while
+/// they were loading, and one that waits for a component added would otherwise never see them -
+/// as a game's sprites were never given their quads, and drew nothing. All at once, or a few at a
+/// time.
+#[test]
+fn what_a_scene_shows_is_added_for_every_system() {
+    for gradually in [false, true] {
+        let mut abyss = AbyssWorld::new();
+        let app = abyss.app_mut().unwrap();
+        app.init_resource::<Noticed>();
+        app.add_systems(bevy_app::PostUpdate, notice);
+        let world = abyss.bevy_world_mut();
+        let level = create(world, "level", "");
+        set_loading(world, level, true).unwrap();
+        let awaited = world.spawn((Transform::default(), Awaited)).id();
+        move_to(world, awaited, Some(level)).unwrap();
+
+        abyss.update_bevy().unwrap();
+        abyss.update_bevy().unwrap();
+        assert!(abyss.bevy_world().resource::<Noticed>().0.is_empty(), "loading, it is left out");
+
+        let world = abyss.bevy_world_mut();
+        if gradually {
+            show(world, &[awaited]);
+        } else {
+            set_loading(world, level, false).unwrap();
+        }
+
+        abyss.update_bevy().unwrap();
+        assert_eq!(abyss.bevy_world().resource::<Noticed>().0, [awaited], "gradually: {gradually}");
+    }
+}
+
 /// An unload starts by switching the scene back: everything in it is gone from every query at once,
 /// before anything is despawned.
 #[test]

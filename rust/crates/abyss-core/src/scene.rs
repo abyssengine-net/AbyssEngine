@@ -59,7 +59,6 @@
 //! scene moves each of its entities to another table once, as enabling each would.
 
 use bevy_app::App;
-use bevy_camera::visibility::Visibility;
 use bevy_ecs::change_detection::DetectChangesMut as _;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::hierarchy::{ChildOf, Children};
@@ -71,7 +70,6 @@ use bevy_ecs::reflect::{ReflectComponent, ReflectFromWorld};
 use bevy_ecs::world::FromWorld;
 use bevy_reflect::Reflect;
 use bevy_reflect::std_traits::ReflectDefault;
-use bevy_transform::components::Transform;
 
 use crate::computed::ReflectComputed;
 use crate::error::{AbyssError, AbyssResult};
@@ -239,9 +237,9 @@ pub fn is_loading(world: &World, scene: Entity) -> AbyssResult<bool> {
 ///
 /// Loading, everything in it is left out of every query, and so is whatever is put in it after.
 /// Shown, the loader's marker comes off everything in it - and only that, so what the scene
-/// switched off stays off - and each transform is marked changed, since transform propagation only
-/// looks at what changed since it last ran (bevy_transform 0.20.1, `src/systems.rs:112`) and it
-/// ran without these: a scene shown would otherwise be drawn where nothing had placed it.
+/// switched off stays off - and each entity's components are marked added, since every system ran
+/// without these and Bevy's look only at what was added or changed since they last ran: a scene
+/// shown would otherwise be drawn where nothing had placed it, or not at all (see [`mark`]).
 ///
 /// # Errors
 ///
@@ -389,8 +387,8 @@ pub fn move_to(world: &mut World, entity: Entity, scene: Option<Entity>) -> Abys
 /// `src/systems.rs:137-151` and `:335-344`), and so be drawn where nothing had placed it. So an
 /// entity whose parent is still loading has its parent shown first, and that one's, from the top
 /// down: whatever order they are given in, nothing shows under something hidden. Each comes back as
-/// [`set_loading`] brings an entity back - the loader's marker off, and its transform and its
-/// visibility marked changed - and the scene stays loading, so whatever is put in it after is
+/// [`set_loading`] brings an entity back - the loader's marker off, and its components marked
+/// added - and the scene stays loading, so whatever is put in it after is
 /// loading still; showing the scene shows what is left.
 ///
 /// What is gone, or shown already, is passed over.
@@ -530,18 +528,23 @@ fn put(world: &mut World, entity: Entity, wanted: Option<Entity>) {
     mark(world, entity, loading);
 }
 
-/// Puts the loader's marker on an entity or takes it off, waking its transform, its visibility and
-/// a camera's projection as it comes back.
+/// Puts the loader's marker on an entity or takes it off, and as it comes back, marks each of its
+/// components added, as if it were spawned then.
 ///
-/// **All three, since Bevy looks only at what changed.** Propagation places an entity whose
-/// transform changed since it last ran, and works out whether one is visible only when its
-/// `Visibility` or its parent changed (bevy_camera 0.20.1, `src/visibility/mod.rs:638-644`). None
-/// of it saw an entity while it was loading, and a scene built over more frames than one comes back
-/// with what each was given older than their last look: unwoken, a hundred thousand pyramids came
-/// back in place and every one of them hidden, as `InheritedVisibility` starts. And a camera is set
-/// up for what it draws into - its target's size, its aspect ratio - only when it was added or its
-/// projection changed (bevy_render 0.20.1, `src/camera.rs:390-395`): unwoken, a game's camera in
-/// the scene it opens drew nothing, and the window showed its clear color alone.
+/// **Since Bevy looks only at what was added or changed** since a system last ran, and no system
+/// saw the entity while it was loading: a scene built over more frames than one comes back with
+/// what each was given older than every system's last look. Unwoken, propagation never placed it
+/// (it places an entity whose transform changed) and visibility never saw it (only when its
+/// `Visibility` or its parent changed, bevy_camera 0.20.1, `src/visibility/mod.rs:638-644`): a
+/// hundred thousand pyramids came back in place and every one of them hidden, as
+/// `InheritedVisibility` starts. A camera was never set up for what it draws into (only when it was
+/// added or its projection changed, bevy_render 0.20.1, `src/camera.rs:390-395`), and the window
+/// showed its clear color alone; and a sprite was never given its quad (only when its `Sprite` was
+/// added, bevy_sprite_render 0.20.1, `src/sprite_mesh/mod.rs:61-80`), and drew nothing. Every
+/// component, then, rather than these: any system of Bevy's or a game's may wait for one.
+///
+/// An immutable component keeps its ticks: Bevy gives no mutable access to one, even to mark it
+/// (bevy_ecs 0.20.1, `src/world/unsafe_world_cell.rs:1179-1182`).
 fn mark(world: &mut World, entity: Entity, loading: bool) {
     let Ok(mut found) = world.get_entity_mut(entity) else {
         return;
@@ -557,14 +560,13 @@ fn mark(world: &mut World, entity: Entity, loading: bool) {
     }
 
     found.remove::<Loading>();
-    if let Some(mut transform) = found.get_mut::<Transform>() {
-        transform.set_changed();
-    }
-    if let Some(mut visibility) = found.get_mut::<Visibility>() {
-        visibility.set_changed();
-    }
-    if let Some(mut projection) = found.get_mut::<bevy_camera::Projection>() {
-        projection.set_changed();
+
+    // By index, so no list is made for each of a hundred thousand entities shown.
+    for index in 0..found.archetype().components().len() {
+        let component = found.archetype().components()[index];
+        if let Ok(mut value) = found.get_mut_by_id(component) {
+            value.set_added();
+        }
     }
 }
 
