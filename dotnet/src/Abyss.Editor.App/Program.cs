@@ -1379,6 +1379,9 @@ internal static partial class Program
                 editor.Clips.Sync();
                 editor.Models.Sync();
 
+                // And a material's picture drawn again where an image it names was saved over.
+                editor.MaterialPictures.Sync();
+
                 // And a prefab written since its instances were built is what they are built of now.
                 Brought(editor, play, scene);
             }
@@ -1390,6 +1393,9 @@ internal static partial class Program
                 // Any shader may import the one saved, so each drawn so far is looked at again, and
                 // a variant made from what the file said before is compiled again.
                 editor.Variants.Changed();
+
+                // And the pictures of the materials running it, drawn again.
+                editor.MaterialPictures.Sync();
             }
 
             foreach (string saved in materials.Due())

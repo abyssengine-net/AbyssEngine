@@ -101,6 +101,17 @@ public sealed class MaterialThumbnails
         }
     }
 
+    /// <summary>Looks again at what one material was drawn from, as the editor does when its file is saved: by its inspector or by anything else.</summary>
+    /// <param name="path">The material, by its path under the asset root.</param>
+    public void Sync(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (_database is not null && _known.TryGetValue(path, out Known? known))
+        {
+            _known[path] = known with { Stamp = StampOf(path) };
+        }
+    }
+
     /// <summary>
     /// Moves the drawing on, on the interface thread every frame: the next material asked for drawn
     /// once nothing is, and one the engine is done with taken back.

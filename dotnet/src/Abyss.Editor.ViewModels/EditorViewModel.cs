@@ -2560,12 +2560,15 @@ public sealed class EditorViewModel
     /// a version-control checkout - and says so in the log. Interface thread.
     /// </summary>
     /// <remarks>
-    /// One the editor saved itself says what is already in the world, and is not read again.
+    /// One the editor saved itself says what is already in the world, and is not read again. Its
+    /// picture is drawn again whoever saved it, as an edit in its inspector changes it as much.
     /// </remarks>
     /// <param name="path">The file, by its path under the asset root.</param>
     public void MaterialSaved(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
+
+        MaterialPictures.Sync(path);
 
         if (Saver.Read(path) is not { } text || Saver.Wrote(path, text))
         {

@@ -117,6 +117,32 @@ public sealed class MaterialThumbnailsTests : IDisposable
     }
 
     /// <summary>
+    /// A material its inspector saved - a value changed, or its shader - is asked to be drawn again
+    /// as it is saved, though the editor reads nothing else of a file it wrote itself, and its
+    /// picture is shown meanwhile.
+    /// </summary>
+    [Fact]
+    public void AMaterialItsInspectorSavedIsAskedToBeDrawnAgain()
+    {
+        (World _, EditorViewModel first) = Project();
+        string file = Drawn(first.MaterialPictures, Rock);
+        string stamp = first.MaterialPictures.StampOf(Rock);
+
+        (World _, EditorViewModel editor) = Project();
+        MaterialThumbnails pictures = editor.MaterialPictures;
+        Assert.Equal((file, stamp), pictures.PictureOf(Rock));
+        Assert.False(pictures.Busy, "drawn as it is");
+
+        editor.Saver.Root = Assets;
+        Assert.True(editor.Saver.Write(Rock, """{ "abyssMaterial": 1, "values": { "metallic": 1 } }"""));
+        File.SetLastWriteTimeUtc(Path.Combine(Assets, Rock), DateTime.UtcNow.AddMinutes(1));
+        editor.MaterialSaved(Rock);
+
+        Assert.Equal((file, stamp), pictures.PictureOf(Rock));
+        Assert.True(pictures.Busy, "asked to be drawn again");
+    }
+
+    /// <summary>
     /// A material never drawn has no picture, its tile its icon, and is asked to be drawn, once the
     /// image it names is imported: nothing is made for it while it is. A world that draws nothing
     /// then draws none, and leaves no sphere behind.
