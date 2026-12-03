@@ -24,8 +24,8 @@ const GLOW: &str = "aaaabbbbccccddddeeeeffff00001111";
 const GLOW_TEXT: &str = "import bevy_pbr::render::forward_io::VertexOutput;
 
 struct Params {
-    color: vec4<f32>,
-    speed: f32, // = 2
+    @color color: vec4<f32>,
+    @default(2) speed: f32,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;

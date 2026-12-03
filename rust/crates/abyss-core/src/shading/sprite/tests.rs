@@ -21,8 +21,8 @@ import bevy_sprite_render::sprite_mesh::functions::sample_final_color;
 
 struct Sprite { color: vec4<f32>, }
 struct Params {
-    flash_color: vec4<f32>, // = 1, 0, 0, 1
-    flash: f32, // = 0.25
+    @color @default(1, 0, 0, 1) flash_color: vec4<f32>,
+    @default(0.25) flash: f32,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> mine: Sprite;

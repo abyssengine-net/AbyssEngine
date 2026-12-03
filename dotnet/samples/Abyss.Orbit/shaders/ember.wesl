@@ -8,19 +8,19 @@
 // Return no alpha and the color is added to what is behind instead, glowing where particles overlap.
 // So `additive` 1 makes embers that glow, and 0 ones laid over what is behind as smoke is.
 //
-// Each value starts as the comment after it says; the material file and the Inspector set them.
+// Each value starts as its @default says; the material file and the Inspector set them.
 import bevy_pbr::render::{
     forward_io::VertexOutput,
     mesh_view_bindings::globals,
 };
 
 struct Params {
-    core_color: vec4<f32>, // = 1, 0.92, 0.75, 1
-    intensity: f32, // = 2
-    core_size: f32, // = 0.3
-    softness: f32, // = 2.5
-    flicker_speed: f32, // = 14
-    additive: f32, // = 1
+    @color @default(1, 0.92, 0.75, 1) core_color: vec4<f32>,
+    @default(2) intensity: f32,
+    @default(0.3) core_size: f32,
+    @default(2.5) softness: f32,
+    @default(14) flicker_speed: f32,
+    @default(1) @range(0.0, 1.0) additive: f32,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;

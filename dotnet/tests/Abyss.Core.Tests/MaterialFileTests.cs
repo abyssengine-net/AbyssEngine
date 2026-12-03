@@ -15,7 +15,7 @@ public sealed class MaterialFileTests : IDisposable
 
         struct Params {
             tint: vec4<f32>,
-            speed: f32, // = 2
+            @default(2) speed: f32,
         }
 
         @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;

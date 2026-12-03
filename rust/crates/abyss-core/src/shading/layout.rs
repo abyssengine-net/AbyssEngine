@@ -22,9 +22,21 @@
 //! matrix of floats: what a material value is in every shading language. Anything else is refused
 //! with its name, as is a struct larger than [`PARAMS_BYTES`].
 //!
-//! A value starts as a comment after it says (`roughness: f32, // = 0.5`), and otherwise at zero,
-//! except a color, which starts white: a vector of three or four floats whose name contains
-//! `color` is a color, which is also how an editor knows to show a swatch.
+//! # What a value says of itself
+//!
+//! Attributes before a value, which only the engine reads ([`ATTRIBUTES`]):
+//!
+//! - `@default(0.5)` is what it starts as, a number for each of its lanes, the last said filling
+//!   any not said; otherwise zero, or white for a color, or the end of its range nearest zero.
+//! - `@range(0.0, 1.0)` is the two ends a single number's slider goes between.
+//! - `@color` makes a vector of three or four floats a color, which an editor shows as a swatch,
+//!   and `@hdr_color` one picked with an intensity that takes its light past 1.
+//!
+//! WESL keeps an attribute it does not know (wgsl-parse 0.6.0, `src/parser_support.rs:373`) and
+//! writes it out again, and naga refuses one (naga 30.0.2, `src/front/wgsl/parse/mod.rs:239`), so a
+//! shader is given to Bevy with these blanked out, every other character where it was, so what
+//! Bevy says of a line and a column is still where it is in the file
+//! ([`without_engine_attributes`]).
 //!
 //! # What a shader draws
 //!
@@ -46,6 +58,9 @@ use naga::{ScalarKind, TypeInner, VectorSize};
 
 use crate::error::{AbyssError, AbyssResult};
 use crate::layout::FieldKind;
+
+#[cfg(test)]
+mod tests;
 
 /// The most bytes a shader's values may take: sixteen four-float vectors.
 ///
@@ -139,11 +154,32 @@ pub struct ShaderParam {
     pub kind: FieldKind,
     /// How many numbers: one for a scalar, up to four for a vector, sixteen for a matrix.
     pub count: u32,
-    /// Whether it is a color; see the module docs.
+    /// Whether it is a color, `@color` or `@hdr_color`; see the module docs.
     pub color: bool,
+    /// Whether it is a color picked with an intensity that takes its light past 1, `@hdr_color`.
+    pub hdr: bool,
+    /// The two ends a single number's slider goes between, `@range(min, max)`; none for a number
+    /// typed alone.
+    pub range: Option<(f64, f64)>,
     /// What it starts as, a 32-bit word for each of its numbers.
     pub start: Vec<u32>,
 }
+
+/// What `@default` says: what a value starts as. See the module docs.
+pub const DEFAULT: &str = "default";
+
+/// What `@range` says: the two ends of a number's slider.
+pub const RANGE: &str = "range";
+
+/// What `@color` says: a color.
+pub const COLOR: &str = "color";
+
+/// What `@hdr_color` says: a color whose light goes past 1.
+pub const HDR_COLOR: &str = "hdr_color";
+
+/// The attributes a value of a shader's says of itself, which only the engine reads and Bevy is
+/// given the text without; see the module docs.
+pub const ATTRIBUTES: [&str; 4] = [DEFAULT, RANGE, COLOR, HDR_COLOR];
 
 /// What a shader takes: its values, and the names of its textures.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -178,8 +214,9 @@ impl ShaderLayout {
     }
 
     /// What the shader takes, as the C# side reads it: `{"size", "draws", "params": [{"name",
-    /// "offset", "kind", "count", "color"}], "textures": [name or null]}`, `draws` being
-    /// [`ShaderKind::name`] and a param's `kind` [`FieldKind`]'s number.
+    /// "offset", "kind", "count", "color", "hdr", "range"}], "textures": [name or null]}`, `draws`
+    /// being [`ShaderKind::name`], a param's `kind` [`FieldKind`]'s number and its `range` its two
+    /// ends or null.
     pub fn to_json(&self) -> String {
         serde_json::json!({
             "size": self.size,
@@ -190,6 +227,8 @@ impl ShaderLayout {
                 "kind": param.kind as u32,
                 "count": param.count,
                 "color": param.color,
+                "hdr": param.hdr,
+                "range": param.range.map(|(lowest, highest)| [lowest, highest]),
             })).collect::<Vec<_>>(),
             "textures": self.textures,
         })
@@ -206,8 +245,9 @@ impl ShaderLayout {
 /// # Errors
 ///
 /// [`AbyssError::InvalidShader`] for a binding 0 (20) that is not a uniform struct the file
-/// declares, a struct naga cannot read, a value that is not a number, a vector or a 4x4 matrix, or
-/// a struct larger than [`PARAMS_BYTES`].
+/// declares, a struct naga cannot read, a value that is not a number, a vector or a 4x4 matrix, a
+/// struct larger than [`PARAMS_BYTES`], and an attribute of the engine's that does not fit the
+/// value it is on or says what it cannot (see the module docs).
 pub fn read(source: &str) -> AbyssResult<ShaderLayout> {
     let bare = without_comments(source);
     let declarations = declarations(&bare);
@@ -237,7 +277,7 @@ pub fn read(source: &str) -> AbyssResult<ShaderLayout> {
                     )));
                 }
 
-                (layout.params, layout.size) = params(source, &bare, &declaration.ty, first)?;
+                (layout.params, layout.size) = params(&bare, &declaration.ty, first)?;
             }
             binding
                 if binding % 2 == 1
@@ -336,19 +376,16 @@ fn attribute<'a>(statement: &'a str, name: &str) -> Option<&'a str> {
 }
 
 /// The struct `ty` names, declared at binding `binding`, laid out by naga, with what each value
-/// starts as.
-fn params(
-    source: &str,
-    bare: &str,
-    ty: &str,
-    binding: u32,
-) -> AbyssResult<(Vec<ShaderParam>, u32)> {
+/// says of itself; `bare` is the file without its comments.
+fn params(bare: &str, ty: &str, binding: u32) -> AbyssResult<(Vec<ShaderParam>, u32)> {
     let body = struct_body(bare, ty).ok_or_else(|| {
         invalid(format!(
             "binding {binding} is a `{ty}`, and the file declares no struct of that name"
         ))
     })?;
-    let starts = struct_body(source, ty).map(starts).unwrap_or_default();
+    let said = said_of_members(body)?;
+    let plain = without_engine_attributes(body);
+    let body = plain.as_deref().unwrap_or(body);
 
     let alone =
         format!("struct {ty} {{{body}}}\n@group(0) @binding(0) var<uniform> abyss_params: {ty};\n");
@@ -397,19 +434,248 @@ fn params(
             )));
         };
 
-        let lower = name.to_ascii_lowercase();
-        let color = floats && (count == 3 || count == 4) && lower.contains("color");
+        let own = said.iter().find(|(member, _)| *member == name).map(|(_, said)| said);
+        let own = own.cloned().unwrap_or_default();
 
-        let start = match starts.iter().find(|(said, _)| *said == name) {
-            Some((_, numbers)) => words(kind, count, numbers),
-            None if color => vec![1.0f32.to_bits(); count as usize],
-            None => vec![0; count as usize],
+        if let Some(hdr) = own.color
+            && !(floats && (count == 3 || count == 4))
+        {
+            let attribute = if hdr { HDR_COLOR } else { COLOR };
+            return Err(invalid(format!(
+                "`@{attribute}` is for a vec3 or vec4 of floats, and `{name}` is not one"
+            )));
+        }
+        if own.range.is_some() && count != 1 {
+            return Err(invalid(format!(
+                "`@range` is for a single number, and `{name}` holds {count}"
+            )));
+        }
+
+        let start = match (&own.start, own.color, own.range) {
+            (Some(numbers), _, _) => words(kind, count, numbers),
+            (None, Some(_), _) => vec![1.0f32.to_bits(); count as usize],
+            (None, None, Some((lowest, highest))) => {
+                words(kind, 1, &[0.0f64.clamp(lowest, highest)])
+            }
+            (None, None, None) => vec![0; count as usize],
         };
 
-        params.push(ShaderParam { name, offset: member.offset, kind, count, color, start });
+        params.push(ShaderParam {
+            name,
+            offset: member.offset,
+            kind,
+            count,
+            color: own.color.is_some(),
+            hdr: own.color == Some(true),
+            range: own.range,
+            start,
+        });
     }
 
     Ok((params, span))
+}
+
+/// What one value says of itself with the engine's attributes; see the module docs.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Said {
+    /// `@default`'s numbers.
+    start: Option<Vec<f64>>,
+    /// `@range`'s two ends.
+    range: Option<(f64, f64)>,
+    /// `@color`, false, or `@hdr_color`, true.
+    color: Option<bool>,
+}
+
+/// What each member of a struct's body, its comments gone, says of itself with the engine's
+/// attributes, by its name; members saying nothing are left out.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidShader`] for an attribute saying what it cannot: `@default` without
+/// numbers, `@range` without two, its lower first, and `@color` or `@hdr_color` with any.
+fn said_of_members(body: &str) -> AbyssResult<Vec<(String, Said)>> {
+    let mut found = Vec::new();
+
+    for member in top_level(body, ',') {
+        let mut rest = member.trim_start();
+        let mut said = Said::default();
+
+        while let Some(after) = rest.strip_prefix('@') {
+            let name_end =
+                after.find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(after.len());
+            let attribute = &after[..name_end];
+            let mut next = after[name_end..].trim_start();
+            let mut arguments = None;
+            if let Some(open) = next.strip_prefix('(') {
+                let close = closing(open).unwrap_or(open.len());
+                arguments = Some(&open[..close]);
+                next = open.get(close + 1..).unwrap_or_default().trim_start();
+            }
+            rest = next;
+
+            let member_name = || {
+                rest.split(':')
+                    .next()
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty())
+                    .unwrap_or("a value")
+            };
+            let said_numbers = || numbers(arguments.unwrap_or_default());
+            match attribute {
+                DEFAULT => {
+                    let start = said_numbers().filter(|start| !start.is_empty()).ok_or_else(|| {
+                        invalid(format!(
+                            "`@default` on `{}` takes what it starts as, in numbers: `@default(0.5)`",
+                            member_name()
+                        ))
+                    })?;
+                    said.start = Some(start);
+                }
+                RANGE => match said_numbers().as_deref() {
+                    Some(&[lowest, highest]) if lowest < highest => {
+                        said.range = Some((lowest, highest));
+                    }
+                    _ => {
+                        return Err(invalid(format!(
+                            "`@range` on `{}` takes its two ends, the lower first: `@range(0.0, 1.0)`",
+                            member_name()
+                        )));
+                    }
+                },
+                COLOR | HDR_COLOR => {
+                    if arguments.is_some_and(|said| !said.trim().is_empty()) {
+                        return Err(invalid(format!(
+                            "`@{attribute}` on `{}` takes nothing",
+                            member_name()
+                        )));
+                    }
+                    said.color = Some(attribute == HDR_COLOR);
+                }
+                _ => {}
+            }
+        }
+
+        let name = rest.split(':').next().map(str::trim).unwrap_or_default();
+        if !name.is_empty() && said != Said::default() {
+            found.push((name.to_owned(), said));
+        }
+    }
+
+    Ok(found)
+}
+
+/// The parts of `text` between each `separator` outside parentheses and angle brackets, as a
+/// struct's members are between its commas, `array<f32, 4>` and `@range(0.0, 1.0)` whole.
+fn top_level(text: &str, separator: char) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let mut depth = 0i32;
+    let mut from = 0;
+    for (at, c) in text.char_indices() {
+        match c {
+            '(' | '<' => depth += 1,
+            ')' | '>' => depth -= 1,
+            c if c == separator && depth == 0 => {
+                parts.push(&text[from..at]);
+                from = at + c.len_utf8();
+            }
+            _ => {}
+        }
+    }
+    parts.push(&text[from..]);
+    parts
+}
+
+/// Where the parenthesis closing one just opened is in `after`, what follows the opening one.
+fn closing(after: &str) -> Option<usize> {
+    let mut depth = 0u32;
+    for (at, c) in after.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' if depth == 0 => return Some(at),
+            ')' => depth -= 1,
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The numbers between an attribute's parentheses, WGSL's literals' suffixes taken off (`1.0f`,
+/// `2u`, `3i`); none where one is not a number.
+fn numbers(said: &str) -> Option<Vec<f64>> {
+    said.split(',')
+        .map(str::trim)
+        .filter(|number| !number.is_empty())
+        .map(|number| number.trim_end_matches(['f', 'h', 'u', 'i']).parse::<f64>().ok())
+        .collect()
+}
+
+/// `text` with every attribute of the engine's ([`ATTRIBUTES`]) outside a comment blanked out, its
+/// parentheses with it, each character a space but line breaks, which stay, so every other
+/// character is where it was; none where it says none. What Bevy is given, which naga would refuse
+/// them in; see the module docs.
+pub fn without_engine_attributes(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut blank = Vec::new();
+    let mut at = 0;
+    let mut depth = 0u32;
+
+    while at < bytes.len() {
+        let next = bytes.get(at + 1).copied();
+        match (bytes[at], next) {
+            (b'/', Some(b'*')) => {
+                depth += 1;
+                at += 2;
+            }
+            (b'*', Some(b'/')) if depth > 0 => {
+                depth -= 1;
+                at += 2;
+            }
+            (b'/', Some(b'/')) if depth == 0 => {
+                at = text[at..].find('\n').map_or(bytes.len(), |end| at + end);
+            }
+            (b'@', _) if depth == 0 => {
+                let name_start = at + 1;
+                let name_end = text[name_start..]
+                    .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+                    .map_or(bytes.len(), |end| name_start + end);
+                if !ATTRIBUTES.contains(&&text[name_start..name_end]) {
+                    at = name_end.max(at + 1);
+                    continue;
+                }
+
+                let mut end = name_end;
+                let spaced = text[name_end..].len() - text[name_end..].trim_start().len();
+                if text[name_end + spaced..].starts_with('(')
+                    && let Some(close) = closing(&text[name_end + spaced + 1..])
+                {
+                    end = name_end + spaced + 1 + close + 1;
+                }
+                blank.push((at, end));
+                at = end;
+            }
+            _ => at += 1,
+        }
+    }
+
+    if blank.is_empty() {
+        return None;
+    }
+
+    let mut out = String::with_capacity(text.len());
+    let mut from = 0;
+    for (start, end) in blank {
+        out.push_str(&text[from..start]);
+        for c in text[start..end].chars() {
+            if c == '\n' || c == '\r' {
+                out.push(c);
+            } else {
+                out.extend(std::iter::repeat_n(' ', c.len_utf8()));
+            }
+        }
+        from = end;
+    }
+    out.push_str(&text[from..]);
+    Some(out)
 }
 
 fn kind_of(kind: ScalarKind, width: u8) -> Option<FieldKind> {
@@ -463,22 +729,6 @@ fn struct_body<'a>(text: &'a str, ty: &str) -> Option<&'a str> {
     }
 
     None
-}
-
-/// What each member of a struct body says it starts as: `name: type, // = 1, 0.5`.
-fn starts(body: &str) -> Vec<(String, Vec<f64>)> {
-    body.lines()
-        .filter_map(|line| {
-            let (code, comment) = line.split_once("//")?;
-            let said = comment.trim().strip_prefix('=')?;
-            let name = code.split(':').next()?.trim();
-            let numbers = said
-                .split(',')
-                .filter_map(|number| number.trim().parse().ok())
-                .collect::<Vec<f64>>();
-            (!name.is_empty() && !numbers.is_empty()).then(|| (name.to_owned(), numbers))
-        })
-        .collect()
 }
 
 /// The file with its comments taken out, line breaks kept.

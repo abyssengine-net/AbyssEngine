@@ -126,10 +126,12 @@ public static class ShaderFiles
 /// <param name="Kind">What each of its numbers is: a 32-bit float or integer.</param>
 /// <param name="Count">How many numbers: one, a vector's two to four, or a 4x4 matrix's sixteen.</param>
 /// <param name="IsColor">
-/// Whether it is a color (a vector of three or four floats whose name says <c>color</c>), which
-/// starts white, not black, and which an editor shows as a swatch.
+/// Whether it is a color, a vector of three or four floats the shader marks <c>@color</c> or
+/// <c>@hdr_color</c>, which starts white, not black, and which an editor shows as a swatch.
 /// </param>
-public sealed record ShaderValue(string Name, int Offset, FieldKind Kind, int Count, bool IsColor);
+/// <param name="IsHdr">Whether it is a color marked <c>@hdr_color</c>, picked with an intensity that takes its light past 1.</param>
+/// <param name="Range">The two ends a single number marked <c>@range(min, max)</c> goes between, as a slider; null for none.</param>
+public sealed record ShaderValue(string Name, int Offset, FieldKind Kind, int Count, bool IsColor, bool IsHdr = false, FieldRange? Range = null);
 
 /// <summary>What a shader takes: its values, and the names of its textures.</summary>
 /// <remarks>
@@ -155,12 +157,17 @@ public sealed record ShaderLayout(IReadOnlyList<ShaderValue> Values, IReadOnlyLi
         var values = new List<ShaderValue>();
         foreach (JsonElement value in root.GetProperty("params").EnumerateArray())
         {
+            FieldRange? range = value.TryGetProperty("range", out JsonElement ends) && ends.ValueKind == JsonValueKind.Array
+                ? new FieldRange(ends[0].GetDouble(), ends[1].GetDouble())
+                : null;
             values.Add(new ShaderValue(
                 value.GetProperty("name").GetString()!,
                 value.GetProperty("offset").GetInt32(),
                 (FieldKind)value.GetProperty("kind").GetUInt32(),
                 value.GetProperty("count").GetInt32(),
-                value.GetProperty("color").GetBoolean()));
+                value.GetProperty("color").GetBoolean(),
+                value.TryGetProperty("hdr", out JsonElement hdr) && hdr.GetBoolean(),
+                range));
         }
 
         var textures = new List<string?>();
@@ -189,8 +196,9 @@ public sealed unsafe partial class World
     /// A WESL fragment shader whose entry point is <c>fragment</c>, taking Bevy's <c>VertexOutput</c>. Its
     /// values are the struct at <c>@group(constants::MATERIAL_BIND_GROUP) @binding(0)</c>: up to 256 bytes of
     /// 32-bit numbers, vectors of them and 4x4 matrices. Its textures are <c>texture_2d&lt;f32&gt;</c> at
-    /// bindings 1, 3, 5 and 7, each followed by its sampler. A value starts at what a comment after it says
-    /// (<c>roughness: f32, // = 0.5</c>), else at zero, or white for a color. It may <c>import</c> Bevy's
+    /// bindings 1, 3, 5 and 7, each followed by its sampler. A value starts at what <c>@default</c> before it
+    /// says (<c>@default(0.5) roughness: f32,</c>), else at zero, or white for a color, marked <c>@color</c>
+    /// or <c>@hdr_color</c>; <c>@range(min, max)</c> gives a number a slider. It may <c>import</c> Bevy's
     /// shader library (<c>bevy_pbr::render::pbr_functions</c> lights as Bevy does) and the game's other
     /// shader files by path (<c>import package::noise::noise;</c> for <c>noise.wesl</c>).
     /// </para>

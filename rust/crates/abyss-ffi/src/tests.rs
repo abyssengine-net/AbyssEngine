@@ -3534,7 +3534,7 @@ fn a_shader_s_variants_cross_the_abi() {
     std::fs::create_dir_all(root.join("shaders")).expect("a temp directory");
     std::fs::write(
         root.join("shaders").join("flat.wgsl"),
-        "struct P {\n    color: vec4<f32>,\n}\n\
+        "struct P {\n    @color color: vec4<f32>,\n}\n\
              @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> p: P;\n\
              @fragment fn fragment() -> @location(0) vec4<f32> {\n\
              @if(WARM) {\n        return p.color * 2.0;\n    } @else {\n        return p.color;\n    }\n}\n",
@@ -3704,7 +3704,7 @@ fn a_game_s_shader_crosses_the_abi() {
     std::fs::create_dir_all(root.join("shaders")).expect("a temp directory");
     std::fs::write(
         root.join("shaders").join("flat.wgsl"),
-        "struct P {\n    color: vec4<f32>,\n    speed: f32, // = 2\n}\n\
+        "struct P {\n    @color color: vec4<f32>,\n    @default(2) speed: f32,\n}\n\
              @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> p: P;\n\
              @group(constants::MATERIAL_BIND_GROUP) @binding(1) var tint: texture_2d<f32>;\n",
     )
@@ -3820,7 +3820,7 @@ fn a_package_crosses_the_abi() {
     std::fs::create_dir_all(package.join("shaders")).expect("a temp directory");
     std::fs::write(
         package.join("shaders").join("flat.wgsl"),
-        "struct P {\n    color: vec4<f32>,\n}\n\
+        "struct P {\n    @color color: vec4<f32>,\n}\n\
              @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> p: P;\n",
     )
     .expect("the fixture");

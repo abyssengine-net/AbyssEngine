@@ -15,8 +15,8 @@ public sealed class MaterialFileEditingTests : IDisposable
         import bevy_pbr::render::forward_io::VertexOutput;
 
         struct Params {
-            glow_color: vec4<f32>,
-            speed: f32, // = 2
+            @hdr_color glow_color: vec4<f32>,
+            @default(2) @range(0.0, 10.0) speed: f32,
             steps: i32,
         }
 
@@ -35,7 +35,7 @@ public sealed class MaterialFileEditingTests : IDisposable
         import bevy_ui_render::ui_vertex_output::UiVertexOutput;
 
         struct Params {
-            fill: f32, // = 1
+            @default(1) fill: f32,
         }
 
         @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
@@ -258,9 +258,35 @@ public sealed class MaterialFileEditingTests : IDisposable
     }
 
     /// <summary>
+    /// A shader saved while a material running it is shown, taking a value less and giving another a
+    /// slider: the material's rows are the shader's as it is now, not as it was.
+    /// </summary>
+    [Fact]
+    public void AShaderSavedWhileItsMaterialIsShownGivesItsRowsAsItIsNow()
+    {
+        using World world = Project();
+        EditorViewModel editor = Editor(world);
+        MaterialFileViewModel red = Picked(editor, "assets/materials/Red.mat");
+        Assert.True(red.PickShader("glow.wgsl"));
+        Shown(editor);
+        ShadedMaterialViewModel shaded = Assert.IsType<ShadedMaterialViewModel>(red.Material?.Shaded);
+        Assert.Null(shaded.Fields.Single(field => field.Name == "steps").Values[0].Range);
+
+        string saved = Glow
+            .Replace("@default(2) @range(0.0, 10.0) speed: f32,", string.Empty, StringComparison.Ordinal)
+            .Replace("steps: i32,", "@range(0.0, 5.0) steps: i32,", StringComparison.Ordinal);
+        File.WriteAllText(In("shaders/glow.wgsl"), saved);
+        Assert.True(world.ReloadShader("glow.wgsl"));
+        Shown(editor);
+
+        Assert.Equal(["glow_color", "steps"], shaded.Fields.Select(field => field.Name));
+        Assert.Equal(new FieldRange(0, 5), shaded.Fields.Single(field => field.Name == "steps").Values[0].Range);
+    }
+
+    /// <summary>
     /// A shader picked rewrites the file and reads it again: the material runs it, its rows are the
-    /// shader's, an edit of one is saved by name - and undone, the file is Bevy's own surface again,
-    /// keeping what it said.
+    /// shader's, an HDR color and a slider where its attributes say, an edit of one is saved by name -
+    /// and undone, the file is Bevy's own surface again, keeping what it said.
     /// </summary>
     [Fact]
     public void AShaderPickedRewritesTheFileAndIsUndone()
@@ -281,7 +307,9 @@ public sealed class MaterialFileEditingTests : IDisposable
         Assert.NotNull(red.Material?.Shaded);
         ShadedMaterialViewModel shaded = red.Material.Shaded;
         Assert.Equal(["glow_color", "speed", "steps"], shaded.Fields.Select(field => field.Name));
-        Assert.NotNull(shaded.ColorOf("glow_color"));
+        Assert.True(Assert.IsType<ColorViewModel>(shaded.ColorOf("glow_color")).Hdr, "@hdr_color");
+        Assert.Equal(new FieldRange(0, 10), shaded.Fields.Single(field => field.Name == "speed").Values[0].Range);
+        Assert.Null(shaded.Fields.Single(field => field.Name == "steps").Values[0].Range);
         Assert.Equal("noise", Assert.Single(shaded.Textures).Name);
 
         // What the file said that Bevy's own surface did not take, now the shader's: a negative whole number.

@@ -11,7 +11,7 @@ public sealed class PackageTests : IDisposable
     private const string Flat =
         """
         struct P {
-            color: vec4<f32>,
+            @color color: vec4<f32>,
         }
 
         @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> p: P;

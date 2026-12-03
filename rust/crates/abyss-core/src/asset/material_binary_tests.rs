@@ -21,8 +21,8 @@ const GLOW_ID: &str = "b612f1ee9f5e49a0b04e2e28e9f37485";
 const GLOW: &str = "import bevy_pbr::render::forward_io::VertexOutput;
 
 struct Params {
-    color: vec4<f32>,
-    speed: f32, // = 2
+    @color color: vec4<f32>,
+    @default(2) speed: f32,
     count: i32,
 }
 
@@ -41,8 +41,8 @@ const GLOW_AGAIN: &str = "import bevy_pbr::render::forward_io::VertexOutput;
 
 struct Params {
     pulse: vec4<f32>,
-    color: vec4<f32>,
-    speed: f32, // = 2
+    @color color: vec4<f32>,
+    @default(2) speed: f32,
     count: i32,
 }
 

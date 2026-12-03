@@ -16,7 +16,7 @@ use crate::world::{AbyssWorld, WorldSetup};
 const FLASH: &str = "import bevy_sprite_render::mesh2d::vertex_output::VertexOutput;
 
 struct Params {
-    flash: f32, // = 0
+    @default(0) flash: f32,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(20) var<uniform> params: Params;

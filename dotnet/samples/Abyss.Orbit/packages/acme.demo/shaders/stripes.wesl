@@ -8,10 +8,10 @@ import bevy_pbr::render::{
 };
 
 struct Params {
-    color: vec4<f32>, // = 0.95, 0.75, 0.2, 1
-    band_color: vec4<f32>, // = 0.12, 0.12, 0.18, 1
-    bands: f32, // = 8
-    speed: f32, // = 0.5
+    @color @default(0.95, 0.75, 0.2, 1) color: vec4<f32>,
+    @color @default(0.12, 0.12, 0.18, 1) band_color: vec4<f32>,
+    @default(8) bands: f32,
+    @default(0.5) speed: f32,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;

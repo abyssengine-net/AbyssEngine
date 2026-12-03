@@ -21,7 +21,7 @@ public sealed class PackBuilderTests : IDisposable
 
     private const string PlainText = """
         struct Params {
-            color: vec4<f32>, // = 1, 0, 0, 1
+            @color @default(1, 0, 0, 1) color: vec4<f32>,
         }
 
         @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;

@@ -3,7 +3,7 @@
 // this file with the editor open and it draws with what the file says at once.
 //
 // What a material running it holds is the struct at binding 0. A script sets each value by its
-// name here, and each starts as the comment after it says.
+// name here, and each starts as its @default says.
 import bevy_pbr::render::{
     forward_io::{VertexOutput, FragmentOutput},
     mesh_view_bindings::{view, globals},
@@ -12,10 +12,10 @@ import bevy_pbr::render::{
 };
 
 struct Params {
-    color: vec4<f32>, // = 0.25, 0.45, 0.9, 1
-    glow_color: vec4<f32>, // = 1, 0.55, 0.15, 1
-    speed: f32, // = 2
-    roughness: f32, // = 0.4
+    @color @default(0.25, 0.45, 0.9, 1) color: vec4<f32>,
+    @color @default(1, 0.55, 0.15, 1) glow_color: vec4<f32>,
+    @default(2) speed: f32,
+    @default(0.4) @range(0.0, 1.0) roughness: f32,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;

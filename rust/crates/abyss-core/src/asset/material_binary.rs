@@ -309,6 +309,8 @@ pub fn read(bytes: &[u8]) -> AbyssResult<PackedMaterial> {
             kind,
             count: u32_at(bytes, at + 16),
             color: false,
+            hdr: false,
+            range: None,
             start: Vec::new(),
         });
     }

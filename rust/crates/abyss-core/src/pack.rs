@@ -1057,6 +1057,9 @@ pub fn layout_of(name: &str, bytes: &[u8]) -> AbyssResult<ShaderLayout> {
             kind,
             count: param.get("count").and_then(number).ok_or_else(broken)?,
             color: param.get("color").and_then(serde_json::Value::as_bool).ok_or_else(broken)?,
+            // A packed game never shows a value, so how an editor would is not kept.
+            hdr: false,
+            range: None,
             start: param
                 .get("start")
                 .and_then(serde_json::Value::as_array)

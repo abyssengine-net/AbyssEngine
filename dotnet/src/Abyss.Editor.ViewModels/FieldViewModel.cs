@@ -1072,12 +1072,12 @@ public sealed class FieldViewModel : ICopyable
         _angles?.Compare([.. peers.Select(peer => peer.Angles).OfType<AnglesRow>()]);
     }
 
-    /// <summary>Adds a value if the row has not seen it, or brings the existing one up to date.</summary>
-    internal void Push(string label, int offset, FieldKind kind, FieldValue value)
+    /// <summary>Adds a value if the row has not seen it, with <paramref name="hints"/>, or brings the existing one up to date.</summary>
+    internal void Push(string label, int offset, FieldKind kind, FieldValue value, ValueHints hints = default)
     {
         if (!Update(label, value))
         {
-            Add(label, offset, kind, value, default);
+            Add(label, offset, kind, value, hints);
         }
     }
 

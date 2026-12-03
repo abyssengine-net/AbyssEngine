@@ -36,15 +36,25 @@ Most of Bevy's library moved under `render`, such as `bevy_pbr::render::pbr_func
 A mesh shader has a fragment entry point named `fragment` that takes Bevy's `VertexOutput`. The engine reads a material's values from the shader itself:
 
 - **Values** are the fields of the struct at `@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform>`. Each is a 32-bit float or integer, a vector of two to four, or a 4×4 float matrix, up to 256 bytes in all.
-- **Defaults** come from a comment after the field, such as `speed: f32, // = 2`. A three- or four-float vector with `color` in its name is a color, and starts white.
 - **Textures** are `texture_2d<f32>` at bindings 1, 3, 5 and 7, each with its sampler at the next binding. An empty texture slot samples white.
+
+Attributes before a value say how it starts and how the Inspector shows it:
+
+| Attribute | Description |
+| --- | --- |
+| `@default(2.0)` | What it starts as, one number for each of its parts: `@default(1.0, 0.5)` for a `vec2<f32>`. Without it, a value starts at 0, and a color white. |
+| `@range(0.0, 1.0)` | Shows a single number as a slider between the two ends, with a box to type it in. Code can still set any value. |
+| `@color` | Shows a `vec3<f32>` or `vec4<f32>` as a color. |
+| `@hdr_color` | Shows it as an HDR color, with an intensity that can go past 1, for glows. |
+
+The engine reads them from the values struct and removes them before the shader is compiled.
 
 ```wgsl
 import bevy_pbr::render::{forward_io::VertexOutput, mesh_view_bindings::globals};
 
 struct Params {
-    color: vec4<f32>,   // = 0.25, 0.45, 0.9, 1
-    speed: f32,         // = 2
+    @color @default(0.25, 0.45, 0.9, 1.0) color: vec4<f32>,
+    @default(2.0) @range(0.0, 10.0) speed: f32,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
@@ -71,9 +81,9 @@ The Lit and Unlit shaders start with both, and read their texture where they lay
 
 ```wgsl
 struct Params {
-    color: vec4<f32>,   // = 1, 1, 1, 1
-    tiling: vec2<f32>,  // = 1, 1
-    offset: vec2<f32>,  // = 0, 0
+    @color color: vec4<f32>,
+    @default(1.0, 1.0) tiling: vec2<f32>,
+    offset: vec2<f32>,
 }
 
 // in the fragment

@@ -21,10 +21,10 @@ const GLOW: &str = "import bevy_pbr::render::forward_io::VertexOutput;
 
 // What the material holds, read by name.
 struct Params {
-    color: vec4<f32>,
-    roughness: f32, // = 0.5
-    tiling: vec2<f32>, // = 2, 3
-    count: i32, // = -4
+    @color color: vec4<f32>,
+    @default(0.5) roughness: f32,
+    @default(2, 3) tiling: vec2<f32>,
+    @default(-4) count: i32,
     from_world: mat4x4<f32>,
 }
 
@@ -80,19 +80,18 @@ fn a_value_starts_as_its_comment_says() {
     assert_eq!(start("from_world"), [0; 16]);
 }
 
-/// A color is three or four floats whose name holds `color` in any case: not two of them, not
-/// integers, and not a name without it.
+/// A color is three or four floats the shader marks `@color`, whatever it is called: a name holding
+/// `color` makes none.
 #[test]
-fn a_color_is_three_or_four_floats_named_for_one() {
+fn a_color_is_what_the_shader_marks_one() {
     let read = layout::read(
         "import bevy_pbr::render::forward_io::VertexOutput;
 
 struct Params {
-    rim_Color: vec3<f32>,
-    TINT_COLOR: vec4<f32>,
+    @color rim: vec3<f32>,
+    @color tint: vec4<f32>,
     uv_color: vec2<f32>,
-    id_color: vec4<i32>,
-    tint: vec4<f32>,
+    base_color: vec4<f32>,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
@@ -106,11 +105,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     .unwrap();
     let color = |name: &str| read.param(name).unwrap().color;
 
-    assert!(color("rim_Color"));
-    assert!(color("TINT_COLOR"));
+    assert!(color("rim"));
+    assert!(color("tint"));
     assert!(!color("uv_color"));
-    assert!(!color("id_color"));
-    assert!(!color("tint"));
+    assert!(!color("base_color"));
 }
 
 /// Textures are named by their bindings, commented-out ones are not there, and a sampler is not a
@@ -579,8 +577,8 @@ fn a_material_is_blended_as_its_transparency_says() {
 const FILL: &str = "import bevy_ui_render::ui_vertex_output::UiVertexOutput;
 
 struct Params {
-    color: vec4<f32>,
-    fill: f32, // = 1
+    @color color: vec4<f32>,
+    @default(1) fill: f32,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
@@ -1143,8 +1141,8 @@ fn a_shader_read_again_carries_its_materials_values_by_name() {
 
     // Roughness moves and stays a float; tiling becomes three numbers; glow is new.
     let edited = GLOW.replace(
-        "    color: vec4<f32>,\n    roughness: f32, // = 0.5\n    tiling: vec2<f32>, // = 2, 3\n",
-        "    glow: f32, // = 3\n    color: vec4<f32>,\n    tiling: vec3<f32>, // = 1\n    roughness: f32,\n",
+        "    @color color: vec4<f32>,\n    @default(0.5) roughness: f32,\n    @default(2, 3) tiling: vec2<f32>,\n",
+        "    @default(3) glow: f32,\n    @color color: vec4<f32>,\n    @default(1) tiling: vec3<f32>,\n    roughness: f32,\n",
     );
     assert_ne!(edited, GLOW);
     std::fs::write(root.join("shaders").join("glow.wgsl"), &edited).unwrap();
@@ -1211,7 +1209,7 @@ fn a_shader_stays_while_a_material_runs_it() {
 
 /// A shader that composes with nothing of Bevy's, as a world with no renderer can compile it.
 const PLAIN: &str = "struct Params {
-    color: vec4<f32>, // = 1, 0, 0, 1
+    @color @default(1, 0, 0, 1) color: vec4<f32>,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;

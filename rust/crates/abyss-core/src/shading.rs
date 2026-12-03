@@ -712,8 +712,14 @@ pub fn game_module(path: &str) -> bevy_shader::ShaderImport {
 /// `water::waves` from the root of its `shaders` folder, which another of its files imports as
 /// `package::water::waves`; a package's, `acme.physics://noise.wesl`, is `acme_physics::noise`, the
 /// package's id with what a name cannot hold as `_` (bevy_shader 0.20.1, `src/shader.rs:176-210`,
-/// `src/shader_cache.rs:11-37`).
+/// `src/shader_cache.rs:11-37`). The engine's attributes on its values (`@range`, `@color` and the
+/// rest) are blanked out of it, as naga would refuse them; see [`layout`].
 pub fn game_shader(source: impl Into<std::borrow::Cow<'static, str>>, path: &str) -> Shader {
+    let source: std::borrow::Cow<'static, str> = source.into();
+    let source = match layout::without_engine_attributes(&source) {
+        Some(plain) => std::borrow::Cow::Owned(plain),
+        None => source,
+    };
     let named = match path.split_once("://") {
         Some((package, inside)) => {
             let package: String = package

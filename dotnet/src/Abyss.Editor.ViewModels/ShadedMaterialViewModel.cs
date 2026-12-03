@@ -9,8 +9,9 @@ namespace Abyss.Editor.ViewModels;
 /// </summary>
 /// <remarks>
 /// The rows are a component's, as for Bevy's own surface: a value is a row with a box per number, a
-/// color (a <c>vec3</c> or <c>vec4</c> whose name says color) a swatch, and a 4x4 matrix four rows of
-/// its columns. The shader's description is all there is; nothing here names a shader. An edit is
+/// slider where the shader gives it a <c>@range</c>, a color (a <c>vec3</c> or <c>vec4</c> the
+/// shader marks <c>@color</c> or <c>@hdr_color</c>) a swatch, and a 4x4 matrix four rows of its
+/// columns. The shader's description is all there is; nothing here names a shader. An edit is
 /// one value by name, which is what the engine's write takes (<see cref="ShaderValueChange"/>), held
 /// until a capture reports it back, as for a surface.
 /// </remarks>
@@ -97,7 +98,18 @@ public sealed class ShadedMaterialViewModel : IFieldOwner
     {
         ArgumentNullException.ThrowIfNull(material);
 
-        _values = material.Values ?? [];
+        // The shader read again taking other values, or saying otherwise of them - a slider, a
+        // color: the rows made for what it said before go, and are made as it says now. A row is
+        // made once and its numbers kept up to date, so it would keep the old.
+        IReadOnlyList<ShaderValueSnapshot> values = material.Values ?? [];
+        if (!values.Select(value => value.Value).SequenceEqual(_values.Select(value => value.Value)))
+        {
+            _fields.Clear();
+            _byName.Clear();
+            _colors.Clear();
+        }
+
+        _values = values;
 
         // How it is drawn, as asked, believed until the world reports it, as a value is.
         (AlphaKind transparency, bool doubleSided) = (material.ShaderTransparency, material.ShaderDoubleSided);
@@ -214,7 +226,7 @@ public sealed class ShadedMaterialViewModel : IFieldOwner
             for (int lane = 0; lane < across; lane++)
             {
                 int at = (row * across) + lane;
-                field.Push(Lane(value, lane), value.Offset + (at * 4), value.Kind, numbers[at]);
+                field.Push(Lane(value, lane), value.Offset + (at * 4), value.Kind, numbers[at], new ValueHints(value.Range?.For(value.Kind), null, false));
             }
         }
 
@@ -227,7 +239,7 @@ public sealed class ShadedMaterialViewModel : IFieldOwner
             }
             else
             {
-                _colors[value.Name] = new ColorViewModel(value.Name, color, picked => Pick(value, picked), alpha: value.Count == 4);
+                _colors[value.Name] = new ColorViewModel(value.Name, color, picked => Pick(value, picked), alpha: value.Count == 4, hdr: value.IsHdr);
             }
         }
     }

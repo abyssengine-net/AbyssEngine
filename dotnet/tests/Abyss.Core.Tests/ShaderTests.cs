@@ -15,10 +15,10 @@ public sealed class ShaderTests : IDisposable
 
         struct Params {
             tint: vec4<f32>,
-            glow_color: vec3<f32>, // = 1, 0.5, 0
-            speed: f32, // = 2
+            @color @default(1, 0.5, 0) glow_color: vec3<f32>,
+            @default(2) speed: f32,
             tiling: vec2<f32>,
-            steps: i32, // = 3
+            @default(3) steps: i32,
             from_world: mat4x4<f32>,
         }
 
@@ -39,7 +39,7 @@ public sealed class ShaderTests : IDisposable
         import bevy_ui_render::ui_vertex_output::UiVertexOutput;
 
         struct Params {
-            fill: f32, // = 1
+            @default(1) fill: f32,
         }
 
         @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
@@ -290,7 +290,7 @@ public sealed class ShaderTests : IDisposable
 
         File.WriteAllText(
             Path.Combine(_root, "shaders", "glow.wgsl"),
-            Glow.Replace("speed: f32, // = 2", "pulse: f32, // = 0.25\n    speed: f32,", StringComparison.Ordinal));
+            Glow.Replace("@default(2) speed: f32,", "@default(0.25) pulse: f32,\n    speed: f32,", StringComparison.Ordinal));
 
         Assert.True(world.ReloadShader("glow.wgsl"));
         Assert.False(world.ReloadShader("other.wgsl"));

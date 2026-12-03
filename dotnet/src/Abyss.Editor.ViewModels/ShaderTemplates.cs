@@ -17,9 +17,10 @@ public static class ShaderTemplates
         // A lit shader: drawn lit by the scene's lights, the way Bevy's own surfaces are.
         //
         // What a material running it holds is the struct at binding 0. The engine reads the names
-        // from here, and a script sets them by name: world.SetColor(material, "color", ...). Each
-        // starts as the comment after it says. Textures go at bindings 1, 3, 5 and 7, each with its
-        // sampler after it; one nothing is given to samples white.
+        // from here, and a script sets them by name: world.SetColor(material, "color", ...).
+        // @default says what a value starts as, @range the two ends of its slider, and @color that
+        // it is a color. Textures go at bindings 1, 3, 5 and 7, each with its sampler after it; one
+        // nothing is given to samples white.
         //
         // A material whose Transparency is Mask leaves out every pixel less opaque than its cutoff,
         // and its shadow and depth too: they are drawn with this shader as well, PREPASS_PIPELINE
@@ -36,12 +37,12 @@ public static class ShaderTemplates
         };
 
         struct Params {
-            color: vec4<f32>, // = 1, 1, 1, 1
-            roughness: f32, // = 0.5
-            metallic: f32, // = 0
-            cutoff: f32, // = 0.5
-            tiling: vec2<f32>, // = 1, 1
-            offset: vec2<f32>, // = 0, 0
+            @color color: vec4<f32>,
+            @default(0.5) @range(0.0, 1.0) roughness: f32,
+            @range(0.0, 1.0) metallic: f32,
+            @default(0.5) @range(0.0, 1.0) cutoff: f32,
+            @default(1.0, 1.0) tiling: vec2<f32>,
+            offset: vec2<f32>,
         }
 
         @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
@@ -126,9 +127,10 @@ public static class ShaderTemplates
         // its text. Given to an element by a material file running it, in the element's Material.
         //
         // What a material running it holds is the struct at binding 0. The engine reads the names
-        // from here, and a script sets them by name: world.SetFloat(material, "fill", ...). Each
-        // starts as the comment after it says. Textures go at bindings 1, 3, 5 and 7, each with its
-        // sampler after it; one nothing is given to samples white.
+        // from here, and a script sets them by name: world.SetFloat(material, "fill", ...).
+        // @default says what a value starts as, @range the two ends of its slider, and @color that
+        // it is a color. Textures go at bindings 1, 3, 5 and 7, each with its sampler after it; one
+        // nothing is given to samples white.
         //
         // in.uv runs from 0, 0 at the element's top left to 1, 1 at its bottom right; in.size is its
         // size in pixels; in.border_radius_x and in.border_radius_y its corners' radii across and
@@ -136,8 +138,8 @@ public static class ShaderTemplates
         import bevy_ui_render::ui_vertex_output::UiVertexOutput;
 
         struct Params {
-            color: vec4<f32>, // = 1, 1, 1, 1
-            fill: f32, // = 1
+            @color color: vec4<f32>,
+            @default(1.0) @range(0.0, 1.0) fill: f32,
         }
 
         @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
@@ -194,9 +196,10 @@ public static class ShaderTemplates
         //
         // What a material running it holds is the struct at binding 20, past the sprite's own. The
         // engine reads the names from here, and a script sets them by name:
-        // world.SetFloat(material, "flash", ...). Each starts as the comment after it says. Textures
-        // go at bindings 21, 23, 25 and 27, each with its sampler after it; one nothing is given to
-        // samples white.
+        // world.SetFloat(material, "flash", ...). @default says what a value starts
+        // as, @range the two ends of its slider, and @color that it is a color. Textures go at
+        // bindings 21, 23, 25 and 27, each with its sampler after it; one nothing is given to samples
+        // white.
         //
         // sample_final_color gives the sprite's color at in.uv, which runs from 0, 0 at its top left
         // to 1, 1 at its bottom right; sample_sprite_texture its image's alone, untinted.
@@ -211,9 +214,9 @@ public static class ShaderTemplates
         import bevy_render::color_operations::linear_rgb_to_oklab;
 
         struct Params {
-            color: vec4<f32>, // = 1, 1, 1, 1
-            flash_color: vec4<f32>, // = 1, 1, 1, 1
-            flash: f32, // = 0
+            @color color: vec4<f32>,
+            @color flash_color: vec4<f32>,
+            @range(0.0, 1.0) flash: f32,
         }
 
         @group(constants::MATERIAL_BIND_GROUP) @binding(20) var<uniform> params: Params;
@@ -251,15 +254,16 @@ public static class ShaderTemplates
         // An unlit shader: drawn its color as it is, whatever the scene's lights are.
         //
         // What a material running it holds is the struct at binding 0. The engine reads the names
-        // from here, and a script sets them by name: world.SetColor(material, "color", ...). Each
-        // starts as the comment after it says. Textures go at bindings 1, 3, 5 and 7, each with its
-        // sampler after it; one nothing is given to samples white.
+        // from here, and a script sets them by name: world.SetColor(material, "color", ...).
+        // @default says what a value starts as, @range the two ends of its slider, and @color that
+        // it is a color. Textures go at bindings 1, 3, 5 and 7, each with its sampler after it; one
+        // nothing is given to samples white.
         import bevy_pbr::render::forward_io::VertexOutput;
 
         struct Params {
-            color: vec4<f32>, // = 1, 1, 1, 1
-            tiling: vec2<f32>, // = 1, 1
-            offset: vec2<f32>, // = 0, 0
+            @color color: vec4<f32>,
+            @default(1.0, 1.0) tiling: vec2<f32>,
+            offset: vec2<f32>,
         }
 
         @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
