@@ -142,8 +142,11 @@ impl Variant {
     /// this one: itself, for that GPU; for WebGL2, what Bevy's renderer requests in a browser
     /// instead (bevy_pbr 0.20.1, `src/render/mesh.rs` and `src/prepass/mod.rs`):
     ///
-    /// - `WEBGL2`, from its `webgl` feature (`mesh.rs:3620-3621`, `prepass/mod.rs:447-448`);
-    /// - `SKINS_USE_UNIFORM_BUFFERS`, as there are no storage buffers (`mesh.rs:3340-3342`);
+    /// - for a mesh's main pass or prepass, `WEBGL2`, from its `webgl` feature
+    ///   (`mesh.rs:3620-3621`, `prepass/mod.rs:447-448`), and `SKINS_USE_UNIFORM_BUFFERS`, as there
+    ///   are no storage buffers (`mesh.rs:3340-3342`); a sprite's pipeline and a UI element's ask
+    ///   for neither (bevy_sprite_render 0.20.1, `src/mesh2d/mesh.rs`; bevy_ui_render 0.20.1), a 2D
+    ///   mesh's batch being baked into its bindings instead ([`as_in_a_browser`]);
     /// - `METADATA_USE_UNIFORM_BUFFERS`, likewise for the per-mesh data used to unpack vertices, in
     ///   main passes and prepasses alike (`mesh.rs:3502-3504`, `prepass/mod.rs:591-593`;
     ///   bevy_render 0.20.1, `src/lib.rs:625-627`);
@@ -186,9 +189,9 @@ impl Variant {
 
         let mut defs: Vec<ShaderDefVal> =
             self.0.iter().filter(|def| !NATIVE_ONLY.contains(&name(def))).cloned().collect();
-        defs.push(ShaderDefVal::Bool("WEBGL2".into(), true));
-        defs.push(ShaderDefVal::Bool("SKINS_USE_UNIFORM_BUFFERS".into(), true));
         if self.has("MESH_PIPELINE") || self.has("PREPASS_PIPELINE") {
+            defs.push(ShaderDefVal::Bool("WEBGL2".into(), true));
+            defs.push(ShaderDefVal::Bool("SKINS_USE_UNIFORM_BUFFERS".into(), true));
             defs.push(ShaderDefVal::Bool("METADATA_USE_UNIFORM_BUFFERS".into(), true));
         }
         if self.has("MESH_PIPELINE") {

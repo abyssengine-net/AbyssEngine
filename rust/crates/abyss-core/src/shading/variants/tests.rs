@@ -580,6 +580,20 @@ fn a_variant_is_turned_into_the_one_webgl2_asks_for() {
     assert_eq!(native.for_target(Target::WebGl2), vec![asked]);
 }
 
+/// A sprite's variant and a UI element's are, for WebGL2, the ones collected: Bevy's pipelines for
+/// them say nothing of a browser, a 2D mesh's batch being baked into its bindings instead.
+#[test]
+fn a_sprite_s_and_a_ui_element_s_variants_are_as_webgl2_asks_for_them() {
+    for collected in [
+        "MATERIAL_BIND_GROUP=2u MAY_DISCARD TONEMAP_IN_SHADER TONEMAP_METHOD_TONY_MC_MAPFACE \
+         VERTEX_POSITIONS VERTEX_POSITIONS_COMPRESSED VERTEX_UVS VERTEX_UVS_COMPRESSED",
+        "MATERIAL_BIND_GROUP=1u",
+    ] {
+        let native = Variant::parse(collected).unwrap();
+        assert_eq!(native.for_target(Target::WebGl2), vec![native.clone()], "{collected}");
+    }
+}
+
 /// The variant `words` names, without any of `dropped`.
 fn without(words: &str, dropped: &[&str]) -> Variant {
     Variant::parse(
