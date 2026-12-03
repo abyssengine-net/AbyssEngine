@@ -43,6 +43,13 @@ public sealed class AbyssWritePackageProjects : Task
     [Output]
     public ITaskItem[] Projects { get; set; } = Array.Empty<ITaskItem>();
 
+    /// <summary>
+    /// Each package with Android code, by its folder: its Id, the AndroidNamespace its module is
+    /// built in, and the Maven Libraries its Java uses, group:name:version with | between.
+    /// </summary>
+    [Output]
+    public ITaskItem[] Android { get; set; } = Array.Empty<ITaskItem>();
+
     public override bool Execute()
     {
         var packages = new List<PackageCode>();
@@ -90,6 +97,16 @@ public sealed class AbyssWritePackageProjects : Task
         }
 
         Projects = packages.Select(package => (ITaskItem)new TaskItem(ProjectPath(package))).ToArray();
+
+        // Those with Android code, for a build for Android to make a module of each.
+        Android = packages.Where(package => package.HasAndroid).Select(package =>
+        {
+            var item = new TaskItem(package.Folder);
+            item.SetMetadata("Id", package.Id);
+            item.SetMetadata("AndroidNamespace", package.AndroidNamespace);
+            item.SetMetadata("Libraries", string.Join("|", package.Maven));
+            return (ITaskItem)item;
+        }).ToArray();
 
         WriteIfChanged(Path.ChangeExtension(Game, ".slnx"), SolutionOf(packages));
         return true;
@@ -180,7 +197,62 @@ public sealed class AbyssWritePackageProjects : Task
             }
         }
 
-        return new PackageCode(manifest, Path.GetDirectoryName(manifest)!, id, space, needs, nuget);
+        // Its Android code's own settings: the Java package its module is built in, and the Maven
+        // libraries its Java uses, each at the version it says exactly, as its NuGet packages are.
+        string androidNamespace = id.Replace('-', '_');
+        var maven = new List<string>();
+        if (fields.TryGetValue("android", out object? android) && android != null)
+        {
+            if (android is not Dictionary<string, object?> settings)
+            {
+                Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                    "{0}'s \"android\" is not an object: {{ \"dependencies\": [\"com.android.billingclient:billing:8.0.0\"] }}", id);
+                return null;
+            }
+
+            if (settings.TryGetValue("namespace", out object? javaPackage) && javaPackage != null)
+            {
+                if (javaPackage is not string text || !IsJavaPackage(text))
+                {
+                    Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                        "{0}'s Android namespace is not a Java package's name, dotted words of letters, digits and underscores: '{1}'", id, javaPackage);
+                    return null;
+                }
+
+                androidNamespace = text;
+            }
+
+            if (settings.TryGetValue("dependencies", out object? libraries) && libraries != null)
+            {
+                if (libraries is not List<object?> listed)
+                {
+                    Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                        "{0}'s Android \"dependencies\" is not a list of Maven libraries: [\"com.android.billingclient:billing:8.0.0\"]", id);
+                    return null;
+                }
+
+                foreach (object? library in listed)
+                {
+                    if (library is string coordinate && IsMavenLibrary(coordinate))
+                    {
+                        maven.Add(coordinate);
+                    }
+                    else
+                    {
+                        Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                            "{0}'s Android library '{1}' is not group:name:version with one exact version: a range or a + builds as the repository has it that day, so give one, com.android.billingclient:billing:8.0.0",
+                            id, library ?? "");
+                    }
+                }
+
+                if (maven.Count < listed.Count)
+                {
+                    return null;
+                }
+            }
+        }
+
+        return new PackageCode(manifest, Path.GetDirectoryName(manifest)!, id, space, needs, nuget, androidNamespace, maven);
     }
 
     /// <summary>What every project this writes says of itself, by which one it wrote is told from one a person did.</summary>
@@ -393,13 +465,34 @@ public sealed class AbyssWritePackageProjects : Task
         return numbers.Length >= 2 && numbers.Length <= 4 && numbers.All(number => number.Length > 0 && number.All(c => c >= '0' && c <= '9'));
     }
 
+    /// <summary>Whether a name is a Java package's: dotted words of letters, digits and underscores, each a letter or an underscore first.</summary>
+    private static bool IsJavaPackage(string name) =>
+        name.Split('.').All(part =>
+            part.Length > 0
+            && ((part[0] >= 'a' && part[0] <= 'z') || (part[0] >= 'A' && part[0] <= 'Z') || part[0] == '_')
+            && part.All(c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'));
+
+    /// <summary>
+    /// Whether a library is one Maven library at one exact version: group:name:version, each of
+    /// letters, digits, dots, hyphens and underscores, and no range, [1.0,2.0), nor a dynamic
+    /// version, 8.+ or latest.release.
+    /// </summary>
+    private static bool IsMavenLibrary(string coordinate)
+    {
+        string[] parts = coordinate.Split(':');
+        return parts.Length == 3
+            && parts.All(part => part.Length > 0 && part.All(c => char.IsLetterOrDigit(c) || c == '.' || c == '-' || c == '_'))
+            && char.IsDigit(parts[2][0])
+            && !parts[2].StartsWith("latest.", StringComparison.Ordinal);
+    }
+
     /// <summary>A pre-release label or build metadata: dotted words of letters, digits and hyphens.</summary>
     private static bool IsLabel(string label) =>
         label.Split('.').All(part => part.Length > 0 && part.All(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-'));
 
     private sealed class PackageCode
     {
-        public PackageCode(string manifest, string folder, string id, string space, List<string> needs, List<KeyValuePair<string, string>> nuget)
+        public PackageCode(string manifest, string folder, string id, string space, List<string> needs, List<KeyValuePair<string, string>> nuget, string androidNamespace, List<string> maven)
         {
             Manifest = manifest;
             Folder = folder;
@@ -407,10 +500,21 @@ public sealed class AbyssWritePackageProjects : Task
             Namespace = space;
             Needs = needs;
             NuGet = nuget;
+            AndroidNamespace = androidNamespace;
+            Maven = maven;
         }
 
         /// <summary>The NuGet packages its code uses, each by its id and its version.</summary>
         public List<KeyValuePair<string, string>> NuGet { get; }
+
+        /// <summary>The Java package its Android module is built in.</summary>
+        public string AndroidNamespace { get; }
+
+        /// <summary>The Maven libraries its Android code uses: group:name:version.</summary>
+        public List<string> Maven { get; }
+
+        /// <summary>Whether it has Android code: an <c>android</c> folder, or Maven libraries its Java uses.</summary>
+        public bool HasAndroid => Maven.Count > 0 || Directory.Exists(Path.Combine(Folder, "android"));
 
         public string Manifest { get; }
 

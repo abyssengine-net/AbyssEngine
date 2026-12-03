@@ -105,6 +105,7 @@
       <Settings ParameterType="System.String" Required="true" />
       <Sdk ParameterType="System.String" />
       <Projects ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+      <Android ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
     </ParameterGroup>
     <Task>
       <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssWritePackageProjects.cs" />
@@ -123,6 +124,8 @@
                                Sdk="$(AbyssSdkVersion)"
                                Settings="TargetFramework=$(TargetFramework);LangVersion=$(LangVersion);Nullable=$(Nullable);ImplicitUsings=$(ImplicitUsings);AllowUnsafeBlocks=$(AllowUnsafeBlocks);TreatWarningsAsErrors=$(TreatWarningsAsErrors)">
       <Output TaskParameter="Projects" ItemName="ProjectReference" />
+      <!-- Those with Android code, which a build for Android makes a module of each (Abyss.Android.targets). -->
+      <Output TaskParameter="Android" ItemName="AbyssAndroidPackage" />
     </AbyssWritePackageProjects>
   </Target>
 

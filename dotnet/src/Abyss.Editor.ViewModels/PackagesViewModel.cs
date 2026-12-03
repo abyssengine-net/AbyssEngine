@@ -524,8 +524,9 @@ public sealed class PackagesViewModel
             PackageList.Read(_project.Home);
 
             // Its Rust's folder made when it has a crate to hold, its native libraries' when it has one built,
-            // and its scripts' for a web game's page when it has one, a folder alone being none of them.
-            foreach (string top in PackagePath.Folders.Where(top => top is not (PackagePath.Rust or PackagePath.Native or PackagePath.Web)))
+            // its scripts' for a web game's page and its Android code's when it has some, a folder alone
+            // being none of them.
+            foreach (string top in PackagePath.Folders.Where(top => top is not (PackagePath.Rust or PackagePath.Native or PackagePath.Web or PackagePath.Android)))
             {
                 Directory.CreateDirectory(Path.Combine(folder, top));
             }

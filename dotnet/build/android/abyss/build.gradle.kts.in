@@ -1,0 +1,19 @@
+// The engine's Java that every package's may use, net.abyssengine.Abyss: written by a build from
+// dotnet/build/android/abyss, a module of the app's project as each package's is.
+plugins {
+    id("com.android.library")
+}
+
+android {
+    namespace = "net.abyssengine"
+    compileSdk = @ABYSS_COMPILE_SDK@
+
+    defaultConfig {
+        minSdk = @ABYSS_MIN_SDK@
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

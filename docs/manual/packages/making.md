@@ -18,6 +18,7 @@ The editor creates `packages/acme.demo` with empty folders and a `package.json`.
 | `package.json` | What the package is. See [package.json](#packagejson). |
 | `assets/`, `scripts/`, `shaders/` | Its assets, C# and shaders |
 | `rust/`, `native/`, `web/` | Its Rust crate, native libraries and web page scripts, if it has any |
+| `android/` | Its Java code for Android, if it has any. See [Android code](#android-code). |
 | `README`, `CHANGELOG`, `LICENSE` | Any file at the top whose name starts with one of these |
 
 Nothing else in the folder is exported or installed. Your game names a package's files by its id, so `acme.demo://models/rock.glb` is `packages/acme.demo/assets/models/rock.glb`. The package's `shaders/noise.wesl` is `package::noise` to its own shaders and `acme_demo::noise` to your game's.
@@ -122,6 +123,27 @@ Say in `package.json` what the libraries are built from, so the notices beside a
   "licenseFile": "native/LICENSE-Box2D.txt"
 }]
 ```
+
+## Android code
+
+A package can carry Java code for Android, such as a store's billing library or a push notification service. Put it in the `android` folder:
+
+| Path | Contents |
+| --- | --- |
+| `android/java/` | Java sources, in folders by their Java package: `java/acme/billing/Billing.java` |
+| `android/AndroidManifest.xml` | Optional. Merged into the app's manifest, for permissions, services and receivers |
+| `android/res/` | Optional. Android resources |
+| `android/libs/` | Optional. `.aar` and `.jar` libraries |
+
+Name the Maven libraries the Java code uses in `package.json`, each at one exact version:
+
+```json
+"android": {
+  "dependencies": ["com.android.billingclient:billing:8.0.0"]
+}
+```
+
+A build for Android makes each such package a module of the app, built in a Java package named after the package's id: `acme.fx-pack` builds as `acme.fx_pack`. Set `"namespace"` in the same `android` object to use another. The Java code gets the game's activity from `net.abyssengine.Abyss.activity()`.
 
 ## Export a version
 

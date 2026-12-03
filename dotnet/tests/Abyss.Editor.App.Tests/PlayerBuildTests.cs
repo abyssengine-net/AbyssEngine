@@ -448,6 +448,85 @@ public sealed class PlayerBuildTests : IDisposable
     }
 
     /// <summary>
+    /// Built for Android, a package with Android code is a module of the app's Gradle project: its
+    /// android folder's Java, manifest and resources read where they lie, the Maven libraries its
+    /// manifest names, its android/libs compiled against and carried by the app; beside the engine's
+    /// Java, which the app and every package's module use. A package without is no module, one taken
+    /// away loses its, and a library at no exact version stops the build, by its name.
+    /// </summary>
+    [Fact]
+    public void APackagesAndroidCodeIsAModuleOfTheApp()
+    {
+        string[] project = [Path.Combine(_game, "Built Game.csproj"), "-nologo", "-t:AbyssAndroidProject", "-p:AbyssPlayer=true", "-p:AbyssPlayerAndroid=true",
+            "-p:AbyssAndroidPackage=net.example.rock", "-p:AbyssPlayerName=Rock", "-p:AbyssAndroidSdk=C:\\android"];
+        Manifest("acme.rock", """, "android": { "dependencies": ["com.android.billingclient:billing:8.0.0"] }""");
+        Add("acme.rock", "android/java/acme/rock/Rock.java", "android/AndroidManifest.xml", "android/res/values/rock.xml", "android/libs/stone.aar");
+        Manifest("acme.fx-pack", """, "android": { "namespace": "acme.fxpack" }""");
+        Add("acme.fx-pack", "android/java/acme/fxpack/Fx.java");
+        Manifest("acme.paper", string.Empty);
+        Add("acme.paper", "scripts/Paper.cs");
+
+        (int exit, string output, _) = MsBuild(project);
+        Assert.True(exit == 0, output);
+        string app = Path.Combine(_game, "obj", "android");
+        string settings = File.ReadAllText(Path.Combine(app, "settings.gradle.kts"));
+        Assert.Contains("include(\":abyss\")", settings, StringComparison.Ordinal);
+        Assert.Contains("include(\":acme_rock\")\nproject(\":acme_rock\").projectDir = file(\"packages/acme.rock\")", settings, StringComparison.Ordinal);
+        Assert.Contains("include(\":acme_fx-pack\")", settings, StringComparison.Ordinal);
+        Assert.DoesNotContain("paper", settings, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(app, "abyss", "src", "main", "java", "net", "abyssengine", "Abyss.java")));
+        Assert.True(File.Exists(Path.Combine(app, "src", "main", "java", "net", "abyssengine", "AbyssActivity.java")));
+
+        string packages = Path.Combine(_game, "packages").Replace('\\', '/');
+        string rock = File.ReadAllText(Path.Combine(app, "packages", "acme.rock", "build.gradle.kts"));
+        Assert.Contains("namespace = \"acme.rock\"", rock, StringComparison.Ordinal);
+        Assert.Contains($"java.directories.add(\"{packages}/acme.rock/android/java\")", rock, StringComparison.Ordinal);
+        Assert.Contains($"res.directories.add(\"{packages}/acme.rock/android/res\")", rock, StringComparison.Ordinal);
+        Assert.Contains($"manifest.srcFile(\"{packages}/acme.rock/android/AndroidManifest.xml\")", rock, StringComparison.Ordinal);
+        Assert.Contains("implementation(project(\":abyss\"))", rock, StringComparison.Ordinal);
+        Assert.Contains("implementation(\"com.android.billingclient:billing:8.0.0\")", rock, StringComparison.Ordinal);
+        Assert.Contains($"compileOnly(fileTree(mapOf(\"dir\" to \"{packages}/acme.rock/android/libs\"", rock, StringComparison.Ordinal);
+        string fx = File.ReadAllText(Path.Combine(app, "packages", "acme.fx-pack", "build.gradle.kts"));
+        Assert.Contains("namespace = \"acme.fxpack\"", fx, StringComparison.Ordinal);
+        Assert.DoesNotContain("manifest.srcFile", fx, StringComparison.Ordinal);
+
+        string build = File.ReadAllText(Path.Combine(app, "build.gradle.kts"));
+        Assert.Contains("applicationId = \"net.example.rock\"", build, StringComparison.Ordinal);
+        Assert.Contains("compileSdk = 36", build, StringComparison.Ordinal);
+        Assert.Contains("minSdk = 26", build, StringComparison.Ordinal);
+        Assert.Contains("implementation(project(\":acme_rock\"))", build, StringComparison.Ordinal);
+        Assert.Contains($"implementation(fileTree(mapOf(\"dir\" to \"{packages}/acme.rock/android/libs\"", build, StringComparison.Ordinal);
+        Assert.DoesNotContain("@ABYSS_", build + rock + fx + settings, StringComparison.Ordinal);
+
+        Directory.Delete(Path.Combine(_game, "packages", "acme.fx-pack"), recursive: true);
+        Assert.True(MsBuild(project).Exit == 0);
+        Assert.False(Directory.Exists(Path.Combine(app, "packages", "acme.fx-pack")));
+        Assert.DoesNotContain("fx-pack", File.ReadAllText(Path.Combine(app, "settings.gradle.kts")), StringComparison.Ordinal);
+
+        Manifest("acme.rock", """, "android": { "dependencies": ["com.android.billingclient:billing:8.+"] }""");
+        (exit, output, _) = MsBuild(project);
+        Assert.NotEqual(0, exit);
+        Assert.Contains("acme.rock's Android library 'com.android.billingclient:billing:8.+' is not group:name:version with one exact version", output, StringComparison.Ordinal);
+
+        void Manifest(string package, string more)
+        {
+            string path = Path.Combine(_game, "packages", package, "package.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, $$"""{ "abyssPackage": 1, "id": "{{package}}", "version": "1.0.0"{{more}} }""");
+        }
+
+        void Add(string package, params string[] files)
+        {
+            foreach (string file in files)
+            {
+                string path = Path.Combine(_game, "packages", package, file.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, file);
+            }
+        }
+    }
+
+    /// <summary>
     /// Built for iOS, a game calls each of its packages' libraries built for the runtime straight, as
     /// lib&lt;name&gt;.a's &lt;name&gt;, which its build links into its executable; and a package with
     /// native libraries but none for the runtime stops the build, by its name, as the app could not

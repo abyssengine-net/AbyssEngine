@@ -68,6 +68,8 @@ public class AbyssActivity extends GameActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         fullscreen = said("net.abyssengine.fullscreen", true);
+        // Before GameActivity starts the game's code, which a package's Java may ask for it from.
+        Abyss.attach(this);
         super.onCreate(savedInstanceState);
         showBars();
         watchSafeArea();

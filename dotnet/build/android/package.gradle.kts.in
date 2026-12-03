@@ -1,0 +1,30 @@
+// The Android code of the package @ABYSS_ID@, read where it lies in the game's packages folder:
+// written by a build from dotnet/build/android/package.gradle.kts.in and the package's manifest.
+plugins {
+    id("com.android.library")
+}
+
+android {
+    namespace = "@ABYSS_NAMESPACE@"
+    compileSdk = @ABYSS_COMPILE_SDK@
+
+    defaultConfig {
+        minSdk = @ABYSS_MIN_SDK@
+    }
+
+    sourceSets {
+        getByName("main") {
+@ABYSS_SOURCES@
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation(project(":abyss"))
+@ABYSS_LIBRARIES@
+}

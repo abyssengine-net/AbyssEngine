@@ -13,12 +13,12 @@ plugins {
 
 android {
     namespace = "@ABYSS_PACKAGE@"
-    compileSdk = 36
+    compileSdk = @ABYSS_COMPILE_SDK@
 
     defaultConfig {
         applicationId = "@ABYSS_PACKAGE@"
-        minSdk = 26
-        targetSdk = 36
+        minSdk = @ABYSS_MIN_SDK@
+        targetSdk = @ABYSS_COMPILE_SDK@
         versionCode = @ABYSS_VERSION_CODE@
         versionName = "@ABYSS_VERSION@"
         ndk {
@@ -78,4 +78,6 @@ dependencies {
     implementation("androidx.games:games-activity:4.4.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.core:core:1.16.0")
+    // The engine's Java and each package's Android code, modules of this project (settings.gradle.kts).
+@ABYSS_MODULES@
 }

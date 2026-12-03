@@ -79,7 +79,7 @@ The path in its `shaders` folder of the shader `name` names beside the assets - 
 public static readonly IReadOnlyList<string> Folders
 ```
 
-The folders of a package that it carries whole: its Rust a crate in [`PackagePath.Rust`](abyss.core.packagepath.md#rust), as source, its native libraries built for each platform in [`PackagePath.Native`](abyss.core.packagepath.md#native), and its scripts for a web game's page in [`PackagePath.Web`](abyss.core.packagepath.md#web).
+The folders of a package that it carries whole: its Rust a crate in [`PackagePath.Rust`](abyss.core.packagepath.md#rust), as source, its native libraries built for each platform in [`PackagePath.Native`](abyss.core.packagepath.md#native), its scripts for a web game's page in [`PackagePath.Web`](abyss.core.packagepath.md#web), and its Java for Android in [`PackagePath.Android`](abyss.core.packagepath.md#android).
 
 ## Constants
 
@@ -90,6 +90,14 @@ public const string Separator = "://"
 ```
 
 What comes between a package's id and the path in it.
+
+### Android
+
+```csharp
+public const string Android = "android"
+```
+
+The folder of a package's Android code - its Java in `java/`, an `AndroidManifest.xml` merged into the app's, resources in `res/` and libraries in `libs/` - which a build for Android makes a module of the app of, with the Maven libraries its manifest names.
 
 ### Web
 

@@ -67,6 +67,8 @@
     <_AbyssAndroidAbis Condition="'$(AbyssAndroidX64)' == 'true'">&quot;arm64-v8a&quot;, &quot;x86_64&quot;</_AbyssAndroidAbis>
     <!-- The API level the compilers are told: the oldest Android the game runs on. -->
     <AbyssAndroidApi>26</AbyssAndroidApi>
+    <!-- The API level the app and its modules are compiled against, and target. -->
+    <AbyssAndroidCompileSdk>36</AbyssAndroidCompileSdk>
     <_AbyssNdkHost Condition="$([MSBuild]::IsOSPlatform('Windows'))">windows-x86_64</_AbyssNdkHost>
     <_AbyssNdkHost Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux-x86_64</_AbyssNdkHost>
     <_AbyssNdkHost Condition="$([MSBuild]::IsOSPlatform('OSX'))">darwin-x86_64</_AbyssNdkHost>
@@ -80,6 +82,23 @@
     <AbyssAndroidTemplates>$(MSBuildThisFileDirectory)player-android\</AbyssAndroidTemplates>
     <AbyssAndroidAppTemplates>$(MSBuildThisFileDirectory)android\</AbyssAndroidAppTemplates>
   </PropertyGroup>
+
+  <UsingTask TaskName="AbyssWriteAndroidProject" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Packages ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <App ParameterType="System.String" Required="true" />
+      <Templates ParameterType="System.String" Required="true" />
+      <CompileSdk ParameterType="System.String" Required="true" />
+      <MinSdk ParameterType="System.String" Required="true" />
+      <Package ParameterType="System.String" Required="true" />
+      <Version ParameterType="System.String" Required="true" />
+      <VersionCode ParameterType="System.String" Required="true" />
+      <Abis ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssWriteAndroidProject.cs" />
+    </Task>
+  </UsingTask>
 
   <!--
     The NDK's archiver, llvm-ar, for the static library NativeAOT makes: its targets name ar for every
@@ -117,10 +136,10 @@
     <PropertyGroup>
       <AbyssPlayerOutput Condition="'$(AbyssPlayerOutput)' == ''">$(PublishDir)player\</AbyssPlayerOutput>
       <AbyssPlayerOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(AbyssPlayerOutput)'))</AbyssPlayerOutput>
-      <_AbyssAndroidTask>assembleRelease</_AbyssAndroidTask>
+      <_AbyssAndroidTask>:assembleRelease</_AbyssAndroidTask>
       <_AbyssAndroidApk>$(AbyssAndroidApp)build\outputs\apk\release\game-release.apk</_AbyssAndroidApk>
       <AbyssPlayerFile>$(AbyssPlayerOutput)$(AbyssPlayerName).apk</AbyssPlayerFile>
-      <_AbyssAndroidTask Condition="'$(AbyssAndroidBundle)' == 'true'">bundleRelease</_AbyssAndroidTask>
+      <_AbyssAndroidTask Condition="'$(AbyssAndroidBundle)' == 'true'">:bundleRelease</_AbyssAndroidTask>
       <_AbyssAndroidApk Condition="'$(AbyssAndroidBundle)' == 'true'">$(AbyssAndroidApp)build\outputs\bundle\release\game-release.aab</_AbyssAndroidApk>
       <AbyssPlayerFile Condition="'$(AbyssAndroidBundle)' == 'true'">$(AbyssPlayerOutput)$(AbyssPlayerName).aab</AbyssPlayerFile>
     </PropertyGroup>
@@ -189,26 +208,34 @@
           WorkingDirectory="$(AbyssAndroidCrate)" />
   </Target>
 
-  <Target Name="AbyssPlayerAndroid" AfterTargets="Publish" DependsOnTargets="_AbyssAndroidOutput;_AbyssAndroidLibrary" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true' AND '$(_AbyssAndroidSecond)' != 'true'">
-    <!--
-      The app: the project written afresh from the templates, as Player says; the library stripped
-      of what only a debugger reads, a half of it; and the packs, which the build of the game's files
-      put in <folder>, moved into it.
-    -->
+  <!--
+    The app's Gradle project, written afresh from the templates as Player says: the app, the engine's
+    Java in a module of its own, and a module for each package with Android code (its android folder,
+    read where it lies, and the Maven libraries its manifest names), every build file written by
+    AbyssWriteAndroidProject. On its own, -t:AbyssAndroidProject, it writes the project alone.
+  -->
+  <Target Name="AbyssAndroidProject" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true' AND '$(_AbyssAndroidSecond)' != 'true'">
     <PropertyGroup>
       <!-- The name the launcher shows, as an attribute of the manifest holds it; one starting @ or ? would be read as a resource's. -->
       <_AbyssAndroidLabel>$(AbyssPlayerName.Replace('&amp;', '&amp;amp;').Replace('&lt;', '&amp;lt;').Replace('&gt;', '&amp;gt;').Replace('"', '&amp;quot;'))</_AbyssAndroidLabel>
       <_AbyssAndroidLabel Condition="$(_AbyssAndroidLabel.StartsWith('@')) OR $(_AbyssAndroidLabel.StartsWith('?'))">\$(_AbyssAndroidLabel)</_AbyssAndroidLabel>
       <_AbyssAndroidMain>$(AbyssAndroidApp)src\main\</_AbyssAndroidMain>
-      <_AbyssAndroidBuildText>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(AbyssAndroidAppTemplates)build.gradle.kts.in').Replace('@ABYSS_PACKAGE@', '$(AbyssAndroidPackage)').Replace('@ABYSS_VERSION_CODE@', '$(AbyssAndroidVersionCode)').Replace('@ABYSS_VERSION@', '$(AbyssAndroidVersion)').Replace('@ABYSS_ABIS@', '$(_AbyssAndroidAbis)'))))</_AbyssAndroidBuildText>
       <!-- The adaptive icon the editor wrote, its resources copied into the app's; Android's own without. -->
       <_AbyssAndroidIcon Condition="'$(AbyssAndroidIcons)' != ''"> android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"</_AbyssAndroidIcon>
       <_AbyssAndroidManifestXml>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(AbyssAndroidAppTemplates)AndroidManifest.xml.in').Replace('@ABYSS_ICON@', '$(_AbyssAndroidIcon)').Replace('@ABYSS_LABEL@', '$(_AbyssAndroidLabel)').Replace('@ABYSS_ORIENTATION@', '$(AbyssAndroidOrientation)').Replace('@ABYSS_FULLSCREEN@', '$(AbyssAndroidFullscreen)'))))</_AbyssAndroidManifestXml>
     </PropertyGroup>
-    <RemoveDir Directories="$(AbyssAndroidApp)native;$(AbyssAndroidApp)pack;$(_AbyssAndroidMain)" />
-    <MakeDir Directories="$(AbyssAndroidApp)native\$(_AbyssAndroidAbi);$(AbyssAndroidApp)pack;$(_AbyssAndroidMain)java\net\abyssengine;$(_AbyssAndroidMain)res\values;$(_AbyssAndroidMain)res\values-v28" />
-    <Copy SourceFiles="$(AbyssAndroidAppTemplates)settings.gradle.kts;$(AbyssAndroidAppTemplates)gradle.properties" DestinationFolder="$(AbyssAndroidApp)" SkipUnchangedFiles="true" />
-    <WriteLinesToFile File="$(AbyssAndroidApp)build.gradle.kts" Lines="$(_AbyssAndroidBuildText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <RemoveDir Directories="$(_AbyssAndroidMain)" />
+    <MakeDir Directories="$(_AbyssAndroidMain)java\net\abyssengine;$(_AbyssAndroidMain)res\values;$(_AbyssAndroidMain)res\values-v28" />
+    <Copy SourceFiles="$(AbyssAndroidAppTemplates)gradle.properties" DestinationFolder="$(AbyssAndroidApp)" SkipUnchangedFiles="true" />
+    <AbyssWriteAndroidProject Packages="@(AbyssAndroidPackage)"
+                              App="$(AbyssAndroidApp)"
+                              Templates="$(AbyssAndroidAppTemplates)"
+                              CompileSdk="$(AbyssAndroidCompileSdk)"
+                              MinSdk="$(AbyssAndroidApi)"
+                              Package="$(AbyssAndroidPackage)"
+                              Version="$(AbyssAndroidVersion)"
+                              VersionCode="$(AbyssAndroidVersionCode)"
+                              Abis="$(_AbyssAndroidAbis)" />
     <WriteLinesToFile File="$(AbyssAndroidApp)local.properties" Lines="sdk.dir=$(AbyssAndroidSdk.Replace('\', '/'))" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <WriteLinesToFile File="$(_AbyssAndroidMain)AndroidManifest.xml" Lines="$(_AbyssAndroidManifestXml)" Overwrite="true" />
     <Copy SourceFiles="$(AbyssAndroidAppTemplates)AbyssActivity.java" DestinationFolder="$(_AbyssAndroidMain)java\net\abyssengine" />
@@ -218,6 +245,15 @@
       <_AbyssAndroidIconFile Include="$(AbyssAndroidIcons)\**\*" />
     </ItemGroup>
     <Copy SourceFiles="@(_AbyssAndroidIconFile)" DestinationFiles="@(_AbyssAndroidIconFile->'$(_AbyssAndroidMain)res\%(RecursiveDir)%(Filename)%(Extension)')" Condition="'@(_AbyssAndroidIconFile)' != ''" />
+  </Target>
+
+  <Target Name="AbyssPlayerAndroid" AfterTargets="Publish" DependsOnTargets="_AbyssAndroidOutput;_AbyssAndroidLibrary;AbyssAndroidProject" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true' AND '$(_AbyssAndroidSecond)' != 'true'">
+    <!--
+      The app: its project (AbyssAndroidProject); the library stripped of what only a debugger reads,
+      a half of it; and the packs, which the build of the game's files put in <folder>, moved into it.
+    -->
+    <RemoveDir Directories="$(AbyssAndroidApp)native;$(AbyssAndroidApp)pack" />
+    <MakeDir Directories="$(AbyssAndroidApp)native\$(_AbyssAndroidAbi);$(AbyssAndroidApp)pack" />
     <Exec Command="&quot;$(AbyssNdkBin)llvm-strip$(_AbyssNdkExe)&quot; --strip-unneeded -o &quot;$(AbyssAndroidApp)native\$(_AbyssAndroidAbi)\libmain.so&quot; &quot;$(_AbyssAndroidBuilt)&quot;" />
     <ItemGroup>
       <_AbyssAndroidPacks Include="$(AbyssPlayerOutput)*.abypack" />

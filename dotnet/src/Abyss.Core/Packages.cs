@@ -71,10 +71,17 @@ public static class PackagePath
 
     /// <summary>
     /// The folders of a package that it carries whole: its Rust a crate in <see cref="Rust"/>, as
-    /// source, its native libraries built for each platform in <see cref="Native"/>, and its scripts
-    /// for a web game's page in <see cref="Web"/>.
+    /// source, its native libraries built for each platform in <see cref="Native"/>, its scripts
+    /// for a web game's page in <see cref="Web"/>, and its Java for Android in <see cref="Android"/>.
     /// </summary>
-    public static readonly IReadOnlyList<string> Folders = ["assets", "shaders", "scripts", Rust, Native, Web];
+    public static readonly IReadOnlyList<string> Folders = ["assets", "shaders", "scripts", Rust, Native, Web, Android];
+
+    /// <summary>
+    /// The folder of a package's Android code - its Java in <c>java/</c>, an <c>AndroidManifest.xml</c>
+    /// merged into the app's, resources in <c>res/</c> and libraries in <c>libs/</c> - which a build
+    /// for Android makes a module of the app of, with the Maven libraries its manifest names.
+    /// </summary>
+    public const string Android = "android";
 
     /// <summary>
     /// The folder of a package's scripts for a web game's page, which its <c>[JSImport]</c> methods
