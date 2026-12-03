@@ -44,8 +44,9 @@ public readonly unsafe struct WorldCameras(World world)
     /// <param name="camera">The camera's entity.</param>
     /// <param name="texture">The render texture, or null for the screen.</param>
     /// <param name="everyFrame">
-    /// Whether it draws at every frame. Otherwise it draws once it has the texture, and again for
-    /// <see cref="Redraw"/>, and the texture keeps the picture between.
+    /// Whether it draws at every frame. Otherwise it draws once it has the texture, again as the
+    /// editor plays the game or stops it, and again for <see cref="Redraw"/>, and the texture keeps
+    /// the picture between.
     /// </param>
     /// <exception cref="AbyssException">
     /// <see cref="AbyssStatus.MalformedEntityId"/> for bits that are not an entity,

@@ -24,8 +24,8 @@
 //!
 //! A camera draws into its picture at every frame unless its Target Texture, or the code that
 //! pointed it, says otherwise. Then it draws when it is given the picture, when the picture is
-//! made again, and when the game's code asks ([`redraw`]), and the picture keeps what it drew
-//! between. Bevy compiles what it draws with off the frame on most platforms, and leaves out what
+//! made again, when an editor plays the game or stops it, and when the game's code asks
+//! ([`redraw`]), and the picture keeps what it drew between. Bevy compiles what it draws with off the frame on most platforms, and leaves out what
 //! is not compiled yet, so such a camera draws until it has drawn the picture [`WHOLE_AFTER`]
 //! frames running with nothing compiling. Between, the render world leaves it out as Bevy leaves
 //! out a camera that is not active (`rendering`), so its Is Active, which a person sets, is left
@@ -263,7 +263,8 @@ pub struct TargetTexture {
     #[reflect(@Tooltip("The render texture it draws into, in place of the screen."))]
     pub texture: [u64; 2],
     /// Whether it draws at every frame; otherwise when it is given its picture, when the picture
-    /// is made again and when the game's code asks, keeping the picture between.
+    /// is made again, when an editor plays the game or stops it and when the game's code asks,
+    /// keeping the picture between.
     #[reflect(@Tooltip("Draws at every frame. Off, it draws once it has its picture, and again when code asks, and keeps the picture between."))]
     pub every_frame: bool,
 }
@@ -607,13 +608,22 @@ type Paceable = (
 
 /// Works out when each camera drawing into a picture draws ([`DrawWhen`]): never while its
 /// Target Texture's picture is not made, at every frame, or for an ask, a new one when it is given
-/// a picture or its picture is made again.
+/// a picture, when its picture is made again, and when an editor plays the game or stops it.
+///
+/// **Play and Stop**, as the camera drew its picture while the scene was edited, and a game playing
+/// it would otherwise start with that, never drawing what its start puts before the camera, as a
+/// game on its own draws as its scene loads; and Stop would leave what the game last drew in edit
+/// mode. Pausing and going on are not either.
 fn pace(
     mut commands: Commands,
     mut textures: ResMut<TargetTextures>,
+    play: Option<Res<crate::game::GamePlay>>,
+    mut was_editing: Local<Option<bool>>,
     cameras: Query<Paceable, With<Camera>>,
 ) {
     let remade = std::mem::take(&mut textures.remade);
+    let editing = play.is_some_and(|play| play.mode() == crate::game::GameMode::Editing);
+    let played_or_stopped = was_editing.replace(editing).is_some_and(|was| was != editing);
     for (camera, target, into, code, now) in &cameras {
         let every_frame = code.map_or_else(
             || target.is_none_or(|target| target.every_frame),
@@ -623,7 +633,9 @@ fn pace(
             Some(_) if every_frame => Some(DrawWhen::EveryFrame),
             Some(into) => match now {
                 Some(&DrawWhen::Asked(ask))
-                    if !into.is_changed() && !remade.contains(&into.0.id()) =>
+                    if !played_or_stopped
+                        && !into.is_changed()
+                        && !remade.contains(&into.0.id()) =>
                 {
                     Some(DrawWhen::Asked(ask))
                 }

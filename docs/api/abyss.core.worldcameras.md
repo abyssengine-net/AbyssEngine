@@ -60,7 +60,7 @@ Has `camera` draw into a render texture in place of the screen, or into the scre
 
 - `camera`: The camera's entity.
 - `texture`: The render texture, or null for the screen.
-- `everyFrame`: Whether it draws at every frame. Otherwise it draws once it has the texture, and again for [`WorldCameras.Redraw`](abyss.core.worldcameras.md#redraw), and the texture keeps the picture between.
+- `everyFrame`: Whether it draws at every frame. Otherwise it draws once it has the texture, again as the editor plays the game or stops it, and again for [`WorldCameras.Redraw`](abyss.core.worldcameras.md#redraw), and the texture keeps the picture between.
 
 **Exceptions**
 

@@ -340,6 +340,48 @@ fn a_camera_drawing_when_asked_is_asked_again_as_its_picture_changes() {
     let _ = std::fs::remove_dir_all(folder);
 }
 
+/// A camera drawing only when asked is asked again as an editor plays the game and as it stops it,
+/// paused or not, so it draws what the game starts with and then the scene put back, as a game on
+/// its own draws as its scene loads; pausing and going on ask nothing.
+#[test]
+fn a_camera_drawing_when_asked_is_asked_again_at_play_and_at_stop() {
+    use crate::game::GameMode;
+
+    let asked = |world: &AbyssWorld, camera: Entity| match when(world, camera) {
+        Some(DrawWhen::Asked(ask)) => ask,
+        other => panic!("drawing when asked, not {other:?}"),
+    };
+    let (mut world, folder) = project("played", r#"{ "abyssRenderTexture": 1 }"#);
+    world.set_game_mode(GameMode::Editing).unwrap();
+    let file = halves(FileId::parse(MONITOR_ID).unwrap());
+    let camera = world
+        .bevy_world_mut()
+        .spawn((Camera3d::default(), TargetTexture { texture: file, every_frame: false }))
+        .id();
+    frame(&mut world);
+    frame(&mut world);
+    let editing = asked(&world, camera);
+
+    world.set_game_mode(GameMode::Playing).unwrap();
+    frame(&mut world);
+    let playing = asked(&world, camera);
+    assert_ne!(playing, editing, "asked as it plays");
+
+    for mode in [GameMode::Paused, GameMode::Playing, GameMode::Paused] {
+        world.set_game_mode(mode).unwrap();
+        frame(&mut world);
+        assert_eq!(asked(&world, camera), playing, "{mode:?} asks nothing");
+    }
+
+    world.set_game_mode(GameMode::Editing).unwrap();
+    frame(&mut world);
+    let stopped = asked(&world, camera);
+    assert_ne!(stopped, playing, "asked as it stops");
+    frame(&mut world);
+    assert_eq!(asked(&world, camera), stopped, "and not again until it plays");
+    let _ = std::fs::remove_dir_all(folder);
+}
+
 /// A render texture with mipmaps is a picture with every level, 16 bits a channel, that its camera
 /// draws into by way of a twin of one level, which the render world fills the picture from; read
 /// again without mipmaps, the camera draws into the picture itself.

@@ -32,7 +32,7 @@ The camera now draws into the picture rather than the screen, in the editor too,
 
 ### Every frame, or once
 
-By default the camera draws at every frame. Turn off **Every Frame** on its **Target Texture** for a picture that doesn't change: a backdrop, a portrait, a photo the player takes. The camera then draws when it gets its picture and when the picture is made again, such as a screen-sized one after a resize, and keeps it between. It draws for a few frames until the shaders of what it sees are ready, so the picture is complete. To draw it again, call `world.Cameras.Redraw`:
+By default the camera draws at every frame. Turn off **Every Frame** on its **Target Texture** for a picture that doesn't change: a backdrop, a portrait, a photo the player takes. The camera then draws when it gets its picture and when the picture is made again, such as a screen-sized one after a resize, and keeps it between. In the editor it also draws when you press Play, so the game starts with a fresh picture as a built game does, and when you press Stop, to show the scene again. It draws for a few frames until the shaders of what it sees are ready, so the picture is complete. To draw it again, call `world.Cameras.Redraw`:
 
 ```csharp
 // After the level has loaded what the portrait shows, or when the player takes a photo.
