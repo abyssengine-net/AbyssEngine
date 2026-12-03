@@ -56,13 +56,27 @@ public sealed partial class PanelsTests
 
         public void Dispose()
         {
-            // A repository's objects are read-only, as Git keeps them.
-            foreach (string file in Directory.EnumerateFiles(Home, "*", SearchOption.AllDirectories))
+            try
             {
-                File.SetAttributes(file, FileAttributes.Normal);
-            }
+                // A repository's objects are read-only, as Git keeps them.
+                foreach (string file in Directory.EnumerateFiles(Home, "*", SearchOption.AllDirectories))
+                {
+                    try
+                    {
+                        File.SetAttributes(file, FileAttributes.Normal);
+                    }
+                    catch (FileNotFoundException)
+                    {
+                        // An import still running renames its partial file as it finishes, in between.
+                    }
+                }
 
-            Directory.Delete(Home, recursive: true);
+                Directory.Delete(Home, recursive: true);
+            }
+            catch (IOException)
+            {
+                // A test that cannot tidy up is not a test that failed.
+            }
         }
     }
 
