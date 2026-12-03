@@ -378,6 +378,31 @@ fn a_sound_asked_for_by_its_path_loads_its_clip() {
     assert_eq!(world.sound_state(nothing), SoundState::Stopped);
 }
 
+/// A sound asked for by its path plays again in the next play of the game: stopping forgets which
+/// clip each path loaded, though the clip itself is still held, and asked for again it is found.
+#[test]
+fn a_sound_asked_for_by_its_path_plays_again_after_play_stops() {
+    let root = project("path-again");
+    let mut world = world(&root);
+    let play = |world: &mut AbyssWorld| {
+        world.bevy_world().resource::<AudioRequests>().play(
+            ClipRef::Path("beep.wav".to_owned()),
+            Place::Nowhere,
+            PlayOptions::default(),
+        )
+    };
+    world.set_game_mode(GameMode::Playing).unwrap();
+    let first = play(&mut world);
+    until(&mut world, |world| world.sound_state(first) != SoundState::Waiting);
+
+    world.set_game_mode(GameMode::Editing).unwrap();
+    frame(&mut world);
+    world.set_game_mode(GameMode::Playing).unwrap();
+    let again = play(&mut world);
+    until(&mut world, |world| world.sound_state(again) != SoundState::Waiting);
+    assert_eq!(world.sound_state(again), SoundState::Playing);
+}
+
 /// A clip whose settings are said after it loaded is read again with them; one that is no file
 /// fails.
 #[test]

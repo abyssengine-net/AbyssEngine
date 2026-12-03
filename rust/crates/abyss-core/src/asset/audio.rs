@@ -53,6 +53,14 @@ impl AssetRegistry {
 
         if let Some(&found) = self.loaded_audio.get(path) {
             self.audio.hold(found);
+            // Said again, as the game's stop forgets which clip each path loaded though the clip is
+            // held still (`AudioRequests::forget`): a sound asked for by its path in the next play
+            // would otherwise wait for a load that never comes.
+            if let (Ok(handle), Some(requests)) =
+                (self.audio.handle(found), world.get_resource::<AudioRequests>())
+            {
+                requests.loaded(path, handle.id());
+            }
             return Ok(found);
         }
 
