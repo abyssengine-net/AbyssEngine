@@ -1851,6 +1851,10 @@ internal sealed partial class Panels
                 DrawSpriteImage(image);
                 break;
 
+            case SpriteMaterialRow material:
+                DrawSpriteMaterial(material);
+                break;
+
             case ParticleMaterialRow material:
                 DrawParticleMaterial(material);
                 break;

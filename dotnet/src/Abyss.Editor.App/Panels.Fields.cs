@@ -1922,6 +1922,20 @@ internal sealed partial class Panels
     }
 
     /// <summary>
+    /// The material file a sprite is drawn with, as a slot: a material file dropped on it from the
+    /// Project panel, or one running a sprite's shader picked from its list, or None.
+    /// </summary>
+    private void DrawSpriteMaterial(SpriteMaterialRow row)
+    {
+        float width = Named(row.Label, "What it is drawn with: drop a material file running a sprite shader here, or pick one with the button. None draws it as it is", code: row.Code);
+        string shown = row.Mixed ? Mixed : row.Key.Length == 0 ? "None" : MaterialShown(row.Key);
+        if (AssetSlot("sprite-material-slot", width, Icons.Sphere, row.Key.Length > 0 ? MaterialColor : null, shown, DraggedMaterial, _editor.Project.SpriteMaterials, empty: "None", held: row.Mixed ? null : row.Key) is { } picked)
+        {
+            row.Set(picked);
+        }
+    }
+
+    /// <summary>
     /// The image a sprite draws, as a slot: an image dropped on it, or one of the engine's shapes or
     /// the project's images picked with its button, or None.
     /// </summary>

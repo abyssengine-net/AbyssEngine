@@ -477,7 +477,7 @@ internal sealed partial class Panels
             code: row.Code);
         bool same = row.Key == ParticleEmitterEditor.SameAsParticles;
         string shown = row.Mixed ? "—" : row.Key.Length == 0 ? "None" : same ? SameAsParticles : MaterialShown(row.Key);
-        IEnumerable<string> files = _editor.Project.Materials.Except(_editor.Project.UiMaterials);
+        IEnumerable<string> files = _editor.Project.Materials.Except(_editor.Project.UiMaterials).Except(_editor.Project.SpriteMaterials);
         IReadOnlyList<string> listed = row.OffersSame ? [ParticleEmitterEditor.SameAsParticles, .. files] : [.. files];
         string slot = row.OffersSame ? "trail-material-slot" : "particle-material-slot";
         string? named(string key) => key == ParticleEmitterEditor.SameAsParticles ? SameAsParticles : null;

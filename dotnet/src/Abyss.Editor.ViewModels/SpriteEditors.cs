@@ -5,14 +5,15 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// Bevy's <c>Sprite</c>, its <c>Anchor</c> pivot, and the engine's <c>SortingOrder</c> and
-/// <c>SpriteSize</c> as one section: Image, Color, Flip, Draw Mode, Size, Pivot, Sorting Layer and
-/// Order in Layer.
+/// Bevy's <c>Sprite</c>, its <c>Anchor</c> pivot, and the engine's <c>SortingOrder</c>,
+/// <c>SpriteSize</c> and <c>SpriteShading</c> as one section: Image, Material, Color, Flip, Draw
+/// Mode, Size, Pivot, Sorting Layer and Order in Layer.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Image is a slot that takes an image file or one of the engine's five white shapes
-/// (<see cref="SpriteImageRow"/>). Color tints it, and Flip mirrors it across X and Y. Draw Mode is
+/// (<see cref="SpriteImageRow"/>), and Material one that takes a material file running a sprite's
+/// shader (<see cref="SpriteMaterialRow"/>). Color tints it, and Flip mirrors it across X and Y. Draw Mode is
 /// Bevy's <c>image_mode</c> under the usual names where Bevy's differ (Simple for <c>Auto</c>, Scaled
 /// for <c>Scale</c>), with the chosen mode's numbers below, a sliced sprite's border among them. Size
 /// is its drawn size in world units, the image's own (pixels over Pixels Per Unit) until one is typed
@@ -41,6 +42,9 @@ public sealed class SpriteEditor : ComponentEditor
     /// <summary>The engine's name for the size it is given.</summary>
     public const string SizeComponent = SpriteSizeRow.Component;
 
+    /// <summary>The engine's name for where it keeps the material file it is drawn with.</summary>
+    public const string MaterialComponent = "SpriteShading";
+
     /// <summary>What Draw Mode calls Bevy's image modes, where a sprite's draw modes are known by other names.</summary>
     public static IReadOnlyDictionary<string, string> DrawModes { get; } =
         new Dictionary<string, string>(StringComparer.Ordinal) { ["Auto"] = "Simple", ["Scale"] = "Scaled" };
@@ -49,7 +53,7 @@ public sealed class SpriteEditor : ComponentEditor
     public override string Title => "Sprite";
 
     /// <inheritdoc/>
-    public override IReadOnlyList<string> Components { get; } = [Component, PivotComponent, SortingComponent, SizeComponent];
+    public override IReadOnlyList<string> Components { get; } = [Component, PivotComponent, SortingComponent, SizeComponent, MaterialComponent];
 
     /// <inheritdoc/>
     protected internal override IReadOnlyList<InspectorRow>? Build(InspectorRows rows) =>
@@ -61,12 +65,70 @@ public sealed class SpriteEditor : ComponentEditor
         && rows.FieldOf(PivotComponent, PivotRow.Field) is ({ } anchor, { } pivot)
         && rows.Numbers(SortingComponent, "layer", "Sorting Layer") is { } layer
         && rows.Numbers(SortingComponent, "order", "Order in Layer") is { } order
-            ? Rows(new SpriteImageRow(image), color, flip, mode, new SpriteSizeRow(size), anchor, pivot, rows, layer, order)
+            ? Rows(new SpriteImageRow(image), rows.ChoiceOf(MaterialComponent, SpriteMaterialRow.Path), color, flip, mode, new SpriteSizeRow(size), anchor, pivot, rows, layer, order)
             : null;
 
-    /// <summary>The section's rows, its Pivot told of its Image, whose slice it then shows.</summary>
-    private static InspectorRow[] Rows(SpriteImageRow image, InspectorRow color, InspectorRow flip, InspectorRow mode, SpriteSizeRow size, ComponentViewModel anchor, FieldViewModel pivot, InspectorRows rows, InspectorRow layer, InspectorRow order) =>
-        [image, color, flip, mode, size, new PivotRow("Pivot", rows.Inspector, anchor, pivot, image), layer, order];
+    /// <summary>
+    /// The section's rows, its Material under its Image where the engine keeps one, and its Pivot told
+    /// of its Image, whose slice it then shows.
+    /// </summary>
+    private static InspectorRow[] Rows(SpriteImageRow image, ChoiceViewModel? material, InspectorRow color, InspectorRow flip, InspectorRow mode, SpriteSizeRow size, ComponentViewModel anchor, FieldViewModel pivot, InspectorRows rows, InspectorRow layer, InspectorRow order) =>
+        material is null
+            ? [image, color, flip, mode, size, new PivotRow("Pivot", rows.Inspector, anchor, pivot, image), layer, order]
+            : [image, new SpriteMaterialRow(material), color, flip, mode, size, new PivotRow("Pivot", rows.Inspector, anchor, pivot, image), layer, order];
+}
+
+/// <summary>
+/// The material file a sprite is drawn with, as a slot a file running a sprite's shader is dropped
+/// on or picked into, or None: then it is drawn as it is.
+/// </summary>
+/// <remarks>
+/// The engine keeps it beside the sprite, among the choices of its <c>SpriteShading</c> (see
+/// <c>abyss_core::sprite::material</c>): <c>null</c>, or <c>{"material":"effects/flash.mat","guid":"..."}</c>.
+/// So a change is held and undone as any enum's is, and with several picked, given to each as one
+/// change.
+/// </remarks>
+public sealed class SpriteMaterialRow : InspectorRow
+{
+    /// <summary>Where the sprite keeps its material among the choices of its material component.</summary>
+    public const string Path = "material";
+
+    private readonly ChoiceViewModel _choice;
+
+    internal SpriteMaterialRow(ChoiceViewModel choice)
+        : base("Material", Path) => _choice = choice;
+
+    /// <summary>The material file it is drawn with, by its path; empty for none.</summary>
+    public string Key => ParticleMaterialRow.KeyOf(_choice.Value);
+
+    /// <summary>Whether the others picked are drawn with another.</summary>
+    public bool Mixed { get; private set; }
+
+    /// <summary>Has it drawn with the material file at <paramref name="path"/>, or none for empty; with several picked, each of them, as one change.</summary>
+    public void Set(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        Across<SpriteMaterialRow>(row => row.SetHere(path));
+    }
+
+    /// <inheritdoc/>
+    internal override void Compare(IReadOnlyList<InspectorRow> peers)
+    {
+        bool mixed = peers.OfType<SpriteMaterialRow>().Any(peer => peer.Key != Key);
+        if (mixed != Mixed)
+        {
+            Mixed = mixed;
+        }
+    }
+
+    private void SetHere(string path)
+    {
+        if (path != Key)
+        {
+            string value = path.Length == 0 ? "null" : new JsonObject { ["material"] = path }.ToJsonString();
+            _choice.Write(value, $"{_choice.What()} to {(path.Length == 0 ? "none" : path)}");
+        }
+    }
 }
 
 /// <summary>

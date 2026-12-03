@@ -102,6 +102,15 @@ public sealed class InspectorViewModel : IComponentHost
     private static readonly HashSet<string> EntityParts =
         new(["Name", "Disabled", "DisabledByParent", "Visibility", "EntityLayer", "ChildOf", "InScene", "PrefabInstance", "PrefabPart", "SceneEntityId", "UiTemplate", RendererLink], StringComparer.Ordinal);
 
+    /// <summary>
+    /// What Bevy draws a sprite with, which it gives every sprite itself (bevy_sprite_render 0.20.1,
+    /// <c>src/sprite_mesh/mod.rs:47-80</c>): a square mesh, and its own material or the one the engine
+    /// makes in its place from the sprite's material file. Not shown on a sprite, which says what it
+    /// is drawn with in its own section; a 2D mesh a game made keeps its own.
+    /// </summary>
+    private static readonly HashSet<string> SpriteDrawing =
+        new(["Mesh2d", "MeshMaterial2d<SpriteMeshMaterial>", "MeshMaterial2d<ShadedSprite>"], StringComparer.Ordinal);
+
     /// <summary>What a person picked, or null while nobody has picked anything.</summary>
     /// <remarks>
     /// <b>Not the same question as <see cref="_entity"/>, and the difference is what a capture is
@@ -1556,10 +1565,11 @@ public sealed class InspectorViewModel : IComponentHost
         var sections = new List<(string Title, List<ComponentViewModel> Members, ComponentEditor? Editor)>();
         var claimed = new Dictionary<ComponentEditor, List<ComponentViewModel>>();
         var unshown = new List<string>();
+        bool sprite = _components.Any(component => component.Name == SpriteEditor.Component);
 
         foreach (ComponentViewModel component in _components)
         {
-            if (EntityParts.Contains(component.Name) || component.Computed)
+            if (EntityParts.Contains(component.Name) || component.Computed || (sprite && SpriteDrawing.Contains(component.Name)))
             {
                 continue;
             }

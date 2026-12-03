@@ -539,7 +539,7 @@ public sealed class SpriteSheetEditingTests : IDisposable
         InspectorSection section = Assert.Single(editor.Inspector.Sections, section => section.Title == "Sprite");
         var image = (SpriteImageRow)section.Rows![0];
         Assert.Equal((SpriteImageRow.KeyOf(Coins, first.Id), Coins, (ulong?)first.Id), (image.Key, image.Image, image.Slice));
-        var pivot = (PivotRow)section.Rows![5];
+        var pivot = (PivotRow)section.Rows![6];
         Assert.True(pivot.FromSlice);
         Assert.Equal("Bottom", pivot.Place);
         int before = editor.History.Count;
@@ -551,7 +551,7 @@ public sealed class SpriteSheetEditingTests : IDisposable
         editor.Refresh();
         editor.Show();
         section = Assert.Single(editor.Inspector.Sections, section => section.Title == "Sprite");
-        Assert.False(((PivotRow)section.Rows![5]).FromSlice);
+        Assert.False(((PivotRow)section.Rows![6]).FromSlice);
         Assert.Null(((SpriteImageRow)section.Rows![0]).Slice);
         Assert.DoesNotContain("slice", world.ChoicesIn(sprite, world.ComponentByName("Sprite")!.Value)["image"], StringComparison.Ordinal);
     }

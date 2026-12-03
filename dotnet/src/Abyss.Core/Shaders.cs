@@ -13,11 +13,11 @@ public readonly record struct ShaderId(ulong Value)
     public override string ToString() => Assets.Describe(Value);
 }
 
-/// <summary>What a shader draws: a mesh's surface, or a UI element.</summary>
+/// <summary>What a shader draws: a mesh's surface, a UI element or a sprite.</summary>
 /// <remarks>
-/// The two take different inputs - Bevy's <c>VertexOutput</c> and its <c>UiVertexOutput</c> - so a
-/// shader of one drawn as the other draws magenta. A shader is a UI element's where it imports
-/// <c>bevy_ui::ui_vertex_output</c>; see <see cref="ShaderKinds.Of"/>.
+/// Each takes different inputs - Bevy's <c>VertexOutput</c>, its <c>UiVertexOutput</c> and its 2D
+/// meshes' <c>VertexOutput</c> - so a shader of one drawn as another draws magenta. A shader is a
+/// UI element's or a sprite's where it imports what Bevy gives one; see <see cref="ShaderKinds.Of"/>.
 /// </remarks>
 public enum ShaderKind
 {
@@ -26,6 +26,9 @@ public enum ShaderKind
 
     /// <summary>A UI element.</summary>
     Ui,
+
+    /// <summary>A sprite, its values and textures from binding 20, past the sprite's own.</summary>
+    Sprite,
 }
 
 /// <summary>What a shader's text says it draws, read as the engine reads it.</summary>
@@ -34,7 +37,13 @@ public static class ShaderKinds
     /// <summary>What a UI element's shader imports, and a mesh's does not.</summary>
     public const string UiInput = "bevy_ui_render::ui_vertex_output";
 
-    /// <summary>What the shader <paramref name="source"/> draws: a UI element where it imports <see cref="UiInput"/> outside a comment, a mesh otherwise.</summary>
+    /// <summary>What a sprite's shader imports, and a mesh's does not.</summary>
+    public const string SpriteInput = "bevy_sprite_render::mesh2d::vertex_output";
+
+    /// <summary>
+    /// What the shader <paramref name="source"/> draws: a UI element where it imports <see cref="UiInput"/>
+    /// outside a comment, a sprite where it imports <see cref="SpriteInput"/>, a mesh otherwise.
+    /// </summary>
     public static ShaderKind Of(string source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -73,8 +82,22 @@ public static class ShaderKinds
             }
         }
 
-        return bare.ToString().Contains(UiInput, StringComparison.Ordinal) ? ShaderKind.Ui : ShaderKind.Mesh;
+        string read = bare.ToString();
+        return read.Contains(UiInput, StringComparison.Ordinal) ? ShaderKind.Ui
+            : read.Contains(SpriteInput, StringComparison.Ordinal) ? ShaderKind.Sprite
+            : ShaderKind.Mesh;
     }
+
+    /// <summary>
+    /// The kind the engine and a pack call <paramref name="name"/>: <c>mesh</c>, <c>ui</c> or
+    /// <c>sprite</c>; a mesh's for another word, or none.
+    /// </summary>
+    internal static ShaderKind Named(string? name) => name switch
+    {
+        "ui" => ShaderKind.Ui,
+        "sprite" => ShaderKind.Sprite,
+        _ => ShaderKind.Mesh,
+    };
 }
 
 /// <summary>
@@ -111,13 +134,14 @@ public sealed record ShaderValue(string Name, int Offset, FieldKind Kind, int Co
 /// <summary>What a shader takes: its values, and the names of its textures.</summary>
 /// <remarks>
 /// Read out of the shader's own file - the struct at its material binding 0, and the textures at
-/// bindings 1, 3, 5 and 7 - so a script sets a value by the name the shader gave it, and nothing
-/// declares the shader's values twice. See <see cref="World.LoadShader(string)"/>.
+/// bindings 1, 3, 5 and 7; in a sprite's shader 20, and 21, 23, 25 and 27 - so a script sets a
+/// value by the name the shader gave it, and nothing declares the shader's values twice. See
+/// <see cref="World.LoadShader(string)"/>.
 /// </remarks>
 /// <param name="Values">Its values, in the order its struct declares them.</param>
 /// <param name="Textures">The texture at each of the four slots, or null where it has none.</param>
 /// <param name="Size">How many bytes its values take, at most 256.</param>
-/// <param name="Draws">What it draws: a mesh's surface, or a UI element.</param>
+/// <param name="Draws">What it draws: a mesh's surface, a UI element or a sprite.</param>
 public sealed record ShaderLayout(IReadOnlyList<ShaderValue> Values, IReadOnlyList<string?> Textures, int Size, ShaderKind Draws = ShaderKind.Mesh)
 {
     /// <summary>The value called <paramref name="name"/>, or null if the shader takes none.</summary>
@@ -145,7 +169,7 @@ public sealed record ShaderLayout(IReadOnlyList<ShaderValue> Values, IReadOnlyLi
             textures.Add(texture.ValueKind == JsonValueKind.Null ? null : texture.GetString());
         }
 
-        ShaderKind draws = root.TryGetProperty("draws", out JsonElement kind) && kind.GetString() == "ui" ? ShaderKind.Ui : ShaderKind.Mesh;
+        ShaderKind draws = ShaderKinds.Named(root.TryGetProperty("draws", out JsonElement kind) ? kind.GetString() : null);
         return new ShaderLayout(values, textures, root.GetProperty("size").GetInt32(), draws);
     }
 }

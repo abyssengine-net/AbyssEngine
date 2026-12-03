@@ -618,7 +618,7 @@ fn a_shader_says_what_it_draws() {
         (Some("ui"), Some("mesh"))
     );
     assert_eq!(
-        (ShaderKind::named("ui"), ShaderKind::named("mesh"), ShaderKind::named("sprite")),
+        (ShaderKind::named("ui"), ShaderKind::named("mesh"), ShaderKind::named("surface")),
         (Some(ShaderKind::Ui), Some(ShaderKind::Mesh), None)
     );
 

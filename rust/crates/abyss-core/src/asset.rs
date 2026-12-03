@@ -1308,7 +1308,8 @@ pub fn material_of(
     drawn_with(&world.get_entity(entity).ok()?, registry)
 }
 
-/// The id of the material an entity carries, of whichever type: a mesh's, or a UI element's.
+/// The id of the material an entity carries, of whichever type: a mesh's, a UI element's or a
+/// sprite's.
 fn drawn_with(entity: &bevy_ecs::world::EntityRef, registry: &AssetRegistry) -> Option<u64> {
     if let Some(material) = entity.get::<bevy_pbr::MeshMaterial3d<StandardMaterial>>() {
         return registry.material_id(&material.0);
@@ -1317,6 +1318,11 @@ fn drawn_with(entity: &bevy_ecs::world::EntityRef, registry: &AssetRegistry) -> 
         entity.get::<bevy_ui_render::ui_material::MaterialNode<ShaderMaterial>>()
     {
         return registry.shaded_id(&material.0);
+    }
+    if let Some(shading) = entity.get::<crate::sprite::material::SpriteShading>()
+        && shading.material != Handle::default()
+    {
+        return registry.shaded_id(&shading.material);
     }
 
     registry.shaded_id(&entity.get::<bevy_pbr::MeshMaterial3d<ShaderMaterial>>()?.0)

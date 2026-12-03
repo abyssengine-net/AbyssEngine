@@ -4,7 +4,7 @@ A shader is a program the GPU runs to draw a surface. Write your own in WESL and
 
 ## The shaders folder
 
-Your shaders are `.wesl` files in the `shaders` folder, beside `assets` and `scripts`. To make one there, choose **+ ▸ Shader** in the Project panel, then **Lit**, **Unlit** or **UI**. A Lit shader is lit and shadowed by the scene's lights, and an Unlit shader ignores them. A UI shader draws a UI element (see [UI documents](../ui/documents.md)). The new shader's comments explain what the engine reads from it.
+Your shaders are `.wesl` files in the `shaders` folder, beside `assets` and `scripts`. To make one there, choose **+ ▸ Shader** in the Project panel, then **Lit**, **Unlit**, **UI** or **Sprite**. A Lit shader is lit and shadowed by the scene's lights, and an Unlit shader ignores them. A UI shader draws a UI element (see [UI documents](../ui/documents.md)), and a Sprite shader a sprite (see [A sprite's shader](#a-sprites-shader)). The new shader's comments explain what the engine reads from it.
 
 Double-click a shader to open it in your code editor. When you save it, everything drawn with it updates. If the file has errors, it keeps drawing as before and the **Logs** panel shows the error. The rest of this page is about shaders for meshes.
 
@@ -85,6 +85,17 @@ color *= textureSample(color_texture, color_sampler, in.uv * params.tiling + par
 
 The Inspector shows a row for each. From code, `context.Assets.SetVector(material, "tiling", new Vector4(4f, 2f, 0f, 0f))` sets them; a `vec2` takes the first two numbers.
 
+### A sprite's shader
+
+A sprite's shader starts from the sprite as it's drawn without one. Its fragment takes the `VertexOutput` of Bevy's 2D meshes, `bevy_sprite_render::mesh2d::vertex_output`, and Bevy's sprite functions give the sprite's color:
+
+- `sample_final_color(in.uv, in.instance_index)` is the sprite as drawn, with its image, Color, Flip and Draw Mode.
+- `sample_sprite_texture(in.uv, in.instance_index)` is its image alone, without the Color.
+
+Both are in `bevy_sprite_render::sprite_mesh::functions`. The sprite's own values hold bindings 0 to 2, so a sprite shader's values are the struct at binding 20, and its textures are at 21, 23, 25 and 27, each with its sampler at the next binding. A new Sprite shader has them in place, and ends as Bevy ends a sprite's color: tone mapped where the camera asks for it, and converted to the space the camera blends in.
+
+A sprite drawn with a material blends as sprites do, unless the material's **Transparency** is **Add**, **Multiply** or **Premultiplied**. For **Multiply** and **Premultiplied** the shader returns its color multiplied by its alpha, and Bevy turns on `BLEND_MULTIPLY` or `BLEND_PREMULTIPLIED_ALPHA` to tell it. A new Sprite shader does this already.
+
 ## Materials that run a shader
 
 ### In the editor
@@ -95,7 +106,7 @@ The Inspector shows a row for each. From code, `context.Assets.SetVector(materia
 
 The **Shader** list names each shader after its file, so `pulse_glow.wesl` is **Pulse Glow**. A shader in a folder is in that folder's submenu, such as **Effects ▸ Pulse Glow**, and a package's shaders are under the package's name. Type to search by name or folder, and press Enter to pick the first match.
 
-Give the material to entities like any material (see [Meshes and materials](meshes-and-materials.md)).
+Give the material to entities like any material (see [Meshes and materials](meshes-and-materials.md)), or a sprite's material to a sprite (see [Sprite materials](../2d/sprites.md#sprite-materials)).
 
 ### From code
 

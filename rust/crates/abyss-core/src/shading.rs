@@ -65,6 +65,12 @@
 //! pipeline's placeholder in magenta ([`ShaderKind`]), and the engine logs it when the material is
 //! given to an entity ([`crate::asset::attach_material`]).
 //!
+//! # Sprites
+//!
+//! A sprite is drawn with a material file through Bevy's own sprite material, extended by the
+//! file's shader, whose values and textures are past the sprite's own, from binding 20; see
+//! [`sprite`]. A sprite's shader takes the `VertexOutput` of Bevy's 2D meshes.
+//!
 //! # The engine reads the file
 //!
 //! The engine reads shader files itself, not through the asset server, so a shader is available
@@ -73,6 +79,7 @@
 //! root, where a game's project keeps it and a built game is given it.
 
 pub mod layout;
+pub mod sprite;
 pub mod variants;
 
 #[cfg(test)]
@@ -561,6 +568,16 @@ impl Plugin for ShadingPlugin {
                 Shader::from_wesl(
                     UI_PLACEHOLDER_SOURCE,
                     "embedded://abyss_core/ui_placeholder.wesl",
+                ),
+            )
+            .ok();
+        app.world_mut()
+            .resource_mut::<Assets<Shader>>()
+            .insert(
+                sprite::SPRITE_PLACEHOLDER.id(),
+                Shader::from_wesl(
+                    sprite::SPRITE_PLACEHOLDER_SOURCE,
+                    "embedded://abyss_core/sprite_placeholder.wesl",
                 ),
             )
             .ok();

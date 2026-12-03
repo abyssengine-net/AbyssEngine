@@ -26,6 +26,25 @@ pub(crate) fn rebind_users(world: &mut World, image: bevy_asset::AssetId<Image>)
         }
     }
 
+    // And a sprite drawn with a material file, by its image or the material's textures.
+    if let Some(mut materials) =
+        world.get_resource_mut::<Assets<crate::shading::sprite::ShadedSprite>>()
+    {
+        let using: Vec<_> = materials
+            .iter()
+            .filter(|(_, material)| {
+                material.base.image.id() == image || material.extension.uses(image)
+            })
+            .map(|(id, _)| id)
+            .collect();
+
+        for id in using {
+            if let Some(mut touched) = materials.get_mut(id) {
+                let _: &mut crate::shading::sprite::ShadedSprite = &mut touched;
+            }
+        }
+    }
+
     if let Some(mut materials) =
         world.get_resource_mut::<Assets<bevy_sprite_render::ColorMaterial>>()
     {
@@ -84,8 +103,8 @@ pub(crate) fn rebind_users(world: &mut World, image: bevy_asset::AssetId<Image>)
     }
 }
 
-/// Draws everything drawn with one material with another, switched off or not: a UI element too,
-/// which a material running Bevy's own surface draws nothing of.
+/// Draws everything drawn with one material with another, switched off or not: a UI element and a
+/// sprite too, which a material running Bevy's own surface draws nothing of.
 pub(super) fn repoint(world: &mut World, from: &AnyMaterial, to: &AnyMaterial) {
     repoint_from(world, ReplacedMaterial::of(from), to);
 }
@@ -93,12 +112,21 @@ pub(super) fn repoint(world: &mut World, from: &AnyMaterial, to: &AnyMaterial) {
 /// [`repoint`], by the old material's asset.
 pub(super) fn repoint_from(world: &mut World, from: ReplacedMaterial, to: &AnyMaterial) {
     if let ReplacedMaterial::Shaded(was) = from {
+        use crate::sprite::material::SpriteShading;
+
         let elements: Vec<bevy_ecs::entity::Entity> = world
             .iter_entities()
             .filter(|entity| {
                 entity
                     .get::<bevy_ui_render::ui_material::MaterialNode<ShaderMaterial>>()
                     .is_some_and(|material| material.0.id() == was)
+            })
+            .map(|entity| entity.id())
+            .collect();
+        let sprites: Vec<bevy_ecs::entity::Entity> = world
+            .iter_entities()
+            .filter(|entity| {
+                entity.get::<SpriteShading>().is_some_and(|shading| shading.material.id() == was)
             })
             .map(|entity| entity.id())
             .collect();
@@ -111,6 +139,11 @@ pub(super) fn repoint_from(world: &mut World, from: ReplacedMaterial, to: &AnyMa
                 world.get_mut::<bevy_ui_render::ui_material::MaterialNode<ShaderMaterial>>(element)
             {
                 node.0 = now.clone();
+            }
+        }
+        for sprite in sprites {
+            if let Some(mut shading) = world.get_mut::<SpriteShading>(sprite) {
+                shading.material = now.clone();
             }
         }
     }

@@ -313,6 +313,15 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
         });
     }
 
+    // A sprite's material, kept beside it as a UI element's is; see `crate::sprite::material`.
+    if type_id == TypeId::of::<crate::sprite::material::SpriteShading>() {
+        choices.push(Choice {
+            path: crate::sprite::material::MATERIAL_CHOICE.to_owned(),
+            type_id: TypeId::of::<bevy_asset::Handle<crate::shading::ShaderMaterial>>(),
+            variants: Vec::new(),
+        });
+    }
+
     // A document's stylesheets, which the engine keeps as it keeps an image; see
     // `crate::ui::style`.
     if type_id == TypeId::of::<crate::ui::UiStyleSheets>() {
@@ -983,10 +992,11 @@ pub(crate) fn represented(info: &TypeInfo, path: &str) -> bool {
 }
 
 /// Whether a choice is one the world keeps itself rather than reflection: a sprite's image, a UI
-/// element's and a particle emitter's texture, an element's and an emitter's material and an
-/// emitter's mesh, which name files, and a document's stylesheets, which name files; see
-/// `crate::sprite`, `crate::particles::texture`, `crate::particles::material`,
-/// `crate::particles::mesh`, `crate::ui::material` and `crate::ui::style`.
+/// element's and a particle emitter's texture, a sprite's, an element's and an emitter's material
+/// and an emitter's mesh, which name files, and a document's stylesheets, which name files; see
+/// `crate::sprite`, `crate::sprite::material`, `crate::particles::texture`,
+/// `crate::particles::material`, `crate::particles::mesh`, `crate::ui::material` and
+/// `crate::ui::style`.
 pub(crate) fn kept_by_the_world(choice: &Choice) -> bool {
     choice.type_id == TypeId::of::<bevy_asset::Handle<bevy_image::Image>>()
         || choice.type_id == TypeId::of::<crate::particles::EmitterMaterial>()

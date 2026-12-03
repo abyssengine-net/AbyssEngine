@@ -832,7 +832,7 @@ public sealed class SceneRectTests : IDisposable
 
         // Typed in its section: followed as well.
         editor.Show();
-        var row = (SpriteSizeRow)Assert.Single(editor.Inspector.Sections, section => section.Title == "Sprite").Rows![4];
+        var row = (SpriteSizeRow)Assert.Single(editor.Inspector.Sections, section => section.Title == "Sprite").Rows![5];
         row.Set(1, 2);
         AssertNear(new Vector2(1f, 2f), new Vector2(Held().Width, Held().Height));
     }
@@ -866,7 +866,7 @@ public sealed class SceneRectTests : IDisposable
         world.RunBevyFrame();
 
         var overlay = new WorldOverlay(world);
-        var mode = (ChoiceRow)Assert.Single(editor.Inspector.Sections, section => section.Title == "Sprite").Rows![3];
+        var mode = (ChoiceRow)Assert.Single(editor.Inspector.Sections, section => section.Title == "Sprite").Rows![4];
         Assert.True(mode.Choice.Choose("Sliced"));
         world.RunBevyFrame();
 

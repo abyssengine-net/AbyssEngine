@@ -1094,18 +1094,20 @@ internal sealed class ChangeWriter
             {
                 // Drawn with something, or carrying a mesh or a material component to be - a Mesh
                 // Material 3D from Add Component holds a material the engine did not make - or a UI
-                // element, which only a material running a game's shader draws.
+                // element or a sprite, which only a material running a game's shader draws.
                 ulong now = _editor.Now(entity);
                 MaterialId had = world.MaterialOf(now) ?? default;
                 bool element = IsElement(world, now);
-                if (had.Value == 0 && world.MeshCarried(now) is null && !CarriesMaterial(world, now) && !element)
+                bool sprite = !element && IsSprite(world, now);
+                if (had.Value == 0 && world.MeshCarried(now) is null && !CarriesMaterial(world, now) && !element && !sprite)
                 {
                     continue;
                 }
 
-                if (element && !material.RunsShader)
+                if ((element || sprite) && !material.RunsShader)
                 {
-                    Log.Write(LogSeverity.Warning, "material", $"{assigned.File} runs Bevy's own surface, which draws meshes: a UI element is drawn by a material running a UI shader");
+                    string drawn = element ? "a UI element is drawn by a material running a UI shader" : "a sprite is drawn by a material running a sprite shader";
+                    Log.Write(LogSeverity.Warning, "material", $"{assigned.File} runs Bevy's own surface, which draws meshes: {drawn}");
                     continue;
                 }
 
@@ -1152,6 +1154,10 @@ internal sealed class ChangeWriter
     private static bool IsElement(World world, ulong entity) =>
         world.ComponentByName("Node") is { } node && world.ComponentsOf(entity).Contains(node);
 
+    /// <summary>Whether an entity is a sprite. Engine thread.</summary>
+    private static bool IsSprite(World world, ulong entity) =>
+        world.ComponentByName(SpriteEditor.Component) is { } sprite && world.ComponentsOf(entity).Contains(sprite);
+
     /// <summary>
     /// Gives an entity back the material component it had before a material was given: Bevy's own
     /// surface's, holding what a component's default holds, where it carried one. Engine thread.
@@ -1164,6 +1170,18 @@ internal sealed class ChangeWriter
             if (world.ComponentByName(UiMaterialEditor.Component) is { } node)
             {
                 world.RemoveComponent(entity, node);
+            }
+
+            return;
+        }
+
+        // A sprite had none: what keeps its material, which every sprite carries, holds none again.
+        if (IsSprite(world, entity))
+        {
+            if (world.ComponentByName(SpriteEditor.MaterialComponent) is { } shading)
+            {
+                world.RemoveComponent(entity, shading);
+                world.AddComponent(entity, shading);
             }
 
             return;

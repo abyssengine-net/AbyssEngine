@@ -191,21 +191,30 @@ pub(super) fn put<M: bevy_pbr::Material>(
 /// geometry it had. Same rules as [`attach_mesh`] - an entity that has died is skipped, and an id
 /// that names no material is an error.
 ///
-/// A UI element is drawn with a material by its `MaterialNode`, and only by one running a game's
-/// shader: one running Bevy's own surface is refused. A material whose shader draws the other kind
-/// of thing is given all the same, and said in the log: it draws magenta (see [`crate::shading`]).
+/// A UI element is drawn with a material by its `MaterialNode`, and a sprite by its
+/// [`crate::sprite::material::SpriteShading`], each only by one running a game's shader: one
+/// running Bevy's own surface is refused. A material whose shader draws another kind of thing is
+/// given all the same, and said in the log: it draws magenta (see [`crate::shading`]).
 pub fn attach_material(
     world: &mut World,
     registry: &AssetRegistry,
     entity: bevy_ecs::entity::Entity,
     material: u64,
 ) -> AbyssResult<bool> {
+    use crate::shading::ShaderKind;
+
     let id = material;
     let material = registry.any_material(id)?;
     let Ok(found) = world.get_entity(entity) else {
         return Ok(false);
     };
-    let element = found.contains::<bevy_ui::Node>();
+    let drawn = if found.contains::<bevy_ui::Node>() {
+        ShaderKind::Ui
+    } else if found.contains::<bevy_sprite::Sprite>() {
+        ShaderKind::Sprite
+    } else {
+        ShaderKind::Mesh
+    };
     let named = |registry: &AssetRegistry| {
         registry
             .asset_path(id)
@@ -213,48 +222,66 @@ pub fn attach_material(
             .filter(|path| !path.is_empty())
             .map_or_else(|| "a material the game made".to_owned(), |path| path.to_owned())
     };
-    if let AnyMaterial::Shaded(handle) = &material {
-        let kind = world
+    if let AnyMaterial::Shaded(handle) = &material
+        && let Some(kind) = world
             .get_resource::<Assets<ShaderMaterial>>()
             .and_then(|materials| materials.get(handle))
-            .map(|material| material.kind);
+            .map(|material| material.kind)
+        && kind != drawn
+    {
         let what = found
             .get::<bevy_ecs::name::Name>()
             .map_or_else(|| format!("the entity {entity}"), |name| format!("'{}'", name.as_str()));
-        match (element, kind) {
-            (true, Some(crate::shading::ShaderKind::Mesh)) => crate::log::write(
-                crate::log::Severity::Warning,
-                "material",
-                &format!(
-                    "{} runs a mesh's shader, so {what} draws it magenta: a UI element is drawn by a material running a UI shader",
-                    named(registry)
-                ),
+        crate::log::write(
+            crate::log::Severity::Warning,
+            "material",
+            &format!(
+                "{} runs {}, so {what} draws it magenta: {} is drawn by a material running {}",
+                named(registry),
+                shader_said(kind),
+                drawer_said(drawn),
+                shader_said(drawn),
             ),
-            (false, Some(crate::shading::ShaderKind::Ui)) => crate::log::write(
-                crate::log::Severity::Warning,
-                "material",
-                &format!(
-                    "{} runs a UI shader, so {what} draws it magenta: a mesh is drawn by a material running a mesh's shader",
-                    named(registry)
-                ),
-            ),
-            _ => {}
-        }
+        );
     }
 
     let mut entity = world.get_entity_mut(entity).expect("found above");
-    if element {
-        let AnyMaterial::Shaded(handle) = material else {
-            return Err(crate::ui::material::drawn_by_surface(&named(registry)));
-        };
-        entity.remove::<(
-            bevy_pbr::MeshMaterial3d<StandardMaterial>,
-            bevy_pbr::MeshMaterial3d<ShaderMaterial>,
-        )>();
-        entity.insert(bevy_ui_render::ui_material::MaterialNode(handle));
-        return Ok(true);
+    match drawn {
+        ShaderKind::Ui => {
+            let AnyMaterial::Shaded(handle) = material else {
+                return Err(crate::ui::material::drawn_by_surface(&named(registry)));
+            };
+            entity.remove::<(
+                bevy_pbr::MeshMaterial3d<StandardMaterial>,
+                bevy_pbr::MeshMaterial3d<ShaderMaterial>,
+            )>();
+            entity.insert(bevy_ui_render::ui_material::MaterialNode(handle));
+        }
+        ShaderKind::Sprite => {
+            let AnyMaterial::Shaded(handle) = material else {
+                return Err(crate::sprite::material::drawn_by_surface(&named(registry)));
+            };
+            entity.insert(crate::sprite::material::SpriteShading { material: handle });
+        }
+        ShaderKind::Mesh => give(&mut entity, material),
     }
-
-    give(&mut entity, material);
     Ok(true)
+}
+
+/// What draws with a shader of `kind`, said in the log: `a mesh`, `a UI element`, `a sprite`.
+fn drawer_said(kind: crate::shading::ShaderKind) -> &'static str {
+    match kind {
+        crate::shading::ShaderKind::Mesh => "a mesh",
+        crate::shading::ShaderKind::Ui => "a UI element",
+        crate::shading::ShaderKind::Sprite => "a sprite",
+    }
+}
+
+/// A shader of `kind`, said in the log: `a mesh's shader`, `a UI shader`, `a sprite shader`.
+fn shader_said(kind: crate::shading::ShaderKind) -> &'static str {
+    match kind {
+        crate::shading::ShaderKind::Mesh => "a mesh's shader",
+        crate::shading::ShaderKind::Ui => "a UI shader",
+        crate::shading::ShaderKind::Sprite => "a sprite shader",
+    }
 }

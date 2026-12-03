@@ -26,6 +26,7 @@ For pixel art, set **Filter Mode** to **Point** and use the same Pixels Per Unit
 | Property | Description |
 | --- | --- |
 | **Image** | The image, slice or built-in shape it draws. |
+| **Material** | A material whose shader draws the sprite its own way, or **None**. See [Sprite materials](#sprite-materials). |
 | **Color** | A tint multiplied over the image. |
 | **Flip** | **X** mirrors it left to right, **Y** top to bottom. |
 | **Draw Mode** | **Simple** stretches the image over the Size, **Scaled** keeps its proportions, **Sliced** keeps its corners at their size in the image, and **Tiled** repeats it at its own size. A Sliced sprite's corners grow up to **Max Corner Scale** times their size, and shrink when the sprite is smaller than its image. **Stretch Value** multiplies the size of a tile, and of a Sliced sprite's sides and center when they tile. |
@@ -89,6 +90,24 @@ A **Sorting Group** on a character's top entity makes the entity and its childre
 | **Sorting Layer** | The layer the group draws on. |
 | **Order in Layer** | The group's order on that layer. |
 | **Sort At Root** | Sorts the group as if it had no parent group. |
+
+## Sprite materials
+
+A material can draw a sprite its own way, such as a hit flash, an outline, a dissolve or a palette swap. Its shader starts from the sprite as it's drawn without one, so the Image, Color, Flip, Draw Mode and Pivot still apply, and so do sorting layers, 2D lights and Unlit 2D.
+
+1. In the `shaders` folder, choose **+ ▸ Shader ▸ Sprite**.
+2. In your assets, choose **+ ▸ Material** and pick the new shader in its **Shader** list.
+3. Drop the material on the sprite's **Material** slot, or pick it there.
+
+A new Sprite shader has a **Color** that tints the sprite and a **Flash** that turns it toward **Flash Color**: at 1, the sprite is a silhouette of that color. See [A sprite's shader](../graphics/shaders.md#a-sprites-shader) to write your own. The Material slot lists only materials running a sprite's shader. A material running a mesh's or a UI shader draws the sprite magenta, and the **Logs** panel says why.
+
+Every sprite drawn with one material shares its values. To flash one enemy, give it a copy:
+
+```csharp
+MaterialId flash = context.Assets.CopyMaterial(enemyMaterial);
+context.Assets.SetFloat(flash, "flash", 1f);
+context.Commands.SetMaterial(enemy, flash);   // the system declares AndSetMaterial
+```
 
 ## Unlit 2D
 

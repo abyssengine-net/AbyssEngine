@@ -313,6 +313,8 @@ fn compare(
                                 crate::ui::style::same_sheets(world, entity, probe)
                             } else if crate::ui::material::is_material_node(world, component) {
                                 crate::ui::material::same_material(world, entity, probe)
+                            } else if crate::sprite::material::is_sprite_shading(world, component) {
+                                crate::sprite::material::same_material(world, entity, probe)
                             } else if crate::ui::image::is_image_node(world, component) {
                                 crate::ui::image::same_image(world, entity, probe)
                             } else if crate::particles::texture::is_emitter(world, component) {

@@ -2317,11 +2317,15 @@ public sealed class EditorViewModel
             return;
         }
 
-        // UI elements are drawn only by a material running a game's shader: one of Bevy's own surface
-        // given to nothing but elements is no change, and nothing is remembered of it.
-        if (entities.All(entity => Hierarchy.RowOf(entity)?.Carries.Contains("Node", StringComparer.Ordinal) == true) && RunsSurface(file))
+        // UI elements and sprites are drawn only by a material running a game's shader: one of Bevy's
+        // own surface given to nothing but them is no change, and nothing is remembered of it.
+        bool Carries(ulong entity, string component) => Hierarchy.RowOf(entity)?.Carries.Contains(component, StringComparer.Ordinal) == true;
+        if (entities.All(entity => Carries(entity, "Node") || Carries(entity, ViewModels.SpriteEditor.Component)) && RunsSurface(file))
         {
-            Log.Write(LogSeverity.Warning, "material", $"{file} runs Bevy's own surface, which draws meshes: a UI element is drawn by a material running a UI shader");
+            string drawn = entities.All(entity => Carries(entity, "Node")) ? "a UI element is drawn by a material running a UI shader"
+                : entities.All(entity => Carries(entity, ViewModels.SpriteEditor.Component)) ? "a sprite is drawn by a material running a sprite shader"
+                : "a UI element or a sprite is drawn by a material running its own kind of shader";
+            Log.Write(LogSeverity.Warning, "material", $"{file} runs Bevy's own surface, which draws meshes: {drawn}");
             return;
         }
 

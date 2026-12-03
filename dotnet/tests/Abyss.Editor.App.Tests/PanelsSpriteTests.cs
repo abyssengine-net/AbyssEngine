@@ -56,6 +56,63 @@ public sealed partial class PanelsTests
         };
 
     /// <summary>
+    /// A sprite's Material is a slot under its Image, listing the material files running a sprite's
+    /// shader and no other; one picked is given as one change. What Bevy draws the sprite with - its
+    /// square mesh and its material - is not shown, nor said to be not shown.
+    /// </summary>
+    [Fact]
+    public void ASpritesMaterialIsASlotUnderItsImage()
+    {
+        using var folder = new Folders("fx/");
+        string shaders = Directory.CreateDirectory(Path.Combine(folder.Home, "shaders")).FullName;
+        File.WriteAllText(Path.Combine(shaders, "flash.wesl"), ShaderTemplates.Sprite);
+        File.WriteAllText(Path.Combine(shaders, "glow.wesl"), ShaderTemplates.Unlit);
+        File.WriteAllText(Path.Combine(folder.Root, "fx", "flash.mat"), """{"abyssMaterial": 1, "shader": "shaders/flash.wesl"}""");
+        File.WriteAllText(Path.Combine(folder.Root, "fx", "glow.mat"), """{"abyssMaterial": 1, "shader": "shaders/glow.wesl"}""");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, Panels panels) = Browsing(gui, folder, []);
+        editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts", "shaders"]);
+        editor.Project.ShadersFolder = "shaders";
+        Assert.Equal(["fx/flash.mat"], editor.Project.SpriteMaterials);
+
+        editor.Select(2);
+        List<EntitySnapshot> tree = Tree();
+        InspectionSnapshot sprite = Sprite(tree, """{"shape":"Square"}""", "null");
+        editor.Apply(sprite with
+        {
+            Components =
+            [
+                .. sprite.Components,
+                new ComponentSnapshot(
+                    new ComponentId(25),
+                    SpriteEditor.MaterialComponent,
+                    8,
+                    true,
+                    true,
+                    [],
+                    Choices: [new ChoiceSnapshot(new ComponentChoice(SpriteMaterialRow.Path, []), "null")]),
+                new ComponentSnapshot(new ComponentId(26), "Mesh2d", 8, false, false, []),
+                new ComponentSnapshot(new ComponentId(27), "MeshMaterial2d<SpriteMeshMaterial>", 8, false, false, []),
+            ],
+        });
+        Settle(gui, panels);
+
+        Assert.Empty(editor.Inspector.Unshown);
+        Assert.DoesNotContain(editor.Inspector.Sections, section => section.Title is "Mesh2d" or "MeshMaterial2d<SpriteMeshMaterial>");
+        (Vector2 image, _) = Assert.NotNull(panels.PlaceOfMaterialItem("sprite-slot"));
+        (Vector2 material, _) = Assert.NotNull(panels.PlaceOfMaterialItem("sprite-material-slot"));
+        (Vector2 width, _) = Assert.NotNull(panels.PlaceOfMaterialItem("sprite-width"));
+        Assert.True(image.Y < material.Y && material.Y < width.Y, "Material under Image, above Size");
+
+        Centered(panels, "sprite-material-slot:pick");
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("sprite-material-slot:pick"))));
+        Assert.Null(panels.PlaceOfMaterialItem("sprite-material-slot:fx/glow.mat"));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("sprite-material-slot:fx/flash.mat"))));
+        Assert.Equal("Undo SpriteShading.material to fx/flash.mat", editor.History.UndoName);
+    }
+
+    /// <summary>
     /// A sprite's section is drawn in its rows - Image as a slot, Color, Flip as two ticks, Draw Mode
     /// by a sprite's names, Size and Pivot - and each does what it says: a shape picked into the slot
     /// and an image dropped on it, a tick switched, a place picked from Pivot's list, and the image's

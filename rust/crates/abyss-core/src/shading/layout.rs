@@ -28,10 +28,19 @@
 //!
 //! # What a shader draws
 //!
-//! A mesh's surface, taking Bevy's `VertexOutput`, or a UI element, taking the `UiVertexOutput`
-//! Bevy gives a UI material (bevy_ui_render 0.20.1, `src/ui_vertex_output.wesl:1-13`): the two are
-//! different pipelines, and a shader of one fails in the other's when the pipeline is created. A
-//! shader is a UI element's where it imports what Bevy gives one ([`ShaderKind::of`]).
+//! A mesh's surface, taking Bevy's `VertexOutput`; a UI element, taking the `UiVertexOutput` Bevy
+//! gives a UI material (bevy_ui_render 0.20.1, `src/ui_vertex_output.wesl:1-13`); or a sprite,
+//! taking the `VertexOutput` of Bevy's 2D meshes, which a sprite is (bevy_sprite_render 0.20.1,
+//! `src/mesh2d/vertex_output.wesl`). Each is a different pipeline, and a shader of one fails in
+//! another's when the pipeline is created. A shader is a UI element's or a sprite's where it
+//! imports what Bevy gives one ([`ShaderKind::of`]).
+//!
+//! # Where a sprite's values are
+//!
+//! A sprite's own material holds its bindings 0 to 2 (bevy_sprite_render 0.20.1,
+//! `src/sprite_mesh/bindings.wesl`), in the group a sprite shader's material shares with it, so a
+//! sprite shader's values and textures start at [`SPRITE_BINDINGS`]: its values at 20, its
+//! textures at 21, 23, 25 and 27 ([`ShaderKind::first_binding`]).
 
 use naga::{ScalarKind, TypeInner, VectorSize};
 
@@ -48,7 +57,7 @@ pub const PARAMS_BYTES: u32 = 256;
 /// How many textures a shader may take, at bindings 1, 3, 5 and 7, each with its sampler after it.
 pub const TEXTURES: usize = 4;
 
-/// What a shader draws: a mesh's surface, or a UI element.
+/// What a shader draws: a mesh's surface, a UI element or a sprite.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum ShaderKind {
     /// A mesh's surface: what it takes is Bevy's `VertexOutput`.
@@ -56,10 +65,19 @@ pub enum ShaderKind {
     Mesh,
     /// A UI element: what it takes is Bevy's `UiVertexOutput`.
     Ui,
+    /// A sprite: what it takes is the `VertexOutput` of Bevy's 2D meshes.
+    Sprite,
 }
 
 /// What a UI element's shader imports, and a mesh's does not: where its input is declared.
 pub const UI_INPUT: &str = "bevy_ui_render::ui_vertex_output";
+
+/// What a sprite's shader imports, and a mesh's does not: where its input is declared, among the
+/// 2D meshes' modules, which a sprite's functions are beside (`bevy_sprite_render::sprite_mesh`).
+pub const SPRITE_INPUT: &str = "bevy_sprite_render::mesh2d::vertex_output";
+
+/// The binding a sprite shader's values are at, its textures after it; see the module docs.
+pub const SPRITE_BINDINGS: u32 = 20;
 
 /// What Bevy defines while it draws a prepass, which a shader that draws one asks for.
 pub const PREPASS_SWITCH: &str = "PREPASS_PIPELINE";
@@ -69,16 +87,24 @@ pub const VERTEX_STAGE: &str = "@vertex";
 
 impl ShaderKind {
     /// The kind a shader's text says it is: a UI element's where it imports [`UI_INPUT`] outside a
-    /// comment, and a mesh's otherwise.
+    /// comment, a sprite's where it imports [`SPRITE_INPUT`], and a mesh's otherwise.
     pub fn of(source: &str) -> Self {
-        if without_comments(source).contains(UI_INPUT) { Self::Ui } else { Self::Mesh }
+        let bare = without_comments(source);
+        if bare.contains(UI_INPUT) {
+            Self::Ui
+        } else if bare.contains(SPRITE_INPUT) {
+            Self::Sprite
+        } else {
+            Self::Mesh
+        }
     }
 
-    /// What the C# side and a pack call it: `mesh` or `ui`.
+    /// What the C# side and a pack call it: `mesh`, `ui` or `sprite`.
     pub fn name(self) -> &'static str {
         match self {
             Self::Mesh => "mesh",
             Self::Ui => "ui",
+            Self::Sprite => "sprite",
         }
     }
 
@@ -87,7 +113,17 @@ impl ShaderKind {
         match name {
             "mesh" => Some(Self::Mesh),
             "ui" => Some(Self::Ui),
+            "sprite" => Some(Self::Sprite),
             _ => None,
+        }
+    }
+
+    /// The binding its values are at, its textures at the odd ones after it: 0 for a mesh's and a
+    /// UI element's, and [`SPRITE_BINDINGS`] for a sprite's; see the module docs.
+    pub fn first_binding(self) -> u32 {
+        match self {
+            Self::Mesh | Self::Ui => 0,
+            Self::Sprite => SPRITE_BINDINGS,
         }
     }
 }
@@ -114,7 +150,8 @@ pub struct ShaderParam {
 pub struct ShaderLayout {
     /// Its values, in the order the struct declares them.
     pub params: Vec<ShaderParam>,
-    /// The name of the texture at each of bindings 1, 3, 5 and 7, or `None` where it has none.
+    /// The name of the texture at each of bindings 1, 3, 5 and 7, or `None` where it has none: 21,
+    /// 23, 25 and 27 in a sprite's shader.
     pub textures: [Option<String>; TEXTURES],
     /// How many bytes the struct takes.
     pub size: u32,
@@ -162,13 +199,15 @@ impl ShaderLayout {
 
 /// Reads what a shader takes out of its WGSL.
 ///
-/// A shader with no values - no binding 0 - takes none, which is not a mistake.
+/// A shader with no values - no binding 0, or 20 for a sprite's - takes none, which is not a
+/// mistake. A sprite's shader is read from [`SPRITE_BINDINGS`], and what it declares below that is
+/// the sprite's own, which it imports rather than declares.
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidShader`] for a binding 0 that is not a uniform struct the file declares, a
-/// struct naga cannot read, a value that is not a number, a vector or a 4x4 matrix, or a struct
-/// larger than [`PARAMS_BYTES`].
+/// [`AbyssError::InvalidShader`] for a binding 0 (20) that is not a uniform struct the file
+/// declares, a struct naga cannot read, a value that is not a number, a vector or a 4x4 matrix, or
+/// a struct larger than [`PARAMS_BYTES`].
 pub fn read(source: &str) -> AbyssResult<ShaderLayout> {
     let bare = without_comments(source);
     let declarations = declarations(&bare);
@@ -179,22 +218,26 @@ pub fn read(source: &str) -> AbyssResult<ShaderLayout> {
         vertex: bare.contains(VERTEX_STAGE),
         ..ShaderLayout::default()
     };
+    let first = layout.kind.first_binding();
 
     for declaration in &declarations {
         if !declaration.material {
             continue;
         }
+        let Some(binding) = declaration.binding.checked_sub(first) else {
+            continue;
+        };
 
-        match declaration.binding {
+        match binding {
             0 => {
                 if declaration.space != "uniform" {
                     return Err(invalid(format!(
-                        "binding 0 is `{}`, and a shader's values are a `var<uniform>` struct",
+                        "binding {first} is `{}`, and a shader's values are a `var<uniform>` struct",
                         declaration.name
                     )));
                 }
 
-                (layout.params, layout.size) = params(source, &bare, &declaration.ty)?;
+                (layout.params, layout.size) = params(source, &bare, &declaration.ty, first)?;
             }
             binding
                 if binding % 2 == 1
@@ -292,10 +335,18 @@ fn attribute<'a>(statement: &'a str, name: &str) -> Option<&'a str> {
     (open < close).then(|| &after[open + 1..close])
 }
 
-/// The struct `ty` names, laid out by naga, with what each value starts as.
-fn params(source: &str, bare: &str, ty: &str) -> AbyssResult<(Vec<ShaderParam>, u32)> {
+/// The struct `ty` names, declared at binding `binding`, laid out by naga, with what each value
+/// starts as.
+fn params(
+    source: &str,
+    bare: &str,
+    ty: &str,
+    binding: u32,
+) -> AbyssResult<(Vec<ShaderParam>, u32)> {
     let body = struct_body(bare, ty).ok_or_else(|| {
-        invalid(format!("binding 0 is a `{ty}`, and the file declares no struct of that name"))
+        invalid(format!(
+            "binding {binding} is a `{ty}`, and the file declares no struct of that name"
+        ))
     })?;
     let starts = struct_body(source, ty).map(starts).unwrap_or_default();
 

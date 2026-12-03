@@ -1146,7 +1146,7 @@ public sealed class ProjectViewModel
 
         _entries.Clear();
         _byPath.Clear();
-        _uiMaterials = null;
+        _drawing = null;
 
         foreach (string path in found)
         {
@@ -1468,55 +1468,67 @@ public sealed class ProjectViewModel
 
     /// <summary>
     /// Every material file under the assets running a UI element's shader, by its path there, in
-    /// order: what a UI element's Material slot lists. Worked out from the files at most once a
-    /// second, as it is asked for every frame a slot is drawn, and again after a scan.
+    /// order: what a UI element's Material slot lists. See <see cref="Drawing"/>.
     /// </summary>
-    public IReadOnlyList<string> UiMaterials
-    {
-        get
-        {
-            if (_uiMaterials is { } kept && System.Diagnostics.Stopwatch.GetElapsedTime(_uiMaterialsAt) < TimeSpan.FromSeconds(1))
-            {
-                return kept;
-            }
-
-            _uiMaterialsAt = System.Diagnostics.Stopwatch.GetTimestamp();
-            _uiMaterials = [.. Materials.Where(DrawsUi)];
-            return _uiMaterials;
-        }
-    }
-
-    private IReadOnlyList<string>? _uiMaterials;
-    private long _uiMaterialsAt;
+    public IReadOnlyList<string> UiMaterials => Drawing(ShaderKind.Ui);
 
     /// <summary>
-    /// Whether the material file at <paramref name="material"/> under the assets runs a UI element's
-    /// shader: the one it names, found by its identity in the shaders folder where it has moved.
+    /// Every material file under the assets running a sprite's shader, by its path there, in order:
+    /// what a sprite's Material slot lists. See <see cref="Drawing"/>.
     /// </summary>
-    private bool DrawsUi(string material)
+    public IReadOnlyList<string> SpriteMaterials => Drawing(ShaderKind.Sprite);
+
+    /// <summary>
+    /// Every material file under the assets running a shader that draws <paramref name="kind"/>, in
+    /// order. Worked out from the files for every kind at once, at most once a second, as a slot asks
+    /// for it every frame it is drawn, and again after a scan.
+    /// </summary>
+    private IReadOnlyList<string> Drawing(ShaderKind kind)
+    {
+        if (_drawing is null || System.Diagnostics.Stopwatch.GetElapsedTime(_drawingAt) >= TimeSpan.FromSeconds(1))
+        {
+            _drawingAt = System.Diagnostics.Stopwatch.GetTimestamp();
+            List<(string Path, ShaderKind? Kind)> read = [.. Materials.Select(material => (material, ShaderKindOf(material)))];
+            _drawing = Enum.GetValues<ShaderKind>().ToDictionary(
+                each => each,
+                each => (IReadOnlyList<string>)[.. read.Where(material => material.Kind == each).Select(material => material.Path)]);
+        }
+
+        return _drawing[kind];
+    }
+
+    private Dictionary<ShaderKind, IReadOnlyList<string>>? _drawing;
+    private long _drawingAt;
+
+    /// <summary>
+    /// What the shader the material file at <paramref name="material"/> under the assets runs draws:
+    /// the one it names, found by its identity in the shaders folder where it has moved. None for a
+    /// material of Bevy's own surface, and for a file or shader that cannot be read.
+    /// </summary>
+    private ShaderKind? ShaderKindOf(string material)
     {
         try
         {
             if (_database.FileOf(material) is not { } file)
             {
-                return false;
+                return null;
             }
 
             (string? shader, AssetGuid id) = MaterialFiles.ShaderOf(File.ReadAllText(file));
             if (shader is null || PackagePath.ShaderIn(shader) is not { } inFolder)
             {
-                return false;
+                return null;
             }
 
             // The game's beside the project where no shaders folder is read, as in a project shown
             // before its game is open.
             string found = id.Known && _shaderDatabase.Resolve(id, inFolder) is { } moved ? moved : inFolder;
             string? source = _shaderDatabase.FileOf(found) ?? (PackagePath.Split(found).Package is null ? OnDisk(PackagePath.ShaderNamed(found)) : null);
-            return source is not null && ShaderKinds.Of(File.ReadAllText(source)) == ShaderKind.Ui;
+            return source is null ? null : ShaderKinds.Of(File.ReadAllText(source));
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
-            return false;
+            return null;
         }
     }
 

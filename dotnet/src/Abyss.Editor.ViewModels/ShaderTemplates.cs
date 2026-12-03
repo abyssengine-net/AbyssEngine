@@ -1,10 +1,11 @@
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>What the Project panel's Shader > Lit, Unlit and UI make: a WESL file to start from.</summary>
+/// <summary>What the Project panel's Shader > Lit, Unlit, UI and Sprite make: a WESL file to start from.</summary>
 /// <remarks>
 /// Each draws as it is the moment it is made - a material running it is white, textured where it is
-/// given a texture - and says, in its comments, what the engine reads out of it: the values at
-/// binding 0, which a script sets by name, what each starts as, and the texture slots. Written in
+/// given a texture, and a sprite's draws the sprite as it is without one - and says, in its
+/// comments, what the engine reads out of it: the values at binding 0 (20 for a sprite's), which a
+/// script sets by name, what each starts as, and the texture slots. Written in
 /// WESL, as Bevy 0.20's own shaders are: its imports first, and what is kept only where a switch is
 /// on marked <c>@if</c>.
 /// </remarks>
@@ -181,6 +182,69 @@ public static class ShaderTemplates
 
         """;
 
+    /// <summary>
+    /// A sprite drawn with a material: as Bevy draws it, tinted, and turned toward a flash color as
+    /// far as a value says, for a hit; finished as Bevy finishes a sprite's color.
+    /// </summary>
+    public const string Sprite =
+        """
+        // A sprite shader: draws a sprite with a material, starting from the sprite as it is drawn
+        // without one - its image, color, flip and Draw Mode. Given to a sprite by a material file
+        // running it, in the sprite's Material.
+        //
+        // What a material running it holds is the struct at binding 20, past the sprite's own. The
+        // engine reads the names from here, and a script sets them by name:
+        // world.SetFloat(material, "flash", ...). Each starts as the comment after it says. Textures
+        // go at bindings 21, 23, 25 and 27, each with its sampler after it; one nothing is given to
+        // samples white.
+        //
+        // sample_final_color gives the sprite's color at in.uv, which runs from 0, 0 at its top left
+        // to 1, 1 at its bottom right; sample_sprite_texture its image's alone, untinted.
+        import bevy_sprite_render::mesh2d::vertex_output::VertexOutput;
+        import bevy_sprite_render::mesh2d::view_bindings::view;
+        import bevy_sprite_render::sprite_mesh::functions::sample_final_color;
+        @if(TONEMAP_IN_SHADER)
+        import bevy_core_pipeline::tonemapping;
+        @if(SRGB_OUTPUT)
+        import bevy_render::color_operations::linear_to_srgb;
+        @if(OKLAB_OUTPUT)
+        import bevy_render::color_operations::linear_rgb_to_oklab;
+
+        struct Params {
+            color: vec4<f32>, // = 1, 1, 1, 1
+            flash_color: vec4<f32>, // = 1, 1, 1, 1
+            flash: f32, // = 0
+        }
+
+        @group(constants::MATERIAL_BIND_GROUP) @binding(20) var<uniform> params: Params;
+
+        @fragment
+        fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
+            var color = params.color * sample_final_color(in.uv, in.instance_index);
+
+            // Toward flash_color as far as flash says, keeping the sprite's shape: at 1, a
+            // silhouette of that color.
+            color = vec4<f32>(mix(color.rgb, params.flash_color.rgb, params.flash), color.a);
+
+            // As Bevy finishes a sprite's color: tone mapped where the camera has it done here, and
+            // in the space the camera blends in.
+            @if(TONEMAP_IN_SHADER)
+            color = tonemapping::tone_mapping(color, view.color_grading);
+            @if(SRGB_OUTPUT)
+            color = vec4<f32>(linear_to_srgb(color.rgb), color.a);
+            @if(OKLAB_OUTPUT)
+            color = vec4<f32>(linear_rgb_to_oklab(color.rgb), color.a);
+
+            // A material blending Premultiplied or Multiply blends a color multiplied by its alpha.
+            @if(BLEND_PREMULTIPLIED_ALPHA)
+            color = vec4<f32>(color.rgb * color.a, color.a);
+            @if(BLEND_MULTIPLY)
+            color = vec4<f32>(color.rgb * color.a, color.a);
+            return color;
+        }
+
+        """;
+
     /// <summary>A surface drawn its color as it is, whatever the lights are.</summary>
     public const string Unlit =
         """
@@ -226,4 +290,7 @@ public enum ShaderTemplate
 
     /// <summary>A UI element drawn with a material.</summary>
     Ui,
+
+    /// <summary>A sprite drawn with a material.</summary>
+    Sprite,
 }

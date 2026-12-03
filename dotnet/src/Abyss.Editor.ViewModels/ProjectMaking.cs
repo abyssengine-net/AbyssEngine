@@ -371,12 +371,12 @@ public sealed class ProjectMaking
 
     /// <summary>
     /// Makes a shader in the open folder, picks it, and starts typing its name, as the Create menu's
-    /// Shader > Lit, Unlit and UI do.
+    /// Shader > Lit, Unlit, UI and Sprite do.
     /// </summary>
     /// <param name="template">
     /// Lit by the scene's lights as Bevy's own surfaces are, from <see cref="ShaderTemplates.Lit"/>; its
-    /// color as it is, from <see cref="ShaderTemplates.Unlit"/>; or a UI element's, from
-    /// <see cref="ShaderTemplates.Ui"/>.
+    /// color as it is, from <see cref="ShaderTemplates.Unlit"/>; a UI element's, from
+    /// <see cref="ShaderTemplates.Ui"/>; or a sprite's, from <see cref="ShaderTemplates.Sprite"/>.
     /// </param>
     /// <returns>What happened, or null where no shader can be made; see <see cref="WhyNoShader"/>.</returns>
     public FileChange? NewShader(ShaderTemplate template) => MakeInOpen(WhyNoShader, "shader", () => Write(
@@ -384,6 +384,7 @@ public sealed class ProjectMaking
         {
             ShaderTemplate.Lit => AssetFiles.NewLitShaderName,
             ShaderTemplate.Ui => AssetFiles.NewUiShaderName,
+            ShaderTemplate.Sprite => AssetFiles.NewSpriteShaderName,
             _ => AssetFiles.NewUnlitShaderName,
         },
         ShaderFiles.Extension,
@@ -391,6 +392,7 @@ public sealed class ProjectMaking
         {
             ShaderTemplate.Lit => ShaderTemplates.Lit,
             ShaderTemplate.Ui => ShaderTemplates.Ui,
+            ShaderTemplate.Sprite => ShaderTemplates.Sprite,
             _ => ShaderTemplates.Unlit,
         }));
 

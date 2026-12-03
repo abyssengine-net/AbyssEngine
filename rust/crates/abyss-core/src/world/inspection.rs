@@ -651,6 +651,15 @@ impl AbyssWorld {
             values.push((crate::ui::material::MATERIAL_CHOICE.to_owned(), json));
         }
 
+        // And a sprite's material, kept beside it as an element's is; see
+        // `crate::sprite::material`.
+        if crate::sprite::material::is_sprite_shading(world, id)
+            && let Some(json) =
+                crate::sprite::material::material_choice(world, &self.asset_registry, entity)
+        {
+            values.push((crate::sprite::material::MATERIAL_CHOICE.to_owned(), json));
+        }
+
         // And a document's stylesheets, which it keeps as it keeps an image; see
         // `crate::ui::style`.
         if crate::ui::style::is_style_sheets(world, id)
@@ -816,6 +825,16 @@ impl AbyssWorld {
         {
             let chosen = self.with_registry(|world, registry| {
                 crate::ui::material::choose_material(world, registry, entity, json)
+            });
+            return chosen;
+        }
+
+        // And a sprite's material.
+        if path == crate::sprite::material::MATERIAL_CHOICE
+            && crate::sprite::material::is_sprite_shading(world, id)
+        {
+            let chosen = self.with_registry(|world, registry| {
+                crate::sprite::material::choose_material(world, registry, entity, json)
             });
             return chosen;
         }

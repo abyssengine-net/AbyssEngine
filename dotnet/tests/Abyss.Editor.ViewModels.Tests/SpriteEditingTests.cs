@@ -7,7 +7,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// Sprites in the editor: made from the 2D Object menu and from an image let go of over the Scene
-/// panel or the hierarchy, shown and changed in their section of the inspector - Image, Color, Flip,
+/// panel or the hierarchy, shown and changed in their section of the inspector - Image, Material, Color, Flip,
 /// Draw Mode, Size and Pivot - and kept in a scene by what they draw.
 /// </summary>
 public sealed class SpriteEditingTests : IDisposable
@@ -113,6 +113,66 @@ public sealed class SpriteEditingTests : IDisposable
     }
 
     /// <summary>
+    /// A sprite's Material: none as it is made; a material file set in its row draws it, said by the
+    /// row, and undone; one given as a material file is dropped on it draws it too, and undone leaves
+    /// it none; one running Bevy's own surface is not given.
+    /// </summary>
+    [Fact]
+    public void ASpritesMaterialIsGivenAndUndone()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"abyss-sprite-material-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(root, "assets", "fx"));
+        Directory.CreateDirectory(Path.Combine(root, "shaders"));
+        File.WriteAllText(Path.Combine(root, "shaders", "flash.wesl"), ShaderTemplates.Sprite);
+        File.WriteAllText(Path.Combine(root, "assets", "fx", "flash.mat"), """{"abyssMaterial": 1, "shader": "shaders/flash.wesl"}""");
+        File.WriteAllText(Path.Combine(root, "assets", "fx", "plain.mat"), """{"abyssMaterial": 1, "shader": "standard"}""");
+        try
+        {
+            World world = World.Create(new WorldSetup { Assets = new AssetSetup(Path.Combine(root, "assets")) });
+            _worlds.Add(world);
+            (EditorViewModel editor, Func<ulong> made) = Editor(world);
+            string assets = Path.Combine(root, "assets");
+            editor.Project.Scan(assets, AssetDatabase.Open(assets), ["scripts", "shaders"]);
+            Assert.True(editor.Hierarchy.Edits.Create(NewEntity.Sprites[1], null));
+            ulong sprite = made();
+            editor.Select(sprite);
+            Shown(editor);
+
+            SpriteMaterialRow row = Assert.Single(Section(editor, "Sprite").Rows!.OfType<SpriteMaterialRow>());
+            Assert.Equal(string.Empty, row.Key);
+            Assert.Null(world.MaterialOf(sprite));
+
+            row.Set("fx/flash.mat");
+            Assert.Equal("fx/flash.mat", world.PathOf(world.MaterialOf(sprite)!.Value));
+            Shown(editor);
+            Assert.Equal("fx/flash.mat", row.Key);
+            editor.History.Undo.Execute();
+            Assert.Null(world.MaterialOf(sprite));
+
+            editor.Assign([sprite], "fx/flash.mat");
+            Assert.Equal("fx/flash.mat", world.PathOf(world.MaterialOf(sprite)!.Value));
+            editor.History.Undo.Execute();
+            Assert.Null(world.MaterialOf(sprite));
+
+            int changes = editor.History.Count;
+            editor.Assign([sprite], "fx/plain.mat");
+            Assert.Null(world.MaterialOf(sprite));
+            Assert.Equal(changes, editor.History.Count);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(root, recursive: true);
+            }
+            catch (IOException)
+            {
+                // A test that cannot tidy up is not a test that failed.
+            }
+        }
+    }
+
+    /// <summary>
     /// A sprite's section: the image it draws, by its shape's name or its file's path, changed to
     /// another and to none, and undone; its Draw Mode by a sprite's draw modes' names; its Flip; its
     /// Size, its image's own until one is given, and its image's again; and its Pivot, picked at a
@@ -130,9 +190,9 @@ public sealed class SpriteEditingTests : IDisposable
 
         InspectorSection section = Section(editor, "Sprite");
         Assert.Equal(
-            [typeof(SpriteImageRow), typeof(ChoiceRow), typeof(TicksRow), typeof(ChoiceRow), typeof(SpriteSizeRow), typeof(PivotRow), typeof(FieldRow), typeof(FieldRow)],
+            [typeof(SpriteImageRow), typeof(SpriteMaterialRow), typeof(ChoiceRow), typeof(TicksRow), typeof(ChoiceRow), typeof(SpriteSizeRow), typeof(PivotRow), typeof(FieldRow), typeof(FieldRow)],
             section.Rows!.Select(row => row.GetType()));
-        Assert.Equal(["Image", "Color", "Flip", "Draw Mode", "Size", "Pivot", "Sorting Layer", "Order in Layer"], section.Rows!.Select(row => row.Label));
+        Assert.Equal(["Image", "Material", "Color", "Flip", "Draw Mode", "Size", "Pivot", "Sorting Layer", "Order in Layer"], section.Rows!.Select(row => row.Label));
         Assert.DoesNotContain(editor.Inspector.Sections, other => other.Title is "Anchor" or "Sorting Order");
 
         var image = (SpriteImageRow)section.Rows![0];
@@ -156,20 +216,20 @@ public sealed class SpriteEditingTests : IDisposable
         editor.History.Undo.Execute();
         Assert.Equal(world.ImageByName("Square"), world.SpriteImage(sprite));
 
-        var mode = (ChoiceRow)section.Rows![3];
+        var mode = (ChoiceRow)section.Rows![4];
         Assert.Equal(["Simple", "Scaled", "Sliced", "Tiled"], mode.Choice.Variants.Select(variant => mode.NameOf(variant.Name)));
         Assert.True(mode.Choice.Choose("Sliced"));
         Shown(editor);
         Assert.Equal("Sliced", mode.Choice.Variant);
 
-        var flip = (TicksRow)section.Rows![2];
+        var flip = (TicksRow)section.Rows![3];
         Assert.Equal(["X", "Y"], flip.Ticks.Select(tick => tick.Label));
         flip.Ticks[0].Field.Values[0].Flag = true;
         Shown(editor);
         Assert.True(flip.Ticks[0].Field.Values[0].Flag);
         Assert.False(flip.Ticks[1].Field.Values[0].Flag);
 
-        var size = (SpriteSizeRow)section.Rows![4];
+        var size = (SpriteSizeRow)section.Rows![5];
         Assert.Equal((false, 1d, 1d), (size.Custom, size.Width, size.Height));
         size.Set(0, -5);
         size.Set(1, double.NaN);
@@ -182,7 +242,7 @@ public sealed class SpriteEditingTests : IDisposable
         Shown(editor);
         Assert.Equal((false, 1d), (size.Custom, size.Width));
 
-        var pivot = (PivotRow)section.Rows![5];
+        var pivot = (PivotRow)section.Rows![6];
         Assert.Equal("Center", pivot.Place);
         int before = editor.History.Count;
         pivot.Use("Top Left");
@@ -253,8 +313,8 @@ public sealed class SpriteEditingTests : IDisposable
             editor.Select(square);
             Shown(editor);
 
-            var layer = (FieldRow)Section(editor, "Sprite").Rows![6];
-            var order = (FieldRow)Section(editor, "Sprite").Rows![7];
+            var layer = (FieldRow)Section(editor, "Sprite").Rows![7];
+            var order = (FieldRow)Section(editor, "Sprite").Rows![8];
             Assert.True(layer.Field.IsSortingLayer);
             Assert.False(order.Field.IsSortingLayer);
             Assert.Equal(SortingLayers.Default, layer.Field.SortingLayer);
@@ -265,15 +325,15 @@ public sealed class SpriteEditingTests : IDisposable
             Assert.Equal(before + 1, editor.History.Count);
             order.Field.Values[0].Value = 3;
             Shown(editor);
-            layer = (FieldRow)Section(editor, "Sprite").Rows![6];
-            order = (FieldRow)Section(editor, "Sprite").Rows![7];
+            layer = (FieldRow)Section(editor, "Sprite").Rows![7];
+            order = (FieldRow)Section(editor, "Sprite").Rows![8];
             Assert.Equal(front.Id, layer.Field.SortingLayer);
             Assert.Equal(3d, order.Field.Values[0].Value);
 
             editor.History.Undo.Execute();
             editor.History.Undo.Execute();
             Shown(editor);
-            layer = (FieldRow)Section(editor, "Sprite").Rows![6];
+            layer = (FieldRow)Section(editor, "Sprite").Rows![7];
             Assert.Equal(SortingLayers.Default, layer.Field.SortingLayer);
 
             // Two picked, on different layers: neither said, and one given to both as one change.
@@ -282,13 +342,13 @@ public sealed class SpriteEditingTests : IDisposable
             editor.Hierarchy.Click(editor.Hierarchy.Entities.Single(row => row.Id == square));
             editor.Hierarchy.Click(editor.Hierarchy.Entities.Single(row => row.Id == circle), toggle: true);
             Shown(editor);
-            layer = (FieldRow)Section(editor, "Sprite").Rows![6];
+            layer = (FieldRow)Section(editor, "Sprite").Rows![7];
             Assert.Null(layer.Field.SortingLayer);
             before = editor.History.Count;
             Assert.True(layer.Field.UseSortingLayer(SortingLayers.Default));
             Assert.Equal(before + 1, editor.History.Count);
             Shown(editor);
-            layer = (FieldRow)Section(editor, "Sprite").Rows![6];
+            layer = (FieldRow)Section(editor, "Sprite").Rows![7];
             Assert.Equal(SortingLayers.Default, layer.Field.SortingLayer);
 
             Assert.False(order.Field.UseSortingLayer(front.Id), "not a layer's row");
@@ -315,10 +375,10 @@ public sealed class SpriteEditingTests : IDisposable
         Shown(editor);
         editor.Hierarchy.Click(editor.Hierarchy.Entities.Single(row => row.Id == circle));
         Shown(editor);
-        var flip = (TicksRow)Section(editor, "Sprite").Rows![2];
+        var flip = (TicksRow)Section(editor, "Sprite").Rows![3];
         flip.Ticks[1].Field.Values[0].Flag = true;
-        Assert.True(((FieldRow)Section(editor, "Sprite").Rows![6]).Field.UseSortingLayer(7));
-        ((FieldRow)Section(editor, "Sprite").Rows![7]).Field.Values[0].Value = -4;
+        Assert.True(((FieldRow)Section(editor, "Sprite").Rows![7]).Field.UseSortingLayer(7));
+        ((FieldRow)Section(editor, "Sprite").Rows![8]).Field.Values[0].Value = -4;
 
         SceneDocument document = SceneFile.Capture(world, [circle, checker]).Document;
 

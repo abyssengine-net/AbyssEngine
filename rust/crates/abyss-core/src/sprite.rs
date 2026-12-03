@@ -39,6 +39,12 @@
 //! Inspector changes it like any enum, written whole ([`image_choice`], [`choose_image`]). A file
 //! cut into slices also names the slice it shows, `"slice"`, by its id ([`sheet`]).
 //!
+//! # Its material
+//!
+//! A sprite can be drawn with a material file whose shader is a sprite's, through Bevy's own
+//! drawing of it, extended by the shader: kept beside it, in [`material::SpriteShading`], as one
+//! more choice; see [`material`].
+//!
 //! # Its order among cameras
 //!
 //! Its order is 1: after the engine's 3D camera (0) and before the in-game UI's (2) and the
@@ -81,6 +87,7 @@ use bevy_transform::components::Transform;
 use crate::engine::EngineOwned;
 use crate::render::EngineCamera;
 
+pub mod material;
 pub mod preview;
 pub(crate) mod shape;
 pub mod sheet;
@@ -144,6 +151,9 @@ pub(crate) fn install(app: &mut App) {
     // Where each sprite is drawn among the others.
     sorting::install(app);
 
+    // The material file each is drawn with, if any.
+    material::install(app);
+
     // The slices of the images cut into them, and how many of each image's pixels make a unit.
     sheet::install(app);
 
@@ -182,6 +192,7 @@ pub(crate) fn install_rendering(app: &mut App) {
     install(app);
     app.add_plugins(bevy_sprite_render::SpriteRenderPlugin);
     sorting::render::install(app);
+    material::install_rendering(app);
     // After Bevy has given each sprite its material in `PostUpdate`, and before the frame is
     // extracted, which copies a material as it is then: so a sprite is drawn with its corners and
     // tiles in units the frame its material is made.
@@ -192,34 +203,58 @@ pub(crate) fn install_rendering(app: &mut App) {
 /// world units, over its image's pixels per unit; see the module's notes. Worked out from the
 /// sprite's own values each time and written only where they differ, so a material is never scaled
 /// twice and one shared by sprites of one image is written once. A value of none or less counts as
-/// one: a new Tiled sprite's stretch is zero, which Bevy would divide by.
+/// one: a new Tiled sprite's stretch is zero, which Bevy would divide by. A sprite drawn with a
+/// material file is drawn with Bevy's material extended ([`material`]), whose own part is scaled the
+/// same.
 pub(crate) fn scale_slices(
     sprites: Query<(
         &Sprite,
         &bevy_sprite_render::MeshMaterial2d<bevy_sprite_render::SpriteMeshMaterial>,
     )>,
+    shaded_sprites: Query<(
+        &Sprite,
+        &bevy_sprite_render::MeshMaterial2d<crate::shading::sprite::ShadedSprite>,
+    )>,
     images: Option<Res<bevy_asset::Assets<Image>>>,
     sheets: Option<Res<sheet::SpriteSheets>>,
     mut materials: ResMut<bevy_asset::Assets<bevy_sprite_render::SpriteMeshMaterial>>,
+    mut shaded: Option<ResMut<bevy_asset::Assets<crate::shading::sprite::ShadedSprite>>>,
 ) {
-    for (sprite, material) in &sprites {
+    let wanted = |sprite: &Sprite| {
         if !sprite.image_mode.uses_slices() {
-            continue;
+            return None;
         }
-        let Some(loaded) =
-            images.as_deref().and_then(|images| images.get(&sprite.image)).map(Image::size_f32)
-        else {
-            continue;
-        };
+        let loaded =
+            images.as_deref().and_then(|images| images.get(&sprite.image)).map(Image::size_f32)?;
         // One way: Bevy's corner scale and stretches are one number for both.
         let per_pixel = sheets.as_deref().map_or(1.0 / PIXELS_PER_UNIT, |sheets| {
             sheets.units_per_pixel(sprite.image.id(), loaded).x
         });
-        let wanted = in_units(&sprite.image_mode, per_pixel);
+        Some(in_units(&sprite.image_mode, per_pixel))
+    };
+
+    for (sprite, material) in &sprites {
+        let Some(wanted) = wanted(sprite) else {
+            continue;
+        };
         if materials.get(&material.0).is_some_and(|made| made.image_mode != wanted)
             && let Some(mut made) = materials.get_mut(&material.0)
         {
             made.image_mode = wanted;
+        }
+    }
+
+    let Some(shaded) = shaded.as_deref_mut() else {
+        return;
+    };
+    for (sprite, material) in &shaded_sprites {
+        let Some(wanted) = wanted(sprite) else {
+            continue;
+        };
+        if shaded.get(&material.0).is_some_and(|made| made.base.image_mode != wanted)
+            && let Some(mut made) = shaded.get_mut(&material.0)
+        {
+            made.base.image_mode = wanted;
         }
     }
 }

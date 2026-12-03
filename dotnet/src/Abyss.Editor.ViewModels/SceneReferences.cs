@@ -115,13 +115,13 @@ internal static partial class SceneReferences
     private const string TilemapTileset = "tileset";
 
     /// <summary>
-    /// The material file a UI element, a particle emitter, a Trail or a Line is drawn with, or an emitter's
+    /// The material file a UI element, a sprite, a particle emitter, a Trail or a Line is drawn with, or an emitter's
     /// trails, as the engine keeps it among their choices - <c>{"material":"ui/fill.mat","guid":"..."}</c> - or null for any other
     /// field and for none.
     /// </summary>
     private static SceneReference? DrawnMaterial(SceneComponent component, SceneField field)
     {
-        if (component.Name is not (UiMaterialEditor.Component or ParticleEmitterEditor.Component or TrailEditor.Component or LineEditor.Component) || field.Name is not ("material" or ParticleEmitterEditor.TrailMaterial) || field.Choice is not string value)
+        if (component.Name is not (UiMaterialEditor.Component or SpriteEditor.MaterialComponent or ParticleEmitterEditor.Component or TrailEditor.Component or LineEditor.Component) || field.Name is not ("material" or ParticleEmitterEditor.TrailMaterial) || field.Choice is not string value)
         {
             return null;
         }

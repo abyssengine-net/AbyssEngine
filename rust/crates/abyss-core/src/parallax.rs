@@ -376,6 +376,7 @@ fn make_copy(world: &mut World, layer: Entity, made_of: &[Entity]) -> Copied {
         MeshMaterial2d<ColorMaterial>,
         RenderLayers,
         crate::sprite::SortingOrder,
+        crate::sprite::material::SpriteShading,
     )>();
     let mut cloner = cloner.finish();
     let mut made: EntityHashMap<Entity> = EntityHashMap::default();
@@ -424,6 +425,11 @@ fn follow(world: &mut World, made_of: &[Entity], copy: &[Entity], seen: Tick, no
         }
         if let Some(order) = changed::<crate::sprite::SortingOrder>(world, source, seen, now) {
             world.entity_mut(target).insert(order);
+        }
+        if let Some(shading) =
+            changed::<crate::sprite::material::SpriteShading>(world, source, seen, now)
+        {
+            world.entity_mut(target).insert(shading);
         }
         if let Some(layers) = changed::<RenderLayers>(world, source, seen, now) {
             world.entity_mut(target).insert(layers);

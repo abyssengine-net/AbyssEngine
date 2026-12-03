@@ -33,8 +33,17 @@ pub(crate) fn material_choice(
     entity: Entity,
 ) -> Option<String> {
     let node = world.get_entity(entity).ok()?.get::<MaterialNode<ShaderMaterial>>()?;
-    let Some(id) = registry.shaded_id(&node.0) else {
-        return (node.0 == bevy_asset::Handle::default()).then(|| "null".to_owned());
+    written(registry, &node.0)
+}
+
+/// A material running a game's shader as a choice keeps it, a UI element's and a sprite's alike:
+/// `null` for none, and a file by its path and identity. `None` for a material no file was read for.
+pub(crate) fn written(
+    registry: &AssetRegistry,
+    material: &bevy_asset::Handle<ShaderMaterial>,
+) -> Option<String> {
+    let Some(id) = registry.shaded_id(material) else {
+        return (*material == bevy_asset::Handle::default()).then(|| "null".to_owned());
     };
     let path = registry.asset_path(id).ok().filter(|path| !path.is_empty())?;
     let written = match registry.asset_index().id_of(path) {
@@ -42,6 +51,43 @@ pub(crate) fn material_choice(
         None => serde_json::json!({ "material": path }),
     };
     Some(written.to_string())
+}
+
+/// The material a choice names, as [`written`] writes one: none for `null`, and otherwise the
+/// file's, read or found by its identity where it moved, with its path. `noun` says what is being
+/// chosen, for a refusal: `a UI material`.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidChoice`] for JSON naming no material that way, and what reading the file
+/// refuses.
+pub(crate) fn chosen(
+    world: &mut World,
+    registry: &mut AssetRegistry,
+    json: &str,
+    noun: &str,
+) -> AbyssResult<Option<(AnyMaterial, String)>> {
+    let invalid = |why: &str| AbyssError::InvalidChoice(format!("{noun} {why}: {json}"));
+    let value: serde_json::Value =
+        serde_json::from_str(json).map_err(|_| invalid("is not JSON"))?;
+    match &value {
+        serde_json::Value::Null => Ok(None),
+        serde_json::Value::Object(named) => {
+            let known = named
+                .get("guid")
+                .and_then(serde_json::Value::as_str)
+                .and_then(crate::asset::index::FileId::parse)
+                .and_then(|id| registry.asset_index().path_of(id).map(str::to_owned));
+            let path = known
+                .or_else(|| {
+                    named.get("material").and_then(serde_json::Value::as_str).map(str::to_owned)
+                })
+                .ok_or_else(|| invalid("names no file"))?;
+            let id = registry.load_material(world, &path)?;
+            Ok(Some((registry.any_material(id)?, path)))
+        }
+        _ => Err(invalid("is neither none nor a file")),
+    }
 }
 
 /// Has an element drawn with the material `json` names, as [`material_choice`] writes one, giving it
@@ -58,29 +104,10 @@ pub(crate) fn choose_material(
     entity: Entity,
     json: &str,
 ) -> AbyssResult<()> {
-    let invalid = |why: &str| AbyssError::InvalidChoice(format!("a UI material {why}: {json}"));
-    let value: serde_json::Value =
-        serde_json::from_str(json).map_err(|_| invalid("is not JSON"))?;
-    let handle = match &value {
-        serde_json::Value::Null => bevy_asset::Handle::default(),
-        serde_json::Value::Object(named) => {
-            let known = named
-                .get("guid")
-                .and_then(serde_json::Value::as_str)
-                .and_then(crate::asset::index::FileId::parse)
-                .and_then(|id| registry.asset_index().path_of(id).map(str::to_owned));
-            let path = known
-                .or_else(|| {
-                    named.get("material").and_then(serde_json::Value::as_str).map(str::to_owned)
-                })
-                .ok_or_else(|| invalid("names no file"))?;
-            let id = registry.load_material(world, &path)?;
-            match registry.any_material(id)? {
-                AnyMaterial::Shaded(handle) => handle,
-                AnyMaterial::Standard(_) => return Err(drawn_by_surface(&path)),
-            }
-        }
-        _ => return Err(invalid("is neither none nor a file")),
+    let handle = match chosen(world, registry, json, "a UI material")? {
+        None => bevy_asset::Handle::default(),
+        Some((AnyMaterial::Shaded(handle), _)) => handle,
+        Some((AnyMaterial::Standard(_), path)) => return Err(drawn_by_surface(&path)),
     };
 
     let mut found =
