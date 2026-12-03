@@ -19,6 +19,8 @@
     <Description>The AbyssEngine SDK's native library for $(AbyssNativeRuntime), which a game built with AbyssEngine.Sdk on such a machine is given.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>abyss_128.png</PackageIcon>
+    <PackageTags>abyssengine;native</PackageTags>
     <PackageProjectUrl>https://abyssengine.net</PackageProjectUrl>
     <RepositoryUrl>https://github.com/abyssengine-net/AbyssEngine</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -37,6 +39,7 @@
   <!-- What nuget.org shows on the package's page. -->
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\assets\icons\logo\abyss_128.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

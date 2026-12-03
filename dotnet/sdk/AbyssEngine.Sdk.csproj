@@ -23,6 +23,8 @@
     <Description>The AbyssEngine SDK: a game's project is &lt;Project Sdk="AbyssEngine.Sdk/$(Version)"&gt;.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>abyss_128.png</PackageIcon>
+    <PackageTags>abyssengine;game-engine;gamedev;bevy;ecs;2d;3d;csharp</PackageTags>
     <PackageProjectUrl>https://abyssengine.net</PackageProjectUrl>
     <RepositoryUrl>https://github.com/abyssengine-net/AbyssEngine</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -42,6 +44,7 @@
   <!-- What nuget.org shows on the package's page. -->
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\assets\icons\logo\abyss_128.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <!-- Built first, so what is packed is there; nothing of them is this project's. -->
