@@ -72,3 +72,11 @@ public int Size { get; }
 ```
 
 Total size of the field in bytes.
+
+### Range
+
+```csharp
+public FieldRange? Range { get; init; }
+```
+
+The two ends an editor's slider for it goes between, as a shader value's `@range` and a field's `[Range]` say; null for a number typed alone.

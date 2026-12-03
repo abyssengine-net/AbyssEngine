@@ -218,6 +218,12 @@ public readonly record struct MaterialField(string Name, int Offset, FieldKind K
 {
     /// <summary>Total size of the field in bytes.</summary>
     public int Size => Kind.SizeOf() * Count;
+
+    /// <summary>
+    /// The two ends an editor's slider for it goes between, as a shader value's <c>@range</c> and a
+    /// field's <c>[Range]</c> say; null for a number typed alone.
+    /// </summary>
+    public FieldRange? Range { get; init; }
 }
 
 /// <summary>
@@ -427,18 +433,25 @@ public struct MaterialSpec
         // The four channels of a color are one row with four boxes, which is how a vector is
         // shown everywhere else in the inspector - and the engine stores them as `[f32; 4]`, so
         // one field of four is what the other side says they are too.
+        //
+        // Metallic, roughness, reflectance and the cutoff are each a share of 0 to 1, as Bevy's
+        // surface reads them (bevy_pbr 0.20.1, `src/pbr_material.rs`), so each is a slider.
+        var share = new FieldRange(0, 1);
         return
         [
             new MaterialField("base_color", At(ref spec, ref spec.Red), FieldKind.F32, 4),
             new MaterialField("emissive", At(ref spec, ref spec.EmissiveRed), FieldKind.F32, 4),
-            new MaterialField("metallic", At(ref spec, ref spec.Metallic), FieldKind.F32, 1),
+            new MaterialField("metallic", At(ref spec, ref spec.Metallic), FieldKind.F32, 1) { Range = share },
             new MaterialField(
                 "perceptual_roughness",
                 At(ref spec, ref spec.PerceptualRoughness),
                 FieldKind.F32,
-                1),
-            new MaterialField("reflectance", At(ref spec, ref spec.Reflectance), FieldKind.F32, 1),
-            new MaterialField("alpha_cutoff", At(ref spec, ref spec.AlphaCutoff), FieldKind.F32, 1),
+                1)
+            {
+                Range = share,
+            },
+            new MaterialField("reflectance", At(ref spec, ref spec.Reflectance), FieldKind.F32, 1) { Range = share },
+            new MaterialField("alpha_cutoff", At(ref spec, ref spec.AlphaCutoff), FieldKind.F32, 1) { Range = share },
             new MaterialField("tiling", At(ref spec, ref spec.TilingX), FieldKind.F32, 2),
             new MaterialField("offset", At(ref spec, ref spec.OffsetX), FieldKind.F32, 2),
         ];

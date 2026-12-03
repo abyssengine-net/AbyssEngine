@@ -332,7 +332,8 @@ public sealed class MaterialViewModel : IFieldOwner
                     Channel(field, element),
                     field.Offset + (element * stride),
                     field.Kind,
-                    spec.Read(field, element));
+                    spec.Read(field, element),
+                    new ValueHints(field.Range?.For(field.Kind), null, false));
             }
         }
 

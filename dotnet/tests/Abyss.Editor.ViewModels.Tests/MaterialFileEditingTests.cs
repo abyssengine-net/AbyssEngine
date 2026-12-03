@@ -177,7 +177,7 @@ public sealed class MaterialFileEditingTests : IDisposable
 
     /// <summary>
     /// A material file picked shows the material the world has for it: Bevy's own surface, its
-    /// rows; and the Shader list, Bevy's own surface first.
+    /// rows, a slider for each share of 0 to 1; and the Shader list, Bevy's own surface first.
     /// </summary>
     [Fact]
     public void AMaterialFilePickedShowsItsMaterial()
@@ -196,6 +196,14 @@ public sealed class MaterialFileEditingTests : IDisposable
         Assert.Equal(world.LoadMaterial("materials/Red.mat"), material.Id);
         Assert.True(material.IsFile);
         Assert.Equal(0.25, material.Fields.Single(field => field.Name == "metallic").Values[0].Value, 5);
+
+        // Each share of 0 to 1 a slider; Tiling numbers typed alone.
+        foreach (string share in (string[])["metallic", "perceptual_roughness", "reflectance", "alpha_cutoff"])
+        {
+            Assert.Equal(new FieldRange(0, 1), material.Fields.Single(field => field.Name == share).Values[0].Range);
+        }
+
+        Assert.Null(material.Fields.Single(field => field.Name == "tiling").Values[0].Range);
     }
 
     /// <summary>
