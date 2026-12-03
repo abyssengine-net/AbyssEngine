@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/abyss-core", "crates/abyss-ffi", "crates/abyss-macros", "crates/abyss-player", "crates/abyss-bench", "crates/abyss-box2d", "crates/abyss-jolt", "crates/abyss-recast", "crates/abyss-astcenc", "crates/abyss-imgui"]
 
 [workspace.package]
-version = "0.11.0"
+version = "0.12.0"
 edition = "2024"
 authors = ["Null Software"]
 license = "MIT OR Apache-2.0"
