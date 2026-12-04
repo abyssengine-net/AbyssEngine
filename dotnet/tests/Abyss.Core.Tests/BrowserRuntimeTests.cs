@@ -147,6 +147,12 @@ public sealed class BrowserRuntimeTests
         Assert.Contains("abyssTouchScreen", called);
         Assert.Contains("abyssHoldLeave", called);
         Assert.Contains("abyssNumberFormat", called);
+        Assert.Contains("abyssKeyboardFields", called);
+        Assert.Contains("abyssKeyboardFocus", called);
+        Assert.Contains("abyssKeyboardBlur", called);
+        Assert.Contains("abyssKeyboardText", called);
+        Assert.Contains("abyssKeyboardState", called);
+        Assert.Contains("abyssKeyboardWrite", called);
         Assert.All(called, name => Assert.True(
             page.Contains($"globalThis.{name} = ", StringComparison.Ordinal),
             $"abyss-web.js does not put {name} on its global object, where the engine's import of it looks"));

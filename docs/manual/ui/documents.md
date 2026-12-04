@@ -130,6 +130,8 @@ Tick **Password** to show a dot for each character. Your code still reads what w
 
 On a phone, a field with focus opens the keyboard for its **Content**: a number pad for **Digits** and number fields, a phone pad for **Phone**, and a keyboard with `@` for **Email**. A number field that takes numbers below zero gets a keyboard with a minus, and a **Password** field gets the phone's password keyboard, which suggests nothing and learns nothing typed. Its **Done** key submits the field and closes the keyboard. On an iPhone, the number and phone pads have no Done key, so a bar with **Done** shows above them. A tap on empty space leaves the keyboard open; **Done**, a tap on another control, or Android's Back closes it, and a tap on the field opens it again. While the keyboard covers the field, what's in the documents on the screen slides up with it to show the field. Each document's root stays where it is, so its background still covers the screen. A [UI panel in the world](#ui-panel) or a document with a [UI Follow](#ui-follow) doesn't move; read `World.Display.OnScreenKeyboard` to move it yourself.
 
+A web game on a phone or tablet does the same in the browser's keyboard. The browser opens it when the player taps a field, so a field your code focuses opens it only where the browser allows, and never on an iPhone. A field on a [UI panel in the world](#ui-panel) opens no keyboard in a browser.
+
 While a text field has focus, the keyboard reaches only the **UI** input map, so W types a letter instead of moving the player. The mouse and gamepads still reach your other maps. A key still held when the field loses focus, such as the Enter that sent a chat line, is ignored by them until it's released.
 
 ### UI Number Field

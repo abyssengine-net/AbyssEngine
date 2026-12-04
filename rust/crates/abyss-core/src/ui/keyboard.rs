@@ -14,7 +14,9 @@
 //! the field's the same (`android`, built for Android alone): what the keyboard changes is given to
 //! the field, and what changes the field otherwise - a hardware keyboard's key, the game's code, an
 //! edit the field refuses - is given back to the keyboard, which so sees the field's own text, for
-//! its suggestions and its capitals.
+//! its suggestions and its capitals. A browser on a touch screen shows its keyboard only for a field
+//! of the page's, so the page keeps one, hidden, which is kept in step with the field the same way
+//! (`web`, built for the web alone).
 //!
 //! # Moved up above it
 //!
@@ -54,6 +56,8 @@ use super::panel::UiPanel;
 mod android;
 #[cfg(target_os = "ios")]
 mod ios;
+#[cfg(all(target_arch = "wasm32", not(test)))]
+mod web;
 
 /// How far up from the bottom of the screen the on-screen keyboard reaches, in logical pixels, as
 /// [`crate::display::SafeArea`]'s are: none while none is shown, and where the platform has none.
@@ -93,7 +97,11 @@ pub struct PressKeepsField(pub bool);
 #[allow(clippy::derivable_impls, reason = "true on a phone, which a derive would not say")]
 impl Default for PressKeepsField {
     fn default() -> Self {
-        Self(cfg!(any(target_os = "android", target_os = "ios")))
+        // A browser on a touch screen too, whose keyboard is the page's own (`web`).
+        Self(
+            cfg!(any(target_os = "android", target_os = "ios"))
+                || (cfg!(target_arch = "wasm32") && super::style::UiTouch::default().0),
+        )
     }
 }
 
@@ -119,10 +127,12 @@ pub(crate) fn install(app: &mut bevy_app::App) {
     android::install(app);
     #[cfg(target_os = "ios")]
     ios::install(app);
+    #[cfg(all(target_arch = "wasm32", not(test)))]
+    web::install(app);
 }
 
 /// The keys an on-screen keyboard shows for a field, by what the field takes.
-#[cfg(any(test, target_os = "ios"))]
+#[cfg(any(test, target_os = "ios", target_arch = "wasm32"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Keys {
     /// Letters, for any text.
@@ -146,8 +156,57 @@ pub(crate) enum Keys {
     Pin,
 }
 
+#[cfg(any(test, target_arch = "wasm32"))]
+impl Keys {
+    /// What the page calls these keys as it dresses its keyboard's field for them (`abyss-web.js`,
+    /// `abyssKeyboardFocus`).
+    pub(crate) fn page_name(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::Digits => "digits",
+            Self::Decimal => "decimal",
+            Self::Signed => "signed",
+            Self::Phone => "phone",
+            Self::Email => "email",
+            Self::Url => "url",
+            Self::Password => "password",
+            Self::Pin => "pin",
+        }
+    }
+}
+
+/// Where a field is on the page, left, top, width and height in the page's pixels, from its middle
+/// and size in the window's, which are the page's times the window's scale.
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(crate) fn page_rect(middle: bevy_math::Vec2, size: bevy_math::Vec2, scale: f32) -> [f64; 4] {
+    let scale = scale.max(f32::EPSILON);
+    let corner = (middle - size / 2.0) / scale;
+    let size = size / scale;
+    [f64::from(corner.x), f64::from(corner.y), f64::from(size.x), f64::from(size.y)]
+}
+
+/// The byte offset in `text` of what is `units` UTF-16 units in, as Java's and JavaScript's string
+/// indices count; its end past it.
+#[cfg(any(test, target_os = "android", target_arch = "wasm32"))]
+pub(crate) fn bytes_at(text: &str, units: usize) -> usize {
+    let mut counted = 0;
+    for (at, c) in text.char_indices() {
+        if counted >= units {
+            return at;
+        }
+        counted += c.len_utf16();
+    }
+    text.len()
+}
+
+/// How many UTF-16 units of `text` are before its byte offset `bytes`.
+#[cfg(any(test, target_os = "android", target_arch = "wasm32"))]
+pub(crate) fn units_at(text: &str, bytes: usize) -> usize {
+    text.get(..bytes).unwrap_or(text).chars().map(char::len_utf16).sum()
+}
+
 /// The keys a field asks for; none for what is no field.
-#[cfg(any(test, target_os = "ios"))]
+#[cfg(any(test, target_os = "ios", target_arch = "wasm32"))]
 pub(crate) fn keys_for(world: &World, field: Entity) -> Option<Keys> {
     use super::controls::{UiNumberContent, UiNumberField, UiTextContent, UiTextField};
 

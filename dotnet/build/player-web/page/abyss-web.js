@@ -129,6 +129,127 @@ globalThis.abyssNumberFormat = () => {
   return separator + zero;
 };
 
+// A phone's keyboard for the game's text and number fields (abyss_core::ui::keyboard, web): a field
+// of the page's, hidden, which a browser shows its keyboard for as it shows none for a canvas. The
+// engine tells the page where the game's fields are on the canvas and which keys each takes, and a
+// finger lifted on one focuses the page's field there and then, as iOS's Safari opens a keyboard
+// only from the finger's own handler; the engine keeps the two fields saying the same, reads Done,
+// and lets go of the page's field as the game's lets go of focus. On a touch screen alone.
+const keyboard = { field: null, kind: "", rects: new Float64Array(0), kinds: [], done: 0, held: false };
+const KEYS = {
+  text: { type: "text", inputMode: "text" },
+  digits: { type: "text", inputMode: "numeric" },
+  decimal: { type: "text", inputMode: "decimal" },
+  // A number that takes a minus: a pad of digits has none.
+  signed: { type: "text", inputMode: "text" },
+  phone: { type: "text", inputMode: "tel" },
+  email: { type: "text", inputMode: "email" },
+  url: { type: "text", inputMode: "url" },
+  password: { type: "password", inputMode: "text" },
+  pin: { type: "password", inputMode: "numeric" },
+};
+function keyboardField() {
+  if (keyboard.field) return keyboard.field;
+  const field = document.createElement("input");
+  field.setAttribute("enterkeyhint", "done");
+  field.setAttribute("aria-hidden", "true");
+  // Seen by the browser, which shows no keyboard for a field hidden or off the page, but not by the
+  // player: clear, its caret too, at the top of the page, where a keyboard never covers it, so the
+  // browser does not scroll the page to show it; of 16 pixels, as iOS zooms into a smaller field.
+  field.style.cssText =
+    "position: fixed; left: 0; top: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0;" +
+    "font-size: 16px; caret-color: transparent; pointer-events: none;";
+  field.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    keyboard.done++;
+  });
+  document.body.append(field);
+  keyboard.field = field;
+  return field;
+}
+function dressKeyboard(kind) {
+  const field = keyboardField();
+  if (keyboard.kind === kind) return field;
+  const keys = KEYS[kind] ?? KEYS.text;
+  field.type = keys.type;
+  field.inputMode = keys.inputMode;
+  // Suggestions and capitals for prose alone: none for an address, a number or a secret.
+  const prose = kind === "text";
+  field.autocomplete = prose ? "on" : "off";
+  field.setAttribute("autocapitalize", prose ? "sentences" : "off");
+  field.setAttribute("autocorrect", prose ? "on" : "off");
+  field.spellcheck = prose;
+  keyboard.kind = kind;
+  return field;
+}
+const keyboardFocused = () => keyboard.field !== null && document.activeElement === keyboard.field;
+// How far up the keyboard reaches over the canvas, in the page's pixels: what of the canvas the
+// browser's visual viewport leaves below it, as the keyboard shrinks that and not the page.
+function keyboardCovered() {
+  const view = globalThis.visualViewport;
+  const canvas = document.getElementById("abyss");
+  if (!view || !canvas || !keyboardFocused()) return 0;
+  return Math.max(0, canvas.getBoundingClientRect().bottom - (view.offsetTop + view.height));
+}
+// The game's field a point of the page is on, by its place in what the engine told; -1 for none.
+function keyboardFieldAt(x, y) {
+  const canvas = document.getElementById("abyss");
+  if (!canvas) return -1;
+  const box = canvas.getBoundingClientRect();
+  const rects = keyboard.rects;
+  for (let at = 0; at * 4 + 3 < rects.length; at++) {
+    const left = box.left + rects[at * 4], top = box.top + rects[at * 4 + 1];
+    if (x >= left && x <= left + rects[at * 4 + 2] && y >= top && y <= top + rects[at * 4 + 3]) return at;
+  }
+  return -1;
+}
+// winit focuses the canvas as each finger comes down (winit 0.30.13, web_sys/pointer.rs:113-119),
+// which would close the keyboard at every touch: whether the page's field had focus is noted before,
+// and focus given back after, so the game alone says when its field lets go.
+addEventListener("pointerdown", (event) => {
+  keyboard.held = event.pointerType !== "mouse" && keyboardFocused();
+}, { capture: true });
+addEventListener("pointerdown", () => {
+  if (keyboard.held && !keyboardFocused()) keyboard.field.focus({ preventScroll: true });
+  keyboard.held = false;
+});
+addEventListener("pointerup", (event) => {
+  if (event.pointerType === "mouse" || event.target?.id !== "abyss") return;
+  const at = keyboardFieldAt(event.clientX, event.clientY);
+  if (at < 0) return;
+  const field = dressKeyboard(keyboard.kinds[at]);
+  // A keyboard the player closed leaves the field focused, which focusing again does not reopen.
+  if (keyboardFocused() && keyboardCovered() === 0) field.blur();
+  field.focus({ preventScroll: true });
+});
+globalThis.abyssKeyboardFields = (rects, kinds) => {
+  keyboard.rects = rects;
+  keyboard.kinds = kinds.split("\n");
+};
+globalThis.abyssKeyboardFocus = (kind, text, start, end) => {
+  // Another kind of keys for a field already focused: its keyboard is shown again for them.
+  if (keyboardFocused() && keyboard.kind !== kind) keyboard.field.blur();
+  const field = dressKeyboard(kind);
+  field.value = text;
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(start, end);
+};
+globalThis.abyssKeyboardBlur = () => {
+  if (keyboardFocused()) keyboard.field.blur();
+};
+globalThis.abyssKeyboardText = () => keyboard.field?.value ?? "";
+globalThis.abyssKeyboardState = () => {
+  const field = keyboard.field;
+  return new Float64Array([field?.selectionStart ?? 0, field?.selectionEnd ?? 0, keyboard.done, keyboardCovered()]);
+};
+globalThis.abyssKeyboardWrite = (text, start, end) => {
+  const field = keyboardField();
+  if (field.value !== text) field.value = text;
+  // Not on a field without focus, which iOS's Safari would focus for it.
+  if (keyboardFocused()) field.setSelectionRange(start, end);
+};
+
 for (const type of ["pointerdown", "pointerup", "keydown", "touchend"]) {
   addEventListener(type, () => {
     if (waitingLink === null) return;

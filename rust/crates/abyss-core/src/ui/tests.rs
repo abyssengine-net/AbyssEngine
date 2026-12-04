@@ -3684,6 +3684,50 @@ mod controls {
         }
     }
 
+    /// What a browser's page dresses its keyboard's field by: each kind of keys its own name, which
+    /// `abyss-web.js` reads; a field's place on the page in the page's pixels, from its middle and
+    /// size in the window's; and a caret given and read in the UTF-16 units a page counts.
+    #[test]
+    fn a_pages_keyboard_is_told_the_field_as_the_page_counts() {
+        use bevy_math::Vec2;
+
+        use crate::ui::keyboard::{Keys, bytes_at, page_rect, units_at};
+
+        let names = [
+            Keys::Text,
+            Keys::Digits,
+            Keys::Decimal,
+            Keys::Signed,
+            Keys::Phone,
+            Keys::Email,
+            Keys::Url,
+            Keys::Password,
+            Keys::Pin,
+        ]
+        .map(Keys::page_name);
+        assert_eq!(
+            names,
+            ["text", "digits", "decimal", "signed", "phone", "email", "url", "password", "pin"]
+        );
+        let page = include_str!("../../../../../dotnet/build/player-web/page/abyss-web.js");
+        for name in names {
+            assert!(
+                page.contains(&format!("  {name}: {{ type:")),
+                "abyss-web.js has no keys {name}"
+            );
+        }
+
+        assert_eq!(
+            page_rect(Vec2::new(300.0, 100.0), Vec2::new(200.0, 40.0), 2.0),
+            [100.0, 40.0, 100.0, 20.0]
+        );
+
+        // An emoji is two UTF-16 units and four bytes.
+        let text = "a😀b";
+        assert_eq!((units_at(text, 1), units_at(text, 5), units_at(text, 6)), (1, 3, 4));
+        assert_eq!((bytes_at(text, 1), bytes_at(text, 3), bytes_at(text, 9)), (1, 5, 6));
+    }
+
     /// A phone keyboard's return key, and Done, are Enter with no key under it, told from a
     /// hardware keyboard's Enter, which the UI map's Submit is, and from a line break typed.
     #[test]

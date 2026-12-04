@@ -399,8 +399,8 @@ pub(crate) fn give_field_text(found: &mut EntityWorldMut<'_>, text: &str) {
 
 /// Has a text field hold `text` with its caret at `selection`, byte offsets in `text`, as a
 /// phone's keyboard gives them: a password field shows it as bullets, its caret between the same
-/// characters. The Android keyboard's, and its tests' anywhere.
-#[cfg(any(target_os = "android", test))]
+/// characters. The Android keyboard's and a browser's, and their tests' anywhere.
+#[cfg(any(target_os = "android", target_arch = "wasm32", test))]
 pub(crate) fn put_field_text(
     world: &mut World,
     field: Entity,
@@ -429,8 +429,8 @@ pub(crate) fn put_field_text(
 
 /// Where a text field's caret is, as byte offsets in what it holds: a password field's caret is
 /// between the same characters of its own text as of the bullets its editor shows. The Android
-/// keyboard's, and its tests' anywhere.
-#[cfg(any(target_os = "android", test))]
+/// keyboard's and a browser's, and their tests' anywhere.
+#[cfg(any(target_os = "android", target_arch = "wasm32", test))]
 pub(crate) fn field_selection(found: EntityRef<'_>) -> Option<(usize, usize)> {
     let editable = found.get::<EditableText>()?;
     let (anchor, focus) = selection_of(editable);

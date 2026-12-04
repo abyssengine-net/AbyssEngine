@@ -24,7 +24,7 @@ use bevy_text::EditableText;
 use bevy_window::{PrimaryWindow, Window};
 use jni::{JValue, jni_sig, jni_str};
 
-use super::ScreenKeyboard;
+use super::{ScreenKeyboard, bytes_at, units_at};
 use crate::ui::controls::{
     self, TypedInto, UiNumberContent, UiNumberField, UiTextContent, UiTextField,
 };
@@ -277,23 +277,6 @@ fn too_long(world: &World, field: Entity, text: &str) -> bool {
 /// Has a field say what the keyboard says, its caret where the keyboard's is.
 fn put(world: &mut World, field: Entity, said: &Said) {
     controls::put_field_text(world, field, &said.text, said.selection);
-}
-
-/// The byte offset in `text` of what is `units` UTF-16 units in; its end past it.
-fn bytes_at(text: &str, units: usize) -> usize {
-    let mut counted = 0;
-    for (at, c) in text.char_indices() {
-        if counted >= units {
-            return at;
-        }
-        counted += c.len_utf16();
-    }
-    text.len()
-}
-
-/// How many UTF-16 units of `text` are before its byte offset `bytes`.
-fn units_at(text: &str, bytes: usize) -> usize {
-    text.get(..bytes).unwrap_or(text).chars().map(char::len_utf16).sum()
 }
 
 /// Shows the keyboard again for a field pressed while it is closed, as [`mirror`] next runs: one
