@@ -181,6 +181,8 @@ public sealed class PurchasesPackageTests : IDisposable
         Type shop = game.GetType("Shop.Game.Shop", throwOnError: true)!;
         using var playing = new Schedule(world);
         playing.AddPlugins(game, packages);
+        Task starting = playing.Begin(null, inEditor: true, out _);
+        Step(world, () => starting.IsCompleted);
         playing.Started();
 
         List<EditorWindowItem> shown = [];

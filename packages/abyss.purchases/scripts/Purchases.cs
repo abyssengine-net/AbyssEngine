@@ -77,7 +77,10 @@ public sealed class Purchases
         _events = new Events(this);
     }
 
-    /// <summary>The store purchases are made in, once the game has started: <c>Test Store</c> in the editor; null where none sells.</summary>
+    /// <summary>
+    /// The store purchases are made in, from the game's start - its plugins' BeforeFirstScene - on:
+    /// <c>Test Store</c> in the editor; null where none sells.
+    /// </summary>
     public string? Store => _store?.Name;
 
     /// <summary>
@@ -221,14 +224,15 @@ public sealed class Purchases
         inEditor ? editorStore : _stores.FirstOrDefault(store => store.RunsHere);
 
     /// <summary>
-    /// Starts selling in <paramref name="store"/>: from a flow, whose engine thread every call comes
-    /// back to, until <paramref name="stopping"/>; the store reached at once, so what was left
-    /// unfinished is granted.
+    /// Starts selling in <paramref name="store"/>: from the game's code on the engine thread, which
+    /// every call comes back to, until <paramref name="stopping"/>; the store reached at once, so what
+    /// was left unfinished is granted. Calls can be made as soon as it returns its task, the store
+    /// still being reached.
     /// </summary>
     internal async Task Start(IPurchaseStore? store, CancellationToken stopping)
     {
         _engine = SynchronizationContext.Current
-            ?? throw new InvalidOperationException("Purchases start from a flow, on the engine thread.");
+            ?? throw new InvalidOperationException("Purchases start from the game's code, on the engine thread.");
         _stopping = stopping;
         _store = store;
         _started.TrySetResult();

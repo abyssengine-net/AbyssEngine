@@ -62,7 +62,7 @@ public sealed class PurchasesPluginTests : IDisposable
             grantedOn = Environment.CurrentManagedThreadId;
         });
 
-        playing.Started();
+        Play(playing);
         Assert.Equal("Test Store", purchases.Store);
 
         Task<BuyResult> buying = Task.Run(() => purchases.Buy(Gems));
@@ -105,11 +105,39 @@ public sealed class PurchasesPluginTests : IDisposable
         Purchases purchases = _world.Services.Get<Purchases>();
         purchases.AddStore(new FakeStore { RunsHere = false });
 
-        playing.Started();
+        Play(playing);
         Assert.Null(purchases.Store);
         Task<BuyResult> buying = purchases.Buy(Gems);
         Step(() => buying.IsCompleted);
         Assert.Equal(PurchaseError.NoStore, (await buying).Failure!.Error);
+    }
+
+    /// <summary>
+    /// A game's own plugin, built after Purchases', can ask it as the game starts, before the first
+    /// scene - whether the player owns No Ads, to know whether to show a banner there - and the store
+    /// is picked by then: the start doesn't wait on a flow, which starts only after it.
+    /// </summary>
+    [Fact]
+    public async Task TheGameAsksPurchasesBeforeItsFirstScene()
+    {
+        _world.Application.Start(new PlayerSettings(), "Shop", inEditor: false);
+        using var playing = new Schedule(_world);
+        playing.AddPlugin(new PurchasesPlugin());
+        var store = new FakeStore { Owning = new([new OwnedProduct { Product = new ProductKey("NoAds"), ProductId = "no_ads", Kind = ProductKind.NonConsumable, TransactionId = "t1", Bought = DateTimeOffset.UnixEpoch }]) };
+        _world.Services.Get<Purchases>().AddStore(store);
+        string? storeAtStart = null;
+        Ownership? noAds = null;
+        playing.AddPlugin(new AtStart(async start =>
+        {
+            Purchases purchases = start.World.Services.Get<Purchases>();
+            storeAtStart = purchases.Store;
+            noAds = await purchases.Owns(new ProductKey("NoAds"));
+        }));
+
+        Task starting = playing.Begin(null, inEditor: false, out _);
+        Step(() => starting.IsCompleted);
+        await starting;
+        Assert.Equal(("Fake Store", Ownership.Owned), (storeAtStart, noAds));
     }
 
     /// <summary>
@@ -152,6 +180,14 @@ public sealed class PurchasesPluginTests : IDisposable
             problems.Select(problem => (problem.Path, problem.Message)).Order());
     }
 
+    /// <summary>Starts the game as the player and the editor do: every plugin's BeforeFirstScene, then Started.</summary>
+    private void Play(Schedule playing)
+    {
+        Task starting = playing.Begin(null, inEditor: _world.Application.InEditor, out _);
+        Step(() => starting.IsCompleted);
+        playing.Started();
+    }
+
     private void Step(Func<bool> done)
     {
         for (int frame = 0; frame < 600 && !done(); frame++)
@@ -161,5 +197,15 @@ public sealed class PurchasesPluginTests : IDisposable
         }
 
         Assert.True(done(), "it never happened");
+    }
+
+    /// <summary>A game's plugin whose BeforeFirstScene is <paramref name="start"/>.</summary>
+    private sealed class AtStart(Func<GameStart, Task> start) : IPlugin
+    {
+        public void Build(Schedule schedule)
+        {
+        }
+
+        public Task BeforeFirstScene(GameStart start1) => start(start1);
     }
 }

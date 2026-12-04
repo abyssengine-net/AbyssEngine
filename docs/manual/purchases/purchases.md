@@ -116,6 +116,8 @@ BuyResult result = await purchases.Buy(Products.Gems100);
 
 Call `Buy`, and the calls below, from a flow, a plugin hook or your UI's code (see [A game's start, flows and services](../scripting/lifecycle.md)). The store is asked, and your handler runs, on the engine thread between frames.
 
+Your plugin's `BeforeFirstScene` can ask too, for example whether the player owns No Ads before the first scene decides on a banner. The first scene then waits for the store's answer.
+
 ## Prices
 
 Show the store's price, never one written into the game: it's in the player's currency, and the store can change it. Ask each time the shop opens:

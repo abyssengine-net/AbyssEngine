@@ -26,7 +26,7 @@ Its calls can be made from any code of the game's; the store is asked, and the h
 public string? Store { get; }
 ```
 
-The store purchases are made in, once the game has started: `Test Store` in the editor; null where none sells.
+The store purchases are made in, from the game's start - its plugins' BeforeFirstScene - on: `Test Store` in the editor; null where none sells.
 
 ### Account
 

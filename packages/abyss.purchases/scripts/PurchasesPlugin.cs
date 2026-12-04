@@ -15,10 +15,13 @@ namespace Abyss.Purchases;
 /// <remarks>
 /// It is built before the plugins of the packages that need it, a store's, and before the game's
 /// own, so each finds the service as it builds: a store's package to add its store, the game to give
-/// it what grants a purchase.
+/// it what grants a purchase. Its <see cref="BeforeFirstScene"/> runs before theirs too, so the
+/// store is picked by the time the game's own runs, and the game can ask Purchases from there.
 /// </remarks>
 public sealed class PurchasesPlugin : IPlugin
 {
+    private Purchases? _purchases;
+
     /// <inheritdoc/>
     public void Build(Schedule schedule)
     {
@@ -33,14 +36,29 @@ public sealed class PurchasesPlugin : IPlugin
         }
 
         world.Services.Add(purchases);
+        _purchases = purchases;
+    }
 
-        // Started as a flow, whose code runs on the engine thread, once every plugin has built and has
-        // given the stores it has.
-        schedule.AddFlow("Purchases", flow =>
+    /// <summary>
+    /// Picks the store, once every plugin has built and given the stores it has, and starts reaching
+    /// it. The game's start doesn't wait for the store: a call the game makes meanwhile waits for it
+    /// instead.
+    /// </summary>
+    /// <param name="start">The game starting.</param>
+    public Task BeforeFirstScene(GameStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        if (_purchases is not { } purchases)
         {
-            IPurchaseStore? test = world.Services.TryGet(out TestStore? store) ? store : null;
-            return purchases.Start(purchases.Pick(world.Application.InEditor, test), flow.Stopping);
-        });
+            return Task.CompletedTask;
+        }
+
+        // Not a flow: flows start only once every plugin's BeforeFirstScene is over, the game's own
+        // included, which would wait forever on a call it made to Purchases.
+        World world = start.World;
+        IPurchaseStore? test = world.Services.TryGet(out TestStore? store) ? store : null;
+        _ = purchases.Start(purchases.Pick(world.Application.InEditor, test), start.Stopping);
+        return Task.CompletedTask;
     }
 }
 
