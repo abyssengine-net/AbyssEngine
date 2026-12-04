@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Xml.Linq;
 using Abyss.Core;
 using Abyss.Tooling;
 
@@ -114,8 +115,9 @@ public interface IPlayerPublisher
     /// </summary>
     /// <remarks>Called off the interface thread, once the app is made of what <see cref="Publish"/> built.</remarks>
     /// <param name="app">The app, its whole path.</param>
+    /// <param name="entitlements">The entitlements' plist it is signed with, its whole path: an iOS app's for App Store Connect, which Xcode signs again with them; null for none.</param>
     /// <returns>What went wrong, which does not stop the build; empty where nothing did.</returns>
-    IReadOnlyList<string> Sign(string app) => [];
+    IReadOnlyList<string> Sign(string app, string? entitlements = null) => [];
 
     /// <summary>
     /// Signs an iOS app for a device: by <paramref name="identity"/>, with the entitlements of
@@ -296,9 +298,9 @@ public sealed class GameBuilder
     /// <summary>
     /// What an iOS build for a device is signed with - its Xcode, team, bundle identifier, the folder
     /// Xcode may make a profile in, and what stops it - off the interface thread:
-    /// <see cref="IOSSigning.Prepare(IOSTools, string, string, string, CancellationToken)"/> unless a test says. Throws <see cref="IOException"/> saying why it cannot be.
+    /// <see cref="IOSSigning.Prepare(IOSTools, string, string, XElement, string, CancellationToken)"/> unless a test says. Throws <see cref="IOException"/> saying why it cannot be.
     /// </summary>
-    public Func<IOSTools, string, string, string, CancellationToken, IOSSigned> SignForIOS { get; set; } = IOSSigning.Prepare;
+    public Func<IOSTools, string, string, XElement, string, CancellationToken, IOSSigned> SignForIOS { get; set; } = IOSSigning.Prepare;
 
     /// <summary>
     /// What an iOS app's <c>Info.plist</c> says of the Xcode and the Mac that built it, for the
@@ -805,7 +807,7 @@ public sealed class GameBuilder
         GamePlatform platform = Platform;
         AndroidToolsFinder findAndroid = FindAndroidTools;
         IOSToolsFinder findIOS = FindIOSTools;
-        Func<IOSTools, string, string, string, CancellationToken, IOSSigned> signForIOS = SignForIOS;
+        Func<IOSTools, string, string, XElement, string, CancellationToken, IOSSigned> signForIOS = SignForIOS;
         Func<IOSTools, bool, XcodeToolchain?> toolchainOf = ToolchainOf;
         bool iosAppStore = platform == GamePlatform.IOS && !ForRunning && (CommandLine.IOSUpload || IOSAppStoreWanted(home));
         bool iosUpload = iosAppStore && (CommandLine.IOSUpload || IOSUploadWanted(home));
@@ -843,6 +845,17 @@ public sealed class GameBuilder
                 IOSChoice ios;
                 PlayerSettings player;
                 string signing = Path.Combine(home, TextureCache.FolderName, "build", "ios-signing");
+
+                // What the game's packages add of their own: entitlements its profile must grant,
+                // and keys of its Info.plist and privacy manifest.
+                IReadOnlyList<InstalledPackage> packages = GamePackages.In(home);
+                List<string> unasked = [];
+                XElement asked = IOSPackagePlists.EntitlementsOf(packages, unasked);
+                if (unasked.Count > 0)
+                {
+                    return new PlayerPublished(null, [.. unasked.Select(why => $"the app could not be built: {why}")], TimeSpan.Zero);
+                }
+
                 try
                 {
                     ios = IOSOf(home, findIOS(out _) ?? throw new IOException(IOSRefusedLater), overrides, iosDevice, iosAppStore);
@@ -857,7 +870,7 @@ public sealed class GameBuilder
                     // Store Connect, Xcode signs it as it exports it.
                     if (ios.Team is { } team && !iosAppStore)
                     {
-                        ios = ios with { Signed = signForIOS(ios.Tools, team, ios.BundleIdentifier, signing, stop) };
+                        ios = ios with { Signed = signForIOS(ios.Tools, team, ios.BundleIdentifier, asked, signing, stop) };
                     }
                 }
                 catch (Exception unread) when (unread is FormatException or IOException)
@@ -877,6 +890,12 @@ public sealed class GameBuilder
                 try
                 {
                     made = IOSBundle.Make(folder, name, ios, player);
+                    IReadOnlyList<string> unmerged = IOSPackagePlists.AddTo(made, packages);
+                    if (unmerged.Count > 0)
+                    {
+                        return new PlayerPublished(null, [.. unmerged.Select(why => $"the app could not be made: {why}")], compiled.Took) { Notes = noted };
+                    }
+
                     IReadOnlyList<string> unmade = IconFor(publisher, made, ios, home, database);
                     if (iosAppStore && unmade.Count > 0)
                     {
@@ -888,7 +907,15 @@ public sealed class GameBuilder
                     {
                         Directory.CreateDirectory(signing);
                         entitlements = Path.Combine(signing, "entitlements.plist");
-                        File.WriteAllText(entitlements, IOSSigning.Entitlements(signed.Profile, ios.BundleIdentifier));
+                        File.WriteAllText(entitlements, IOSSigning.Entitlements(signed.Profile, ios.BundleIdentifier, asked));
+                    }
+                    else if (iosAppStore && asked.HasElements)
+                    {
+                        // Xcode signs the app for the App Store as it exports it, with the
+                        // entitlements its signature has, turning their capabilities on.
+                        Directory.CreateDirectory(signing);
+                        entitlements = Path.Combine(signing, "entitlements.plist");
+                        File.WriteAllText(entitlements, IOSPackagePlists.Write(asked));
                     }
                 }
                 catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
@@ -900,7 +927,7 @@ public sealed class GameBuilder
                 // for the App Store, as its Organizer does an archive of its own.
                 if (iosAppStore)
                 {
-                    PlayerPublished exported = ExportForAppStore(publisher, compiled with { Notes = [.. noted, .. publisher.Sign(made)] }, made, folder, name, ios, player, stop);
+                    PlayerPublished exported = ExportForAppStore(publisher, compiled with { Notes = [.. noted, .. publisher.Sign(made, entitlements)] }, made, folder, name, ios, player, stop);
                     return iosUpload && exported.Executable is { } ipa
                         ? Upload(publisher, exported, ipa, folder, name, ios, overrides.IOSBuildNumber is null, stop)
                         : exported;

@@ -495,9 +495,10 @@ internal sealed class GameProject : IPlayerPublisher
     /// Signs a Mac app ad hoc - <c>codesign --force --deep --sign -</c>, the executable and the
     /// libraries inside it with it - as a Mac with Apple Silicon needs anything it runs to be; nothing
     /// on any other platform. Notarizing it, which a game downloaded needs to open without macOS
-    /// asking, takes a developer's own Apple account, and comes later.
+    /// asking, takes a developer's own Apple account, and comes later. An iOS app for App Store
+    /// Connect is signed with <paramref name="entitlements"/>, which Xcode keeps as it signs it again.
     /// </summary>
-    public IReadOnlyList<string> Sign(string app)
+    public IReadOnlyList<string> Sign(string app, string? entitlements = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(app);
 
@@ -514,7 +515,7 @@ internal sealed class GameProject : IPlayerPublisher
             RedirectStandardError = true,
         };
 
-        foreach (string argument in (string[])["--force", "--deep", "--sign", "-", app])
+        foreach (string argument in (string[])["--force", "--deep", "--sign", "-", .. entitlements is null ? (string[])[] : ["--entitlements", entitlements], app])
         {
             start.ArgumentList.Add(argument);
         }

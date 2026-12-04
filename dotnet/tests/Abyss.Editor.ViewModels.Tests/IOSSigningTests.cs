@@ -145,6 +145,52 @@ public sealed class IOSSigningTests
         Assert.Contains("No Account for Team", refused.Message, StringComparison.Ordinal);
         IOException nothing = Assert.Throws<IOException>(() => IOSSigning.Prepare(Team, "net.abyssengine.orbit", [plugged with { Connected = true }], _ => null, _ => null));
         Assert.Contains("Manage Certificates", nothing.Message, StringComparison.Ordinal);
+
+        // What the game's packages ask for, said where no profile grants it.
+        const string Push = " that grants aps-environment";
+        IOException unpushed = Assert.Throws<IOException>(() => IOSSigning.Prepare(Team, "net.abyssengine.orbit", [unplugged], _ => null, _ => throw new InvalidOperationException("nothing is made"), Push));
+        Assert.Contains("no development profile for net.abyssengine.orbit that grants aps-environment on Jane's iPhone", unpushed.Message, StringComparison.Ordinal);
+        IOException ungranted = Assert.Throws<IOException>(() => IOSSigning.Prepare(Team, "net.abyssengine.orbit", [plugged with { Connected = true }], _ => null, _ => null, Push));
+        Assert.Contains("no development profile for net.abyssengine.orbit that grants aps-environment after it: turn the capabilities on", ungranted.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// What a game's packages ask to be signed with picks the profile: one that grants all of it over
+    /// one that does not, which is chosen otherwise; and the app is signed with each as the profile
+    /// grants it - a development profile's aps-environment over a package's production, as Xcode
+    /// signs, and what a profile grants as a wildcard narrowed to what was asked.
+    /// </summary>
+    [Fact]
+    public void PackagesEntitlementsChooseTheProfileAndAreSignedAsItGrantsThem()
+    {
+        using X509Certificate2 certificate = Certificate(Team);
+        IReadOnlyList<SigningIdentity> identities = [new SigningIdentity(certificate.Thumbprint.ToUpperInvariant(), "Apple Development: Jane Doe (A1B2C3D4E5)", Team)];
+        var now = new DateTime(2026, 11, 17, 0, 0, 0, DateTimeKind.Utc);
+        ProvisioningProfile own = IOSSigning.Profile("/profiles/own.mobileprovision", Plist($"{Team}.net.abyssengine.orbit", certificate, "PHONE"))! with { Expires = now.AddDays(300) };
+        ProvisioningProfile push = IOSSigning.Profile("/profiles/push.mobileprovision", Plist($"{Team}.net.abyssengine.orbit", certificate, "PHONE", """
+            <key>aps-environment</key><string>development</string>
+            <key>com.apple.developer.associated-domains</key><string>*</string>
+            """))! with { Expires = now.AddDays(100) };
+        XElement asked = XElement.Parse("""
+            <dict>
+              <key>aps-environment</key><string>production</string>
+              <key>com.apple.developer.associated-domains</key><array><string>applinks:example.com</string></array>
+            </dict>
+            """);
+
+        Assert.True(push.Grants(asked));
+        Assert.False(own.Grants(asked));
+        Assert.Same(push, IOSSigning.Chosen([own, push], Team, "net.abyssengine.orbit", "PHONE", identities, now, asked));
+        Assert.Same(own, IOSSigning.Chosen([own, push], Team, "net.abyssengine.orbit", "PHONE", identities, now));
+        Assert.Null(IOSSigning.Chosen([own], Team, "net.abyssengine.orbit", "PHONE", identities, now, asked));
+
+        XElement signed = XDocument.Parse(IOSSigning.Entitlements(push, "net.abyssengine.orbit", asked)).Root!.Element("dict")!;
+        Assert.Equal(
+            ["application-identifier", "com.apple.developer.team-identifier", "get-task-allow", "aps-environment", "com.apple.developer.associated-domains"],
+            signed.Elements("key").Select(key => key.Value));
+        XElement Of(string key) => signed.Elements("key").Single(each => each.Value == key).ElementsAfterSelf().First();
+        Assert.Equal("development", Of("aps-environment").Value);
+        Assert.Equal(["applinks:example.com"], Of("com.apple.developer.associated-domains").Elements("string").Select(domain => domain.Value));
     }
 
     /// <summary>Xcode's project of an empty app names the app's identifier and the team, signed automatically for iOS 18.</summary>
@@ -159,6 +205,12 @@ public sealed class IOSSigningTests
         Assert.Contains("CODE_SIGN_STYLE = Automatic;", project, StringComparison.Ordinal);
         Assert.Contains($"IPHONEOS_DEPLOYMENT_TARGET = {IOSBundle.MinimumSystem};", project, StringComparison.Ordinal);
         Assert.Equal(project.Count(letter => letter == '{'), project.Count(letter => letter == '}'));
+        Assert.DoesNotContain("CODE_SIGN_ENTITLEMENTS", project, StringComparison.Ordinal);
+
+        // Asked to sign with entitlements, which Xcode turns the capabilities of on for the identifier.
+        string entitled = IOSSigning.StubProject(Team, "net.abyssengine.orbit", entitled: true);
+        Assert.Contains("buildSettings = {CODE_SIGN_ENTITLEMENTS = Stub/Stub.entitlements; CODE_SIGN_STYLE = Automatic;", entitled, StringComparison.Ordinal);
+        Assert.Equal(entitled.Count(letter => letter == '{'), entitled.Count(letter => letter == '}'));
     }
 
     /// <summary>A certificate made here whose subject names <paramref name="team"/> as Apple's do.</summary>
@@ -170,7 +222,7 @@ public sealed class IOSSigningTests
     }
 
     /// <summary>A profile's plist as <c>security cms -D</c> unwraps one: for <paramref name="appId"/>, the certificate's, on <paramref name="device"/>.</summary>
-    private static string Plist(string appId, X509Certificate2 certificate, string device) => $"""
+    private static string Plist(string appId, X509Certificate2 certificate, string device, string granted = "") => $"""
         <?xml version="1.0" encoding="UTF-8"?>
         <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
         <plist version="1.0">
@@ -194,6 +246,7 @@ public sealed class IOSSigningTests
                     <string>{Team}.*</string>
                     <string>com.apple.token</string>
                 </array>
+                {granted}
             </dict>
             <key>ExpirationDate</key>
             <date>2027-11-17T12:00:00Z</date>

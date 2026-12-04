@@ -19,7 +19,7 @@ The editor creates `packages/acme.demo` with empty folders and a `package.json`.
 | `assets/`, `scripts/`, `shaders/` | Its assets, C# and shaders |
 | `rust/`, `native/`, `web/` | Its Rust crate, native libraries and web page scripts, if it has any |
 | `android/` | Its Java code for Android, if it has any. See [Android code](#android-code). |
-| `ios/` | Its Swift code for iOS, if it has any. See [iOS code](#ios-code). |
+| `ios/` | Its Swift code for iOS, and what it adds to the app's Info.plist, entitlements and privacy manifest, if anything. See [iOS code](#ios-code). |
 | `README`, `CHANGELOG`, `LICENSE` | Any file at the top whose name starts with one of these |
 
 Nothing else in the folder is exported or installed. Your game names a package's files by its id, so `acme.demo://models/rock.glb` is `packages/acme.demo/assets/models/rock.glb`. The package's `shaders/noise.wesl` is `package::noise` to its own shaders and `acme_demo::noise` to your game's.
@@ -250,6 +250,20 @@ A build for iOS compiles each package's Swift as one module, named after the pac
 ```
 
 An iOS build defines `ABYSS_IOS` for your game and its packages.
+
+### Info.plist, entitlements and privacy
+
+A package can add to what the app declares, with a plist in its `ios` folder, written as Xcode writes one:
+
+| File | What it adds to |
+| --- | --- |
+| `ios/Info.plist` | The app's `Info.plist`: an SDK's key, such as `GADApplicationIdentifier`, a usage description such as `NSCameraUsageDescription`, `SKAdNetworkItems` |
+| `ios/Entitlements.plist` | What the app is signed with: a capability, such as `aps-environment` for push notifications |
+| `ios/PrivacyInfo.xcprivacy` | The app's privacy manifest: the APIs its Swift calls that need a reason, and the data it collects |
+
+Each is merged into the app's own: a key it lacks is added, two dictionaries are merged, and two lists are joined, an item both have kept once. So two ad networks' `SKAdNetworkItems` are both in the app. In the privacy manifest, the same API or kind of data from two packages is one entry with every reason or purpose. If two packages give one key different values, or a package gives a value other than the engine's own, the build stops and names both.
+
+For a device, the app's profile must grant each entitlement. If none on the Mac does, the editor has Xcode make one, which turns the capability on for the app's Bundle Identifier in your Apple Developer team. For App Store Connect, Xcode signs the app with them as it exports it. Give `aps-environment` as `development`: a build for App Store Connect gets `production`.
 
 ### Call Swift from C#
 

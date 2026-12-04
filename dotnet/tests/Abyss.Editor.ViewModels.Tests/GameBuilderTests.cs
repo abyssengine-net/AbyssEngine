@@ -774,7 +774,7 @@ public sealed class GameBuilderTests : IDisposable
         var profile = new ProvisioningProfile(profileFile, "iOS Team Provisioning Profile: *", "5KP73JJQPH", "5KP73JJQPH.*", ["PHONE"], DateTime.MaxValue, [], entitlements);
         var identity = new SigningIdentity(new string('A', 40), "Apple Development: Jane Doe (A1B2C3D4E5)", "5KP73JJQPH");
         var asked = new List<(string Team, string Identifier)>();
-        editor.Build.SignForIOS = (tools, team, identifier, work, stop) =>
+        editor.Build.SignForIOS = (tools, team, identifier, granting, work, stop) =>
         {
             asked.Add((team, identifier));
             return new IOSSigned(identity, profile, "PHONE");
@@ -806,6 +806,74 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// A package's ios/Info.plist and ios/Entitlements.plist reach the app: its keys in the app's
+    /// Info.plist; its entitlements asked of the profile, and the app signed with them for a device
+    /// as the profile grants them, and ad hoc with them for App Store Connect, whose export Xcode
+    /// signs with them. One that gives a key the engine writes another value stops the build.
+    /// </summary>
+    [Fact]
+    public void APackagesInfoPlistAndEntitlementsReachTheIOSApp()
+    {
+        string package = Path.Combine(_game, "packages", "acme.push");
+        Directory.CreateDirectory(Path.Combine(package, "ios"));
+        File.WriteAllText(Path.Combine(package, "package.json"), """{"abyssPackage": 1, "id": "acme.push", "version": "1.0.0"}""");
+        static string Plist(string dict) => $"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>{dict}</dict></plist>\n";
+        File.WriteAllText(Path.Combine(package, "ios", IOSPackagePlists.InfoPlist), Plist("<key>GADApplicationIdentifier</key><string>ca-app-pub-3940256099942544~1458002511</string>"));
+        File.WriteAllText(Path.Combine(package, "ios", IOSPackagePlists.Entitlements), Plist("<key>aps-environment</key><string>development</string>"));
+        new PlayerSettings { Product = "Orbit", IOSBundleIdentifier = "net.abyssengine.orbit", IOSTeam = "5KP73JJQPH", IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
+        BuildSettings builds = BuildSettings.Read(_game);
+        builds.IOSDevice = true;
+        builds.Write(_game);
+        EditorViewModel editor = Editor();
+        editor.Build.Platform = GamePlatform.IOS;
+        editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
+        {
+            missing = [];
+            return new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
+        };
+        editor.Build.ToolchainOf = (tools, simulator) => new XcodeToolchain("2611", "17B100", "23B77", "25F84");
+        string profileFile = Path.Combine(_game, "team.mobileprovision.in");
+        File.WriteAllText(profileFile, "a profile");
+        var granted = System.Xml.Linq.XElement.Parse("<dict><key>application-identifier</key><string>5KP73JJQPH.net.abyssengine.orbit</string><key>aps-environment</key><string>development</string><key>get-task-allow</key><true/></dict>");
+        var profile = new ProvisioningProfile(profileFile, "iOS Team Provisioning Profile: net.abyssengine.orbit", "5KP73JJQPH", "5KP73JJQPH.net.abyssengine.orbit", ["PHONE"], DateTime.MaxValue, [], granted);
+        var identity = new SigningIdentity(new string('A', 40), "Apple Development: Jane Doe (A1B2C3D4E5)", "5KP73JJQPH");
+        List<string> asked = [];
+        editor.Build.SignForIOS = (tools, team, identifier, granting, work, stop) =>
+        {
+            asked.AddRange(granting.Elements("key").Select(key => key.Value));
+            return new IOSSigned(identity, profile, "PHONE");
+        };
+        var publisher = new Publisher();
+        editor.Build.Publisher = publisher;
+
+        editor.Build.StartDefault();
+        GameBuilt built = Built(editor);
+
+        Assert.True(built.Succeeded, string.Join("; ", built.Errors));
+        Assert.Equal(["aps-environment"], asked);
+        Assert.Contains("<key>GADApplicationIdentifier</key>\n\t<string>ca-app-pub-3940256099942544~1458002511</string>", File.ReadAllText(Path.Combine(built.Executable!, "Info.plist")), StringComparison.Ordinal);
+        (_, _, string signedWith) = Assert.Single(publisher.SignedForDevice);
+        Assert.Contains("<key>aps-environment</key>", signedWith, StringComparison.Ordinal);
+
+        // For App Store Connect: signed ad hoc with what the package asks, which Xcode keeps as it exports it.
+        builds.IOSAppStore = true;
+        builds.Write(_game);
+        editor.Build.StartDefault();
+        GameBuilt exported = Built(editor);
+        Assert.True(exported.Succeeded, string.Join("; ", exported.Errors));
+        Assert.Contains("<key>aps-environment</key>\n\t<string>development</string>", publisher.SignedWith, StringComparison.Ordinal);
+        string archived = Path.Combine(_game, "builds", "ios", "Orbit.xcarchive", "Products", "Applications", "Orbit.app", "Info.plist");
+        Assert.Contains("<key>GADApplicationIdentifier</key>", File.ReadAllText(archived), StringComparison.Ordinal);
+
+        // A value the engine writes otherwise stops the build, naming the package.
+        File.WriteAllText(Path.Combine(package, "ios", IOSPackagePlists.InfoPlist), Plist("<key>UIRequiresFullScreen</key><false/>"));
+        editor.Build.StartDefault();
+        GameBuilt refused = Built(editor);
+        Assert.False(refused.Succeeded);
+        Assert.StartsWith("the app could not be made: acme.push's Info.plist gives UIRequiresFullScreen as <false/>, where the engine writes <true/>", Assert.Single(refused.Errors), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// For App Store Connect, where Build Settings ask: the app made for a device with Player's build
     /// number, a build server's over it, and what built it in its Info.plist; signed ad hoc, archived
     /// as builds/ios/Orbit.xcarchive with the app inside, and exported by Xcode for the App Store, the
@@ -831,7 +899,7 @@ public sealed class GameBuilderTests : IDisposable
         };
         var toolchain = new XcodeToolchain("2611", "17B100", "23B77", "25F84");
         editor.Build.ToolchainOf = (tools, simulator) => toolchain;
-        editor.Build.SignForIOS = (tools, team, identifier, work, stop) => throw new InvalidOperationException("an App Store build is signed by Xcode as it exports it");
+        editor.Build.SignForIOS = (tools, team, identifier, granting, work, stop) => throw new InvalidOperationException("an App Store build is signed by Xcode as it exports it");
         var publisher = new Publisher();
         editor.Build.Publisher = publisher;
         GameBuilt Build(bool run)
@@ -1538,12 +1606,16 @@ public sealed class GameBuilderTests : IDisposable
             return new PlayerPublished(page, [], TimeSpan.FromSeconds(1)) { Notes = Said };
         }
 
-        public IReadOnlyList<string> Sign(string app)
+        public IReadOnlyList<string> Sign(string app, string? entitlements = null)
         {
             Signed.Add(app);
             Steps.Add("signed");
+            SignedWith = entitlements is null ? null : File.ReadAllText(entitlements);
             return [];
         }
+
+        /// <summary>The entitlements the last app signed ad hoc was signed with, as its plist says them; null for none.</summary>
+        public string? SignedWith { get; private set; }
 
         /// <summary>What it was asked to do to an app, in order: its icon compiled, signed.</summary>
         public List<string> Steps { get; } = [];

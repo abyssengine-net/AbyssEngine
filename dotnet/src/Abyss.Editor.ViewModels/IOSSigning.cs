@@ -35,6 +35,13 @@ public sealed record ProvisioningProfile(string Path, string Name, string Team, 
         string named = AppId[prefix.Length..];
         return named == identifier || (named.EndsWith('*') && identifier.StartsWith(named[..^1], StringComparison.Ordinal));
     }
+
+    /// <summary>Whether it grants every entitlement <paramref name="asked"/> names, whatever the value.</summary>
+    public bool Grants(XElement asked)
+    {
+        ArgumentNullException.ThrowIfNull(asked);
+        return asked.Elements("key").All(key => Entitlements.Elements("key").Any(granted => granted.Value == key.Value));
+    }
 }
 
 /// <summary>What an iOS app for a device is signed with: the identity, the profile, and the device the profile lets it run on.</summary>
@@ -77,6 +84,9 @@ public static class IOSSigning
     /// one of them a wildcard, which no app of its own is signed into.
     /// </summary>
     private static readonly string[] SignedEntitlements = ["application-identifier", "com.apple.developer.team-identifier", "get-task-allow"];
+
+    /// <summary>The entitlements every signature has of its own, which no package asks for.</summary>
+    public static IReadOnlyList<string> SignaturesOwn => SignedEntitlements;
 
     /// <summary>Where Xcode keeps the profiles it makes and downloads: its own folder from Xcode 16, and the one before it.</summary>
     public static IReadOnlyList<string> ProfileFolders { get; } =
@@ -170,28 +180,33 @@ public static class IOSSigning
     /// What an app <paramref name="identifier"/> of <paramref name="team"/> is signed with for a
     /// device: the team's identity, and a profile for the device plugged in, or for the first one
     /// this Mac knows where none is, both made by Xcode where there are none yet
-    /// (<see cref="MakeProfile"/>, its project in <paramref name="work"/>). Off the interface
-    /// thread: making them takes Xcode a while.
+    /// (<see cref="MakeProfile"/>, its project in <paramref name="work"/>). The profile grants
+    /// every entitlement <paramref name="asked"/> names, which the game's packages ask for: Xcode's
+    /// project asks for them too, and Xcode turns each capability on for the app's identifier. Off
+    /// the interface thread: making them takes Xcode a while.
     /// </summary>
     /// <exception cref="IOException">It cannot be signed, saying why and what to do.</exception>
-    public static IOSSigned Prepare(IOSTools tools, string team, string identifier, string work, CancellationToken stop)
+    public static IOSSigned Prepare(IOSTools tools, string team, string identifier, XElement asked, string work, CancellationToken stop)
     {
         ArgumentNullException.ThrowIfNull(tools);
+        ArgumentNullException.ThrowIfNull(asked);
         return Prepare(
             team,
             identifier,
             IOSRunner.Devices(tools),
-            udid => Signed(team, identifier, udid),
-            device => MakeProfile(tools, work, team, identifier, device.Udid, stop));
+            udid => Signed(team, identifier, udid, asked),
+            device => MakeProfile(tools, work, team, identifier, device.Udid, asked, stop),
+            Granting(asked));
     }
 
     /// <summary>
-    /// <see cref="Prepare(IOSTools, string, string, string, CancellationToken)"/> with what it asks
-    /// of this Mac given: the <paramref name="devices"/> it knows, what <paramref name="signed"/> finds
-    /// to sign for a device's UDID, or any device's for null, and what <paramref name="make"/> says
-    /// went wrong having Xcode make it for a device, null where nothing did.
+    /// <see cref="Prepare(IOSTools, string, string, XElement, string, CancellationToken)"/> with what
+    /// it asks of this Mac given: the <paramref name="devices"/> it knows, what
+    /// <paramref name="signed"/> finds to sign for a device's UDID, or any device's for null, and what
+    /// <paramref name="make"/> says went wrong having Xcode make it for a device, null where nothing
+    /// did; <paramref name="granting"/> says what the profile must grant, as the messages say it.
     /// </summary>
-    internal static IOSSigned Prepare(string team, string identifier, IReadOnlyList<IOSDevice> devices, Func<string?, IOSSigned?> signed, Func<IOSDevice, string?> make)
+    internal static IOSSigned Prepare(string team, string identifier, IReadOnlyList<IOSDevice> devices, Func<string?, IOSSigned?> signed, Func<IOSDevice, string?> make, string granting = "")
     {
         ArgumentNullException.ThrowIfNull(devices);
         ArgumentNullException.ThrowIfNull(signed);
@@ -206,7 +221,7 @@ public static class IOSSigning
         {
             throw new IOException(device is null
                 ? "no iPhone or iPad is known to this Mac to sign the app for: plug one in by USB, unlock it and trust this Mac, then build again"
-                : $"there is no development profile for {identifier} on {device.Name}, and Xcode makes one only with it plugged in: plug it in by USB and unlock it, then build again");
+                : $"there is no development profile for {identifier}{granting} on {device.Name}, and Xcode makes one only with it plugged in: plug it in by USB and unlock it, then build again");
         }
 
         // No certificate is no reason to stop: Xcode's automatic signing makes the team's where
@@ -218,11 +233,20 @@ public static class IOSSigning
         }
 
         return signed(device.Udid)
-            ?? throw new IOException($"Xcode built for {device.Name}, but this Mac has no Apple Development certificate of the team {team} with a development profile for {identifier} after it: make the certificate in Xcode > Settings > Accounts, the team's Manage Certificates, + and Apple Development");
+            ?? throw new IOException(granting.Length > 0
+                ? $"Xcode built for {device.Name}, but this Mac has no development profile for {identifier}{granting} after it: turn the capabilities on for {identifier} under Certificates, Identifiers & Profiles at developer.apple.com, then build again"
+                : $"Xcode built for {device.Name}, but this Mac has no Apple Development certificate of the team {team} with a development profile for {identifier} after it: make the certificate in Xcode > Settings > Accounts, the team's Manage Certificates, + and Apple Development");
+    }
+
+    /// <summary>What a profile must grant of <paramref name="asked"/>, as a message says it: <c> that grants aps-environment</c>; empty for nothing.</summary>
+    private static string Granting(XElement asked)
+    {
+        string[] keys = [.. asked.Elements("key").Select(key => key.Value)];
+        return keys.Length == 0 ? string.Empty : $" that grants {string.Join(", ", keys)}";
     }
 
     /// <summary>The team's identity and the profile it signs for <paramref name="udid"/>, any device's for null; null where this Mac has either not.</summary>
-    private static IOSSigned? Signed(string team, string identifier, string? udid)
+    private static IOSSigned? Signed(string team, string identifier, string? udid, XElement asked)
     {
         IReadOnlyList<SigningIdentity> identities = Identities(team);
         if (identities.Count == 0)
@@ -230,7 +254,7 @@ public static class IOSSigning
             return null;
         }
 
-        ProvisioningProfile? profile = Chosen(Profiles(), team, identifier, udid, identities, DateTime.UtcNow);
+        ProvisioningProfile? profile = Chosen(Profiles(), team, identifier, udid, identities, DateTime.UtcNow, asked);
         SigningIdentity? by = profile is null ? null : identities.FirstOrDefault(identity => profile.Certificates.Contains(identity.Sha1, StringComparer.OrdinalIgnoreCase));
         return profile is null || by is null ? null : new IOSSigned(by, profile, udid ?? string.Empty);
     }
@@ -238,14 +262,16 @@ public static class IOSSigning
     /// <summary>
     /// The profile an app <paramref name="identifier"/> of <paramref name="team"/> is signed for to run
     /// on <paramref name="udid"/>, or on any device where it is null, signed by one of
-    /// <paramref name="identities"/>, among <paramref name="profiles"/>; null for none. See the remarks.
+    /// <paramref name="identities"/>, among <paramref name="profiles"/>, granting every entitlement
+    /// <paramref name="asked"/> names; null for none. See the remarks.
     /// </summary>
-    public static ProvisioningProfile? Chosen(IEnumerable<ProvisioningProfile> profiles, string team, string identifier, string? udid, IReadOnlyList<SigningIdentity> identities, DateTime now)
+    public static ProvisioningProfile? Chosen(IEnumerable<ProvisioningProfile> profiles, string team, string identifier, string? udid, IReadOnlyList<SigningIdentity> identities, DateTime now, XElement? asked = null)
     {
         ArgumentNullException.ThrowIfNull(profiles);
         ArgumentNullException.ThrowIfNull(identities);
         return profiles
             .Where(profile => profile.Team == team && profile.Lets(identifier) && profile.Expires > now)
+            .Where(profile => asked is null || profile.Grants(asked))
             .Where(profile => udid is null || profile.Devices.Contains(udid, StringComparer.OrdinalIgnoreCase))
             .Where(profile => identities.Any(identity => profile.Certificates.Contains(identity.Sha1, StringComparer.OrdinalIgnoreCase)))
             .OrderByDescending(profile => profile.AppId == team + "." + identifier)
@@ -331,9 +357,10 @@ public static class IOSSigning
     /// <summary>
     /// The entitlements an app <paramref name="identifier"/> is signed with under
     /// <paramref name="profile"/>, as a plist: its identifier under the team, a wildcard's the app's
-    /// own, the team, and the debugger's leave to attach, as the profile grants them.
+    /// own, the team, and the debugger's leave to attach, as the profile grants them; then each of
+    /// <paramref name="asked"/> the profile grants, which the game's packages ask for.
     /// </summary>
-    public static string Entitlements(ProvisioningProfile profile, string identifier)
+    public static string Entitlements(ProvisioningProfile profile, string identifier, XElement? asked = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         var entitlements = new XElement("dict");
@@ -342,6 +369,20 @@ public static class IOSSigning
             if (Value(profile.Entitlements, key) is { } granted)
             {
                 entitlements.Add(new XElement("key", key), key == "application-identifier" ? new XElement("string", profile.Team + "." + identifier) : new XElement(granted));
+            }
+        }
+
+        foreach (XElement key in asked?.Elements("key") ?? [])
+        {
+            if (!SignedEntitlements.Contains(key.Value, StringComparer.Ordinal)
+                && Value(profile.Entitlements, key.Value) is { } granted
+                && key.ElementsAfterSelf().FirstOrDefault() is { } wanted)
+            {
+                // A development profile grants aps-environment as development, which a package
+                // asking for production is signed with here, as Xcode does; a wildcard or a list
+                // the profile grants is narrowed to what was asked.
+                bool profiles = granted.Name == "string" && wanted.Name == "string" && granted.Value != "*";
+                entitlements.Add(new XElement("key", key.Value), new XElement(profiles ? granted : wanted));
             }
         }
 
@@ -358,13 +399,20 @@ public static class IOSSigning
     /// <paramref name="folder"/>, built for the device with automatic signing; see the remarks.
     /// </summary>
     /// <returns>What went wrong, in Xcode's words; null where it built.</returns>
-    public static string? MakeProfile(IOSTools tools, string folder, string team, string identifier, string udid, CancellationToken stop)
+    public static string? MakeProfile(IOSTools tools, string folder, string team, string identifier, string udid, XElement asked, CancellationToken stop)
     {
         ArgumentNullException.ThrowIfNull(tools);
+        ArgumentNullException.ThrowIfNull(asked);
         Directory.CreateDirectory(Path.Combine(folder, "Stub.xcodeproj"));
         Directory.CreateDirectory(Path.Combine(folder, "Stub"));
         File.WriteAllText(Path.Combine(folder, "Stub", "main.m"), "int main(void) { return 0; }\n");
-        File.WriteAllText(Path.Combine(folder, "Stub.xcodeproj", "project.pbxproj"), StubProject(team, identifier));
+        bool entitled = asked.HasElements;
+        if (entitled)
+        {
+            File.WriteAllText(Path.Combine(folder, "Stub", StubEntitlements), IOSPackagePlists.Write(asked));
+        }
+
+        File.WriteAllText(Path.Combine(folder, "Stub.xcodeproj", "project.pbxproj"), StubProject(team, identifier, entitled));
 
         (int exit, string output, string errors) = Run(
             "/usr/bin/xcrun",
@@ -384,8 +432,16 @@ public static class IOSSigning
         return said.Length > 0 ? said : "xcodebuild failed";
     }
 
-    /// <summary>The <c>project.pbxproj</c> of an empty app <paramref name="identifier"/> of <paramref name="team"/>, signed automatically: one target, one source, iOS 18.</summary>
-    internal static string StubProject(string team, string identifier)
+    /// <summary>What Xcode's project of an empty app asks the app to be signed with, beside its source.</summary>
+    private const string StubEntitlements = "Stub.entitlements";
+
+    /// <summary>
+    /// The <c>project.pbxproj</c> of an empty app <paramref name="identifier"/> of
+    /// <paramref name="team"/>, signed automatically: one target, one source, iOS 18; where
+    /// <paramref name="entitled"/>, with the entitlements beside its source, whose capabilities
+    /// Xcode turns on for the identifier as it signs.
+    /// </summary>
+    internal static string StubProject(string team, string identifier, bool entitled = false)
     {
         static string Id(int n) => n.ToString("X24", CultureInfo.InvariantCulture);
         string quoted = "\"" + identifier.Replace("\"", string.Empty, StringComparison.Ordinal) + "\"";
@@ -406,7 +462,7 @@ public static class IOSSigning
             .AppendLine($"\t\t{Id(9)} = {{isa = PBXProject; attributes = {{LastUpgradeCheck = 1600; TargetAttributes = {{{Id(6)} = {{DevelopmentTeam = {team}; ProvisioningStyle = Automatic; }}; }}; }}; buildConfigurationList = {Id(11)}; compatibilityVersion = \"Xcode 14.0\"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = {Id(4)}; productRefGroup = {Id(5)}; projectDirPath = \"\"; projectRoot = \"\"; targets = ({Id(6)}); }};")
             .AppendLine($"\t\t{Id(8)} = {{isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ({Id(1)}); runOnlyForDeploymentPostprocessing = 0; }};")
             .AppendLine($"\t\t{Id(12)} = {{isa = XCBuildConfiguration; buildSettings = {{SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = {IOSBundle.MinimumSystem}; }}; name = Debug; }};")
-            .AppendLine($"\t\t{Id(13)} = {{isa = XCBuildConfiguration; buildSettings = {{CODE_SIGN_STYLE = Automatic; DEVELOPMENT_TEAM = {team}; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; PRODUCT_BUNDLE_IDENTIFIER = {quoted}; PRODUCT_NAME = Stub; TARGETED_DEVICE_FAMILY = \"1,2\"; }}; name = Debug; }};")
+            .AppendLine($"\t\t{Id(13)} = {{isa = XCBuildConfiguration; buildSettings = {{{(entitled ? $"CODE_SIGN_ENTITLEMENTS = Stub/{StubEntitlements}; " : string.Empty)}CODE_SIGN_STYLE = Automatic; DEVELOPMENT_TEAM = {team}; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; PRODUCT_BUNDLE_IDENTIFIER = {quoted}; PRODUCT_NAME = Stub; TARGETED_DEVICE_FAMILY = \"1,2\"; }}; name = Debug; }};")
             .AppendLine($"\t\t{Id(7)} = {{isa = XCConfigurationList; buildConfigurations = ({Id(13)}); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; }};")
             .AppendLine($"\t\t{Id(11)} = {{isa = XCConfigurationList; buildConfigurations = ({Id(12)}); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; }};")
             .AppendLine("\t};")
