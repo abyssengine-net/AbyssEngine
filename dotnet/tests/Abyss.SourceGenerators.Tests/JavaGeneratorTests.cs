@@ -184,6 +184,75 @@ public sealed class JavaGeneratorTests
         Assert.Contains(logged, entry => entry.Message.StartsWith("acme.billing.Purchases$Store.counted cannot call its [JavaExport] method", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// A class, record, struct, array or list crosses as JSON in a String, written and read as the web
+    /// bridge's: Java's null for a null one, JSON's null read where the result may be null and refused
+    /// where it may not, JSON that is no such value refused as Java's, and an export's read on Java's thread.
+    /// </summary>
+    [Fact]
+    public void BuiltForAndroidWhatElseCrossesAsJson()
+    {
+        const string shop = """
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            using Abyss.Core;
+
+            namespace Acme.Billing;
+
+            public enum Tier { Bronze, Gold }
+
+            public sealed record Product(string Id, string? Price, Tier Tier, List<string> Tags);
+
+            public record struct Point(float X, float Y);
+
+            public static partial class Shop
+            {
+                [JavaImport]
+                public static partial Product[] Products(string[] ids);
+
+                [JavaImport]
+                public static partial Task<Product?> Find(Point at, Point? near);
+
+                [JavaExport]
+                internal static void Bought(Product product, List<Point>? points) { }
+            }
+
+            #if ABYSS_ANDROID
+            public static class Probe
+            {
+                public static string Write(Product[] products) =>
+                    JSCalls.Write(writer => __AbyssJavaJson.Write_Array_Acme_Billing_Product(writer, products));
+
+                public static Product[] Read(string? json) =>
+                    JavaCalls.ReadJson(json, __AbyssJavaJson.Read_Array_Acme_Billing_Product, "acme.billing.Shop.products")!;
+            }
+            #endif
+            """;
+        (Assembly package, string generated, IReadOnlyList<Diagnostic> diagnostics) = Build(shop, android: true, androidNamespace: "acme.billing", allowUnsafe: true);
+        Assert.DoesNotContain(diagnostics, found => found.Severity >= DiagnosticSeverity.Warning);
+        Assert.Contains("return global::Abyss.Core.JavaCalls.ReadJson(global::Abyss.Core.JavaCalls.CallString(\"acme.billing.Shop\", \"products\", [global::Abyss.Core.JavaArgument.Of(ids is null ? null : global::Abyss.Core.JSCalls.Write(__writer => global::__AbyssJavaJson.Write_Array_String(__writer, ids)))]), global::__AbyssJavaJson.Read_Array_Acme_Billing_Product, \"acme.billing.Shop.products\")!;", generated, StringComparison.Ordinal);
+        Assert.Contains("return global::Abyss.Core.JavaCalls.ReadJsonAsync(global::Abyss.Core.JavaCalls.CallStringAsync(\"acme.billing.Shop\", \"find\", [global::Abyss.Core.JavaArgument.Of(global::Abyss.Core.JSCalls.Write(__writer => global::__AbyssJavaJson.Write_Acme_Billing_Point(__writer, at))), global::Abyss.Core.JavaArgument.Of(near is null ? null : global::Abyss.Core.JSCalls.Write(__writer => global::__AbyssJavaJson.Write_Nullable_Acme_Billing_Point(__writer, near)))]), global::__AbyssJavaJson.Read_Acme_Billing_Product, null)!;", generated, StringComparison.Ordinal);
+        Assert.Contains("global::Abyss.Core.JavaCalls.Export(\"acme.billing.Shop\", \"bought\", \"(Ljava/lang/String;Ljava/lang/String;)V\", (nint)(delegate* unmanaged<nint, nint, nint, nint, void>)&Export0);", generated, StringComparison.Ordinal);
+        Assert.Contains("var __v0 = global::Abyss.Core.JavaCalls.ReadJson(global::Abyss.Core.JavaCalls.ReadString(__env, __a0), global::__AbyssJavaJson.Read_Acme_Billing_Product, null);", generated, StringComparison.Ordinal);
+
+        Type probe = package.GetType("Acme.Billing.Probe")!;
+        Type product = package.GetType("Acme.Billing.Product")!;
+        Type tier = package.GetType("Acme.Billing.Tier")!;
+        Array given = Array.CreateInstance(product, 1);
+        given.SetValue(Activator.CreateInstance(product, "gems", "$0.99", Enum.Parse(tier, "Gold"), new List<string> { "new" }), 0);
+        string json = (string)probe.GetMethod("Write")!.Invoke(null, [given])!;
+        Assert.Equal("""[{"id":"gems","price":"$0.99","tier":"gold","tags":["new"]}]""", json);
+
+        var read = (Array)probe.GetMethod("Read")!.Invoke(null, ["""[{"id":"coins","price":null,"tier":"bronze","tags":[]}]"""])!;
+        object first = read.GetValue(0)!;
+        Assert.Equal(("coins", (string?)null, "Bronze"), ((string)product.GetProperty("Id")!.GetValue(first)!, (string?)product.GetProperty("Price")!.GetValue(first), product.GetProperty("Tier")!.GetValue(first)!.ToString()!));
+
+        TargetInvocationException refused = Assert.Throws<TargetInvocationException>(() => probe.GetMethod("Read")!.Invoke(null, [null]));
+        Assert.StartsWith("acme.billing.Shop.products returned null", Assert.IsType<JavaException>(refused.InnerException).Message, StringComparison.Ordinal);
+        TargetInvocationException wrong = Assert.Throws<TargetInvocationException>(() => probe.GetMethod("Read")!.Invoke(null, ["""{"id":"gems"}"""]));
+        Assert.StartsWith("Java gave {\"id\":\"gems\"}, which is no Product[]", Assert.IsType<JavaException>(wrong.InnerException).Message, StringComparison.Ordinal);
+    }
+
     /// <summary>A package that names no Android namespace builds in its id's, a hyphen an underscore.</summary>
     [Fact]
     public void APackageWithoutANamespaceUsesItsId()
@@ -219,10 +288,20 @@ public sealed class JavaGeneratorTests
                 public static partial DateTime When();
 
                 [JavaImport]
-                public static partial void Products(List<string> ids);
+                public static partial void Products(Dictionary<string, int> ids);
 
                 [JavaImport]
                 public static partial int Count();
+
+                [JavaImport]
+                public static partial Unmade Make();
+            }
+
+            public sealed class Unmade
+            {
+                public Unmade(int seed) { }
+
+                public string Name { get; set; } = "";
             }
 
             [JavaStandIn(typeof(Wrong))]
@@ -243,7 +322,7 @@ public sealed class JavaGeneratorTests
                 private static void Hidden() { }
 
                 [JavaExport]
-                public static void Listed(List<string> ids) { }
+                public static void Listed(Dictionary<string, int> ids) { }
 
                 private static class Inner
                 {
@@ -267,8 +346,9 @@ public sealed class JavaGeneratorTests
         string[] said = [.. diagnostics.Select(found => found.Id + " " + found.GetMessage()).Order(StringComparer.Ordinal)];
         Assert.Contains(said, line => line.StartsWith("ABYSS057 Wrong.Bodied is marked [JavaImport]", StringComparison.Ordinal));
         Assert.Contains(said, line => line.StartsWith("ABYSS057 Wrong.Taken is marked [JavaImport]", StringComparison.Ordinal));
-        Assert.Contains("ABYSS058 Wrong.When's result is System.DateTime, which does not cross to Java: bool, int, long, float, double, string and byte[] do", said);
-        Assert.Contains(said, line => line.StartsWith("ABYSS058 Wrong.Products's parameter ids is System.Collections.Generic.List<string>", StringComparison.Ordinal));
+        Assert.Contains("ABYSS058 Wrong.When's result is System.DateTime, which does not cross to Java: bool, int, long, float, double, string and byte[] do, and so do classes, records, structs, arrays and lists, as JSON", said);
+        Assert.Contains(said, line => line.StartsWith("ABYSS058 Wrong.Products's parameter ids is System.Collections.Generic.Dictionary<string, int>", StringComparison.Ordinal));
+        Assert.Contains("ABYSS058 Wrong.Make's result is Acme.Billing.Unmade, which does not cross to Java: it cannot be made from Java's JSON: it has no public constructor whose parameters are its members, and no parameterless one", said);
         Assert.Contains(said, line => line.StartsWith("ABYSS059 Acme.Billing.WrongInEditor.Count cannot stand in for Wrong.Count", StringComparison.Ordinal));
         foreach (string name in new[] { "Instance", "Valued", "Hidden" })
         {
@@ -276,7 +356,7 @@ public sealed class JavaGeneratorTests
         }
 
         Assert.Contains(said, line => line.StartsWith("ABYSS061 Inner.Unreached is marked [JavaExport]", StringComparison.Ordinal));
-        Assert.Contains(said, line => line.StartsWith("ABYSS058 WrongExports.Listed's parameter ids is System.Collections.Generic.List<string>", StringComparison.Ordinal));
+        Assert.Contains(said, line => line.StartsWith("ABYSS058 WrongExports.Listed's parameter ids is System.Collections.Generic.Dictionary<string, int>", StringComparison.Ordinal));
 
         (_, _, IReadOnlyList<Diagnostic> inGame) = Build(Billing, android: false, packageId: null, game: true);
         Assert.Contains(inGame, found => found.Id == "ABYSS060" && found.GetMessage().StartsWith("Billing.PriceOf is marked [JavaImport]", StringComparison.Ordinal));
@@ -350,6 +430,7 @@ public sealed class JavaGeneratorTests
     private static MetadataReference[] BuildReferences()
     {
         _ = typeof(JavaImportAttribute).Assembly;
+        _ = typeof(System.Text.Json.Utf8JsonWriter).Assembly;
 
         return [.. AppDomain.CurrentDomain
             .GetAssemblies()

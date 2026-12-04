@@ -169,6 +169,24 @@ public final class Billing {
 
 `bool`, `int`, `long`, `float`, `double`, `string` and `byte[]` cross as Java's `boolean`, `int`, `long`, `float`, `double`, `String` and `byte[]`. A string or an array can be null. The call runs on the thread that makes it. What Java throws, or a class or method that isn't there, arrives as a `JavaException`. A method whose result is a `string` that isn't nullable throws when Java returns null.
 
+A class, record, struct, array or list crosses as a JSON `String`, the same JSON as with [JavaScript](../web/javascript.md): member and enum names are camel-cased. Java reads and writes it with Android's `org.json`. A null value is Java's `null`.
+
+```csharp
+public sealed record Product(string Id, string? Price);
+
+[JavaImport]
+public static partial Product[] Products(string[] ids);   // String products(String idsJson)
+```
+
+```java
+public static String products(String idsJson) throws JSONException {
+    JSONArray ids = new JSONArray(idsJson);
+    JSONArray found = new JSONArray();
+    // ... found.put(new JSONObject().put("id", id).put("price", price));
+    return found.toString();
+}
+```
+
 In the editor and on other platforms, a class marked `[JavaStandIn]` answers instead, with a static method of the same name, parameters and result. Without one, the method returns its result's default and says so once in the **Logs** panel.
 
 ```csharp

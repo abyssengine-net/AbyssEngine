@@ -5,6 +5,8 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Shape = Abyss.SourceGenerators.JSGenerator.Shape;
+using ShapeKind = Abyss.SourceGenerators.JSGenerator.ShapeKind;
 
 namespace Abyss.SourceGenerators;
 
@@ -41,6 +43,8 @@ public sealed class JavaGenerator : IIncrementalGenerator
     private const string StandInAttribute = "Abyss.Core.JavaStandInAttribute";
     private const string Calls = "global::Abyss.Core.JavaCalls";
     private const string Argument = "global::Abyss.Core.JavaArgument";
+    private const string JS = "global::Abyss.Core.JSCalls";
+    private const string JsonHelper = "global::__AbyssJavaJson";
 
     private static readonly SymbolDisplayFormat Emitted = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
@@ -67,12 +71,14 @@ public sealed class JavaGenerator : IIncrementalGenerator
                 Projects.AndroidNamespaceOf(input.Left.GlobalOptions) ?? Projects.PackageIdOf(input.Left.GlobalOptions)?.Replace('-', '_'),
                 input.Right));
 
-        context.RegisterSourceOutput(imports.Collect().Combine(standIns.Collect()).Combine(project), static (spc, input) =>
+        context.RegisterSourceOutput(imports.Collect().Combine(standIns.Collect()).Combine(exports.Collect()).Combine(project), static (spc, input) =>
         {
-            ((ImmutableArray<JavaMethod> methods, ImmutableArray<StandIn> stand), Project kind) = input;
-            Emit(spc, methods, stand, kind);
+            (((ImmutableArray<JavaMethod> methods, ImmutableArray<StandIn> stand), ImmutableArray<JavaExport> exported), Project kind) = input;
+            var shapes = new Dictionary<string, Shape>();
+            Emit(spc, methods, stand, kind, shapes);
+            EmitExports(spc, exported, kind, shapes);
+            EmitJson(spc, shapes);
         });
-        context.RegisterSourceOutput(exports.Collect().Combine(project), static (spc, input) => EmitExports(spc, input.Left, input.Right));
     }
 
     private static JavaMethod Interpret(GeneratorAttributeSyntaxContext context)
@@ -108,15 +114,16 @@ public sealed class JavaGenerator : IIncrementalGenerator
             valued = task.TypeArguments.Length == 1 ? task.TypeArguments[0] : null;
         }
 
+        Shape? resultJson = null;
         if (valued is not null)
         {
-            if (CrossingOf(valued) is { } crossing)
+            if (WayOf(valued, read: true, out string why) is { } way)
             {
-                result = crossing;
+                (result, resultJson) = (way.Kind, way.Json);
             }
             else
             {
-                diagnostics.Add(Diagnostic.Create(Diagnostics.JavaTypeDoesNotCross, location, shown, "result", valued.ToDisplayString()));
+                diagnostics.Add(Diagnostic.Create(Diagnostics.JavaTypeDoesNotCross, location, shown, "result", valued.ToDisplayString(), why));
                 broken = true;
             }
         }
@@ -124,14 +131,14 @@ public sealed class JavaGenerator : IIncrementalGenerator
         var parameters = new List<JavaParameter>();
         foreach (IParameterSymbol parameter in method.Parameters)
         {
-            if (CrossingOf(parameter.Type) is null || parameter.IsParams)
+            if (WayOf(parameter.Type, read: false, out string why) is not { } way || parameter.IsParams)
             {
-                diagnostics.Add(Diagnostic.Create(Diagnostics.JavaTypeDoesNotCross, parameter.Locations.FirstOrDefault() ?? location, shown, "parameter " + parameter.Name, parameter.Type.ToDisplayString()));
+                diagnostics.Add(Diagnostic.Create(Diagnostics.JavaTypeDoesNotCross, parameter.Locations.FirstOrDefault() ?? location, shown, "parameter " + parameter.Name, parameter.Type.ToDisplayString(), why));
                 broken = true;
                 continue;
             }
 
-            parameters.Add(new JavaParameter(parameter.Name, parameter.Type.ToDisplayString(Emitted)));
+            parameters.Add(new JavaParameter(parameter.Name, parameter.Type.ToDisplayString(Emitted), way));
         }
 
         // A string or an array it says is never null, which Java may still give: refused as Java's.
@@ -149,6 +156,7 @@ public sealed class JavaGenerator : IIncrementalGenerator
             method.ReturnsVoid ? "void" : method.ReturnType.ToDisplayString(Emitted),
             valued?.ToDisplayString(Emitted),
             result,
+            resultJson,
             later,
             nullable,
             parameters.ToImmutableArray(),
@@ -158,7 +166,37 @@ public sealed class JavaGenerator : IIncrementalGenerator
             diagnostics.ToImmutableArray());
     }
 
-    /// <summary>What a type crosses to Java as: Java's own of its kind; null for one that does not cross.</summary>
+    /// <summary>
+    /// How a type crosses to Java: as Java's own of its kind, or a class, record, struct, array or list
+    /// as JSON in a <c>String</c>, written and read as the web bridge's are; null, and
+    /// <paramref name="why"/>, for one that does not, or that cannot be made from Java's where it is
+    /// <paramref name="read"/>.
+    /// </summary>
+    private static Way? WayOf(ITypeSymbol type, bool read, out string why)
+    {
+        why = string.Empty;
+        if (CrossingOf(type) is { } crossing)
+        {
+            return new Way(crossing, null);
+        }
+
+        Shape? shape = JSGenerator.ShapeOf(type, 0, ImmutableHashSet<string>.Empty);
+        if (shape is not ({ Kind: ShapeKind.Object or ShapeKind.Array or ShapeKind.List } or { Kind: ShapeKind.Nullable, Element.Kind: ShapeKind.Object }))
+        {
+            why = "bool, int, long, float, double, string and byte[] do, and so do classes, records, structs, arrays and lists, as JSON";
+            return null;
+        }
+
+        if (read && !shape.Readable)
+        {
+            why = "it cannot be made from Java's JSON: it has no public constructor whose parameters are its members, and no parameterless one";
+            return null;
+        }
+
+        return new Way(Crossing.Json, shape);
+    }
+
+    /// <summary>What a type crosses to Java as: Java's own of its kind; null for one that does not cross so.</summary>
     private static Crossing? CrossingOf(ITypeSymbol type) => type switch
     {
         { SpecialType: SpecialType.System_Boolean } => Crossing.Bool,
@@ -211,16 +249,16 @@ public sealed class JavaGenerator : IIncrementalGenerator
             return JavaExport.Failed(location, diagnostics);
         }
 
-        var parameters = new List<Crossing>();
+        var parameters = new List<Way>();
         foreach (IParameterSymbol parameter in method.Parameters)
         {
-            if (CrossingOf(parameter.Type) is not { } crossing || parameter.IsParams)
+            if (WayOf(parameter.Type, read: true, out string why) is not { } way || parameter.IsParams)
             {
-                diagnostics.Add(Diagnostic.Create(Diagnostics.JavaTypeDoesNotCross, parameter.Locations.FirstOrDefault() ?? location, shown, "parameter " + parameter.Name, parameter.Type.ToDisplayString()));
+                diagnostics.Add(Diagnostic.Create(Diagnostics.JavaTypeDoesNotCross, parameter.Locations.FirstOrDefault() ?? location, shown, "parameter " + parameter.Name, parameter.Type.ToDisplayString(), why));
                 continue;
             }
 
-            parameters.Add(crossing);
+            parameters.Add(way);
         }
 
         if (diagnostics.Count > 0)
@@ -242,7 +280,7 @@ public sealed class JavaGenerator : IIncrementalGenerator
     private static string JavaClassOf(INamedTypeSymbol type) =>
         type.ContainingType is { } outer ? JavaClassOf(outer) + "$" + type.Name : type.Name;
 
-    private static void Emit(SourceProductionContext context, ImmutableArray<JavaMethod> methods, ImmutableArray<StandIn> standIns, Project project)
+    private static void Emit(SourceProductionContext context, ImmutableArray<JavaMethod> methods, ImmutableArray<StandIn> standIns, Project project, Dictionary<string, Shape> shapes)
     {
         foreach (Diagnostic diagnostic in methods.SelectMany(method => method.Diagnostics))
         {
@@ -290,6 +328,13 @@ public sealed class JavaGenerator : IIncrementalGenerator
             foreach (JavaMethod method in owner)
             {
                 Body(w, method, project.AndroidNamespace + "." + method.JavaClass, StandInOf(context, method, standIns));
+                if (!method.Broken)
+                {
+                    foreach (Shape shape in method.Parameters.Select(parameter => parameter.Way.Json).Append(method.ResultJson).OfType<Shape>())
+                    {
+                        JSGenerator.Gather(shape, shapes);
+                    }
+                }
             }
 
             foreach (TypeNest _ in first.Nesting)
@@ -346,14 +391,21 @@ public sealed class JavaGenerator : IIncrementalGenerator
         }
 
         w.Line("#if ABYSS_ANDROID");
-        string given = "[" + string.Join(", ", method.Parameters.Select(parameter => $"{Argument}.Of({Identifier(parameter.Name)})")) + "]";
-        string call = $"{Calls}.Call{method.Result}{(method.Later ? "Async" : string.Empty)}({Literal(javaClass)}, {Literal(method.JavaName)}, {given})";
+        string given = "[" + string.Join(", ", method.Parameters.Select(Given)) + "]";
+        string kind = method.Result == Crossing.Json ? "String" : method.Result.ToString();
+        string call = $"{Calls}.Call{kind}{(method.Later ? "Async" : string.Empty)}({Literal(javaClass)}, {Literal(method.JavaName)}, {given})";
         string named = Literal(javaClass + "." + method.JavaName);
         bool refusesNull = method.Result is Crossing.String or Crossing.Bytes && !method.Nullable;
         bool gives = method.Later || method.Result != Crossing.Void;
         if (!gives)
         {
             w.Line(call + ";");
+        }
+        else if (method.Result == Crossing.Json)
+        {
+            // Java's null is JSON's null where the result may be null, and refused where it may not.
+            string refusing = method.Nullable ? "null" : named;
+            w.Line($"return {Calls}.ReadJson{(method.Later ? "Async" : string.Empty)}({call}, {JsonHelper}.Read_{method.ResultJson!.Key}, {refusing})!;");
         }
         else if (refusesNull && method.Later)
         {
@@ -387,7 +439,22 @@ public sealed class JavaGenerator : IIncrementalGenerator
         w.Close();
     }
 
-    private static void EmitExports(SourceProductionContext context, ImmutableArray<JavaExport> methods, Project project)
+    /// <summary>A parameter as its call gives it to Java: a value written as JSON, or Java's null for a null one.</summary>
+    private static string Given(JavaParameter parameter)
+    {
+        string name = Identifier(parameter.Name);
+        if (parameter.Way.Json is not { } shape)
+        {
+            return $"{Argument}.Of({name})";
+        }
+
+        string written = $"{JS}.Write(__writer => {JsonHelper}.Write_{shape.Key}(__writer, {name}))";
+        return JSGenerator.IsReference(shape) || shape.Kind == ShapeKind.Nullable
+            ? $"{Argument}.Of({name} is null ? null : {written})"
+            : $"{Argument}.Of({written})";
+    }
+
+    private static void EmitExports(SourceProductionContext context, ImmutableArray<JavaExport> methods, Project project, Dictionary<string, Shape> shapes)
     {
         foreach (Diagnostic diagnostic in methods.SelectMany(method => method.Diagnostics))
         {
@@ -424,7 +491,7 @@ public sealed class JavaGenerator : IIncrementalGenerator
         w.Line("// <auto-generated/>");
         w.Line("// The package's [JavaExport] methods' entry points, which its Java's native methods are bound to on Android.");
         w.Line("#nullable enable");
-        w.Line("#pragma warning disable CS1591");
+        w.Line("#pragma warning disable CS1591, CA2255");
         w.Blank();
         w.Line("#if ABYSS_ANDROID");
         w.Line("internal static unsafe class __AbyssJava");
@@ -436,8 +503,8 @@ public sealed class JavaGenerator : IIncrementalGenerator
         for (int i = 0; i < exports.Length; i++)
         {
             JavaExport method = exports[i];
-            string pointer = "delegate* unmanaged<nint, nint, " + string.Concat(method.Parameters.Select(parameter => Native(parameter) + ", ")) + "void>";
-            string descriptor = "(" + string.Concat(method.Parameters.Select(Descriptor)) + ")V";
+            string pointer = "delegate* unmanaged<nint, nint, " + string.Concat(method.Parameters.Select(parameter => Native(parameter.Kind) + ", ")) + "void>";
+            string descriptor = "(" + string.Concat(method.Parameters.Select(parameter => Descriptor(parameter.Kind))) + ")V";
             w.Line($"{Calls}.Export({Literal(project.AndroidNamespace + "." + method.JavaClass)}, {Literal(method.JavaName)}, {Literal(descriptor)}, (nint)({pointer})&Export{i});");
         }
 
@@ -446,11 +513,43 @@ public sealed class JavaGenerator : IIncrementalGenerator
         {
             w.Blank();
             EntryPoint(w, exports[i], i, project.AndroidNamespace + "." + exports[i].JavaClass);
+            foreach (Shape shape in exports[i].Parameters.Select(parameter => parameter.Json).OfType<Shape>())
+            {
+                JSGenerator.Gather(shape, shapes);
+            }
         }
 
         w.Close();
         w.Line("#endif");
         context.AddSource("JavaExports.g.cs", w.ToString());
+    }
+
+    /// <summary>How each value that crosses to Java as JSON is written and read, as the web bridge writes and reads it.</summary>
+    private static void EmitJson(SourceProductionContext context, Dictionary<string, Shape> shapes)
+    {
+        if (shapes.Count == 0)
+        {
+            return;
+        }
+
+        var w = new IndentedWriter();
+        w.Line("// <auto-generated/>");
+        w.Line("// How what the package's Java takes and gives as JSON is written and read.");
+        w.Line("#nullable enable");
+        w.Line("#pragma warning disable CS0168, CS0219, CS1591, CS8600, CS8601, CS8602, CS8603, CS8604, CS8619, CS8625");
+        w.Blank();
+        w.Line("#if ABYSS_ANDROID");
+        w.Line("internal static class __AbyssJavaJson");
+        w.Open();
+        foreach (Shape shape in shapes.Values.OrderBy(shape => shape.Key, StringComparer.Ordinal))
+        {
+            JSGenerator.Writer(w, shape);
+            JSGenerator.Reader(w, shape);
+        }
+
+        w.Close();
+        w.Line("#endif");
+        context.AddSource("JavaJson.g.cs", w.ToString());
     }
 
     /// <summary>
@@ -459,7 +558,7 @@ public sealed class JavaGenerator : IIncrementalGenerator
     /// </summary>
     private static void EntryPoint(IndentedWriter w, JavaExport method, int index, string javaClass)
     {
-        string parameters = string.Concat(method.Parameters.Select((parameter, at) => $", {Native(parameter)} __a{at}"));
+        string parameters = string.Concat(method.Parameters.Select((parameter, at) => $", {Native(parameter.Kind)} __a{at}"));
         w.Line("[global::System.Runtime.InteropServices.UnmanagedCallersOnly]");
         w.Line($"private static void Export{index}(nint __env, nint __class{parameters})");
         w.Open();
@@ -468,8 +567,12 @@ public sealed class JavaGenerator : IIncrementalGenerator
         var arguments = new List<string>();
         for (int at = 0; at < method.Parameters.Length; at++)
         {
-            switch (method.Parameters[at])
+            switch (method.Parameters[at].Kind)
             {
+                case Crossing.Json:
+                    w.Line($"var __v{at} = {Calls}.ReadJson({Calls}.ReadString(__env, __a{at}), {JsonHelper}.Read_{method.Parameters[at].Json!.Key}, null);");
+                    arguments.Add($"__v{at}!");
+                    break;
                 case Crossing.String:
                     w.Line($"string? __v{at} = {Calls}.ReadString(__env, __a{at});");
                     arguments.Add($"__v{at}!");
@@ -515,8 +618,8 @@ public sealed class JavaGenerator : IIncrementalGenerator
         Crossing.Long => "J",
         Crossing.Float => "F",
         Crossing.Double => "D",
-        Crossing.String => "Ljava/lang/String;",
-        _ => "[B",
+        Crossing.Bytes => "[B",
+        _ => "Ljava/lang/String;",
     };
 
     // The rules a [JSImport] method's class and stand-in follow, which a [JavaImport] method's follow too.
@@ -547,9 +650,15 @@ public sealed class JavaGenerator : IIncrementalGenerator
         Double,
         String,
         Bytes,
+
+        /// <summary>A class, record, struct, array or list, as JSON in a <c>String</c>.</summary>
+        Json,
     }
 
-    private sealed record JavaParameter(string Name, string Emitted);
+    /// <summary>How a value crosses: its kind, and for JSON the shape it is written and read as.</summary>
+    private sealed record Way(Crossing Kind, Shape? Json);
+
+    private sealed record JavaParameter(string Name, string Emitted, Way Way);
 
     private sealed record JavaMethod(
         string Type,
@@ -563,6 +672,7 @@ public sealed class JavaGenerator : IIncrementalGenerator
         string ReturnEmitted,
         string? ValueEmitted,
         Crossing Result,
+        Shape? ResultJson,
         bool Later,
         bool Nullable,
         ImmutableArray<JavaParameter> Parameters,
@@ -572,7 +682,7 @@ public sealed class JavaGenerator : IIncrementalGenerator
         ImmutableArray<Diagnostic> Diagnostics)
     {
         public static JavaMethod Failed(Location location, List<Diagnostic> diagnostics) =>
-            new(string.Empty, string.Empty, default, null, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, null, Crossing.Void, false, false, ImmutableArray<JavaParameter>.Empty, string.Empty, location, true, diagnostics.ToImmutableArray());
+            new(string.Empty, string.Empty, default, null, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, null, Crossing.Void, null, false, false, ImmutableArray<JavaParameter>.Empty, string.Empty, location, true, diagnostics.ToImmutableArray());
     }
 
     /// <summary>A <c>[JavaExport]</c> method: <see cref="Method"/> as its entry point calls it, empty where the build refused it.</summary>
@@ -581,12 +691,12 @@ public sealed class JavaGenerator : IIncrementalGenerator
         string Shown,
         string JavaName,
         string JavaClass,
-        ImmutableArray<Crossing> Parameters,
+        ImmutableArray<Way> Parameters,
         Location Location,
         ImmutableArray<Diagnostic> Diagnostics)
     {
         public static JavaExport Failed(Location location, List<Diagnostic> diagnostics) =>
-            new(string.Empty, string.Empty, string.Empty, string.Empty, ImmutableArray<Crossing>.Empty, location, diagnostics.ToImmutableArray());
+            new(string.Empty, string.Empty, string.Empty, string.Empty, ImmutableArray<Way>.Empty, location, diagnostics.ToImmutableArray());
     }
 
     private sealed record StandIn(string? Of, string Type, bool Reachable, ImmutableArray<StandInMethod> Methods);

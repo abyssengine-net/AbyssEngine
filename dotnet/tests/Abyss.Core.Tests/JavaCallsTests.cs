@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Abyss.Core.Tests;
 
 /// <summary>
@@ -22,6 +24,21 @@ public sealed class JavaCallsTests
         JavaException none = await Assert.ThrowsAsync<JavaException>(() => JavaCalls.NotNull(Task.FromResult<string?>(null), "acme.billing.Billing.query"));
         Assert.StartsWith("acme.billing.Billing.query returned null", none.Message, StringComparison.Ordinal);
         Assert.Equal("gems", await JavaCalls.NotNull(Task.FromResult<string?>("gems"), "acme.billing.Billing.query"));
+    }
+
+    /// <summary>JSON a task of Java's gives is read when it finishes: Java's null as JSON's, or refused by the method's name where it may not be null.</summary>
+    [Fact]
+    public async Task JsonJavaGivesLaterIsReadWhenItComes()
+    {
+        static int ReadInt(ref Utf8JsonReader reader) => JSCalls.ReadInt(ref reader);
+
+        Assert.Equal(7, await JavaCalls.ReadJsonAsync(Task.FromResult<string?>("7"), ReadInt, "acme.billing.Billing.count"));
+        Assert.Equal(0, await JavaCalls.ReadJsonAsync(Task.FromResult<string?>(null), ReadInt, null));
+
+        JavaException refused = await Assert.ThrowsAsync<JavaException>(() => JavaCalls.ReadJsonAsync(Task.FromResult<string?>(null), ReadInt, "acme.billing.Billing.count"));
+        Assert.StartsWith("acme.billing.Billing.count returned null", refused.Message, StringComparison.Ordinal);
+        JavaException wrong = await Assert.ThrowsAsync<JavaException>(() => JavaCalls.ReadJsonAsync(Task.FromResult<string?>("\"seven\""), ReadInt, null));
+        Assert.StartsWith("Java gave \"seven\", which is no Int32", wrong.Message, StringComparison.Ordinal);
     }
 
     /// <summary>What Java called waits for the next step, then runs in the order Java called it, one that throws said in the log and the rest still run.</summary>

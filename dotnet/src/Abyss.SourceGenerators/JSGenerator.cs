@@ -267,7 +267,7 @@ public sealed class JSGenerator : IIncrementalGenerator
                 : "it cannot be written";
 
     /// <summary>What a value of <paramref name="type"/> is written and read as; null for what does not cross.</summary>
-    private static Shape? ShapeOf(ITypeSymbol type, int depth, ImmutableHashSet<string> holding)
+    internal static Shape? ShapeOf(ITypeSymbol type, int depth, ImmutableHashSet<string> holding)
     {
         if (depth > MaximumDepth)
         {
@@ -677,7 +677,7 @@ public sealed class JSGenerator : IIncrementalGenerator
         }
     }
 
-    private static void Gather(Shape shape, Dictionary<string, Shape> shapes)
+    internal static void Gather(Shape shape, Dictionary<string, Shape> shapes)
     {
         if (shapes.ContainsKey(shape.Key))
         {
@@ -883,7 +883,7 @@ public sealed class JSGenerator : IIncrementalGenerator
         w.Line(");");
     }
 
-    private static void Writer(IndentedWriter w, Shape shape)
+    internal static void Writer(IndentedWriter w, Shape shape)
     {
         w.Line($"internal static void Write_{shape.Key}({Json}.Utf8JsonWriter writer, {shape.Type}{(shape.Kind is ShapeKind.Nullable ? string.Empty : IsReference(shape) ? "?" : string.Empty)} value)");
         w.Open();
@@ -937,7 +937,7 @@ public sealed class JSGenerator : IIncrementalGenerator
         w.Blank();
     }
 
-    private static void Reader(IndentedWriter w, Shape shape)
+    internal static void Reader(IndentedWriter w, Shape shape)
     {
         if (!shape.Readable)
         {
@@ -1045,7 +1045,7 @@ public sealed class JSGenerator : IIncrementalGenerator
         return -1;
     }
 
-    private static bool IsReference(Shape shape) => shape.Kind is ShapeKind.String or ShapeKind.Array or ShapeKind.List || (shape.Kind == ShapeKind.Object && !shape.IsStruct);
+    internal static bool IsReference(Shape shape) => shape.Kind is ShapeKind.String or ShapeKind.Array or ShapeKind.List || (shape.Kind == ShapeKind.Object && !shape.IsStruct);
 
     /// <summary>What game.js holds of <paramref name="exports"/>: an object for each class, a function for each method.</summary>
     private static string ScriptBlocks(List<MethodModel> exports)
@@ -1159,7 +1159,7 @@ public sealed class JSGenerator : IIncrementalGenerator
         TaskOf,
     }
 
-    private enum ShapeKind
+    internal enum ShapeKind
     {
         Bool,
         Number,
@@ -1172,7 +1172,7 @@ public sealed class JSGenerator : IIncrementalGenerator
     }
 
     /// <summary>What a value is written and read as: its kind, its type, the name of its JSON methods, and TypeScript's name for it.</summary>
-    private sealed record Shape(
+    internal sealed record Shape(
         ShapeKind Kind,
         string Type,
         string Key,
@@ -1190,7 +1190,7 @@ public sealed class JSGenerator : IIncrementalGenerator
         public static Shape Of(ShapeKind kind, string type, string key, Shape element, string ts) => new(kind, type, key, element, ImmutableArray<ShapeMember>.Empty, ImmutableArray<string>.Empty, ImmutableArray<string>.Empty, element.Readable, ts);
     }
 
-    private sealed record ShapeMember(string Name, string JsName, string Emitted, Shape Shape, bool Settable, bool InitOnly);
+    internal sealed record ShapeMember(string Name, string JsName, string Emitted, Shape Shape, bool Settable, bool InitOnly);
 
     private sealed record Parameter(string Name, string JsName, string Emitted, string Type, bool IsParams, Shape Shape);
 

@@ -562,11 +562,11 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    /// <summary>A [JavaImport] method taking or giving what does not cross to Java.</summary>
+    /// <summary>A [JavaImport] or [JavaExport] method taking or giving what does not cross to Java.</summary>
     internal static readonly DiagnosticDescriptor JavaTypeDoesNotCross = new(
         id: "ABYSS058",
         title: "What a method takes or gives does not cross to Java",
-        messageFormat: "{0}'s {1} is {2}, which does not cross to Java: bool, int, long, float, double, string and byte[] do",
+        messageFormat: "{0}'s {1} is {2}, which does not cross to Java: {3}",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);

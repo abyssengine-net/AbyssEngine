@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text;
+using System.Text.Json;
 using Abyss.Native;
 
 namespace Abyss.Core;
@@ -16,7 +17,10 @@ namespace Abyss.Core;
 /// <para>
 /// What crosses: <c>bool</c>, <c>int</c>, <c>long</c>, <c>float</c>, <c>double</c>, <c>string</c> and
 /// <c>byte[]</c>, as Java's <c>boolean</c>, <c>int</c>, <c>long</c>, <c>float</c>, <c>double</c>,
-/// <c>String</c> and <c>byte[]</c>; a string or an array may be null.
+/// <c>String</c> and <c>byte[]</c>; a string or an array may be null. A class, record, struct, array or
+/// list crosses as JSON in a <c>String</c>, written and read as for <see cref="JSImportAttribute"/>:
+/// member and enum names camel-cased; Java reads it with <c>org.json</c>. Java's null is a null
+/// one, and a result that is not nullable refuses it.
 /// </para>
 /// <para>
 /// A method returning a value calls on the thread that calls it, attached to Java for it. A method
@@ -258,6 +262,38 @@ public static class JavaCalls
     /// <summary>What a task of Java's gives, refused as <see cref="ReturnedNull{T}"/> refuses it where it is null.</summary>
     public static async Task<T> NotNull<T>(Task<T?> answer, string method)
         where T : class => await answer ?? ReturnedNull<T>(method);
+
+    /// <summary>
+    /// The value the JSON <paramref name="json"/> Java gave holds, read by <paramref name="read"/>: Java's
+    /// null read as JSON's, or refused as <see cref="ReturnedNull{T}"/> refuses it where
+    /// <paramref name="refusing"/> names the method that gave it.
+    /// </summary>
+    /// <exception cref="JavaException">It is no such value, or a null refused.</exception>
+    public static T ReadJson<T>(string? json, JSRead<T> read, string? refusing)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        if (json is null && refusing is not null)
+        {
+            return ReturnedNull<T>(refusing);
+        }
+
+        json ??= "null";
+        try
+        {
+            Utf8JsonReader reader = new(Encoding.UTF8.GetBytes(json));
+            reader.Read();
+            return read(ref reader);
+        }
+        catch (Exception wrong) when (wrong is JsonException or InvalidOperationException or FormatException)
+        {
+            string shown = json.Length <= 80 ? json : json[..77] + "...";
+            throw new JavaException($"Java gave {shown}, which is no {typeof(T).Name}: {wrong.Message}");
+        }
+    }
+
+    /// <summary>The value the JSON a task of Java's gives holds, as <see cref="ReadJson{T}"/> reads it.</summary>
+    public static async Task<T> ReadJsonAsync<T>(Task<string?> json, JSRead<T> read, string? refusing) =>
+        ReadJson(await json, read, refusing);
 
     /// <summary>Says once in the log that <paramref name="method"/> has nothing to answer it anywhere but on Android: no stand-in.</summary>
     public static void NotAnswered(string method)
