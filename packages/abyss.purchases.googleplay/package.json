@@ -1,0 +1,18 @@
+{
+  "abyssPackage": 1,
+  "id": "abyss.purchases.googleplay",
+  "displayName": "Purchases: Google Play",
+  "namespace": "Abyss.Purchases.GooglePlay",
+  "version": "0.1.0",
+  "description": "Google Play's store for Purchases: a game built for Android sells the products of Project Settings > Purchases through Google Play Billing.",
+  "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
+  "copyright": "© Null Software LLC, 2026",
+  "license": "MIT OR Apache-2.0",
+  "engine": "^0.13.0",
+  "category": "Monetization",
+  "keywords": ["purchases", "in-app purchases", "iap", "google play", "billing", "android"],
+  "dependencies": { "abyss.purchases": "^0.3.0" },
+  "android": {
+    "dependencies": ["com.android.billingclient:billing:8.3.0"]
+  }
+}

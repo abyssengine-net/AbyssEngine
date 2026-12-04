@@ -52,3 +52,4 @@ A store reports failures as a `PurchaseFailure` instead of throwing. After a cal
 - [In-app purchases](purchases.md)
 - [The Test Store](test-store.md)
 - [App Store](app-store.md)
+- [Google Play](google-play.md)
