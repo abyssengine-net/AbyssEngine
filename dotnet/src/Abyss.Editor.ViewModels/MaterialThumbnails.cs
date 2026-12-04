@@ -35,7 +35,7 @@ public sealed class MaterialThumbnails
 
     private readonly IEngineGateway _engine;
     private readonly Func<string, bool> _importing;
-    private readonly Func<string, bool> _drawsSprite;
+    private readonly Func<string, ShaderKind?> _drawn;
     private readonly Dictionary<string, Known> _known = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _wanted = [];
     private AssetDatabase? _database;
@@ -45,12 +45,12 @@ public sealed class MaterialThumbnails
     /// <summary>Makes the pictures of a project, none until it is opened.</summary>
     /// <param name="engine">The engine thread, which draws them.</param>
     /// <param name="importing">Whether an image, by its path under the asset root, is being imported, which a material drawn with it waits for.</param>
-    /// <param name="drawsSprite">Whether a material file, by its path under the asset root, runs a sprite's shader, which is pictured on a sprite (<see cref="MaterialPreview.Sprite"/>) rather than a sphere.</param>
-    internal MaterialThumbnails(IEngineGateway engine, Func<string, bool> importing, Func<string, bool> drawsSprite)
+    /// <param name="drawn">What the shader of a material file, by its path under the asset root, draws: a sprite's or a UI element's is pictured flat on one (<see cref="MaterialPreview.Flat"/>) rather than on a sphere.</param>
+    internal MaterialThumbnails(IEngineGateway engine, Func<string, bool> importing, Func<string, ShaderKind?> drawn)
     {
         _engine = engine;
         _importing = importing;
-        _drawsSprite = drawsSprite;
+        _drawn = drawn;
     }
 
     /// <summary>The folder the pictures are kept in, its whole path; empty before a project is opened.</summary>
@@ -153,9 +153,9 @@ public sealed class MaterialThumbnails
         }
 
         var document = new SceneDocument();
-        if (_drawsSprite(path))
+        if (MaterialPreview.Flat(_drawn(path), "Material Thumbnail", path) is { } flat)
         {
-            document.Entities.Add(MaterialPreview.Sprite("Material Thumbnail", path));
+            document.Entities.Add(flat);
         }
         else
         {

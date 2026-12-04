@@ -49,6 +49,16 @@
 //! and what it shows is a sprite, such as one drawn with a sprite's material. It looks at the
 //! origin from in front, a unit and a little more of the world high, nearer as the orbit zooms in;
 //! it does not turn.
+//!
+//! # A UI element
+//!
+//! A UI element is drawn by the camera its root names, and a root naming none by the highest-order
+//! camera drawing to the primary window (bevy_ui 0.20.1, `src/ui_node.rs:3403-3405`), so an
+//! element shown is given the preview's camera, which draws it over the model's picture, as the
+//! game's camera draws its interface. A root is laid out in a grid as large as the picture
+//! (`src/layout/ui_surface.rs:204-217`), so its auto margins put it in the middle: it is made a
+//! square as much of the picture's shorter side as a sprite is of the 2D camera's view
+//! ([`frame_element`]), larger as the orbit zooms in, and never turned.
 
 use bevy_asset::Handle;
 use bevy_camera::primitives::Aabb;
@@ -318,12 +328,45 @@ pub fn adopt(world: &mut World, root: Option<Entity>) -> AbyssResult<()> {
         }
     }
 
-    let mut preview = preview(world);
-    preview.root = root;
-    preview.framed = None;
-    preview.settling = SETTLE_FRAMES;
+    let (camera, zoom) = {
+        let mut preview = preview(world);
+        preview.root = root;
+        preview.framed = None;
+        preview.settling = SETTLE_FRAMES;
+        (preview.camera, preview.orbit.zoom)
+    };
+    if let Some(root) = root {
+        frame_element(world, root, camera, ELEMENT_SIDE / zoom);
+    }
     draw_sprites(world);
     Ok(())
+}
+
+/// How much of the picture's shorter side a UI element shown takes, in percent, unzoomed: as much
+/// as a sprite takes of the 2D camera's view.
+const ELEMENT_SIDE: f32 = 100.0 / SPRITE_VIEW;
+
+/// Has `camera` draw `element`, where it is the root of a UI element, as a square in the middle of
+/// its picture, `side` percent of the picture's shorter side; see the module's notes. Nothing for
+/// anything else.
+pub(crate) fn frame_element(world: &mut World, element: Entity, camera: Entity, side: f32) {
+    use bevy_ui::{UiRect, UiTargetCamera, Val};
+
+    let (size, margin) = (Val::VMin(side), UiRect::all(Val::Auto));
+    let mut held = world.entity_mut(element);
+    let Some(node) = held.get::<bevy_ui::Node>() else {
+        return;
+    };
+    // Written only where it differs, as Bevy lays out again whatever is written.
+    let differs = node.width != size || node.height != size || node.margin != margin;
+    if differs && let Some(mut node) = held.get_mut::<bevy_ui::Node>() {
+        node.width = size;
+        node.height = size;
+        node.margin = margin;
+    }
+    if held.get::<UiTargetCamera>().is_none_or(|target| target.0 != camera) {
+        held.insert(UiTargetCamera(camera));
+    }
 }
 
 /// Frames the model afresh, from its meshes' bounds as they are now: what a camera reset asks once
@@ -341,11 +384,17 @@ pub fn reframe(world: &mut World) {
 /// As [`Orbit::checked`].
 pub fn orbit(world: &mut World, orbit: Orbit) -> AbyssResult<()> {
     let orbit = orbit.checked()?;
-    let sprites = {
+    let (camera, sprites, root) = {
         let mut preview = preview(world);
         preview.orbit = orbit;
-        preview.sprites
+        (preview.camera, preview.sprites, preview.root)
     };
+    // Nor is a UI element, which is drawn larger as the orbit zooms in.
+    if let Some(root) = root
+        && world.get_entity(root).is_ok()
+    {
+        frame_element(world, root, camera, ELEMENT_SIDE / orbit.zoom);
+    }
     // A sprite is not turned round, only seen nearer or further.
     if let Some(mut projection) = world.get_mut::<Projection>(sprites)
         && let Projection::Orthographic(seen) = &mut *projection

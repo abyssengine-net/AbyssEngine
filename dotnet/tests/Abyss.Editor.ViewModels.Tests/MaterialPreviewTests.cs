@@ -148,7 +148,7 @@ public sealed class MaterialPreviewTests : IDisposable
         MaterialPreview preview = editor.MaterialPreview;
 
         preview.Follow(Inspector<MaterialFileViewModel>(editor, "materials/flash.mat"));
-        Assert.True(preview.ShowsSprite);
+        Assert.True(preview.ShowsFlat);
         ulong sprite = preview.Instance;
         Assert.NotEqual(0UL, sprite);
         Assert.Contains(SpriteEditor.Component, world.ComponentsOf(sprite).Select(world.NameOf));
@@ -156,8 +156,35 @@ public sealed class MaterialPreviewTests : IDisposable
         Assert.Equal(world.ImageByName("Square"), world.SpriteImage(sprite));
 
         preview.Follow(Inspector<MaterialFileViewModel>(editor, Red));
-        Assert.False(preview.ShowsSprite);
+        Assert.False(preview.ShowsFlat);
         Assert.DoesNotContain(SpriteEditor.Component, world.ComponentsOf(preview.Instance).Select(world.NameOf));
+    }
+
+    /// <summary>
+    /// A material running a UI shader is shown on a UI element drawn with it, whatever the shape, and
+    /// says it is shown flat; one of Bevy's own surface after it is shown on its shape again.
+    /// </summary>
+    [Fact]
+    public void AUiMaterialIsShownOnAUiElement()
+    {
+        Directory.CreateDirectory(Path.Combine(_game, "shaders"));
+        File.WriteAllText(Path.Combine(_game, "shaders", "glow.wesl"), ShaderTemplates.Ui);
+        File.WriteAllText(Path.Combine(Assets, "materials", "glow.mat"), """{"abyssMaterial": 1, "shader": "shaders/glow.wesl"}""");
+        (World world, EditorViewModel editor) = Project();
+        MaterialPreview preview = editor.MaterialPreview;
+
+        preview.Follow(Inspector<MaterialFileViewModel>(editor, "materials/glow.mat"));
+        Assert.True(preview.ShowsFlat);
+        ulong element = preview.Instance;
+        Assert.NotEqual(0UL, element);
+        string[] components = [.. world.ComponentsOf(element).Select(world.NameOf)];
+        Assert.Contains("Node", components);
+        Assert.Contains(UiMaterialEditor.Component, components);
+        Assert.Equal("materials/glow.mat", world.PathOf(Assert.NotNull(world.MaterialOf(element))));
+
+        preview.Follow(Inspector<MaterialFileViewModel>(editor, Red));
+        Assert.False(preview.ShowsFlat);
+        Assert.DoesNotContain("Node", world.ComponentsOf(preview.Instance).Select(world.NameOf));
     }
 
     /// <summary>

@@ -44,7 +44,9 @@ public enum PreviewShape
 /// <para>
 /// A material running a sprite's shader draws nothing but a sprite, so it is shown on one instead,
 /// whatever the shape: the engine's white square (<see cref="Sprite"/>), which the engine's preview
-/// draws with a 2D camera of its own, seen from in front and not turned.
+/// draws with a 2D camera of its own, seen from in front and not turned. One running a UI shader
+/// draws nothing but a UI element, so it is shown on a square one (<see cref="Element"/>), which the
+/// engine's preview draws over its picture, as large as the sprite.
 /// </para>
 /// </remarks>
 public sealed class MaterialPreview
@@ -60,24 +62,27 @@ public sealed class MaterialPreview
     private readonly IEngineGateway _engine;
     private readonly Func<EditorPreferences> _preferences;
     private readonly Func<AssetDatabase> _database;
-    private readonly Func<string, bool> _drawsSprite;
+    private readonly Func<string, ShaderKind?> _drawing;
 
     // Touched only by work posted to the engine.
     private ulong _entity;
 
     private (string Path, string Shader, PreviewShape Shape)? _shown;
 
-    internal MaterialPreview(IEngineGateway engine, PreviewStage stage, Func<EditorPreferences> preferences, Func<AssetDatabase> database, Func<string, bool> drawsSprite)
+    internal MaterialPreview(IEngineGateway engine, PreviewStage stage, Func<EditorPreferences> preferences, Func<AssetDatabase> database, Func<string, ShaderKind?> drawing)
     {
         _engine = engine;
         Stage = stage;
         _preferences = preferences;
         _database = database;
-        _drawsSprite = drawsSprite;
+        _drawing = drawing;
     }
 
-    /// <summary>Whether the material shown runs a sprite's shader, and is shown on a sprite, which no shape or light changes.</summary>
-    public bool ShowsSprite { get; private set; }
+    /// <summary>
+    /// Whether the material shown runs a sprite's or a UI element's shader, and is shown flat on a
+    /// sprite or an element, which no shape or light changes.
+    /// </summary>
+    public bool ShowsFlat { get; private set; }
 
     /// <summary>The engine's preview, which a model's Inspector shares, and its light.</summary>
     public PreviewStage Stage { get; }
@@ -159,7 +164,7 @@ public sealed class MaterialPreview
         }
 
         _shown = null;
-        ShowsSprite = false;
+        ShowsFlat = false;
         LetGo();
     }
 
@@ -219,6 +224,34 @@ public sealed class MaterialPreview
         return sprite;
     }
 
+    /// <summary>
+    /// A UI element called <paramref name="name"/> drawn with the material file at
+    /// <paramref name="material"/> under the asset root, as a UI shader draws on nothing else: what a
+    /// material running one is previewed and pictured on. The engine makes it a square in the middle
+    /// of the picture as it draws it.
+    /// </summary>
+    internal static SceneEntity Element(string name, string material)
+    {
+        var element = new SceneEntity { Name = name };
+        element.Components.Add(new SceneComponent { Name = "Node" });
+        string drawn = new System.Text.Json.Nodes.JsonObject { ["material"] = material }.ToJsonString();
+        element.Components.Add(new SceneComponent { Name = UiMaterialEditor.Component, Fields = [new SceneField("material", [], drawn)] });
+        return element;
+    }
+
+    /// <summary>
+    /// What a material running a shader that draws <paramref name="drawn"/> is previewed and pictured on
+    /// flat, called <paramref name="name"/>: a sprite (<see cref="Sprite"/>) or a UI element
+    /// (<see cref="Element"/>); null for a mesh's shader, and for a material whose shader is not known,
+    /// which are shown on a shape.
+    /// </summary>
+    internal static SceneEntity? Flat(ShaderKind? drawn, string name, string material) => drawn switch
+    {
+        ShaderKind.Sprite => Sprite(name, material),
+        ShaderKind.Ui => Element(name, material),
+        _ => null,
+    };
+
     /// <summary>Builds the shape afresh with the material, letting go of the one before.</summary>
     private void Build((string Path, string Shader, PreviewShape Shape) wanted)
     {
@@ -230,10 +263,11 @@ public sealed class MaterialPreview
         _shown = wanted;
         AssetDatabase database = _database();
         var document = new SceneDocument();
-        ShowsSprite = _drawsSprite(wanted.Path);
-        if (ShowsSprite)
+        SceneEntity? flat = Flat(_drawing(wanted.Path), "Material Preview", wanted.Path);
+        ShowsFlat = flat is not null;
+        if (flat is not null)
         {
-            document.Entities.Add(Sprite("Material Preview", wanted.Path));
+            document.Entities.Add(flat);
         }
         else
         {

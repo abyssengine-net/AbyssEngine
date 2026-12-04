@@ -26,6 +26,13 @@
 //! while a sprite is drawn. A sprite waits for its image and its material as a sphere waits for
 //! its mesh and material.
 //!
+//! # A UI element
+//!
+//! A material running a UI shader is drawn on a UI element, which the 3D camera draws over what it
+//! cleared, as the preview's does (`crate::preview`): a square in the middle, as much of the
+//! picture as a sprite is. It waits for its material as a sprite does, and is not moved to
+//! [`STAGE`], as nothing but the camera it names draws it.
+//!
 //! # Read back as a screenshot
 //!
 //! By Bevy's `Screenshot`, as [`crate::capture`] takes one (bevy_render 0.20.1,
@@ -169,8 +176,9 @@ pub fn install_rendering(app: &mut bevy_app::App) {
 
 /// Asks for the picture of `root`, and what is under it, to be drawn and written to `file`, a PNG,
 /// its folder made: once the spheres asked for before it are done. It is the engine's from now on,
-/// on the thumbnails' layer and hidden until its turn, and stands at [`STAGE`]. [`take_finished`]
-/// says when it is done, after which the editor takes it away.
+/// on the thumbnails' layer and hidden until its turn, and stands at [`STAGE`], or, a UI element,
+/// is drawn by the thumbnails' camera (see the module docs). [`take_finished`] says when it is
+/// done, after which the editor takes it away.
 ///
 /// # Errors
 ///
@@ -193,12 +201,17 @@ pub fn take(world: &mut World, root: Entity, file: &Path) -> AbyssResult<()> {
             .entity_mut(entity)
             .insert((crate::engine::EngineOwned, RenderLayers::layer(THUMBNAIL_RENDER_LAYER)));
     }
-    let mut held = world.entity_mut(root);
-    held.insert(Visibility::Hidden);
-    match held.get_mut::<Transform>() {
-        Some(mut transform) => transform.translation = STAGE,
-        None => {
-            held.insert(Transform::from_translation(STAGE));
+    let camera = thumbnails(world).camera;
+    world.entity_mut(root).insert(Visibility::Hidden);
+    if world.get::<bevy_ui::Node>(root).is_some() {
+        crate::preview::frame_element(world, root, camera, 100.0 / MARGIN);
+    } else {
+        let mut held = world.entity_mut(root);
+        match held.get_mut::<Transform>() {
+            Some(mut transform) => transform.translation = STAGE,
+            None => {
+                held.insert(Transform::from_translation(STAGE));
+            }
         }
     }
 
@@ -410,7 +423,8 @@ fn active(world: &mut World, drawn: Option<Entity>) {
 }
 
 /// Whether everything `root` and what is under it are drawn with is loaded: each mesh, each
-/// material, each image a material reads, and a sprite's image and the material it is drawn with.
+/// material, each image a material reads, a sprite's image and the material it is drawn with, and
+/// a UI element's material.
 pub(crate) fn loaded(world: &World, root: Entity) -> bool {
     let mut waiting = vec![root];
     while let Some(entity) = waiting.pop() {
@@ -454,6 +468,14 @@ pub(crate) fn loaded(world: &World, root: Entity) -> bool {
         if let Some(shading) = world.get::<crate::sprite::material::SpriteShading>(entity)
             && shading.material != Handle::default()
             && !material_loaded(world, shading.material.id(), |shaded, read| {
+                (0..4).filter_map(|slot| shaded.texture(slot)).for_each(|image| read(image.id()));
+            })
+        {
+            return false;
+        }
+        if let Some(node) =
+            world.get::<bevy_ui_render::ui_material::MaterialNode<ShaderMaterial>>(entity)
+            && !material_loaded(world, node.0.id(), |shaded, read| {
                 (0..4).filter_map(|slot| shaded.texture(slot)).for_each(|image| read(image.id()));
             })
         {

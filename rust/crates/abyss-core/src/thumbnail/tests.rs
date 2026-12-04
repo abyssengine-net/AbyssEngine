@@ -187,6 +187,51 @@ fn a_sprite_is_pictured_by_the_2d_camera_once_its_image_and_material_are_loaded(
     assert!(!on(&world, camera) && !on(&world, sprites), "drawing nothing");
 }
 
+/// A UI element is pictured by the thumbnails' 3D camera, which it is given, as a square in the
+/// middle as much of the picture as a sprite is; it is not moved to the stage, and the 2D camera
+/// stays off while it is drawn. It is loaded once the material it is drawn with is.
+#[test]
+fn a_ui_element_is_pictured_by_the_3d_camera_once_its_material_is_loaded() {
+    use bevy_ui::{Node, UiRect, UiTargetCamera, Val};
+    use bevy_ui_render::ui_material::MaterialNode;
+
+    use crate::shading::ShaderMaterial;
+
+    let mut world = world();
+    world.init_resource::<Assets<ShaderMaterial>>();
+    let material = Handle::<ShaderMaterial>::Uuid(
+        bevy_asset::uuid::Uuid::from_u128(10),
+        std::marker::PhantomData,
+    );
+    let element = world.spawn((Node::default(), MaterialNode(material.clone()))).id();
+
+    assert!(!loaded(&world, element), "its material is not loaded");
+    let read = crate::shading::layout::read("").unwrap();
+    world
+        .resource_mut::<Assets<ShaderMaterial>>()
+        .insert(material.id(), ShaderMaterial::new(Handle::default(), &read))
+        .unwrap();
+    assert!(loaded(&world, element));
+
+    take(&mut world, element, Path::new("thumbs/glow.png")).unwrap();
+    let (camera, sprites) = {
+        let thumbnails = world.resource::<Thumbnails>();
+        (thumbnails.camera(), thumbnails.sprite_camera())
+    };
+    assert_eq!(world.get::<UiTargetCamera>(element), Some(&UiTargetCamera(camera)));
+    let node = world.get::<Node>(element).unwrap();
+    assert_eq!(node.width, Val::VMin(100.0 / super::MARGIN));
+    assert_eq!(node.height, node.width);
+    assert_eq!(node.margin, UiRect::all(Val::Auto));
+    assert!(world.get::<Transform>(element).is_none(), "not moved to the stage");
+    assert_eq!(world.get::<Visibility>(element), Some(&Visibility::Hidden));
+
+    advance(&mut world);
+    let on = |world: &World, camera| world.get::<Camera>(camera).unwrap().is_active;
+    assert!(on(&world, camera) && !on(&world, sprites), "drawing the element");
+    assert_eq!(world.get::<Visibility>(element), Some(&Visibility::Inherited));
+}
+
 /// A sphere taken away while it waits for its picture is done with, unwritten; with nothing left to
 /// draw, the camera is switched off.
 #[test]

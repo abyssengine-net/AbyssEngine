@@ -268,7 +268,7 @@ public sealed class EditorViewModel
         // a project opened opens its cache, and a folder read again looks at its textures again.
         Textures = new TextureImports(engine);
         Project.Textures = Textures;
-        MaterialPictures = new MaterialThumbnails(engine, Textures.IsImporting, Project.DrawsSprite);
+        MaterialPictures = new MaterialThumbnails(engine, Textures.IsImporting, Project.ShaderKindOf);
         Project.MaterialPictures = MaterialPictures;
 
         // Its sound clips the same way, those asked to be Vorbis, ADPCM or PCM.
@@ -447,7 +447,7 @@ public sealed class EditorViewModel
         SpriteEditor.Applied += _ => Project.SlicesChanged();
         var stage = new PreviewStage(engine);
         Preview = new ModelPreview(engine, Models, () => Project.Database) { Stage = stage };
-        MaterialPreview = new MaterialPreview(engine, stage, () => Preferences, () => Project.Database, Project.DrawsSprite);
+        MaterialPreview = new MaterialPreview(engine, stage, () => Preferences, () => Project.Database, Project.ShaderKindOf);
 
         // Every file's identity and where it is, told to the world whenever either database is read,
         // so a material file's image or shader moved or renamed is found by its identity.

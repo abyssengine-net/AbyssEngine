@@ -147,6 +147,38 @@ fn a_sprite_shown_is_drawn_by_the_preview_s_2d_camera() {
     assert_eq!(world.get::<Transform>(sprites), Some(&Transform::default()), "not turned");
 }
 
+/// A UI element shown is drawn by the preview's camera, its 2D one staying off: a square in the
+/// middle of the picture, as much of its shorter side as a sprite is of the 2D camera's view, and
+/// larger as the orbit zooms in. A model shown is given no camera of its own.
+#[test]
+fn a_ui_element_shown_is_drawn_by_the_preview_s_camera_as_a_square_in_its_middle() {
+    use bevy_ui::{Node, UiRect, UiTargetCamera, Val};
+
+    let mut world = World::new();
+    show_in(&mut world, Handle::default(), 1.0).unwrap();
+    let (camera, sprites) = {
+        let preview = world.resource::<Preview>();
+        (preview.camera(), preview.sprite_camera())
+    };
+
+    let element = world.spawn(Node::default()).id();
+    adopt(&mut world, Some(element)).unwrap();
+    assert_eq!(world.get::<UiTargetCamera>(element), Some(&UiTargetCamera(camera)));
+    assert!(!world.get::<Camera>(sprites).unwrap().is_active, "no sprite");
+    let node = world.get::<Node>(element).unwrap();
+    assert_eq!((node.width, node.height), (Val::VMin(80.0), Val::VMin(80.0)));
+    assert_eq!(node.margin, UiRect::all(Val::Auto));
+
+    orbit(&mut world, Orbit { yaw: 90.0, pitch: 45.0, zoom: 0.5 }).unwrap();
+    assert_eq!(world.get::<Node>(element).unwrap().width, Val::VMin(160.0));
+    assert_eq!(world.get::<Node>(element).unwrap().height, Val::VMin(160.0));
+
+    let model = world.spawn(Transform::default()).id();
+    adopt(&mut world, Some(model)).unwrap();
+    assert!(world.get::<UiTargetCamera>(model).is_none());
+    assert!(world.get::<Node>(model).is_none(), "a model is not made an element");
+}
+
 /// A model with two meshes, a unit cube at the origin and another 4 units along X.
 fn two_cubes(world: &mut World) -> bevy_ecs::entity::Entity {
     let root = world.spawn((Transform::default(), GlobalTransform::default())).id();

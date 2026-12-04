@@ -2481,8 +2481,8 @@ internal sealed partial class Panels
 
         preview.Follow(file);
 
-        // A sprite's material is shown on a sprite, which no shape or light changes.
-        if (!preview.ShowsSprite)
+        // A sprite's or a UI element's material is shown flat on one, which no shape or light changes.
+        if (!preview.ShowsFlat)
         {
             foreach (PreviewShape shape in MaterialPreview.Shapes)
             {
