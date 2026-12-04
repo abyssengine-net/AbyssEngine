@@ -26,8 +26,10 @@ string repository = Path.GetFullPath(Path.Combine(Here(), ".."));
 editor = Path.GetFullPath(editor);
 
 // The crates linked into the engine's library, as the editor's build builds it: its default features, for this machine.
+// Not offline: the workspace's members bring their dev-dependencies into what cargo resolves, such as
+// jni's JVM for abyss-core's Java tests, which a build downloads none of.
 var start = new ProcessStartInfo(Cargo()) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-foreach (string argument in (string[])["metadata", "--format-version", "1", "--manifest-path", Path.Combine(repository, "rust", "crates", "abyss-ffi", "Cargo.toml"), "--filter-platform", ThirdPartyNotices.Target, "--offline"])
+foreach (string argument in (string[])["metadata", "--format-version", "1", "--manifest-path", Path.Combine(repository, "rust", "crates", "abyss-ffi", "Cargo.toml"), "--filter-platform", ThirdPartyNotices.Target])
 {
     start.ArgumentList.Add(argument);
 }
