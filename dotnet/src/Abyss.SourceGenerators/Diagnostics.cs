@@ -634,20 +634,29 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    /// <summary>A [SwiftImport] method outside a package, which has no Swift of its own.</summary>
+    /// <summary>A [SwiftImport] or [SwiftExport] method outside a package, which has no Swift of its own.</summary>
     internal static readonly DiagnosticDescriptor SwiftImportOutsidePackage = new(
         id: "ABYSS066",
-        title: "A [SwiftImport] method is a package's",
+        title: "A [SwiftImport] or [SwiftExport] method is a package's",
         messageFormat: "{0} is marked [{1}], and only a package has Swift, in its ios folder: move it into a package",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    /// <summary>A [SwiftImport] method of a package with no Swift, whose project refuses the unsafe code that calls it.</summary>
+    /// <summary>A [SwiftImport] or [SwiftExport] method of a package with no Swift, whose project refuses the unsafe code that crosses to it.</summary>
     internal static readonly DiagnosticDescriptor SwiftWithoutSwift = new(
         id: "ABYSS067",
-        title: "A [SwiftImport] method's package has no Swift",
-        messageFormat: "{0} is marked [{1}], and its package has no Swift in ios/swift for it to call",
+        title: "A [SwiftImport] or [SwiftExport] method's package has no Swift",
+        messageFormat: "{0} is marked [{1}], and its package has no Swift in ios/swift for it to cross to",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [SwiftExport] method its entry point cannot call: not static, returning a value, generic, or out of reach.</summary>
+    internal static readonly DiagnosticDescriptor SwiftExportMustBeStatic = new(
+        id: "ABYSS068",
+        title: "A [SwiftExport] method must be static and reachable",
+        messageFormat: "{0} is marked [SwiftExport], so Swift calls it: it is a public or internal static method that returns nothing, of a public or internal class that is not generic, with no ref, out or in parameters",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);

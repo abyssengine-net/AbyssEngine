@@ -2956,6 +2956,12 @@
           "summary": "What Swift threw at a SwiftImportAttribute method's call, as Swift describes it, or the nil a result that is not nullable refused."
         },
         {
+          "page": "abyss.core.swiftexportattribute",
+          "title": "SwiftExportAttribute",
+          "kind": "Class",
+          "summary": "Marks a static method of a package's that its Swift calls: the engine writes the Swift static function of the same name, camel-cased, of the Swift type named after its class, its parameters labeled with their names (Billing.Bought(string purchase) in the package acme.billing is Swift's Billing.bought(purchase:), which the package's Swift declares the type of)."
+        },
+        {
           "page": "abyss.core.swiftimportattribute",
           "title": "SwiftImportAttribute",
           "kind": "Class",

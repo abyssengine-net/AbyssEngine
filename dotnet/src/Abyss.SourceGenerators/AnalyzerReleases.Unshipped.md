@@ -70,5 +70,6 @@ ABYSS062 | AbyssEngine | Error | A [JavaExport] method's package has no Java.
 ABYSS063 | AbyssEngine | Error | A [SwiftImport] method must be static and partial.
 ABYSS064 | AbyssEngine | Error | What a method takes or gives does not cross to Swift.
 ABYSS065 | AbyssEngine | Error | A stand-in method differs from its [SwiftImport] method.
-ABYSS066 | AbyssEngine | Error | A [SwiftImport] method is a package's.
-ABYSS067 | AbyssEngine | Error | A [SwiftImport] method's package has no Swift.
+ABYSS066 | AbyssEngine | Error | A [SwiftImport] or [SwiftExport] method is a package's.
+ABYSS067 | AbyssEngine | Error | A [SwiftImport] or [SwiftExport] method's package has no Swift.
+ABYSS068 | AbyssEngine | Error | A [SwiftExport] method must be static and reachable.

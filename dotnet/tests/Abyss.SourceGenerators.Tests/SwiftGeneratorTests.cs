@@ -264,10 +264,238 @@ public sealed class SwiftGeneratorTests
         }
     }
 
+    private const string Purchases = """
+        using System;
+        using System.Collections.Generic;
+        using System.Threading.Tasks;
+        using Abyss.Core;
+
+        namespace Acme.Billing;
+
+        public static partial class Purchases
+        {
+            public static readonly List<string> Heard = [];
+
+            public static readonly List<int> Threads = [];
+
+            [SwiftImport]
+            public static partial Task<string> Fetch(string id);
+
+            [SwiftImport]
+            public static partial Task<string?> Maybe(string? id);
+
+            [SwiftImport]
+            public static partial Task<bool> Buy(string product);
+
+            [SwiftImport]
+            public static partial Task<int> Count();
+
+            [SwiftImport]
+            public static partial Task<long> Big();
+
+            [SwiftImport]
+            public static partial Task<float> Scale();
+
+            [SwiftImport]
+            public static partial Task<double> Rate();
+
+            [SwiftImport]
+            public static partial Task<byte[]?> Receipt();
+
+            [SwiftImport]
+            public static partial Task Acknowledge(string token);
+
+            [SwiftImport]
+            public static partial Task<string> Nothing();
+
+            [SwiftImport]
+            public static partial void Announce(int times);
+
+            [SwiftExport]
+            internal static void Bought(string purchase, int count, bool restored, long at, float scale, double rate, byte[]? receipt, string? note)
+            {
+                Heard.Add($"{purchase} {count} {restored} {at} {scale} {rate} {(receipt is null ? "null" : string.Join(",", receipt))} {note ?? "null"}");
+                Threads.Add(Environment.CurrentManagedThreadId);
+            }
+
+            public static class Store
+            {
+                [SwiftExport]
+                public static void Counted(int count)
+                {
+                    Heard.Add($"counted {count}");
+                    Threads.Add(Environment.CurrentManagedThreadId);
+                }
+            }
+        }
+        """;
+
+    /// <summary>The package's own Swift that <see cref="Purchases"/>' imports call and that calls its exports.</summary>
+    private const string PurchasesSwift = """
+        import Foundation
+
+        enum Refusal: Error {
+            case empty
+        }
+
+        enum Purchases {
+            static func fetch(id: String) async throws -> String {
+                try await Task.sleep(nanoseconds: 10_000_000)
+                if id == "bad" {
+                    throw NSError(domain: "billing", code: 1, userInfo: [NSLocalizedDescriptionKey: "no such product"])
+                }
+                return "product \(id) 💎"
+            }
+
+            static func maybe(id: String?) async -> String? { id }
+
+            static func buy(product: String) async throws -> Bool { product == "gems" }
+
+            static func count() async -> Int32 { 42 }
+
+            static func big() async -> Int64 { Int64.min }
+
+            static func scale() async -> Float { 1.5 }
+
+            static func rate() async -> Double { 0.25 }
+
+            static func receipt() async -> Data? { Data([1, 2, 3]) }
+
+            static func acknowledge(token: String) async throws {
+                if token.isEmpty {
+                    throw Refusal.empty
+                }
+            }
+
+            static func nothing() async -> String? { nil }
+
+            // One export called from inside this import, then one from each of other threads, in turn.
+            static func announce(times: Int32) {
+                Purchases.bought(purchase: "inside", count: 0, restored: false, at: 0, scale: 0, rate: 0, receipt: nil, note: nil)
+                for i in 1...times {
+                    let done = DispatchSemaphore(value: 0)
+                    Thread {
+                        Purchases.bought(purchase: "thread \(i)", count: i, restored: true, at: Int64(i) * 1_000_000_000_000, scale: Float(i) / 2, rate: Double(i) / 4, receipt: Data([UInt8(i)]), note: "ü \(i)")
+                        done.signal()
+                    }.start()
+                    done.wait()
+                }
+                Purchases.Store.counted(count: times)
+            }
+
+            enum Store {}
+        }
+        """;
+
+    /// <summary>
+    /// Built for iOS, a task import's C# numbers its call and gives Swift the engine's function to
+    /// settle it with, its result read as it crosses, nil refused by the function's name; an export's
+    /// Swift is a function of its name on the Swift type of its class, labeled as it is, which calls the
+    /// C# entry point given as the game starts. Off iOS, a task import without a stand-in finishes with
+    /// its result's default.
+    /// </summary>
+    [Fact]
+    public async Task BuiltForIOSATaskIsSettledAndAnExportIsSwifts()
+    {
+        (_, string generated, IReadOnlyList<Diagnostic> diagnostics) = Build(Purchases, ios: true);
+        Assert.DoesNotContain(diagnostics, found => found.Severity >= DiagnosticSeverity.Warning);
+        Assert.Contains("long __call = global::Abyss.Core.SwiftCalls.Later<string>(static __settled => global::Abyss.Core.SwiftCalls.Text(__settled.Bytes) ?? global::Abyss.Core.SwiftCalls.ReturnedNull<string>(\"Purchases.fetch\"), out global::System.Threading.Tasks.Task<string> __task);", generated, StringComparison.Ordinal);
+        Assert.Contains("global::__AbyssSwift.Import0(__p0, global::Abyss.Core.SwiftCalls.LengthOf(__b0), __call, global::Abyss.Core.SwiftCalls.Settle);", generated, StringComparison.Ordinal);
+        Assert.Contains("long __call = global::Abyss.Core.SwiftCalls.Later<object?>(static __settled => (object?)null, out global::System.Threading.Tasks.Task<object?> __task);", generated, StringComparison.Ordinal);
+
+        string swift = Glue(generated);
+        Assert.Contains("let value: String? = try await __abyssLater(await Purchases.fetch(id: v0))", swift, StringComparison.Ordinal);
+        Assert.Contains("let value: Bool = try await __abyssLater(await Purchases.buy(product: v0))", swift, StringComparison.Ordinal);
+        Assert.Contains("extension Purchases {\n    static func bought(purchase: String, count: Int32, restored: Bool, at: Int64, scale: Float, rate: Double, receipt: Data?, note: String?) {", swift, StringComparison.Ordinal);
+        Assert.Contains("extension Purchases.Store {\n    static func counted(count: Int32) {", swift, StringComparison.Ordinal);
+        Assert.Contains("@_cdecl(\"abyss_swift_AcmeBilling_export_0\")", swift, StringComparison.Ordinal);
+
+        (Assembly package, _, _) = Build(Purchases, ios: false);
+        Assert.Null(await (Task<string>)package.GetType("Acme.Billing.Purchases")!.GetMethod("Fetch")!.Invoke(null, ["gold"])!);
+    }
+
+    /// <summary>
+    /// On a Mac, a task import's Swift runs in a Swift task of its own, which settles the call: the C#
+    /// task finishes only at the next step, as at a game's next frame, with every kind's value, nil, or
+    /// a SwiftException with what Swift threw, a nil refused by name. And Swift's calls to the
+    /// package's exports - one from inside an import, three from other threads - run at the next step,
+    /// in the order Swift called, on the thread that steps, with what Swift gave. A task function that
+    /// gives another kind stops the build at swiftc.
+    /// </summary>
+    [Fact]
+    public async Task OnAMacSwiftSettlesTasksAndCallsExports()
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return;
+        }
+
+        (Assembly package, string generated, _) = Build(Purchases, ios: true);
+        string folder = Path.Combine(Path.GetTempPath(), "abyss-swift-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string library = Compile(folder, Glue(generated), PurchasesSwift);
+            NativeLibrary.SetDllImportResolver(package, (name, _, _) => name == "AcmeBilling" ? NativeLibrary.Load(library) : 0);
+            Type purchases = package.GetType("Acme.Billing.Purchases")!;
+            Task Call(string method, params object?[] arguments) => (Task)Called(purchases, method, arguments)!;
+
+            // Settled by Swift on a thread of its own, and finished only as the next frame starts.
+            var fetched = (Task<string>)Call("Fetch", "gold");
+            await Task.Delay(200);
+            Assert.False(fetched.IsCompleted);
+            Assert.Equal("product gold 💎", await Stepped(fetched));
+
+            Assert.Equal("no such product", (await Assert.ThrowsAsync<SwiftException>(() => Stepped((Task<string>)Call("Fetch", "bad")))).Message);
+            Assert.Null(await Stepped((Task<string?>)Call("Maybe", [null])));
+            Assert.Equal("x", await Stepped((Task<string?>)Call("Maybe", "x")));
+            Assert.True(await Stepped((Task<bool>)Call("Buy", "gems")));
+            Assert.Equal(42, await Stepped((Task<int>)Call("Count")));
+            Assert.Equal(long.MinValue, await Stepped((Task<long>)Call("Big")));
+            Assert.Equal(1.5f, await Stepped((Task<float>)Call("Scale")));
+            Assert.Equal(0.25, await Stepped((Task<double>)Call("Rate")));
+            Assert.Equal(new byte[] { 1, 2, 3 }, await Stepped((Task<byte[]?>)Call("Receipt")));
+            await Stepped((Task<object?>)Call("Acknowledge", "token"));
+            Assert.Equal("Refusal.empty", (await Assert.ThrowsAsync<SwiftException>(() => Stepped((Task<object?>)Call("Acknowledge", string.Empty)))).Message);
+            Assert.Contains("Purchases.nothing returned nil", (await Assert.ThrowsAsync<SwiftException>(() => Stepped((Task<string>)Call("Nothing")))).Message, StringComparison.Ordinal);
+
+            // Swift's calls to the exports, asked for and run at the next step, on this thread.
+            var heard = (List<string>)purchases.GetField("Heard")!.GetValue(null)!;
+            var threads = (List<int>)purchases.GetField("Threads")!.GetValue(null)!;
+            Called(purchases, "Announce", 3);
+            Assert.Empty(heard);
+            Step();
+            Assert.Equal(
+                [
+                    "inside 0 False 0 0 0 null null",
+                    "thread 1 1 True 1000000000000 0.5 0.25 1 ü 1",
+                    "thread 2 2 True 2000000000000 1 0.5 2 ü 2",
+                    "thread 3 3 True 3000000000000 1.5 0.75 3 ü 3",
+                    "counted 3",
+                ],
+                heard);
+            Assert.All(threads, thread => Assert.Equal(Environment.CurrentManagedThreadId, thread));
+
+            // A function that gives another kind than its task waits for: swiftc says so.
+            string other = PurchasesSwift.Replace("static func buy(product: String) async throws -> Bool { product == \"gems\" }", "static func buy(product: String) async throws -> Int32 { 1 }", StringComparison.Ordinal);
+            Assert.Matches(@"__AbyssGlue\.swift:\d+:\d+: error: .*Int32", Refused(Path.Combine(folder, "other"), Glue(generated), other));
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException)
+            {
+                // The library stays loaded; a test that cannot tidy up is not a test that failed.
+            }
+        }
+    }
+
     /// <summary>
     /// What the build refuses, by name: an import that is no static partial method, a type that does
-    /// not cross, a stand-in that differs, an import outside a package, and one of a package with no
-    /// Swift, which allows no unsafe code.
+    /// not cross, a stand-in that differs, an import outside a package, one of a package with no Swift,
+    /// which allows no unsafe code, and an export that is no static method returning nothing.
     /// </summary>
     [Fact]
     public void WhatCannotCrossIsRefusedByName()
@@ -323,7 +551,53 @@ public sealed class SwiftGeneratorTests
         Assert.Contains(diagnostics, found => found.Id == "ABYSS066" && found.GetMessage().StartsWith("Billing.Owned is marked [SwiftImport], and only a package has Swift", StringComparison.Ordinal));
 
         (_, _, diagnostics) = Build(Simple.Replace("public static long Owned", "public static int Owned", StringComparison.Ordinal), ios: true, allowUnsafe: false);
-        Assert.Contains(diagnostics, found => found.Id == "ABYSS067" && found.GetMessage() == "Billing.Owned is marked [SwiftImport], and its package has no Swift in ios/swift for it to call");
+        Assert.Contains(diagnostics, found => found.Id == "ABYSS067" && found.GetMessage() == "Billing.Owned is marked [SwiftImport], and its package has no Swift in ios/swift for it to cross to");
+
+        const string Exports = """
+            using System.Collections.Generic;
+            using Abyss.Core;
+
+            namespace Acme.Billing;
+
+            public class Purchases
+            {
+                [SwiftExport]
+                public void Bought(string purchase) { }
+
+                [SwiftExport]
+                public static int Counted(int count) => count;
+
+                [SwiftExport]
+                public static void Listed(List<int> counts) { }
+
+                [SwiftExport]
+                public static void Fine(string purchase) { }
+            }
+            """;
+        (_, _, diagnostics) = Build(Exports, ios: true);
+        Assert.Contains(diagnostics, found => found.Id == "ABYSS068" && found.GetMessage().StartsWith("Purchases.Bought is marked [SwiftExport], so Swift calls it", StringComparison.Ordinal));
+        Assert.Contains(diagnostics, found => found.Id == "ABYSS068" && found.GetMessage().StartsWith("Purchases.Counted is marked [SwiftExport]", StringComparison.Ordinal));
+        Assert.Contains(diagnostics, found => found.Id == "ABYSS064" && found.GetMessage().Contains("Purchases.Listed's parameter counts is System.Collections.Generic.List<int>", StringComparison.Ordinal));
+        (_, _, diagnostics) = Build(Exports, ios: true, game: true);
+        Assert.Contains(diagnostics, found => found.Id == "ABYSS066" && found.GetMessage().StartsWith("Purchases.Fine is marked [SwiftExport], and only a package has Swift", StringComparison.Ordinal));
+    }
+
+    /// <summary>What Swift settled and called taken, as a game's frame takes it.</summary>
+    private static void Step() =>
+        typeof(SwiftCalls).GetMethod("Step", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null);
+
+    /// <summary>A task stepped until Swift has settled it, as frames go by.</summary>
+    private static async Task<T> Stepped<T>(Task<T> task)
+    {
+        var waited = Stopwatch.StartNew();
+        while (!task.IsCompleted && waited.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            await Task.Delay(5);
+            Step();
+        }
+
+        Assert.True(task.IsCompleted, "Swift settled nothing");
+        return await task;
     }
 
     /// <summary>The Swift between the marks of SwiftGlue.g.cs, as a build for iOS takes it.</summary>

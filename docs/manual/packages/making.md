@@ -285,6 +285,39 @@ internal static class BillingInEditor
 }
 ```
 
+A method that returns `Task` or `Task<T>` calls a Swift `async throws` function. It returns at once, and the function runs in a Swift task of its own. The C# task finishes at the start of the next frame, on the engine thread. What the function throws fails the task with a `SwiftException`.
+
+```csharp
+[SwiftImport]
+public static partial Task<bool> Buy(string product);   // Billing.buy(product:)
+```
+
+```swift
+static func buy(product: String) async throws -> Bool { ... }
+```
+
+### Call C# from Swift
+
+Mark a static method `[SwiftExport]`. The engine writes a Swift function of the same name, camel-cased, on the Swift type named after its C# class, with the C# parameters' names as its labels. The package's Swift calls it:
+
+```csharp
+public static class Billing
+{
+    [SwiftExport]
+    internal static void Bought(string purchase) => Log.Info($"Bought {purchase}");
+}
+```
+
+```swift
+// packages/acme.billing/ios/swift/Billing.swift
+enum Billing {}
+
+// anywhere in the package's Swift
+Billing.bought(purchase: transaction.productID)
+```
+
+The Swift type must exist, even if it's only `enum Billing {}`. The method is public or internal and returns nothing. It takes the same types as a `[SwiftImport]` method. Swift can call it from any thread. The call returns at once, and the C# method runs at the start of the next frame, on the engine thread, so it can change the world. What it throws is written to the **Logs** panel.
+
 ## Export a version
 
 Export writes a package into your registry as a version for other games to install.

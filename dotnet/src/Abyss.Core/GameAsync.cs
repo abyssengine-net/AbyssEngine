@@ -534,6 +534,13 @@ public sealed partial class World
             JavaCalls.Step();
         }
 
+        // And what Swift said, on iOS: calls to it that settled, their tasks finished, and its calls to
+        // the game's [SwiftExport] methods run.
+        if (IOS.IsHost)
+        {
+            SwiftCalls.Step();
+        }
+
         // What arrived of its add-ons' downloads, so a flow waiting on one goes on this step.
         _downloads?.Step();
 
