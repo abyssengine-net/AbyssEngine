@@ -7,7 +7,9 @@
 //! (`abyss_core::pack::IN_ARCHIVE`), read in place with nothing extracted.
 //!
 //! The APK is found from this library's own code address: Android maps a library it loads from
-//! the APK, as the build stores them, from the APK itself.
+//! the APK, as the build stores them, from the APK itself. Installed from an App Bundle, that APK
+//! is the split holding the processor's libraries, and the pack is in the base APK beside it
+//! (`crate::apk`).
 //!
 //! What the game writes to standard output and error goes to Android's log, since Android sends
 //! them nowhere (`abyss_core::logcat`).
@@ -82,6 +84,7 @@ fn android_main(app: AndroidApp) {
         );
         return;
     };
+    let apk = crate::apk::holding_assets(&apk);
     let pack = format!("{}{}{PACK}", apk.display(), abyss_core::pack::IN_ARCHIVE);
     let arguments: Vec<CString> = ["game", "--pack", &pack]
         .iter()

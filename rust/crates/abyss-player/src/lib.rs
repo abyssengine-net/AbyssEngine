@@ -52,6 +52,8 @@ use abyss_ffi as _;
 
 #[cfg(target_os = "android")]
 mod android;
+#[cfg(any(target_os = "android", test))]
+mod apk;
 
 unsafe extern "C" {
     /// The game's C#: the entry the engine's source generator writes into a game, which starts
