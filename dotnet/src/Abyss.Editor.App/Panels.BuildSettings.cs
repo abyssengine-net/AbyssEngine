@@ -192,6 +192,15 @@ internal sealed partial class Panels
         {
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted($"Builds to {build.Destination}");
+            Tooltips.ForItem(shown.Bundled
+                ? "The game's app, its C# compiled ahead of time and linked with the engine, its packs inside it — game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables — signed ad hoc, as a Mac runs it"
+                : shown == GamePlatform.Android
+                ? "The game's app, an APK or with App Bundle the AAB Google Play takes, its C# compiled ahead of time for Android and linked with the engine, its packs inside it — game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables — signed with the release key Player › Android names, or this computer's debug key. Build And Run makes an APK, installs it on the phone plugged in with USB debugging on, starts it, and shows what it logs in the Console"
+                : shown.InBrowser
+                ? "The game's page, index.html, its C# compiled to WebAssembly and linked with the engine once for WebGPU and once for WebGL2 — the page plays WebGPU's where the browser has it — and its packs beside it: game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables, for any web server to serve"
+                : shown == GamePlatform.IOS
+                ? null
+                : "The game's executable, its C# compiled ahead of time and linked with the engine, and its packs beside it: game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables");
             ImGui.SameLine();
             if (Buttons.Small($"{Icons.FolderOpen} {RevealLabel}"))
             {
@@ -199,19 +208,6 @@ internal sealed partial class Panels
             }
 
             BuildPlaced("reveal");
-            string? what = shown.Bundled
-                ? "The game's app, its C# compiled ahead of time and linked with the engine, its packs inside it — game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables — signed ad hoc, as a Mac runs it."
-                : shown == GamePlatform.Android
-                ? "The game's app, an APK or with App Bundle the AAB Google Play takes, its C# compiled ahead of time for Android and linked with the engine, its packs inside it — game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables — signed with the release key Player › Android names, or this computer's debug key. Build And Run makes an APK, installs it on the phone plugged in with USB debugging on, starts it, and shows what it logs in the Console."
-                : shown.InBrowser
-                ? "The game's page, index.html, its C# compiled to WebAssembly and linked with the engine once for WebGPU and once for WebGL2 — the page plays WebGPU's where the browser has it — and its packs beside it: game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables, for any web server to serve."
-                : shown == GamePlatform.IOS
-                ? null
-                : "The game's executable, its C# compiled ahead of time and linked with the engine, and its packs beside it: game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables.";
-            if (what is not null)
-            {
-                Wrapped(what);
-            }
 
             if (shown == GamePlatform.IOS)
             {
@@ -389,6 +385,7 @@ internal sealed partial class Panels
     private void DrawLastBuild(PackBuilt? built)
     {
         BuildHeader(Icons.Package, "Last Build", built?.Packs.Count is > 0 and var count ? $"{count} {(count == 1 ? "pack" : "packs")}" : null);
+        BuildPlaced("last-build");
         if (built is null)
         {
             Said("Nothing built yet since the editor opened.");
@@ -752,7 +749,7 @@ internal sealed partial class Panels
     private void DrawWebBuildSupport(BuildSettingsViewModel build)
     {
         float em = ImGui.GetFontSize();
-        Wrapped($"Building for the web needs Web Build Support, installed once for this computer: the WASI SDK, wasm-bindgen and Binaryen, {WebBuildSupport.DownloadSize / 1048576} MB to download from their releases, and Rust's WebAssembly target.");
+        Said("Building for the web needs Web Build Support.");
 
         if (build.WebBuildSupportProgress is { } progress)
         {
@@ -774,6 +771,7 @@ internal sealed partial class Panels
         }
 
         BuildPlaced("install-web");
+        Tooltips.ForItem($"Installed once for this computer: the WASI SDK, wasm-bindgen and Binaryen, {WebBuildSupport.DownloadSize / 1048576} MB to download from their releases, and Rust's WebAssembly target");
     }
 
     /// <summary>

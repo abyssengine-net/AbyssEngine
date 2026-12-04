@@ -58,6 +58,31 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// A platform's pane says where it builds to and goes straight on to the last build: what a build
+    /// for it makes is the tooltip of that line, not a paragraph under it.
+    /// </summary>
+    [Fact]
+    public void APlatformsPaneHasNoParagraphUnderWhereItBuildsTo()
+    {
+        using var folder = new Folders("scenes/orbit.scene");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        var editor = new EditorViewModel(new Nowhere());
+        editor.Project.Scan(folder.Root);
+        editor.BuildSettings.Platform = GamePlatform.Host;
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+        Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.B);
+        Assert.True(panels.BuildShown);
+
+        (Vector2 _, Vector2 reveal) = panels.BuildPlaces["reveal"];
+        (Vector2 lastBuild, Vector2 _) = panels.BuildPlaces["last-build"];
+        float gap = lastBuild.Y - reveal.Y;
+        Assert.InRange(gap, 0f, ImGui.GetFrameHeightWithSpacing());
+    }
+
+    /// <summary>
     /// Build Settings shows under its list, read-only, the scenes a build packs past the ticked ones,
     /// once worked out off the interface thread as the window opens: one a ticked scene's field names,
     /// said with the scene that names it.
