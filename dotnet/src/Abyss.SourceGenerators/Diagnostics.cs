@@ -580,11 +580,29 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
-    /// <summary>A [JavaImport] method outside a package, which has no Java of its own to call.</summary>
+    /// <summary>A [JavaImport] or [JavaExport] method outside a package, which has no Java of its own.</summary>
     internal static readonly DiagnosticDescriptor JavaImportOutsidePackage = new(
         id: "ABYSS060",
-        title: "A [JavaImport] method is a package's",
-        messageFormat: "{0} is marked [JavaImport], which calls the Java in a package's android folder: move it into a package",
+        title: "A [JavaImport] or [JavaExport] method is a package's",
+        messageFormat: "{0} is marked [{1}], and only a package has Java, in its android folder: move it into a package",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [JavaExport] method its entry point cannot call: not static, returning a value, generic, or out of reach.</summary>
+    internal static readonly DiagnosticDescriptor JavaExportMustBeStatic = new(
+        id: "ABYSS061",
+        title: "A [JavaExport] method must be static and reachable",
+        messageFormat: "{0} is marked [JavaExport], so Java calls it: it is a public or internal static method that returns nothing, of a public or internal class that is not generic, with no ref, out or in parameters",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [JavaExport] method in a project that refuses unsafe code, which its entry point is bound to Java with.</summary>
+    internal static readonly DiagnosticDescriptor JavaExportNeedsUnsafe = new(
+        id: "ABYSS062",
+        title: "A [JavaExport] method's package has no Java",
+        messageFormat: "{0} is marked [JavaExport], and its package has no android folder for the Java that calls it",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);

@@ -1585,7 +1585,13 @@
           "page": "abyss.core.javaexception",
           "title": "JavaException",
           "kind": "Class",
-          "summary": "What Java threw at a JavaImportAttribute method's call, or why it could not be called - its class or its method not there - as Java said it."
+          "summary": "What Java threw at a JavaImportAttribute method's call, how it failed its Reply, or why it could not be called - its class or its method not there - as Java said it."
+        },
+        {
+          "page": "abyss.core.javaexportattribute",
+          "title": "JavaExportAttribute",
+          "kind": "Class",
+          "summary": "Marks a static method of a package's that its Java calls: the static native method of the same name, camel-cased, that the Java class named after its class declares (Billing.Bought in the package acme.billing answers static native void bought(String purchase) of acme.billing.Billing)."
         },
         {
           "page": "abyss.core.javaimportattribute",

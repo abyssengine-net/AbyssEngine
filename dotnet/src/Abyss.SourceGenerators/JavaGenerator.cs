@@ -12,6 +12,8 @@ namespace Abyss.SourceGenerators;
 /// Writes the bodies of a package's <c>[JavaImport]</c> methods: on Android a call into the static
 /// Java method of the same name, camel-cased, in the Java class named after the method's class in the
 /// package's Android namespace; elsewhere the class's stand-in, or the result's default, said once.
+/// And for its <c>[JavaExport]</c> methods, the entry points Java's native methods of the same names
+/// are bound to on Android.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -25,11 +27,17 @@ namespace Abyss.SourceGenerators;
 /// The call is under <c>#if ABYSS_ANDROID</c>, which only a build for Android defines
 /// (<c>dotnet/build/Abyss.Android.targets</c>); the editor and the other platforms call the stand-in.
 /// </para>
+/// <para>
+/// An export's entry point is an <c>[UnmanagedCallersOnly]</c> method whose address is bound to the
+/// Java method with RegisterNatives, which takes unsafe code: a package with an <c>android</c> folder
+/// allows it (<c>dotnet/build/AbyssWritePackageProjects.cs</c>).
+/// </para>
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class JavaGenerator : IIncrementalGenerator
 {
     private const string ImportAttribute = "Abyss.Core.JavaImportAttribute";
+    private const string ExportAttribute = "Abyss.Core.JavaExportAttribute";
     private const string StandInAttribute = "Abyss.Core.JavaStandInAttribute";
     private const string Calls = "global::Abyss.Core.JavaCalls";
     private const string Argument = "global::Abyss.Core.JavaArgument";
@@ -48,16 +56,23 @@ public sealed class JavaGenerator : IIncrementalGenerator
             StandInAttribute,
             predicate: static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax,
             transform: static (ctx, _) => InterpretStandIn(ctx));
+        IncrementalValuesProvider<JavaExport> exports = context.SyntaxProvider.ForAttributeWithMetadataName(
+            ExportAttribute,
+            predicate: static (node, _) => node is MethodDeclarationSyntax,
+            transform: static (ctx, _) => InterpretExport(ctx));
         IncrementalValueProvider<Project> project = context.AnalyzerConfigOptionsProvider
-            .Select(static (options, _) => new Project(
-                Projects.KindOf(options.GlobalOptions),
-                Projects.AndroidNamespaceOf(options.GlobalOptions) ?? Projects.PackageIdOf(options.GlobalOptions)?.Replace('-', '_')));
+            .Combine(context.CompilationProvider.Select(static (compilation, _) => compilation.Options is CSharpCompilationOptions { AllowUnsafe: true }))
+            .Select(static (input, _) => new Project(
+                Projects.KindOf(input.Left.GlobalOptions),
+                Projects.AndroidNamespaceOf(input.Left.GlobalOptions) ?? Projects.PackageIdOf(input.Left.GlobalOptions)?.Replace('-', '_'),
+                input.Right));
 
         context.RegisterSourceOutput(imports.Collect().Combine(standIns.Collect()).Combine(project), static (spc, input) =>
         {
             ((ImmutableArray<JavaMethod> methods, ImmutableArray<StandIn> stand), Project kind) = input;
             Emit(spc, methods, stand, kind);
         });
+        context.RegisterSourceOutput(exports.Collect().Combine(project), static (spc, input) => EmitExports(spc, input.Left, input.Right));
     }
 
     private static JavaMethod Interpret(GeneratorAttributeSyntaxContext context)
@@ -81,17 +96,27 @@ public sealed class JavaGenerator : IIncrementalGenerator
             return JavaMethod.Failed(location, diagnostics);
         }
 
+        // The result: nothing, a value, or a task Java's Reply finishes, of either.
         bool broken = false;
         Crossing result = Crossing.Void;
-        if (!method.ReturnsVoid)
+        ITypeSymbol? valued = method.ReturnsVoid ? null : method.ReturnType;
+        bool later = false;
+        if (method.ReturnType is INamedTypeSymbol { Name: "Task", ContainingNamespace: { } taskSpace } task
+            && taskSpace.ToDisplayString() == "System.Threading.Tasks")
         {
-            if (CrossingOf(method.ReturnType) is { } crossing)
+            later = true;
+            valued = task.TypeArguments.Length == 1 ? task.TypeArguments[0] : null;
+        }
+
+        if (valued is not null)
+        {
+            if (CrossingOf(valued) is { } crossing)
             {
                 result = crossing;
             }
             else
             {
-                diagnostics.Add(Diagnostic.Create(Diagnostics.JavaTypeDoesNotCross, location, shown, "result", method.ReturnType.ToDisplayString()));
+                diagnostics.Add(Diagnostic.Create(Diagnostics.JavaTypeDoesNotCross, location, shown, "result", valued.ToDisplayString()));
                 broken = true;
             }
         }
@@ -110,7 +135,7 @@ public sealed class JavaGenerator : IIncrementalGenerator
         }
 
         // A string or an array it says is never null, which Java may still give: refused as Java's.
-        bool nullable = method.ReturnType.NullableAnnotation != NullableAnnotation.NotAnnotated;
+        bool nullable = valued?.NullableAnnotation != NullableAnnotation.NotAnnotated;
         string? ns = type.ContainingNamespace is { IsGlobalNamespace: false } space ? space.ToDisplayString() : null;
         return new JavaMethod(
             Display(type),
@@ -122,7 +147,9 @@ public sealed class JavaGenerator : IIncrementalGenerator
             string.Join("$", nesting.Select(nest => nest.Name)),
             Keywords(method.DeclaredAccessibility),
             method.ReturnsVoid ? "void" : method.ReturnType.ToDisplayString(Emitted),
+            valued?.ToDisplayString(Emitted),
             result,
+            later,
             nullable,
             parameters.ToImmutableArray(),
             Signature(method),
@@ -162,6 +189,59 @@ public sealed class JavaGenerator : IIncrementalGenerator
         return new StandIn(of, Display(type), Reachable(type), methods);
     }
 
+    private static JavaExport InterpretExport(GeneratorAttributeSyntaxContext context)
+    {
+        var diagnostics = new List<Diagnostic>();
+        var method = (IMethodSymbol)context.TargetSymbol;
+        Location location = method.Locations.FirstOrDefault() ?? context.TargetNode.GetLocation();
+        INamedTypeSymbol type = method.ContainingType;
+        string shown = type.Name + "." + method.Name;
+
+        // Called by name from the generated entry point, outside its class: reachable from there.
+        bool plain = method.IsStatic
+            && method.ReturnsVoid
+            && !method.IsGenericMethod
+            && !InGeneric(type)
+            && method.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal
+            && Reachable(type)
+            && method.Parameters.All(parameter => parameter.RefKind == RefKind.None);
+        if (!plain)
+        {
+            diagnostics.Add(Diagnostic.Create(Diagnostics.JavaExportMustBeStatic, location, shown));
+            return JavaExport.Failed(location, diagnostics);
+        }
+
+        var parameters = new List<Crossing>();
+        foreach (IParameterSymbol parameter in method.Parameters)
+        {
+            if (CrossingOf(parameter.Type) is not { } crossing || parameter.IsParams)
+            {
+                diagnostics.Add(Diagnostic.Create(Diagnostics.JavaTypeDoesNotCross, parameter.Locations.FirstOrDefault() ?? location, shown, "parameter " + parameter.Name, parameter.Type.ToDisplayString()));
+                continue;
+            }
+
+            parameters.Add(crossing);
+        }
+
+        if (diagnostics.Count > 0)
+        {
+            return JavaExport.Failed(location, diagnostics);
+        }
+
+        return new JavaExport(
+            Display(type) + "." + method.Name,
+            shown,
+            JSGenerator.Camel(method.Name),
+            JavaClassOf(type),
+            parameters.ToImmutableArray(),
+            location,
+            ImmutableArray<Diagnostic>.Empty);
+    }
+
+    /// <summary>A class's name as Java's binary name of a class inside another says it: <c>Store$Billing</c>.</summary>
+    private static string JavaClassOf(INamedTypeSymbol type) =>
+        type.ContainingType is { } outer ? JavaClassOf(outer) + "$" + type.Name : type.Name;
+
     private static void Emit(SourceProductionContext context, ImmutableArray<JavaMethod> methods, ImmutableArray<StandIn> standIns, Project project)
     {
         foreach (Diagnostic diagnostic in methods.SelectMany(method => method.Diagnostics))
@@ -180,7 +260,7 @@ public sealed class JavaGenerator : IIncrementalGenerator
         {
             foreach (JavaMethod method in imports)
             {
-                context.ReportDiagnostic(Diagnostic.Create(Diagnostics.JavaImportOutsidePackage, method.Location, method.ClassName + "." + method.Name));
+                context.ReportDiagnostic(Diagnostic.Create(Diagnostics.JavaImportOutsidePackage, method.Location, method.ClassName + "." + method.Name, "JavaImport"));
             }
 
             return;
@@ -267,15 +347,22 @@ public sealed class JavaGenerator : IIncrementalGenerator
 
         w.Line("#if ABYSS_ANDROID");
         string given = "[" + string.Join(", ", method.Parameters.Select(parameter => $"{Argument}.Of({Identifier(parameter.Name)})")) + "]";
-        string call = $"{Calls}.Call{method.Result}({Literal(javaClass)}, {Literal(method.JavaName)}, {given})";
-        if (method.Result == Crossing.Void)
+        string call = $"{Calls}.Call{method.Result}{(method.Later ? "Async" : string.Empty)}({Literal(javaClass)}, {Literal(method.JavaName)}, {given})";
+        string named = Literal(javaClass + "." + method.JavaName);
+        bool refusesNull = method.Result is Crossing.String or Crossing.Bytes && !method.Nullable;
+        bool gives = method.Later || method.Result != Crossing.Void;
+        if (!gives)
         {
             w.Line(call + ";");
         }
-        else if (method.Result is Crossing.String or Crossing.Bytes && !method.Nullable)
+        else if (refusesNull && method.Later)
+        {
+            w.Line($"return {Calls}.NotNull({call}, {named});");
+        }
+        else if (refusesNull)
         {
             string type = method.Result == Crossing.String ? "string" : "byte[]";
-            w.Line($"return {call} ?? {Calls}.ReturnedNull<{type}>({Literal(javaClass + "." + method.JavaName)});");
+            w.Line($"return {call} ?? {Calls}.ReturnedNull<{type}>({named});");
         }
         else
         {
@@ -285,17 +372,152 @@ public sealed class JavaGenerator : IIncrementalGenerator
         w.Line("#else");
         if (standIn is not null)
         {
-            w.Line((method.Result == Crossing.Void ? string.Empty : "return ") + $"{standIn}({arguments});");
+            w.Line((gives ? "return " : string.Empty) + $"{standIn}({arguments});");
         }
         else
         {
             w.Line($"{Calls}.NotAnswered({Literal(method.ClassName + "." + method.Name)});");
-            w.Line(method.Result == Crossing.Void ? "return;" : "return default!;");
+            w.Line(!gives ? "return;"
+                : !method.Later ? "return default!;"
+                : method.ValueEmitted is null ? "return global::System.Threading.Tasks.Task.CompletedTask;"
+                : $"return global::System.Threading.Tasks.Task.FromResult<{method.ValueEmitted}>(default!);");
         }
 
         w.Line("#endif");
         w.Close();
     }
+
+    private static void EmitExports(SourceProductionContext context, ImmutableArray<JavaExport> methods, Project project)
+    {
+        foreach (Diagnostic diagnostic in methods.SelectMany(method => method.Diagnostics))
+        {
+            context.ReportDiagnostic(diagnostic);
+        }
+
+        ImmutableArray<JavaExport> exports = methods.Where(method => method.Method.Length > 0).ToImmutableArray();
+        if (exports.IsEmpty)
+        {
+            return;
+        }
+
+        if (project.Kind != ProjectKind.Package || project.AndroidNamespace is null)
+        {
+            foreach (JavaExport method in exports)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Diagnostics.JavaImportOutsidePackage, method.Location, method.Shown, "JavaExport"));
+            }
+
+            return;
+        }
+
+        if (!project.AllowsUnsafe)
+        {
+            foreach (JavaExport method in exports)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Diagnostics.JavaExportNeedsUnsafe, method.Location, method.Shown));
+            }
+
+            return;
+        }
+
+        var w = new IndentedWriter();
+        w.Line("// <auto-generated/>");
+        w.Line("// The package's [JavaExport] methods' entry points, which its Java's native methods are bound to on Android.");
+        w.Line("#nullable enable");
+        w.Line("#pragma warning disable CS1591");
+        w.Blank();
+        w.Line("#if ABYSS_ANDROID");
+        w.Line("internal static unsafe class __AbyssJava");
+        w.Open();
+        w.Line("/// <summary>The package's [JavaExport] methods, bound to their Java at the start of the game's first frame.</summary>");
+        w.Line("[global::System.Runtime.CompilerServices.ModuleInitializer]");
+        w.Line("internal static void Exports()");
+        w.Open();
+        for (int i = 0; i < exports.Length; i++)
+        {
+            JavaExport method = exports[i];
+            string pointer = "delegate* unmanaged<nint, nint, " + string.Concat(method.Parameters.Select(parameter => Native(parameter) + ", ")) + "void>";
+            string descriptor = "(" + string.Concat(method.Parameters.Select(Descriptor)) + ")V";
+            w.Line($"{Calls}.Export({Literal(project.AndroidNamespace + "." + method.JavaClass)}, {Literal(method.JavaName)}, {Literal(descriptor)}, (nint)({pointer})&Export{i});");
+        }
+
+        w.Close();
+        for (int i = 0; i < exports.Length; i++)
+        {
+            w.Blank();
+            EntryPoint(w, exports[i], i, project.AndroidNamespace + "." + exports[i].JavaClass);
+        }
+
+        w.Close();
+        w.Line("#endif");
+        context.AddSource("JavaExports.g.cs", w.ToString());
+    }
+
+    /// <summary>
+    /// What Java's native method runs, on the thread Java called it on: its strings and arrays read there,
+    /// while Java still holds them, and the method itself asked for at the next frame.
+    /// </summary>
+    private static void EntryPoint(IndentedWriter w, JavaExport method, int index, string javaClass)
+    {
+        string parameters = string.Concat(method.Parameters.Select((parameter, at) => $", {Native(parameter)} __a{at}"));
+        w.Line("[global::System.Runtime.InteropServices.UnmanagedCallersOnly]");
+        w.Line($"private static void Export{index}(nint __env, nint __class{parameters})");
+        w.Open();
+        w.Line("try");
+        w.Open();
+        var arguments = new List<string>();
+        for (int at = 0; at < method.Parameters.Length; at++)
+        {
+            switch (method.Parameters[at])
+            {
+                case Crossing.String:
+                    w.Line($"string? __v{at} = {Calls}.ReadString(__env, __a{at});");
+                    arguments.Add($"__v{at}!");
+                    break;
+                case Crossing.Bytes:
+                    w.Line($"byte[]? __v{at} = {Calls}.ReadBytes(__env, __a{at});");
+                    arguments.Add($"__v{at}!");
+                    break;
+                case Crossing.Bool:
+                    arguments.Add($"__a{at} != 0");
+                    break;
+                default:
+                    arguments.Add($"__a{at}");
+                    break;
+            }
+        }
+
+        w.Line($"{Calls}.Later(() => {method.Method}({string.Join(", ", arguments)}));");
+        w.Close();
+        w.Line("catch (global::System.Exception __failed)");
+        w.Open();
+        w.Line($"{Calls}.Unread({Literal(javaClass + "." + method.JavaName)}, __failed);");
+        w.Close();
+        w.Close();
+    }
+
+    /// <summary>What a value is to a native method's entry point: JNI's <c>jboolean</c> a byte, a string or an array a local reference.</summary>
+    private static string Native(Crossing crossing) => crossing switch
+    {
+        Crossing.Bool => "byte",
+        Crossing.Int => "int",
+        Crossing.Long => "long",
+        Crossing.Float => "float",
+        Crossing.Double => "double",
+        _ => "nint",
+    };
+
+    /// <summary>A value's type as a JNI method descriptor says it.</summary>
+    private static string Descriptor(Crossing crossing) => crossing switch
+    {
+        Crossing.Bool => "Z",
+        Crossing.Int => "I",
+        Crossing.Long => "J",
+        Crossing.Float => "F",
+        Crossing.Double => "D",
+        Crossing.String => "Ljava/lang/String;",
+        _ => "[B",
+    };
 
     // The rules a [JSImport] method's class and stand-in follow, which a [JavaImport] method's follow too.
     private static bool InGeneric(INamedTypeSymbol type) => JSGenerator.InGeneric(type);
@@ -339,7 +561,9 @@ public sealed class JavaGenerator : IIncrementalGenerator
         string JavaClass,
         string Accessibility,
         string ReturnEmitted,
+        string? ValueEmitted,
         Crossing Result,
+        bool Later,
         bool Nullable,
         ImmutableArray<JavaParameter> Parameters,
         string Signature,
@@ -348,12 +572,26 @@ public sealed class JavaGenerator : IIncrementalGenerator
         ImmutableArray<Diagnostic> Diagnostics)
     {
         public static JavaMethod Failed(Location location, List<Diagnostic> diagnostics) =>
-            new(string.Empty, string.Empty, default, null, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, Crossing.Void, false, ImmutableArray<JavaParameter>.Empty, string.Empty, location, true, diagnostics.ToImmutableArray());
+            new(string.Empty, string.Empty, default, null, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, null, Crossing.Void, false, false, ImmutableArray<JavaParameter>.Empty, string.Empty, location, true, diagnostics.ToImmutableArray());
+    }
+
+    /// <summary>A <c>[JavaExport]</c> method: <see cref="Method"/> as its entry point calls it, empty where the build refused it.</summary>
+    private sealed record JavaExport(
+        string Method,
+        string Shown,
+        string JavaName,
+        string JavaClass,
+        ImmutableArray<Crossing> Parameters,
+        Location Location,
+        ImmutableArray<Diagnostic> Diagnostics)
+    {
+        public static JavaExport Failed(Location location, List<Diagnostic> diagnostics) =>
+            new(string.Empty, string.Empty, string.Empty, string.Empty, ImmutableArray<Crossing>.Empty, location, diagnostics.ToImmutableArray());
     }
 
     private sealed record StandIn(string? Of, string Type, bool Reachable, ImmutableArray<StandInMethod> Methods);
 
     private sealed record StandInMethod(string Name, string Signature, Location Location);
 
-    private sealed record Project(ProjectKind Kind, string? AndroidNamespace);
+    private sealed record Project(ProjectKind Kind, string? AndroidNamespace, bool AllowsUnsafe);
 }

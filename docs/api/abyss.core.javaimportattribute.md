@@ -12,4 +12,4 @@ public sealed class JavaImportAttribute : Attribute
 
 What crosses: `bool`, `int`, `long`, `float`, `double`, `string` and `byte[]`, as Java's `boolean`, `int`, `long`, `float`, `double`, `String` and `byte[]`; a string or an array may be null.
 
-It runs on the thread that calls it, attached to Java for it. What Java throws, or a class or a method that is not there, arrives as a [`JavaException`](abyss.core.javaexception.md) with Java's message. Only a package's methods call Java, as its `android` folder holds the Java they call.
+A method returning a value calls on the thread that calls it, attached to Java for it. A method returning `Task` or `Task<TResult>` gives the Java method a `net.abyssengine.Reply` as its last argument, which Java settles later, from any thread, with `done` or `fail`; the task finishes at the start of the game's next frame, on the engine thread. What Java throws, a Reply failed, or a class or a method that is not there, arrives as a [`JavaException`](abyss.core.javaexception.md) with Java's message. Only a package's methods call Java, as its `android` folder holds the Java they call.

@@ -65,7 +65,10 @@ public sealed class AbyssWriteAndroidProject : Task
         // The engine's own, which every package's module may use.
         string engine = Path.Combine(App, "abyss");
         WriteIfChanged(Path.Combine(engine, "build.gradle.kts"), Filled(File.ReadAllText(Path.Combine(Templates, "abyss", "build.gradle.kts.in"))));
-        WriteIfChanged(Path.Combine(engine, "src", "main", "java", "net", "abyssengine", "Abyss.java"), File.ReadAllText(Path.Combine(Templates, "abyss", "Abyss.java")));
+        foreach (string java in Directory.GetFiles(Path.Combine(Templates, "abyss"), "*.java"))
+        {
+            WriteIfChanged(Path.Combine(engine, "src", "main", "java", "net", "abyssengine", Path.GetFileName(java)), File.ReadAllText(java));
+        }
         Include(settings, "abyss", "abyss");
         dependencies.AppendLine("    implementation(project(\":abyss\"))");
 

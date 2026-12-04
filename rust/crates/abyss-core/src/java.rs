@@ -24,15 +24,17 @@
 //! cleared, so the thread can call Java again, and comes back as its `toString()`: its class and
 //! its message.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
+use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use jni::objects::{JByteArray, JClass, JObject, JString};
 use jni::refs::Global;
 use jni::signature::{JavaType, Primitive, RuntimeMethodSignature};
 use jni::strings::JNIString;
-use jni::sys::jvalue;
-use jni::{Env, JValue, JValueOwned, JavaVM, jni_sig, jni_str};
+use jni::sys::{JNIEnv, jboolean, jdouble, jfloat, jint, jlong, jobject, jvalue};
+use jni::{Env, EnvUnowned, JValue, JValueOwned, JavaVM, NativeMethod, jni_sig, jni_str};
 
 #[cfg(test)]
 mod tests;
@@ -154,12 +156,42 @@ pub fn call_static(
     arguments: &[Argument],
     returns: Kind,
 ) -> Result<Value, CallError> {
+    call(class, method, arguments, returns, None)
+}
+
+/// Calls the static method `method` of the class `class` as [`call_static`] does, with a
+/// `net.abyssengine.Reply` numbered `call` after `arguments`, which Java settles later, from any
+/// thread: what it says is taken with [`take_settled`]. The method itself returns nothing.
+///
+/// # Errors
+///
+/// As [`call_static`]'s: the call made now failing, its Reply never settled.
+pub fn call_static_later(
+    class: &str,
+    method: &str,
+    arguments: &[Argument],
+    call: u64,
+) -> Result<(), CallError> {
+    self::call(class, method, arguments, Kind::Void, Some(call)).map(|_| ())
+}
+
+fn call(
+    class: &str,
+    method: &str,
+    arguments: &[Argument],
+    returns: Kind,
+    reply: Option<u64>,
+) -> Result<Value, CallError> {
     let vm = vm().ok_or(CallError::NoJava)?;
-    let signature = signature(arguments, returns);
+    let mut signature = signature(arguments, returns);
+    if reply.is_some() {
+        signature.insert_str(signature.len() - 2, REPLY_SIGNATURE);
+    }
     vm.attach_current_thread(|env| -> Result<Value, CallError> {
-        // Room for the class, the arguments' strings and arrays, the result and an exception's text.
-        env.with_local_frame(8 + arguments.len(), |env| -> Result<Value, CallError> {
-            match call_in(env, class, method, &signature, arguments, returns) {
+        // Room for the class, the arguments' strings and arrays, a Reply, the result and an
+        // exception's text.
+        env.with_local_frame(10 + arguments.len(), |env| -> Result<Value, CallError> {
+            match call_in(env, class, method, &signature, arguments, returns, reply) {
                 Ok(value) => Ok(value),
                 Err(error) => Err(CallError::Thrown(thrown(env).unwrap_or_else(|| match error {
                     jni::errors::Error::MethodNotFound { .. } => {
@@ -179,6 +211,7 @@ fn call_in(
     signature: &str,
     arguments: &[Argument],
     returns: Kind,
+    reply: Option<u64>,
 ) -> jni::errors::Result<Value> {
     let found = class_of(env, class)?;
     let parsed = RuntimeMethodSignature::from_str(signature)?;
@@ -193,7 +226,11 @@ fn call_in(
             _ => JObject::null(),
         });
     }
-    let values: Vec<jvalue> = arguments
+    let reply = match reply {
+        Some(call) => Some(reply_of(env, call)?),
+        None => None,
+    };
+    let mut values: Vec<jvalue> = arguments
         .iter()
         .zip(&objects)
         .map(|(argument, object)| match *argument {
@@ -205,9 +242,12 @@ fn call_in(
             Argument::String(_) | Argument::Bytes(_) => JValue::Object(object).as_jni(),
         })
         .collect();
+    if let Some(reply) = &reply {
+        values.push(JValue::Object(reply).as_jni());
+    }
 
     // SAFETY: the method was found by this very signature, which `values` follow argument for
-    // argument, and `returns` is its result's type.
+    // argument, a Reply last where it takes one, and `returns` is its result's type.
     let result =
         unsafe { env.call_static_method_unchecked(&found, id, java_type(returns), &values)? };
     value_of(env, result, returns)
@@ -273,6 +313,234 @@ fn thrown(env: &mut Env) -> Option<String> {
     let said = text.try_to_string(env).ok();
     env.exception_clear();
     said
+}
+
+/// The engine's class whose objects a Java method settles a game's Task with,
+/// `dotnet/build/android/abyss/Reply.java`.
+const REPLY: &str = "net.abyssengine.Reply";
+
+/// A Reply's part of a method's JNI signature.
+const REPLY_SIGNATURE: &str = "Lnet/abyssengine/Reply;";
+
+/// What a Java method answered a call with, by the call's number: its value, or why it failed.
+pub type Settled = (u64, Result<Value, String>);
+
+/// What Java has answered and the game has not taken yet, oldest first.
+fn settled() -> &'static Mutex<VecDeque<Settled>> {
+    static SETTLED: OnceLock<Mutex<VecDeque<Settled>>> = OnceLock::new();
+    SETTLED.get_or_init(Mutex::default)
+}
+
+/// Takes the oldest answer Java has given a call made with [`call_static_later`]; none where there
+/// is none. A call answered twice is taken twice: the second is the game's to pass over.
+pub fn take_settled() -> Option<Settled> {
+    settled().lock().unwrap_or_else(std::sync::PoisonError::into_inner).pop_front()
+}
+
+/// A Reply numbered `call`, its native methods bound the first time one is made.
+fn reply_of<'local>(env: &mut Env<'local>, call: u64) -> jni::errors::Result<JObject<'local>> {
+    static BOUND: AtomicBool = AtomicBool::new(false);
+    let class = class_of(env, REPLY)?;
+    if !BOUND.load(Ordering::Acquire) {
+        let methods: [(&str, &str, *mut c_void); 9] = [
+            ("done", "()V", reply_done as *mut c_void),
+            ("done", "(Z)V", reply_done_bool as *mut c_void),
+            ("done", "(I)V", reply_done_int as *mut c_void),
+            ("done", "(J)V", reply_done_long as *mut c_void),
+            ("done", "(F)V", reply_done_float as *mut c_void),
+            ("done", "(D)V", reply_done_double as *mut c_void),
+            ("done", "(Ljava/lang/String;)V", reply_done_string as *mut c_void),
+            ("done", "([B)V", reply_done_bytes as *mut c_void),
+            ("fail", "(Ljava/lang/String;)V", reply_fail as *mut c_void),
+        ];
+        bind(env, &class, &methods)?;
+        BOUND.store(true, Ordering::Release);
+    }
+    env.new_object(&class, jni_sig!("(J)V"), &[JValue::Long(call as i64)])
+}
+
+/// Binds each of `methods`, a native method's name, its JNI signature and the function it runs, to
+/// `class`.
+fn bind(
+    env: &mut Env,
+    class: &JClass,
+    methods: &[(&str, &str, *mut c_void)],
+) -> jni::errors::Result<()> {
+    let named: Vec<(JNIString, JNIString)> = methods
+        .iter()
+        .map(|(name, signature, _)| (JNIString::new(name), JNIString::new(signature)))
+        .collect();
+    let natives: Vec<NativeMethod> = named
+        .iter()
+        .zip(methods)
+        // SAFETY: each function takes what its signature says, as a native method of an object or a
+        // class is given it; the names outlive the call that binds them.
+        .map(|((name, signature), (_, _, function))| unsafe {
+            NativeMethod::from_raw_parts(name, signature, *function)
+        })
+        .collect();
+    // SAFETY: as above, each function matches its signature.
+    unsafe { env.register_native_methods(class, &natives) }
+}
+
+/// Binds the native method `method` of the class `class`, of the JNI signature `signature`, to
+/// `function`, which Java then calls with JNI's environment, the class and the method's arguments:
+/// a game's `[JavaExport]` method, its entry point written in C#.
+///
+/// # Errors
+///
+/// [`CallError::NoJava`] with no VM, and [`CallError::Thrown`] where the class is not there or
+/// declares no such native method.
+///
+/// # Safety
+///
+/// `function` must take what `signature` says, as a static native method is given it.
+pub unsafe fn register(
+    class: &str,
+    method: &str,
+    signature: &str,
+    function: *mut c_void,
+) -> Result<(), CallError> {
+    let vm = vm().ok_or(CallError::NoJava)?;
+    vm.attach_current_thread(|env| -> Result<(), CallError> {
+        env.with_local_frame(4, |env| -> Result<(), CallError> {
+            let bound = class_of(env, class)
+                .and_then(|found| bind(env, &found, &[(method, signature, function)]));
+            bound.map_err(|error| {
+                CallError::Thrown(thrown(env).unwrap_or_else(|| {
+                    format!("{class} declares no static native method {method}{signature}: {error}")
+                }))
+            })
+        })
+    })
+}
+
+/// What a `String`, or with `bytes` a `byte[]`, a native method was given holds: its UTF-8 or its
+/// bytes; none for null. For a game's `[JavaExport]` method's entry point, on the thread Java called
+/// it on.
+///
+/// # Safety
+///
+/// `env` must be the JNI environment the native method was given, and `object` one of its
+/// arguments, a `String` or a `byte[]` as `bytes` says, or null.
+pub unsafe fn read_object(env: *mut JNIEnv, object: jobject, bytes: bool) -> Option<Vec<u8>> {
+    if object.is_null() || env.is_null() {
+        return None;
+    }
+    // SAFETY: the environment the native method was given, on its own thread.
+    let mut unowned = unsafe { EnvUnowned::from_raw(env) };
+    let read = unowned.with_env(|env| -> jni::errors::Result<Vec<u8>> {
+        if bytes {
+            // SAFETY: a byte[], as the caller says, which the native method's caller holds.
+            let array = unsafe { JByteArray::from_raw(env, object) };
+            env.convert_byte_array(&array)
+        } else {
+            // SAFETY: a String, as the caller says, which the native method's caller holds.
+            let text = unsafe { JString::from_raw(env, object) };
+            Ok(text.try_to_string(env)?.into_bytes())
+        }
+    });
+    match read.into_outcome() {
+        jni::Outcome::Ok(read) => Some(read),
+        _ => None,
+    }
+}
+
+/// Keeps what a Reply was settled with, by the call its `id` field numbers.
+fn settle<'local>(
+    env: &mut EnvUnowned<'local>,
+    this: &JObject<'local>,
+    value: impl FnOnce(&mut Env<'local>) -> jni::errors::Result<Result<Value, String>>,
+) {
+    let _ = env
+        .with_env(|env| -> jni::errors::Result<()> {
+            let call = env.get_field(this, jni_str!("id"), jni_sig!("J"))?.j()? as u64;
+            let said = value(env)?;
+            settled()
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push_back((call, said));
+            Ok(())
+        })
+        .into_outcome();
+}
+
+extern "system" fn reply_done<'local>(mut env: EnvUnowned<'local>, this: JObject<'local>) {
+    settle(&mut env, &this, |_| Ok(Ok(Value::Void)));
+}
+
+extern "system" fn reply_done_bool<'local>(
+    mut env: EnvUnowned<'local>,
+    this: JObject<'local>,
+    value: jboolean,
+) {
+    settle(&mut env, &this, |_| Ok(Ok(Value::Bool(value))));
+}
+
+extern "system" fn reply_done_int<'local>(
+    mut env: EnvUnowned<'local>,
+    this: JObject<'local>,
+    value: jint,
+) {
+    settle(&mut env, &this, |_| Ok(Ok(Value::Int(value))));
+}
+
+extern "system" fn reply_done_long<'local>(
+    mut env: EnvUnowned<'local>,
+    this: JObject<'local>,
+    value: jlong,
+) {
+    settle(&mut env, &this, |_| Ok(Ok(Value::Long(value))));
+}
+
+extern "system" fn reply_done_float<'local>(
+    mut env: EnvUnowned<'local>,
+    this: JObject<'local>,
+    value: jfloat,
+) {
+    settle(&mut env, &this, |_| Ok(Ok(Value::Float(value))));
+}
+
+extern "system" fn reply_done_double<'local>(
+    mut env: EnvUnowned<'local>,
+    this: JObject<'local>,
+    value: jdouble,
+) {
+    settle(&mut env, &this, |_| Ok(Ok(Value::Double(value))));
+}
+
+extern "system" fn reply_done_string<'local>(
+    mut env: EnvUnowned<'local>,
+    this: JObject<'local>,
+    value: JString<'local>,
+) {
+    settle(&mut env, &this, |env| {
+        Ok(Ok(Value::String(if value.is_null() { None } else { Some(value.try_to_string(env)?) })))
+    });
+}
+
+extern "system" fn reply_done_bytes<'local>(
+    mut env: EnvUnowned<'local>,
+    this: JObject<'local>,
+    value: JByteArray<'local>,
+) {
+    settle(&mut env, &this, |env| {
+        Ok(Ok(Value::Bytes(if value.is_null() {
+            None
+        } else {
+            Some(env.convert_byte_array(&value)?)
+        })))
+    });
+}
+
+extern "system" fn reply_fail<'local>(
+    mut env: EnvUnowned<'local>,
+    this: JObject<'local>,
+    message: JString<'local>,
+) {
+    settle(&mut env, &this, |env| {
+        Ok(Err(if message.is_null() { "null".to_owned() } else { message.try_to_string(env)? }))
+    });
 }
 
 /// The classes loaded so far, by their binary names, each kept by a global reference.

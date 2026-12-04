@@ -80,6 +80,37 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_java_result(byte* output, uint capacity, uint* outWritten);
 
+    /// <summary>
+    /// Calls the static method <paramref name="method"/> of the app's Java class <paramref name="javaClass"/>
+    /// with <paramref name="count"/> arguments and a <c>net.abyssengine.Reply</c> numbered
+    /// <paramref name="call"/>, which Java settles later (<see cref="abyss_java_take_settled"/>). Fails
+    /// as <see cref="abyss_java_call"/> does where the call made now does.
+    /// </summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_java_call_later(string javaClass, string method, NativeJavaArgument* arguments, uint count, ulong call);
+
+    /// <summary>
+    /// Takes the oldest answer Java gave a call made with <see cref="abyss_java_call_later"/>: its number,
+    /// 1 into <paramref name="outOk"/> for a value of the kind <paramref name="outKind"/> (as in
+    /// <see cref="NativeJavaArgument"/>) or 0 for a failure, its parts as <see cref="abyss_java_call"/>
+    /// gives a result's, a failure's message kept as a <c>String</c>'s; <paramref name="outTaken"/> is
+    /// zero where Java has answered nothing since.
+    /// </summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_java_take_settled(ulong* outCall, int* outOk, uint* outKind, long* outInteger, double* outReal, int* outLength, int* outTaken);
+
+    /// <summary>Binds the static native method <paramref name="method"/> of the app's Java class <paramref name="javaClass"/>, of the JNI signature <paramref name="signature"/>, to <paramref name="function"/>, which takes what the signature says after JNI's environment and the class.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_java_register(string javaClass, string method, string signature, nint function);
+
+    /// <summary>Reads a <c>String</c>, or a <c>byte[]</c> where <paramref name="bytes"/> is not 0, a native method was given with <paramref name="env"/>: its length into <paramref name="outLength"/>, -1 for null, its bytes kept for <see cref="abyss_java_result"/> on this thread.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_java_read(nint env, nint value, uint bytes, int* outLength);
+
     /// <summary>Takes the oldest settled call to the page: its number, whether it was kept, its text 0 of <see cref="abyss_page_text"/>; <paramref name="outTaken"/> is zero when none has settled.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

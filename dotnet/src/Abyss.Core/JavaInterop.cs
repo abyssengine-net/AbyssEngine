@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text;
 using Abyss.Native;
@@ -18,9 +19,13 @@ namespace Abyss.Core;
 /// <c>String</c> and <c>byte[]</c>; a string or an array may be null.
 /// </para>
 /// <para>
-/// It runs on the thread that calls it, attached to Java for it. What Java throws, or a class or a
-/// method that is not there, arrives as a <see cref="JavaException"/> with Java's message. Only a
-/// package's methods call Java, as its <c>android</c> folder holds the Java they call.
+/// A method returning a value calls on the thread that calls it, attached to Java for it. A method
+/// returning <see cref="Task"/> or <see cref="Task{TResult}"/> gives the Java method a
+/// <c>net.abyssengine.Reply</c> as its last argument, which Java settles later, from any thread, with
+/// <c>done</c> or <c>fail</c>; the task finishes at the start of the game's next frame, on the engine
+/// thread. What Java throws, a Reply failed, or a class or a method that is not there, arrives as a
+/// <see cref="JavaException"/> with Java's message. Only a package's methods call Java, as its
+/// <c>android</c> folder holds the Java they call.
 /// </para>
 /// </remarks>
 /// <code>
@@ -29,15 +34,42 @@ namespace Abyss.Core;
 /// {
 ///     [JavaImport]
 ///     public static partial string? PriceOf(string product);
+///
+///     [JavaImport]
+///     public static partial Task&lt;string&gt; Query(string products);
 /// }
 ///
 /// // packages/acme.billing/android/java/acme/billing/Billing.java
 /// public final class Billing {
 ///     public static String priceOf(String product) { ... }
+///     public static void query(String products, Reply reply) { ...; reply.done(json); }
 /// }
 /// </code>
 [AttributeUsage(AttributeTargets.Method, Inherited = false)]
 public sealed class JavaImportAttribute : Attribute;
+
+/// <summary>
+/// Marks a static method of a package's that its Java calls: the static <c>native</c> method of the
+/// same name, camel-cased, that the Java class named after its class declares
+/// (<c>Billing.Bought</c> in the package <c>acme.billing</c> answers
+/// <c>static native void bought(String purchase)</c> of <c>acme.billing.Billing</c>). Java may call it
+/// from any thread, and it returns at once: the method runs at the start of the game's next frame, on
+/// the engine thread, where the game may change the world, in the order Java called. The same types
+/// cross as for <see cref="JavaImportAttribute"/>; it returns nothing, and what it throws is said in
+/// the log.
+/// </summary>
+/// <code>
+/// public static partial class Billing
+/// {
+///     [JavaExport]
+///     internal static void Bought(string purchase) =&gt; s_store!.Bought(purchase);
+/// }
+///
+/// // acme/billing/Billing.java
+/// static native void bought(String purchase);
+/// </code>
+[AttributeUsage(AttributeTargets.Method, Inherited = false)]
+public sealed class JavaExportAttribute : Attribute;
 
 /// <summary>
 /// Marks a class whose static methods answer the <see cref="JavaImportAttribute"/> methods of
@@ -60,7 +92,7 @@ public sealed class JavaStandInAttribute(Type of) : Attribute
     public Type Of { get; } = of;
 }
 
-/// <summary>What Java threw at a <see cref="JavaImportAttribute"/> method's call, or why it could not be called - its class or its method not there - as Java said it.</summary>
+/// <summary>What Java threw at a <see cref="JavaImportAttribute"/> method's call, how it failed its Reply, or why it could not be called - its class or its method not there - as Java said it.</summary>
 public sealed class JavaException(string message) : Exception(message);
 
 /// <summary>One argument of a call into Java, as the bodies the engine's source generator writes for <see cref="JavaImportAttribute"/> methods give it. Not for a game's own code.</summary>
@@ -110,10 +142,16 @@ public readonly struct JavaArgument
 }
 
 /// <summary>
-/// What the bodies the engine's source generator writes for <see cref="JavaImportAttribute"/> methods
-/// call: a static Java method called, by its class's binary name and its own name, for a result of
-/// each kind that crosses. Not for a game's own code.
+/// What the code the engine's source generator writes for <see cref="JavaImportAttribute"/> and
+/// <see cref="JavaExportAttribute"/> methods calls: a static Java method called, by its class's binary
+/// name and its own name, for a result now or later, and Java's calls to the game bound, read and run.
+/// Not for a game's own code.
 /// </summary>
+/// <remarks>
+/// What Java settled, the exports registered since and what Java called are taken once a frame, at
+/// <see cref="World.StepAsync"/>, on Android: a task finishes and an export runs on the engine thread,
+/// before the game's interface and its async code move on.
+/// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class JavaCalls
 {
@@ -127,6 +165,10 @@ public static class JavaCalls
     private const uint Nothing = 7;
 
     private static readonly HashSet<string> s_unanswered = [];
+    private static readonly Dictionary<ulong, Action<Answer>> s_waiting = [];
+    private static readonly List<(string JavaClass, string Method, string Signature, nint Function)> s_unbound = [];
+    private static readonly ConcurrentQueue<Action> s_called = new();
+    private static ulong s_next;
 
     /// <summary>Calls a Java method that returns nothing.</summary>
     /// <exception cref="JavaException">Java threw, or the class or the method is not there.</exception>
@@ -176,10 +218,46 @@ public static class JavaCalls
     public static byte[]? CallBytes(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments) =>
         Returned(Call(javaClass, method, arguments, Bytes).Length);
 
+    /// <summary>Calls a Java method given a Reply that Java settles with nothing: finished as it does, failed with a <see cref="JavaException"/> where it fails, throws or is not there, or with a <see cref="PlatformNotSupportedException"/> off Android.</summary>
+    public static Task CallVoidAsync(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments) =>
+        Later<object?>(javaClass, method, arguments, Nothing, static _ => null);
+
+    /// <summary>Calls a Java method given a Reply that Java settles with a <c>boolean</c>, as <see cref="CallVoidAsync"/> does.</summary>
+    public static Task<bool> CallBoolAsync(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments) =>
+        Later(javaClass, method, arguments, Bool, static answer => answer.Integer != 0);
+
+    /// <summary>Calls a Java method given a Reply that Java settles with an <c>int</c>, as <see cref="CallVoidAsync"/> does.</summary>
+    public static Task<int> CallIntAsync(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments) =>
+        Later(javaClass, method, arguments, Int, static answer => (int)answer.Integer);
+
+    /// <summary>Calls a Java method given a Reply that Java settles with a <c>long</c>, as <see cref="CallVoidAsync"/> does.</summary>
+    public static Task<long> CallLongAsync(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments) =>
+        Later(javaClass, method, arguments, Long, static answer => answer.Integer);
+
+    /// <summary>Calls a Java method given a Reply that Java settles with a <c>float</c>, as <see cref="CallVoidAsync"/> does.</summary>
+    public static Task<float> CallFloatAsync(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments) =>
+        Later(javaClass, method, arguments, Float, static answer => (float)answer.Real);
+
+    /// <summary>Calls a Java method given a Reply that Java settles with a <c>double</c>, as <see cref="CallVoidAsync"/> does.</summary>
+    public static Task<double> CallDoubleAsync(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments) =>
+        Later(javaClass, method, arguments, Double, static answer => answer.Real);
+
+    /// <summary>Calls a Java method given a Reply that Java settles with a <c>String</c> or null, as <see cref="CallVoidAsync"/> does.</summary>
+    public static Task<string?> CallStringAsync(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments) =>
+        Later(javaClass, method, arguments, String, static answer => answer.Bytes is { } bytes ? Encoding.UTF8.GetString(bytes) : null);
+
+    /// <summary>Calls a Java method given a Reply that Java settles with a <c>byte[]</c> or null, as <see cref="CallVoidAsync"/> does.</summary>
+    public static Task<byte[]?> CallBytesAsync(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments) =>
+        Later(javaClass, method, arguments, Bytes, static answer => answer.Bytes);
+
     /// <summary>Gives Java's null back as an exception, for a method that says it returns no null: <paramref name="method"/> named in it.</summary>
     /// <exception cref="JavaException">Always.</exception>
     public static T ReturnedNull<T>(string method) =>
         throw new JavaException($"{method} returned null, where its [JavaImport] method returns a {typeof(T).Name}: make its result nullable to take null");
+
+    /// <summary>What a task of Java's gives, refused as <see cref="ReturnedNull{T}"/> refuses it where it is null.</summary>
+    public static async Task<T> NotNull<T>(Task<T?> answer, string method)
+        where T : class => await answer ?? ReturnedNull<T>(method);
 
     /// <summary>Says once in the log that <paramref name="method"/> has nothing to answer it anywhere but on Android: no stand-in.</summary>
     public static void NotAnswered(string method)
@@ -195,9 +273,183 @@ public static class JavaCalls
         Log.Write(LogSeverity.Warning, "game", $"{method} is Java's to answer, and nothing answers it anywhere but on Android: it gave its default. A class marked [JavaStandIn] answers it in the editor.");
     }
 
+    /// <summary>
+    /// Says that the static native method <paramref name="method"/> of <paramref name="javaClass"/>, of the
+    /// JNI signature <paramref name="signature"/>, runs <paramref name="function"/>: a <see cref="JavaExportAttribute"/>
+    /// method's entry point, bound at the start of the next frame on Android.
+    /// </summary>
+    public static void Export(string javaClass, string method, string signature, nint function)
+    {
+        lock (s_unbound)
+        {
+            s_unbound.Add((javaClass, method, signature, function));
+        }
+    }
+
+    /// <summary>What a <c>String</c> a native method was given with <paramref name="env"/> says, null for null; on the thread Java called it on.</summary>
+    public static string? ReadString(nint env, nint value) =>
+        Read(env, value, bytes: false) is { } read ? Encoding.UTF8.GetString(read) : null;
+
+    /// <summary>What a <c>byte[]</c> a native method was given with <paramref name="env"/> holds, null for null; on the thread Java called it on.</summary>
+    public static byte[]? ReadBytes(nint env, nint value) => Read(env, value, bytes: true);
+
+    /// <summary>Runs <paramref name="run"/> at the start of the next frame, on the engine thread, after what was asked before it: a <see cref="JavaExportAttribute"/> method called by Java.</summary>
+    public static void Later(Action run) => s_called.Enqueue(run);
+
+    /// <summary>Says in the log that what Java gave its native method <paramref name="method"/> could not be read, so its <see cref="JavaExportAttribute"/> method does not run.</summary>
+    public static void Unread(string method, Exception failed) =>
+        Log.Write(LogSeverity.Error, "game", $"{method} was called, and what Java gave it could not be read: {failed.Message}");
+
+    /// <summary>What Java settled taken, the exports registered since bound, and what Java called run: once a frame, by <see cref="World.StepAsync"/>, on Android.</summary>
+    internal static unsafe void Step()
+    {
+        while (true)
+        {
+            ulong call;
+            int ok;
+            uint kind;
+            long integer;
+            double real;
+            int length;
+            int taken;
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_java_take_settled(&call, &ok, &kind, &integer, &real, &length, &taken));
+            if (taken == 0)
+            {
+                break;
+            }
+
+            var answer = new Answer(ok != 0, kind, integer, real, Returned(length));
+            Action<Answer>? waiting;
+            lock (s_waiting)
+            {
+                s_waiting.Remove(call, out waiting);
+            }
+
+            // A Reply settled twice, or a call whose waiting was let go of: passed over.
+            waiting?.Invoke(answer);
+        }
+
+        (string JavaClass, string Method, string Signature, nint Function)[] unbound;
+        lock (s_unbound)
+        {
+            unbound = [.. s_unbound];
+            s_unbound.Clear();
+        }
+
+        foreach ((string javaClass, string method, string signature, nint function) in unbound)
+        {
+            int status = AbyssFfi.abyss_java_register(javaClass, method, signature, function);
+            if (status != AbyssStatus.Ok)
+            {
+                Log.Write(LogSeverity.Error, "game", $"{javaClass}.{method} cannot call its [JavaExport] method: {AbyssFfi.LastErrorMessage()}");
+            }
+        }
+
+        while (s_called.TryDequeue(out Action? run))
+        {
+            try
+            {
+                run();
+            }
+            catch (Exception failed)
+            {
+                Log.Write(LogSeverity.Error, "game", $"A [JavaExport] method Java called threw: {failed}");
+            }
+        }
+    }
+
+    private static Task<T> Later<T>(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments, uint kind, Func<Answer, T> read)
+    {
+        // Completed where its answer is taken, on the engine thread: what awaits it with no context
+        // of its own goes on there.
+        TaskCompletionSource<T> waiting = new();
+        ulong call;
+        lock (s_waiting)
+        {
+            call = ++s_next;
+            s_waiting[call] = answer =>
+            {
+                if (!answer.Ok)
+                {
+                    waiting.SetException(new JavaException(answer.Bytes is { } message ? Encoding.UTF8.GetString(message) : "the Reply was failed"));
+                }
+                else if (kind != Nothing && answer.Kind != kind)
+                {
+                    waiting.SetException(new JavaException($"{javaClass}.{method} settled its Reply with {Named(answer.Kind)}, where its [JavaImport] method waits for {Named(kind)}"));
+                }
+                else
+                {
+                    waiting.SetResult(read(answer));
+                }
+            };
+        }
+
+        try
+        {
+            CallLater(javaClass, method, arguments, call);
+        }
+        catch (Exception failed) when (failed is JavaException or PlatformNotSupportedException or AbyssException)
+        {
+            lock (s_waiting)
+            {
+                s_waiting.Remove(call);
+            }
+
+            return Task.FromException<T>(failed);
+        }
+
+        return waiting.Task;
+    }
+
+    /// <summary>A kind as Java names it.</summary>
+    private static string Named(uint kind) => kind switch
+    {
+        Bool => "a boolean",
+        Int => "an int",
+        Long => "a long",
+        Float => "a float",
+        Double => "a double",
+        String => "a String",
+        Bytes => "a byte[]",
+        _ => "nothing",
+    };
+
     private static unsafe (long Integer, double Real, int Length) Call(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments, uint returns)
     {
-        // Every string's UTF-8 and every array's bytes in one buffer, pinned once.
+        byte[] buffer = BufferFor(arguments);
+        Span<NativeJavaArgument> given = arguments.Length <= 8 ? stackalloc NativeJavaArgument[arguments.Length] : new NativeJavaArgument[arguments.Length];
+        long integer;
+        double real;
+        int length;
+        fixed (byte* start = buffer)
+        {
+            Fill(arguments, buffer, start, given);
+            fixed (NativeJavaArgument* first = given)
+            {
+                Check(AbyssFfi.abyss_java_call(javaClass, method, first, (uint)given.Length, returns, &integer, &real, &length), javaClass, method);
+            }
+        }
+
+        return (integer, real, length);
+    }
+
+    private static unsafe void CallLater(string javaClass, string method, ReadOnlySpan<JavaArgument> arguments, ulong call)
+    {
+        byte[] buffer = BufferFor(arguments);
+        Span<NativeJavaArgument> given = arguments.Length <= 8 ? stackalloc NativeJavaArgument[arguments.Length] : new NativeJavaArgument[arguments.Length];
+        fixed (byte* start = buffer)
+        {
+            Fill(arguments, buffer, start, given);
+            fixed (NativeJavaArgument* first = given)
+            {
+                Check(AbyssFfi.abyss_java_call_later(javaClass, method, first, (uint)given.Length, call), javaClass, method);
+            }
+        }
+    }
+
+    /// <summary>A buffer for every string's UTF-8 and every array's bytes of a call, pinned once.</summary>
+    private static byte[] BufferFor(ReadOnlySpan<JavaArgument> arguments)
+    {
         int total = 0;
         foreach (JavaArgument argument in arguments)
         {
@@ -209,52 +461,50 @@ public static class JavaCalls
             };
         }
 
-        byte[] buffer = new byte[total];
-        Span<NativeJavaArgument> given = arguments.Length <= 8 ? stackalloc NativeJavaArgument[arguments.Length] : new NativeJavaArgument[arguments.Length];
-        long integer;
-        double real;
-        int length;
-        fixed (byte* start = buffer)
+        return new byte[total];
+    }
+
+    /// <summary>The arguments as the ABI takes them, their strings and arrays in <paramref name="buffer"/>, pinned at <paramref name="start"/>.</summary>
+    private static unsafe void Fill(ReadOnlySpan<JavaArgument> arguments, byte[] buffer, byte* start, Span<NativeJavaArgument> given)
+    {
+        int at = 0;
+        for (int i = 0; i < arguments.Length; i++)
         {
-            int at = 0;
-            for (int i = 0; i < arguments.Length; i++)
+            JavaArgument argument = arguments[i];
+            int size = argument.Reference switch
             {
-                JavaArgument argument = arguments[i];
-                int size = argument.Reference switch
-                {
-                    string text => Encoding.UTF8.GetBytes(text, buffer.AsSpan(at)),
-                    byte[] bytes => Copy(bytes, buffer.AsSpan(at)),
-                    _ => 0,
-                };
-                given[i] = new NativeJavaArgument
-                {
-                    Kind = argument.Kind,
-                    Null = argument.Kind >= String && argument.Reference is null ? 1u : 0u,
-                    Integer = argument.Integer,
-                    Real = argument.Real,
-                    Data = start + at,
-                    Length = (uint)size,
-                };
-                at += size;
-            }
-
-            fixed (NativeJavaArgument* first = given)
+                string text => Encoding.UTF8.GetBytes(text, buffer.AsSpan(at)),
+                byte[] bytes => Copy(bytes, buffer.AsSpan(at)),
+                _ => 0,
+            };
+            given[i] = new NativeJavaArgument
             {
-                int status = AbyssFfi.abyss_java_call(javaClass, method, first, (uint)given.Length, returns, &integer, &real, &length);
-                switch (status)
-                {
-                    case AbyssStatus.NoJava:
-                        throw new PlatformNotSupportedException($"{javaClass}.{method} is Java's, and there is no Java anywhere but on Android: a [JavaImport] method goes to its class's stand-in there.");
-                    case AbyssStatus.JavaException:
-                        throw new JavaException(AbyssFfi.LastErrorMessage());
-                    default:
-                        AbyssFfi.ThrowIfFailed(status, nameof(AbyssFfi.abyss_java_call));
-                        break;
-                }
-            }
+                Kind = argument.Kind,
+                Null = argument.Kind >= String && argument.Reference is null ? 1u : 0u,
+                Integer = argument.Integer,
+                Real = argument.Real,
+                Data = start + at,
+                Length = (uint)size,
+            };
+            at += size;
         }
+    }
 
-        return (integer, real, length);
+    /// <summary>A call's status, thrown as what it says: no Java, what Java threw, or the engine's own failure.</summary>
+    private static void Check(int status, string javaClass, string method)
+    {
+        switch (status)
+        {
+            case AbyssStatus.Ok:
+                return;
+            case AbyssStatus.NoJava:
+                throw new PlatformNotSupportedException($"{javaClass}.{method} is Java's, and there is no Java anywhere but on Android: a [JavaImport] method goes to its class's stand-in there.");
+            case AbyssStatus.JavaException:
+                throw new JavaException(AbyssFfi.LastErrorMessage());
+            default:
+                AbyssFfi.ThrowIfFailed(status, nameof(AbyssFfi.abyss_java_call));
+                return;
+        }
     }
 
     private static int Copy(byte[] bytes, Span<byte> into)
@@ -263,7 +513,14 @@ public static class JavaCalls
         return bytes.Length;
     }
 
-    /// <summary>What the call just made returned as a string's UTF-8 or an array, <paramref name="length"/> bytes; null for -1.</summary>
+    private static unsafe byte[]? Read(nint env, nint value, bool bytes)
+    {
+        int length;
+        Check(AbyssFfi.abyss_java_read(env, value, bytes ? 1u : 0u, &length), "a [JavaExport] method's argument", "read");
+        return Returned(length);
+    }
+
+    /// <summary>What the call, answer or read just made on this thread kept as a string's UTF-8 or an array, <paramref name="length"/> bytes; null for -1.</summary>
     private static unsafe byte[]? Returned(int length)
     {
         if (length < 0)
@@ -280,4 +537,7 @@ public static class JavaCalls
 
         return bytes;
     }
+
+    /// <summary>What Java settled a Reply with: a value of its kind, or a failure's message in its bytes.</summary>
+    private readonly record struct Answer(bool Ok, uint Kind, long Integer, double Real, byte[]? Bytes);
 }

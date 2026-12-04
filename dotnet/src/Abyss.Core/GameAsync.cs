@@ -527,6 +527,13 @@ public sealed partial class World
             Browser.Step();
         }
 
+        // And what Java said, on Android: calls to it that settled, their tasks finished, the game's
+        // [JavaExport] methods bound, and Java's calls to them run.
+        if (Android.IsHost)
+        {
+            JavaCalls.Step();
+        }
+
         // What arrived of its add-ons' downloads, so a flow waiting on one goes on this step.
         _downloads?.Step();
 

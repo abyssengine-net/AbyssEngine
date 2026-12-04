@@ -64,4 +64,6 @@ ABYSS056 | AbyssEngine | Error | A UI document's class does not end in View.
 ABYSS057 | AbyssEngine | Error | A [JavaImport] method must be static and partial.
 ABYSS058 | AbyssEngine | Error | What a method takes or gives does not cross to Java.
 ABYSS059 | AbyssEngine | Error | A stand-in method differs from its [JavaImport] method.
-ABYSS060 | AbyssEngine | Error | A [JavaImport] method is a package's.
+ABYSS060 | AbyssEngine | Error | A [JavaImport] or [JavaExport] method is a package's.
+ABYSS061 | AbyssEngine | Error | A [JavaExport] method must be static and reachable.
+ABYSS062 | AbyssEngine | Error | A [JavaExport] method's package has no Java.

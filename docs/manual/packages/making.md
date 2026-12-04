@@ -179,6 +179,41 @@ internal static class BillingInEditor
 }
 ```
 
+A method that returns `Task` or `Task<T>` passes the Java method a `net.abyssengine.Reply` as its last argument. Java answers later, from any thread: `reply.done()` for a `Task`, `reply.done(value)` for a `Task<T>`, or `reply.fail(message)`. The task finishes at the start of the next frame, on the engine thread. A failed reply, or what Java throws, fails the task with a `JavaException`.
+
+```csharp
+[JavaImport]
+public static partial Task<string> Query(string products);   // acme.billing.Billing.query
+```
+
+```java
+import net.abyssengine.Reply;
+
+public static void query(String products, Reply reply) {
+    new Thread(() -> reply.done(lookUp(products))).start();
+}
+```
+
+### Call C# from Java
+
+Mark a static method `[JavaExport]`. Java calls it through a `static native` method of the same name, camel-cased, in the Java class named after its C# class:
+
+```csharp
+public static class Billing
+{
+    [JavaExport]
+    internal static void Bought(string purchase) => Log.Info($"Bought {purchase}");
+}
+```
+
+```java
+public final class Billing {
+    static native void bought(String purchase);
+}
+```
+
+The method is public or internal and returns nothing. It takes the same types as a `[JavaImport]` method. Java can call it from any thread once the game's first frame has started. The call returns at once, and the C# method runs at the start of the next frame, on the engine thread, so it can change the world. What it throws is written to the **Logs** panel.
+
 An Android build defines `ABYSS_ANDROID` for your game and its packages.
 
 ## Export a version

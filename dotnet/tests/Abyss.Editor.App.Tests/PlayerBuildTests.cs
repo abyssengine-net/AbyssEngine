@@ -475,6 +475,7 @@ public sealed class PlayerBuildTests : IDisposable
         Assert.Contains("include(\":acme_fx-pack\")", settings, StringComparison.Ordinal);
         Assert.DoesNotContain("paper", settings, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(app, "abyss", "src", "main", "java", "net", "abyssengine", "Abyss.java")));
+        Assert.True(File.Exists(Path.Combine(app, "abyss", "src", "main", "java", "net", "abyssengine", "Reply.java")));
         Assert.True(File.Exists(Path.Combine(app, "src", "main", "java", "net", "abyssengine", "AbyssActivity.java")));
 
         string packages = Path.Combine(_game, "packages").Replace('\\', '/');
@@ -497,6 +498,11 @@ public sealed class PlayerBuildTests : IDisposable
         Assert.Contains("implementation(project(\":acme_rock\"))", build, StringComparison.Ordinal);
         Assert.Contains($"implementation(fileTree(mapOf(\"dir\" to \"{packages}/acme.rock/android/libs\"", build, StringComparison.Ordinal);
         Assert.DoesNotContain("@ABYSS_", build + rock + fx + settings, StringComparison.Ordinal);
+
+        // A package with Java binds its [JavaExport] methods to it by their addresses, which takes unsafe code.
+        string CSharpOf(string package) => File.ReadAllText(Directory.GetFiles(Path.Combine(_game, "packages", package), "*.csproj").Single());
+        Assert.Contains("<AllowUnsafeBlocks>true</AllowUnsafeBlocks>", CSharpOf("acme.rock"), StringComparison.Ordinal);
+        Assert.DoesNotContain("<AllowUnsafeBlocks>true</AllowUnsafeBlocks>", CSharpOf("acme.paper"), StringComparison.Ordinal);
 
         Directory.Delete(Path.Combine(_game, "packages", "acme.fx-pack"), recursive: true);
         Assert.True(MsBuild(project).Exit == 0);
