@@ -2950,6 +2950,24 @@
           "summary": "What a parent's particle does that fires a sub-emitter."
         },
         {
+          "page": "abyss.core.swiftexception",
+          "title": "SwiftException",
+          "kind": "Class",
+          "summary": "What Swift threw at a SwiftImportAttribute method's call, as Swift describes it, or the nil a result that is not nullable refused."
+        },
+        {
+          "page": "abyss.core.swiftimportattribute",
+          "title": "SwiftImportAttribute",
+          "kind": "Class",
+          "summary": "Marks a static partial method whose body the engine writes: on iOS it calls the static Swift function of the same name, camel-cased, of the Swift type named after its class in its package's Swift (Billing.PriceOf(string product) in the package acme.billing calls Billing.priceOf(product:), kept in the package's ios/swift), and in the editor and on other platforms the same method of its class's stand-in (SwiftStandInAttribute)."
+        },
+        {
+          "page": "abyss.core.swiftstandinattribute",
+          "title": "SwiftStandInAttribute",
+          "kind": "Class",
+          "summary": "Marks a class whose static methods answer the SwiftImportAttribute methods of SwiftStandInAttribute.Of in the editor and anywhere but on iOS, where there is no Swift: each the method of the same name, parameters and result."
+        },
+        {
           "page": "abyss.core.systembody",
           "title": "SystemBody",
           "kind": "Delegate",

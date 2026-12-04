@@ -45,9 +45,16 @@
     <DefineConstants>$(DefineConstants);ABYSS_ANDROID</DefineConstants>
   </PropertyGroup>
 
-  <!-- Built into a game for iOS, with ABYSS_IOS as the game is (Abyss.IOS.targets): its Swift is linked into the app. -->
+  <!--
+    Built into a game for iOS, with ABYSS_IOS as the game is (Abyss.IOS.targets): its Swift is linked
+    into the app. The engine's source generator writes the Swift half of its [SwiftImport] methods as
+    text in a comment of SwiftGlue.g.cs: a generator writes only C#, so the compiler writes its sources
+    to disk, for the game's build to take the Swift from (AbyssIOSSwiftModules).
+  -->
   <PropertyGroup Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
     <DefineConstants>$(DefineConstants);ABYSS_IOS</DefineConstants>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)abyss-generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -55,6 +62,7 @@
     <CompilerVisibleProperty Include="AbyssPackageId" />
     <CompilerVisibleProperty Include="AbyssPackageNeeds" />
     <CompilerVisibleProperty Include="AbyssAndroidNamespace" />
+    <CompilerVisibleProperty Include="AbyssSwiftModule" />
     <CompilerVisibleProperty Include="RootNamespace" />
     <CompilerVisibleProperty Include="AbyssAssets" />
     <CompilerVisibleProperty Include="AbyssShaders" />

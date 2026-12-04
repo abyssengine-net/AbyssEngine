@@ -606,4 +606,49 @@ internal static class Diagnostics
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
+
+    /// <summary>A [SwiftImport] method that is no static partial method without a body, of a class the engine can write the other half of.</summary>
+    internal static readonly DiagnosticDescriptor SwiftImportMustBePartial = new(
+        id: "ABYSS063",
+        title: "A [SwiftImport] method must be static and partial",
+        messageFormat: "{0} is marked [SwiftImport], so its body is the engine's: it is a static partial method with no body, of a partial class that is not generic, with no ref, out or in parameters",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [SwiftImport] method taking or giving what does not cross to Swift.</summary>
+    internal static readonly DiagnosticDescriptor SwiftTypeDoesNotCross = new(
+        id: "ABYSS064",
+        title: "What a method takes or gives does not cross to Swift",
+        messageFormat: "{0}'s {1} is {2}, which does not cross to Swift: {3}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A stand-in method whose parameters or result are not its [SwiftImport] method's, so it cannot answer for it.</summary>
+    internal static readonly DiagnosticDescriptor SwiftStandInDiffers = new(
+        id: "ABYSS065",
+        title: "A stand-in method differs from its [SwiftImport] method",
+        messageFormat: "{0} cannot stand in for {1}: it is public or internal, static, and takes and gives what it does, and it is {2} where {1} is {3}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [SwiftImport] method outside a package, which has no Swift of its own.</summary>
+    internal static readonly DiagnosticDescriptor SwiftImportOutsidePackage = new(
+        id: "ABYSS066",
+        title: "A [SwiftImport] method is a package's",
+        messageFormat: "{0} is marked [{1}], and only a package has Swift, in its ios folder: move it into a package",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A [SwiftImport] method of a package with no Swift, whose project refuses the unsafe code that calls it.</summary>
+    internal static readonly DiagnosticDescriptor SwiftWithoutSwift = new(
+        id: "ABYSS067",
+        title: "A [SwiftImport] method's package has no Swift",
+        messageFormat: "{0} is marked [{1}], and its package has no Swift in ios/swift for it to call",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }

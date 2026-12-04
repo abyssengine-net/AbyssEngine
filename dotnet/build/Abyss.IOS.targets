@@ -70,8 +70,25 @@
     "ios": { "frameworks": ["AudioToolbox"] }, each once (AbyssWritePackageProjects' IOSFrameworks),
     are linked as the SDK's.
 
+    The Swift half of a package's [SwiftImport] methods, which the engine's source generator writes,
+    is a file of its module too (AbyssWriteSwiftGlue), compiled with the package's own Swift: a
+    function those methods call that is not there, or takes or gives another type, stops the build
+    by swiftc's error.
+
     On its own, -t:AbyssIOSSwiftModules, it lists the modules, nothing compiled.
   -->
+  <UsingTask TaskName="AbyssWriteSwiftGlue" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Packages ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Generated ParameterType="System.String" Required="true" />
+      <Into ParameterType="System.String" Required="true" />
+      <Glue ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssWriteSwiftGlue.cs" />
+    </Task>
+  </UsingTask>
+
   <Target Name="AbyssIOSSwiftModules" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
     <PropertyGroup>
       <_AbyssSwiftFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'swift'))</_AbyssSwiftFolder>
@@ -80,9 +97,13 @@
       <_AbyssSwiftTarget>arm64-apple-ios$(AbyssIOSMinimum)</_AbyssSwiftTarget>
       <_AbyssSwiftTarget Condition="'$(RuntimeIdentifier)' == 'iossimulator-arm64'">arm64-apple-ios$(AbyssIOSMinimum)-simulator</_AbyssSwiftTarget>
     </PropertyGroup>
+    <AbyssWriteSwiftGlue Packages="@(AbyssIOSPackage)" Generated="$(AbyssPackageProjects)" Into="$(_AbyssSwiftFolder)">
+      <Output TaskParameter="Glue" ItemName="_AbyssSwiftGlue" />
+    </AbyssWriteSwiftGlue>
     <ItemGroup>
-      <AbyssSwiftModule Include="$(_AbyssSwiftFolder)lib%(AbyssIOSPackage.Module).a" Module="%(AbyssIOSPackage.Module)" Package="%(AbyssIOSPackage.FullPath)" Condition="Exists('%(AbyssIOSPackage.FullPath)/ios/swift')" />
+      <AbyssSwiftModule Include="$(_AbyssSwiftFolder)lib%(AbyssIOSPackage.Module).a" Module="%(AbyssIOSPackage.Module)" Package="%(AbyssIOSPackage.FullPath)" Condition="Exists('%(AbyssIOSPackage.FullPath)/ios/swift') OR Exists('$(_AbyssSwiftFolder)%(AbyssIOSPackage.Module)/__AbyssGlue.swift')" />
       <_AbyssSwiftSource Include="%(AbyssSwiftModule.Package)/ios/swift/**/*.swift" Module="%(AbyssSwiftModule.Module)" Library="%(AbyssSwiftModule.Identity)" />
+      <_AbyssSwiftSource Include="@(_AbyssSwiftGlue)" Library="$(_AbyssSwiftFolder)lib%(Module).a" />
     </ItemGroup>
   </Target>
 

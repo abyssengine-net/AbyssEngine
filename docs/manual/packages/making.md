@@ -251,6 +251,40 @@ A build for iOS compiles each package's Swift as one module, named after the pac
 
 An iOS build defines `ABYSS_IOS` for your game and its packages.
 
+### Call Swift from C#
+
+Mark a `static partial` method `[SwiftImport]` and leave out its body. On iOS, it calls the static Swift function of the same name, camel-cased, of the Swift type named after its C# class. The Swift parameters are labeled with the C# parameters' names:
+
+```csharp
+// packages/acme.billing/scripts/Billing.cs
+public static partial class Billing
+{
+    [SwiftImport]
+    public static partial string? PriceOf(string product, int count);   // Billing.priceOf(product:count:)
+}
+```
+
+```swift
+// packages/acme.billing/ios/swift/Billing.swift
+enum Billing {
+    static func priceOf(product: String, count: Int32) throws -> String? { ... }
+}
+```
+
+A C# class inside another is the Swift type inside another. The engine writes the Swift that makes the call and compiles it with the package's own, so a function that isn't there, or that takes or returns another type, stops the build with swiftc's error.
+
+`bool`, `int`, `long`, `float`, `double`, `string` and `byte[]` cross as Swift's `Bool`, `Int32`, `Int64`, `Float`, `Double`, `String` and `Data`. A `string?` or `byte[]?` parameter is an optional, `String?` or `Data?`, and null passed for one that isn't nullable throws an `ArgumentNullException`. The function may return an optional either way: a result that isn't nullable throws a `SwiftException` when Swift returns `nil`. The call runs on the thread that makes it. What the function throws arrives as a `SwiftException` with the error's description.
+
+In the editor and on other platforms, a class marked `[SwiftStandIn]` answers instead, with a static method of the same name, parameters and result. Without one, the method returns its result's default and says so once in the **Logs** panel.
+
+```csharp
+[SwiftStandIn(typeof(Billing))]
+internal static class BillingInEditor
+{
+    public static string? PriceOf(string product, int count) => "$0.99";
+}
+```
+
 ## Export a version
 
 Export writes a package into your registry as a version for other games to install.

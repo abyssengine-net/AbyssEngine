@@ -370,10 +370,12 @@ public sealed class AbyssWritePackageProjects : Task
         Property(text, "AbyssPackageId", package.Id);
         Property(text, "AbyssPackageNeeds", string.Join(";", package.Needs));
         Property(text, "AbyssAndroidNamespace", package.AndroidNamespace);
-        if (package.HasAndroid)
+        Property(text, "AbyssSwiftModule", package.SwiftModule);
+        if (package.HasAndroid || package.HasIOS)
         {
-            // Its [JavaExport] methods' entry points are bound to its Java by their addresses, which only
-            // unsafe code takes (dotnet/src/Abyss.SourceGenerators/JavaGenerator.cs).
+            // Its [JavaExport] methods' entry points are bound to its Java by their addresses, and its
+            // [SwiftImport] methods give their strings to Swift by pointers, which only unsafe code
+            // takes (dotnet/src/Abyss.SourceGenerators/JavaGenerator.cs, SwiftGenerator.cs).
             Property(text, "AllowUnsafeBlocks", "true");
         }
 
