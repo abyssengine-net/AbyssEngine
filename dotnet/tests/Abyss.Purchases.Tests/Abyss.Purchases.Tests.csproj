@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <Compile Include="..\..\..\packages\abyss.purchases\scripts\**\*.cs" Link="Package\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The App Store's store, without its calls into its Swift, which only a package built for iOS makes. -->
+    <Compile Include="..\..\..\packages\abyss.purchases.appstore\scripts\**\*.cs" Exclude="..\..\..\packages\abyss.purchases.appstore\scripts\AppStoreKit.cs" Link="AppStore\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

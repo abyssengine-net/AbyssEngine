@@ -4517,6 +4517,17 @@
           "summary": "The editor's Test Store, which the game buys in as it plays there, and its window, Window > Purchases > Test Store: what it asks of each purchase, and what it keeps."
         }
       ]
+    },
+    {
+      "name": "Abyss.Purchases.AppStore",
+      "types": [
+        {
+          "page": "abyss.purchases.appstore.appstoreplugin",
+          "title": "AppStorePlugin",
+          "kind": "Class",
+          "summary": "The App Store as a store of Purchases: added as the game's plugins build, and picked where the game runs on an iPhone or an iPad."
+        }
+      ]
     }
   ]
 }
