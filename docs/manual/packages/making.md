@@ -38,7 +38,7 @@ Nothing else in the folder is exported or installed. Your game names a package's
 | `nuget` | The NuGet packages its code uses. See [NuGet packages](#nuget-packages). |
 | `native` | What its native libraries are built from. See [Native libraries](#native-libraries). |
 | `android` | The Maven libraries its Java uses. See [Android code](#android-code). |
-| `ios` | The system frameworks the app links for it. See [iOS code](#ios-code). |
+| `ios` | The system frameworks the app links for it, and the Swift packages its Swift uses. See [iOS code](#ios-code). |
 | `license` | An SPDX name such as `MIT` or `Apache-2.0`, or `Proprietary`. |
 | `author`, `copyright` | A name, or an object with `name`, `url` and `email`, and whose it is. |
 | `description`, `category`, `keywords`, `documentation` | What it is, its kind such as `Art`, the words search finds it by, and where it's documented. |
@@ -250,6 +250,24 @@ A build for iOS compiles each package's Swift as one module, named after the pac
 ```
 
 An iOS build defines `ABYSS_IOS` for your game and its packages.
+
+### Swift packages and frameworks
+
+Your Swift can use a Swift package, such as an ad network's SDK, as an Xcode project does. Name it in `package.json` with its URL, one exact version, and the products your Swift imports:
+
+```json
+"ios": {
+  "packages": [
+    { "url": "https://github.com/googleads/swift-package-manager-google-mobile-ads.git", "version": "12.14.0", "products": ["GoogleMobileAds"] }
+  ]
+}
+```
+
+The first build fetches it with Xcode's Swift Package Manager and keeps it for the builds after. Give one exact version, not a range, which would build with whatever the repository has that day. If two packages name the same Swift package at different versions, the build stops.
+
+An SDK that comes as a `.xcframework` goes in `ios/frameworks/`, such as `ios/frameworks/AcmeAds.xcframework`, and your Swift imports it by its name.
+
+The app carries what these need, as Xcode lays it out: a dynamic framework whole, a static one's privacy manifest and resources with its code linked into the app, and a Swift package's resources. An SDK that needs a key in the app's `Info.plist` gets it from the package's own, below.
 
 ### Info.plist, entitlements and privacy
 

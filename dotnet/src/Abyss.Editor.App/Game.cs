@@ -496,7 +496,8 @@ internal sealed class GameProject : IPlayerPublisher
     /// libraries inside it with it - as a Mac with Apple Silicon needs anything it runs to be; nothing
     /// on any other platform. Notarizing it, which a game downloaded needs to open without macOS
     /// asking, takes a developer's own Apple account, and comes later. An iOS app for App Store
-    /// Connect is signed with <paramref name="entitlements"/>, which Xcode keeps as it signs it again.
+    /// Connect is signed with <paramref name="entitlements"/>, which Xcode keeps as it signs it again,
+    /// the frameworks inside it signed first, without them, as Xcode signs them.
     /// </summary>
     public IReadOnlyList<string> Sign(string app, string? entitlements = null)
     {
@@ -507,34 +508,26 @@ internal sealed class GameProject : IPlayerPublisher
             return [];
         }
 
-        var start = new ProcessStartInfo("codesign")
+        const string Unsigned = "the app was not signed, so a Mac may refuse to open it";
+        const string Missing = "codesign could not be started to sign the app: Xcode's command line tools have it, `xcode-select --install`";
+        foreach (string framework in Frameworks(app))
         {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-
-        foreach (string argument in (string[])["--force", "--deep", "--sign", "-", .. entitlements is null ? (string[])[] : ["--entitlements", entitlements], app])
-        {
-            start.ArgumentList.Add(argument);
+            if (Codesign(["--force", "--sign", "-", framework], Unsigned, Missing) is { Count: > 0 } failed)
+            {
+                return failed;
+            }
         }
 
-        try
-        {
-            Ran signed = Run(start, CancellationToken.None, "codesign could not be started to sign the app: Xcode's command line tools have it, `xcode-select --install`");
-            return signed.ExitCode == 0 ? [] : [$"the app was not signed, so a Mac may refuse to open it: {signed.Errors.Trim()}"];
-        }
-        catch (GameProjectException missing)
-        {
-            return [missing.Message];
-        }
+        return entitlements is null
+            ? Codesign(["--force", "--deep", "--sign", "-", app], Unsigned, Missing)
+            : Codesign(["--force", "--sign", "-", "--entitlements", entitlements, app], Unsigned, Missing);
     }
 
     /// <summary>
     /// Signs an iOS app for a device - <c>codesign --force --sign &lt;identity&gt; --entitlements
     /// &lt;file&gt;</c>, its entitlements written as DER too, as iOS reads them from iOS 15 - with no
-    /// timestamp, which a development build needs none of and Apple's server would be asked for.
+    /// timestamp, which a development build needs none of and Apple's server would be asked for; each
+    /// framework inside it first, by the same identity with no entitlements, as Xcode signs them.
     /// </summary>
     public IReadOnlyList<string> SignForDevice(string app, string identity, string entitlements)
     {
@@ -542,6 +535,29 @@ internal sealed class GameProject : IPlayerPublisher
         ArgumentException.ThrowIfNullOrEmpty(identity);
         ArgumentException.ThrowIfNullOrEmpty(entitlements);
 
+        const string Unsigned = "the app could not be signed for the device";
+        const string Missing = "codesign could not be started to sign the app: Xcode has it";
+        foreach (string framework in Frameworks(app))
+        {
+            if (Codesign(["--force", "--sign", identity, "--timestamp=none", framework], Unsigned, Missing) is { Count: > 0 } failed)
+            {
+                return failed;
+            }
+        }
+
+        return Codesign(["--force", "--sign", identity, "--entitlements", entitlements, "--generate-entitlement-der", "--timestamp=none", app], Unsigned, Missing);
+    }
+
+    /// <summary>The frameworks an iOS app carries, in its <c>Frameworks</c>; none for a Mac app, whose are signed with it.</summary>
+    private static IEnumerable<string> Frameworks(string app)
+    {
+        string folder = Path.Combine(app, IOSBundle.FrameworksFolder);
+        return Directory.Exists(folder) ? Directory.EnumerateDirectories(folder, "*.framework").Order(StringComparer.Ordinal) : [];
+    }
+
+    /// <summary>Runs <c>codesign</c>: nothing where it signed, else <paramref name="unsigned"/> with what it said; <paramref name="missing"/> where it could not be started.</summary>
+    private static IReadOnlyList<string> Codesign(string[] arguments, string unsigned, string missing)
+    {
         var start = new ProcessStartInfo("codesign")
         {
             UseShellExecute = false,
@@ -550,19 +566,19 @@ internal sealed class GameProject : IPlayerPublisher
             RedirectStandardError = true,
         };
 
-        foreach (string argument in (string[])["--force", "--sign", identity, "--entitlements", entitlements, "--generate-entitlement-der", "--timestamp=none", app])
+        foreach (string argument in arguments)
         {
             start.ArgumentList.Add(argument);
         }
 
         try
         {
-            Ran signed = Run(start, CancellationToken.None, "codesign could not be started to sign the app: Xcode has it");
-            return signed.ExitCode == 0 ? [] : [$"the app could not be signed for the device: {signed.Errors.Trim()}"];
+            Ran signed = Run(start, CancellationToken.None, missing);
+            return signed.ExitCode == 0 ? [] : [$"{unsigned}: {signed.Errors.Trim()}"];
         }
-        catch (GameProjectException missing)
+        catch (GameProjectException failed)
         {
-            return [missing.Message];
+            return [failed.Message];
         }
     }
 

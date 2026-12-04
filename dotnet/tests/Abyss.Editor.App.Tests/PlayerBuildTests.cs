@@ -612,9 +612,7 @@ public sealed class PlayerBuildTests : IDisposable
         Manifest("acme.paper", string.Empty);
         Add("acme.paper", "scripts/Paper.cs", "namespace Acme.Paper;");
 
-        string module = Assert.Single(EvaluatedItems("AbyssSwiftModule", modules));
-        Assert.Equal("libAcmeBilling.a", Path.GetFileName(module));
-        Assert.Contains("iossimulator-arm64", module, StringComparison.Ordinal);
+        Assert.Equal("AcmeBilling", Assert.Single(EvaluatedItems("AbyssSwiftModule", modules)));
         Assert.Equal(["StoreKit", "GameKit", "AuthenticationServices"], EvaluatedItems("AbyssIOSFramework", modules));
         Dictionary<string, string> package = Properties(Path.Combine(_game, "packages", "acme.billing", "Acme.Billing.csproj"), ["DefineConstants", "RootNamespace"], simulator);
         Assert.Contains("ABYSS_IOS", package["DefineConstants"], StringComparison.Ordinal);
@@ -628,12 +626,15 @@ public sealed class PlayerBuildTests : IDisposable
             {
                 JsonElement items = read.RootElement.GetProperty("Items");
                 Assert.Contains("AcmeBilling", items.GetProperty("DirectPInvoke").EnumerateArray().Select(item => item.GetProperty("Identity").GetString()));
-                Assert.Equal(
-                    [module, "-Wl,-framework,StoreKit", "-Wl,-framework,GameKit", "-Wl,-framework,AuthenticationServices"],
-                    items.GetProperty("AbyssPlayerSystem").EnumerateArray().Select(item => item.GetProperty("Identity").GetString()));
+                string[] linked = [.. items.GetProperty("AbyssPlayerSystem").EnumerateArray().Select(item => item.GetProperty("Identity").GetString()!)];
+                Assert.Equal(["-Wl,-framework,StoreKit", "-Wl,-framework,GameKit", "-Wl,-framework,AuthenticationServices"], linked.Skip(2));
+                Assert.EndsWith("/lib/swift/iphonesimulator", linked[1], StringComparison.Ordinal);
+                Assert.StartsWith("-L", linked[1], StringComparison.Ordinal);
+                Assert.Equal("libAbyssSwift.a", Path.GetFileName(linked[0]));
+                Assert.Contains("iossimulator-arm64", linked[0], StringComparison.Ordinal);
+                Assert.True(File.Exists(linked[0]));
             }
 
-            Assert.True(File.Exists(module));
             Add("acme.billing", "ios/swift/Store/Shelf.swift", "enum Shelf { static let name: Int = \"shelf\" }");
             (built, said, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", "-t:AbyssIOSSwift", .. simulator], environment);
             Assert.NotEqual(0, built);
@@ -687,16 +688,14 @@ public sealed class PlayerBuildTests : IDisposable
         Generated("acme.billing", Calls);
         Generated("acme.score", "public func scores() -> Int32 { 7 }\n");
 
-        string[] sources = [.. EvaluatedItems("_AbyssSwiftSource", modules).Select(item => Path.GetRelativePath(_game, item).Replace('\\', '/'))];
-        Assert.Contains("packages/acme.billing/ios/swift/Billing.swift", sources);
-        string glue = Assert.Single(sources, source => source.EndsWith("/swift/AcmeBilling/__AbyssGlue.swift", StringComparison.Ordinal));
-        Assert.Single(sources, source => source.EndsWith("/swift/AcmeScore/__AbyssGlue.swift", StringComparison.Ordinal));
-        Assert.Equal(Calls, File.ReadAllText(Path.Combine(_game, glue)));
-        Assert.Equal(["libAcmeBilling.a", "libAcmeScore.a"], EvaluatedItems("AbyssSwiftModule", modules).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(["AcmeBilling", "AcmeScore"], EvaluatedItems("AbyssSwiftModule", modules).Order(StringComparer.Ordinal));
+        string[] glue = [.. Directory.GetFiles(Path.Combine(_game, "obj"), "__AbyssGlue.swift", SearchOption.AllDirectories).Select(file => file.Replace('\\', '/'))];
+        Assert.Equal(Calls, File.ReadAllText(Assert.Single(glue, file => file.EndsWith("/swift/AcmeBilling/__AbyssGlue.swift", StringComparison.Ordinal))));
+        string score = Assert.Single(glue, file => file.EndsWith("/swift/AcmeScore/__AbyssGlue.swift", StringComparison.Ordinal));
 
         Generated("acme.score", string.Empty);
-        Assert.Equal(["libAcmeBilling.a"], EvaluatedItems("AbyssSwiftModule", modules).Select(Path.GetFileName));
-        Assert.DoesNotContain(EvaluatedItems("_AbyssSwiftSource", modules), source => source.Contains("AcmeScore", StringComparison.Ordinal));
+        Assert.Equal(["AcmeBilling"], EvaluatedItems("AbyssSwiftModule", modules));
+        Assert.False(File.Exists(score));
 
         if (OperatingSystem.IsMacOS() && Abyss.Editor.ViewModels.IOSBuildSupport.Find(out _) is { } xcode)
         {
@@ -730,6 +729,160 @@ public sealed class PlayerBuildTests : IDisposable
             string path = Path.Combine(_game, "obj", "packages", package, "obj", "abyss-generated", "Abyss.SourceGenerators", "Abyss.SourceGenerators.SwiftGenerator", "SwiftGlue.g.cs");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path, "// <auto-generated/>\n/*abyss:swift\n" + swift + "abyss:swift*/\n");
+        }
+    }
+
+    /// <summary>
+    /// A package's Swift uses the Swift packages its package.json names, each at one exact version,
+    /// and the .xcframeworks it carries in ios/frameworks: a version that is no exact one, a URL that
+    /// cannot be written into Package.swift, and one URL two packages name at two versions stop the
+    /// build. On a Mac with Xcode, built for the Simulator: the frameworks linked; what the app carries
+    /// of them made ready beside the executable - a static one as Xcode embeds one, its privacy
+    /// manifest and a library of nothing in place of its code, a dynamic one whole, which the app
+    /// finds in its Frameworks - and the package's Swift calling all three.
+    /// </summary>
+    [Fact]
+    public void APackagesSwiftUsesSwiftPackagesAndFrameworks()
+    {
+        string[] simulator = ["-p:AbyssPlayer=true", "-p:AbyssPlayerIOS=true", "-p:RuntimeIdentifier=iossimulator-arm64"];
+        string[] modules = ["-t:AbyssIOSSwiftModules", .. simulator];
+        string greeting = Path.Combine(_game, "greeting");
+        string url = new Uri(greeting).AbsoluteUri;
+        Manifest("acme.ads", $$$""", "ios": { "packages": [{ "url": "{{{url}}}", "version": "1.0.0", "products": ["Greeting"] }] }""");
+
+        // A package with Swift packages and no Swift of its own is a module of them, which links them.
+        Assert.Equal(["AcmeAds"], EvaluatedItems("AbyssSwiftModule", modules));
+        Assert.Equal([url], EvaluatedItems("AbyssIOSSwiftPackage", modules));
+
+        foreach ((string swift, string refused) in (ReadOnlySpan<(string, string)>)[
+            ($$$"""{ "url": "{{{url}}}", "version": "1.0", "products": ["Greeting"] }""", "acme.ads's Swift package " + url + " has no exact version"),
+            ($$$"""{ "url": "{{{url}}}", "version": "^1.0.0", "products": ["Greeting"] }""", "has no exact version"),
+            ("""{ "url": "https://example.com/a\"b.git", "version": "1.0.0", "products": ["Greeting"] }""", "acme.ads's iOS package is not a Swift package's url"),
+            ($$$"""{ "url": "{{{url}}}", "version": "1.0.0", "products": [] }""", "acme.ads's iOS package is not a Swift package's url"),
+        ])
+        {
+            Manifest("acme.ads", $$$""", "ios": { "packages": [{{{swift}}}] }""");
+            (int exit, string output, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. modules]);
+            Assert.NotEqual(0, exit);
+            Assert.Contains(refused, output, StringComparison.Ordinal);
+        }
+
+        Manifest("acme.ads", $$$""", "ios": { "packages": [{ "url": "{{{url}}}", "version": "1.0.0", "products": ["Greeting"] }] }""");
+        Manifest("acme.stats", $$$""", "ios": { "packages": [{ "url": "{{{url}}}.git", "version": "1.1.0", "products": ["Greeting"] }] }""");
+        (int twice, string versions, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. modules]);
+        Assert.NotEqual(0, twice);
+        Assert.Contains("acme.ads and acme.stats use the Swift package " + url + " at different versions, 1.0.0 and 1.1.0", versions, StringComparison.Ordinal);
+        Directory.Delete(Path.Combine(_game, "packages", "acme.stats"), recursive: true);
+
+        if (!OperatingSystem.IsMacOS() || Abyss.Editor.ViewModels.IOSBuildSupport.Find(out _) is not { } xcode)
+        {
+            return;
+        }
+
+        Dictionary<string, string> environment = new() { ["DEVELOPER_DIR"] = xcode.Developer };
+
+        // A Swift package in a repository of its own, tagged 1.0.0, as one on GitHub is.
+        Directory.CreateDirectory(Path.Combine(greeting, "Sources", "Greeting"));
+        File.WriteAllText(Path.Combine(greeting, "Package.swift"), """
+            // swift-tools-version:5.9
+            import PackageDescription
+            let package = Package(name: "Greeting", products: [.library(name: "Greeting", targets: ["Greeting"])], targets: [.target(name: "Greeting")])
+            """);
+        File.WriteAllText(Path.Combine(greeting, "Sources", "Greeting", "Greeting.swift"), "public enum Greeting { public static func hello() -> String { \"hello\" } }\n");
+        foreach (string[] git in (string[][])[["init", "-q"], ["add", "."], ["-c", "user.name=Abyss", "-c", "user.email=tests@abyssengine.net", "commit", "-q", "-m", "Greeting"], ["tag", "1.0.0"]])
+        {
+            Shell(greeting, "git", git);
+        }
+
+        // Two frameworks the package carries: Stamp static, Tally dynamic, each with a privacy manifest.
+        string sdk = Shell(_game, "xcrun", "--sdk", "iphonesimulator", "--show-sdk-path").Trim();
+        foreach ((string name, bool dynamic) in (ReadOnlySpan<(string, bool)>)[("Stamp", false), ("Tally", true)])
+        {
+            string work = Path.Combine(_game, "frameworks", name);
+            string framework = Path.Combine(work, name + ".framework");
+            Directory.CreateDirectory(Path.Combine(framework, "Headers"));
+            Directory.CreateDirectory(Path.Combine(framework, "Modules"));
+            string function = name.ToLowerInvariant() + "_number";
+            File.WriteAllText(Path.Combine(work, name + ".c"), $"int {function}(void) {{ return {(dynamic ? 30 : 4)}; }}\n");
+            File.WriteAllText(Path.Combine(framework, "Headers", name + ".h"), $"int {function}(void);\n");
+            File.WriteAllText(Path.Combine(framework, "Modules", "module.modulemap"), $"framework module {name} {{ umbrella header \"{name}.h\" export * }}\n");
+            File.WriteAllText(Path.Combine(framework, "PrivacyInfo.xcprivacy"), "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict/></plist>\n");
+            File.WriteAllText(Path.Combine(framework, "Info.plist"), $"<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>{name}</string><key>CFBundleIdentifier</key><string>net.abyssengine.{name.ToLowerInvariant()}</string><key>CFBundlePackageType</key><string>FMWK</string><key>CFBundleShortVersionString</key><string>1.0</string><key>CFBundleVersion</key><string>1</string><key>MinimumOSVersion</key><string>18.0</string></dict></plist>\n");
+            string objects = Path.Combine(work, name + ".o");
+            Shell(work, "xcrun", "--sdk", "iphonesimulator", "clang", "-c", name + ".c", "-target", "arm64-apple-ios18.0-simulator", "-isysroot", sdk, "-o", objects);
+            if (dynamic)
+            {
+                Shell(work, "xcrun", "--sdk", "iphonesimulator", "clang", "-dynamiclib", "-target", "arm64-apple-ios18.0-simulator", "-isysroot", sdk, "-install_name", $"@rpath/{name}.framework/{name}", "-o", Path.Combine(framework, name), objects);
+            }
+            else
+            {
+                Shell(work, "xcrun", "ar", "rcs", Path.Combine(framework, name), objects);
+            }
+
+            string into = Path.Combine(_game, "packages", "acme.ads", "ios", "frameworks", name + ".xcframework");
+            Directory.CreateDirectory(Path.GetDirectoryName(into)!);
+            Shell(work, "xcrun", "xcodebuild", "-create-xcframework", "-framework", framework, "-output", into);
+        }
+
+        Add("acme.ads", "ios/swift/Ads.swift", """
+            import Greeting
+            import Stamp
+            import Tally
+            enum Ads { static func number() -> Int32 { Int32(Greeting.hello().count) + stamp_number() + tally_number() } }
+            @_cdecl("acme_ads_number") public func acme_ads_number() -> Int32 { Ads.number() }
+            """);
+        string player = Path.Combine(_game, "player");
+        (int built, string said, string errors) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", "-t:AbyssIOSSwift", "-getItem:AbyssPlayerSystem", "-getItem:AbyssSwiftFramework", $"-p:AbyssPlayerOutput={player}", .. simulator], environment);
+        Assert.True(built == 0, said + errors);
+        using (JsonDocument read = JsonDocument.Parse(said))
+        {
+            JsonElement items = read.RootElement.GetProperty("Items");
+            string[] linked = [.. items.GetProperty("AbyssPlayerSystem").EnumerateArray().Select(item => item.GetProperty("Identity").GetString()!)];
+            Assert.Equal("libAbyssSwift.a", Path.GetFileName(linked[0]));
+            Assert.EndsWith("/lib/swift/iphonesimulator", linked[1], StringComparison.Ordinal);
+            Assert.StartsWith("-F", linked[2], StringComparison.Ordinal);
+            Assert.Equal(["-Wl,-framework,Stamp", "-Wl,-framework,Tally", "-Wl,-rpath,@executable_path/Frameworks", "-lc++"], linked.Skip(3));
+            Assert.Equal(
+                [("Stamp", "false"), ("Tally", "true")],
+                items.GetProperty("AbyssSwiftFramework").EnumerateArray().Select(item => (item.GetProperty("Identity").GetString()!, item.GetProperty("Dynamic").GetString()!)));
+        }
+
+        string carried = Path.Combine(player, "ios-embed", "Frameworks");
+        Assert.Equal(["Info.plist", "PrivacyInfo.xcprivacy", "Stamp"], Directory.GetFileSystemEntries(Path.Combine(carried, "Stamp.framework")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Contains("dynamically linked shared library", Shell(_game, "file", Path.Combine(carried, "Stamp.framework", "Stamp")), StringComparison.Ordinal);
+        Assert.Equal(["Info.plist", "PrivacyInfo.xcprivacy", "Tally"], Directory.GetFileSystemEntries(Path.Combine(carried, "Tally.framework")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Contains("tally_number", Shell(_game, "xcrun", "nm", Path.Combine(carried, "Tally.framework", "Tally")), StringComparison.Ordinal);
+        Assert.DoesNotContain("stamp_number", Shell(_game, "xcrun", "nm", Path.Combine(carried, "Stamp.framework", "Stamp")), StringComparison.Ordinal);
+
+        void Manifest(string package, string more)
+        {
+            string path = Path.Combine(_game, "packages", package, "package.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, $$"""{ "abyssPackage": 1, "id": "{{package}}", "version": "1.0.0"{{more}} }""");
+        }
+
+        void Add(string package, string file, string text)
+        {
+            string path = Path.Combine(_game, "packages", package, file.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+        }
+
+        string Shell(string folder, string tool, params string[] arguments)
+        {
+            var start = new ProcessStartInfo(tool) { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true };
+            start.Environment["DEVELOPER_DIR"] = xcode.Developer;
+            foreach (string argument in arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using Process process = Process.Start(start)!;
+            Task<string> errors = process.StandardError.ReadToEndAsync();
+            string written = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            Assert.True(process.ExitCode == 0, $"{tool} {string.Join(' ', arguments)}: {written}{errors.Result}");
+            return written;
         }
     }
 

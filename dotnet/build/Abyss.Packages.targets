@@ -108,6 +108,7 @@
       <Android ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
       <IOS ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
       <IOSFrameworks ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+      <IOSSwiftPackages ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
     </ParameterGroup>
     <Task>
       <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssWritePackageProjects.cs" />
@@ -131,6 +132,7 @@
       <!-- Those with iOS code, whose Swift a build for iOS compiles and links in (Abyss.IOS.targets). -->
       <Output TaskParameter="IOS" ItemName="AbyssIOSPackage" />
       <Output TaskParameter="IOSFrameworks" ItemName="AbyssIOSFramework" />
+      <Output TaskParameter="IOSSwiftPackages" ItemName="AbyssIOSSwiftPackage" />
     </AbyssWritePackageProjects>
   </Target>
 

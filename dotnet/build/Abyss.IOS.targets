@@ -58,24 +58,32 @@
 
   <!--
     Its packages' Swift, each package's ios/swift/**/*.swift one module (AbyssWritePackageProjects'
-    IOS: named after its namespace, AcmeBilling), compiled for the runtime by Xcode's swiftc into a
-    static library, lib<module>.a, which the game's C# calls as <module>, as a package's native
-    libraries are (AbyssIOSNatives). Swift 5's language mode, whatever the newest Swift's is, so a
-    package compiles the same with a later Xcode; and each file a library's (-parse-as-library),
-    with no top-level code, whatever it is named.
+    IOS: named after its namespace, AcmeBilling), which the game's C# calls as <module>, as a
+    package's native libraries are (AbyssIOSNatives). The modules are one Swift package, written
+    under obj and built by Swift Package Manager for the runtime (AbyssBuildSwift): a target each,
+    depending on the Swift packages its package.json names - "ios": { "packages": [{ "url": ...,
+    "version": "2.1.0", "products": ["AcmeAds"] }] } - at their exact versions, and on the
+    .xcframeworks it carries in ios/frameworks; one static library of them all, libAbyssSwift.a.
+    Swift 5's language mode, whatever the newest Swift's is, so a package compiles the same with a
+    later Xcode; and each file a library's (-parse-as-library), with no top-level code, whatever it
+    is named.
 
-    Nothing else links the Swift runtime: the module's objects name the libraries they use, which
-    Apple's linker reads and finds in the SDK's /usr/lib/swift (the player's -L, Abyss.Game.targets),
-    and iOS 18, the oldest the game runs on, has them in the system. The frameworks a package names,
+    Nothing else links the Swift runtime: the modules' objects name the libraries and frameworks
+    they use, which Apple's linker reads and finds in the SDK's /usr/lib/swift (the player's -L,
+    Abyss.Game.targets) and the folder Swift Package Manager built the frameworks into; iOS 18, the
+    oldest the game runs on, has the Swift runtime in the system. The frameworks a package names,
     "ios": { "frameworks": ["AudioToolbox"] }, each once (AbyssWritePackageProjects' IOSFrameworks),
-    are linked as the SDK's.
+    are linked as the SDK's. What the app carries of the frameworks the modules use - a dynamic one
+    whole, a static one, linked in, as Xcode embeds one: its privacy manifest and resources with a
+    library of nothing - and the Swift packages' resource bundles are made ready in ios-embed beside
+    the executable, made again each build, which the editor moves into the app (IOSBundle.Make).
 
     The Swift half of a package's [SwiftImport] methods, which the engine's source generator writes,
     is a file of its module too (AbyssWriteSwiftGlue), compiled with the package's own Swift: a
     function those methods call that is not there, or takes or gives another type, stops the build
-    by swiftc's error.
+    by swiftc's error, which names the package's own file.
 
-    On its own, -t:AbyssIOSSwiftModules, it lists the modules, nothing compiled.
+    On its own, -t:AbyssIOSSwiftModules, it lists the modules, nothing built.
   -->
   <UsingTask TaskName="AbyssWriteSwiftGlue" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
@@ -89,6 +97,24 @@
     </Task>
   </UsingTask>
 
+  <UsingTask TaskName="AbyssBuildSwift" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Modules ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <Packages ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <Folder ParameterType="System.String" Required="true" />
+      <Sdk ParameterType="System.String" Required="true" />
+      <Triple ParameterType="System.String" Required="true" />
+      <Embed ParameterType="System.String" Required="true" />
+      <Built ParameterType="System.String" Output="true" />
+      <FrameworkFolder ParameterType="System.String" Output="true" />
+      <SwiftLibraries ParameterType="System.String" Output="true" />
+      <Frameworks ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssBuildSwift.cs" />
+    </Task>
+  </UsingTask>
+
   <Target Name="AbyssIOSSwiftModules" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
     <PropertyGroup>
       <_AbyssSwiftFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'swift'))</_AbyssSwiftFolder>
@@ -96,33 +122,44 @@
       <_AbyssSwiftSdk Condition="'$(RuntimeIdentifier)' == 'iossimulator-arm64'">iphonesimulator</_AbyssSwiftSdk>
       <_AbyssSwiftTarget>arm64-apple-ios$(AbyssIOSMinimum)</_AbyssSwiftTarget>
       <_AbyssSwiftTarget Condition="'$(RuntimeIdentifier)' == 'iossimulator-arm64'">arm64-apple-ios$(AbyssIOSMinimum)-simulator</_AbyssSwiftTarget>
+      <!-- The folder the executable is built into, as the player has it (Abyss.Game.targets). -->
+      <_AbyssSwiftOutput Condition="'$(AbyssPlayerOutput)' != ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(AbyssPlayerOutput)'))</_AbyssSwiftOutput>
+      <_AbyssSwiftOutput Condition="'$(AbyssPlayerOutput)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)player'))</_AbyssSwiftOutput>
     </PropertyGroup>
     <AbyssWriteSwiftGlue Packages="@(AbyssIOSPackage)" Generated="$(AbyssPackageProjects)" Into="$(_AbyssSwiftFolder)">
       <Output TaskParameter="Glue" ItemName="_AbyssSwiftGlue" />
     </AbyssWriteSwiftGlue>
     <ItemGroup>
-      <AbyssSwiftModule Include="$(_AbyssSwiftFolder)lib%(AbyssIOSPackage.Module).a" Module="%(AbyssIOSPackage.Module)" Package="%(AbyssIOSPackage.FullPath)" Condition="Exists('%(AbyssIOSPackage.FullPath)/ios/swift') OR Exists('$(_AbyssSwiftFolder)%(AbyssIOSPackage.Module)/__AbyssGlue.swift')" />
-      <_AbyssSwiftSource Include="%(AbyssSwiftModule.Package)/ios/swift/**/*.swift" Module="%(AbyssSwiftModule.Module)" Library="%(AbyssSwiftModule.Identity)" />
-      <_AbyssSwiftSource Include="@(_AbyssSwiftGlue)" Library="$(_AbyssSwiftFolder)lib%(Module).a" />
+      <AbyssSwiftModule Include="%(AbyssIOSPackage.Module)" Package="%(AbyssIOSPackage.FullPath)" Id="%(AbyssIOSPackage.Id)" Glue="$(_AbyssSwiftFolder)%(AbyssIOSPackage.Module)/__AbyssGlue.swift" Condition="'%(AbyssIOSPackage.Swift)' == 'true' OR Exists('$(_AbyssSwiftFolder)%(AbyssIOSPackage.Module)/__AbyssGlue.swift')" />
     </ItemGroup>
   </Target>
 
-  <!-- Each module compiled again only when one of its sources is newer than its library. -->
-  <Target Name="_AbyssIOSSwiftCompile" DependsOnTargets="AbyssIOSSwiftModules" Inputs="@(_AbyssSwiftSource)" Outputs="%(_AbyssSwiftSource.Library)" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
-    <MakeDir Directories="$(_AbyssSwiftFolder)" />
-    <Message Importance="high" Text="abyss: swiftc, the Swift module %(_AbyssSwiftSource.Module) for $(RuntimeIdentifier)" Condition="'@(_AbyssSwiftSource)' != ''" />
-    <!-- swiftc's own errors, file:line:column: error: what, as the build's errors rather than lines of output. -->
-    <Exec Condition="'@(_AbyssSwiftSource)' != ''"
-          Command="xcrun --sdk $(_AbyssSwiftSdk) swiftc -parse-as-library -emit-library -static -swift-version 5 -O -diagnostic-style llvm -module-name %(_AbyssSwiftSource.Module) -target $(_AbyssSwiftTarget) -module-cache-path &quot;$(_AbyssSwiftFolder)cache&quot; -o &quot;%(_AbyssSwiftSource.Library)&quot; @(_AbyssSwiftSource->'&quot;%(FullPath)&quot;', ' ')"
-          CustomErrorRegularExpression=": error: " />
+  <Target Name="_AbyssIOSSwiftBuild" DependsOnTargets="AbyssIOSSwiftModules" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
+    <AbyssBuildSwift Modules="@(AbyssSwiftModule)" Packages="@(AbyssIOSSwiftPackage)" Folder="$(_AbyssSwiftFolder)" Sdk="$(_AbyssSwiftSdk)" Triple="$(_AbyssSwiftTarget)" Embed="$(_AbyssSwiftOutput)ios-embed">
+      <Output TaskParameter="Built" PropertyName="_AbyssSwiftLibrary" />
+      <Output TaskParameter="FrameworkFolder" PropertyName="_AbyssSwiftFrameworks" />
+      <Output TaskParameter="SwiftLibraries" PropertyName="_AbyssSwiftLibraries" />
+      <Output TaskParameter="Frameworks" ItemName="AbyssSwiftFramework" />
+    </AbyssBuildSwift>
   </Target>
 
-  <!-- The modules and the frameworks linked into the executable, and each module called straight. -->
-  <Target Name="AbyssIOSSwift" BeforeTargets="WriteIlcRspFileForCompilation" DependsOnTargets="_AbyssIOSSwiftCompile" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
+  <!--
+    The library, the frameworks the modules use and those the packages name linked into the
+    executable, and each module called straight. A dynamic framework is found in the app's
+    Frameworks, where iOS looks for what @rpath names. Xcode's own Swift libraries are looked in
+    before the system's, as Xcode links an app, for what a Swift package built for an older iOS
+    asks for; and the C++ library, which an SDK's code in C++ calls.
+  -->
+  <Target Name="AbyssIOSSwift" BeforeTargets="WriteIlcRspFileForCompilation" DependsOnTargets="_AbyssIOSSwiftBuild" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
     <ItemGroup>
-      <DirectPInvoke Include="@(AbyssSwiftModule->'%(Module)')" />
-      <AbyssPlayerSystem Include="@(AbyssSwiftModule->'%(FullPath)')" />
+      <DirectPInvoke Include="@(AbyssSwiftModule)" />
+      <AbyssPlayerSystem Include="$(_AbyssSwiftLibrary)" Condition="'$(_AbyssSwiftLibrary)' != ''" />
+      <AbyssPlayerSystem Include="-L$(_AbyssSwiftLibraries)" Condition="'$(_AbyssSwiftLibraries)' != ''" />
+      <AbyssPlayerSystem Include="-F$(_AbyssSwiftFrameworks)" Condition="'@(AbyssSwiftFramework)' != ''" />
+      <AbyssPlayerSystem Include="@(AbyssSwiftFramework->'-Wl,-framework,%(Identity)')" />
+      <AbyssPlayerSystem Include="-Wl,-rpath,@executable_path/Frameworks" Condition="'@(AbyssSwiftFramework->WithMetadataValue('Dynamic', 'true'))' != ''" />
       <AbyssPlayerSystem Include="@(AbyssIOSFramework->'-Wl,-framework,%(Identity)')" />
+      <AbyssPlayerSystem Include="-lc++" Condition="'@(AbyssSwiftFramework)' != '' OR '@(AbyssIOSSwiftPackage)' != ''" />
     </ItemGroup>
   </Target>
 

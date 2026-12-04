@@ -58,6 +58,13 @@ public sealed class AbyssWritePackageProjects : Task
     [Output]
     public ITaskItem[] IOSFrameworks { get; set; } = Array.Empty<ITaskItem>();
 
+    /// <summary>
+    /// The Swift packages the packages' iOS code uses, by their URL, one for each package that names
+    /// it: its Id and Module, the exact Version, and the Products its Swift imports, with | between.
+    /// </summary>
+    [Output]
+    public ITaskItem[] IOSSwiftPackages { get; set; } = Array.Empty<ITaskItem>();
+
     public override bool Execute()
     {
         var packages = new List<PackageCode>();
@@ -87,6 +94,18 @@ public sealed class AbyssWritePackageProjects : Task
             Log.LogError(null, null, null, same.Last().Manifest, 0, 0, 0, 0,
                 "{0} compile their Swift as the same module, {1}, named after their namespaces: give one of them another namespace",
                 string.Join(" and ", same.Select(package => package.Id)), same.Key);
+        }
+
+        // A Swift package is built once for the app, at one version, which two packages naming it at
+        // two would each be built against only one of.
+        foreach (IGrouping<string, (PackageCode Package, SwiftPackage Swift)> same in packages
+            .SelectMany(package => package.SwiftPackages.Select(swift => (Package: package, Swift: swift)))
+            .GroupBy(each => SwiftPackage.Key(each.Swift.Url), StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Select(each => each.Swift.Version).Distinct(StringComparer.Ordinal).Count() > 1))
+        {
+            Log.LogError(null, null, null, same.Last().Package.Manifest, 0, 0, 0, 0,
+                "{0} use the Swift package {1} at different versions, {2}, and the app is built with one: give them the same",
+                string.Join(" and ", same.Select(each => each.Package.Id).Distinct()), same.First().Swift.Url, string.Join(" and ", same.Select(each => each.Swift.Version).Distinct()));
         }
 
         if (Log.HasLoggedErrors)
@@ -131,9 +150,19 @@ public sealed class AbyssWritePackageProjects : Task
             var item = new TaskItem(package.Folder);
             item.SetMetadata("Id", package.Id);
             item.SetMetadata("Module", package.SwiftModule);
+            item.SetMetadata("Swift", package.HasSwift ? "true" : "false");
             return (ITaskItem)item;
         }).ToArray();
         IOSFrameworks = packages.SelectMany(package => package.Frameworks).Distinct(StringComparer.Ordinal).Select(framework => (ITaskItem)new TaskItem(framework)).ToArray();
+        IOSSwiftPackages = packages.SelectMany(package => package.SwiftPackages.Select(swift =>
+        {
+            var item = new TaskItem(swift.Url);
+            item.SetMetadata("Id", package.Id);
+            item.SetMetadata("Module", package.SwiftModule);
+            item.SetMetadata("Version", swift.Version);
+            item.SetMetadata("Products", string.Join("|", swift.Products));
+            return (ITaskItem)item;
+        })).ToArray();
 
         WriteIfChanged(Path.ChangeExtension(Game, ".slnx"), SolutionOf(packages));
         return true;
@@ -280,8 +309,9 @@ public sealed class AbyssWritePackageProjects : Task
         }
 
         // Its iOS code's own settings: the system frameworks the app links for it, beyond those its
-        // Swift imports, which link themselves.
+        // Swift imports, which link themselves; and the Swift packages its Swift uses.
         var frameworks = new List<string>();
+        var swiftPackages = new List<SwiftPackage>();
         if (fields.TryGetValue("ios", out object? ios) && ios != null)
         {
             if (ios is not Dictionary<string, object?> settings)
@@ -323,9 +353,40 @@ public sealed class AbyssWritePackageProjects : Task
                     return null;
                 }
             }
+
+            if (settings.TryGetValue("packages", out object? swiftUsed) && swiftUsed != null)
+            {
+                const string Example = "[{ \"url\": \"https://github.com/acme/acme-ads-ios.git\", \"version\": \"2.1.0\", \"products\": [\"AcmeAds\"] }]";
+                if (swiftUsed is not List<object?> listed)
+                {
+                    Log.LogError(null, null, null, manifest, 0, 0, 0, 0, "{0}'s iOS \"packages\" is not a list of Swift packages: {1}", id, Example);
+                    return null;
+                }
+
+                foreach (object? entry in listed)
+                {
+                    if (entry is not Dictionary<string, object?> swift
+                        || !(swift.TryGetValue("url", out object? url) && url is string address && IsSwiftPackageUrl(address))
+                        || !(swift.TryGetValue("products", out object? products) && products is List<object?> productNames && productNames.Count > 0 && productNames.All(product => product is string name && IsSwiftProduct(name))))
+                    {
+                        Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                            "{0}'s iOS package is not a Swift package's url, exact version and the products its Swift imports: {1}", id, Example);
+                        return null;
+                    }
+
+                    if (!(swift.TryGetValue("version", out object? version) && version is string exact && IsSwiftVersion(exact)))
+                    {
+                        Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                            "{0}'s Swift package {1} has no exact version, major.minor.patch: a range builds as the repository has it that day, so give one, 2.1.0", id, address);
+                        return null;
+                    }
+
+                    swiftPackages.Add(new SwiftPackage(address, exact, productNames.Cast<string>().Distinct(StringComparer.Ordinal).ToList()));
+                }
+            }
         }
 
-        return new PackageCode(manifest, Path.GetDirectoryName(manifest)!, id, space, needs, nuget, androidNamespace, maven, frameworks);
+        return new PackageCode(manifest, Path.GetDirectoryName(manifest)!, id, space, needs, nuget, androidNamespace, maven, frameworks, swiftPackages);
     }
 
     /// <summary>What every project this writes says of itself, by which one it wrote is told from one a person did.</summary>
@@ -575,14 +636,31 @@ public sealed class AbyssWritePackageProjects : Task
             && !parts[2].StartsWith("latest.", StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Whether a Swift package's URL can be written into Package.swift as it is: https, ssh or a
+    /// file's, with no quote, backslash or white space in it.
+    /// </summary>
+    private static bool IsSwiftPackageUrl(string url) =>
+        (url.StartsWith("https://", StringComparison.Ordinal) || url.StartsWith("ssh://", StringComparison.Ordinal) || url.StartsWith("git@", StringComparison.Ordinal) || url.StartsWith("file://", StringComparison.Ordinal))
+        && url.All(c => c > ' ' && c != '"' && c != '\\' && c < 127);
+
+    /// <summary>Whether a name is a Swift package product's: letters, digits, underscores, hyphens and dots.</summary>
+    private static bool IsSwiftProduct(string name) =>
+        name.Length > 0 && name.All(c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.');
+
+    /// <summary>Whether a version is one Swift Package Manager takes as exact: major.minor.patch, a pre-release label after a hyphen if any.</summary>
+    private static bool IsSwiftVersion(string version) =>
+        IsExactVersion(version) && version.Split('-', '+')[0].Split('.').Length == 3;
+
     /// <summary>A pre-release label or build metadata: dotted words of letters, digits and hyphens.</summary>
     private static bool IsLabel(string label) =>
         label.Split('.').All(part => part.Length > 0 && part.All(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-'));
 
     private sealed class PackageCode
     {
-        public PackageCode(string manifest, string folder, string id, string space, List<string> needs, List<KeyValuePair<string, string>> nuget, string androidNamespace, List<string> maven, List<string> frameworks)
+        public PackageCode(string manifest, string folder, string id, string space, List<string> needs, List<KeyValuePair<string, string>> nuget, string androidNamespace, List<string> maven, List<string> frameworks, List<SwiftPackage> swiftPackages)
         {
+            SwiftPackages = swiftPackages;
             Manifest = manifest;
             Folder = folder;
             Id = id;
@@ -615,8 +693,20 @@ public sealed class AbyssWritePackageProjects : Task
         /// </summary>
         public string SwiftModule => Namespace.Replace(".", "");
 
-        /// <summary>Whether it has iOS code: Swift in <c>ios/swift</c>, or frameworks its manifest names.</summary>
-        public bool HasIOS => Frameworks.Count > 0 || (Directory.Exists(Path.Combine(Folder, "ios", "swift")) && Directory.EnumerateFiles(Path.Combine(Folder, "ios", "swift"), "*.swift", SearchOption.AllDirectories).Any());
+        /// <summary>The Swift packages its iOS code uses.</summary>
+        public List<SwiftPackage> SwiftPackages { get; }
+
+        /// <summary>
+        /// Whether it has iOS code: Swift in <c>ios/swift</c>, frameworks or Swift packages its
+        /// manifest names, or frameworks it carries in <c>ios/frameworks</c>.
+        /// </summary>
+        public bool HasIOS => Frameworks.Count > 0 || HasSwift;
+
+        /// <summary>Whether it has a Swift module to build: Swift of its own, Swift packages its Swift uses, or frameworks it carries.</summary>
+        public bool HasSwift =>
+            SwiftPackages.Count > 0
+            || (Directory.Exists(Path.Combine(Folder, "ios", "swift")) && Directory.EnumerateFiles(Path.Combine(Folder, "ios", "swift"), "*.swift", SearchOption.AllDirectories).Any())
+            || (Directory.Exists(Path.Combine(Folder, "ios", "frameworks")) && Directory.EnumerateDirectories(Path.Combine(Folder, "ios", "frameworks"), "*.xcframework").Any());
 
         public string Manifest { get; }
 
@@ -858,5 +948,29 @@ public sealed class AbyssWritePackageProjects : Task
         }
 
         private FormatException Wrong(string wanted) => new FormatException("at character " + _at + ": " + wanted);
+    }
+
+    /// <summary>A Swift package a package's iOS code uses: where it is, its exact version, and the products its Swift imports.</summary>
+    private sealed class SwiftPackage
+    {
+        public SwiftPackage(string url, string version, List<string> products)
+        {
+            Url = url;
+            Version = version;
+            Products = products;
+        }
+
+        public string Url { get; }
+
+        public string Version { get; }
+
+        public List<string> Products { get; }
+
+        /// <summary>What tells two URLs of one package apart from another's: a trailing / or .git does not.</summary>
+        public static string Key(string url)
+        {
+            string key = url.TrimEnd('/');
+            return key.EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? key.Substring(0, key.Length - 4) : key;
+        }
     }
 }

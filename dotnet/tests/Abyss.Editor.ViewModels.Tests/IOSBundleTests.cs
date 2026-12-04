@@ -31,8 +31,9 @@ public sealed class IOSBundleTests : IDisposable
 
     /// <summary>
     /// The executable, the packs and the notices side by side in the app, with <c>Info.plist</c> and
-    /// <c>PkgInfo</c>; nothing is left beside the app, and an app made before is made again in its
-    /// place. With no executable there is no app to make.
+    /// <c>PkgInfo</c>, and what the build made ready of its packages' Swift - frameworks in
+    /// <c>Frameworks</c>, resource bundles at the top; nothing is left beside the app, and an app made
+    /// before is made again in its place. With no executable there is no app to make.
     /// </summary>
     [Fact]
     public void WhatWasBuiltIsMovedIntoTheAppFlatAsIOSLaysOneOut()
@@ -43,6 +44,10 @@ public sealed class IOSBundleTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, ThirdPartyNotices.FileName), "licenses");
         Directory.CreateDirectory(Path.Combine(_folder, "Orbit.app"));
         File.WriteAllText(Path.Combine(_folder, "Orbit.app", "stale"), "from before");
+        string embed = Path.Combine(_folder, IOSBundle.EmbedFolder);
+        Directory.CreateDirectory(Path.Combine(embed, IOSBundle.FrameworksFolder, "GoogleMobileAds.framework"));
+        File.WriteAllText(Path.Combine(embed, IOSBundle.FrameworksFolder, "GoogleMobileAds.framework", "PrivacyInfo.xcprivacy"), "its privacy");
+        Directory.CreateDirectory(Path.Combine(embed, "Acme_Ads.bundle"));
 
         string app = IOSBundle.Make(_folder, "Orbit", Simulator, new PlayerSettings { Product = "Orbit" });
 
@@ -50,7 +55,8 @@ public sealed class IOSBundleTests : IDisposable
         Assert.Equal(
             ["Info.plist", "Orbit", "PkgInfo", "PrivacyInfo.xcprivacy", ThirdPartyNotices.FileName, Pack.Main, "levels.abypack"],
             Directory.EnumerateFiles(app).Select(Path.GetFileName).Order(StringComparer.Ordinal));
-        Assert.Empty(Directory.EnumerateDirectories(app));
+        Assert.Equal(["Acme_Ads.bundle", IOSBundle.FrameworksFolder], Directory.EnumerateDirectories(app).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal("its privacy", File.ReadAllText(Path.Combine(app, IOSBundle.FrameworksFolder, "GoogleMobileAds.framework", "PrivacyInfo.xcprivacy")));
         Assert.Equal(["Orbit.app"], Directory.EnumerateFileSystemEntries(_folder).Select(Path.GetFileName));
         Assert.True(IOSBundle.IsApp(app));
         System.Xml.Linq.XElement privacy = System.Xml.Linq.XDocument.Parse(File.ReadAllText(Path.Combine(app, IOSBundle.PrivacyManifestName))).Root!.Element("dict")!;

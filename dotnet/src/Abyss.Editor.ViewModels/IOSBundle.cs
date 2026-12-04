@@ -29,6 +29,16 @@ public static class IOSBundle
     public const string MinimumSystem = "18.0";
 
     /// <summary>
+    /// The folder beside the executable a build makes ready what the app carries of its packages'
+    /// Swift in: the frameworks it uses, in <c>Frameworks</c>, and Swift packages' resource bundles;
+    /// see <c>dotnet/build/AbyssBuildSwift.cs</c>.
+    /// </summary>
+    public const string EmbedFolder = "ios-embed";
+
+    /// <summary>The folder of an app the frameworks it carries are in, which iOS looks in for what <c>@rpath</c> names.</summary>
+    public const string FrameworksFolder = "Frameworks";
+
+    /// <summary>
     /// Makes <c>name.app</c> in <paramref name="folder"/> of what a build put there - the executable
     /// called <paramref name="name"/>, the packs and the notices, each moved into it - with its
     /// <c>Info.plist</c>; an app made there before goes first.
@@ -69,6 +79,18 @@ public static class IOSBundle
         if (File.Exists(notices))
         {
             File.Move(notices, Path.Combine(app, ThirdPartyNotices.FileName));
+        }
+
+        // What it carries of its packages' Swift: frameworks, and resource bundles at its top.
+        string embed = Path.Combine(folder, EmbedFolder);
+        if (Directory.Exists(embed))
+        {
+            foreach (string carried in Directory.EnumerateDirectories(embed))
+            {
+                Directory.Move(carried, Path.Combine(app, Path.GetFileName(carried)));
+            }
+
+            Directory.Delete(embed, recursive: true);
         }
 
         File.WriteAllText(Path.Combine(app, "Info.plist"), InfoPlist(ios, player, name), new UTF8Encoding(false));
