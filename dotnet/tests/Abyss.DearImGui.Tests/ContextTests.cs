@@ -14,7 +14,7 @@ public sealed class ContextTests
     {
         WithContext(() =>
         {
-            ImFontGlyphPtr glyph = ImGui.GetFont().FindGlyphNoFallback('A');
+            ImFontGlyphPtr glyph = ImGui.GetFontBaked().FindGlyphNoFallback('A');
 
             Assert.Equal('A', (char)glyph.Codepoint);
             Assert.Equal(1u, glyph.Visible);
@@ -44,7 +44,7 @@ public sealed class ContextTests
         });
     }
 
-    /// <summary>Runs <paramref name="frame"/> in one frame of a new context of the library's, with its default font built.</summary>
+    /// <summary>Runs <paramref name="frame"/> in one frame of a new context of the library's, with its default font, whose glyphs are made as they are drawn.</summary>
     private static void WithContext(Action frame)
     {
         nint context = ImGui.CreateContext();
@@ -54,7 +54,7 @@ public sealed class ContextTests
             io.DisplaySize = new Vector2(800, 600);
             io.DeltaTime = 1f / 60f;
             io.Fonts.AddFontDefault();
-            io.Fonts.GetTexDataAsRGBA32(out nint _, out int _, out int _);
+            io.BackendFlags |= ImGuiBackendFlags.RendererHasTextures;
 
             ImGui.NewFrame();
             frame();

@@ -12,7 +12,7 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 56)]
+[StructLayout(LayoutKind.Explicit, Size = 60)]
 public unsafe partial struct ImGuiGroupData
 {
     [FieldOffset(0)] public uint WindowID;
@@ -24,10 +24,11 @@ public unsafe partial struct ImGuiGroupData
     [FieldOffset(36)] public Vector2 BackupCurrLineSize;
     [FieldOffset(44)] public float BackupCurrLineTextBaseOffset;
     [FieldOffset(48)] public uint BackupActiveIdIsAlive;
-    [FieldOffset(52)] public byte BackupActiveIdPreviousFrameIsAlive;
-    [FieldOffset(53)] public byte BackupHoveredIdIsAlive;
-    [FieldOffset(54)] public byte BackupIsSameLine;
-    [FieldOffset(55)] public byte EmitItem;
+    [FieldOffset(52)] public byte BackupAnyIdHasBeenEditedThisFrame;
+    [FieldOffset(53)] public byte BackupDeactivatedIdIsAlive;
+    [FieldOffset(54)] public byte BackupHoveredIdIsAlive;
+    [FieldOffset(55)] public byte BackupIsSameLine;
+    [FieldOffset(56)] public byte EmitItem;
 }
 public unsafe partial struct ImGuiGroupDataPtr
 {
@@ -46,7 +47,8 @@ public unsafe partial struct ImGuiGroupDataPtr
     public ref Vector2 BackupCurrLineSize => ref Unsafe.AsRef<Vector2>(&NativePtr->BackupCurrLineSize);
     public ref float BackupCurrLineTextBaseOffset => ref Unsafe.AsRef<float>(&NativePtr->BackupCurrLineTextBaseOffset);
     public ref uint BackupActiveIdIsAlive => ref Unsafe.AsRef<uint>(&NativePtr->BackupActiveIdIsAlive);
-    public ref bool BackupActiveIdPreviousFrameIsAlive => ref Unsafe.AsRef<bool>(&NativePtr->BackupActiveIdPreviousFrameIsAlive);
+    public ref bool BackupAnyIdHasBeenEditedThisFrame => ref Unsafe.AsRef<bool>(&NativePtr->BackupAnyIdHasBeenEditedThisFrame);
+    public ref bool BackupDeactivatedIdIsAlive => ref Unsafe.AsRef<bool>(&NativePtr->BackupDeactivatedIdIsAlive);
     public ref bool BackupHoveredIdIsAlive => ref Unsafe.AsRef<bool>(&NativePtr->BackupHoveredIdIsAlive);
     public ref bool BackupIsSameLine => ref Unsafe.AsRef<bool>(&NativePtr->BackupIsSameLine);
     public ref bool EmitItem => ref Unsafe.AsRef<bool>(&NativePtr->EmitItem);

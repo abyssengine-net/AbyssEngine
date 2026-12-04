@@ -12,7 +12,7 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 96)]
+[StructLayout(LayoutKind.Explicit, Size = 88)]
 public unsafe partial struct ImGuiMultiSelectTempData
 {
     [FieldOffset(0)] public ImGuiMultiSelectIO IO;
@@ -21,16 +21,16 @@ public unsafe partial struct ImGuiMultiSelectTempData
     [FieldOffset(52)] public ImGuiMultiSelectFlags Flags;
     [FieldOffset(56)] public Vector2 ScopeRectMin;
     [FieldOffset(64)] public Vector2 BackupCursorMaxPos;
-    [FieldOffset(72)] public long LastSubmittedItem;
-    [FieldOffset(80)] public uint BoxSelectId;
-    [FieldOffset(84)] public ImGuiKey KeyMods;
-    [FieldOffset(88)] public sbyte LoopRequestSetAll;
-    [FieldOffset(89)] public byte IsEndIO;
-    [FieldOffset(90)] public byte IsFocused;
-    [FieldOffset(91)] public byte IsKeyboardSetRange;
-    [FieldOffset(92)] public byte NavIdPassedBy;
-    [FieldOffset(93)] public byte RangeSrcPassedBy;
-    [FieldOffset(94)] public byte RangeDstPassedBy;
+    [FieldOffset(72)] public uint BoxSelectId;
+    [FieldOffset(76)] public ImGuiKey KeyMods;
+    [FieldOffset(80)] public sbyte LoopRequestSetAll;
+    [FieldOffset(81)] public byte IsEndIO;
+    [FieldOffset(82)] public byte IsFocused;
+    [FieldOffset(83)] public byte IsKeyboardSetRange;
+    [FieldOffset(84)] public byte NavIdPassedBy;
+    [FieldOffset(85)] public byte RangeSrcPassedBy;
+    [FieldOffset(86)] public byte RangeDstPassedBy;
+    [FieldOffset(87)] public byte IsSoleOrUnknownSelectionSize;
 }
 public unsafe partial struct ImGuiMultiSelectTempDataPtr
 {
@@ -46,7 +46,6 @@ public unsafe partial struct ImGuiMultiSelectTempDataPtr
     public ref ImGuiMultiSelectFlags Flags => ref Unsafe.AsRef<ImGuiMultiSelectFlags>(&NativePtr->Flags);
     public ref Vector2 ScopeRectMin => ref Unsafe.AsRef<Vector2>(&NativePtr->ScopeRectMin);
     public ref Vector2 BackupCursorMaxPos => ref Unsafe.AsRef<Vector2>(&NativePtr->BackupCursorMaxPos);
-    public ref long LastSubmittedItem => ref Unsafe.AsRef<long>(&NativePtr->LastSubmittedItem);
     public ref uint BoxSelectId => ref Unsafe.AsRef<uint>(&NativePtr->BoxSelectId);
     public ref ImGuiKey KeyMods => ref Unsafe.AsRef<ImGuiKey>(&NativePtr->KeyMods);
     public ref sbyte LoopRequestSetAll => ref Unsafe.AsRef<sbyte>(&NativePtr->LoopRequestSetAll);
@@ -56,6 +55,7 @@ public unsafe partial struct ImGuiMultiSelectTempDataPtr
     public ref bool NavIdPassedBy => ref Unsafe.AsRef<bool>(&NativePtr->NavIdPassedBy);
     public ref bool RangeSrcPassedBy => ref Unsafe.AsRef<bool>(&NativePtr->RangeSrcPassedBy);
     public ref bool RangeDstPassedBy => ref Unsafe.AsRef<bool>(&NativePtr->RangeDstPassedBy);
+    public ref bool IsSoleOrUnknownSelectionSize => ref Unsafe.AsRef<bool>(&NativePtr->IsSoleOrUnknownSelectionSize);
     public void Clear()
     {
         ImGuiNative.ImGuiMultiSelectTempData_Clear((ImGuiMultiSelectTempData*)(NativePtr));

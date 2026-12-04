@@ -538,7 +538,7 @@ public sealed class ThirdPartyNoticesTests : IDisposable
             notices.Select(notice => notice.Name));
         ThirdPartyNotice Named(string name) => notices.Single(notice => notice.Name == name);
         Assert.Equal(["the runtime's MIT license", "what the runtime carries"], Named(".NET runtime").Texts);
-        Assert.Equal(("1.91.6", "MIT"), (Named("Dear ImGui").Version, Named("Dear ImGui").License));
+        Assert.Equal(("1.93.1", "MIT"), (Named("Dear ImGui").Version, Named("Dear ImGui").License));
         Assert.Contains("Eric Mellino", Assert.Single(Named("ImGui.NET").Texts), StringComparison.Ordinal);
         Assert.Contains("Omar Cornut", Assert.Single(Named("Dear ImGui").Texts), StringComparison.Ordinal);
         Assert.Contains("Stephan Dilly", Assert.Single(Named("cimgui").Texts), StringComparison.Ordinal);

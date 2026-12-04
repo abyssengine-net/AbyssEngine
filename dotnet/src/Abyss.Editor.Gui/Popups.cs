@@ -8,7 +8,7 @@ namespace Abyss.Editor.Gui;
 /// </summary>
 /// <remarks>
 /// The library closes popups on Escape only with keyboard navigation on
-/// (<c>imgui.cpp:14002-14004</c> and <c>:14027-14031</c> at <c>v1.91.6-docking</c>), which the editor
+/// (<c>imgui.cpp:15344-15346</c> and <c>:15369-15373</c> at <c>v1.93.1-docking</c>), which the editor
 /// leaves off, since it would also move through every panel's items with the arrow keys and Tab. A
 /// modal stays: Escape closes every popup above the topmost modal (<c>ClosePopupsExceptModals</c>, from
 /// the internal header), and a modal gets Escape itself through <see cref="Escaped"/> once nothing is

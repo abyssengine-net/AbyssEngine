@@ -12,10 +12,12 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 116)]
+[StructLayout(LayoutKind.Explicit, Size = 120)]
 public unsafe partial struct ImGuiTableColumn
 {
     [FieldOffset(113)] public byte BitsAt113;
+    [FieldOffset(115)] public byte BitsAt115;
+    [FieldOffset(116)] public byte BitsAt116;
     [FieldOffset(0)] public ImGuiTableColumnFlags Flags;
     [FieldOffset(4)] public float WidthGiven;
     [FieldOffset(8)] public float MinX;
@@ -26,38 +28,43 @@ public unsafe partial struct ImGuiTableColumn
     [FieldOffset(28)] public float StretchWeight;
     [FieldOffset(32)] public float InitStretchWeightOrWidth;
     [FieldOffset(36)] public ImRect ClipRect;
-    [FieldOffset(52)] public uint UserID;
-    [FieldOffset(56)] public float WorkMinX;
-    [FieldOffset(60)] public float WorkMaxX;
-    [FieldOffset(64)] public float ItemWidth;
-    [FieldOffset(68)] public float ContentMaxXFrozen;
-    [FieldOffset(72)] public float ContentMaxXUnfrozen;
-    [FieldOffset(76)] public float ContentMaxXHeadersUsed;
-    [FieldOffset(80)] public float ContentMaxXHeadersIdeal;
-    [FieldOffset(84)] public short NameOffset;
-    [FieldOffset(86)] public short DisplayOrder;
-    [FieldOffset(88)] public short IndexWithinEnabledSet;
-    [FieldOffset(90)] public short PrevEnabledColumn;
-    [FieldOffset(92)] public short NextEnabledColumn;
-    [FieldOffset(94)] public short SortOrder;
-    [FieldOffset(96)] public ushort DrawChannelCurrent;
-    [FieldOffset(98)] public ushort DrawChannelFrozen;
-    [FieldOffset(100)] public ushort DrawChannelUnfrozen;
-    [FieldOffset(102)] public byte IsEnabled;
-    [FieldOffset(103)] public byte IsUserEnabled;
-    [FieldOffset(104)] public byte IsUserEnabledNextFrame;
-    [FieldOffset(105)] public byte IsVisibleX;
-    [FieldOffset(106)] public byte IsVisibleY;
-    [FieldOffset(107)] public byte IsRequestOutput;
-    [FieldOffset(108)] public byte IsSkipItems;
-    [FieldOffset(109)] public byte IsPreserveWidthAuto;
-    [FieldOffset(110)] public sbyte NavLayerCurrent;
-    [FieldOffset(111)] public byte AutoFitQueue;
-    [FieldOffset(112)] public byte CannotSkipItemsQueue;
-    public byte SortDirection { readonly get => (byte)(((ulong)BitsAt113 >> 0) & 0x3UL); set => BitsAt113 = (byte)(((ulong)BitsAt113 & ~0x3UL) | (((ulong)value & 0x3UL) << 0)); }
-    public byte SortDirectionsAvailCount { readonly get => (byte)(((ulong)BitsAt113 >> 2) & 0x3UL); set => BitsAt113 = (byte)(((ulong)BitsAt113 & ~0xCUL) | (((ulong)value & 0x3UL) << 2)); }
-    public byte SortDirectionsAvailMask { readonly get => (byte)(((ulong)BitsAt113 >> 4) & 0xFUL); set => BitsAt113 = (byte)(((ulong)BitsAt113 & ~0xF0UL) | (((ulong)value & 0xFUL) << 4)); }
-    [FieldOffset(114)] public byte SortDirectionsAvailList;
+    [FieldOffset(52)] public uint ID;
+    [FieldOffset(56)] public uint UserData;
+    [FieldOffset(60)] public float WorkMinX;
+    [FieldOffset(64)] public float WorkMaxX;
+    [FieldOffset(68)] public float ItemWidth;
+    [FieldOffset(72)] public float ContentMaxXFrozen;
+    [FieldOffset(76)] public float ContentMaxXUnfrozen;
+    [FieldOffset(80)] public float ContentMaxXHeadersUsed;
+    [FieldOffset(84)] public float ContentMaxXHeadersIdeal;
+    [FieldOffset(88)] public short NameOffset;
+    [FieldOffset(90)] public short DisplayOrder;
+    [FieldOffset(92)] public short IndexWithinEnabledSet;
+    [FieldOffset(94)] public short PrevEnabledColumn;
+    [FieldOffset(96)] public short NextEnabledColumn;
+    [FieldOffset(98)] public short SortOrder;
+    [FieldOffset(100)] public ushort DrawChannelCurrent;
+    [FieldOffset(102)] public ushort DrawChannelFrozen;
+    [FieldOffset(104)] public ushort DrawChannelUnfrozen;
+    [FieldOffset(106)] public byte IsEnabled;
+    [FieldOffset(107)] public byte IsUserEnabled;
+    [FieldOffset(108)] public byte IsUserEnabledNextFrame;
+    [FieldOffset(109)] public byte IsVisibleX;
+    [FieldOffset(110)] public byte IsVisibleY;
+    [FieldOffset(111)] public byte IsRequestOutput;
+    [FieldOffset(112)] public byte IsSkipItems;
+    public bool IsPreserveWidthAuto { readonly get => (((ulong)BitsAt113 >> 0) & 0x1UL) != 0; set => BitsAt113 = (byte)(((ulong)BitsAt113 & ~0x1UL) | (((value ? 1UL : 0UL) & 0x1UL) << 0)); }
+    public bool IsJustCreated { readonly get => (((ulong)BitsAt113 >> 1) & 0x1UL) != 0; set => BitsAt113 = (byte)(((ulong)BitsAt113 & ~0x2UL) | (((value ? 1UL : 0UL) & 0x1UL) << 1)); }
+    public bool IsLoadedSettings { readonly get => (((ulong)BitsAt113 >> 2) & 0x1UL) != 0; set => BitsAt113 = (byte)(((ulong)BitsAt113 & ~0x4UL) | (((value ? 1UL : 0UL) & 0x1UL) << 2)); }
+    public bool IsNeedReconcileSrc { readonly get => (((ulong)BitsAt113 >> 3) & 0x1UL) != 0; set => BitsAt113 = (byte)(((ulong)BitsAt113 & ~0x8UL) | (((value ? 1UL : 0UL) & 0x1UL) << 3)); }
+    public bool IsNeedReconcileDst { readonly get => (((ulong)BitsAt113 >> 4) & 0x1UL) != 0; set => BitsAt113 = (byte)(((ulong)BitsAt113 & ~0x10UL) | (((value ? 1UL : 0UL) & 0x1UL) << 4)); }
+    [FieldOffset(114)] public sbyte NavLayerCurrent;
+    public byte AutoFitQueue { readonly get => (byte)(((ulong)BitsAt115 >> 0) & 0xFUL); set => BitsAt115 = (byte)(((ulong)BitsAt115 & ~0xFUL) | (((ulong)value & 0xFUL) << 0)); }
+    public byte CannotSkipItemsQueue { readonly get => (byte)(((ulong)BitsAt115 >> 4) & 0xFUL); set => BitsAt115 = (byte)(((ulong)BitsAt115 & ~0xF0UL) | (((ulong)value & 0xFUL) << 4)); }
+    public byte SortDirection { readonly get => (byte)(((ulong)BitsAt116 >> 0) & 0x3UL); set => BitsAt116 = (byte)(((ulong)BitsAt116 & ~0x3UL) | (((ulong)value & 0x3UL) << 0)); }
+    public byte SortDirectionsAvailCount { readonly get => (byte)(((ulong)BitsAt116 >> 2) & 0x3UL); set => BitsAt116 = (byte)(((ulong)BitsAt116 & ~0xCUL) | (((ulong)value & 0x3UL) << 2)); }
+    public byte SortDirectionsAvailMask { readonly get => (byte)(((ulong)BitsAt116 >> 4) & 0xFUL); set => BitsAt116 = (byte)(((ulong)BitsAt116 & ~0xF0UL) | (((ulong)value & 0xFUL) << 4)); }
+    [FieldOffset(117)] public byte SortDirectionsAvailList;
 }
 public unsafe partial struct ImGuiTableColumnPtr
 {
@@ -77,7 +84,8 @@ public unsafe partial struct ImGuiTableColumnPtr
     public ref float StretchWeight => ref Unsafe.AsRef<float>(&NativePtr->StretchWeight);
     public ref float InitStretchWeightOrWidth => ref Unsafe.AsRef<float>(&NativePtr->InitStretchWeightOrWidth);
     public ref ImRect ClipRect => ref Unsafe.AsRef<ImRect>(&NativePtr->ClipRect);
-    public ref uint UserID => ref Unsafe.AsRef<uint>(&NativePtr->UserID);
+    public ref uint ID => ref Unsafe.AsRef<uint>(&NativePtr->ID);
+    public ref uint UserData => ref Unsafe.AsRef<uint>(&NativePtr->UserData);
     public ref float WorkMinX => ref Unsafe.AsRef<float>(&NativePtr->WorkMinX);
     public ref float WorkMaxX => ref Unsafe.AsRef<float>(&NativePtr->WorkMaxX);
     public ref float ItemWidth => ref Unsafe.AsRef<float>(&NativePtr->ItemWidth);
@@ -101,10 +109,14 @@ public unsafe partial struct ImGuiTableColumnPtr
     public ref bool IsVisibleY => ref Unsafe.AsRef<bool>(&NativePtr->IsVisibleY);
     public ref bool IsRequestOutput => ref Unsafe.AsRef<bool>(&NativePtr->IsRequestOutput);
     public ref bool IsSkipItems => ref Unsafe.AsRef<bool>(&NativePtr->IsSkipItems);
-    public ref bool IsPreserveWidthAuto => ref Unsafe.AsRef<bool>(&NativePtr->IsPreserveWidthAuto);
+    public bool IsPreserveWidthAuto { get => NativePtr->IsPreserveWidthAuto; set => NativePtr->IsPreserveWidthAuto = value; }
+    public bool IsJustCreated { get => NativePtr->IsJustCreated; set => NativePtr->IsJustCreated = value; }
+    public bool IsLoadedSettings { get => NativePtr->IsLoadedSettings; set => NativePtr->IsLoadedSettings = value; }
+    public bool IsNeedReconcileSrc { get => NativePtr->IsNeedReconcileSrc; set => NativePtr->IsNeedReconcileSrc = value; }
+    public bool IsNeedReconcileDst { get => NativePtr->IsNeedReconcileDst; set => NativePtr->IsNeedReconcileDst = value; }
     public ref sbyte NavLayerCurrent => ref Unsafe.AsRef<sbyte>(&NativePtr->NavLayerCurrent);
-    public ref byte AutoFitQueue => ref Unsafe.AsRef<byte>(&NativePtr->AutoFitQueue);
-    public ref byte CannotSkipItemsQueue => ref Unsafe.AsRef<byte>(&NativePtr->CannotSkipItemsQueue);
+    public byte AutoFitQueue { get => NativePtr->AutoFitQueue; set => NativePtr->AutoFitQueue = value; }
+    public byte CannotSkipItemsQueue { get => NativePtr->CannotSkipItemsQueue; set => NativePtr->CannotSkipItemsQueue = value; }
     public byte SortDirection { get => NativePtr->SortDirection; set => NativePtr->SortDirection = value; }
     public byte SortDirectionsAvailCount { get => NativePtr->SortDirectionsAvailCount; set => NativePtr->SortDirectionsAvailCount = value; }
     public byte SortDirectionsAvailMask { get => NativePtr->SortDirectionsAvailMask; set => NativePtr->SortDirectionsAvailMask = value; }

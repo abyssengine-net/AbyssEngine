@@ -1054,8 +1054,8 @@ internal sealed partial class Panels
         }
         else if (ImGui.IsItemDeactivated())
         {
-            // The library has already put the name back on Escape (imgui_widgets.cpp:4864-4867 and
-            // :4944-4952 at v1.91.6-docking), so giving it would change nothing; said anyway, so the
+            // The library has already put the name back on Escape (imgui_widgets.cpp:5311-5314 and
+            // :5401-5410 at v1.93.1-docking), so giving it would change nothing; said anyway, so the
             // rename does not rest on that.
             bool escaped = Popups.Escaped();
             Later(() => project.EndRename(!escaped));
@@ -1090,8 +1090,8 @@ internal sealed partial class Panels
     /// </summary>
     /// <remarks>
     /// <b>In the Project panel's own window.</b> With a window for every panel that floats, the
-    /// library gives a modal question a window of its own (<c>imgui.cpp:15597-15602</c> and <c>:16121</c>
-    /// at <c>v1.91.6-docking</c>), with no frame and wherever it lands; told which window it is in, it
+    /// library gives a modal question a window of its own (<c>imgui.cpp:17110-17115</c> and <c>:17692</c>
+    /// at <c>v1.93.1-docking</c>), with no frame and wherever it lands; told which window it is in, it
     /// is drawn over the panel's.
     /// </remarks>
     private void DrawDeleteQuestion(ProjectViewModel project)
@@ -1165,7 +1165,7 @@ internal sealed partial class Panels
         Vector4 accent = ImGui.GetStyle().Colors[(int)ImGuiCol.TabSelectedOverline];
 
         draw.AddRectFilled(min, max, ImGui.GetColorU32(accent with { W = 0.14f }), 4f);
-        draw.AddRect(min, max, ImGui.GetColorU32(accent), 4f, ImDrawFlags.None, 2f);
+        draw.AddRect(min, max, ImGui.GetColorU32(accent), 4f, 2f, ImDrawFlags.None);
 
         int count = project.Hovering.Count;
         string text = count == 1

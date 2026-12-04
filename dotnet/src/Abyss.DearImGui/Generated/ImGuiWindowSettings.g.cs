@@ -15,6 +15,7 @@ namespace Abyss.DearImGui;
 [StructLayout(LayoutKind.Explicit, Size = 36)]
 public unsafe partial struct ImGuiWindowSettings
 {
+    [FieldOffset(32)] public byte BitsAt32;
     [FieldOffset(0)] public uint ID;
     [FieldOffset(4)] public ImVec2ih Pos;
     [FieldOffset(8)] public ImVec2ih Size;
@@ -23,10 +24,11 @@ public unsafe partial struct ImGuiWindowSettings
     [FieldOffset(20)] public uint DockId;
     [FieldOffset(24)] public uint ClassId;
     [FieldOffset(28)] public short DockOrder;
-    [FieldOffset(30)] public byte Collapsed;
-    [FieldOffset(31)] public byte IsChild;
-    [FieldOffset(32)] public byte WantApply;
-    [FieldOffset(33)] public byte WantDelete;
+    [FieldOffset(30)] public ImGuiPackedDate LastUsedDate;
+    public bool Collapsed { readonly get => (((ulong)BitsAt32 >> 0) & 0x1UL) != 0; set => BitsAt32 = (byte)(((ulong)BitsAt32 & ~0x1UL) | (((value ? 1UL : 0UL) & 0x1UL) << 0)); }
+    public bool IsChild { readonly get => (((ulong)BitsAt32 >> 1) & 0x1UL) != 0; set => BitsAt32 = (byte)(((ulong)BitsAt32 & ~0x2UL) | (((value ? 1UL : 0UL) & 0x1UL) << 1)); }
+    public bool WantApply { readonly get => (((ulong)BitsAt32 >> 2) & 0x1UL) != 0; set => BitsAt32 = (byte)(((ulong)BitsAt32 & ~0x4UL) | (((value ? 1UL : 0UL) & 0x1UL) << 2)); }
+    public bool WantDelete { readonly get => (((ulong)BitsAt32 >> 3) & 0x1UL) != 0; set => BitsAt32 = (byte)(((ulong)BitsAt32 & ~0x8UL) | (((value ? 1UL : 0UL) & 0x1UL) << 3)); }
 }
 public unsafe partial struct ImGuiWindowSettingsPtr
 {
@@ -44,10 +46,11 @@ public unsafe partial struct ImGuiWindowSettingsPtr
     public ref uint DockId => ref Unsafe.AsRef<uint>(&NativePtr->DockId);
     public ref uint ClassId => ref Unsafe.AsRef<uint>(&NativePtr->ClassId);
     public ref short DockOrder => ref Unsafe.AsRef<short>(&NativePtr->DockOrder);
-    public ref bool Collapsed => ref Unsafe.AsRef<bool>(&NativePtr->Collapsed);
-    public ref bool IsChild => ref Unsafe.AsRef<bool>(&NativePtr->IsChild);
-    public ref bool WantApply => ref Unsafe.AsRef<bool>(&NativePtr->WantApply);
-    public ref bool WantDelete => ref Unsafe.AsRef<bool>(&NativePtr->WantDelete);
+    public ref ImGuiPackedDate LastUsedDate => ref Unsafe.AsRef<ImGuiPackedDate>(&NativePtr->LastUsedDate);
+    public bool Collapsed { get => NativePtr->Collapsed; set => NativePtr->Collapsed = value; }
+    public bool IsChild { get => NativePtr->IsChild; set => NativePtr->IsChild = value; }
+    public bool WantApply { get => NativePtr->WantApply; set => NativePtr->WantApply = value; }
+    public bool WantDelete { get => NativePtr->WantDelete; set => NativePtr->WantDelete = value; }
     public string GetName()
     {
         byte* ret = ImGuiNative.ImGuiWindowSettings_GetName((ImGuiWindowSettings*)(NativePtr));

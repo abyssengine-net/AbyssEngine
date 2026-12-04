@@ -538,7 +538,7 @@ public sealed partial class PanelsTests
         uint wanted = Abyss.DearImGui.ImGui.GetColorU32(color);
         Abyss.DearImGui.ImDrawDataPtr data = Abyss.DearImGui.ImGui.GetDrawData();
         float leftmost = float.PositiveInfinity;
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             Abyss.DearImGui.ImPtrVector<Abyss.DearImGui.ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int at = 0; at < vertices.Size; at++)
@@ -560,7 +560,7 @@ public sealed partial class PanelsTests
         uint teal = Abyss.DearImGui.ImGui.ColorConvertFloat4ToU32(Panels.PrefabColor);
         Abyss.DearImGui.ImDrawDataPtr data = Abyss.DearImGui.ImGui.GetDrawData();
         int count = 0;
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             Abyss.DearImGui.ImPtrVector<Abyss.DearImGui.ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int at = 0; at < vertices.Size; at++)
@@ -650,7 +650,7 @@ public sealed partial class PanelsTests
 
         editor.Project.Activate(editor.Project.Tops[0].Folders.Single(inner => inner.Name == "prefabs"));
         Settle(gui, panels);
-        Assert.Equal(2, BigDrawings(Icons.CubeFocus).Count);
+        Assert.Equal(2, BigDrawings(editor, Icons.CubeFocus).Count);
         RightClick(gui, panels, Middle(panels, "assets/prefabs/crate.prefab"));
         ClickOn(gui, panels, "menu:new-variant");
         Assert.Equal(crates, PrefabMaking.BaseOf(SceneJson.Parse(File.ReadAllText(Path.Combine(folder.Root, "prefabs", "crate Variant.prefab")))));

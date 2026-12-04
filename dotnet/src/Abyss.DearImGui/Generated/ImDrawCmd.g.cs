@@ -12,18 +12,18 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 64)]
+[StructLayout(LayoutKind.Explicit, Size = 72)]
 public unsafe partial struct ImDrawCmd
 {
     [FieldOffset(0)] public Vector4 ClipRect;
-    [FieldOffset(16)] public nint TextureId;
-    [FieldOffset(24)] public uint VtxOffset;
-    [FieldOffset(28)] public uint IdxOffset;
-    [FieldOffset(32)] public uint ElemCount;
-    [FieldOffset(40)] public nint UserCallback;
-    [FieldOffset(48)] public void* UserCallbackData;
-    [FieldOffset(56)] public int UserCallbackDataSize;
-    [FieldOffset(60)] public int UserCallbackDataOffset;
+    [FieldOffset(16)] public ImTextureRef TexRef;
+    [FieldOffset(32)] public uint VtxOffset;
+    [FieldOffset(36)] public uint IdxOffset;
+    [FieldOffset(40)] public uint ElemCount;
+    [FieldOffset(48)] public nint UserCallback;
+    [FieldOffset(56)] public void* UserCallbackData;
+    [FieldOffset(64)] public int UserCallbackDataSize;
+    [FieldOffset(68)] public int UserCallbackDataOffset;
 }
 public unsafe partial struct ImDrawCmdPtr
 {
@@ -34,7 +34,7 @@ public unsafe partial struct ImDrawCmdPtr
     public static implicit operator ImDrawCmd*(ImDrawCmdPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImDrawCmdPtr(nint nativePtr) => new ImDrawCmdPtr(nativePtr);
     public ref Vector4 ClipRect => ref Unsafe.AsRef<Vector4>(&NativePtr->ClipRect);
-    public ref nint TextureId => ref Unsafe.AsRef<nint>(&NativePtr->TextureId);
+    public ref ImTextureRef TexRef => ref Unsafe.AsRef<ImTextureRef>(&NativePtr->TexRef);
     public ref uint VtxOffset => ref Unsafe.AsRef<uint>(&NativePtr->VtxOffset);
     public ref uint IdxOffset => ref Unsafe.AsRef<uint>(&NativePtr->IdxOffset);
     public ref uint ElemCount => ref Unsafe.AsRef<uint>(&NativePtr->ElemCount);

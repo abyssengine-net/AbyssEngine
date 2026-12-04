@@ -253,7 +253,7 @@ public sealed class GuiSelectableTextTests
             Assert.True(Vector2.Distance(pen, found) < 0.01f, $"'{character}' is drawn at {pen} and found at {found}");
         }
 
-        ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
+        ImFontBakedPtr face = ImGui.GetIO().Fonts.Fonts[0].GetFontBaked(line);
         Assert.Equal(face.GetCharAdvance(' ') * 4f, face.GetCharAdvance('\t'));
         Assert.Equal(text.PointOf(1).X + face.GetCharAdvance('\t'), text.PointOf(2).X, 3);
         Assert.Equal(text.PointOf(7).X + face.GetCharAdvance('\uFFFD'), text.PointOf(9).X, 3);
@@ -340,31 +340,45 @@ public sealed class GuiSelectableTextTests
     }
 
     /// <summary>
-    /// How far across the last frame's vertices in <paramref name="color"/> reach at a height: the
-    /// top of the first line picked, or the bottom of the last, since one line ends where the next
-    /// starts.
+    /// How far across the last frame's fill in <paramref name="color"/> reaches at a height: the top
+    /// of the first line picked, or the bottom of the last, since one line ends where the next starts.
     /// </summary>
+    /// <remarks>
+    /// A fill whose edge is between pixels is drawn with it softened: its own vertices half a pixel in
+    /// from the edge, and transparent ones half a pixel out (imgui_draw.cpp:1342-1343 at
+    /// v1.93.1-docking), so the edge is midway between the two; on a pixel's edge, its own vertices
+    /// are the edge.
+    /// </remarks>
     private static (float Left, float Right) Extent(uint color, float y)
     {
-        float left = float.MaxValue;
-        float right = float.MinValue;
+        (float Left, float Right) inside = (float.MaxValue, float.MinValue);
+        (float Left, float Right) outside = (float.MaxValue, float.MinValue);
+        uint transparent = color & 0x00FFFFFFu;
         ImDrawDataPtr data = ImGui.GetDrawData();
 
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex < vertices.Size; vertex++)
             {
                 Vector2 at = vertices[vertex].pos;
-                if (vertices[vertex].col == color && MathF.Abs(at.Y - y) < 0.01f)
+                if (MathF.Abs(at.Y - y) > 0.51f)
                 {
-                    left = MathF.Min(left, at.X);
-                    right = MathF.Max(right, at.X);
+                    continue;
+                }
+
+                if (vertices[vertex].col == color)
+                {
+                    inside = (MathF.Min(inside.Left, at.X), MathF.Max(inside.Right, at.X));
+                }
+                else if (vertices[vertex].col == transparent)
+                {
+                    outside = (MathF.Min(outside.Left, at.X), MathF.Max(outside.Right, at.X));
                 }
             }
         }
 
-        return (left, right);
+        return outside.Left == float.MaxValue ? inside : ((inside.Left + outside.Left) / 2f, (inside.Right + outside.Right) / 2f);
     }
 
     /// <summary>

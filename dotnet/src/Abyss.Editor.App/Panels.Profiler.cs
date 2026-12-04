@@ -389,7 +389,7 @@ internal sealed partial class Panels
         if (profiler.PickedIndex >= first && profiler.PickedIndex < last)
         {
             float x = left + ((profiler.PickedIndex - first) * ProfilerBarWidth);
-            draw.AddRect(new Vector2(x - 1.5f, origin.Y + 1f), new Vector2(x + ProfilerBarWidth + 0.5f, bottom + 1f), ImGui.GetColorU32(ImGuiCol.SeparatorActive), 1f, ImDrawFlags.None, 1.5f);
+            draw.AddRect(new Vector2(x - 1.5f, origin.Y + 1f), new Vector2(x + ProfilerBarWidth + 0.5f, bottom + 1f), ImGui.GetColorU32(ImGuiCol.SeparatorActive), 1f, 1.5f, ImDrawFlags.None);
         }
 
         if (pressed)

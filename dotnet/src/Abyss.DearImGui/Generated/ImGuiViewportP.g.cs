@@ -12,33 +12,34 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 328)]
+[StructLayout(LayoutKind.Explicit, Size = 368)]
 public unsafe partial struct ImGuiViewportP
 {
     [FieldOffset(0)] public ImGuiViewport _ImGuiViewport;
-    [FieldOffset(96)] public ImGuiWindow* Window;
-    [FieldOffset(104)] public int Idx;
-    [FieldOffset(108)] public int LastFrameActive;
-    [FieldOffset(112)] public int LastFocusedStampCount;
-    [FieldOffset(116)] public uint LastNameHash;
-    [FieldOffset(120)] public Vector2 LastPos;
-    [FieldOffset(128)] public Vector2 LastSize;
-    [FieldOffset(136)] public float Alpha;
-    [FieldOffset(140)] public float LastAlpha;
-    [FieldOffset(144)] public byte LastFocusedHadNavWindow;
-    [FieldOffset(146)] public short PlatformMonitor;
-    [FieldOffset(148)] public fixed int BgFgDrawListsLastFrame[2];
-    [FieldOffset(160)] public ImDrawList* BgFgDrawLists_0;
-    [FieldOffset(168)] public ImDrawList* BgFgDrawLists_1;
-    [FieldOffset(176)] public ImDrawData DrawDataP;
-    [FieldOffset(240)] public ImDrawDataBuilder DrawDataBuilder;
-    [FieldOffset(272)] public Vector2 LastPlatformPos;
-    [FieldOffset(280)] public Vector2 LastPlatformSize;
-    [FieldOffset(288)] public Vector2 LastRendererSize;
-    [FieldOffset(296)] public Vector2 WorkInsetMin;
-    [FieldOffset(304)] public Vector2 WorkInsetMax;
-    [FieldOffset(312)] public Vector2 BuildWorkInsetMin;
-    [FieldOffset(320)] public Vector2 BuildWorkInsetMax;
+    [FieldOffset(120)] public ImGuiWindow* Window;
+    [FieldOffset(128)] public int Idx;
+    [FieldOffset(132)] public int LastFrameActive;
+    [FieldOffset(136)] public int LastFocusedStampCount;
+    [FieldOffset(140)] public uint LastNameHash;
+    [FieldOffset(144)] public Vector2 LastPos;
+    [FieldOffset(152)] public Vector2 LastSize;
+    [FieldOffset(160)] public float Alpha;
+    [FieldOffset(164)] public float LastAlpha;
+    [FieldOffset(168)] public byte LastFocusedHadNavWindow;
+    [FieldOffset(170)] public short PlatformMonitor;
+    [FieldOffset(176)] public ImDrawList* BgFgDrawLists_0;
+    [FieldOffset(184)] public ImDrawList* BgFgDrawLists_1;
+    [FieldOffset(192)] public fixed int BgFgDrawListsLastFrameActive[2];
+    [FieldOffset(200)] public fixed float BgFgDrawListsLastTimeActive[2];
+    [FieldOffset(208)] public ImDrawData DrawDataP;
+    [FieldOffset(280)] public ImDrawDataBuilder DrawDataBuilder;
+    [FieldOffset(312)] public Vector2 LastPlatformPos;
+    [FieldOffset(320)] public Vector2 LastPlatformSize;
+    [FieldOffset(328)] public Vector2 LastRendererSize;
+    [FieldOffset(336)] public Vector2 WorkInsetMin;
+    [FieldOffset(344)] public Vector2 WorkInsetMax;
+    [FieldOffset(352)] public Vector2 BuildWorkInsetMin;
+    [FieldOffset(360)] public Vector2 BuildWorkInsetMax;
 }
 public unsafe partial struct ImGuiViewportPPtr
 {
@@ -60,8 +61,9 @@ public unsafe partial struct ImGuiViewportPPtr
     public ref float LastAlpha => ref Unsafe.AsRef<float>(&NativePtr->LastAlpha);
     public ref bool LastFocusedHadNavWindow => ref Unsafe.AsRef<bool>(&NativePtr->LastFocusedHadNavWindow);
     public ref short PlatformMonitor => ref Unsafe.AsRef<short>(&NativePtr->PlatformMonitor);
-    public RangeAccessor<int> BgFgDrawListsLastFrame => new RangeAccessor<int>(NativePtr->BgFgDrawListsLastFrame, 2);
     public RangePtrAccessor<ImDrawListPtr> BgFgDrawLists => new RangePtrAccessor<ImDrawListPtr>(&NativePtr->BgFgDrawLists_0, 2);
+    public RangeAccessor<int> BgFgDrawListsLastFrameActive => new RangeAccessor<int>(NativePtr->BgFgDrawListsLastFrameActive, 2);
+    public RangeAccessor<float> BgFgDrawListsLastTimeActive => new RangeAccessor<float>(NativePtr->BgFgDrawListsLastTimeActive, 2);
     public ref ImDrawData DrawDataP => ref Unsafe.AsRef<ImDrawData>(&NativePtr->DrawDataP);
     public ref ImDrawDataBuilder DrawDataBuilder => ref Unsafe.AsRef<ImDrawDataBuilder>(&NativePtr->DrawDataBuilder);
     public ref Vector2 LastPlatformPos => ref Unsafe.AsRef<Vector2>(&NativePtr->LastPlatformPos);
@@ -73,15 +75,13 @@ public unsafe partial struct ImGuiViewportPPtr
     public ref Vector2 BuildWorkInsetMax => ref Unsafe.AsRef<Vector2>(&NativePtr->BuildWorkInsetMax);
     public Vector2 CalcWorkRectPos(Vector2 inset_min)
     {
-        Vector2 __retval;
-        ImGuiNative.ImGuiViewportP_CalcWorkRectPos(&__retval, (ImGuiViewportP*)(NativePtr), inset_min);
-        return __retval;
+        Vector2 ret = ImGuiNative.ImGuiViewportP_CalcWorkRectPos((ImGuiViewportP*)(NativePtr), inset_min);
+        return ret;
     }
     public Vector2 CalcWorkRectSize(Vector2 inset_min, Vector2 inset_max)
     {
-        Vector2 __retval;
-        ImGuiNative.ImGuiViewportP_CalcWorkRectSize(&__retval, (ImGuiViewportP*)(NativePtr), inset_min, inset_max);
-        return __retval;
+        Vector2 ret = ImGuiNative.ImGuiViewportP_CalcWorkRectSize((ImGuiViewportP*)(NativePtr), inset_min, inset_max);
+        return ret;
     }
     public void ClearRequestFlags()
     {
@@ -89,21 +89,18 @@ public unsafe partial struct ImGuiViewportPPtr
     }
     public ImRect GetBuildWorkRect()
     {
-        ImRect __retval;
-        ImGuiNative.ImGuiViewportP_GetBuildWorkRect(&__retval, (ImGuiViewportP*)(NativePtr));
-        return __retval;
+        ImRect ret = ImGuiNative.ImGuiViewportP_GetBuildWorkRect((ImGuiViewportP*)(NativePtr));
+        return ret;
     }
     public ImRect GetMainRect()
     {
-        ImRect __retval;
-        ImGuiNative.ImGuiViewportP_GetMainRect(&__retval, (ImGuiViewportP*)(NativePtr));
-        return __retval;
+        ImRect ret = ImGuiNative.ImGuiViewportP_GetMainRect((ImGuiViewportP*)(NativePtr));
+        return ret;
     }
     public ImRect GetWorkRect()
     {
-        ImRect __retval;
-        ImGuiNative.ImGuiViewportP_GetWorkRect(&__retval, (ImGuiViewportP*)(NativePtr));
-        return __retval;
+        ImRect ret = ImGuiNative.ImGuiViewportP_GetWorkRect((ImGuiViewportP*)(NativePtr));
+        return ret;
     }
     public void UpdateWorkRect()
     {

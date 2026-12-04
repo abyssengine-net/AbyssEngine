@@ -4,8 +4,8 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// A project's own words as the editor shows them: their characters asked of the fallbacks (see
-/// <see cref="GuiRuntime.Want"/>), and Arabic and Hebrew in the order they read (see <see cref="TextOrder"/>).
+/// A project's own words as the editor shows them: Arabic and Hebrew in the order they read (see
+/// <see cref="TextOrder"/>).
 /// </summary>
 public static class ShownText
 {
@@ -13,20 +13,18 @@ public static class ShownText
     private static uint s_editing;
 
     /// <summary>
-    /// <paramref name="text"/> as it is to be drawn: its characters asked for, and Arabic and Hebrew
-    /// joined and in the order they read. For a label, a name or a row, not for what a box edits.
+    /// <paramref name="text"/> as it is to be drawn: Arabic and Hebrew joined and in the order they
+    /// read. For a label, a name or a row, not for what a box edits.
     /// </summary>
     public static string Of(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        GuiRuntime.Want(text);
         return TextOrder.Visual(text);
     }
 
     /// <summary>
-    /// Before a text box: asks for its text's characters, and where the text has Arabic or Hebrew and
-    /// is not being typed in, draws the box's own text clear, for <see cref="EndBox"/> to draw it as it
-    /// reads over the box.
+    /// Before a text box: where its text has Arabic or Hebrew and is not being typed in, draws the
+    /// box's own text clear, for <see cref="EndBox"/> to draw it as it reads over the box.
     /// </summary>
     /// <param name="label">The box's label, which its id is made of.</param>
     /// <param name="text">What it holds.</param>
@@ -38,7 +36,6 @@ public static class ShownText
     public static bool BeginBox(string label, string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        GuiRuntime.Want(text);
         bool covered = ImGui.GetID(label) != s_editing && TextOrder.NeedsOrder(text);
         if (covered)
         {

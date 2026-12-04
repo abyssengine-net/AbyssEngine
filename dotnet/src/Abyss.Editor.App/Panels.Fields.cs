@@ -584,7 +584,7 @@ internal sealed partial class Panels
     /// <remarks>
     /// A number's box is given it as its format, which Dear ImGui writes as it is, holding no number;
     /// typed into, the box has the number, as a format with none in it gives way to the type's own
-    /// (Dear ImGui at <c>v1.91.6-docking</c>, <c>imgui_widgets.cpp:3615-3617</c>).
+    /// (Dear ImGui at <c>v1.93.1-docking</c>, <c>imgui_widgets.cpp:3832-3834</c>).
     /// </remarks>
     internal const string Mixed = "—";
 
@@ -592,16 +592,14 @@ internal sealed partial class Panels
     private const string MixedTip = "Mixed Values";
 
     /// <summary>
-    /// Dear ImGui's flag for a value that differs among what is edited, which its checkbox draws as
-    /// a bar (Dear ImGui at <c>v1.91.6-docking</c>, <c>imgui_internal.h:857</c>, drawn at
-    /// <c>imgui_widgets.cpp:1195-1200</c>).
-    /// </summary>
-    private const ImGuiItemFlags MixedValue = (ImGuiItemFlags)(1 << 12);
-
-    /// <summary>
     /// A checkbox, a bar in it while the entities picked differ; clicked, it gives all of them the
     /// other of what the one drawn holds.
     /// </summary>
+    /// <remarks>
+    /// The bar is the library's, drawn for a checkbox with its flag for a value that differs among what
+    /// is edited (Dear ImGui at <c>v1.93.1-docking</c>, <c>imgui.h:1333</c>, drawn at
+    /// <c>imgui_widgets.cpp:1308-1314</c>).
+    /// </remarks>
     /// <returns>Whether it was clicked this frame.</returns>
     private static bool MixedCheckbox(string id, ref bool value, bool mixed)
     {
@@ -610,7 +608,7 @@ internal sealed partial class Panels
             return ImGui.Checkbox(id, ref value);
         }
 
-        ImGuiNative.igPushItemFlag(MixedValue, 1);
+        ImGuiNative.igPushItemFlag(ImGuiItemFlags.MixedValue, 1);
         bool clicked = ImGui.Checkbox(id, ref value);
         ImGuiNative.igPopItemFlag();
         return clicked;
@@ -1719,7 +1717,7 @@ internal sealed partial class Panels
             {
                 draw.AddTriangleFilled(new Vector2(x, barMax.Y - 1f), new Vector2(min.X, min.Y + 1f), new Vector2(max.X, min.Y + 1f), ImGui.GetColorU32(ImGuiCol.Text));
                 draw.AddRectFilled(min, max, Color(gradient.Stops[stop]), 2f);
-                draw.AddRect(min, max, stop == picked ? ImGui.GetColorU32(ImGuiCol.ButtonActive) : ImGui.GetColorU32(ImGuiCol.Border), 2f, ImDrawFlags.None, stop == picked ? 2f : 1f);
+                draw.AddRect(min, max, stop == picked ? ImGui.GetColorU32(ImGuiCol.ButtonActive) : ImGui.GetColorU32(ImGuiCol.Border), 2f, stop == picked ? 2f : 1f, ImDrawFlags.None);
             }
 
             ImGui.SetCursorScreenPos(min);

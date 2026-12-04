@@ -729,7 +729,7 @@ internal sealed partial class Panels
         {
             float at = axis.Time(lanesX, width, io.MousePos.X);
             float ghost = axis.X(lanesX, width, MathF.Round(at * samples) / samples);
-            draw.AddRect(new Vector2(ghost, tops[sprite] + 2f), new Vector2(ghost + MathF.Max(8f, perSample * dropping.Count), tops[sprite + 1] - 2f), ImGui.GetColorU32(ImGuiCol.DragDropTarget), 2f, ImDrawFlags.None, 2f);
+            draw.AddRect(new Vector2(ghost, tops[sprite] + 2f), new Vector2(ghost + MathF.Max(8f, perSample * dropping.Count), tops[sprite + 1] - 2f), ImGui.GetColorU32(ImGuiCol.DragDropTarget), 2f, 2f, ImDrawFlags.None);
             if (Dropped(AssetPayload))
             {
                 window.DropFrames(dropping, at);
@@ -1044,7 +1044,7 @@ internal sealed partial class Panels
                 if (curve.EaseOf(key) == KeyEase.Constant)
                 {
                     draw.AddRectFilled(middle - new Vector2(Half - 1f, Half - 1f), middle + new Vector2(Half - 1f, Half - 1f), fill);
-                    draw.AddRect(middle - new Vector2(Half - 1f, Half - 1f), middle + new Vector2(Half - 1f, Half - 1f), edge, 0f, ImDrawFlags.None, ring);
+                    draw.AddRect(middle - new Vector2(Half - 1f, Half - 1f), middle + new Vector2(Half - 1f, Half - 1f), edge, 0f, ring, ImDrawFlags.None);
                 }
                 else
                 {
@@ -1525,7 +1525,7 @@ internal sealed partial class Panels
                     draw.AddRectFilled(min, min + extent, ImGui.GetColorU32(ImGuiCol.WindowBg, shown), 2f);
                     (Vector2 fitFrom, Vector2 fitTo) = Fitted(min, extent, (u1 - u0) * source.SourceWidth, (v1 - v0) * source.SourceHeight);
                     draw.AddImage((IntPtr)texture, fitFrom, fitTo, new Vector2(u0, v0), new Vector2(u1, v1), ImGui.GetColorU32(new Vector4(1f, 1f, 1f, shown)));
-                    draw.AddRect(min, min + extent, edge, 2f, ImDrawFlags.None, picked ? 2f : 1f);
+                    draw.AddRect(min, min + extent, edge, 2f, picked ? 2f : 1f, ImDrawFlags.None);
                     break;
                 case SheetRowKind.Sprite:
                     Diamond(draw, center, extent.X / 2f, picked ? ImGui.ColorConvertFloat4ToU32(PlayheadColor) : ImGui.ColorConvertFloat4ToU32(ClipColor with { W = ClipColor.W * shown }));
@@ -1533,13 +1533,13 @@ internal sealed partial class Panels
                 case SheetRowKind.Events:
                     uint amber = ImGui.ColorConvertFloat4ToU32(EventColor with { W = shown });
                     draw.AddRectFilled(min, min + extent, ImGui.ColorConvertFloat4ToU32(new Vector4(0.29f, 0.24f, 0.09f, shown)), 3f);
-                    draw.AddRect(min, min + extent, picked ? ImGui.GetColorU32(ImGuiCol.Text) : amber, 3f, ImDrawFlags.None, picked ? 2f : 1f);
+                    draw.AddRect(min, min + extent, picked ? ImGui.GetColorU32(ImGuiCol.Text) : amber, 3f, picked ? 2f : 1f, ImDrawFlags.None);
                     GuiRuntime.DrawTextIcon(draw, Icons.Lightning, center, amber);
                     break;
                 case SheetRowKind.Sync:
                     uint blue = ImGui.ColorConvertFloat4ToU32(SyncColor with { W = shown });
                     draw.AddRectFilled(min, min + extent, ImGui.ColorConvertFloat4ToU32(new Vector4(0.11f, 0.17f, 0.27f, shown)), 3f);
-                    draw.AddRect(min, min + extent, picked ? ImGui.GetColorU32(ImGuiCol.Text) : ImGui.ColorConvertFloat4ToU32(new Vector4(0.21f, 0.33f, 0.49f, shown)), 3f, ImDrawFlags.None, picked ? 2f : 1f);
+                    draw.AddRect(min, min + extent, picked ? ImGui.GetColorU32(ImGuiCol.Text) : ImGui.ColorConvertFloat4ToU32(new Vector4(0.21f, 0.33f, 0.49f, shown)), 3f, picked ? 2f : 1f, ImDrawFlags.None);
                     GuiRuntime.DrawTextIcon(draw, Icons.FlagPennant, center, blue);
                     if (document is not null && item.Index < document.Markers.Count)
                     {

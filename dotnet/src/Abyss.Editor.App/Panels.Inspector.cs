@@ -436,8 +436,8 @@ internal sealed partial class Panels
     /// </summary>
     /// <remarks>
     /// A field's name and its boxes each work this way: a right-click on either offers Copy and Paste,
-    /// and a click gives a field the keyboard for Ctrl+C and Ctrl+V (Dear ImGui <c>v1.91.6-docking</c>,
-    /// <c>imgui_widgets.cpp:2644</c> for a number, <c>:576</c> for a button). A row's name copies the row,
+    /// and a click gives a field the keyboard for Ctrl+C and Ctrl+V (Dear ImGui <c>v1.93.1-docking</c>,
+    /// <c>imgui_widgets.cpp:2818</c> for a number, <c>:639</c> for a button). A row's name copies the row,
     /// and a box its number. Grayed rows work too, which is why the menu is opened here and drawn once
     /// below everything: Copy applies to a value not set here, and a menu drawn inside a grayed row would
     /// be grayed with it. The clipboard is read once, when the menu opens.

@@ -12,7 +12,7 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 32)]
+[StructLayout(LayoutKind.Explicit, Size = 40)]
 public unsafe partial struct ImGuiWindowClass
 {
     [FieldOffset(0)] public uint ClassId;
@@ -24,6 +24,7 @@ public unsafe partial struct ImGuiWindowClass
     [FieldOffset(24)] public ImGuiDockNodeFlags DockNodeFlagsOverrideSet;
     [FieldOffset(28)] public byte DockingAlwaysTabBar;
     [FieldOffset(29)] public byte DockingAllowUnclassed;
+    [FieldOffset(32)] public void* PlatformIconData;
 }
 public unsafe partial struct ImGuiWindowClassPtr
 {
@@ -42,6 +43,7 @@ public unsafe partial struct ImGuiWindowClassPtr
     public ref ImGuiDockNodeFlags DockNodeFlagsOverrideSet => ref Unsafe.AsRef<ImGuiDockNodeFlags>(&NativePtr->DockNodeFlagsOverrideSet);
     public ref bool DockingAlwaysTabBar => ref Unsafe.AsRef<bool>(&NativePtr->DockingAlwaysTabBar);
     public ref bool DockingAllowUnclassed => ref Unsafe.AsRef<bool>(&NativePtr->DockingAllowUnclassed);
+    public nint PlatformIconData { get => (nint)NativePtr->PlatformIconData; set => NativePtr->PlatformIconData = (void*)value; }
     public void Destroy()
     {
         ImGuiNative.ImGuiWindowClass_destroy((ImGuiWindowClass*)(NativePtr));

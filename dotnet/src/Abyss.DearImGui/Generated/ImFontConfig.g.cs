@@ -12,29 +12,34 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 144)]
+[StructLayout(LayoutKind.Explicit, Size = 152)]
 public unsafe partial struct ImFontConfig
 {
-    [FieldOffset(0)] public void* FontData;
-    [FieldOffset(8)] public int FontDataSize;
-    [FieldOffset(12)] public byte FontDataOwnedByAtlas;
-    [FieldOffset(16)] public int FontNo;
-    [FieldOffset(20)] public float SizePixels;
-    [FieldOffset(24)] public int OversampleH;
-    [FieldOffset(28)] public int OversampleV;
-    [FieldOffset(32)] public byte PixelSnapH;
-    [FieldOffset(36)] public Vector2 GlyphExtraSpacing;
-    [FieldOffset(44)] public Vector2 GlyphOffset;
-    [FieldOffset(56)] public ushort* GlyphRanges;
-    [FieldOffset(64)] public float GlyphMinAdvanceX;
-    [FieldOffset(68)] public float GlyphMaxAdvanceX;
-    [FieldOffset(72)] public byte MergeMode;
-    [FieldOffset(76)] public uint FontBuilderFlags;
-    [FieldOffset(80)] public float RasterizerMultiply;
-    [FieldOffset(84)] public float RasterizerDensity;
-    [FieldOffset(88)] public ushort EllipsisChar;
-    [FieldOffset(90)] public fixed byte Name[40];
-    [FieldOffset(136)] public ImFont* DstFont;
+    [FieldOffset(0)] public fixed byte Name[40];
+    [FieldOffset(40)] public void* FontData;
+    [FieldOffset(48)] public int FontDataSize;
+    [FieldOffset(52)] public byte FontDataOwnedByAtlas;
+    [FieldOffset(53)] public byte MergeMode;
+    [FieldOffset(54)] public byte PixelSnapH;
+    [FieldOffset(55)] public sbyte OversampleH;
+    [FieldOffset(56)] public sbyte OversampleV;
+    [FieldOffset(58)] public ushort EllipsisChar;
+    [FieldOffset(60)] public float SizePixels;
+    [FieldOffset(64)] public ushort* GlyphRanges;
+    [FieldOffset(72)] public ushort* GlyphExcludeRanges;
+    [FieldOffset(80)] public Vector2 GlyphOffset;
+    [FieldOffset(88)] public float GlyphMinAdvanceX;
+    [FieldOffset(92)] public float GlyphMaxAdvanceX;
+    [FieldOffset(96)] public float GlyphExtraAdvanceX;
+    [FieldOffset(100)] public uint FontNo;
+    [FieldOffset(104)] public uint FontLoaderFlags;
+    [FieldOffset(108)] public float RasterizerMultiply;
+    [FieldOffset(112)] public float RasterizerDensity;
+    [FieldOffset(116)] public float ExtraSizeScale;
+    [FieldOffset(120)] public ImFontFlags Flags;
+    [FieldOffset(128)] public ImFont* DstFont;
+    [FieldOffset(136)] public ImFontLoader* FontLoader;
+    [FieldOffset(144)] public void* FontLoaderData;
 }
 public unsafe partial struct ImFontConfigPtr
 {
@@ -44,26 +49,31 @@ public unsafe partial struct ImFontConfigPtr
     public static implicit operator ImFontConfigPtr(ImFontConfig* nativePtr) => new ImFontConfigPtr(nativePtr);
     public static implicit operator ImFontConfig*(ImFontConfigPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImFontConfigPtr(nint nativePtr) => new ImFontConfigPtr(nativePtr);
+    public RangeAccessor<byte> Name => new RangeAccessor<byte>(NativePtr->Name, 40);
     public nint FontData { get => (nint)NativePtr->FontData; set => NativePtr->FontData = (void*)value; }
     public ref int FontDataSize => ref Unsafe.AsRef<int>(&NativePtr->FontDataSize);
     public ref bool FontDataOwnedByAtlas => ref Unsafe.AsRef<bool>(&NativePtr->FontDataOwnedByAtlas);
-    public ref int FontNo => ref Unsafe.AsRef<int>(&NativePtr->FontNo);
-    public ref float SizePixels => ref Unsafe.AsRef<float>(&NativePtr->SizePixels);
-    public ref int OversampleH => ref Unsafe.AsRef<int>(&NativePtr->OversampleH);
-    public ref int OversampleV => ref Unsafe.AsRef<int>(&NativePtr->OversampleV);
+    public ref bool MergeMode => ref Unsafe.AsRef<bool>(&NativePtr->MergeMode);
     public ref bool PixelSnapH => ref Unsafe.AsRef<bool>(&NativePtr->PixelSnapH);
-    public ref Vector2 GlyphExtraSpacing => ref Unsafe.AsRef<Vector2>(&NativePtr->GlyphExtraSpacing);
-    public ref Vector2 GlyphOffset => ref Unsafe.AsRef<Vector2>(&NativePtr->GlyphOffset);
+    public ref sbyte OversampleH => ref Unsafe.AsRef<sbyte>(&NativePtr->OversampleH);
+    public ref sbyte OversampleV => ref Unsafe.AsRef<sbyte>(&NativePtr->OversampleV);
+    public ref ushort EllipsisChar => ref Unsafe.AsRef<ushort>(&NativePtr->EllipsisChar);
+    public ref float SizePixels => ref Unsafe.AsRef<float>(&NativePtr->SizePixels);
     public nint GlyphRanges { get => (nint)NativePtr->GlyphRanges; set => NativePtr->GlyphRanges = (ushort*)value; }
+    public nint GlyphExcludeRanges { get => (nint)NativePtr->GlyphExcludeRanges; set => NativePtr->GlyphExcludeRanges = (ushort*)value; }
+    public ref Vector2 GlyphOffset => ref Unsafe.AsRef<Vector2>(&NativePtr->GlyphOffset);
     public ref float GlyphMinAdvanceX => ref Unsafe.AsRef<float>(&NativePtr->GlyphMinAdvanceX);
     public ref float GlyphMaxAdvanceX => ref Unsafe.AsRef<float>(&NativePtr->GlyphMaxAdvanceX);
-    public ref bool MergeMode => ref Unsafe.AsRef<bool>(&NativePtr->MergeMode);
-    public ref uint FontBuilderFlags => ref Unsafe.AsRef<uint>(&NativePtr->FontBuilderFlags);
+    public ref float GlyphExtraAdvanceX => ref Unsafe.AsRef<float>(&NativePtr->GlyphExtraAdvanceX);
+    public ref uint FontNo => ref Unsafe.AsRef<uint>(&NativePtr->FontNo);
+    public ref uint FontLoaderFlags => ref Unsafe.AsRef<uint>(&NativePtr->FontLoaderFlags);
     public ref float RasterizerMultiply => ref Unsafe.AsRef<float>(&NativePtr->RasterizerMultiply);
     public ref float RasterizerDensity => ref Unsafe.AsRef<float>(&NativePtr->RasterizerDensity);
-    public ref ushort EllipsisChar => ref Unsafe.AsRef<ushort>(&NativePtr->EllipsisChar);
-    public RangeAccessor<byte> Name => new RangeAccessor<byte>(NativePtr->Name, 40);
+    public ref float ExtraSizeScale => ref Unsafe.AsRef<float>(&NativePtr->ExtraSizeScale);
+    public ref ImFontFlags Flags => ref Unsafe.AsRef<ImFontFlags>(&NativePtr->Flags);
     public ImFontPtr DstFont => new ImFontPtr(NativePtr->DstFont);
+    public ImFontLoaderPtr FontLoader => new ImFontLoaderPtr(NativePtr->FontLoader);
+    public nint FontLoaderData { get => (nint)NativePtr->FontLoaderData; set => NativePtr->FontLoaderData = (void*)value; }
     public void Destroy()
     {
         ImGuiNative.ImFontConfig_destroy((ImFontConfig*)(NativePtr));

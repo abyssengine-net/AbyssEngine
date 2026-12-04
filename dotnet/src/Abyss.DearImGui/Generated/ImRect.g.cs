@@ -36,6 +36,19 @@ public unsafe partial struct ImRectPtr
     {
         ImGuiNative.ImRect_Add_Rect((ImRect*)(NativePtr), r);
     }
+    public void AddX(float x)
+    {
+        ImGuiNative.ImRect_AddX((ImRect*)(NativePtr), x);
+    }
+    public void AddY(float y)
+    {
+        ImGuiNative.ImRect_AddY((ImRect*)(NativePtr), y);
+    }
+    public Vector4* AsVec4()
+    {
+        Vector4* ret = ImGuiNative.ImRect_AsVec4((ImRect*)(NativePtr));
+        return ret;
+    }
     public void ClipWith(ImRect r)
     {
         ImGuiNative.ImRect_ClipWith((ImRect*)(NativePtr), r);
@@ -67,10 +80,6 @@ public unsafe partial struct ImRectPtr
     {
         ImGuiNative.ImRect_Expand_Vec2((ImRect*)(NativePtr), amount);
     }
-    public void Floor()
-    {
-        ImGuiNative.ImRect_Floor((ImRect*)(NativePtr));
-    }
     public float GetArea()
     {
         float ret = ImGuiNative.ImRect_GetArea((ImRect*)(NativePtr));
@@ -78,21 +87,18 @@ public unsafe partial struct ImRectPtr
     }
     public Vector2 GetBL()
     {
-        Vector2 __retval;
-        ImGuiNative.ImRect_GetBL(&__retval, (ImRect*)(NativePtr));
-        return __retval;
+        Vector2 ret = ImGuiNative.ImRect_GetBL((ImRect*)(NativePtr));
+        return ret;
     }
     public Vector2 GetBR()
     {
-        Vector2 __retval;
-        ImGuiNative.ImRect_GetBR(&__retval, (ImRect*)(NativePtr));
-        return __retval;
+        Vector2 ret = ImGuiNative.ImRect_GetBR((ImRect*)(NativePtr));
+        return ret;
     }
     public Vector2 GetCenter()
     {
-        Vector2 __retval;
-        ImGuiNative.ImRect_GetCenter(&__retval, (ImRect*)(NativePtr));
-        return __retval;
+        Vector2 ret = ImGuiNative.ImRect_GetCenter((ImRect*)(NativePtr));
+        return ret;
     }
     public float GetHeight()
     {
@@ -101,21 +107,18 @@ public unsafe partial struct ImRectPtr
     }
     public Vector2 GetSize()
     {
-        Vector2 __retval;
-        ImGuiNative.ImRect_GetSize(&__retval, (ImRect*)(NativePtr));
-        return __retval;
+        Vector2 ret = ImGuiNative.ImRect_GetSize((ImRect*)(NativePtr));
+        return ret;
     }
     public Vector2 GetTL()
     {
-        Vector2 __retval;
-        ImGuiNative.ImRect_GetTL(&__retval, (ImRect*)(NativePtr));
-        return __retval;
+        Vector2 ret = ImGuiNative.ImRect_GetTL((ImRect*)(NativePtr));
+        return ret;
     }
     public Vector2 GetTR()
     {
-        Vector2 __retval;
-        ImGuiNative.ImRect_GetTR(&__retval, (ImRect*)(NativePtr));
-        return __retval;
+        Vector2 ret = ImGuiNative.ImRect_GetTR((ImRect*)(NativePtr));
+        return ret;
     }
     public float GetWidth()
     {
@@ -132,11 +135,14 @@ public unsafe partial struct ImRectPtr
         byte ret = ImGuiNative.ImRect_Overlaps((ImRect*)(NativePtr), r);
         return ret != 0;
     }
+    public void ShrinkClamp(Vector2 inset_min, Vector2 inset_max)
+    {
+        ImGuiNative.ImRect_ShrinkClamp((ImRect*)(NativePtr), inset_min, inset_max);
+    }
     public Vector4 ToVec4()
     {
-        Vector4 __retval;
-        ImGuiNative.ImRect_ToVec4(&__retval, (ImRect*)(NativePtr));
-        return __retval;
+        Vector4 ret = ImGuiNative.ImRect_ToVec4((ImRect*)(NativePtr));
+        return ret;
     }
     public void Translate(Vector2 d)
     {

@@ -494,8 +494,8 @@ public static class ThirdPartyNotices
     /// </summary>
     public static IReadOnlyList<ThirdPartyNotice> DearImGui { get; } =
     [
-        new("Dear ImGui", "1.91.6", "MIT", "https://github.com/ocornut/imgui", [EditorText("DearImGui-LICENSE.txt")]),
-        new("cimgui", "1.91.6", "MIT", "https://github.com/cimgui/cimgui", [EditorText("cimgui-LICENSE.txt")]),
+        new("Dear ImGui", "1.93.1", "MIT", "https://github.com/ocornut/imgui", [EditorText("DearImGui-LICENSE.txt")]),
+        new("cimgui", "1.93.1", "MIT", "https://github.com/cimgui/cimgui", [EditorText("cimgui-LICENSE.txt")]),
         new("ImGui.NET", "1.91.6.1", "MIT", "https://github.com/ImGuiNET/ImGui.NET", [EditorText("ImGui.NET-LICENSE.txt")]),
     ];
 

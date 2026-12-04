@@ -44,12 +44,12 @@ public sealed partial class GuiIconTests
             DpiScale = scale,
         });
 
-    /// <summary>The one face the atlas was built with, the icons merged into it.</summary>
+    /// <summary>The text's face, the icons merged into it.</summary>
     private static ImFontPtr Face() => ImGui.GetIO().Fonts.Fonts[0];
 
     /// <summary>
     /// Every icon is the character Phosphor gives the icon of its name, and every one is in the
-    /// list the atlas is built from.
+    /// list the icon checks go through.
     /// </summary>
     /// <remarks>
     /// The names are from Phosphor's own stylesheet for the font, <c>style.css</c>, from the release
@@ -90,7 +90,7 @@ public sealed partial class GuiIconTests
 
     /// <summary>Every icon has a glyph once the icon font is given.</summary>
     [Fact]
-    public void EveryIconIsInTheAtlas()
+    public void EveryIconHasAGlyph()
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world);
@@ -106,9 +106,9 @@ public sealed partial class GuiIconTests
     /// keeps in the Private Use Area.
     /// </summary>
     /// <remarks>
-    /// The library keeps the first glyph a character is given, and the text font is added first,
-    /// so a text font with a glyph where an icon is would be drawn instead of the icon. Roboto has
-    /// three, and U+EE02 is Phosphor's racquet; the atlas asks Roboto for none of them.
+    /// The library draws a character from the first source that has it, and the text font is added
+    /// first, so a text font with a glyph where an icon is would be drawn instead of the icon. Roboto
+    /// has three, and U+EE02 is Phosphor's racquet; Roboto is kept out of the area.
     /// </remarks>
     [Fact]
     public void TheTextFontLeavesThePrivateUseAreaToTheIcons()
@@ -132,16 +132,39 @@ public sealed partial class GuiIconTests
         Assert.NotNull(AtlasGlyph.Of(face, '\uFB01'));
     }
 
+    /// <summary>The icons the Project panel's tiles draw big: one for each kind of item in it.</summary>
+    private static readonly string[] Tiles =
+    [
+        Icons.Blueprint, Icons.Bone, Icons.Cpu, Icons.Cube, Icons.CubeFocus, Icons.FileAudio, Icons.FileCode, Icons.FileCSharp,
+        Icons.FileCss, Icons.FileDashed, Icons.FileJs, Icons.FileMd, Icons.FileRs, Icons.FileTxt, Icons.FilmSlate, Icons.FilmStrip,
+        Icons.Folder, Icons.Globe, Icons.Image, Icons.Layout, Icons.MonitorPlay, Icons.PersonSimpleRun, Icons.Sphere, Icons.TextAa,
+        Icons.Translate,
+    ];
+
+    /// <summary>The icons the Scene panel marks its lights, cameras, sounds and effects with.</summary>
+    private static readonly string[] Marks =
+    [
+        Icons.BoundingBox, Icons.CloudFog, Icons.Flashlight, Icons.Globe, Icons.Hurricane, Icons.LineSegments, Icons.Lightbulb,
+        Icons.Rectangle, Icons.ShootingStar, Icons.Sparkle, Icons.SpeakerHigh, Icons.Sun, Icons.VideoCamera,
+    ];
+
+    /// <summary>A frame drawing nothing, which sets the density glyphs are made at to the display's scale.</summary>
+    private static void Frame(GuiRuntime gui)
+    {
+        gui.BeginFrame(1f / 60f, 1280f, 720f, default);
+        gui.EndFrame();
+    }
+
     /// <summary>
     /// An icon is as tall as the text, and its middle is the middle of the text's capitals, at any scale.
     /// </summary>
     /// <remarks>
     /// A merged glyph stands on the text's baseline. Phosphor's em reaches a sixteenth of the size below
     /// its baseline, so its middle is seven sixteenths of the size up, not half; treating it as half puts
-    /// the icon a pixel low. The library also truncates the size, which at scale 1.7 (25.5 pixels) moves
-    /// the icons a pixel if computed from the given size. Measured by the glyphs' boxes (every Phosphor
-    /// icon's box is its whole em, and a capital H's runs from its top to the baseline), within half a
-    /// pixel, since glyphs move by whole pixels.
+    /// the icon a pixel low. Measured by the glyphs' boxes (every Phosphor icon's box is its whole em,
+    /// and a capital H's runs from its top to the baseline), within half a pixel, since glyphs move by
+    /// whole pixels; at a scale that is not one, rasterized that much denser, the boxes are still in the
+    /// text's own pixels.
     /// </remarks>
     [Theory]
     [InlineData(1f)]
@@ -153,9 +176,9 @@ public sealed partial class GuiIconTests
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world, scale: scale);
+        Frame(gui);
 
         ImFontPtr face = Face();
-        float size = MathF.Floor(15f * scale);
         AtlasGlyph capital = AtlasGlyph.Of(face, 'H')!.Value;
         float capitals = (capital.Y0 + capital.Y1) / 2f;
 
@@ -163,20 +186,19 @@ public sealed partial class GuiIconTests
         {
             AtlasGlyph glyph = AtlasGlyph.Of(face, icon[0])!.Value;
 
-            Assert.InRange(glyph.Y1 - glyph.Y0, size, size + 2f);
+            Assert.InRange(glyph.Y1 - glyph.Y0, 15f, 17f);
             Assert.InRange((glyph.Y0 + glyph.Y1) / 2f, capitals - 0.5f, capitals + 0.5f);
         }
     }
 
     /// <summary>
-    /// The atlas with the icons in it stays within its budget: at most 1024 wide and 1024 x 1226 texels.
+    /// The atlas with every icon drawn at the text's size, and the Project panel's tiles at their
+    /// biggest, stays within its budget: 1024 by 1024 texels.
     /// </summary>
     /// <remarks>
-    /// The icons are rasterized one by one as <see cref="Icons"/> names them, not all 1,530 the font has,
-    /// which would make the atlas 1024 by 1024 at this size. Most of the rest is the large icons: one per
-    /// project browser item kind at four sizes, plus the Scene panel's light and camera icons in a face
-    /// of their own. The budget is the current size plus room for one more large-icon kind; an addition
-    /// that passes it should raise the budget only if the icon is worth its texels.
+    /// A glyph goes in the atlas the first time it is drawn, so the atlas holds what the editor shows,
+    /// not the 1,530 icons the font has at every size; a padding or an oversampling that made each
+    /// glyph many times the room it needs would pass every other test here.
     /// </remarks>
     [Fact]
     public void TheAtlasWithTheIconsStaysWithinItsBudget()
@@ -184,16 +206,30 @@ public sealed partial class GuiIconTests
         using World world = Painting();
         using GuiRuntime gui = Start(world);
 
-        ImFontAtlasPtr atlas = ImGui.GetIO().Fonts;
+        gui.BeginFrame(1f / 60f, 1280f, 720f, default);
+        ImDrawListPtr list = ImGui.GetForegroundDrawList();
+        foreach (string icon in Icons.All)
+        {
+            GuiRuntime.DrawTextIcon(list, icon, new Vector2(100f), 0xFFFFFFFFu);
+        }
 
+        foreach (string icon in Tiles)
+        {
+            GuiRuntime.DrawLargeIcon(list, icon, new Vector2(300f), 96f, 0xFFFFFFFFu);
+        }
+
+        gui.EndFrame();
+
+        ImTextureDataPtr texture = ImGui.GetIO().Fonts.TexData;
         Assert.True(
-            atlas.TexWidth <= 1024 && atlas.TexWidth * atlas.TexHeight <= 1024 * 1226,
-            $"the atlas is {atlas.TexWidth}x{atlas.TexHeight}");
+            texture.Width <= 1024 && texture.Width * texture.Height <= 1024 * 1024,
+            $"the atlas is {texture.Width}x{texture.Height}");
     }
 
     /// <summary>
     /// The text has a glyph of its own for >, which the engine's words write a menu's path with and
-    /// Roboto has none of: drawn, not the glyph of a character missing, at any display scale.
+    /// Roboto has none of: drawn, not the glyph of a character missing, at any display scale, its
+    /// inside whole in the atlas.
     /// </summary>
     [Theory]
     [InlineData(1f)]
@@ -202,36 +238,41 @@ public sealed partial class GuiIconTests
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world, scale: scale);
+        Frame(gui);
 
-        ImFontPtr text = ImGui.GetIO().Fonts.Fonts[0];
+        ImFontBakedPtr text = Face().GetFontBaked(15f);
         ImFontGlyphPtr arrow = text.FindGlyphNoFallback(GuiRuntime.PathArrow);
         Assert.True(arrow.NativePtr != null, "no glyph for ▸");
         Assert.True(arrow.AdvanceX > 0f);
         Assert.NotEqual((IntPtr)text.FindGlyph('?').NativePtr, (IntPtr)arrow.NativePtr);
+        Assert.True(GuiRuntime.Draws("Project Settings ▸ Navigation"));
+
+        ImTextureDataPtr texture = ImGui.GetIO().Fonts.TexData;
+        int x0 = (int)MathF.Round(arrow.U0 * texture.Width), y0 = (int)MathF.Round(arrow.V0 * texture.Height);
+        int x1 = (int)MathF.Round(arrow.U1 * texture.Width), y1 = (int)MathF.Round(arrow.V1 * texture.Height);
+        Assert.InRange((y1 - y0) / scale, 4f, 7f);
+        byte inside = texture.NativePtr->Pixels[((((y0 + y1) / 2 * texture.Width) + x0) * 4) + 3];
+        Assert.Equal(255, inside);
     }
 
-    /// <summary>A path's arrow is painted pointing right in its room, its left whole, its point the middle of its right, and nothing outside it.</summary>
+    /// <summary>A path's arrow is painted pointing right in its room, its left whole, its point the middle of its right; odd in height, so its point is a texel's middle.</summary>
     [Fact]
     public void APathsArrowPointsRightInItsRoom()
     {
-        const int Width = 16;
-        var texels = new uint[Width * 12];
-        GuiRuntime.PaintPathArrow(texels, Width, 3, 2, 8, 7);
-        byte Alpha(int x, int y) => (byte)(texels[(y * Width) + x] >> 24);
+        const int Wide = 8;
+        const int Tall = 7;
+        var alpha = new byte[Wide * Tall];
+        PathArrowLoader.Paint(alpha, Wide, Tall);
+        byte Alpha(int x, int y) => alpha[(y * Wide) + x];
 
-        Assert.Equal(255, Alpha(3, 5));
-        Assert.True(Alpha(10, 5) > 0 && Alpha(10, 2) == 0 && Alpha(10, 8) == 0, "its point at the middle of its right");
-        Assert.True(Alpha(3, 2) > 0 && Alpha(3, 8) > 0, "its left whole");
-        Assert.Equal(0x00FFFFFFu, texels[(5 * Width) + 3] & 0x00FFFFFFu);
-        for (int y = 0; y < 12; y++)
+        Assert.Equal(255, Alpha(0, 3));
+        Assert.True(Alpha(7, 3) > 0 && Alpha(7, 0) == 0 && Alpha(7, 6) == 0, "its point at the middle of its right");
+        Assert.True(Alpha(0, 0) > 0 && Alpha(0, 6) > 0, "its left whole");
+
+        foreach (float size in new[] { 10f, 15f, 22.5f, 30f })
         {
-            for (int x = 0; x < Width; x++)
-            {
-                if (x < 3 || x >= 11 || y < 2 || y >= 9)
-                {
-                    Assert.Equal(0u, texels[(y * Width) + x]);
-                }
-            }
+            (int wide, int tall, int side) = PathArrowLoader.Measure(size);
+            Assert.True(tall % 2 == 1 && wide >= 2 && side >= 1, $"{wide}x{tall} beside {side} at {size}");
         }
     }
 
@@ -242,7 +283,7 @@ public sealed partial class GuiIconTests
     /// <remarks>
     /// See <see cref="GuiRuntime.GlyphPadding"/>. With the library's one texel between glyphs, a
     /// folder drawn 50 pixels tall had a faint line of the icon beside it in the atlas down its
-    /// left. Every glyph of every face is found by its character.
+    /// left. Every glyph drawn, of the text and the icons at their sizes, is found by its character.
     /// </remarks>
     [Theory]
     [InlineData(1f)]
@@ -251,26 +292,39 @@ public sealed partial class GuiIconTests
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world, scale: scale);
+        float[] sizes = [32f, 50f, 96f];
 
-        // The editor let go of the pixels once the engine had them; asked again, the library builds
-        // the atlas again, as it was.
-        ImFontAtlasPtr atlas = ImGui.GetIO().Fonts;
-        atlas.GetTexDataAsRGBA32(out IntPtr pixels, out int width, out int height, out _);
-        byte* rgba = (byte*)pixels;
+        gui.BeginFrame(1f / 60f, 1280f, 720f, default);
+        ImDrawListPtr list = ImGui.GetForegroundDrawList();
+        list.AddText(new Vector2(10f), 0xFFFFFFFFu, "The quick brown fox jumps over the lazy dog 0123456789 Ёлка № 5 ▸");
+        foreach (string icon in Icons.All)
+        {
+            GuiRuntime.DrawTextIcon(list, icon, new Vector2(100f), 0xFFFFFFFFu);
+        }
+
+        foreach (float size in sizes)
+        {
+            foreach (string icon in Tiles)
+            {
+                GuiRuntime.DrawLargeIcon(list, icon, new Vector2(300f), size, 0xFFFFFFFFu);
+            }
+        }
+
+        gui.EndFrame();
+
+        ImTextureDataPtr texture = ImGui.GetIO().Fonts.TexData;
+        int width = texture.Width, height = texture.Height;
+        byte* rgba = texture.NativePtr->Pixels;
         int Ink(int x, int y) => x < 0 || y < 0 || x >= width || y >= height ? 0 : rgba[(((y * width) + x) * 4) + 3];
 
         var near = new List<string>();
-        ImVector<ImFontPtr> faces = atlas.Fonts;
-
-        for (int at = 0; at < faces.Size; at++)
+        var bakeds = new List<(ImFontBakedPtr Baked, float Size)> { (Face().GetFontBaked(15f), 15f) };
+        bakeds.AddRange(sizes.Select(size => (GuiRuntime.IconFace().GetFontBaked(size), size)));
+        foreach ((ImFontBakedPtr baked, float size) in bakeds)
         {
-            ImFontPtr face = faces[at];
-            var seen = new HashSet<IntPtr>();
-
             for (int character = 0x20; character <= 0xFFFF; character++)
             {
-                ImFontGlyphPtr glyph = face.FindGlyphNoFallback((ushort)character);
-                if (glyph.NativePtr == null || !seen.Add((IntPtr)glyph.NativePtr))
+                if (!baked.IsGlyphLoaded((ushort)character) || baked.FindGlyphNoFallback((ushort)character) is not { NativePtr: not null } glyph)
                 {
                     continue;
                 }
@@ -294,7 +348,7 @@ public sealed partial class GuiIconTests
 
                 if (ink > 0)
                 {
-                    near.Add($"U+{character:X4} at {face.FontSize}: {ink}");
+                    near.Add($"U+{character:X4} at {size}: {ink}");
                 }
             }
         }
@@ -303,110 +357,66 @@ public sealed partial class GuiIconTests
     }
 
     /// <summary>
-    /// Each of the big icons is in the atlas at each of the big sizes, times the display's scale,
-    /// and nothing else is: a face of its own for each size, after the text's.
+    /// A big icon is rasterized at the size it is drawn times the display's scale, so it is sharp at
+    /// any size of the Project panel's slider: its glyph's texels as many as its box's pixels times the
+    /// scale.
     /// </summary>
     [Theory]
-    [InlineData(1f)]
-    [InlineData(1.5f)]
-    public void TheBigIconsAreBakedAtEachBigSize(float scale)
+    [InlineData(1f, 32f)]
+    [InlineData(1f, 77f)]
+    [InlineData(1.5f, 48f)]
+    [InlineData(2f, 96f)]
+    public void ABigIconIsRasterizedAtTheSizeItIsDrawn(float scale, float size)
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world, scale: scale);
 
-        ImVector<ImFontPtr> faces = ImGui.GetIO().Fonts.Fonts;
-        Assert.Equal(1 + GuiRuntime.LargeIconSizes.Count + 1, faces.Size);
+        gui.BeginFrame(1f / 60f, 1280f, 720f, default);
+        GuiRuntime.DrawLargeIcon(ImGui.GetForegroundDrawList(), Icons.Folder, new Vector2(300f), size, 0xFFFFFFFFu);
+        gui.EndFrame();
 
-        for (int at = 0; at < GuiRuntime.LargeIconSizes.Count; at++)
-        {
-            ImFontPtr face = faces[at + 1];
-            Assert.Equal(MathF.Floor(GuiRuntime.LargeIconSizes[at] * scale), face.FontSize);
-
-            foreach (string icon in Icons.Large)
-            {
-                Assert.True(AtlasGlyph.Of(face, icon[0]) is not null, $"no {Named(icon)} at {face.FontSize}");
-            }
-
-            foreach (string icon in Icons.All.Except(Icons.Large))
-            {
-                Assert.True(AtlasGlyph.Of(face, icon[0]) is null, $"{Named(icon)} is baked big for nothing");
-            }
-
-            Assert.Null(AtlasGlyph.Of(face, 'A'));
-        }
+        ImFontGlyphPtr glyph = GuiRuntime.IconFace().GetFontBaked(size).FindGlyphNoFallback(Icons.Folder[0]);
+        float texels = (glyph.V1 - glyph.V0) * ImGui.GetIO().Fonts.TexData.Height;
+        Assert.InRange(texels, ((glyph.Y1 - glyph.Y0) * scale) - 1.5f, ((glyph.Y1 - glyph.Y0) * scale) + 1.5f);
     }
 
     /// <summary>
-    /// The Scene panel's icons are in the atlas at the size they are drawn, times the display's
-    /// scale, in a face of their own after the big icons', with nothing else in it; and each is drawn
-    /// that tall, its picture's middle where it was asked to be.
+    /// The Scene panel's icons are each drawn as tall as they are drawn, their picture's middle where
+    /// it was asked to be, at any display scale.
     /// </summary>
     [Theory]
     [InlineData(1f)]
     [InlineData(1.5f)]
-    public void TheSceneIconsAreBakedAtTheSizeTheyAreDrawn(float scale)
+    public void TheSceneIconsAreDrawnAtTheirSize(float scale)
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world, scale: scale);
 
-        ImFontPtr face = GuiRuntime.MarkIconFace();
-        Assert.Equal(ImGui.GetIO().Fonts.Fonts[1 + GuiRuntime.LargeIconSizes.Count].FontSize, face.FontSize);
-        Assert.Equal(1 + GuiRuntime.LargeIconSizes.Count + 1, ImGui.GetIO().Fonts.Fonts.Size);
-        Assert.Equal(MathF.Floor(GuiRuntime.MarkIconSize * scale), face.FontSize);
-
-        foreach (string icon in Icons.Marks)
-        {
-            Assert.True(AtlasGlyph.Of(face, icon[0]) is not null, $"no {Named(icon)}");
-        }
-
-        foreach (string icon in Icons.All.Except(Icons.Marks))
-        {
-            Assert.True(AtlasGlyph.Of(face, icon[0]) is null, $"{Named(icon)} is baked for nothing");
-        }
-
         var center = new Vector2(300f, 200f);
-        gui.BeginFrame(1f / 60f, 1280f, 720f, default);
-        foreach (string icon in Icons.Marks)
+
+        // Twice, the second measured, as a big icon's are (ABigIconIsDrawnWhereItIsAskedFor).
+        for (int frame = 0; frame < 2; frame++)
         {
-            GuiRuntime.DrawMarkIcon(ImGui.GetForegroundDrawList(), icon, center, 0xFFFFFFFFu);
+            gui.BeginFrame(1f / 60f, 1280f, 720f, default);
+            foreach (string icon in Marks)
+            {
+                GuiRuntime.DrawMarkIcon(ImGui.GetForegroundDrawList(), icon, center, 0xFFFFFFFFu);
+            }
+
+            gui.EndFrame();
         }
 
-        gui.EndFrame();
-
-        foreach (string icon in Icons.Marks)
+        foreach (string icon in Marks)
         {
-            (Vector2 topLeft, Vector2 bottomRight) = Assert.Single(AtlasGlyph.Of(face, icon[0])!.Value.Places());
+            (Vector2 topLeft, Vector2 bottomRight) = Assert.Single(AtlasGlyph.Of(GuiRuntime.IconFace(), icon[0], GuiRuntime.MarkIconSize)!.Value.Places());
             Assert.InRange(bottomRight.Y - topLeft.Y, GuiRuntime.MarkIconSize - 1f, GuiRuntime.MarkIconSize + 1f);
             Assert.True(Vector2.Distance((topLeft + bottomRight) / 2f, center) <= 1f, $"{Named(icon)} is off its middle");
         }
     }
 
     /// <summary>
-    /// A big icon is drawn from the smallest face at least as big as it is drawn, so the picture
-    /// is only ever shrunk; bigger than the biggest, from the biggest.
-    /// </summary>
-    [Theory]
-    [InlineData(1f, 20f, 32f)]
-    [InlineData(1f, 32f, 32f)]
-    [InlineData(1f, 33f, 48f)]
-    [InlineData(1f, 48f, 48f)]
-    [InlineData(1f, 57f, 64f)]
-    [InlineData(1f, 65f, 96f)]
-    [InlineData(1f, 96f, 96f)]
-    [InlineData(1f, 200f, 96f)]
-    [InlineData(2f, 48f, 96f)]
-    [InlineData(2f, 49f, 128f)]
-    public void ABigIconIsDrawnFromTheSmallestFaceBigEnough(float scale, float size, float face)
-    {
-        using World world = Painting();
-        using GuiRuntime gui = Start(world, scale: scale);
-
-        Assert.Equal(face, GuiRuntime.LargeIconFace(size).FontSize);
-    }
-
-    /// <summary>
     /// A big icon is drawn as tall as asked, with the middle of its picture where it was asked to
-    /// be, at any size from any of the faces, and at a display scale that is not one.
+    /// be, at any size, and at a display scale that is not one.
     /// </summary>
     /// <remarks>
     /// Measured from the quad the library drew, whose corners are the glyph's box: Phosphor's icons
@@ -427,19 +437,22 @@ public sealed partial class GuiIconTests
 
         var center = new Vector2(300f, 200f);
 
-        gui.BeginFrame(1f / 60f, 1280f, 720f, default);
-        foreach (string icon in Icons.Large)
+        // Twice, the second measured: the first may fill the atlas and move it to a bigger texture,
+        // which moves the glyphs' place in it after the vertices that read them were written.
+        for (int frame = 0; frame < 2; frame++)
         {
-            GuiRuntime.DrawLargeIcon(ImGui.GetForegroundDrawList(), icon, center, size, 0xFFFFFFFFu);
+            gui.BeginFrame(1f / 60f, 1280f, 720f, default);
+            foreach (string icon in Tiles)
+            {
+                GuiRuntime.DrawLargeIcon(ImGui.GetForegroundDrawList(), icon, center, size, 0xFFFFFFFFu);
+            }
+
+            gui.EndFrame();
         }
 
-        gui.EndFrame();
-
-        ImFontPtr face = GuiRuntime.LargeIconFace(size);
-
-        foreach (string icon in Icons.Large)
+        foreach (string icon in Tiles)
         {
-            (Vector2 topLeft, Vector2 bottomRight) = Assert.Single(AtlasGlyph.Of(face, icon[0])!.Value.Places());
+            (Vector2 topLeft, Vector2 bottomRight) = Assert.Single(AtlasGlyph.Of(GuiRuntime.IconFace(), icon[0], size)!.Value.Places());
             Vector2 middle = (topLeft + bottomRight) / 2f;
 
             Assert.InRange(bottomRight.Y - topLeft.Y, size - 1f, size + 1f);
@@ -500,7 +513,7 @@ public sealed partial class GuiIconTests
         {
             AtlasGlyph glyph = AtlasGlyph.Of(Face(), icon[0])!.Value;
             (Vector2 topLeft, Vector2 bottomRight) = Assert.Single(glyph.Places());
-            Assert.Equal((glyph.Y1 - glyph.Y0) * text / Face().FontSize, bottomRight.Y - topLeft.Y, 2);
+            Assert.Equal((glyph.Y1 - glyph.Y0) * text / Face().LegacySize, bottomRight.Y - topLeft.Y, 2);
             Vector2 apart = ((topLeft + bottomRight) / 2f) - ((min + max) / 2f);
 
             Assert.True(
@@ -520,13 +533,16 @@ public sealed partial class GuiIconTests
     /// <summary>
     /// Whichever way the editor makes a button - a label that is an icon alone, a small one, a
     /// selectable grip, a letter in a square too narrow for the padding - what it shows is in its
-    /// middle: an icon within half a pixel of its picture's middle, a letter within a pixel.
+    /// middle: an icon within half a pixel of its picture's middle, a letter within a pixel and a quarter.
     /// </summary>
     /// <remarks>
     /// The library's own, given an icon as the label of a square button, drew it from the left of
     /// the room its padding leaves: the Audio tab's timer, made with it, sat three pixels right of
     /// its middle. Each of these goes through <see cref="Buttons"/>, which every button of the
-    /// editor's does; see the editor's <c>ButtonsAreTheEditorsOwnTests</c>.
+    /// editor's does; see the editor's <c>ButtonsAreTheEditorsOwnTests</c>. A letter is placed by the
+    /// library: centered by its advance rounded up to a whole pixel, then put on a whole pixel
+    /// (imgui_draw.cpp:7317-7321 at v1.93.1-docking), which at scale 2 puts a + a pixel and an eighth
+    /// left of its middle.
     /// </remarks>
     [Theory]
     [InlineData(1f)]
@@ -559,9 +575,9 @@ public sealed partial class GuiIconTests
         Buttons.IconSelectable("grip", Icons.DotsSixVertical, false, ImGuiSelectableFlags.None, new Vector2(tall));
         Kept(Icons.DotsSixVertical[0], 0.5f);
         Buttons.Text("+", new Vector2(tall));
-        Kept('+', 1f);
+        Kept('+', 1.25f);
         Buttons.Text("S", new Vector2(24f * scale, tall));
-        Kept('S', 1f);
+        Kept('S', 1.25f);
 
         ImGui.End();
         gui.EndFrame();

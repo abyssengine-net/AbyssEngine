@@ -15,11 +15,12 @@ namespace Abyss.Editor.Gui;
 /// when something is selected, and Select All.
 /// </para>
 /// <para>
-/// Dear ImGui 1.91.6 has nothing like it: its text cannot be selected, and its read-only text field
-/// does not wrap. So the text is laid out and drawn line by line here, measured with the advances the
-/// library draws with: the pen starts on a whole pixel, a carriage return does not move it, and every
-/// other character moves it by its glyph's advance (Dear ImGui <c>v1.91.6-docking</c>,
-/// <c>imgui_draw.cpp:4096</c>, <c>:4193-4194</c> and <c>:4197-4201</c>). So the pointer and what is
+/// Dear ImGui's text cannot be selected, and its read-only text field, which selects and wraps
+/// (<c>ImGuiInputTextFlags_WordWrap</c>, Dear ImGui <c>v1.93.1-docking</c>, <c>imgui.h:1383</c>), is a
+/// framed box that scrolls on its own, not text as a panel shows it. So the text is laid out and drawn
+/// line by line here, measured with the advances the library draws with: the pen starts on a whole
+/// pixel, a carriage return does not move it, and every other character moves it by its glyph's
+/// advance (<c>imgui_draw.cpp:7362</c>, <c>:7465-7466</c> and <c>:7469-7473</c>). So the pointer and what is
 /// drawn under it agree to the pixel.
 /// </para>
 /// <para>
@@ -52,7 +53,7 @@ public sealed class SelectableText
     private Vector2 _origin;
     private float _lineHeight = 1f;
     private ImFontPtr _font;
-    private float _scale = 1f;
+    private ImFontBakedPtr _baked;
 
     /// <summary>What a double or a triple click picked first, which a drag goes on from by the same.</summary>
     private enum Snap
@@ -115,14 +116,13 @@ public sealed class SelectableText
         {
             _text = text;
             Forget();
-            GuiRuntime.Want(text);
         }
 
         _drawnFrame = frame;
 
         _font = ImGui.GetFont();
         float size = ImGui.GetFontSize();
-        _scale = size / _font.FontSize;
+        _baked = ImGui.GetFontBaked();
         _lineHeight = size;
 
         Vector2 room = ImGui.GetContentRegionAvail();
@@ -319,7 +319,7 @@ public sealed class SelectableText
                 float right = Measure(_text, line.Start, Math.Max(start, end), Advance);
                 if (breakPicked)
                 {
-                    right += _font.GetCharAdvance(' ') * _scale;
+                    right += _baked.GetCharAdvance(' ');
                 }
 
                 draw.AddRectFilled(new Vector2(_origin.X + left, y), new Vector2(_origin.X + right, y + _lineHeight), picked);
@@ -364,8 +364,8 @@ public sealed class SelectableText
     /// <summary>How far the pen moves for the character at <paramref name="at"/>, as the library draws it.</summary>
     /// <remarks>
     /// A pair of surrogates is one character the library has no glyph for, past the sixteen bits it
-    /// was built with, and draws as its replacement character (<c>imgui.cpp:2451</c> and
-    /// <c>:2465</c>); the second of the pair moves nothing.
+    /// was built with, and draws as its replacement character (<c>imgui.cpp:2820</c> and
+    /// <c>:2834</c>); the second of the pair moves nothing.
     /// </remarks>
     private float Advance(string text, int at)
     {
@@ -375,7 +375,7 @@ public sealed class SelectableText
             return 0f;
         }
 
-        return _font.GetCharAdvance(char.IsSurrogate(c) ? '\uFFFD' : c) * _scale;
+        return _baked.GetCharAdvance(char.IsSurrogate(c) ? '\uFFFD' : c);
     }
 
     // -------------------------------------------------------------------------------------------

@@ -15,7 +15,7 @@ namespace Abyss.DearImGui;
 [StructLayout(LayoutKind.Explicit, Size = 344)]
 public unsafe partial struct ImGuiKeyRoutingTable
 {
-    [FieldOffset(0)] public fixed short Index[154];
+    [FieldOffset(0)] public fixed short Index[155];
     [FieldOffset(312)] public ImVector Entries;
     [FieldOffset(328)] public ImVector EntriesNext;
 }
@@ -27,7 +27,7 @@ public unsafe partial struct ImGuiKeyRoutingTablePtr
     public static implicit operator ImGuiKeyRoutingTablePtr(ImGuiKeyRoutingTable* nativePtr) => new ImGuiKeyRoutingTablePtr(nativePtr);
     public static implicit operator ImGuiKeyRoutingTable*(ImGuiKeyRoutingTablePtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiKeyRoutingTablePtr(nint nativePtr) => new ImGuiKeyRoutingTablePtr(nativePtr);
-    public RangeAccessor<short> Index => new RangeAccessor<short>(NativePtr->Index, 154);
+    public RangeAccessor<short> Index => new RangeAccessor<short>(NativePtr->Index, 155);
     public ImPtrVector<ImGuiKeyRoutingDataPtr> Entries => new ImPtrVector<ImGuiKeyRoutingDataPtr>(NativePtr->Entries, Unsafe.SizeOf<ImGuiKeyRoutingData>());
     public ImPtrVector<ImGuiKeyRoutingDataPtr> EntriesNext => new ImPtrVector<ImGuiKeyRoutingDataPtr>(NativePtr->EntriesNext, Unsafe.SizeOf<ImGuiKeyRoutingData>());
     public void Clear()

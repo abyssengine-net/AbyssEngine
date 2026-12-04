@@ -12,10 +12,10 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 32)]
+[StructLayout(LayoutKind.Explicit, Size = 36)]
 public unsafe partial struct ImGuiWindowDockStyle
 {
-    [FieldOffset(0)] public fixed uint Colors[8];
+    [FieldOffset(0)] public fixed uint Colors[9];
 }
 public unsafe partial struct ImGuiWindowDockStylePtr
 {
@@ -25,5 +25,5 @@ public unsafe partial struct ImGuiWindowDockStylePtr
     public static implicit operator ImGuiWindowDockStylePtr(ImGuiWindowDockStyle* nativePtr) => new ImGuiWindowDockStylePtr(nativePtr);
     public static implicit operator ImGuiWindowDockStyle*(ImGuiWindowDockStylePtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiWindowDockStylePtr(nint nativePtr) => new ImGuiWindowDockStylePtr(nativePtr);
-    public RangeAccessor<uint> Colors => new RangeAccessor<uint>(NativePtr->Colors, 8);
+    public RangeAccessor<uint> Colors => new RangeAccessor<uint>(NativePtr->Colors, 9);
 }

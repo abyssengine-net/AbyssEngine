@@ -12,15 +12,13 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 40)]
+[StructLayout(LayoutKind.Explicit, Size = 12)]
 public unsafe partial struct ImGuiIDStackTool
 {
-    [FieldOffset(0)] public int LastActiveFrame;
-    [FieldOffset(4)] public int StackLevel;
-    [FieldOffset(8)] public uint QueryId;
-    [FieldOffset(16)] public ImVector Results;
-    [FieldOffset(32)] public byte CopyToClipboardOnCtrlC;
-    [FieldOffset(36)] public float CopyToClipboardLastTime;
+    [FieldOffset(0)] public byte OptHexEncodeNonAsciiChars;
+    [FieldOffset(1)] public byte OptCopyToClipboardOnCtrlC;
+    [FieldOffset(4)] public int LastActiveFrame;
+    [FieldOffset(8)] public float CopyToClipboardLastTime;
 }
 public unsafe partial struct ImGuiIDStackToolPtr
 {
@@ -30,11 +28,9 @@ public unsafe partial struct ImGuiIDStackToolPtr
     public static implicit operator ImGuiIDStackToolPtr(ImGuiIDStackTool* nativePtr) => new ImGuiIDStackToolPtr(nativePtr);
     public static implicit operator ImGuiIDStackTool*(ImGuiIDStackToolPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiIDStackToolPtr(nint nativePtr) => new ImGuiIDStackToolPtr(nativePtr);
+    public ref bool OptHexEncodeNonAsciiChars => ref Unsafe.AsRef<bool>(&NativePtr->OptHexEncodeNonAsciiChars);
+    public ref bool OptCopyToClipboardOnCtrlC => ref Unsafe.AsRef<bool>(&NativePtr->OptCopyToClipboardOnCtrlC);
     public ref int LastActiveFrame => ref Unsafe.AsRef<int>(&NativePtr->LastActiveFrame);
-    public ref int StackLevel => ref Unsafe.AsRef<int>(&NativePtr->StackLevel);
-    public ref uint QueryId => ref Unsafe.AsRef<uint>(&NativePtr->QueryId);
-    public ImPtrVector<ImGuiStackLevelInfoPtr> Results => new ImPtrVector<ImGuiStackLevelInfoPtr>(NativePtr->Results, Unsafe.SizeOf<ImGuiStackLevelInfo>());
-    public ref bool CopyToClipboardOnCtrlC => ref Unsafe.AsRef<bool>(&NativePtr->CopyToClipboardOnCtrlC);
     public ref float CopyToClipboardLastTime => ref Unsafe.AsRef<float>(&NativePtr->CopyToClipboardLastTime);
     public void Destroy()
     {

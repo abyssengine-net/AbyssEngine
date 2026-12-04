@@ -12,8 +12,55 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
+[StructLayout(LayoutKind.Explicit, Size = 216)]
 public unsafe partial struct ImGuiDockNode
 {
+    [FieldOffset(208)] public byte BitsAt208;
+    [FieldOffset(209)] public byte BitsAt209;
+    [FieldOffset(210)] public byte BitsAt210;
+    [FieldOffset(0)] public uint ID;
+    [FieldOffset(4)] public ImGuiDockNodeFlags SharedFlags;
+    [FieldOffset(8)] public ImGuiDockNodeFlags LocalFlags;
+    [FieldOffset(12)] public ImGuiDockNodeFlags LocalFlagsInWindows;
+    [FieldOffset(16)] public ImGuiDockNodeFlags MergedFlags;
+    [FieldOffset(20)] public ImGuiDockNodeState State;
+    [FieldOffset(24)] public ImGuiDockNode* ParentNode;
+    [FieldOffset(32)] public ImGuiDockNode* ChildNodes_0;
+    [FieldOffset(40)] public ImGuiDockNode* ChildNodes_1;
+    [FieldOffset(48)] public ImVector Windows;
+    [FieldOffset(64)] public ImGuiTabBar* TabBar;
+    [FieldOffset(72)] public Vector2 Pos;
+    [FieldOffset(80)] public Vector2 Size;
+    [FieldOffset(88)] public Vector2 SizeRef;
+    [FieldOffset(96)] public ImGuiAxis SplitAxis;
+    [FieldOffset(100)] public uint LastBgColor;
+    [FieldOffset(104)] public ImGuiWindowClass WindowClass;
+    [FieldOffset(144)] public ImGuiWindow* HostWindow;
+    [FieldOffset(152)] public ImGuiWindow* VisibleWindow;
+    [FieldOffset(160)] public ImGuiDockNode* CentralNode;
+    [FieldOffset(168)] public ImGuiDockNode* OnlyNodeWithWindows;
+    [FieldOffset(176)] public int CountNodeWithWindows;
+    [FieldOffset(180)] public int LastFrameAlive;
+    [FieldOffset(184)] public int LastFrameActive;
+    [FieldOffset(188)] public int LastFrameFocused;
+    [FieldOffset(192)] public uint LastFocusedNodeId;
+    [FieldOffset(196)] public uint SelectedTabId;
+    [FieldOffset(200)] public uint WantCloseTabId;
+    [FieldOffset(204)] public uint RefViewportId;
+    public byte AuthorityForPos { readonly get => (byte)(((ulong)BitsAt208 >> 0) & 0x7UL); set => BitsAt208 = (byte)(((ulong)BitsAt208 & ~0x7UL) | (((ulong)value & 0x7UL) << 0)); }
+    public byte AuthorityForSize { readonly get => (byte)(((ulong)BitsAt208 >> 3) & 0x7UL); set => BitsAt208 = (byte)(((ulong)BitsAt208 & ~0x38UL) | (((ulong)value & 0x7UL) << 3)); }
+    public byte AuthorityForViewport { readonly get => (byte)(((ulong)BitsAt209 >> 0) & 0x7UL); set => BitsAt209 = (byte)(((ulong)BitsAt209 & ~0x7UL) | (((ulong)value & 0x7UL) << 0)); }
+    public bool IsVisible { readonly get => (((ulong)BitsAt209 >> 3) & 0x1UL) != 0; set => BitsAt209 = (byte)(((ulong)BitsAt209 & ~0x8UL) | (((value ? 1UL : 0UL) & 0x1UL) << 3)); }
+    public bool IsFocused { readonly get => (((ulong)BitsAt209 >> 4) & 0x1UL) != 0; set => BitsAt209 = (byte)(((ulong)BitsAt209 & ~0x10UL) | (((value ? 1UL : 0UL) & 0x1UL) << 4)); }
+    public bool IsBgDrawnThisFrame { readonly get => (((ulong)BitsAt209 >> 5) & 0x1UL) != 0; set => BitsAt209 = (byte)(((ulong)BitsAt209 & ~0x20UL) | (((value ? 1UL : 0UL) & 0x1UL) << 5)); }
+    public bool HasCloseButton { readonly get => (((ulong)BitsAt209 >> 6) & 0x1UL) != 0; set => BitsAt209 = (byte)(((ulong)BitsAt209 & ~0x40UL) | (((value ? 1UL : 0UL) & 0x1UL) << 6)); }
+    public bool HasWindowMenuButton { readonly get => (((ulong)BitsAt209 >> 7) & 0x1UL) != 0; set => BitsAt209 = (byte)(((ulong)BitsAt209 & ~0x80UL) | (((value ? 1UL : 0UL) & 0x1UL) << 7)); }
+    public bool HasCentralNodeChild { readonly get => (((ulong)BitsAt210 >> 0) & 0x1UL) != 0; set => BitsAt210 = (byte)(((ulong)BitsAt210 & ~0x1UL) | (((value ? 1UL : 0UL) & 0x1UL) << 0)); }
+    public bool WantCloseAll { readonly get => (((ulong)BitsAt210 >> 1) & 0x1UL) != 0; set => BitsAt210 = (byte)(((ulong)BitsAt210 & ~0x2UL) | (((value ? 1UL : 0UL) & 0x1UL) << 1)); }
+    public bool WantLockSizeOnce { readonly get => (((ulong)BitsAt210 >> 2) & 0x1UL) != 0; set => BitsAt210 = (byte)(((ulong)BitsAt210 & ~0x4UL) | (((value ? 1UL : 0UL) & 0x1UL) << 2)); }
+    public bool WantMouseMove { readonly get => (((ulong)BitsAt210 >> 3) & 0x1UL) != 0; set => BitsAt210 = (byte)(((ulong)BitsAt210 & ~0x8UL) | (((value ? 1UL : 0UL) & 0x1UL) << 3)); }
+    public bool WantHiddenTabBarUpdate { readonly get => (((ulong)BitsAt210 >> 4) & 0x1UL) != 0; set => BitsAt210 = (byte)(((ulong)BitsAt210 & ~0x10UL) | (((value ? 1UL : 0UL) & 0x1UL) << 4)); }
+    public bool WantHiddenTabBarToggle { readonly get => (((ulong)BitsAt210 >> 5) & 0x1UL) != 0; set => BitsAt210 = (byte)(((ulong)BitsAt210 & ~0x20UL) | (((value ? 1UL : 0UL) & 0x1UL) << 5)); }
 }
 public unsafe partial struct ImGuiDockNodePtr
 {
@@ -23,6 +70,48 @@ public unsafe partial struct ImGuiDockNodePtr
     public static implicit operator ImGuiDockNodePtr(ImGuiDockNode* nativePtr) => new ImGuiDockNodePtr(nativePtr);
     public static implicit operator ImGuiDockNode*(ImGuiDockNodePtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiDockNodePtr(nint nativePtr) => new ImGuiDockNodePtr(nativePtr);
+    public ref uint ID => ref Unsafe.AsRef<uint>(&NativePtr->ID);
+    public ref ImGuiDockNodeFlags SharedFlags => ref Unsafe.AsRef<ImGuiDockNodeFlags>(&NativePtr->SharedFlags);
+    public ref ImGuiDockNodeFlags LocalFlags => ref Unsafe.AsRef<ImGuiDockNodeFlags>(&NativePtr->LocalFlags);
+    public ref ImGuiDockNodeFlags LocalFlagsInWindows => ref Unsafe.AsRef<ImGuiDockNodeFlags>(&NativePtr->LocalFlagsInWindows);
+    public ref ImGuiDockNodeFlags MergedFlags => ref Unsafe.AsRef<ImGuiDockNodeFlags>(&NativePtr->MergedFlags);
+    public ref ImGuiDockNodeState State => ref Unsafe.AsRef<ImGuiDockNodeState>(&NativePtr->State);
+    public ImGuiDockNodePtr ParentNode => new ImGuiDockNodePtr(NativePtr->ParentNode);
+    public RangePtrAccessor<ImGuiDockNodePtr> ChildNodes => new RangePtrAccessor<ImGuiDockNodePtr>(&NativePtr->ChildNodes_0, 2);
+    public ImVector<ImGuiWindowPtr> Windows => new ImVector<ImGuiWindowPtr>(NativePtr->Windows);
+    public ImGuiTabBarPtr TabBar => new ImGuiTabBarPtr(NativePtr->TabBar);
+    public ref Vector2 Pos => ref Unsafe.AsRef<Vector2>(&NativePtr->Pos);
+    public ref Vector2 Size => ref Unsafe.AsRef<Vector2>(&NativePtr->Size);
+    public ref Vector2 SizeRef => ref Unsafe.AsRef<Vector2>(&NativePtr->SizeRef);
+    public ref ImGuiAxis SplitAxis => ref Unsafe.AsRef<ImGuiAxis>(&NativePtr->SplitAxis);
+    public ref uint LastBgColor => ref Unsafe.AsRef<uint>(&NativePtr->LastBgColor);
+    public ref ImGuiWindowClass WindowClass => ref Unsafe.AsRef<ImGuiWindowClass>(&NativePtr->WindowClass);
+    public ImGuiWindowPtr HostWindow => new ImGuiWindowPtr(NativePtr->HostWindow);
+    public ImGuiWindowPtr VisibleWindow => new ImGuiWindowPtr(NativePtr->VisibleWindow);
+    public ImGuiDockNodePtr CentralNode => new ImGuiDockNodePtr(NativePtr->CentralNode);
+    public ImGuiDockNodePtr OnlyNodeWithWindows => new ImGuiDockNodePtr(NativePtr->OnlyNodeWithWindows);
+    public ref int CountNodeWithWindows => ref Unsafe.AsRef<int>(&NativePtr->CountNodeWithWindows);
+    public ref int LastFrameAlive => ref Unsafe.AsRef<int>(&NativePtr->LastFrameAlive);
+    public ref int LastFrameActive => ref Unsafe.AsRef<int>(&NativePtr->LastFrameActive);
+    public ref int LastFrameFocused => ref Unsafe.AsRef<int>(&NativePtr->LastFrameFocused);
+    public ref uint LastFocusedNodeId => ref Unsafe.AsRef<uint>(&NativePtr->LastFocusedNodeId);
+    public ref uint SelectedTabId => ref Unsafe.AsRef<uint>(&NativePtr->SelectedTabId);
+    public ref uint WantCloseTabId => ref Unsafe.AsRef<uint>(&NativePtr->WantCloseTabId);
+    public ref uint RefViewportId => ref Unsafe.AsRef<uint>(&NativePtr->RefViewportId);
+    public byte AuthorityForPos { get => NativePtr->AuthorityForPos; set => NativePtr->AuthorityForPos = value; }
+    public byte AuthorityForSize { get => NativePtr->AuthorityForSize; set => NativePtr->AuthorityForSize = value; }
+    public byte AuthorityForViewport { get => NativePtr->AuthorityForViewport; set => NativePtr->AuthorityForViewport = value; }
+    public bool IsVisible { get => NativePtr->IsVisible; set => NativePtr->IsVisible = value; }
+    public bool IsFocused { get => NativePtr->IsFocused; set => NativePtr->IsFocused = value; }
+    public bool IsBgDrawnThisFrame { get => NativePtr->IsBgDrawnThisFrame; set => NativePtr->IsBgDrawnThisFrame = value; }
+    public bool HasCloseButton { get => NativePtr->HasCloseButton; set => NativePtr->HasCloseButton = value; }
+    public bool HasWindowMenuButton { get => NativePtr->HasWindowMenuButton; set => NativePtr->HasWindowMenuButton = value; }
+    public bool HasCentralNodeChild { get => NativePtr->HasCentralNodeChild; set => NativePtr->HasCentralNodeChild = value; }
+    public bool WantCloseAll { get => NativePtr->WantCloseAll; set => NativePtr->WantCloseAll = value; }
+    public bool WantLockSizeOnce { get => NativePtr->WantLockSizeOnce; set => NativePtr->WantLockSizeOnce = value; }
+    public bool WantMouseMove { get => NativePtr->WantMouseMove; set => NativePtr->WantMouseMove = value; }
+    public bool WantHiddenTabBarUpdate { get => NativePtr->WantHiddenTabBarUpdate; set => NativePtr->WantHiddenTabBarUpdate = value; }
+    public bool WantHiddenTabBarToggle { get => NativePtr->WantHiddenTabBarToggle; set => NativePtr->WantHiddenTabBarToggle = value; }
     public bool IsCentralNode()
     {
         byte ret = ImGuiNative.ImGuiDockNode_IsCentralNode((ImGuiDockNode*)(NativePtr));
@@ -70,9 +159,8 @@ public unsafe partial struct ImGuiDockNodePtr
     }
     public ImRect Rect()
     {
-        ImRect __retval;
-        ImGuiNative.ImGuiDockNode_Rect(&__retval, (ImGuiDockNode*)(NativePtr));
-        return __retval;
+        ImRect ret = ImGuiNative.ImGuiDockNode_Rect((ImGuiDockNode*)(NativePtr));
+        return ret;
     }
     public void SetLocalFlags(ImGuiDockNodeFlags flags)
     {

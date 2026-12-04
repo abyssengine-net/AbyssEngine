@@ -12,10 +12,10 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 160)]
+[StructLayout(LayoutKind.Explicit, Size = 184)]
 public unsafe partial struct ImGuiNextWindowData
 {
-    [FieldOffset(0)] public ImGuiNextWindowDataFlags Flags;
+    [FieldOffset(0)] public ImGuiNextWindowDataFlags HasFlags;
     [FieldOffset(4)] public ImGuiCond PosCond;
     [FieldOffset(8)] public ImGuiCond SizeCond;
     [FieldOffset(12)] public ImGuiCond CollapsedCond;
@@ -25,18 +25,21 @@ public unsafe partial struct ImGuiNextWindowData
     [FieldOffset(36)] public Vector2 SizeVal;
     [FieldOffset(44)] public Vector2 ContentSizeVal;
     [FieldOffset(52)] public Vector2 ScrollVal;
-    [FieldOffset(60)] public ImGuiChildFlags ChildFlags;
-    [FieldOffset(64)] public byte PosUndock;
-    [FieldOffset(65)] public byte CollapsedVal;
-    [FieldOffset(68)] public ImRect SizeConstraintRect;
-    [FieldOffset(88)] public nint SizeCallback;
-    [FieldOffset(96)] public void* SizeCallbackUserData;
-    [FieldOffset(104)] public float BgAlphaVal;
-    [FieldOffset(108)] public uint ViewportId;
-    [FieldOffset(112)] public uint DockId;
-    [FieldOffset(116)] public ImGuiWindowClass WindowClass;
-    [FieldOffset(148)] public Vector2 MenuBarOffsetMinVal;
-    [FieldOffset(156)] public ImGuiWindowRefreshFlags RefreshFlagsVal;
+    [FieldOffset(60)] public ImGuiWindowFlags WindowFlagsSet;
+    [FieldOffset(64)] public ImGuiWindowFlags WindowFlagsClear;
+    [FieldOffset(68)] public ImGuiChildFlags ChildFlagsSet;
+    [FieldOffset(72)] public ImGuiChildFlags ChildFlagsClear;
+    [FieldOffset(76)] public byte PosUndock;
+    [FieldOffset(77)] public byte CollapsedVal;
+    [FieldOffset(80)] public ImRect SizeConstraintRect;
+    [FieldOffset(96)] public nint SizeCallback;
+    [FieldOffset(104)] public void* SizeCallbackUserData;
+    [FieldOffset(112)] public float BgAlphaVal;
+    [FieldOffset(116)] public uint ViewportId;
+    [FieldOffset(120)] public uint DockId;
+    [FieldOffset(128)] public ImGuiWindowClass WindowClass;
+    [FieldOffset(168)] public Vector2 MenuBarOffsetMinVal;
+    [FieldOffset(176)] public ImGuiWindowRefreshFlags RefreshFlagsVal;
 }
 public unsafe partial struct ImGuiNextWindowDataPtr
 {
@@ -46,7 +49,7 @@ public unsafe partial struct ImGuiNextWindowDataPtr
     public static implicit operator ImGuiNextWindowDataPtr(ImGuiNextWindowData* nativePtr) => new ImGuiNextWindowDataPtr(nativePtr);
     public static implicit operator ImGuiNextWindowData*(ImGuiNextWindowDataPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiNextWindowDataPtr(nint nativePtr) => new ImGuiNextWindowDataPtr(nativePtr);
-    public ref ImGuiNextWindowDataFlags Flags => ref Unsafe.AsRef<ImGuiNextWindowDataFlags>(&NativePtr->Flags);
+    public ref ImGuiNextWindowDataFlags HasFlags => ref Unsafe.AsRef<ImGuiNextWindowDataFlags>(&NativePtr->HasFlags);
     public ref ImGuiCond PosCond => ref Unsafe.AsRef<ImGuiCond>(&NativePtr->PosCond);
     public ref ImGuiCond SizeCond => ref Unsafe.AsRef<ImGuiCond>(&NativePtr->SizeCond);
     public ref ImGuiCond CollapsedCond => ref Unsafe.AsRef<ImGuiCond>(&NativePtr->CollapsedCond);
@@ -56,7 +59,10 @@ public unsafe partial struct ImGuiNextWindowDataPtr
     public ref Vector2 SizeVal => ref Unsafe.AsRef<Vector2>(&NativePtr->SizeVal);
     public ref Vector2 ContentSizeVal => ref Unsafe.AsRef<Vector2>(&NativePtr->ContentSizeVal);
     public ref Vector2 ScrollVal => ref Unsafe.AsRef<Vector2>(&NativePtr->ScrollVal);
-    public ref ImGuiChildFlags ChildFlags => ref Unsafe.AsRef<ImGuiChildFlags>(&NativePtr->ChildFlags);
+    public ref ImGuiWindowFlags WindowFlagsSet => ref Unsafe.AsRef<ImGuiWindowFlags>(&NativePtr->WindowFlagsSet);
+    public ref ImGuiWindowFlags WindowFlagsClear => ref Unsafe.AsRef<ImGuiWindowFlags>(&NativePtr->WindowFlagsClear);
+    public ref ImGuiChildFlags ChildFlagsSet => ref Unsafe.AsRef<ImGuiChildFlags>(&NativePtr->ChildFlagsSet);
+    public ref ImGuiChildFlags ChildFlagsClear => ref Unsafe.AsRef<ImGuiChildFlags>(&NativePtr->ChildFlagsClear);
     public ref bool PosUndock => ref Unsafe.AsRef<bool>(&NativePtr->PosUndock);
     public ref bool CollapsedVal => ref Unsafe.AsRef<bool>(&NativePtr->CollapsedVal);
     public ref ImRect SizeConstraintRect => ref Unsafe.AsRef<ImRect>(&NativePtr->SizeConstraintRect);

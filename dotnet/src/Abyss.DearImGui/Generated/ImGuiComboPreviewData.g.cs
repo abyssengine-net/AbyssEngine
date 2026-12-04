@@ -12,15 +12,19 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 48)]
+[StructLayout(LayoutKind.Explicit, Size = 56)]
 public unsafe partial struct ImGuiComboPreviewData
 {
+    [FieldOffset(52)] public uint BitsAt52;
     [FieldOffset(0)] public ImRect PreviewRect;
     [FieldOffset(16)] public Vector2 BackupCursorPos;
     [FieldOffset(24)] public Vector2 BackupCursorMaxPos;
     [FieldOffset(32)] public Vector2 BackupCursorPosPrevLine;
     [FieldOffset(40)] public float BackupPrevLineTextBaseOffset;
-    [FieldOffset(44)] public ImGuiLayoutType BackupLayout;
+    [FieldOffset(44)] public float BackupWorkRectMaxX;
+    [FieldOffset(48)] public float BackupContentRectMaxX;
+    public ImGuiLayoutType BackupLayout { readonly get => (ImGuiLayoutType)(((ulong)BitsAt52 >> 0) & 0xFFUL); set => BitsAt52 = (uint)(((ulong)BitsAt52 & ~0xFFUL) | ((unchecked((ulong)(long)value) & 0xFFUL) << 0)); }
+    public int WithinPreview { readonly get => (int)(((long)(((ulong)BitsAt52 >> 8) & 0x3UL) << 62) >> 62); set => BitsAt52 = (uint)(((ulong)BitsAt52 & ~0x300UL) | ((unchecked((ulong)(long)value) & 0x3UL) << 8)); }
 }
 public unsafe partial struct ImGuiComboPreviewDataPtr
 {
@@ -35,7 +39,10 @@ public unsafe partial struct ImGuiComboPreviewDataPtr
     public ref Vector2 BackupCursorMaxPos => ref Unsafe.AsRef<Vector2>(&NativePtr->BackupCursorMaxPos);
     public ref Vector2 BackupCursorPosPrevLine => ref Unsafe.AsRef<Vector2>(&NativePtr->BackupCursorPosPrevLine);
     public ref float BackupPrevLineTextBaseOffset => ref Unsafe.AsRef<float>(&NativePtr->BackupPrevLineTextBaseOffset);
-    public ref ImGuiLayoutType BackupLayout => ref Unsafe.AsRef<ImGuiLayoutType>(&NativePtr->BackupLayout);
+    public ref float BackupWorkRectMaxX => ref Unsafe.AsRef<float>(&NativePtr->BackupWorkRectMaxX);
+    public ref float BackupContentRectMaxX => ref Unsafe.AsRef<float>(&NativePtr->BackupContentRectMaxX);
+    public ImGuiLayoutType BackupLayout { get => NativePtr->BackupLayout; set => NativePtr->BackupLayout = value; }
+    public int WithinPreview { get => NativePtr->WithinPreview; set => NativePtr->WithinPreview = value; }
     public void Destroy()
     {
         ImGuiNative.ImGuiComboPreviewData_destroy((ImGuiComboPreviewData*)(NativePtr));

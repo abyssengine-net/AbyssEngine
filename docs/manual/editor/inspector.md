@@ -42,7 +42,7 @@ Each row has the field's name on the left and its value on the right. Names are 
 
 | Field type | Shown as |
 | --- | --- |
-| Number | A box. Drag left or right to change it, or click to type. |
+| Number | A box. Drag left or right to change it, or click to type. A typed number takes effect when you press Enter or Tab, or click away. |
 | Number with `[Range(min, max)]` | A slider with a number box. |
 | Rotation | Three angles in degrees. |
 | Enum | A list of its values. A `[Flags]` enum is a list of checkboxes. An enum is saved as its value's number. |

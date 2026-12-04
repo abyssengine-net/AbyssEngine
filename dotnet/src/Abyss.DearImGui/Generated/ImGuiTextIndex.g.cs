@@ -15,7 +15,7 @@ namespace Abyss.DearImGui;
 [StructLayout(LayoutKind.Explicit, Size = 24)]
 public unsafe partial struct ImGuiTextIndex
 {
-    [FieldOffset(0)] public ImVector LineOffsets;
+    [FieldOffset(0)] public ImVector Offsets;
     [FieldOffset(16)] public int EndOffset;
 }
 public unsafe partial struct ImGuiTextIndexPtr
@@ -26,7 +26,7 @@ public unsafe partial struct ImGuiTextIndexPtr
     public static implicit operator ImGuiTextIndexPtr(ImGuiTextIndex* nativePtr) => new ImGuiTextIndexPtr(nativePtr);
     public static implicit operator ImGuiTextIndex*(ImGuiTextIndexPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiTextIndexPtr(nint nativePtr) => new ImGuiTextIndexPtr(nativePtr);
-    public ImVector<int> LineOffsets => new ImVector<int>(NativePtr->LineOffsets);
+    public ImVector<int> Offsets => new ImVector<int>(NativePtr->Offsets);
     public ref int EndOffset => ref Unsafe.AsRef<int>(&NativePtr->EndOffset);
     public void append(ReadOnlySpan<char> @base, int old_size, int new_size)
     {

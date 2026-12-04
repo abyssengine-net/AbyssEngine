@@ -17,8 +17,8 @@ public unsafe partial struct ImGuiKeyRoutingData
 {
     [FieldOffset(0)] public short NextEntryIndex;
     [FieldOffset(2)] public ushort Mods;
-    [FieldOffset(4)] public byte RoutingCurrScore;
-    [FieldOffset(5)] public byte RoutingNextScore;
+    [FieldOffset(4)] public ushort RoutingCurrScore;
+    [FieldOffset(6)] public ushort RoutingNextScore;
     [FieldOffset(8)] public uint RoutingCurr;
     [FieldOffset(12)] public uint RoutingNext;
 }
@@ -32,8 +32,8 @@ public unsafe partial struct ImGuiKeyRoutingDataPtr
     public static implicit operator ImGuiKeyRoutingDataPtr(nint nativePtr) => new ImGuiKeyRoutingDataPtr(nativePtr);
     public ref short NextEntryIndex => ref Unsafe.AsRef<short>(&NativePtr->NextEntryIndex);
     public ref ushort Mods => ref Unsafe.AsRef<ushort>(&NativePtr->Mods);
-    public ref byte RoutingCurrScore => ref Unsafe.AsRef<byte>(&NativePtr->RoutingCurrScore);
-    public ref byte RoutingNextScore => ref Unsafe.AsRef<byte>(&NativePtr->RoutingNextScore);
+    public ref ushort RoutingCurrScore => ref Unsafe.AsRef<ushort>(&NativePtr->RoutingCurrScore);
+    public ref ushort RoutingNextScore => ref Unsafe.AsRef<ushort>(&NativePtr->RoutingNextScore);
     public ref uint RoutingCurr => ref Unsafe.AsRef<uint>(&NativePtr->RoutingCurr);
     public ref uint RoutingNext => ref Unsafe.AsRef<uint>(&NativePtr->RoutingNext);
     public void Destroy()

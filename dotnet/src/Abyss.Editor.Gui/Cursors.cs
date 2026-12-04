@@ -11,7 +11,7 @@ namespace Abyss.Editor.Gui;
 /// Dear ImGui decides each frame what the pointer should look like (a left-right arrow over a splitter
 /// between panels, a diagonal one over a panel's corner) and leaves showing it to the platform backend;
 /// this is that part of the backend. The mapping is Dear ImGui's Windows backend's
-/// (<c>backends/imgui_impl_win32.cpp</c> at <c>v1.91.6-docking</c>, lines 258 to 287), reimplemented,
+/// (<c>backends/imgui_impl_win32.cpp</c> at <c>v1.93.1-docking</c>, lines 285 to 316), reimplemented,
 /// onto the engine's shapes, which use CSS names as Bevy's do; winit turns them into the same Win32
 /// cursors that backend loads (winit 0.30.13, <c>src/platform_impl/windows/util.rs</c>, lines 165 to 181).
 /// </para>

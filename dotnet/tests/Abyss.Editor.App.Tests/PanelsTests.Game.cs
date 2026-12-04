@@ -74,7 +74,6 @@ public sealed partial class PanelsTests
         Assert.Equal(
             [Icons.Sun, Icons.Lightbulb, Icons.Flashlight, Icons.VideoCamera, Icons.SpeakerHigh, Icons.Rectangle, Icons.Sparkle, Icons.ShootingStar, Icons.LineSegments, Icons.Hurricane, Icons.Lightbulb, Icons.Globe, Icons.BoundingBox, Icons.CloudFog],
             iconed.Select(Panels.MarkOf));
-        Assert.All(iconed, kind => Assert.Contains(Panels.MarkOf(kind), Icons.Marks));
         Assert.Equal([MarkerKind.UiPanel], Enum.GetValues<MarkerKind>().Except(iconed));
     }
 
@@ -243,7 +242,7 @@ public sealed partial class PanelsTests
         static bool Drawn(uint color)
         {
             ImDrawDataPtr data = ImGui.GetDrawData();
-            for (int list = 0; list < data.CmdListsCount; list++)
+            for (int list = 0; list < data.CmdLists.Size; list++)
             {
                 ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
                 for (int vertex = 0; vertex < vertices.Size; vertex++)

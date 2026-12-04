@@ -12,23 +12,29 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 136)]
+[StructLayout(LayoutKind.Explicit, Size = 192)]
 public unsafe partial struct ImGuiTableTempData
 {
-    [FieldOffset(0)] public int TableIndex;
-    [FieldOffset(4)] public float LastTimeActive;
-    [FieldOffset(8)] public float AngledHeadersExtraWidth;
-    [FieldOffset(16)] public ImVector AngledHeadersRequests;
-    [FieldOffset(32)] public Vector2 UserOuterSize;
-    [FieldOffset(40)] public ImDrawListSplitter DrawSplitter;
-    [FieldOffset(64)] public ImRect HostBackupWorkRect;
-    [FieldOffset(80)] public ImRect HostBackupParentWorkRect;
-    [FieldOffset(96)] public Vector2 HostBackupPrevLineSize;
-    [FieldOffset(104)] public Vector2 HostBackupCurrLineSize;
-    [FieldOffset(112)] public Vector2 HostBackupCursorMaxPos;
-    [FieldOffset(120)] public ImVec1 HostBackupColumnsOffset;
-    [FieldOffset(124)] public float HostBackupItemWidth;
-    [FieldOffset(128)] public int HostBackupItemWidthStackSize;
+    [FieldOffset(0)] public uint WindowID;
+    [FieldOffset(4)] public int TableIndex;
+    [FieldOffset(8)] public float LastTimeActive;
+    [FieldOffset(12)] public float AngledHeadersExtraWidth;
+    [FieldOffset(16)] public ImRect BorderOuterSizes;
+    [FieldOffset(32)] public ImVector AngledHeadersRequests;
+    [FieldOffset(48)] public ImVector ReconcileColumnsRequests;
+    [FieldOffset(64)] public void* OldColumnsRawData;
+    [FieldOffset(72)] public ImSpan OldColumnsData;
+    [FieldOffset(88)] public Vector2 UserOuterSize;
+    [FieldOffset(96)] public ImDrawListSplitter DrawSplitter;
+    [FieldOffset(120)] public ImRect HostBackupWorkRect;
+    [FieldOffset(136)] public ImRect HostBackupParentWorkRect;
+    [FieldOffset(152)] public Vector2 HostBackupPrevLineSize;
+    [FieldOffset(160)] public Vector2 HostBackupCurrLineSize;
+    [FieldOffset(168)] public Vector2 HostBackupCursorMaxPos;
+    [FieldOffset(176)] public ImVec1 HostBackupColumnsOffset;
+    [FieldOffset(180)] public float HostBackupItemWidth;
+    [FieldOffset(184)] public int HostBackupItemWidthStackSize;
+    [FieldOffset(188)] public ImGuiLayoutType HostBackupLayoutType;
 }
 public unsafe partial struct ImGuiTableTempDataPtr
 {
@@ -38,10 +44,15 @@ public unsafe partial struct ImGuiTableTempDataPtr
     public static implicit operator ImGuiTableTempDataPtr(ImGuiTableTempData* nativePtr) => new ImGuiTableTempDataPtr(nativePtr);
     public static implicit operator ImGuiTableTempData*(ImGuiTableTempDataPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiTableTempDataPtr(nint nativePtr) => new ImGuiTableTempDataPtr(nativePtr);
+    public ref uint WindowID => ref Unsafe.AsRef<uint>(&NativePtr->WindowID);
     public ref int TableIndex => ref Unsafe.AsRef<int>(&NativePtr->TableIndex);
     public ref float LastTimeActive => ref Unsafe.AsRef<float>(&NativePtr->LastTimeActive);
     public ref float AngledHeadersExtraWidth => ref Unsafe.AsRef<float>(&NativePtr->AngledHeadersExtraWidth);
+    public ref ImRect BorderOuterSizes => ref Unsafe.AsRef<ImRect>(&NativePtr->BorderOuterSizes);
     public ImPtrVector<ImGuiTableHeaderDataPtr> AngledHeadersRequests => new ImPtrVector<ImGuiTableHeaderDataPtr>(NativePtr->AngledHeadersRequests, Unsafe.SizeOf<ImGuiTableHeaderData>());
+    public ImPtrVector<ImGuiTableReconcileColumnDataPtr> ReconcileColumnsRequests => new ImPtrVector<ImGuiTableReconcileColumnDataPtr>(NativePtr->ReconcileColumnsRequests, Unsafe.SizeOf<ImGuiTableReconcileColumnData>());
+    public nint OldColumnsRawData { get => (nint)NativePtr->OldColumnsRawData; set => NativePtr->OldColumnsRawData = (void*)value; }
+    public ref ImSpan OldColumnsData => ref Unsafe.AsRef<ImSpan>(&NativePtr->OldColumnsData);
     public ref Vector2 UserOuterSize => ref Unsafe.AsRef<Vector2>(&NativePtr->UserOuterSize);
     public ref ImDrawListSplitter DrawSplitter => ref Unsafe.AsRef<ImDrawListSplitter>(&NativePtr->DrawSplitter);
     public ref ImRect HostBackupWorkRect => ref Unsafe.AsRef<ImRect>(&NativePtr->HostBackupWorkRect);
@@ -52,6 +63,7 @@ public unsafe partial struct ImGuiTableTempDataPtr
     public ref ImVec1 HostBackupColumnsOffset => ref Unsafe.AsRef<ImVec1>(&NativePtr->HostBackupColumnsOffset);
     public ref float HostBackupItemWidth => ref Unsafe.AsRef<float>(&NativePtr->HostBackupItemWidth);
     public ref int HostBackupItemWidthStackSize => ref Unsafe.AsRef<int>(&NativePtr->HostBackupItemWidthStackSize);
+    public ref ImGuiLayoutType HostBackupLayoutType => ref Unsafe.AsRef<ImGuiLayoutType>(&NativePtr->HostBackupLayoutType);
     public void Destroy()
     {
         ImGuiNative.ImGuiTableTempData_destroy((ImGuiTableTempData*)(NativePtr));

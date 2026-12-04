@@ -270,11 +270,4 @@ public sealed partial class PanelsTests
         Assert.Null(editor.Questions.ApplyQuestion);
         Assert.Equal(3f, AssetDatabase.Open(folder.Root).SettingsOf("models/door.gltf").ScaleFactor);
     }
-
-    /// <summary>Each kind of a model's part has a tile icon the atlas bakes big.</summary>
-    [Fact]
-    public void EveryKindOfModelPartsTileIconIsBakedBig()
-    {
-        Assert.All(new[] { Icons.Cube, Icons.Sphere, Icons.FilmStrip, Icons.Bone }, icon => Assert.Contains(icon, Icons.Large));
-    }
 }

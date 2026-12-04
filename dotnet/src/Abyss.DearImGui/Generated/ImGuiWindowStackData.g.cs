@@ -12,13 +12,15 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 112)]
+[StructLayout(LayoutKind.Explicit, Size = 136)]
 public unsafe partial struct ImGuiWindowStackData
 {
     [FieldOffset(0)] public ImGuiWindow* Window;
     [FieldOffset(8)] public ImGuiLastItemData ParentLastItemDataBackup;
     [FieldOffset(88)] public ImGuiErrorRecoveryState StackSizesInBegin;
     [FieldOffset(110)] public byte DisabledOverrideReenable;
+    [FieldOffset(112)] public float DisabledOverrideReenableAlphaBackup;
+    [FieldOffset(116)] public ImRect ParentLastComboPreviewRect;
 }
 public unsafe partial struct ImGuiWindowStackDataPtr
 {
@@ -32,4 +34,6 @@ public unsafe partial struct ImGuiWindowStackDataPtr
     public ref ImGuiLastItemData ParentLastItemDataBackup => ref Unsafe.AsRef<ImGuiLastItemData>(&NativePtr->ParentLastItemDataBackup);
     public ref ImGuiErrorRecoveryState StackSizesInBegin => ref Unsafe.AsRef<ImGuiErrorRecoveryState>(&NativePtr->StackSizesInBegin);
     public ref bool DisabledOverrideReenable => ref Unsafe.AsRef<bool>(&NativePtr->DisabledOverrideReenable);
+    public ref float DisabledOverrideReenableAlphaBackup => ref Unsafe.AsRef<float>(&NativePtr->DisabledOverrideReenableAlphaBackup);
+    public ref ImRect ParentLastComboPreviewRect => ref Unsafe.AsRef<ImRect>(&NativePtr->ParentLastComboPreviewRect);
 }

@@ -5,10 +5,14 @@
 # The crate is only the build: `build.rs` compiles the C++ with the platform's C++ compiler and links
 # the library beside cargo's own output.
 #
-# The sources are cimgui's tag 1.91.6dock (github.com/cimgui/cimgui), and Dear ImGui's docking
-# branch at the commit that tag names (github.com/ocornut/imgui, 947aa9c), unchanged: Dear ImGui's
-# C++ and headers in imgui/, cimgui's in cimgui/, and in cimgui/generator/output the description of
-# every function, struct and enum the binding is written from.
+# The sources are Dear ImGui's tag v1.93.1-docking (github.com/ocornut/imgui, 144727f), unchanged, in
+# imgui/; and cimgui's C entry points to it (github.com/cimgui/cimgui), written by cimgui's own
+# generator at its tag 1.93.1WIPdock from those sources, as cimgui writes a tag of its own: cimgui.cpp,
+# cimgui.h, and in cimgui/generator/output the description of every function, struct and enum the
+# binding is written from. Written rather than taken from a tag, as cimgui has none for 1.93.1 and its
+# 1.93dock was made from Dear ImGui's master branch, which has no docking. The generator runs on
+# Linux, with LuaJIT and GCC: in cimgui's generator folder, imgui/ holding the sources,
+# `luajit ./generator.lua gcc "internal noimstrv"`.
 [package]
 name = "abyss-imgui"
 version.workspace = true

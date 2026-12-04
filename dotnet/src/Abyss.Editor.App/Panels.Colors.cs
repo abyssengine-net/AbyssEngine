@@ -267,7 +267,7 @@ internal sealed partial class Panels
 
         Grid(draw, bar, new Vector2(HueBarWidth, square), (_, down) => ColorSpace.FromHsv(down, 1, 1), 1, 36);
         float mark = bar.Y + ((float)picker.Hue * square);
-        draw.AddRect(new Vector2(bar.X - 1f, mark - 2f), new Vector2(bar.X + HueBarWidth + 1f, mark + 2f), Paint((1, 1, 1)), 0f, ImDrawFlags.None, 2f);
+        draw.AddRect(new Vector2(bar.X - 1f, mark - 2f), new Vector2(bar.X + HueBarWidth + 1f, mark + 2f), Paint((1, 1, 1)), 0f, 2f, ImDrawFlags.None);
 
         // What the sliders are, at the right.
         const float modeWidth = 120f;
@@ -425,7 +425,7 @@ internal sealed partial class Panels
                 }
                 else
                 {
-                    draw.AddRect(cell, cell + new Vector2(each, line), light ? Paint((0, 0, 0)) : Paint((1, 1, 1)), 0f, ImDrawFlags.None, 2f);
+                    draw.AddRect(cell, cell + new Vector2(each, line), light ? Paint((0, 0, 0)) : Paint((1, 1, 1)), 0f, 2f, ImDrawFlags.None);
                 }
 
                 stops.Add((cell, cell + new Vector2(each, line)));

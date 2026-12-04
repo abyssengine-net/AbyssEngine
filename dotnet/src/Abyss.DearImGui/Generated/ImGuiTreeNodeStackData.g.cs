@@ -12,13 +12,16 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 28)]
+[StructLayout(LayoutKind.Explicit, Size = 40)]
 public unsafe partial struct ImGuiTreeNodeStackData
 {
     [FieldOffset(0)] public uint ID;
     [FieldOffset(4)] public ImGuiTreeNodeFlags TreeFlags;
     [FieldOffset(8)] public ImGuiItemFlags ItemFlags;
     [FieldOffset(12)] public ImRect NavRect;
+    [FieldOffset(28)] public float DrawLinesX1;
+    [FieldOffset(32)] public float DrawLinesToNodesY2;
+    [FieldOffset(36)] public short DrawLinesTableColumn;
 }
 public unsafe partial struct ImGuiTreeNodeStackDataPtr
 {
@@ -32,4 +35,7 @@ public unsafe partial struct ImGuiTreeNodeStackDataPtr
     public ref ImGuiTreeNodeFlags TreeFlags => ref Unsafe.AsRef<ImGuiTreeNodeFlags>(&NativePtr->TreeFlags);
     public ref ImGuiItemFlags ItemFlags => ref Unsafe.AsRef<ImGuiItemFlags>(&NativePtr->ItemFlags);
     public ref ImRect NavRect => ref Unsafe.AsRef<ImRect>(&NativePtr->NavRect);
+    public ref float DrawLinesX1 => ref Unsafe.AsRef<float>(&NativePtr->DrawLinesX1);
+    public ref float DrawLinesToNodesY2 => ref Unsafe.AsRef<float>(&NativePtr->DrawLinesToNodesY2);
+    public ref short DrawLinesTableColumn => ref Unsafe.AsRef<short>(&NativePtr->DrawLinesTableColumn);
 }

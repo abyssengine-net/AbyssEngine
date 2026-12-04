@@ -17,7 +17,8 @@ public sealed partial class PanelsTests
     /// <summary>
     /// A right-click on a row's name copies the row as text, a position as <c>Vector3(x,y,z)</c>, and
     /// pastes it back, as one change; Paste is grayed for a clipboard that holds no such value. A box
-    /// clicked has the keyboard, and Control+C and Control+V copy and paste its own number. A
+    /// clicked has the keyboard, and Control+C and Control+V copy and paste its own number, the number
+    /// pasted taking on Enter, as one typed does (<c>ImGuiItemFlags_LiveEditOnInputScalar</c>, off). A
     /// rotation's name offers its angles and its quaternion.
     /// </summary>
     [Fact]
@@ -84,6 +85,7 @@ public sealed partial class PanelsTests
 
         gui.Clipboard.Text = "7";
         Keys(gui, panels, GuiInputProbe.Shortcut, Key.V);
+        Keys(gui, panels, Key.Enter);
         FieldChange pasted = Assert.IsType<FieldChange>(changes[^1]);
         Assert.Equal(("Transform.translation.y", 7.0), (pasted.Name, pasted.After.Value));
 
@@ -670,6 +672,54 @@ public sealed partial class PanelsTests
 
         Settle(gui, panels);
         Assert.Equal(2, Inspected(Panels.Mixed[0]).Count());
+    }
+
+    /// <summary>
+    /// Two entities picked that differ in a yes-or-no field show a bar in its checkbox, the library's
+    /// sign of a value that differs, where the first of them, off, alone would leave it empty.
+    /// </summary>
+    [Fact]
+    public void SeveralPickedThatDifferInAFlagShowABar()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        static ComponentSnapshot Lamp(bool on) =>
+            new(new ComponentId(9), "Lamp", 4, true, true, [new FieldSnapshot("On", 0, FieldKind.Bool, [on ? 1 : 0])]);
+
+        EditorViewModel editor = Editor();
+        editor.Inspector.Inspect(2, [4]);
+        editor.Apply(new InspectionSnapshot(
+            2,
+            2,
+            2,
+            0,
+            [new EntitySnapshot(2, 2, 0, "Root 1"), new EntitySnapshot(4, 4, 0, "Root 2")],
+            [Lamp(false)],
+            null,
+            "Root 1",
+            Also: [new InspectionSnapshot(2, 4, 2, 0, [], [Lamp(true)], null, "Root 2")]));
+
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+
+        // In the field's own box: the component's header has a ticked box of its own.
+        FieldViewModel on = Assert.Single(Assert.Single(editor.Inspector.Sections).Lead.Fields);
+        (Vector2 min, Vector2 max) = Assert.NotNull(Panels.PlaceOfCopyable(on.Values[0]));
+        uint mark = ImGui.GetColorU32(ImGuiCol.CheckMark);
+        int marked = 0;
+        ImDrawDataPtr data = ImGui.GetDrawData();
+        for (int list = 0; list < data.CmdLists.Size; list++)
+        {
+            ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
+            for (int vertex = 0; vertex < vertices.Size; vertex++)
+            {
+                Vector2 at = vertices[vertex].pos;
+                marked += vertices[vertex].col == mark && at.X >= min.X && at.X <= max.X && at.Y >= min.Y && at.Y <= max.Y ? 1 : 0;
+            }
+        }
+
+        Assert.True(marked > 0, "the checkbox of a flag they differ in is empty");
     }
 
     /// <summary>

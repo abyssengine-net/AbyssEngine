@@ -12,12 +12,12 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 32)]
+[StructLayout(LayoutKind.Explicit, Size = 40)]
 public unsafe partial struct ImDrawCmdHeader
 {
     [FieldOffset(0)] public Vector4 ClipRect;
-    [FieldOffset(16)] public nint TextureId;
-    [FieldOffset(24)] public uint VtxOffset;
+    [FieldOffset(16)] public ImTextureRef TexRef;
+    [FieldOffset(32)] public uint VtxOffset;
 }
 public unsafe partial struct ImDrawCmdHeaderPtr
 {
@@ -28,6 +28,6 @@ public unsafe partial struct ImDrawCmdHeaderPtr
     public static implicit operator ImDrawCmdHeader*(ImDrawCmdHeaderPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImDrawCmdHeaderPtr(nint nativePtr) => new ImDrawCmdHeaderPtr(nativePtr);
     public ref Vector4 ClipRect => ref Unsafe.AsRef<Vector4>(&NativePtr->ClipRect);
-    public ref nint TextureId => ref Unsafe.AsRef<nint>(&NativePtr->TextureId);
+    public ref ImTextureRef TexRef => ref Unsafe.AsRef<ImTextureRef>(&NativePtr->TexRef);
     public ref uint VtxOffset => ref Unsafe.AsRef<uint>(&NativePtr->VtxOffset);
 }

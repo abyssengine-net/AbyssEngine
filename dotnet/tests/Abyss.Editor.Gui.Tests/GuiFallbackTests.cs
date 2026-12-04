@@ -4,8 +4,8 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui.Tests;
 
 /// <summary>
-/// The scripts Roboto has no letters of, from faces merged into its own: Noto Sans's, all of them from
-/// the start, and an on-demand face's, a character at a time as it is asked for.
+/// The scripts Roboto has no letters of, from faces merged into its own, each glyph made the first
+/// time it is drawn.
 /// </summary>
 [Collection(GuiCollection.Name)]
 public sealed class GuiFallbackTests
@@ -16,10 +16,10 @@ public sealed class GuiFallbackTests
 
     private static string Noto(string family) => Path.Combine(Fonts, "Noto", family, $"{family}-Regular.ttf");
 
-    /// <summary>Arabic with the joined forms, and Hebrew, whole; Thai on demand, standing in for a system's CJK face.</summary>
+    /// <summary>Arabic with the joined forms, Hebrew, and Thai.</summary>
     private static readonly FallbackFont Arabic = new(Noto("NotoSansArabic"), [((char)0x0600, (char)0x06FF), ((char)0xFB50, (char)0xFBFF), ((char)0xFE70, (char)0xFEFF)]);
     private static readonly FallbackFont Hebrew = new(Noto("NotoSansHebrew"), [((char)0x0590, (char)0x05FF)]);
-    private static readonly FallbackFont Thai = new(Noto("NotoSansThai"), [((char)0x0E00, (char)0x0E7F)], OnDemand: true);
+    private static readonly FallbackFont Thai = new(Noto("NotoSansThai"), [((char)0x0E00, (char)0x0E7F)]);
 
     private static World Painting()
     {
@@ -31,21 +31,28 @@ public sealed class GuiFallbackTests
     private static GuiRuntime Start(World world, params FallbackFont[] fallbacks) =>
         GuiRuntime.Create(world, new GuiOptions { FontPath = FontPath, FontSize = 15f, FallbackFonts = fallbacks });
 
-    private static void Frame(GuiRuntime gui, ReadOnlySpan<uint> typed = default)
+    private static void Frame(GuiRuntime gui, string? shown = null)
     {
-        gui.BeginFrame(1f / 60f, 1280f, 720f, default, typed);
+        gui.BeginFrame(1f / 60f, 1280f, 720f, default);
+        if (shown is not null)
+        {
+            ImGui.Begin("Shown");
+            ImGui.TextUnformatted(shown);
+            ImGui.End();
+        }
+
         gui.EndFrame();
     }
 
-    private static unsafe bool Has(char character) => ImGui.GetIO().Fonts.Fonts[0].FindGlyphNoFallback(character).NativePtr != null;
+    private static ImFontBakedPtr Baked => ImGui.GetIO().Fonts.Fonts[0].GetFontBaked(15f);
 
     /// <summary>
-    /// A whole fallback's script is in the atlas from the start, the joined forms Arabic is drawn in
-    /// included, and a letter of it is about as tall as Roboto's: at the text's size in pixels Noto
-    /// Sans Arabic's taller line made its letters half as tall.
+    /// A fallback's script is drawn from its face, the joined forms Arabic is drawn in included, and a
+    /// letter of it is about as tall as Roboto's: at the text's size in pixels Noto Sans Arabic's taller
+    /// line made its letters half as tall.
     /// </summary>
     [Fact]
-    public void AWholeFallbacksScriptIsThereFromTheStart()
+    public void AFallbacksScriptIsDrawnFromItsFace()
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world, Arabic, Hebrew);
@@ -63,84 +70,67 @@ public sealed class GuiFallbackTests
     }
 
     /// <summary>
-    /// An on-demand fallback's character is in the atlas the frame after it is asked for, and only
-    /// what was asked; one typed is there the frame it is typed.
+    /// A fallback's glyph goes in the atlas the frame it is first drawn, and only what is drawn; the
+    /// engine gets the atlas again then, and not on a frame that draws nothing new.
     /// </summary>
     [Fact]
-    public void AnOnDemandCharacterIsThereOnceAskedFor()
+    public void AGlyphIsMadeTheFrameItIsFirstDrawn()
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world, Thai);
-        Frame(gui);
-        Assert.False(GuiRuntime.Draws("ไทย"));
-        int uploads = gui.AtlasUploads;
+        Frame(gui, "Hello");
+        Assert.False(Baked.IsGlyphLoaded('ไ'));
+        int uploads = gui.TextureUploads;
 
-        GuiRuntime.Want("ไทย");
-        Frame(gui);
-        Assert.True(GuiRuntime.Draws("ไทย"));
-        Assert.False(Has('ก'));
-        Assert.Equal(uploads + 1, gui.AtlasUploads);
+        Frame(gui, "ไทย");
+        Assert.True(Baked.IsGlyphLoaded('ไ'));
+        Assert.False(Baked.IsGlyphLoaded('ก'));
+        Assert.Equal(uploads + 1, gui.TextureUploads);
 
-        // Asked again, it is there, and the atlas is not built again.
-        GuiRuntime.Want("ไทย");
-        Frame(gui);
-        Assert.Equal(uploads + 1, gui.AtlasUploads);
+        Frame(gui, "ไทย");
+        Assert.Equal(uploads + 1, gui.TextureUploads);
 
-        gui.BeginFrame(1f / 60f, 1280f, 720f, default, [(uint)'ก']);
-        Assert.True(Has('ก'));
-        gui.EndFrame();
-
-        // What the Logs panel's text shows is asked for as it changes.
+        // What the Logs panel's text shows is made as it is drawn.
         var log = new SelectableText();
         gui.BeginFrame(1f / 60f, 1280f, 720f, default);
         ImGui.Begin("Logs");
         log.Draw("log", "ขอบคุณ");
         ImGui.End();
         gui.EndFrame();
-        Frame(gui);
-        Assert.True(GuiRuntime.Draws("ขอบคุณ"));
+        Assert.True(Baked.IsGlyphLoaded('ข'));
     }
 
     /// <summary>
-    /// A character no fallback has, Hindi's, stays missing and costs no build of the atlas, then or
-    /// when it is asked for again; nor does one Roboto has, a hyphen, though a fallback has it too.
+    /// A character no fallback has, Hindi's, is not drawn by any; and one Roboto has, a hyphen, is
+    /// drawn from Roboto though a fallback is for it too, as the text face keeps its characters.
     /// </summary>
     [Fact]
-    public void ACharacterNoFallbackHasCostsNothing()
+    public void TheTextFaceKeepsItsCharacters()
     {
         FallbackFont thaiAndHyphen = Thai with { Ranges = [((char)0x0E00, (char)0x0E7F), ((char)0x2010, (char)0x2010)] };
         using World world = Painting();
         using GuiRuntime gui = Start(world, thaiAndHyphen);
-        Frame(gui);
-        int uploads = gui.AtlasUploads;
-
-        GuiRuntime.Want("हिन्दी");
-        Frame(gui);
-        GuiRuntime.Want("हिन्दी");
-        GuiRuntime.Want([(char)0x2010]);
-        Frame(gui);
+        Frame(gui, "हिन्दी ‐");
 
         Assert.False(GuiRuntime.Draws("हिन्दी"));
-        Assert.True(Has((char)0x2010));
-        Assert.Equal(uploads, gui.AtlasUploads);
+        Assert.True(GuiRuntime.Draws("‐"));
+        Assert.Equal(0u, Baked.FindGlyphNoFallback((char)0x2010).SourceIdx);
     }
 
     /// <summary>
-    /// A character asked for that no fallback had is there once one that has it is added; fallbacks
-    /// taken out give the atlas none of their characters, whole or asked for, from the next frame; put
-    /// back, an asked-for character is there again without being asked.
+    /// A character no fallback had is drawn once one that has it is added; fallbacks taken out draw
+    /// none of their characters from the next frame; put back, they draw them again.
     /// </summary>
     [Fact]
-    public void ChangedFallbacksChangeTheAtlas()
+    public void ChangedFallbacksChangeWhatIsDrawn()
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world, Arabic);
-        GuiRuntime.Want("ไทย");
-        Frame(gui);
+        Frame(gui, "ไทย");
         Assert.False(GuiRuntime.Draws("ไทย"));
 
         gui.SetFallbackFonts([Arabic, Thai]);
-        Frame(gui);
+        Frame(gui, "ไทย");
         Assert.True(GuiRuntime.Draws("ไทย") && GuiRuntime.Draws("مرحبا"));
 
         gui.SetFallbackFonts([]);
@@ -148,8 +138,83 @@ public sealed class GuiFallbackTests
         Assert.False(GuiRuntime.Draws("ไทย") || GuiRuntime.Draws("مرحبا"));
 
         gui.SetFallbackFonts([Arabic, Thai]);
-        Frame(gui);
+        Frame(gui, "ไทย");
         Assert.True(GuiRuntime.Draws("ไทย") && GuiRuntime.Draws("مرحبا"));
+    }
+
+    /// <summary>
+    /// With more fallbacks than the text's face can have, the first face there is of each script goes
+    /// in, then others while there is room: every script is drawn, a source fewer than sixteen.
+    /// </summary>
+    [Fact]
+    public void EveryScriptGetsAFaceWhenNotAllFit()
+    {
+        FallbackFont[] scripts =
+        [
+            Arabic,
+            Hebrew,
+            Thai,
+            new(Noto("NotoSansLao"), [((char)0x0E80, (char)0x0EFF)]),
+            new(Noto("NotoSansArmenian"), [((char)0x0530, (char)0x058F)]),
+            new(Noto("NotoSansGeorgian"), [((char)0x10A0, (char)0x10FF)]),
+            new(Noto("NotoSansEthiopic"), [((char)0x1200, (char)0x139F)]),
+        ];
+
+        // Each script's face again, named by its family, as a system offers more than one face for a
+        // script: fourteen, after the text's face, its icons and the path arrow, three too many.
+        FallbackFont[] seconds = [.. scripts.Select(font => font with { Family = "Noto Sans " + Path.GetFileNameWithoutExtension(font.Path)[8..^8] })];
+        using World world = Painting();
+        using GuiRuntime gui = GuiRuntime.Create(world, new GuiOptions
+        {
+            FontPath = FontPath,
+            FontSize = 15f,
+            IconFontPath = Path.Combine(Fonts, "Phosphor", "Phosphor-Fill.ttf"),
+            FallbackFonts = [.. seconds.Take(4), .. scripts, .. seconds.Skip(4)],
+        });
+        Frame(gui);
+
+        Assert.Equal(GuiRuntime.MostSources, ImGui.GetIO().Fonts.Fonts[0].Sources.Size);
+        Assert.True(GuiRuntime.Draws("مرحبا שלום ไทย ລາວ Հայերեն ქართული ኢትዮጵያ"));
+    }
+
+    /// <summary>
+    /// The atlas with a line of each of Noto's seven scripts drawn stays within its budget at the
+    /// editor's size: a megabyte of RGBA, as Roboto's alone was when it held every glyph.
+    /// </summary>
+    [Fact]
+    public void TheAtlasWithTheScriptsStaysWithinItsBudget()
+    {
+        FallbackFont Whole(string family, int first, int last) => new(Noto(family), [((char)first, (char)last)]);
+        using World world = Painting();
+        using GuiRuntime gui = Start(
+            world,
+            Arabic,
+            Hebrew,
+            Thai,
+            Whole("NotoSansLao", 0x0E80, 0x0EFF),
+            Whole("NotoSansArmenian", 0x0530, 0x058F),
+            Whole("NotoSansGeorgian", 0x10A0, 0x10FF),
+            Whole("NotoSansEthiopic", 0x1200, 0x139F));
+        Frame(gui, "مرحبا بالعالم שלום עולם สวัสดีชาวโลก ສະບາຍດີ Բարեւ Ձեզ გამარჯობა ሰላም ለዓለም The quick brown fox");
+
+        ImTextureDataPtr texture = ImGui.GetIO().Fonts.TexData;
+        Assert.True(texture.Width * texture.Height <= 512 * 512, $"the atlas is {texture.Width}x{texture.Height}");
+    }
+
+    /// <summary>
+    /// Where not all fit, the first face of each script goes in before a second of any, so the last
+    /// script listed still has its face; the others fill what room is left, all kept in their order.
+    /// </summary>
+    [Fact]
+    public void TheFirstFaceOfEachScriptFitsBeforeTheOthers()
+    {
+        FallbackFont Han(string name) => new(name, [((char)0x4E00, (char)0x9FFF)]);
+        FallbackFont Hangul(string name) => new(name, [((char)0xAC00, (char)0xD7FF)]);
+        FallbackFont[] fonts = [Han("yu"), Han("meiryo"), Han("gothic"), Hangul("malgun"), Hangul("gulim")];
+
+        Assert.Equal([fonts[0], fonts[1], fonts[3]], GuiRuntime.Fitting(fonts, 3));
+        Assert.Equal([fonts[0], fonts[3]], GuiRuntime.Fitting(fonts, 2));
+        Assert.Equal(fonts, GuiRuntime.Fitting(fonts, 16));
     }
 
     /// <summary>
@@ -245,29 +310,6 @@ public sealed class GuiFallbackTests
         float english = AtlasGlyph.Of(face, 'a')!.Value.Places().Single().TopLeft.X;
         float hebrew = AtlasGlyph.Of(face, (char)0x05E9)!.Value.Places().Single().TopLeft.X;
         Assert.Equal(rightToLeft, english > hebrew);
-    }
-
-    /// <summary>
-    /// The atlas with Noto's seven scripts stays within its budget at the editor's size: two megabytes
-    /// of RGBA, where Roboto's alone is one.
-    /// </summary>
-    [Fact]
-    public void TheAtlasWithTheScriptsStaysWithinItsBudget()
-    {
-        FallbackFont Whole(string family, int first, int last) => new(Noto(family), [((char)first, (char)last)]);
-        using World world = Painting();
-        using GuiRuntime gui = Start(
-            world,
-            Arabic,
-            Hebrew,
-            Whole("NotoSansThai", 0x0E00, 0x0E7F),
-            Whole("NotoSansLao", 0x0E80, 0x0EFF),
-            Whole("NotoSansArmenian", 0x0530, 0x058F),
-            Whole("NotoSansGeorgian", 0x10A0, 0x10FF),
-            Whole("NotoSansEthiopic", 0x1200, 0x139F));
-
-        ImFontAtlasPtr atlas = ImGui.GetIO().Fonts;
-        Assert.True(atlas.TexWidth * atlas.TexHeight <= 1024 * 512, $"the atlas is {atlas.TexWidth}x{atlas.TexHeight}");
     }
 
     /// <summary>

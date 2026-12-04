@@ -98,10 +98,14 @@ internal sealed class Definitions
             underlying.GetValueOrDefault(type.Name.TrimEnd('_')),
             [.. type.Value.EnumerateArray().Select(value => new EnumValue(value.GetProperty("name").GetString()!, value.GetProperty("calc_value").GetInt64()))]))];
 
-        List<StructDefinition> structs = [.. root.GetProperty("structs").EnumerateObject().Select(type => new StructDefinition(
+        // The text editor's state is only declared by imgui_internal.h (imgui_internal.h:1334-1335 at
+        // v1.93.1-docking); imstb_textedit.h, which cimgui reads too, is included by imgui_widgets.cpp
+        // alone, under the defines that size it, so no header the binding is laid out from has its fields.
+        bool OnlyDeclared(string name) => locations.TryGetProperty(name, out JsonElement at) && at.GetString()!.StartsWith("imstb_textedit", StringComparison.Ordinal);
+        List<StructDefinition> structs = [.. root.GetProperty("structs").EnumerateObject().Where(type => !OnlyDeclared(type.Name)).Select(type => WithLeftOut(new StructDefinition(
             type.Name,
             Internal(type.Name),
-            [.. type.Value.EnumerateArray().Select(Field).Where(field => !field.Type.Contains("static", StringComparison.Ordinal))]))];
+            [.. type.Value.EnumerateArray().Select(Field).Where(field => !field.Type.Contains("static", StringComparison.Ordinal))])))];
 
         List<FunctionDefinition> functionList = [];
         foreach (JsonProperty function in functions.RootElement.EnumerateObject())
@@ -116,7 +120,10 @@ internal sealed class Definitions
                     friendly = "Destroy";
                 }
 
-                if (friendly is null)
+                // cimgui's twins of the variadic calls without their arguments, igText0, are compiled
+                // only under CIMGUI_VARGS0 (cimgui.cpp:663 at v1.93.1-docking), which the library is
+                // not, and read their text as a format as the variadic ones do.
+                if (friendly is null || Flag(overload, "isVARG0"))
                 {
                     continue;
                 }
@@ -171,4 +178,30 @@ internal sealed class Definitions
 
     private static bool Flag(JsonElement element, string name) =>
         element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.True;
+
+    /// <summary>
+    /// Fields cimgui leaves out of its description, each with the one it follows: a function pointer
+    /// written with a space before its parameters, <c>void (*CleanupFn) (ImGuiContext* ctx, ...)</c>
+    /// (imgui_internal.h:2333 at v1.93.1-docking), which would put every field after it eight bytes early.
+    /// </summary>
+    private static readonly (string Struct, string After, FieldDefinition Field)[] LeftOut =
+    [
+        ("ImGuiSettingsHandler", "WriteAllFn", new FieldDefinition("CleanupFn", "void(*)(ImGuiContext* ctx,ImGuiSettingsHandler* handler,ImGuiSettingsCleanupArgs* args)", 0, null, 0)),
+    ];
+
+    /// <summary><paramref name="type"/> with the fields cimgui left out of it put back, where it still leaves them out.</summary>
+    private static StructDefinition WithLeftOut(StructDefinition type)
+    {
+        foreach ((string name, string after, FieldDefinition field) in LeftOut)
+        {
+            if (type.Name == name && !type.Fields.Any(each => each.Name == field.Name))
+            {
+                List<FieldDefinition> fields = [.. type.Fields];
+                fields.Insert(fields.FindIndex(each => each.Name == after) + 1, field);
+                type = type with { Fields = fields };
+            }
+        }
+
+        return type;
+    }
 }

@@ -28,6 +28,7 @@ public unsafe partial struct ImGuiTabItem
     [FieldOffset(44)] public short BeginOrder;
     [FieldOffset(46)] public short IndexDuringLayout;
     [FieldOffset(48)] public byte WantClose;
+    [FieldOffset(49)] public byte ContentsIsVisible;
 }
 public unsafe partial struct ImGuiTabItemPtr
 {
@@ -50,6 +51,7 @@ public unsafe partial struct ImGuiTabItemPtr
     public ref short BeginOrder => ref Unsafe.AsRef<short>(&NativePtr->BeginOrder);
     public ref short IndexDuringLayout => ref Unsafe.AsRef<short>(&NativePtr->IndexDuringLayout);
     public ref bool WantClose => ref Unsafe.AsRef<bool>(&NativePtr->WantClose);
+    public ref bool ContentsIsVisible => ref Unsafe.AsRef<bool>(&NativePtr->ContentsIsVisible);
     public void Destroy()
     {
         ImGuiNative.ImGuiTabItem_destroy((ImGuiTabItem*)(NativePtr));

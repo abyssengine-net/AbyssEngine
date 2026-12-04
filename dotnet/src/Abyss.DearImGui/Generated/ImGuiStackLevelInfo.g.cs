@@ -12,8 +12,14 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
+[StructLayout(LayoutKind.Explicit, Size = 12)]
 public unsafe partial struct ImGuiStackLevelInfo
 {
+    [FieldOffset(0)] public uint ID;
+    [FieldOffset(4)] public sbyte QueryFrameCount;
+    [FieldOffset(5)] public byte QuerySuccess;
+    [FieldOffset(6)] public sbyte DataType;
+    [FieldOffset(8)] public int DescOffset;
 }
 public unsafe partial struct ImGuiStackLevelInfoPtr
 {
@@ -23,6 +29,11 @@ public unsafe partial struct ImGuiStackLevelInfoPtr
     public static implicit operator ImGuiStackLevelInfoPtr(ImGuiStackLevelInfo* nativePtr) => new ImGuiStackLevelInfoPtr(nativePtr);
     public static implicit operator ImGuiStackLevelInfo*(ImGuiStackLevelInfoPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiStackLevelInfoPtr(nint nativePtr) => new ImGuiStackLevelInfoPtr(nativePtr);
+    public ref uint ID => ref Unsafe.AsRef<uint>(&NativePtr->ID);
+    public ref sbyte QueryFrameCount => ref Unsafe.AsRef<sbyte>(&NativePtr->QueryFrameCount);
+    public ref bool QuerySuccess => ref Unsafe.AsRef<bool>(&NativePtr->QuerySuccess);
+    public ref sbyte DataType => ref Unsafe.AsRef<sbyte>(&NativePtr->DataType);
+    public ref int DescOffset => ref Unsafe.AsRef<int>(&NativePtr->DescOffset);
     public void Destroy()
     {
         ImGuiNative.ImGuiStackLevelInfo_destroy((ImGuiStackLevelInfo*)(NativePtr));

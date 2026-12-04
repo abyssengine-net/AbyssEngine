@@ -12,94 +12,38 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 1184)]
+[StructLayout(LayoutKind.Explicit, Size = 208)]
 public unsafe partial struct ImFontAtlas
 {
     [FieldOffset(0)] public ImFontAtlasFlags Flags;
-    [FieldOffset(8)] public nint TexID;
-    [FieldOffset(16)] public int TexDesiredWidth;
-    [FieldOffset(20)] public int TexGlyphPadding;
-    [FieldOffset(24)] public byte Locked;
+    [FieldOffset(4)] public ImTextureFormat TexDesiredFormat;
+    [FieldOffset(8)] public int TexGlyphPadding;
+    [FieldOffset(12)] public int TexMinWidth;
+    [FieldOffset(16)] public int TexMinHeight;
+    [FieldOffset(20)] public int TexMaxWidth;
+    [FieldOffset(24)] public int TexMaxHeight;
     [FieldOffset(32)] public void* UserData;
-    [FieldOffset(40)] public byte TexReady;
-    [FieldOffset(41)] public byte TexPixelsUseColors;
-    [FieldOffset(48)] public byte* TexPixelsAlpha8;
-    [FieldOffset(56)] public uint* TexPixelsRGBA32;
-    [FieldOffset(64)] public int TexWidth;
-    [FieldOffset(68)] public int TexHeight;
-    [FieldOffset(72)] public Vector2 TexUvScale;
-    [FieldOffset(80)] public Vector2 TexUvWhitePixel;
-    [FieldOffset(88)] public ImVector Fonts;
-    [FieldOffset(104)] public ImVector CustomRects;
-    [FieldOffset(120)] public ImVector ConfigData;
-    [FieldOffset(136)] public Vector4 TexUvLines_0;
-    [FieldOffset(152)] public Vector4 TexUvLines_1;
-    [FieldOffset(168)] public Vector4 TexUvLines_2;
-    [FieldOffset(184)] public Vector4 TexUvLines_3;
-    [FieldOffset(200)] public Vector4 TexUvLines_4;
-    [FieldOffset(216)] public Vector4 TexUvLines_5;
-    [FieldOffset(232)] public Vector4 TexUvLines_6;
-    [FieldOffset(248)] public Vector4 TexUvLines_7;
-    [FieldOffset(264)] public Vector4 TexUvLines_8;
-    [FieldOffset(280)] public Vector4 TexUvLines_9;
-    [FieldOffset(296)] public Vector4 TexUvLines_10;
-    [FieldOffset(312)] public Vector4 TexUvLines_11;
-    [FieldOffset(328)] public Vector4 TexUvLines_12;
-    [FieldOffset(344)] public Vector4 TexUvLines_13;
-    [FieldOffset(360)] public Vector4 TexUvLines_14;
-    [FieldOffset(376)] public Vector4 TexUvLines_15;
-    [FieldOffset(392)] public Vector4 TexUvLines_16;
-    [FieldOffset(408)] public Vector4 TexUvLines_17;
-    [FieldOffset(424)] public Vector4 TexUvLines_18;
-    [FieldOffset(440)] public Vector4 TexUvLines_19;
-    [FieldOffset(456)] public Vector4 TexUvLines_20;
-    [FieldOffset(472)] public Vector4 TexUvLines_21;
-    [FieldOffset(488)] public Vector4 TexUvLines_22;
-    [FieldOffset(504)] public Vector4 TexUvLines_23;
-    [FieldOffset(520)] public Vector4 TexUvLines_24;
-    [FieldOffset(536)] public Vector4 TexUvLines_25;
-    [FieldOffset(552)] public Vector4 TexUvLines_26;
-    [FieldOffset(568)] public Vector4 TexUvLines_27;
-    [FieldOffset(584)] public Vector4 TexUvLines_28;
-    [FieldOffset(600)] public Vector4 TexUvLines_29;
-    [FieldOffset(616)] public Vector4 TexUvLines_30;
-    [FieldOffset(632)] public Vector4 TexUvLines_31;
-    [FieldOffset(648)] public Vector4 TexUvLines_32;
-    [FieldOffset(664)] public Vector4 TexUvLines_33;
-    [FieldOffset(680)] public Vector4 TexUvLines_34;
-    [FieldOffset(696)] public Vector4 TexUvLines_35;
-    [FieldOffset(712)] public Vector4 TexUvLines_36;
-    [FieldOffset(728)] public Vector4 TexUvLines_37;
-    [FieldOffset(744)] public Vector4 TexUvLines_38;
-    [FieldOffset(760)] public Vector4 TexUvLines_39;
-    [FieldOffset(776)] public Vector4 TexUvLines_40;
-    [FieldOffset(792)] public Vector4 TexUvLines_41;
-    [FieldOffset(808)] public Vector4 TexUvLines_42;
-    [FieldOffset(824)] public Vector4 TexUvLines_43;
-    [FieldOffset(840)] public Vector4 TexUvLines_44;
-    [FieldOffset(856)] public Vector4 TexUvLines_45;
-    [FieldOffset(872)] public Vector4 TexUvLines_46;
-    [FieldOffset(888)] public Vector4 TexUvLines_47;
-    [FieldOffset(904)] public Vector4 TexUvLines_48;
-    [FieldOffset(920)] public Vector4 TexUvLines_49;
-    [FieldOffset(936)] public Vector4 TexUvLines_50;
-    [FieldOffset(952)] public Vector4 TexUvLines_51;
-    [FieldOffset(968)] public Vector4 TexUvLines_52;
-    [FieldOffset(984)] public Vector4 TexUvLines_53;
-    [FieldOffset(1000)] public Vector4 TexUvLines_54;
-    [FieldOffset(1016)] public Vector4 TexUvLines_55;
-    [FieldOffset(1032)] public Vector4 TexUvLines_56;
-    [FieldOffset(1048)] public Vector4 TexUvLines_57;
-    [FieldOffset(1064)] public Vector4 TexUvLines_58;
-    [FieldOffset(1080)] public Vector4 TexUvLines_59;
-    [FieldOffset(1096)] public Vector4 TexUvLines_60;
-    [FieldOffset(1112)] public Vector4 TexUvLines_61;
-    [FieldOffset(1128)] public Vector4 TexUvLines_62;
-    [FieldOffset(1144)] public Vector4 TexUvLines_63;
-    [FieldOffset(1160)] public nint* FontBuilderIO;
-    [FieldOffset(1168)] public uint FontBuilderFlags;
-    [FieldOffset(1172)] public int PackIdMouseCursors;
-    [FieldOffset(1176)] public int PackIdLines;
+    [FieldOffset(40)] public ImTextureRef TexRef;
+    [FieldOffset(56)] public ImTextureData* TexData;
+    [FieldOffset(64)] public ImVector TexList;
+    [FieldOffset(80)] public byte Locked;
+    [FieldOffset(81)] public byte RendererHasTextures;
+    [FieldOffset(82)] public byte TexIsBuilt;
+    [FieldOffset(83)] public byte TexPixelsUseColors;
+    [FieldOffset(84)] public Vector2 TexUvScale;
+    [FieldOffset(92)] public Vector2 TexUvWhitePixel;
+    [FieldOffset(104)] public ImVector Fonts;
+    [FieldOffset(120)] public ImVector Sources;
+    [FieldOffset(136)] public int TexNextUniqueID;
+    [FieldOffset(140)] public int FontNextUniqueID;
+    [FieldOffset(144)] public ImVector DrawListSharedDatas;
+    [FieldOffset(160)] public ImFontAtlasBuilder* Builder;
+    [FieldOffset(168)] public ImFontLoader* FontLoader;
+    [FieldOffset(176)] public byte* FontLoaderName;
+    [FieldOffset(184)] public void* FontLoaderData;
+    [FieldOffset(192)] public uint FontLoaderFlags;
+    [FieldOffset(196)] public int RefCount;
+    [FieldOffset(200)] public nint OwnerContext;
 }
 public unsafe partial struct ImFontAtlasPtr
 {
@@ -110,43 +54,44 @@ public unsafe partial struct ImFontAtlasPtr
     public static implicit operator ImFontAtlas*(ImFontAtlasPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImFontAtlasPtr(nint nativePtr) => new ImFontAtlasPtr(nativePtr);
     public ref ImFontAtlasFlags Flags => ref Unsafe.AsRef<ImFontAtlasFlags>(&NativePtr->Flags);
-    public ref nint TexID => ref Unsafe.AsRef<nint>(&NativePtr->TexID);
-    public ref int TexDesiredWidth => ref Unsafe.AsRef<int>(&NativePtr->TexDesiredWidth);
+    public ref ImTextureFormat TexDesiredFormat => ref Unsafe.AsRef<ImTextureFormat>(&NativePtr->TexDesiredFormat);
     public ref int TexGlyphPadding => ref Unsafe.AsRef<int>(&NativePtr->TexGlyphPadding);
-    public ref bool Locked => ref Unsafe.AsRef<bool>(&NativePtr->Locked);
+    public ref int TexMinWidth => ref Unsafe.AsRef<int>(&NativePtr->TexMinWidth);
+    public ref int TexMinHeight => ref Unsafe.AsRef<int>(&NativePtr->TexMinHeight);
+    public ref int TexMaxWidth => ref Unsafe.AsRef<int>(&NativePtr->TexMaxWidth);
+    public ref int TexMaxHeight => ref Unsafe.AsRef<int>(&NativePtr->TexMaxHeight);
     public nint UserData { get => (nint)NativePtr->UserData; set => NativePtr->UserData = (void*)value; }
-    public ref bool TexReady => ref Unsafe.AsRef<bool>(&NativePtr->TexReady);
+    public ref ImTextureRef TexRef => ref Unsafe.AsRef<ImTextureRef>(&NativePtr->TexRef);
+    public ImTextureDataPtr TexData => new ImTextureDataPtr(NativePtr->TexData);
+    public ImVector<ImTextureDataPtr> TexList => new ImVector<ImTextureDataPtr>(NativePtr->TexList);
+    public ref bool Locked => ref Unsafe.AsRef<bool>(&NativePtr->Locked);
+    public ref bool RendererHasTextures => ref Unsafe.AsRef<bool>(&NativePtr->RendererHasTextures);
+    public ref bool TexIsBuilt => ref Unsafe.AsRef<bool>(&NativePtr->TexIsBuilt);
     public ref bool TexPixelsUseColors => ref Unsafe.AsRef<bool>(&NativePtr->TexPixelsUseColors);
-    public nint TexPixelsAlpha8 { get => (nint)NativePtr->TexPixelsAlpha8; set => NativePtr->TexPixelsAlpha8 = (byte*)value; }
-    public nint TexPixelsRGBA32 { get => (nint)NativePtr->TexPixelsRGBA32; set => NativePtr->TexPixelsRGBA32 = (uint*)value; }
-    public ref int TexWidth => ref Unsafe.AsRef<int>(&NativePtr->TexWidth);
-    public ref int TexHeight => ref Unsafe.AsRef<int>(&NativePtr->TexHeight);
     public ref Vector2 TexUvScale => ref Unsafe.AsRef<Vector2>(&NativePtr->TexUvScale);
     public ref Vector2 TexUvWhitePixel => ref Unsafe.AsRef<Vector2>(&NativePtr->TexUvWhitePixel);
     public ImVector<ImFontPtr> Fonts => new ImVector<ImFontPtr>(NativePtr->Fonts);
-    public ImPtrVector<ImFontAtlasCustomRectPtr> CustomRects => new ImPtrVector<ImFontAtlasCustomRectPtr>(NativePtr->CustomRects, Unsafe.SizeOf<ImFontAtlasCustomRect>());
-    public ImPtrVector<ImFontConfigPtr> ConfigData => new ImPtrVector<ImFontConfigPtr>(NativePtr->ConfigData, Unsafe.SizeOf<ImFontConfig>());
-    public RangeAccessor<Vector4> TexUvLines => new RangeAccessor<Vector4>(&NativePtr->TexUvLines_0, 64);
-    public nint FontBuilderIO { get => (nint)NativePtr->FontBuilderIO; set => NativePtr->FontBuilderIO = (nint*)value; }
-    public ref uint FontBuilderFlags => ref Unsafe.AsRef<uint>(&NativePtr->FontBuilderFlags);
-    public ref int PackIdMouseCursors => ref Unsafe.AsRef<int>(&NativePtr->PackIdMouseCursors);
-    public ref int PackIdLines => ref Unsafe.AsRef<int>(&NativePtr->PackIdLines);
-    public int AddCustomRectFontGlyph(ImFontPtr font, ushort id, int width, int height, float advance_x)
+    public ImPtrVector<ImFontConfigPtr> Sources => new ImPtrVector<ImFontConfigPtr>(NativePtr->Sources, Unsafe.SizeOf<ImFontConfig>());
+    public ref int TexNextUniqueID => ref Unsafe.AsRef<int>(&NativePtr->TexNextUniqueID);
+    public ref int FontNextUniqueID => ref Unsafe.AsRef<int>(&NativePtr->FontNextUniqueID);
+    public ImVector<nint> DrawListSharedDatas => new ImVector<nint>(NativePtr->DrawListSharedDatas);
+    public ImFontAtlasBuilderPtr Builder => new ImFontAtlasBuilderPtr(NativePtr->Builder);
+    public ImFontLoaderPtr FontLoader => new ImFontLoaderPtr(NativePtr->FontLoader);
+    public NullTerminatedString FontLoaderName => new NullTerminatedString(NativePtr->FontLoaderName);
+    public nint FontLoaderData { get => (nint)NativePtr->FontLoaderData; set => NativePtr->FontLoaderData = (void*)value; }
+    public ref uint FontLoaderFlags => ref Unsafe.AsRef<uint>(&NativePtr->FontLoaderFlags);
+    public ref int RefCount => ref Unsafe.AsRef<int>(&NativePtr->RefCount);
+    public ref nint OwnerContext => ref Unsafe.AsRef<nint>(&NativePtr->OwnerContext);
+    public int AddCustomRect(int width, int height)
     {
-        ImFont* native_font = font.NativePtr;
-        Vector2 offset = new Vector2();
-        int ret = ImGuiNative.ImFontAtlas_AddCustomRectFontGlyph((ImFontAtlas*)(NativePtr), native_font, id, width, height, advance_x, offset);
+        ImFontAtlasRect* out_r = null;
+        int ret = ImGuiNative.ImFontAtlas_AddCustomRect((ImFontAtlas*)(NativePtr), width, height, out_r);
         return ret;
     }
-    public int AddCustomRectFontGlyph(ImFontPtr font, ushort id, int width, int height, float advance_x, Vector2 offset)
+    public int AddCustomRect(int width, int height, ImFontAtlasRectPtr out_r)
     {
-        ImFont* native_font = font.NativePtr;
-        int ret = ImGuiNative.ImFontAtlas_AddCustomRectFontGlyph((ImFontAtlas*)(NativePtr), native_font, id, width, height, advance_x, offset);
-        return ret;
-    }
-    public int AddCustomRectRegular(int width, int height)
-    {
-        int ret = ImGuiNative.ImFontAtlas_AddCustomRectRegular((ImFontAtlas*)(NativePtr), width, height);
+        ImFontAtlasRect* native_out_r = out_r.NativePtr;
+        int ret = ImGuiNative.ImFontAtlas_AddCustomRect((ImFontAtlas*)(NativePtr), width, height, native_out_r);
         return ret;
     }
     public ImFontPtr AddFont(ImFontConfigPtr font_cfg)
@@ -165,6 +110,90 @@ public unsafe partial struct ImFontAtlasPtr
     {
         ImFontConfig* native_font_cfg = font_cfg.NativePtr;
         ImFont* ret = ImGuiNative.ImFontAtlas_AddFontDefault((ImFontAtlas*)(NativePtr), native_font_cfg);
+        return new ImFontPtr(ret);
+    }
+    public ImFontPtr AddFontDefaultBitmap()
+    {
+        ImFontConfig* font_cfg = null;
+        ImFont* ret = ImGuiNative.ImFontAtlas_AddFontDefaultBitmap((ImFontAtlas*)(NativePtr), font_cfg);
+        return new ImFontPtr(ret);
+    }
+    public ImFontPtr AddFontDefaultBitmap(ImFontConfigPtr font_cfg)
+    {
+        ImFontConfig* native_font_cfg = font_cfg.NativePtr;
+        ImFont* ret = ImGuiNative.ImFontAtlas_AddFontDefaultBitmap((ImFontAtlas*)(NativePtr), native_font_cfg);
+        return new ImFontPtr(ret);
+    }
+    public ImFontPtr AddFontDefaultVector()
+    {
+        ImFontConfig* font_cfg = null;
+        ImFont* ret = ImGuiNative.ImFontAtlas_AddFontDefaultVector((ImFontAtlas*)(NativePtr), font_cfg);
+        return new ImFontPtr(ret);
+    }
+    public ImFontPtr AddFontDefaultVector(ImFontConfigPtr font_cfg)
+    {
+        ImFontConfig* native_font_cfg = font_cfg.NativePtr;
+        ImFont* ret = ImGuiNative.ImFontAtlas_AddFontDefaultVector((ImFontAtlas*)(NativePtr), native_font_cfg);
+        return new ImFontPtr(ret);
+    }
+    public ImFontPtr AddFontFromFileTTF(ReadOnlySpan<char> filename)
+    {
+        byte* native_filename;
+        int filename_byteCount = 0;
+        if (filename != null)
+        {
+            filename_byteCount = Encoding.UTF8.GetByteCount(filename);
+            if (filename_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_filename = Util.Allocate(filename_byteCount + 1);
+            }
+            else
+            {
+                byte* native_filename_stackBytes = stackalloc byte[filename_byteCount + 1];
+                native_filename = native_filename_stackBytes;
+            }
+            int native_filename_offset = Util.GetUtf8(filename, native_filename, filename_byteCount);
+            native_filename[native_filename_offset] = 0;
+        }
+        else { native_filename = null; }
+        float size_pixels = 0.0f;
+        ImFontConfig* font_cfg = null;
+        ushort* glyph_ranges = null;
+        ImFont* ret = ImGuiNative.ImFontAtlas_AddFontFromFileTTF((ImFontAtlas*)(NativePtr), native_filename, size_pixels, font_cfg, glyph_ranges);
+        if (filename_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_filename);
+        }
+        return new ImFontPtr(ret);
+    }
+    public ImFontPtr AddFontFromFileTTF(string filename)
+    {
+        byte* native_filename;
+        int filename_byteCount = 0;
+        if (filename != null)
+        {
+            filename_byteCount = Encoding.UTF8.GetByteCount(filename);
+            if (filename_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_filename = Util.Allocate(filename_byteCount + 1);
+            }
+            else
+            {
+                byte* native_filename_stackBytes = stackalloc byte[filename_byteCount + 1];
+                native_filename = native_filename_stackBytes;
+            }
+            int native_filename_offset = Util.GetUtf8(filename, native_filename, filename_byteCount);
+            native_filename[native_filename_offset] = 0;
+        }
+        else { native_filename = null; }
+        float size_pixels = 0.0f;
+        ImFontConfig* font_cfg = null;
+        ushort* glyph_ranges = null;
+        ImFont* ret = ImGuiNative.ImFontAtlas_AddFontFromFileTTF((ImFontAtlas*)(NativePtr), native_filename, size_pixels, font_cfg, glyph_ranges);
+        if (filename_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_filename);
+        }
         return new ImFontPtr(ret);
     }
     public ImFontPtr AddFontFromFileTTF(ReadOnlySpan<char> filename, float size_pixels)
@@ -338,6 +367,66 @@ public unsafe partial struct ImFontAtlasPtr
         if (filename_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_filename);
+        }
+        return new ImFontPtr(ret);
+    }
+    public ImFontPtr AddFontFromMemoryCompressedBase85TTF(ReadOnlySpan<char> compressed_font_data_base85)
+    {
+        byte* native_compressed_font_data_base85;
+        int compressed_font_data_base85_byteCount = 0;
+        if (compressed_font_data_base85 != null)
+        {
+            compressed_font_data_base85_byteCount = Encoding.UTF8.GetByteCount(compressed_font_data_base85);
+            if (compressed_font_data_base85_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_compressed_font_data_base85 = Util.Allocate(compressed_font_data_base85_byteCount + 1);
+            }
+            else
+            {
+                byte* native_compressed_font_data_base85_stackBytes = stackalloc byte[compressed_font_data_base85_byteCount + 1];
+                native_compressed_font_data_base85 = native_compressed_font_data_base85_stackBytes;
+            }
+            int native_compressed_font_data_base85_offset = Util.GetUtf8(compressed_font_data_base85, native_compressed_font_data_base85, compressed_font_data_base85_byteCount);
+            native_compressed_font_data_base85[native_compressed_font_data_base85_offset] = 0;
+        }
+        else { native_compressed_font_data_base85 = null; }
+        float size_pixels = 0.0f;
+        ImFontConfig* font_cfg = null;
+        ushort* glyph_ranges = null;
+        ImFont* ret = ImGuiNative.ImFontAtlas_AddFontFromMemoryCompressedBase85TTF((ImFontAtlas*)(NativePtr), native_compressed_font_data_base85, size_pixels, font_cfg, glyph_ranges);
+        if (compressed_font_data_base85_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_compressed_font_data_base85);
+        }
+        return new ImFontPtr(ret);
+    }
+    public ImFontPtr AddFontFromMemoryCompressedBase85TTF(string compressed_font_data_base85)
+    {
+        byte* native_compressed_font_data_base85;
+        int compressed_font_data_base85_byteCount = 0;
+        if (compressed_font_data_base85 != null)
+        {
+            compressed_font_data_base85_byteCount = Encoding.UTF8.GetByteCount(compressed_font_data_base85);
+            if (compressed_font_data_base85_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_compressed_font_data_base85 = Util.Allocate(compressed_font_data_base85_byteCount + 1);
+            }
+            else
+            {
+                byte* native_compressed_font_data_base85_stackBytes = stackalloc byte[compressed_font_data_base85_byteCount + 1];
+                native_compressed_font_data_base85 = native_compressed_font_data_base85_stackBytes;
+            }
+            int native_compressed_font_data_base85_offset = Util.GetUtf8(compressed_font_data_base85, native_compressed_font_data_base85, compressed_font_data_base85_byteCount);
+            native_compressed_font_data_base85[native_compressed_font_data_base85_offset] = 0;
+        }
+        else { native_compressed_font_data_base85 = null; }
+        float size_pixels = 0.0f;
+        ImFontConfig* font_cfg = null;
+        ushort* glyph_ranges = null;
+        ImFont* ret = ImGuiNative.ImFontAtlas_AddFontFromMemoryCompressedBase85TTF((ImFontAtlas*)(NativePtr), native_compressed_font_data_base85, size_pixels, font_cfg, glyph_ranges);
+        if (compressed_font_data_base85_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_compressed_font_data_base85);
         }
         return new ImFontPtr(ret);
     }
@@ -515,6 +604,15 @@ public unsafe partial struct ImFontAtlasPtr
         }
         return new ImFontPtr(ret);
     }
+    public ImFontPtr AddFontFromMemoryCompressedTTF(nint compressed_font_data, int compressed_font_data_size)
+    {
+        void* native_compressed_font_data = (void*)compressed_font_data.ToPointer();
+        float size_pixels = 0.0f;
+        ImFontConfig* font_cfg = null;
+        ushort* glyph_ranges = null;
+        ImFont* ret = ImGuiNative.ImFontAtlas_AddFontFromMemoryCompressedTTF((ImFontAtlas*)(NativePtr), native_compressed_font_data, compressed_font_data_size, size_pixels, font_cfg, glyph_ranges);
+        return new ImFontPtr(ret);
+    }
     public ImFontPtr AddFontFromMemoryCompressedTTF(nint compressed_font_data, int compressed_font_data_size, float size_pixels)
     {
         void* native_compressed_font_data = (void*)compressed_font_data.ToPointer();
@@ -537,6 +635,15 @@ public unsafe partial struct ImFontAtlasPtr
         ImFontConfig* native_font_cfg = font_cfg.NativePtr;
         ushort* native_glyph_ranges = (ushort*)glyph_ranges.ToPointer();
         ImFont* ret = ImGuiNative.ImFontAtlas_AddFontFromMemoryCompressedTTF((ImFontAtlas*)(NativePtr), native_compressed_font_data, compressed_font_data_size, size_pixels, native_font_cfg, native_glyph_ranges);
+        return new ImFontPtr(ret);
+    }
+    public ImFontPtr AddFontFromMemoryTTF(nint font_data, int font_data_size)
+    {
+        void* native_font_data = (void*)font_data.ToPointer();
+        float size_pixels = 0.0f;
+        ImFontConfig* font_cfg = null;
+        ushort* glyph_ranges = null;
+        ImFont* ret = ImGuiNative.ImFontAtlas_AddFontFromMemoryTTF((ImFontAtlas*)(NativePtr), native_font_data, font_data_size, size_pixels, font_cfg, glyph_ranges);
         return new ImFontPtr(ret);
     }
     public ImFontPtr AddFontFromMemoryTTF(nint font_data, int font_data_size, float size_pixels)
@@ -563,22 +670,6 @@ public unsafe partial struct ImFontAtlasPtr
         ImFont* ret = ImGuiNative.ImFontAtlas_AddFontFromMemoryTTF((ImFontAtlas*)(NativePtr), native_font_data, font_data_size, size_pixels, native_font_cfg, native_glyph_ranges);
         return new ImFontPtr(ret);
     }
-    public bool Build()
-    {
-        byte ret = ImGuiNative.ImFontAtlas_Build((ImFontAtlas*)(NativePtr));
-        return ret != 0;
-    }
-    public void CalcCustomRectUV(ImFontAtlasCustomRectPtr rect, out Vector2 out_uv_min, out Vector2 out_uv_max)
-    {
-        ImFontAtlasCustomRect* native_rect = rect.NativePtr;
-        fixed (Vector2* native_out_uv_min = &out_uv_min)
-        {
-            fixed (Vector2* native_out_uv_max = &out_uv_max)
-            {
-                ImGuiNative.ImFontAtlas_CalcCustomRectUV((ImFontAtlas*)(NativePtr), native_rect, native_out_uv_min, native_out_uv_max);
-            }
-        }
-    }
     public void Clear()
     {
         ImGuiNative.ImFontAtlas_Clear((ImFontAtlas*)(NativePtr));
@@ -595,201 +686,34 @@ public unsafe partial struct ImFontAtlasPtr
     {
         ImGuiNative.ImFontAtlas_ClearTexData((ImFontAtlas*)(NativePtr));
     }
-    public ImFontAtlasCustomRectPtr GetCustomRectByIndex(int index)
+    public void CompactCache()
     {
-        ImFontAtlasCustomRect* ret = ImGuiNative.ImFontAtlas_GetCustomRectByIndex((ImFontAtlas*)(NativePtr), index);
-        return new ImFontAtlasCustomRectPtr(ret);
+        ImGuiNative.ImFontAtlas_CompactCache((ImFontAtlas*)(NativePtr));
     }
-    public nint GetGlyphRangesChineseFull()
+    public bool GetCustomRect(int id, ImFontAtlasRectPtr out_r)
     {
-        ushort* ret = ImGuiNative.ImFontAtlas_GetGlyphRangesChineseFull((ImFontAtlas*)(NativePtr));
-        return (nint)ret;
-    }
-    public nint GetGlyphRangesChineseSimplifiedCommon()
-    {
-        ushort* ret = ImGuiNative.ImFontAtlas_GetGlyphRangesChineseSimplifiedCommon((ImFontAtlas*)(NativePtr));
-        return (nint)ret;
-    }
-    public nint GetGlyphRangesCyrillic()
-    {
-        ushort* ret = ImGuiNative.ImFontAtlas_GetGlyphRangesCyrillic((ImFontAtlas*)(NativePtr));
-        return (nint)ret;
+        ImFontAtlasRect* native_out_r = out_r.NativePtr;
+        byte ret = ImGuiNative.ImFontAtlas_GetCustomRect((ImFontAtlas*)(NativePtr), id, native_out_r);
+        return ret != 0;
     }
     public nint GetGlyphRangesDefault()
     {
         ushort* ret = ImGuiNative.ImFontAtlas_GetGlyphRangesDefault((ImFontAtlas*)(NativePtr));
         return (nint)ret;
     }
-    public nint GetGlyphRangesGreek()
+    public void RemoveCustomRect(int id)
     {
-        ushort* ret = ImGuiNative.ImFontAtlas_GetGlyphRangesGreek((ImFontAtlas*)(NativePtr));
-        return (nint)ret;
+        ImGuiNative.ImFontAtlas_RemoveCustomRect((ImFontAtlas*)(NativePtr), id);
     }
-    public nint GetGlyphRangesJapanese()
+    public void RemoveFont(ImFontPtr font)
     {
-        ushort* ret = ImGuiNative.ImFontAtlas_GetGlyphRangesJapanese((ImFontAtlas*)(NativePtr));
-        return (nint)ret;
+        ImFont* native_font = font.NativePtr;
+        ImGuiNative.ImFontAtlas_RemoveFont((ImFontAtlas*)(NativePtr), native_font);
     }
-    public nint GetGlyphRangesKorean()
+    public void SetFontLoader(ImFontLoaderPtr font_loader)
     {
-        ushort* ret = ImGuiNative.ImFontAtlas_GetGlyphRangesKorean((ImFontAtlas*)(NativePtr));
-        return (nint)ret;
-    }
-    public nint GetGlyphRangesThai()
-    {
-        ushort* ret = ImGuiNative.ImFontAtlas_GetGlyphRangesThai((ImFontAtlas*)(NativePtr));
-        return (nint)ret;
-    }
-    public nint GetGlyphRangesVietnamese()
-    {
-        ushort* ret = ImGuiNative.ImFontAtlas_GetGlyphRangesVietnamese((ImFontAtlas*)(NativePtr));
-        return (nint)ret;
-    }
-    public bool GetMouseCursorTexData(ImGuiMouseCursor cursor, out Vector2 out_offset, out Vector2 out_size, out Vector2 out_uv_border, out Vector2 out_uv_fill)
-    {
-        fixed (Vector2* native_out_offset = &out_offset)
-        {
-            fixed (Vector2* native_out_size = &out_size)
-            {
-                fixed (Vector2* native_out_uv_border = &out_uv_border)
-                {
-                    fixed (Vector2* native_out_uv_fill = &out_uv_fill)
-                    {
-                        byte ret = ImGuiNative.ImFontAtlas_GetMouseCursorTexData((ImFontAtlas*)(NativePtr), cursor, native_out_offset, native_out_size, native_out_uv_border, native_out_uv_fill);
-                        return ret != 0;
-                    }
-                }
-            }
-        }
-    }
-    public void GetTexDataAsAlpha8(out byte* out_pixels, out int out_width, out int out_height)
-    {
-        int* out_bytes_per_pixel = null;
-        fixed (byte** native_out_pixels = &out_pixels)
-        {
-            fixed (int* native_out_width = &out_width)
-            {
-                fixed (int* native_out_height = &out_height)
-                {
-                    ImGuiNative.ImFontAtlas_GetTexDataAsAlpha8((ImFontAtlas*)(NativePtr), native_out_pixels, native_out_width, native_out_height, out_bytes_per_pixel);
-                }
-            }
-        }
-    }
-    public void GetTexDataAsAlpha8(out byte* out_pixels, out int out_width, out int out_height, out int out_bytes_per_pixel)
-    {
-        fixed (byte** native_out_pixels = &out_pixels)
-        {
-            fixed (int* native_out_width = &out_width)
-            {
-                fixed (int* native_out_height = &out_height)
-                {
-                    fixed (int* native_out_bytes_per_pixel = &out_bytes_per_pixel)
-                    {
-                        ImGuiNative.ImFontAtlas_GetTexDataAsAlpha8((ImFontAtlas*)(NativePtr), native_out_pixels, native_out_width, native_out_height, native_out_bytes_per_pixel);
-                    }
-                }
-            }
-        }
-    }
-    public void GetTexDataAsAlpha8(out nint out_pixels, out int out_width, out int out_height)
-    {
-        int* out_bytes_per_pixel = null;
-        fixed (nint* native_out_pixels = &out_pixels)
-        {
-            fixed (int* native_out_width = &out_width)
-            {
-                fixed (int* native_out_height = &out_height)
-                {
-                    ImGuiNative.ImFontAtlas_GetTexDataAsAlpha8((ImFontAtlas*)(NativePtr), (byte**)native_out_pixels, native_out_width, native_out_height, out_bytes_per_pixel);
-                }
-            }
-        }
-    }
-    public void GetTexDataAsAlpha8(out nint out_pixels, out int out_width, out int out_height, out int out_bytes_per_pixel)
-    {
-        fixed (nint* native_out_pixels = &out_pixels)
-        {
-            fixed (int* native_out_width = &out_width)
-            {
-                fixed (int* native_out_height = &out_height)
-                {
-                    fixed (int* native_out_bytes_per_pixel = &out_bytes_per_pixel)
-                    {
-                        ImGuiNative.ImFontAtlas_GetTexDataAsAlpha8((ImFontAtlas*)(NativePtr), (byte**)native_out_pixels, native_out_width, native_out_height, native_out_bytes_per_pixel);
-                    }
-                }
-            }
-        }
-    }
-    public void GetTexDataAsRGBA32(out byte* out_pixels, out int out_width, out int out_height)
-    {
-        int* out_bytes_per_pixel = null;
-        fixed (byte** native_out_pixels = &out_pixels)
-        {
-            fixed (int* native_out_width = &out_width)
-            {
-                fixed (int* native_out_height = &out_height)
-                {
-                    ImGuiNative.ImFontAtlas_GetTexDataAsRGBA32((ImFontAtlas*)(NativePtr), native_out_pixels, native_out_width, native_out_height, out_bytes_per_pixel);
-                }
-            }
-        }
-    }
-    public void GetTexDataAsRGBA32(out byte* out_pixels, out int out_width, out int out_height, out int out_bytes_per_pixel)
-    {
-        fixed (byte** native_out_pixels = &out_pixels)
-        {
-            fixed (int* native_out_width = &out_width)
-            {
-                fixed (int* native_out_height = &out_height)
-                {
-                    fixed (int* native_out_bytes_per_pixel = &out_bytes_per_pixel)
-                    {
-                        ImGuiNative.ImFontAtlas_GetTexDataAsRGBA32((ImFontAtlas*)(NativePtr), native_out_pixels, native_out_width, native_out_height, native_out_bytes_per_pixel);
-                    }
-                }
-            }
-        }
-    }
-    public void GetTexDataAsRGBA32(out nint out_pixels, out int out_width, out int out_height)
-    {
-        int* out_bytes_per_pixel = null;
-        fixed (nint* native_out_pixels = &out_pixels)
-        {
-            fixed (int* native_out_width = &out_width)
-            {
-                fixed (int* native_out_height = &out_height)
-                {
-                    ImGuiNative.ImFontAtlas_GetTexDataAsRGBA32((ImFontAtlas*)(NativePtr), (byte**)native_out_pixels, native_out_width, native_out_height, out_bytes_per_pixel);
-                }
-            }
-        }
-    }
-    public void GetTexDataAsRGBA32(out nint out_pixels, out int out_width, out int out_height, out int out_bytes_per_pixel)
-    {
-        fixed (nint* native_out_pixels = &out_pixels)
-        {
-            fixed (int* native_out_width = &out_width)
-            {
-                fixed (int* native_out_height = &out_height)
-                {
-                    fixed (int* native_out_bytes_per_pixel = &out_bytes_per_pixel)
-                    {
-                        ImGuiNative.ImFontAtlas_GetTexDataAsRGBA32((ImFontAtlas*)(NativePtr), (byte**)native_out_pixels, native_out_width, native_out_height, native_out_bytes_per_pixel);
-                    }
-                }
-            }
-        }
-    }
-    public bool IsBuilt()
-    {
-        byte ret = ImGuiNative.ImFontAtlas_IsBuilt((ImFontAtlas*)(NativePtr));
-        return ret != 0;
-    }
-    public void SetTexID(nint id)
-    {
-        ImGuiNative.ImFontAtlas_SetTexID((ImFontAtlas*)(NativePtr), id);
+        ImFontLoader* native_font_loader = font_loader.NativePtr;
+        ImGuiNative.ImFontAtlas_SetFontLoader((ImFontAtlas*)(NativePtr), native_font_loader);
     }
     public void Destroy()
     {

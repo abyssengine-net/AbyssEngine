@@ -8,9 +8,9 @@ namespace Abyss.Editor.Gui;
 /// <remarks>
 /// It uses Dear ImGui's <c>MenuItemEx</c> from the internal header (see <see cref="DockLayout"/>). A menu
 /// lays out its items' icons, names, shortcuts and checkmarks as four columns, and once any item has
-/// an icon every name starts after the icon column (<c>imgui_widgets.cpp:8558-8577</c> and
-/// <c>:9055-9065</c> at <c>v1.91.6-docking</c>), so an item without one (a plain <c>ImGui.MenuItem</c>, which
-/// is this with none, <c>:9087-9090</c>) still lines up; an icon at the front of the name would shift
+/// an icon every name starts after the icon column (<c>imgui_widgets.cpp:9310-9328</c> and
+/// <c>:9838-9848</c> at <c>v1.93.1-docking</c>), so an item without one (a plain <c>ImGui.MenuItem</c>, which
+/// is this with none, <c>:9881-9884</c>) still lines up; an icon at the front of the name would shift
 /// only that item. The hover highlight is rounded, like every editor row (<see cref="Buttons.MenuItem"/>),
 /// where the library draws it square.
 /// </remarks>

@@ -12,7 +12,7 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 168)]
+[StructLayout(LayoutKind.Explicit, Size = 176)]
 public unsafe partial struct ImGuiTabBar
 {
     [FieldOffset(0)] public ImGuiWindow* Window;
@@ -21,34 +21,38 @@ public unsafe partial struct ImGuiTabBar
     [FieldOffset(28)] public uint ID;
     [FieldOffset(32)] public uint SelectedTabId;
     [FieldOffset(36)] public uint NextSelectedTabId;
-    [FieldOffset(40)] public uint VisibleTabId;
-    [FieldOffset(44)] public int CurrFrameVisible;
-    [FieldOffset(48)] public int PrevFrameVisible;
-    [FieldOffset(52)] public ImRect BarRect;
-    [FieldOffset(68)] public float CurrTabsContentsHeight;
-    [FieldOffset(72)] public float PrevTabsContentsHeight;
-    [FieldOffset(76)] public float WidthAllTabs;
-    [FieldOffset(80)] public float WidthAllTabsIdeal;
-    [FieldOffset(84)] public float ScrollingAnim;
-    [FieldOffset(88)] public float ScrollingTarget;
-    [FieldOffset(92)] public float ScrollingTargetDistToVisibility;
-    [FieldOffset(96)] public float ScrollingSpeed;
-    [FieldOffset(100)] public float ScrollingRectMinX;
-    [FieldOffset(104)] public float ScrollingRectMaxX;
-    [FieldOffset(108)] public float SeparatorMinX;
-    [FieldOffset(112)] public float SeparatorMaxX;
-    [FieldOffset(116)] public uint ReorderRequestTabId;
-    [FieldOffset(120)] public short ReorderRequestOffset;
-    [FieldOffset(122)] public sbyte BeginCount;
-    [FieldOffset(123)] public byte WantLayout;
-    [FieldOffset(124)] public byte VisibleTabWasSubmitted;
-    [FieldOffset(125)] public byte TabsAddedNew;
-    [FieldOffset(126)] public short TabsActiveCount;
-    [FieldOffset(128)] public short LastTabItemIdx;
-    [FieldOffset(132)] public float ItemSpacingY;
-    [FieldOffset(136)] public Vector2 FramePadding;
-    [FieldOffset(144)] public Vector2 BackupCursorPos;
-    [FieldOffset(152)] public ImGuiTextBuffer TabsNames;
+    [FieldOffset(40)] public uint NextScrollToTabId;
+    [FieldOffset(44)] public uint VisibleTabContentsId;
+    [FieldOffset(48)] public int CurrFrameVisible;
+    [FieldOffset(52)] public int PrevFrameVisible;
+    [FieldOffset(56)] public ImRect BarRect;
+    [FieldOffset(72)] public float BarRectPrevWidth;
+    [FieldOffset(76)] public float CurrTabsContentsHeight;
+    [FieldOffset(80)] public float PrevTabsContentsHeight;
+    [FieldOffset(84)] public float WidthAllTabs;
+    [FieldOffset(88)] public float WidthAllTabsIdeal;
+    [FieldOffset(92)] public float ScrollingAnim;
+    [FieldOffset(96)] public float ScrollingTarget;
+    [FieldOffset(100)] public float ScrollingTargetDistToVisibility;
+    [FieldOffset(104)] public float ScrollingSpeed;
+    [FieldOffset(108)] public float ScrollingRectMinX;
+    [FieldOffset(112)] public float ScrollingRectMaxX;
+    [FieldOffset(116)] public float SeparatorMinX;
+    [FieldOffset(120)] public float SeparatorMaxX;
+    [FieldOffset(124)] public uint ReorderRequestTabId;
+    [FieldOffset(128)] public short ReorderRequestOffset;
+    [FieldOffset(130)] public sbyte BeginCount;
+    [FieldOffset(131)] public byte WantLayout;
+    [FieldOffset(132)] public byte VisibleTabWasSubmitted;
+    [FieldOffset(133)] public byte LastTabItemContentsAppearing;
+    [FieldOffset(134)] public byte TabsAddedNew;
+    [FieldOffset(135)] public byte ScrollButtonEnabled;
+    [FieldOffset(136)] public short TabsActiveCount;
+    [FieldOffset(138)] public short LastTabItemIdx;
+    [FieldOffset(140)] public float ItemSpacingY;
+    [FieldOffset(144)] public Vector2 FramePadding;
+    [FieldOffset(152)] public Vector2 BackupCursorPos;
+    [FieldOffset(160)] public ImGuiTextBuffer TabsNames;
 }
 public unsafe partial struct ImGuiTabBarPtr
 {
@@ -64,10 +68,12 @@ public unsafe partial struct ImGuiTabBarPtr
     public ref uint ID => ref Unsafe.AsRef<uint>(&NativePtr->ID);
     public ref uint SelectedTabId => ref Unsafe.AsRef<uint>(&NativePtr->SelectedTabId);
     public ref uint NextSelectedTabId => ref Unsafe.AsRef<uint>(&NativePtr->NextSelectedTabId);
-    public ref uint VisibleTabId => ref Unsafe.AsRef<uint>(&NativePtr->VisibleTabId);
+    public ref uint NextScrollToTabId => ref Unsafe.AsRef<uint>(&NativePtr->NextScrollToTabId);
+    public ref uint VisibleTabContentsId => ref Unsafe.AsRef<uint>(&NativePtr->VisibleTabContentsId);
     public ref int CurrFrameVisible => ref Unsafe.AsRef<int>(&NativePtr->CurrFrameVisible);
     public ref int PrevFrameVisible => ref Unsafe.AsRef<int>(&NativePtr->PrevFrameVisible);
     public ref ImRect BarRect => ref Unsafe.AsRef<ImRect>(&NativePtr->BarRect);
+    public ref float BarRectPrevWidth => ref Unsafe.AsRef<float>(&NativePtr->BarRectPrevWidth);
     public ref float CurrTabsContentsHeight => ref Unsafe.AsRef<float>(&NativePtr->CurrTabsContentsHeight);
     public ref float PrevTabsContentsHeight => ref Unsafe.AsRef<float>(&NativePtr->PrevTabsContentsHeight);
     public ref float WidthAllTabs => ref Unsafe.AsRef<float>(&NativePtr->WidthAllTabs);
@@ -85,7 +91,9 @@ public unsafe partial struct ImGuiTabBarPtr
     public ref sbyte BeginCount => ref Unsafe.AsRef<sbyte>(&NativePtr->BeginCount);
     public ref bool WantLayout => ref Unsafe.AsRef<bool>(&NativePtr->WantLayout);
     public ref bool VisibleTabWasSubmitted => ref Unsafe.AsRef<bool>(&NativePtr->VisibleTabWasSubmitted);
+    public ref bool LastTabItemContentsAppearing => ref Unsafe.AsRef<bool>(&NativePtr->LastTabItemContentsAppearing);
     public ref bool TabsAddedNew => ref Unsafe.AsRef<bool>(&NativePtr->TabsAddedNew);
+    public ref bool ScrollButtonEnabled => ref Unsafe.AsRef<bool>(&NativePtr->ScrollButtonEnabled);
     public ref short TabsActiveCount => ref Unsafe.AsRef<short>(&NativePtr->TabsActiveCount);
     public ref short LastTabItemIdx => ref Unsafe.AsRef<short>(&NativePtr->LastTabItemIdx);
     public ref float ItemSpacingY => ref Unsafe.AsRef<float>(&NativePtr->ItemSpacingY);

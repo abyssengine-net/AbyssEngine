@@ -39,7 +39,7 @@ public sealed partial class PanelsTests
         ClickOn(gui, panels, "menu:localize");
         Settle(gui, panels);
         Assert.True(File.Exists(Path.Combine(folder.Root, "flag.localized")));
-        Assert.Contains(ImGui.GetColorU32(Panels.LocalizedColor), BigDrawings(Icons.Globe));
+        Assert.Contains(ImGui.GetColorU32(Panels.LocalizedColor), BigDrawings(editor, Icons.Globe));
 
         editor.Show();
         Settle(gui, panels);

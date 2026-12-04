@@ -12,26 +12,29 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 96)]
+[StructLayout(LayoutKind.Explicit, Size = 120)]
 public unsafe partial struct ImGuiViewport
 {
     [FieldOffset(0)] public uint ID;
     [FieldOffset(4)] public ImGuiViewportFlags Flags;
     [FieldOffset(8)] public Vector2 Pos;
     [FieldOffset(16)] public Vector2 Size;
-    [FieldOffset(24)] public Vector2 WorkPos;
-    [FieldOffset(32)] public Vector2 WorkSize;
-    [FieldOffset(40)] public float DpiScale;
-    [FieldOffset(44)] public uint ParentViewportId;
-    [FieldOffset(48)] public ImDrawData* DrawData;
-    [FieldOffset(56)] public void* RendererUserData;
-    [FieldOffset(64)] public void* PlatformUserData;
-    [FieldOffset(72)] public void* PlatformHandle;
-    [FieldOffset(80)] public void* PlatformHandleRaw;
-    [FieldOffset(88)] public byte PlatformWindowCreated;
-    [FieldOffset(89)] public byte PlatformRequestMove;
-    [FieldOffset(90)] public byte PlatformRequestResize;
-    [FieldOffset(91)] public byte PlatformRequestClose;
+    [FieldOffset(24)] public Vector2 FramebufferScale;
+    [FieldOffset(32)] public Vector2 WorkPos;
+    [FieldOffset(40)] public Vector2 WorkSize;
+    [FieldOffset(48)] public float DpiScale;
+    [FieldOffset(52)] public uint ParentViewportId;
+    [FieldOffset(56)] public ImGuiViewport* ParentViewport;
+    [FieldOffset(64)] public ImDrawData* DrawData;
+    [FieldOffset(72)] public void* RendererUserData;
+    [FieldOffset(80)] public void* PlatformUserData;
+    [FieldOffset(88)] public void* PlatformIconData;
+    [FieldOffset(96)] public void* PlatformHandle;
+    [FieldOffset(104)] public void* PlatformHandleRaw;
+    [FieldOffset(112)] public byte PlatformWindowCreated;
+    [FieldOffset(113)] public byte PlatformRequestMove;
+    [FieldOffset(114)] public byte PlatformRequestResize;
+    [FieldOffset(115)] public byte PlatformRequestClose;
 }
 public unsafe partial struct ImGuiViewportPtr
 {
@@ -45,13 +48,16 @@ public unsafe partial struct ImGuiViewportPtr
     public ref ImGuiViewportFlags Flags => ref Unsafe.AsRef<ImGuiViewportFlags>(&NativePtr->Flags);
     public ref Vector2 Pos => ref Unsafe.AsRef<Vector2>(&NativePtr->Pos);
     public ref Vector2 Size => ref Unsafe.AsRef<Vector2>(&NativePtr->Size);
+    public ref Vector2 FramebufferScale => ref Unsafe.AsRef<Vector2>(&NativePtr->FramebufferScale);
     public ref Vector2 WorkPos => ref Unsafe.AsRef<Vector2>(&NativePtr->WorkPos);
     public ref Vector2 WorkSize => ref Unsafe.AsRef<Vector2>(&NativePtr->WorkSize);
     public ref float DpiScale => ref Unsafe.AsRef<float>(&NativePtr->DpiScale);
     public ref uint ParentViewportId => ref Unsafe.AsRef<uint>(&NativePtr->ParentViewportId);
+    public ImGuiViewportPtr ParentViewport => new ImGuiViewportPtr(NativePtr->ParentViewport);
     public ImDrawDataPtr DrawData => new ImDrawDataPtr(NativePtr->DrawData);
     public nint RendererUserData { get => (nint)NativePtr->RendererUserData; set => NativePtr->RendererUserData = (void*)value; }
     public nint PlatformUserData { get => (nint)NativePtr->PlatformUserData; set => NativePtr->PlatformUserData = (void*)value; }
+    public nint PlatformIconData { get => (nint)NativePtr->PlatformIconData; set => NativePtr->PlatformIconData = (void*)value; }
     public nint PlatformHandle { get => (nint)NativePtr->PlatformHandle; set => NativePtr->PlatformHandle = (void*)value; }
     public nint PlatformHandleRaw { get => (nint)NativePtr->PlatformHandleRaw; set => NativePtr->PlatformHandleRaw = (void*)value; }
     public ref bool PlatformWindowCreated => ref Unsafe.AsRef<bool>(&NativePtr->PlatformWindowCreated);
@@ -60,15 +66,18 @@ public unsafe partial struct ImGuiViewportPtr
     public ref bool PlatformRequestClose => ref Unsafe.AsRef<bool>(&NativePtr->PlatformRequestClose);
     public Vector2 GetCenter()
     {
-        Vector2 __retval;
-        ImGuiNative.ImGuiViewport_GetCenter(&__retval, (ImGuiViewport*)(NativePtr));
-        return __retval;
+        Vector2 ret = ImGuiNative.ImGuiViewport_GetCenter((ImGuiViewport*)(NativePtr));
+        return ret;
+    }
+    public string GetDebugName()
+    {
+        byte* ret = ImGuiNative.ImGuiViewport_GetDebugName((ImGuiViewport*)(NativePtr));
+        return Util.StringFromPtr(ret);
     }
     public Vector2 GetWorkCenter()
     {
-        Vector2 __retval;
-        ImGuiNative.ImGuiViewport_GetWorkCenter(&__retval, (ImGuiViewport*)(NativePtr));
-        return __retval;
+        Vector2 ret = ImGuiNative.ImGuiViewport_GetWorkCenter((ImGuiViewport*)(NativePtr));
+        return ret;
     }
     public void Destroy()
     {

@@ -12,7 +12,7 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 296)]
+[StructLayout(LayoutKind.Explicit, Size = 360)]
 public unsafe partial struct ImGuiPlatformIO
 {
     [FieldOffset(0)] public nint Platform_GetClipboardTextFn;
@@ -23,33 +23,42 @@ public unsafe partial struct ImGuiPlatformIO
     [FieldOffset(40)] public nint Platform_SetImeDataFn;
     [FieldOffset(48)] public void* Platform_ImeUserData;
     [FieldOffset(56)] public ushort Platform_LocaleDecimalPoint;
-    [FieldOffset(64)] public void* Renderer_RenderState;
-    [FieldOffset(72)] public nint Platform_CreateWindow;
-    [FieldOffset(80)] public nint Platform_DestroyWindow;
-    [FieldOffset(88)] public nint Platform_ShowWindow;
-    [FieldOffset(96)] public nint Platform_SetWindowPos;
-    [FieldOffset(104)] public nint Platform_GetWindowPos;
-    [FieldOffset(112)] public nint Platform_SetWindowSize;
-    [FieldOffset(120)] public nint Platform_GetWindowSize;
-    [FieldOffset(128)] public nint Platform_SetWindowFocus;
-    [FieldOffset(136)] public nint Platform_GetWindowFocus;
-    [FieldOffset(144)] public nint Platform_GetWindowMinimized;
-    [FieldOffset(152)] public nint Platform_SetWindowTitle;
-    [FieldOffset(160)] public nint Platform_SetWindowAlpha;
-    [FieldOffset(168)] public nint Platform_UpdateWindow;
-    [FieldOffset(176)] public nint Platform_RenderWindow;
-    [FieldOffset(184)] public nint Platform_SwapBuffers;
-    [FieldOffset(192)] public nint Platform_GetWindowDpiScale;
-    [FieldOffset(200)] public nint Platform_OnChangedViewport;
-    [FieldOffset(208)] public nint Platform_GetWindowWorkAreaInsets;
-    [FieldOffset(216)] public nint Platform_CreateVkSurface;
-    [FieldOffset(224)] public nint Renderer_CreateWindow;
-    [FieldOffset(232)] public nint Renderer_DestroyWindow;
-    [FieldOffset(240)] public nint Renderer_SetWindowSize;
-    [FieldOffset(248)] public nint Renderer_RenderWindow;
-    [FieldOffset(256)] public nint Renderer_SwapBuffers;
-    [FieldOffset(264)] public ImVector Monitors;
-    [FieldOffset(280)] public ImVector Viewports;
+    [FieldOffset(60)] public int Platform_SessionDate;
+    [FieldOffset(64)] public int Renderer_TextureMaxWidth;
+    [FieldOffset(68)] public int Renderer_TextureMaxHeight;
+    [FieldOffset(72)] public void* Renderer_RenderState;
+    [FieldOffset(80)] public nint DrawCallback_ResetRenderState;
+    [FieldOffset(88)] public nint DrawCallback_SetSamplerLinear;
+    [FieldOffset(96)] public nint DrawCallback_SetSamplerNearest;
+    [FieldOffset(104)] public nint DrawCallback_SetSamplerFromTex;
+    [FieldOffset(112)] public nint Platform_CreateWindow;
+    [FieldOffset(120)] public nint Platform_DestroyWindow;
+    [FieldOffset(128)] public nint Platform_ShowWindow;
+    [FieldOffset(136)] public nint Platform_SetWindowPos;
+    [FieldOffset(144)] public nint Platform_GetWindowPos;
+    [FieldOffset(152)] public nint Platform_SetWindowSize;
+    [FieldOffset(160)] public nint Platform_GetWindowSize;
+    [FieldOffset(168)] public nint Platform_GetWindowFramebufferScale;
+    [FieldOffset(176)] public nint Platform_SetWindowFocus;
+    [FieldOffset(184)] public nint Platform_GetWindowFocus;
+    [FieldOffset(192)] public nint Platform_GetWindowMinimized;
+    [FieldOffset(200)] public nint Platform_SetWindowTitle;
+    [FieldOffset(208)] public nint Platform_SetWindowAlpha;
+    [FieldOffset(216)] public nint Platform_UpdateWindow;
+    [FieldOffset(224)] public nint Platform_RenderWindow;
+    [FieldOffset(232)] public nint Platform_SwapBuffers;
+    [FieldOffset(240)] public nint Platform_GetWindowDpiScale;
+    [FieldOffset(248)] public nint Platform_OnChangedViewport;
+    [FieldOffset(256)] public nint Platform_GetWindowWorkAreaInsets;
+    [FieldOffset(264)] public nint Platform_CreateVkSurface;
+    [FieldOffset(272)] public nint Renderer_CreateWindow;
+    [FieldOffset(280)] public nint Renderer_DestroyWindow;
+    [FieldOffset(288)] public nint Renderer_SetWindowSize;
+    [FieldOffset(296)] public nint Renderer_RenderWindow;
+    [FieldOffset(304)] public nint Renderer_SwapBuffers;
+    [FieldOffset(312)] public ImVector Monitors;
+    [FieldOffset(328)] public ImVector Textures;
+    [FieldOffset(344)] public ImVector Viewports;
 }
 public unsafe partial struct ImGuiPlatformIOPtr
 {
@@ -67,7 +76,14 @@ public unsafe partial struct ImGuiPlatformIOPtr
     public ref nint Platform_SetImeDataFn => ref Unsafe.AsRef<nint>(&NativePtr->Platform_SetImeDataFn);
     public nint Platform_ImeUserData { get => (nint)NativePtr->Platform_ImeUserData; set => NativePtr->Platform_ImeUserData = (void*)value; }
     public ref ushort Platform_LocaleDecimalPoint => ref Unsafe.AsRef<ushort>(&NativePtr->Platform_LocaleDecimalPoint);
+    public ref int Platform_SessionDate => ref Unsafe.AsRef<int>(&NativePtr->Platform_SessionDate);
+    public ref int Renderer_TextureMaxWidth => ref Unsafe.AsRef<int>(&NativePtr->Renderer_TextureMaxWidth);
+    public ref int Renderer_TextureMaxHeight => ref Unsafe.AsRef<int>(&NativePtr->Renderer_TextureMaxHeight);
     public nint Renderer_RenderState { get => (nint)NativePtr->Renderer_RenderState; set => NativePtr->Renderer_RenderState = (void*)value; }
+    public ref nint DrawCallback_ResetRenderState => ref Unsafe.AsRef<nint>(&NativePtr->DrawCallback_ResetRenderState);
+    public ref nint DrawCallback_SetSamplerLinear => ref Unsafe.AsRef<nint>(&NativePtr->DrawCallback_SetSamplerLinear);
+    public ref nint DrawCallback_SetSamplerNearest => ref Unsafe.AsRef<nint>(&NativePtr->DrawCallback_SetSamplerNearest);
+    public ref nint DrawCallback_SetSamplerFromTex => ref Unsafe.AsRef<nint>(&NativePtr->DrawCallback_SetSamplerFromTex);
     public ref nint Platform_CreateWindow => ref Unsafe.AsRef<nint>(&NativePtr->Platform_CreateWindow);
     public ref nint Platform_DestroyWindow => ref Unsafe.AsRef<nint>(&NativePtr->Platform_DestroyWindow);
     public ref nint Platform_ShowWindow => ref Unsafe.AsRef<nint>(&NativePtr->Platform_ShowWindow);
@@ -75,6 +91,7 @@ public unsafe partial struct ImGuiPlatformIOPtr
     public ref nint Platform_GetWindowPos => ref Unsafe.AsRef<nint>(&NativePtr->Platform_GetWindowPos);
     public ref nint Platform_SetWindowSize => ref Unsafe.AsRef<nint>(&NativePtr->Platform_SetWindowSize);
     public ref nint Platform_GetWindowSize => ref Unsafe.AsRef<nint>(&NativePtr->Platform_GetWindowSize);
+    public ref nint Platform_GetWindowFramebufferScale => ref Unsafe.AsRef<nint>(&NativePtr->Platform_GetWindowFramebufferScale);
     public ref nint Platform_SetWindowFocus => ref Unsafe.AsRef<nint>(&NativePtr->Platform_SetWindowFocus);
     public ref nint Platform_GetWindowFocus => ref Unsafe.AsRef<nint>(&NativePtr->Platform_GetWindowFocus);
     public ref nint Platform_GetWindowMinimized => ref Unsafe.AsRef<nint>(&NativePtr->Platform_GetWindowMinimized);
@@ -93,7 +110,16 @@ public unsafe partial struct ImGuiPlatformIOPtr
     public ref nint Renderer_RenderWindow => ref Unsafe.AsRef<nint>(&NativePtr->Renderer_RenderWindow);
     public ref nint Renderer_SwapBuffers => ref Unsafe.AsRef<nint>(&NativePtr->Renderer_SwapBuffers);
     public ImPtrVector<ImGuiPlatformMonitorPtr> Monitors => new ImPtrVector<ImGuiPlatformMonitorPtr>(NativePtr->Monitors, Unsafe.SizeOf<ImGuiPlatformMonitor>());
+    public ImVector<ImTextureDataPtr> Textures => new ImVector<ImTextureDataPtr>(NativePtr->Textures);
     public ImVector<ImGuiViewportPtr> Viewports => new ImVector<ImGuiViewportPtr>(NativePtr->Viewports);
+    public void ClearPlatformHandlers()
+    {
+        ImGuiNative.ImGuiPlatformIO_ClearPlatformHandlers((ImGuiPlatformIO*)(NativePtr));
+    }
+    public void ClearRendererHandlers()
+    {
+        ImGuiNative.ImGuiPlatformIO_ClearRendererHandlers((ImGuiPlatformIO*)(NativePtr));
+    }
     public void Destroy()
     {
         ImGuiNative.ImGuiPlatformIO_destroy((ImGuiPlatformIO*)(NativePtr));

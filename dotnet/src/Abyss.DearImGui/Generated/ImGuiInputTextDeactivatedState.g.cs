@@ -16,6 +16,7 @@ namespace Abyss.DearImGui;
 public unsafe partial struct ImGuiInputTextDeactivatedState
 {
     [FieldOffset(0)] public uint ID;
+    [FieldOffset(4)] public int ElapseFrame;
     [FieldOffset(8)] public ImVector TextA;
 }
 public unsafe partial struct ImGuiInputTextDeactivatedStatePtr
@@ -27,6 +28,7 @@ public unsafe partial struct ImGuiInputTextDeactivatedStatePtr
     public static implicit operator ImGuiInputTextDeactivatedState*(ImGuiInputTextDeactivatedStatePtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiInputTextDeactivatedStatePtr(nint nativePtr) => new ImGuiInputTextDeactivatedStatePtr(nativePtr);
     public ref uint ID => ref Unsafe.AsRef<uint>(&NativePtr->ID);
+    public ref int ElapseFrame => ref Unsafe.AsRef<int>(&NativePtr->ElapseFrame);
     public ImVector<byte> TextA => new ImVector<byte>(NativePtr->TextA);
     public void ClearFreeMemory()
     {

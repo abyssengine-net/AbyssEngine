@@ -12,22 +12,24 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 64)]
+[StructLayout(LayoutKind.Explicit, Size = 72)]
 public unsafe partial struct ImGuiInputTextCallbackData
 {
     [FieldOffset(0)] public nint Ctx;
     [FieldOffset(8)] public ImGuiInputTextFlags EventFlag;
     [FieldOffset(12)] public ImGuiInputTextFlags Flags;
     [FieldOffset(16)] public void* UserData;
-    [FieldOffset(24)] public ushort EventChar;
+    [FieldOffset(24)] public uint ID;
     [FieldOffset(28)] public ImGuiKey EventKey;
-    [FieldOffset(32)] public byte* Buf;
-    [FieldOffset(40)] public int BufTextLen;
-    [FieldOffset(44)] public int BufSize;
-    [FieldOffset(48)] public byte BufDirty;
-    [FieldOffset(52)] public int CursorPos;
-    [FieldOffset(56)] public int SelectionStart;
-    [FieldOffset(60)] public int SelectionEnd;
+    [FieldOffset(32)] public ushort EventChar;
+    [FieldOffset(34)] public byte EventActivated;
+    [FieldOffset(35)] public byte BufDirty;
+    [FieldOffset(40)] public byte* Buf;
+    [FieldOffset(48)] public int BufTextLen;
+    [FieldOffset(52)] public int BufSize;
+    [FieldOffset(56)] public int CursorPos;
+    [FieldOffset(60)] public int SelectionStart;
+    [FieldOffset(64)] public int SelectionEnd;
 }
 public unsafe partial struct ImGuiInputTextCallbackDataPtr
 {
@@ -41,12 +43,14 @@ public unsafe partial struct ImGuiInputTextCallbackDataPtr
     public ref ImGuiInputTextFlags EventFlag => ref Unsafe.AsRef<ImGuiInputTextFlags>(&NativePtr->EventFlag);
     public ref ImGuiInputTextFlags Flags => ref Unsafe.AsRef<ImGuiInputTextFlags>(&NativePtr->Flags);
     public nint UserData { get => (nint)NativePtr->UserData; set => NativePtr->UserData = (void*)value; }
-    public ref ushort EventChar => ref Unsafe.AsRef<ushort>(&NativePtr->EventChar);
+    public ref uint ID => ref Unsafe.AsRef<uint>(&NativePtr->ID);
     public ref ImGuiKey EventKey => ref Unsafe.AsRef<ImGuiKey>(&NativePtr->EventKey);
+    public ref ushort EventChar => ref Unsafe.AsRef<ushort>(&NativePtr->EventChar);
+    public ref bool EventActivated => ref Unsafe.AsRef<bool>(&NativePtr->EventActivated);
+    public ref bool BufDirty => ref Unsafe.AsRef<bool>(&NativePtr->BufDirty);
     public nint Buf { get => (nint)NativePtr->Buf; set => NativePtr->Buf = (byte*)value; }
     public ref int BufTextLen => ref Unsafe.AsRef<int>(&NativePtr->BufTextLen);
     public ref int BufSize => ref Unsafe.AsRef<int>(&NativePtr->BufSize);
-    public ref bool BufDirty => ref Unsafe.AsRef<bool>(&NativePtr->BufDirty);
     public ref int CursorPos => ref Unsafe.AsRef<int>(&NativePtr->CursorPos);
     public ref int SelectionStart => ref Unsafe.AsRef<int>(&NativePtr->SelectionStart);
     public ref int SelectionEnd => ref Unsafe.AsRef<int>(&NativePtr->SelectionEnd);
@@ -118,6 +122,10 @@ public unsafe partial struct ImGuiInputTextCallbackDataPtr
     public void SelectAll()
     {
         ImGuiNative.ImGuiInputTextCallbackData_SelectAll((ImGuiInputTextCallbackData*)(NativePtr));
+    }
+    public void SetSelection(int s, int e)
+    {
+        ImGuiNative.ImGuiInputTextCallbackData_SetSelection((ImGuiInputTextCallbackData*)(NativePtr), s, e);
     }
     public void Destroy()
     {

@@ -10,9 +10,9 @@ internal static class FontFile
     /// </summary>
     /// <remarks>
     /// The ascender and descender of the horizontal header, <c>hhea</c>: signed, big-endian, at bytes four
-    /// and six. Dear ImGui's rasterizer reads them there (Dear ImGui 1.91.6, <c>imstb_truetype.h:2641-2642</c>),
-    /// and a pixel size is the distance between them (<c>:2665-2669</c>, which <c>imgui_draw.cpp:2973</c>
-    /// rasterizes by). They are read here because the library reports a font's ascent and descent rounded
+    /// and six. Dear ImGui's rasterizer reads them there (Dear ImGui 1.93.1, <c>imstb_truetype.h:2730-2731</c>),
+    /// and a pixel size is the distance between them (<c>:2771-2775</c>, which <c>imgui_draw.cpp:6267</c>
+    /// sizes a face by). They are read here because the library reports a font's ascent and descent rounded
     /// to whole pixels, and placing an icon's middle needs them exactly.
     /// </remarks>
     /// <exception cref="InvalidDataException">If the file has no horizontal header.</exception>
@@ -82,7 +82,7 @@ internal static class FontFile
     /// <summary>
     /// Marks each character of the Basic Multilingual Plane a face has a glyph of, from its
     /// character map: the Windows Unicode or Unicode platform's subtable, format 4 or 12, as Dear
-    /// ImGui's rasterizer reads it (Dear ImGui 1.91.6, <c>imstb_truetype.h:1503-1560</c>).
+    /// ImGui's rasterizer reads it (Dear ImGui 1.93.1, <c>imstb_truetype.h:1529-1632</c>).
     /// </summary>
     /// <param name="file">The font file.</param>
     /// <param name="face">Which of its faces.</param>
@@ -130,7 +130,7 @@ internal static class FontFile
 
     /// <summary>
     /// Whether a face has outlines Dear ImGui's rasterizer reads: TrueType's (<c>glyf</c>) or the
-    /// first Compact Font Format's (<c>CFF </c>) (Dear ImGui 1.91.6, <c>imstb_truetype.h:1418-1460</c>).
+    /// first Compact Font Format's (<c>CFF </c>) (Dear ImGui 1.93.1, <c>imstb_truetype.h:1440-1482</c>).
     /// macOS's PingFang has neither, only Apple's own <c>hvgl</c>, and a face the rasterizer cannot read
     /// stops the editor as the atlas is built.
     /// </summary>

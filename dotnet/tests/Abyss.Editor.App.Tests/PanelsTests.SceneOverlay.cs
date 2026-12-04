@@ -171,7 +171,7 @@ public sealed partial class PanelsTests
         ImDrawDataPtr data = ImGui.GetDrawData();
         float top = float.MaxValue;
 
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex < vertices.Size; vertex++)
@@ -192,7 +192,7 @@ public sealed partial class PanelsTests
         var tops = new List<float>();
         ImDrawDataPtr data = ImGui.GetDrawData();
 
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImDrawListPtr commands = data.CmdLists[list];
             for (int at = 0; at < commands.CmdBuffer.Size; at++)
@@ -218,13 +218,13 @@ public sealed partial class PanelsTests
     {
         float least = 1f;
         ImDrawDataPtr data = ImGui.GetDrawData();
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImDrawListPtr commands = data.CmdLists[list];
             for (int at = 0; at < commands.CmdBuffer.Size; at++)
             {
                 ImDrawCmdPtr command = commands.CmdBuffer[at];
-                if (command.TextureId != texture)
+                if (command.GetTexID() != texture)
                 {
                     continue;
                 }
@@ -251,13 +251,13 @@ public sealed partial class PanelsTests
     {
         ImDrawDataPtr data = ImGui.GetDrawData();
 
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImDrawListPtr commands = data.CmdLists[list];
             for (int at = 0; at < commands.CmdBuffer.Size; at++)
             {
                 ImDrawCmdPtr command = commands.CmdBuffer[at];
-                if (command.TextureId != texture || command.ElemCount == 0)
+                if (command.GetTexID() != texture || command.ElemCount == 0)
                 {
                     continue;
                 }
@@ -287,7 +287,7 @@ public sealed partial class PanelsTests
         var clips = new List<Vector4>();
         ImDrawDataPtr data = ImGui.GetDrawData();
 
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImDrawListPtr commands = data.CmdLists[list];
             for (int at = 0; at < commands.CmdBuffer.Size; at++)

@@ -512,7 +512,7 @@ internal sealed partial class Panels
             }
 
             draw.AddRectFilled(a, b, ImGui.GetColorU32(BoxFill));
-            draw.AddRect(a, b, picked, 0f, ImDrawFlags.None, 2f);
+            draw.AddRect(a, b, picked, 0f, 2f, ImDrawFlags.None);
             foreach (Vector2 dot in (Vector2[])[a, new Vector2(b.X, a.Y), b, new Vector2(a.X, b.Y), new Vector2((a.X + b.X) / 2f, a.Y), new Vector2(b.X, (a.Y + b.Y) / 2f), new Vector2((a.X + b.X) / 2f, b.Y), new Vector2(a.X, (a.Y + b.Y) / 2f)])
             {
                 draw.AddRectFilled(dot - new Vector2(3f), dot + new Vector2(3f), picked);
@@ -692,7 +692,7 @@ internal sealed partial class Panels
         {
             bool chosen = picked is { } held && held.Id == slice.Id;
             var origin = new Vector2(slice.X, slice.Y);
-            draw.AddRect(screen(origin), screen(origin + new Vector2(slice.Width, slice.Height)), chosen ? accent : faint, 0f, ImDrawFlags.None, chosen ? 2f : 1f);
+            draw.AddRect(screen(origin), screen(origin + new Vector2(slice.Width, slice.Height)), chosen ? accent : faint, 0f, chosen ? 2f : 1f, ImDrawFlags.None);
             if (chosen || slice.Shape.Kind != TileShapeKind.Full)
             {
                 DrawShapeLoops(draw, sheet.ShapeOf(slice), corner => screen(origin + corner), chosen ? green : dim, chosen ? 2f : 1f);
@@ -1152,6 +1152,6 @@ internal sealed partial class Panels
     {
         float start = (float)(ImGui.GetTime() * 6.0 % (Math.PI * 2.0));
         draw.PathArcTo(center, radius, start, start + (MathF.PI * 1.5f), 16);
-        draw.PathStroke(ImGui.GetColorU32(TurningColor), ImDrawFlags.None, MathF.Max(1.5f, radius * 0.3f));
+        draw.PathStroke(ImGui.GetColorU32(TurningColor), MathF.Max(1.5f, radius * 0.3f), ImDrawFlags.None);
     }
 }

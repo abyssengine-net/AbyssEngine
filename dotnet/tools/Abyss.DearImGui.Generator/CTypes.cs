@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Abyss.DearImGui.Generator;
 
 /// <summary>The two ways the compilers the editor is built with lay a struct's bitfields out.</summary>
@@ -29,7 +31,7 @@ internal sealed record StructMember(string Name, string Type, int ArraySize, str
 /// how aligned it is on a 64-bit platform, as the binding needs both to lay its structs out the
 /// compiler's way.
 /// </summary>
-internal sealed class CTypes
+internal sealed partial class CTypes
 {
     private readonly Definitions _definitions;
     private readonly Dictionary<string, EnumDefinition> _enums = new(StringComparer.Ordinal);
@@ -106,10 +108,18 @@ internal sealed class CTypes
 
     /// <summary>
     /// <paramref name="type"/> with <c>const</c> taken out and an array's size or brackets kept, as
-    /// cimgui writes parameters and fields: <c>const char*</c> is <c>char*</c>.
+    /// cimgui writes parameters and fields: <c>const char*</c> is <c>char*</c>. A struct returned by
+    /// value is named by its C twin, <c>ImVec2_c</c>, which is the struct itself to C
+    /// (cimgui.h:50-55, <c>typedef struct ImVec2_c ImVec2</c>): it is read as the struct.
     /// </summary>
     public static string Normal(string type) =>
-        type.Replace("const", string.Empty, StringComparison.Ordinal).Replace("struct ", string.Empty, StringComparison.Ordinal).Trim();
+        Twin().Replace(type.Replace("const", string.Empty, StringComparison.Ordinal).Replace("struct ", string.Empty, StringComparison.Ordinal), "$1").Trim();
+
+    [GeneratedRegex(@"\b(Im\w+?)_c\b")]
+    private static partial Regex Twin();
+
+    [GeneratedRegex(@"^ImSmallStack__(?<element>\w+?)__(?<capacity>\d+)$")]
+    private static partial Regex SmallStack();
 
     /// <summary>What a typedef'd name means, followed through every typedef, or the name itself.</summary>
     public string Underlying(string type)
@@ -187,6 +197,15 @@ internal sealed class CTypes
         if (normal == "ImBitArrayForNamedKeys")
         {
             return (4 * (int)((ValueOf("ImGuiKey_NamedKey_COUNT") + 31) >> 5), 4);
+        }
+
+        // ImSmallStack_<T, Capacity, SZ_T = ImU16>, which cimgui names ImSmallStack__ImDrawFlags__3: Capacity
+        // of T, then how many there are as an ImU16 (imgui.h:3037-3047 at v1.93.1-docking).
+        if (SmallStack().Match(normal) is { Success: true } stack && SizeOf(stack.Groups["element"].Value, abi) is (int elementSize, int elementAlign))
+        {
+            int capacity = int.Parse(stack.Groups["capacity"].Value, System.Globalization.CultureInfo.InvariantCulture);
+            int stackAlign = Math.Max(elementAlign, 2);
+            return (Up(Up(elementSize * capacity, 2) + 2, stackAlign), stackAlign);
         }
 
         string bare = Underlying(normal);

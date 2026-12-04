@@ -604,7 +604,7 @@ public sealed partial class PanelsTests
         Vector2 low = new(float.MaxValue);
         Vector2 high = new(float.MinValue);
         ImDrawDataPtr data = ImGui.GetDrawData();
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int at = 0; at < vertices.Size; at++)
@@ -628,7 +628,7 @@ public sealed partial class PanelsTests
         Vector2 middle = (min + max) / 2f;
         (int left, int right, int top, int bottom) = (0, 0, 0, 0);
         ImDrawDataPtr data = ImGui.GetDrawData();
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int at = 0; at < vertices.Size; at++)

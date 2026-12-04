@@ -21,15 +21,15 @@ namespace Abyss.Editor.Gui;
 /// </para>
 /// <para>
 /// The corner cannot be turned off. A lone panel is in its own dock node, hosted in a window the
-/// library begins itself with flags nobody can add to (Dear ImGui <c>v1.91.6-docking</c>,
-/// <c>imgui.cpp:18002-18005</c>), and every floating window has a grip there (<c>:7895</c>), which a
-/// drag still takes through the panel over it (<c>:6822</c>, <c>ImGuiButtonFlags_FlattenChildren</c>).
+/// library begins itself with flags nobody can add to (Dear ImGui <c>v1.93.1-docking</c>,
+/// <c>imgui.cpp:19611-19614</c>), and every floating window has a grip there (<c>:8576-8579</c>), which a
+/// drag still takes through the panel over it (<c>:7501</c>, <c>ImGuiButtonFlags_FlattenChildren</c>).
 /// So the corner becomes a hole the pointer passes through, in the host window and the panel over it,
-/// as the library's docking does where a dock space shows what is behind it (<c>:18068-18083</c>),
+/// as the library's docking does where a dock space shows what is behind it (<c>:19677-19692</c>),
 /// using the internal <c>SetWindowHitTestHole</c> and <c>FindWindowByID</c> (<c>imgui_internal.h</c>,
-/// lines 3199 and 3211; see <see cref="DockLayout"/> on depending on them). A hole lasts until its
+/// lines 3668 and 3681; see <see cref="DockLayout"/> on depending on them). A hole lasts until its
 /// window is begun again, so it is made every frame, after it; the library finds what is under the
-/// pointer before it begins the host (<c>:8160</c>, and <c>NewFrame</c>'s order).
+/// pointer before it begins the host (<c>:8867</c>, and <c>NewFrame</c>'s order).
 /// </para>
 /// </remarks>
 public static unsafe class PlatformFrames
@@ -89,7 +89,7 @@ public static unsafe class PlatformFrames
 
     /// <summary>
     /// How large the library makes a window's corner grip, which the hole covers: the larger of the
-    /// font's height and a third more, or the window's rounding and a little (<c>imgui.cpp:6783</c>).
+    /// font's height and a third more, or the window's rounding and a little (<c>imgui.cpp:7462</c>).
     /// </summary>
     private static float Grip()
     {

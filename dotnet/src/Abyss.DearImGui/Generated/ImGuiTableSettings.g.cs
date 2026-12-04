@@ -15,12 +15,14 @@ namespace Abyss.DearImGui;
 [StructLayout(LayoutKind.Explicit, Size = 20)]
 public unsafe partial struct ImGuiTableSettings
 {
+    [FieldOffset(18)] public byte BitsAt18;
     [FieldOffset(0)] public uint ID;
     [FieldOffset(4)] public ImGuiTableFlags SaveFlags;
     [FieldOffset(8)] public float RefScale;
     [FieldOffset(12)] public short ColumnsCount;
     [FieldOffset(14)] public short ColumnsCountMax;
-    [FieldOffset(16)] public byte WantApply;
+    [FieldOffset(16)] public ImGuiPackedDate LastUsedDate;
+    public bool WantApply { readonly get => (((ulong)BitsAt18 >> 0) & 0x1UL) != 0; set => BitsAt18 = (byte)(((ulong)BitsAt18 & ~0x1UL) | (((value ? 1UL : 0UL) & 0x1UL) << 0)); }
 }
 public unsafe partial struct ImGuiTableSettingsPtr
 {
@@ -35,7 +37,8 @@ public unsafe partial struct ImGuiTableSettingsPtr
     public ref float RefScale => ref Unsafe.AsRef<float>(&NativePtr->RefScale);
     public ref short ColumnsCount => ref Unsafe.AsRef<short>(&NativePtr->ColumnsCount);
     public ref short ColumnsCountMax => ref Unsafe.AsRef<short>(&NativePtr->ColumnsCountMax);
-    public ref bool WantApply => ref Unsafe.AsRef<bool>(&NativePtr->WantApply);
+    public ref ImGuiPackedDate LastUsedDate => ref Unsafe.AsRef<ImGuiPackedDate>(&NativePtr->LastUsedDate);
+    public bool WantApply { get => NativePtr->WantApply; set => NativePtr->WantApply = value; }
     public ImGuiTableColumnSettingsPtr GetColumnSettings()
     {
         ImGuiTableColumnSettings* ret = ImGuiNative.ImGuiTableSettings_GetColumnSettings((ImGuiTableSettings*)(NativePtr));

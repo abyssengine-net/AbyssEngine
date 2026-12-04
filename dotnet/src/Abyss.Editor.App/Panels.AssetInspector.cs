@@ -1794,7 +1794,7 @@ internal sealed partial class Panels
             Vector2 max = min + new Vector2(mark, mark);
             bool picked = timeline.PickedMarker == i;
             draw.AddRectFilled(min, max, ImGui.ColorConvertFloat4ToU32(new Vector4(0.11f, 0.17f, 0.27f, 1f)), 3f);
-            draw.AddRect(min, max, picked ? ImGui.GetColorU32(ImGuiCol.Text) : ImGui.ColorConvertFloat4ToU32(new Vector4(0.21f, 0.33f, 0.49f, 1f)), 3f, ImDrawFlags.None, picked ? 2f : 1f);
+            draw.AddRect(min, max, picked ? ImGui.GetColorU32(ImGuiCol.Text) : ImGui.ColorConvertFloat4ToU32(new Vector4(0.21f, 0.33f, 0.49f, 1f)), 3f, picked ? 2f : 1f, ImDrawFlags.None);
             GuiRuntime.DrawTextIcon(draw, Icons.FlagPennant, (min + max) / 2f, blue);
             draw.AddText(new Vector2(max.X + 3f, corner.Y + ((lane - ImGui.GetTextLineHeight()) / 2f)), ImGui.GetColorU32(ImGuiCol.TextDisabled), marker.Name);
             places[$"marker:{i}"] = (min, max);
@@ -2231,7 +2231,7 @@ internal sealed partial class Panels
             Vector2 max = min + new Vector2(mark, mark);
             uint amber = ImGui.ColorConvertFloat4ToU32(EventColor);
             draw.AddRectFilled(min, max, ImGui.ColorConvertFloat4ToU32(EventColor with { X = 0.29f, Y = 0.24f, Z = 0.09f }), 3f);
-            draw.AddRect(min, max, timeline.PickedEvent == i ? ImGui.GetColorU32(ImGuiCol.Text) : amber, 3f, ImDrawFlags.None, timeline.PickedEvent == i ? 2f : 1f);
+            draw.AddRect(min, max, timeline.PickedEvent == i ? ImGui.GetColorU32(ImGuiCol.Text) : amber, 3f, timeline.PickedEvent == i ? 2f : 1f, ImDrawFlags.None);
             GuiRuntime.DrawTextIcon(draw, Icons.Lightning, (min + max) / 2f, amber);
             places[$"event:{i}"] = (min, max);
             ImGui.PopID();

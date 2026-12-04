@@ -351,8 +351,8 @@ public sealed partial class PanelsTests
 
         // The rows' cubes in the panel's own size, and the tiles' in the icons' larger one.
         Assert.Equal(2, Drawings(Icons.Cube).Count(color => color == teal));
-        Assert.Equal([teal], BigDrawings(Icons.Cube));
-        Assert.Equal([ImGui.GetColorU32(ImGuiCol.Text)], BigDrawings(Icons.FilmSlate));
+        Assert.Equal([teal], BigDrawings(editor, Icons.Cube));
+        Assert.Equal([ImGui.GetColorU32(ImGuiCol.Text)], BigDrawings(editor, Icons.FilmSlate));
     }
 
     /// <summary>

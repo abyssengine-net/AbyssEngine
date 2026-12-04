@@ -83,7 +83,7 @@ public sealed partial class PanelsTests
             }
 
             string[] kept = File.ReadAllLines(file);
-            int from = Array.IndexOf(kept, "[Window][###Audio]");
+            int from = Array.IndexOf(kept, "[Window][Audio]");
             Assert.True(from >= 0, "the file never had the panel to take out");
             int to = Array.FindIndex(kept, from + 1, line => line.StartsWith('['));
             File.WriteAllLines(file, [.. kept[..from], .. kept[to..]]);

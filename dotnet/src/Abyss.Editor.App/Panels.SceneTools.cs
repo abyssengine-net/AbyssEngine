@@ -1108,7 +1108,7 @@ internal sealed partial class Panels
                     draw.AddLine(points[0], points[1], color, stroke.Width);
                     break;
                 case StrokeKind.Line when points.Length > 2:
-                    draw.AddPolyline(ref points[0], points.Length, color, ImDrawFlags.None, stroke.Width);
+                    draw.AddPolyline(ref points[0], points.Length, color, stroke.Width, ImDrawFlags.None);
                     break;
                 case StrokeKind.Fill when points.Length >= 3:
                     draw.AddConvexPolyFilled(ref points[0], points.Length, color);
@@ -1787,7 +1787,7 @@ internal sealed partial class Panels
 
         // The library draws a line of one pixel along the pixels inside the corners it is given.
         draw.AddRectFilled(low + Vector2.One, high - Vector2.One, ImGui.ColorConvertFloat4ToU32(BoxFill));
-        draw.AddRect(low, high, ImGui.ColorConvertFloat4ToU32(BoxEdge), 0f, ImDrawFlags.None, 1f);
+        draw.AddRect(low, high, ImGui.ColorConvertFloat4ToU32(BoxEdge), 0f, 1f, ImDrawFlags.None);
     }
 
     /// <summary>

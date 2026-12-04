@@ -278,15 +278,15 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// Every kind of file's tile icon is one the atlas bakes big, so none is drawn as whatever glyph
-    /// the big faces have there; a sound clip's is file-audio.
+    /// Every kind of file's tile icon is one of the editor's icons, so none is drawn as the box of a
+    /// character missing; a sound clip's is file-audio.
     /// </summary>
     [Fact]
-    public void EveryKindOfFilesTileIconIsBakedBig()
+    public void EveryKindOfFilesTileIconIsAnIcon()
     {
         foreach (AssetFlavor flavor in Enum.GetValues<AssetFlavor>())
         {
-            Assert.Contains(Panels.IconOf(flavor), Icons.Large);
+            Assert.Contains(Panels.IconOf(flavor), Icons.All);
         }
 
         Assert.Equal(Icons.FileAudio, Panels.IconOf(AssetFlavor.Audio));
@@ -882,7 +882,7 @@ public sealed partial class PanelsTests
             uint warning = ImGui.ColorConvertFloat4ToU32(Panels.WarningColor);
             ImDrawDataPtr data = ImGui.GetDrawData();
             int count = 0;
-            for (int list = 0; list < data.CmdListsCount; list++)
+            for (int list = 0; list < data.CmdLists.Size; list++)
             {
                 ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
                 for (int at = 0; at < vertices.Size; at++)

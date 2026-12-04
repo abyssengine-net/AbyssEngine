@@ -346,7 +346,10 @@ internal sealed partial class OverloadWriter
                 marshalled[at] = new Marshalled(wrapper, false, variable, false);
                 before.Add($"{nativeType} {variable} = {name}.NativePtr;");
             }
-            else if ((type.EndsWith('*') || type.Contains('[', StringComparison.Ordinal) || type.EndsWith('&')) && type != "void*" && type != "ImGuiContext*")
+            // A pointer the binding names as a handle, ImGuiContext* or ImDrawListSharedData* as nint,
+            // is passed as it is, not as a reference to what it points at.
+            else if ((type.EndsWith('*') || type.Contains('[', StringComparison.Ordinal) || type.EndsWith('&')) && type != "void*"
+                && !(CSharpTypes.WellKnown.TryGetValue(type, out string? handle) && !handle.EndsWith('*')))
             {
                 string target = _types.Of(type);
                 string pointee = target.EndsWith('*') ? target[..^1] : target;
@@ -516,7 +519,8 @@ internal sealed partial class OverloadWriter
         // A number, numbers worked out or a primitive's size, which C# reads as C does.
         if (Number().IsMatch(value) || Arithmetic().IsMatch(value) || value is "sizeof(float)" or "sizeof(int)" or "sizeof(double)")
         {
-            return value;
+            // C's 1.f has no digit after its point, which C# wants: 1.0f.
+            return PointWithoutDigits().Replace(value, "$1.0f");
         }
 
         if (Vector().Match(value) is { Success: true } vector)
@@ -539,6 +543,9 @@ internal sealed partial class OverloadWriter
 
     [GeneratedRegex(@"^[-+*/(). \d]+(\.\d*f?)?[-+*/(). \df]*$")]
     private static partial Regex Arithmetic();
+
+    [GeneratedRegex(@"(\d)\.f\b")]
+    private static partial Regex PointWithoutDigits();
 
     [GeneratedRegex(@"^ImVec(?<size>[24])\((?<parts>[^()]*)\)$")]
     private static partial Regex Vector();

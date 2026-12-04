@@ -26,7 +26,7 @@ public sealed record GuiOptions
     /// icons.
     /// </summary>
     /// <remarks>
-    /// It is merged into the text font, as Dear ImGui advises for icon fonts (Dear ImGui 1.91.6,
+    /// It is merged into the text font, as Dear ImGui advises for icon fonts (Dear ImGui 1.93.1,
     /// <c>docs/FONTS.md</c>, "Using Icon Fonts"), so an icon is a character: it fits in any label, takes
     /// the text's color (a warning's yellow, a disabled button's gray), and is sharp at any scale, being
     /// rasterized at the text's physical size. Only the icons <see cref="Icons"/> names are rasterized,
@@ -81,11 +81,11 @@ public sealed record GuiOptions
     /// </summary>
     /// <remarks>
     /// Off, Dear ImGui merges a floating panel that fits inside the main window into it
-    /// (<c>ConfigViewportsNoAutoMerge</c>, <c>imgui.h</c> at <c>v1.91.6-docking</c>, line 2324), so it is
+    /// (<c>ConfigViewportsNoAutoMerge</c>, <c>imgui.h</c> at <c>v1.93.1-docking</c>, line 2587), so it is
     /// drawn as part of the main window. A panel hanging off the edge is a window owned by the main one,
     /// so it is always above every merged panel, whichever was clicked last, and two floating panels stack
     /// by position instead of by use. On, every floating panel is a system window and they stack as
-    /// windows do. Tooltips, menus and popups stay merged (<c>imgui.cpp</c>, lines 15593 to 15603).
+    /// windows do. Tooltips, menus and popups stay merged (<c>imgui.cpp</c>, lines 17106 to 17116).
     /// </remarks>
     public bool FloatingPanelsAreWindows { get; init; }
 

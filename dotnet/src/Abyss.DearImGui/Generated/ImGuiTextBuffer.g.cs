@@ -78,9 +78,8 @@ public unsafe partial struct ImGuiTextBufferPtr
             Util.Free(native_str);
         }
     }
-    public void appendf(ImGuiTextBufferPtr buffer, ReadOnlySpan<char> fmt)
+    public void appendf(ReadOnlySpan<char> fmt)
     {
-        ImGuiTextBuffer* native_buffer = buffer.NativePtr;
         byte* native_fmt;
         int fmt_byteCount = 0;
         if (fmt != null)
@@ -99,15 +98,14 @@ public unsafe partial struct ImGuiTextBufferPtr
             native_fmt[native_fmt_offset] = 0;
         }
         else { native_fmt = null; }
-        ImGuiNative.ImGuiTextBuffer_appendf(native_buffer, native_fmt);
+        ImGuiNative.ImGuiTextBuffer_appendf((ImGuiTextBuffer*)(NativePtr), native_fmt);
         if (fmt_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_fmt);
         }
     }
-    public void appendf(ImGuiTextBufferPtr buffer, string fmt)
+    public void appendf(string fmt)
     {
-        ImGuiTextBuffer* native_buffer = buffer.NativePtr;
         byte* native_fmt;
         int fmt_byteCount = 0;
         if (fmt != null)
@@ -126,7 +124,7 @@ public unsafe partial struct ImGuiTextBufferPtr
             native_fmt[native_fmt_offset] = 0;
         }
         else { native_fmt = null; }
-        ImGuiNative.ImGuiTextBuffer_appendf(native_buffer, native_fmt);
+        ImGuiNative.ImGuiTextBuffer_appendf((ImGuiTextBuffer*)(NativePtr), native_fmt);
         if (fmt_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_fmt);
@@ -163,6 +161,10 @@ public unsafe partial struct ImGuiTextBufferPtr
     public void reserve(int capacity)
     {
         ImGuiNative.ImGuiTextBuffer_reserve((ImGuiTextBuffer*)(NativePtr), capacity);
+    }
+    public void resize(int size)
+    {
+        ImGuiNative.ImGuiTextBuffer_resize((ImGuiTextBuffer*)(NativePtr), size);
     }
     public int size()
     {

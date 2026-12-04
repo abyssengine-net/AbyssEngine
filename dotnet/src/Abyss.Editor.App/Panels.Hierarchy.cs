@@ -585,7 +585,7 @@ internal sealed partial class Panels
             var center = new Vector2(left + (Ring * 0.5f), start.Y + (height * 0.5f));
             float turn = (float)(ImGui.GetTime() * Math.Tau / 0.9);
             draw.PathArcTo(center, (Ring * 0.5f) - 1f, turn, turn + (MathF.PI * 1.5f), 12);
-            draw.PathStroke(ink, ImDrawFlags.None, 2f);
+            draw.PathStroke(ink, 2f, ImDrawFlags.None);
         }
 
         draw.AddText(new Vector2(right - said, y), ink, text);
@@ -1309,7 +1309,7 @@ internal sealed partial class Panels
                 ImDrawListPtr draw = ImGui.GetWindowDrawList();
                 Vector2 inside = Vector2.Max(min, draw.GetClipRectMin() + Vector2.One);
                 Vector2 across = Vector2.Min(max, draw.GetClipRectMax() - Vector2.One);
-                draw.AddRect(inside, across, ImGui.GetColorU32(ImGuiCol.DragDropTarget), 0f, ImDrawFlags.None, 2f);
+                draw.AddRect(inside, across, ImGui.GetColorU32(ImGuiCol.DragDropTarget), 0f, 2f, ImDrawFlags.None);
                 return;
             }
 

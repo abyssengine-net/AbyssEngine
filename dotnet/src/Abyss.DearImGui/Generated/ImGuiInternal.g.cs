@@ -18,10 +18,10 @@ public static unsafe partial class ImGuiInternal
     {
         ImGuiNative.igActivateItemByID(id);
     }
-    public static uint AddContextHook(nint context, ImGuiContextHookPtr hook)
+    public static uint AddContextHook(nint ctx, ImGuiContextHookPtr hook)
     {
         ImGuiContextHook* native_hook = hook.NativePtr;
-        uint ret = ImGuiNative.igAddContextHook(context, native_hook);
+        uint ret = ImGuiNative.igAddContextHook(ctx, native_hook);
         return ret;
     }
     public static void AddDrawListToDrawDataEx(ImDrawDataPtr draw_data, out ImVector out_list, ImDrawListPtr draw_list)
@@ -351,6 +351,20 @@ public static unsafe partial class ImGuiInternal
         byte ret = ImGuiNative.igBeginDragDropTargetCustom(bb, id);
         return ret != 0;
     }
+    public static bool BeginDragDropTargetViewport(ImGuiViewportPtr viewport)
+    {
+        ImGuiViewport* native_viewport = viewport.NativePtr;
+        ImRect* p_bb = null;
+        byte ret = ImGuiNative.igBeginDragDropTargetViewport(native_viewport, p_bb);
+        return ret != 0;
+    }
+    public static bool BeginDragDropTargetViewport(ImGuiViewportPtr viewport, ImRectPtr p_bb)
+    {
+        ImGuiViewport* native_viewport = viewport.NativePtr;
+        ImRect* native_p_bb = p_bb.NativePtr;
+        byte ret = ImGuiNative.igBeginDragDropTargetViewport(native_viewport, native_p_bb);
+        return ret != 0;
+    }
     public static bool BeginErrorTooltip()
     {
         byte ret = ImGuiNative.igBeginErrorTooltip();
@@ -559,6 +573,60 @@ public static unsafe partial class ImGuiInternal
     public static bool BeginPopupEx(uint id, ImGuiWindowFlags extra_window_flags)
     {
         byte ret = ImGuiNative.igBeginPopupEx(id, extra_window_flags);
+        return ret != 0;
+    }
+    public static bool BeginPopupMenuEx(uint id, ReadOnlySpan<char> label, ImGuiWindowFlags extra_window_flags)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte ret = ImGuiNative.igBeginPopupMenuEx(id, native_label, extra_window_flags);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        return ret != 0;
+    }
+    public static bool BeginPopupMenuEx(uint id, string label, ImGuiWindowFlags extra_window_flags)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte ret = ImGuiNative.igBeginPopupMenuEx(id, native_label, extra_window_flags);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
         return ret != 0;
     }
     public static bool BeginTabBarEx(ImGuiTabBarPtr tab_bar, ImRect bb, ImGuiTabBarFlags flags)
@@ -1075,9 +1143,8 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 CalcItemSize(Vector2 size, float default_w, float default_h)
     {
-        Vector2 __retval;
-        ImGuiNative.igCalcItemSize(&__retval, size, default_w, default_h);
-        return __retval;
+        Vector2 ret = ImGuiNative.igCalcItemSize(size, default_w, default_h);
+        return ret;
     }
     public static ImDrawFlags CalcRoundingFlagsForRectInRect(ImRect r_in, ImRect r_outer, float threshold)
     {
@@ -1091,19 +1158,18 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 CalcWindowNextAutoFitSize(ImGuiWindowPtr window)
     {
-        Vector2 __retval;
         ImGuiWindow* native_window = window.NativePtr;
-        ImGuiNative.igCalcWindowNextAutoFitSize(&__retval, native_window);
-        return __retval;
+        Vector2 ret = ImGuiNative.igCalcWindowNextAutoFitSize(native_window);
+        return ret;
     }
     public static float CalcWrapWidthForPos(Vector2 pos, float wrap_pos_x)
     {
         float ret = ImGuiNative.igCalcWrapWidthForPos(pos, wrap_pos_x);
         return ret;
     }
-    public static void CallContextHooks(nint context, ImGuiContextHookType type)
+    public static void CallContextHooks(nint ctx, ImGuiContextHookType type)
     {
-        ImGuiNative.igCallContextHooks(context, type);
+        ImGuiNative.igCallContextHooks(ctx, type);
     }
     public static bool CheckboxFlags(ReadOnlySpan<char> label, ref long flags, long flags_value)
     {
@@ -1224,6 +1290,11 @@ public static unsafe partial class ImGuiInternal
             }
             return ret != 0;
         }
+    }
+    public static void CleanupIniSettings(ImGuiSettingsCleanupArgsPtr args)
+    {
+        ImGuiSettingsCleanupArgs* native_args = args.NativePtr;
+        ImGuiNative.igCleanupIniSettings(native_args);
     }
     public static void ClearActiveID()
     {
@@ -2121,6 +2192,12 @@ public static unsafe partial class ImGuiInternal
         ImFontGlyph* native_glyph = glyph.NativePtr;
         ImGuiNative.igDebugNodeFontGlyph(native_font, native_glyph);
     }
+    public static void DebugNodeFontGlyphsForSrcMask(ImFontPtr font, ImFontBakedPtr baked, int src_mask)
+    {
+        ImFont* native_font = font.NativePtr;
+        ImFontBaked* native_baked = baked.NativePtr;
+        ImGuiNative.igDebugNodeFontGlyphsForSrcMask(native_font, native_baked, src_mask);
+    }
     public static void DebugNodeInputTextState(ImGuiInputTextStatePtr state)
     {
         ImGuiInputTextState* native_state = state.NativePtr;
@@ -2298,10 +2375,23 @@ public static unsafe partial class ImGuiInternal
         ImGuiTable* native_table = table.NativePtr;
         ImGuiNative.igDebugNodeTable(native_table);
     }
-    public static void DebugNodeTableSettings(ImGuiTableSettingsPtr settings)
+    public static void DebugNodeTableSettings(ImGuiTableSettingsPtr settings, ImGuiTablePtr table)
     {
         ImGuiTableSettings* native_settings = settings.NativePtr;
-        ImGuiNative.igDebugNodeTableSettings(native_settings);
+        ImGuiTable* native_table = table.NativePtr;
+        ImGuiNative.igDebugNodeTableSettings(native_settings, native_table);
+    }
+    public static void DebugNodeTexture(ImTextureDataPtr tex, int int_id)
+    {
+        ImTextureData* native_tex = tex.NativePtr;
+        ImFontAtlasRect* highlight_rect = null;
+        ImGuiNative.igDebugNodeTexture(native_tex, int_id, highlight_rect);
+    }
+    public static void DebugNodeTexture(ImTextureDataPtr tex, int int_id, ImFontAtlasRectPtr highlight_rect)
+    {
+        ImTextureData* native_tex = tex.NativePtr;
+        ImFontAtlasRect* native_highlight_rect = highlight_rect.NativePtr;
+        ImGuiNative.igDebugNodeTexture(native_tex, int_id, native_highlight_rect);
     }
     public static void DebugNodeTypingSelectState(ImGuiTypingSelectStatePtr state)
     {
@@ -2491,6 +2581,107 @@ public static unsafe partial class ImGuiInternal
         if (line_begin_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_line_begin);
+        }
+    }
+    public static ulong DebugTextureIDToU64(nint tex_id)
+    {
+        ulong ret = ImGuiNative.igDebugTextureIDToU64(tex_id);
+        return ret;
+    }
+    public static void DemoMarker(ReadOnlySpan<char> file, int line, ReadOnlySpan<char> section)
+    {
+        byte* native_file;
+        int file_byteCount = 0;
+        if (file != null)
+        {
+            file_byteCount = Encoding.UTF8.GetByteCount(file);
+            if (file_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_file = Util.Allocate(file_byteCount + 1);
+            }
+            else
+            {
+                byte* native_file_stackBytes = stackalloc byte[file_byteCount + 1];
+                native_file = native_file_stackBytes;
+            }
+            int native_file_offset = Util.GetUtf8(file, native_file, file_byteCount);
+            native_file[native_file_offset] = 0;
+        }
+        else { native_file = null; }
+        byte* native_section;
+        int section_byteCount = 0;
+        if (section != null)
+        {
+            section_byteCount = Encoding.UTF8.GetByteCount(section);
+            if (section_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_section = Util.Allocate(section_byteCount + 1);
+            }
+            else
+            {
+                byte* native_section_stackBytes = stackalloc byte[section_byteCount + 1];
+                native_section = native_section_stackBytes;
+            }
+            int native_section_offset = Util.GetUtf8(section, native_section, section_byteCount);
+            native_section[native_section_offset] = 0;
+        }
+        else { native_section = null; }
+        ImGuiNative.igDemoMarker(native_file, line, native_section);
+        if (file_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_file);
+        }
+        if (section_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_section);
+        }
+    }
+    public static void DemoMarker(string file, int line, string section)
+    {
+        byte* native_file;
+        int file_byteCount = 0;
+        if (file != null)
+        {
+            file_byteCount = Encoding.UTF8.GetByteCount(file);
+            if (file_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_file = Util.Allocate(file_byteCount + 1);
+            }
+            else
+            {
+                byte* native_file_stackBytes = stackalloc byte[file_byteCount + 1];
+                native_file = native_file_stackBytes;
+            }
+            int native_file_offset = Util.GetUtf8(file, native_file, file_byteCount);
+            native_file[native_file_offset] = 0;
+        }
+        else { native_file = null; }
+        byte* native_section;
+        int section_byteCount = 0;
+        if (section != null)
+        {
+            section_byteCount = Encoding.UTF8.GetByteCount(section);
+            if (section_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_section = Util.Allocate(section_byteCount + 1);
+            }
+            else
+            {
+                byte* native_section_stackBytes = stackalloc byte[section_byteCount + 1];
+                native_section = native_section_stackBytes;
+            }
+            int native_section_offset = Util.GetUtf8(section, native_section, section_byteCount);
+            native_section[native_section_offset] = 0;
+        }
+        else { native_section = null; }
+        ImGuiNative.igDemoMarker(native_file, line, native_section);
+        if (file_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_file);
+        }
+        if (section_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_section);
         }
     }
     public static void DestroyPlatformWindow(ImGuiViewportPPtr viewport)
@@ -3014,20 +3205,24 @@ public static unsafe partial class ImGuiInternal
         ImGuiErrorRecoveryState* native_state_in = state_in.NativePtr;
         ImGuiNative.igErrorRecoveryTryToRecoverWindowState(native_state_in);
     }
+    public static void ExtendHitBoxWhenNearViewportEdge(ImGuiWindowPtr window, ImRectPtr bb, float threshold, ImGuiAxis axis)
+    {
+        ImGuiWindow* native_window = window.NativePtr;
+        ImRect* native_bb = bb.NativePtr;
+        ImGuiNative.igExtendHitBoxWhenNearViewportEdge(native_window, native_bb, threshold, axis);
+    }
     public static Vector2 FindBestWindowPosForPopup(ImGuiWindowPtr window)
     {
-        Vector2 __retval;
         ImGuiWindow* native_window = window.NativePtr;
-        ImGuiNative.igFindBestWindowPosForPopup(&__retval, native_window);
-        return __retval;
+        Vector2 ret = ImGuiNative.igFindBestWindowPosForPopup(native_window);
+        return ret;
     }
     public static Vector2 FindBestWindowPosForPopupEx(Vector2 ref_pos, Vector2 size, ref ImGuiDir last_dir, ImRect r_outer, ImRect r_avoid, ImGuiPopupPositionPolicy policy)
     {
-        Vector2 __retval;
         fixed (ImGuiDir* native_last_dir = &last_dir)
         {
-            ImGuiNative.igFindBestWindowPosForPopupEx(&__retval, ref_pos, size, native_last_dir, r_outer, r_avoid, policy);
-            return __retval;
+            Vector2 ret = ImGuiNative.igFindBestWindowPosForPopupEx(ref_pos, size, native_last_dir, r_outer, r_avoid, policy);
+            return ret;
         }
     }
     public static ImGuiWindowPtr FindBlockingModal(ImGuiWindowPtr window)
@@ -3040,6 +3235,12 @@ public static unsafe partial class ImGuiInternal
     {
         ImGuiWindow* native_window = window.NativePtr;
         ImGuiWindow* ret = ImGuiNative.igFindBottomMostVisibleWindowWithinBeginStack(native_window);
+        return new ImGuiWindowPtr(ret);
+    }
+    public static ImGuiWindowPtr FindFrontMostVisibleChildWindow(ImGuiWindowPtr window)
+    {
+        ImGuiWindow* native_window = window.NativePtr;
+        ImGuiWindow* ret = ImGuiNative.igFindFrontMostVisibleChildWindow(native_window);
         return new ImGuiWindowPtr(ret);
     }
     public static ImGuiViewportPPtr FindHoveredViewportFromPlatformWindowStack(Vector2 mouse_platform_pos)
@@ -3057,6 +3258,17 @@ public static unsafe partial class ImGuiInternal
                 ImGuiNative.igFindHoveredWindowEx(pos, native_find_first_and_in_any_viewport, native_out_hovered_window, native_out_hovered_window_under_moving_window);
             }
         }
+    }
+    public static ImGuiInputEventPtr FindLatestInputEvent(nint ctx, ImGuiInputEventType type)
+    {
+        int arg = -1;
+        ImGuiInputEvent* ret = ImGuiNative.igFindLatestInputEvent(ctx, type, arg);
+        return new ImGuiInputEventPtr(ret);
+    }
+    public static ImGuiInputEventPtr FindLatestInputEvent(nint ctx, ImGuiInputEventType type, int arg)
+    {
+        ImGuiInputEvent* ret = ImGuiNative.igFindLatestInputEvent(ctx, type, arg);
+        return new ImGuiInputEventPtr(ret);
     }
     public static ImGuiOldColumnsPtr FindOrCreateColumns(ImGuiWindowPtr window, uint id)
     {
@@ -3462,20 +3674,15 @@ public static unsafe partial class ImGuiInternal
         uint ret = ImGuiNative.igGetIDWithSeed_Int(n, seed);
         return ret;
     }
-    public static ImGuiIOPtr GetIOEx(nint ctx)
+    public static ImGuiIOPtr GetIO(nint ctx)
     {
-        ImGuiIO* ret = ImGuiNative.igGetIOEx(ctx);
+        ImGuiIO* ret = ImGuiNative.igGetIO_ContextPtr(ctx);
         return new ImGuiIOPtr(ret);
     }
     public static ImGuiInputTextStatePtr GetInputTextState(uint id)
     {
         ImGuiInputTextState* ret = ImGuiNative.igGetInputTextState(id);
         return new ImGuiInputTextStatePtr(ret);
-    }
-    public static ImGuiItemFlags GetItemFlags()
-    {
-        ImGuiItemFlags ret = ImGuiNative.igGetItemFlags();
-        return ret;
     }
     public static ImGuiItemStatusFlags GetItemStatusFlags()
     {
@@ -3499,9 +3706,8 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 GetKeyMagnitude2d(ImGuiKey key_left, ImGuiKey key_right, ImGuiKey key_up, ImGuiKey key_down)
     {
-        Vector2 __retval;
-        ImGuiNative.igGetKeyMagnitude2d(&__retval, key_left, key_right, key_up, key_down);
-        return __retval;
+        Vector2 ret = ImGuiNative.igGetKeyMagnitude2d(key_left, key_right, key_up, key_down);
+        return ret;
     }
     public static uint GetKeyOwner(ImGuiKey key)
     {
@@ -3513,6 +3719,11 @@ public static unsafe partial class ImGuiInternal
         ImGuiKeyOwnerData* ret = ImGuiNative.igGetKeyOwnerData(ctx, key);
         return new ImGuiKeyOwnerDataPtr(ret);
     }
+    public static ImGuiMouseButton GetMouseButtonFromPopupFlags(ImGuiPopupFlags flags)
+    {
+        ImGuiMouseButton ret = ImGuiNative.igGetMouseButtonFromPopupFlags(flags);
+        return ret;
+    }
     public static ImGuiMultiSelectStatePtr GetMultiSelectState(uint id)
     {
         ImGuiMultiSelectState* ret = ImGuiNative.igGetMultiSelectState(id);
@@ -3523,27 +3734,41 @@ public static unsafe partial class ImGuiInternal
         float ret = ImGuiNative.igGetNavTweakPressedAmount(axis);
         return ret;
     }
-    public static ImGuiPlatformIOPtr GetPlatformIOEx(nint ctx)
+    public static float GetPixelDensity()
     {
-        ImGuiPlatformIO* ret = ImGuiNative.igGetPlatformIOEx(ctx);
+        float ret = ImGuiNative.igGetPixelDensity();
+        return ret;
+    }
+    public static ImGuiPlatformIOPtr GetPlatformIO(nint ctx)
+    {
+        ImGuiPlatformIO* ret = ImGuiNative.igGetPlatformIO_ContextPtr(ctx);
         return new ImGuiPlatformIOPtr(ret);
     }
     public static ImRect GetPopupAllowedExtentRect(ImGuiWindowPtr window)
     {
-        ImRect __retval;
         ImGuiWindow* native_window = window.NativePtr;
-        ImGuiNative.igGetPopupAllowedExtentRect(&__retval, native_window);
-        return __retval;
+        ImRect ret = ImGuiNative.igGetPopupAllowedExtentRect(native_window);
+        return ret;
+    }
+    public static float GetRoundedFontSize(float size)
+    {
+        float ret = ImGuiNative.igGetRoundedFontSize(size);
+        return ret;
+    }
+    public static float GetScale()
+    {
+        float ret = ImGuiNative.igGetScale();
+        return ret;
     }
     public static ImGuiKeyRoutingDataPtr GetShortcutRoutingData(ImGuiKey key_chord)
     {
         ImGuiKeyRoutingData* ret = ImGuiNative.igGetShortcutRoutingData(key_chord);
         return new ImGuiKeyRoutingDataPtr(ret);
     }
-    public static ImGuiDataVarInfoPtr GetStyleVarInfo(ImGuiStyleVar idx)
+    public static ImGuiStyleVarInfoPtr GetStyleVarInfo(ImGuiStyleVar idx)
     {
-        ImGuiDataVarInfo* ret = ImGuiNative.igGetStyleVarInfo(idx);
-        return new ImGuiDataVarInfoPtr(ret);
+        ImGuiStyleVarInfo* ret = ImGuiNative.igGetStyleVarInfo(idx);
+        return new ImGuiStyleVarInfoPtr(ret);
     }
     public static ImGuiWindowPtr GetTopMostAndVisiblePopupModal()
     {
@@ -3613,10 +3838,9 @@ public static unsafe partial class ImGuiInternal
     }
     public static ImRect GetWindowScrollbarRect(ImGuiWindowPtr window, ImGuiAxis axis)
     {
-        ImRect __retval;
         ImGuiWindow* native_window = window.NativePtr;
-        ImGuiNative.igGetWindowScrollbarRect(&__retval, native_window, axis);
-        return __retval;
+        ImRect ret = ImGuiNative.igGetWindowScrollbarRect(native_window, axis);
+        return ret;
     }
     public static int ImAbs(int x)
     {
@@ -3640,27 +3864,23 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 ImBezierCubicCalc(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, float t)
     {
-        Vector2 __retval;
-        ImGuiNative.igImBezierCubicCalc(&__retval, p1, p2, p3, p4, t);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImBezierCubicCalc(p1, p2, p3, p4, t);
+        return ret;
     }
     public static Vector2 ImBezierCubicClosestPoint(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 p, int num_segments)
     {
-        Vector2 __retval;
-        ImGuiNative.igImBezierCubicClosestPoint(&__retval, p1, p2, p3, p4, p, num_segments);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImBezierCubicClosestPoint(p1, p2, p3, p4, p, num_segments);
+        return ret;
     }
-    public static Vector2 ImBezierCubicClosestPointCasteljau(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 p, float tess_tol)
+    public static Vector2 ImBezierCubicClosestPointCasteljau(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 p, float max_error)
     {
-        Vector2 __retval;
-        ImGuiNative.igImBezierCubicClosestPointCasteljau(&__retval, p1, p2, p3, p4, p, tess_tol);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImBezierCubicClosestPointCasteljau(p1, p2, p3, p4, p, max_error);
+        return ret;
     }
     public static Vector2 ImBezierQuadraticCalc(Vector2 p1, Vector2 p2, Vector2 p3, float t)
     {
-        Vector2 __retval;
-        ImGuiNative.igImBezierQuadraticCalc(&__retval, p1, p2, p3, t);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImBezierQuadraticCalc(p1, p2, p3, t);
+        return ret;
     }
     public static void ImBitArrayClearAllBits(ref uint arr, int bitcount)
     {
@@ -3703,6 +3923,11 @@ public static unsafe partial class ImGuiInternal
             return ret != 0;
         }
     }
+    public static float ImCeilFast(float f)
+    {
+        float ret = ImGuiNative.igImCeilFast(f);
+        return ret;
+    }
     public static bool ImCharIsBlankA(byte c)
     {
         byte ret = ImGuiNative.igImCharIsBlankA(c);
@@ -3718,11 +3943,25 @@ public static unsafe partial class ImGuiInternal
         byte ret = ImGuiNative.igImCharIsXdigitA(c);
         return ret != 0;
     }
+    public static int ImClamp(int v, int mn, int mx)
+    {
+        int ret = ImGuiNative.igImClamp_Int(v, mn, mx);
+        return ret;
+    }
+    public static float ImClamp(float v, float mn, float mx)
+    {
+        float ret = ImGuiNative.igImClamp_Float(v, mn, mx);
+        return ret;
+    }
     public static Vector2 ImClamp(Vector2 v, Vector2 mn, Vector2 mx)
     {
-        Vector2 __retval;
-        ImGuiNative.igImClamp(&__retval, v, mn, mx);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImClamp_Vec2(v, mn, mx);
+        return ret;
+    }
+    public static uint ImCountSetBits(uint v)
+    {
+        uint ret = ImGuiNative.igImCountSetBits(v);
+        return ret;
     }
     public static float ImDot(Vector2 a, Vector2 b)
     {
@@ -4173,44 +4412,133 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 ImFloor(Vector2 v)
     {
-        Vector2 __retval;
-        ImGuiNative.igImFloor_Vec2(&__retval, v);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImFloor_Vec2(v);
+        return ret;
     }
-    public static void ImFontAtlasBuildFinish(ImFontAtlasPtr atlas)
+    public static void ImFontAtlasAddDrawListSharedData(ImFontAtlasPtr atlas, nint data)
     {
         ImFontAtlas* native_atlas = atlas.NativePtr;
-        ImGuiNative.igImFontAtlasBuildFinish(native_atlas);
+        ImGuiNative.igImFontAtlasAddDrawListSharedData(native_atlas, data);
+    }
+    public static ImFontBakedPtr ImFontAtlasBakedAdd(ImFontAtlasPtr atlas, ImFontPtr font, float font_size, float font_rasterizer_density, uint baked_id)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFont* native_font = font.NativePtr;
+        ImFontBaked* ret = ImGuiNative.igImFontAtlasBakedAdd(native_atlas, native_font, font_size, font_rasterizer_density, baked_id);
+        return new ImFontBakedPtr(ret);
+    }
+    public static ImFontGlyphPtr ImFontAtlasBakedAddFontGlyph(ImFontAtlasPtr atlas, ImFontBakedPtr baked, ImFontConfigPtr src, ImFontGlyphPtr in_glyph)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFontBaked* native_baked = baked.NativePtr;
+        ImFontConfig* native_src = src.NativePtr;
+        ImFontGlyph* native_in_glyph = in_glyph.NativePtr;
+        ImFontGlyph* ret = ImGuiNative.igImFontAtlasBakedAddFontGlyph(native_atlas, native_baked, native_src, native_in_glyph);
+        return new ImFontGlyphPtr(ret);
+    }
+    public static void ImFontAtlasBakedAddFontGlyphAdvancedX(ImFontAtlasPtr atlas, ImFontBakedPtr baked, ImFontConfigPtr src, ushort codepoint, float advance_x)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFontBaked* native_baked = baked.NativePtr;
+        ImFontConfig* native_src = src.NativePtr;
+        ImGuiNative.igImFontAtlasBakedAddFontGlyphAdvancedX(native_atlas, native_baked, native_src, codepoint, advance_x);
+    }
+    public static void ImFontAtlasBakedDiscard(ImFontAtlasPtr atlas, ImFontPtr font, ImFontBakedPtr baked)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFont* native_font = font.NativePtr;
+        ImFontBaked* native_baked = baked.NativePtr;
+        ImGuiNative.igImFontAtlasBakedDiscard(native_atlas, native_font, native_baked);
+    }
+    public static void ImFontAtlasBakedDiscardFontGlyph(ImFontAtlasPtr atlas, ImFontPtr font, ImFontBakedPtr baked, ImFontGlyphPtr glyph)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFont* native_font = font.NativePtr;
+        ImFontBaked* native_baked = baked.NativePtr;
+        ImFontGlyph* native_glyph = glyph.NativePtr;
+        ImGuiNative.igImFontAtlasBakedDiscardFontGlyph(native_atlas, native_font, native_baked, native_glyph);
+    }
+    public static ImFontBakedPtr ImFontAtlasBakedGetClosestMatch(ImFontAtlasPtr atlas, ImFontPtr font, float font_size, float font_rasterizer_density)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFont* native_font = font.NativePtr;
+        ImFontBaked* ret = ImGuiNative.igImFontAtlasBakedGetClosestMatch(native_atlas, native_font, font_size, font_rasterizer_density);
+        return new ImFontBakedPtr(ret);
+    }
+    public static uint ImFontAtlasBakedGetId(uint font_id, float baked_size, float rasterizer_density)
+    {
+        uint ret = ImGuiNative.igImFontAtlasBakedGetId(font_id, baked_size, rasterizer_density);
+        return ret;
+    }
+    public static ImFontBakedPtr ImFontAtlasBakedGetOrAdd(ImFontAtlasPtr atlas, ImFontPtr font, float font_size, float font_rasterizer_density)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFont* native_font = font.NativePtr;
+        ImFontBaked* ret = ImGuiNative.igImFontAtlasBakedGetOrAdd(native_atlas, native_font, font_size, font_rasterizer_density);
+        return new ImFontBakedPtr(ret);
+    }
+    public static void ImFontAtlasBakedSetFontGlyphBitmap(ImFontAtlasPtr atlas, ImFontBakedPtr baked, ImFontConfigPtr src, ImFontGlyphPtr glyph, ImTextureRectPtr r, ref byte src_pixels, ImTextureFormat src_fmt, int src_pitch)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFontBaked* native_baked = baked.NativePtr;
+        ImFontConfig* native_src = src.NativePtr;
+        ImFontGlyph* native_glyph = glyph.NativePtr;
+        ImTextureRect* native_r = r.NativePtr;
+        fixed (byte* native_src_pixels = &src_pixels)
+        {
+            ImGuiNative.igImFontAtlasBakedSetFontGlyphBitmap(native_atlas, native_baked, native_src, native_glyph, native_r, native_src_pixels, src_fmt, src_pitch);
+        }
+    }
+    public static void ImFontAtlasBuildClear(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasBuildClear(native_atlas);
+    }
+    public static void ImFontAtlasBuildDestroy(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasBuildDestroy(native_atlas);
+    }
+    public static void ImFontAtlasBuildDiscardBakes(ImFontAtlasPtr atlas, int unused_frames)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasBuildDiscardBakes(native_atlas, unused_frames);
+    }
+    public static void ImFontAtlasBuildGetOversampleFactors(ImFontConfigPtr src, ImFontBakedPtr baked, out int out_oversample_h, out int out_oversample_v)
+    {
+        ImFontConfig* native_src = src.NativePtr;
+        ImFontBaked* native_baked = baked.NativePtr;
+        fixed (int* native_out_oversample_h = &out_oversample_h)
+        {
+            fixed (int* native_out_oversample_v = &out_oversample_v)
+            {
+                ImGuiNative.igImFontAtlasBuildGetOversampleFactors(native_src, native_baked, native_out_oversample_h, native_out_oversample_v);
+            }
+        }
     }
     public static void ImFontAtlasBuildInit(ImFontAtlasPtr atlas)
     {
         ImFontAtlas* native_atlas = atlas.NativePtr;
         ImGuiNative.igImFontAtlasBuildInit(native_atlas);
     }
-    public static void ImFontAtlasBuildMultiplyCalcLookupTable(out byte out_table, float in_multiply_factor)
-    {
-        fixed (byte* native_out_table = &out_table)
-        {
-            ImGuiNative.igImFontAtlasBuildMultiplyCalcLookupTable(native_out_table, in_multiply_factor);
-        }
-    }
-    public static void ImFontAtlasBuildMultiplyRectAlpha8(ref byte table, ref byte pixels, int x, int y, int w, int h, int stride)
-    {
-        fixed (byte* native_table = &table)
-        {
-            fixed (byte* native_pixels = &pixels)
-            {
-                ImGuiNative.igImFontAtlasBuildMultiplyRectAlpha8(native_table, native_pixels, x, y, w, h, stride);
-            }
-        }
-    }
-    public static void ImFontAtlasBuildPackCustomRects(ImFontAtlasPtr atlas, nint stbrp_context_opaque)
+    public static void ImFontAtlasBuildLegacyPreloadAllGlyphRanges(ImFontAtlasPtr atlas)
     {
         ImFontAtlas* native_atlas = atlas.NativePtr;
-        void* native_stbrp_context_opaque = (void*)stbrp_context_opaque.ToPointer();
-        ImGuiNative.igImFontAtlasBuildPackCustomRects(native_atlas, native_stbrp_context_opaque);
+        ImGuiNative.igImFontAtlasBuildLegacyPreloadAllGlyphRanges(native_atlas);
     }
-    public static void ImFontAtlasBuildRender32bppRectFromString(ImFontAtlasPtr atlas, int x, int y, int w, int h, ReadOnlySpan<char> in_str, byte in_marker_char, uint in_marker_pixel_value)
+    public static void ImFontAtlasBuildMain(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasBuildMain(native_atlas);
+    }
+    public static void ImFontAtlasBuildNotifySetFont(ImFontAtlasPtr atlas, ImFontPtr old_font, ImFontPtr new_font)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFont* native_old_font = old_font.NativePtr;
+        ImFont* native_new_font = new_font.NativePtr;
+        ImGuiNative.igImFontAtlasBuildNotifySetFont(native_atlas, native_old_font, native_new_font);
+    }
+    public static void ImFontAtlasBuildRenderBitmapFromString(ImFontAtlasPtr atlas, int x, int y, int w, int h, ReadOnlySpan<char> in_str, byte in_marker_char)
     {
         ImFontAtlas* native_atlas = atlas.NativePtr;
         byte* native_in_str;
@@ -4231,13 +4559,13 @@ public static unsafe partial class ImGuiInternal
             native_in_str[native_in_str_offset] = 0;
         }
         else { native_in_str = null; }
-        ImGuiNative.igImFontAtlasBuildRender32bppRectFromString(native_atlas, x, y, w, h, native_in_str, in_marker_char, in_marker_pixel_value);
+        ImGuiNative.igImFontAtlasBuildRenderBitmapFromString(native_atlas, x, y, w, h, native_in_str, in_marker_char);
         if (in_str_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_in_str);
         }
     }
-    public static void ImFontAtlasBuildRender32bppRectFromString(ImFontAtlasPtr atlas, int x, int y, int w, int h, string in_str, byte in_marker_char, uint in_marker_pixel_value)
+    public static void ImFontAtlasBuildRenderBitmapFromString(ImFontAtlasPtr atlas, int x, int y, int w, int h, string in_str, byte in_marker_char)
     {
         ImFontAtlas* native_atlas = atlas.NativePtr;
         byte* native_in_str;
@@ -4258,82 +4586,486 @@ public static unsafe partial class ImGuiInternal
             native_in_str[native_in_str_offset] = 0;
         }
         else { native_in_str = null; }
-        ImGuiNative.igImFontAtlasBuildRender32bppRectFromString(native_atlas, x, y, w, h, native_in_str, in_marker_char, in_marker_pixel_value);
+        ImGuiNative.igImFontAtlasBuildRenderBitmapFromString(native_atlas, x, y, w, h, native_in_str, in_marker_char);
         if (in_str_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_in_str);
         }
     }
-    public static void ImFontAtlasBuildRender8bppRectFromString(ImFontAtlasPtr atlas, int x, int y, int w, int h, ReadOnlySpan<char> in_str, byte in_marker_char, byte in_marker_pixel_value)
+    public static void ImFontAtlasBuildSetupFontLoader(ImFontAtlasPtr atlas, ImFontLoaderPtr font_loader)
     {
         ImFontAtlas* native_atlas = atlas.NativePtr;
-        byte* native_in_str;
-        int in_str_byteCount = 0;
-        if (in_str != null)
-        {
-            in_str_byteCount = Encoding.UTF8.GetByteCount(in_str);
-            if (in_str_byteCount > Util.StackAllocationSizeLimit)
-            {
-                native_in_str = Util.Allocate(in_str_byteCount + 1);
-            }
-            else
-            {
-                byte* native_in_str_stackBytes = stackalloc byte[in_str_byteCount + 1];
-                native_in_str = native_in_str_stackBytes;
-            }
-            int native_in_str_offset = Util.GetUtf8(in_str, native_in_str, in_str_byteCount);
-            native_in_str[native_in_str_offset] = 0;
-        }
-        else { native_in_str = null; }
-        ImGuiNative.igImFontAtlasBuildRender8bppRectFromString(native_atlas, x, y, w, h, native_in_str, in_marker_char, in_marker_pixel_value);
-        if (in_str_byteCount > Util.StackAllocationSizeLimit)
-        {
-            Util.Free(native_in_str);
-        }
+        ImFontLoader* native_font_loader = font_loader.NativePtr;
+        ImGuiNative.igImFontAtlasBuildSetupFontLoader(native_atlas, native_font_loader);
     }
-    public static void ImFontAtlasBuildRender8bppRectFromString(ImFontAtlasPtr atlas, int x, int y, int w, int h, string in_str, byte in_marker_char, byte in_marker_pixel_value)
-    {
-        ImFontAtlas* native_atlas = atlas.NativePtr;
-        byte* native_in_str;
-        int in_str_byteCount = 0;
-        if (in_str != null)
-        {
-            in_str_byteCount = Encoding.UTF8.GetByteCount(in_str);
-            if (in_str_byteCount > Util.StackAllocationSizeLimit)
-            {
-                native_in_str = Util.Allocate(in_str_byteCount + 1);
-            }
-            else
-            {
-                byte* native_in_str_stackBytes = stackalloc byte[in_str_byteCount + 1];
-                native_in_str = native_in_str_stackBytes;
-            }
-            int native_in_str_offset = Util.GetUtf8(in_str, native_in_str, in_str_byteCount);
-            native_in_str[native_in_str_offset] = 0;
-        }
-        else { native_in_str = null; }
-        ImGuiNative.igImFontAtlasBuildRender8bppRectFromString(native_atlas, x, y, w, h, native_in_str, in_marker_char, in_marker_pixel_value);
-        if (in_str_byteCount > Util.StackAllocationSizeLimit)
-        {
-            Util.Free(native_in_str);
-        }
-    }
-    public static void ImFontAtlasBuildSetupFont(ImFontAtlasPtr atlas, ImFontPtr font, ImFontConfigPtr font_config, float ascent, float descent)
+    public static void ImFontAtlasBuildSetupFontSpecialGlyphs(ImFontAtlasPtr atlas, ImFontPtr font, ImFontConfigPtr src)
     {
         ImFontAtlas* native_atlas = atlas.NativePtr;
         ImFont* native_font = font.NativePtr;
-        ImFontConfig* native_font_config = font_config.NativePtr;
-        ImGuiNative.igImFontAtlasBuildSetupFont(native_atlas, native_font, native_font_config, ascent, descent);
+        ImFontConfig* native_src = src.NativePtr;
+        ImGuiNative.igImFontAtlasBuildSetupFontSpecialGlyphs(native_atlas, native_font, native_src);
     }
-    public static nint* ImFontAtlasGetBuilderForStbTruetype()
-    {
-        nint* ret = ImGuiNative.igImFontAtlasGetBuilderForStbTruetype();
-        return ret;
-    }
-    public static void ImFontAtlasUpdateConfigDataPointers(ImFontAtlasPtr atlas)
+    public static void ImFontAtlasBuildUpdatePointers(ImFontAtlasPtr atlas)
     {
         ImFontAtlas* native_atlas = atlas.NativePtr;
-        ImGuiNative.igImFontAtlasUpdateConfigDataPointers(native_atlas);
+        ImGuiNative.igImFontAtlasBuildUpdatePointers(native_atlas);
+    }
+    public static void ImFontAtlasDebugLogTextureRequests(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasDebugLogTextureRequests(native_atlas);
+    }
+    public static void ImFontAtlasFontDestroyOutput(ImFontAtlasPtr atlas, ImFontPtr font)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFont* native_font = font.NativePtr;
+        ImGuiNative.igImFontAtlasFontDestroyOutput(native_atlas, native_font);
+    }
+    public static void ImFontAtlasFontDestroySourceData(ImFontAtlasPtr atlas, ImFontConfigPtr src)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFontConfig* native_src = src.NativePtr;
+        ImGuiNative.igImFontAtlasFontDestroySourceData(native_atlas, native_src);
+    }
+    public static void ImFontAtlasFontDiscardBakes(ImFontAtlasPtr atlas, ImFontPtr font, int unused_frames)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFont* native_font = font.NativePtr;
+        ImGuiNative.igImFontAtlasFontDiscardBakes(native_atlas, native_font, unused_frames);
+    }
+    public static bool ImFontAtlasFontInitOutput(ImFontAtlasPtr atlas, ImFontPtr font)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFont* native_font = font.NativePtr;
+        byte ret = ImGuiNative.igImFontAtlasFontInitOutput(native_atlas, native_font);
+        return ret != 0;
+    }
+    public static void ImFontAtlasFontRebuildOutput(ImFontAtlasPtr atlas, ImFontPtr font)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFont* native_font = font.NativePtr;
+        ImGuiNative.igImFontAtlasFontRebuildOutput(native_atlas, native_font);
+    }
+    public static void ImFontAtlasFontSourceAddToFont(ImFontAtlasPtr atlas, ImFontPtr font, ImFontConfigPtr src)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFont* native_font = font.NativePtr;
+        ImFontConfig* native_src = src.NativePtr;
+        ImGuiNative.igImFontAtlasFontSourceAddToFont(native_atlas, native_font, native_src);
+    }
+    public static bool ImFontAtlasFontSourceInit(ImFontAtlasPtr atlas, ImFontConfigPtr src)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFontConfig* native_src = src.NativePtr;
+        byte ret = ImGuiNative.igImFontAtlasFontSourceInit(native_atlas, native_src);
+        return ret != 0;
+    }
+    public static ImFontLoaderPtr ImFontAtlasGetFontLoaderForStbTruetype()
+    {
+        ImFontLoader* ret = ImGuiNative.igImFontAtlasGetFontLoaderForStbTruetype();
+        return new ImFontLoaderPtr(ret);
+    }
+    public static bool ImFontAtlasGetMouseCursorTexData(ImFontAtlasPtr atlas, ImGuiMouseCursor cursor_type, out Vector2 out_offset, out Vector2 out_size, out Vector2 out_uv_border, out Vector2 out_uv_fill)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        fixed (Vector2* native_out_offset = &out_offset)
+        {
+            fixed (Vector2* native_out_size = &out_size)
+            {
+                fixed (Vector2* native_out_uv_border = &out_uv_border)
+                {
+                    fixed (Vector2* native_out_uv_fill = &out_uv_fill)
+                    {
+                        byte ret = ImGuiNative.igImFontAtlasGetMouseCursorTexData(native_atlas, cursor_type, native_out_offset, native_out_size, native_out_uv_border, native_out_uv_fill);
+                        return ret != 0;
+                    }
+                }
+            }
+        }
+    }
+    public static bool ImFontAtlasHeuristicShouldUseDefaultVectorFont(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        byte ret = ImGuiNative.igImFontAtlasHeuristicShouldUseDefaultVectorFont(native_atlas);
+        return ret != 0;
+    }
+    public static int ImFontAtlasPackAddRect(ImFontAtlasPtr atlas, int w, int h)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFontAtlasRectEntry* overwrite_entry = null;
+        int ret = ImGuiNative.igImFontAtlasPackAddRect(native_atlas, w, h, overwrite_entry);
+        return ret;
+    }
+    public static int ImFontAtlasPackAddRect(ImFontAtlasPtr atlas, int w, int h, ImFontAtlasRectEntryPtr overwrite_entry)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImFontAtlasRectEntry* native_overwrite_entry = overwrite_entry.NativePtr;
+        int ret = ImGuiNative.igImFontAtlasPackAddRect(native_atlas, w, h, native_overwrite_entry);
+        return ret;
+    }
+    public static void ImFontAtlasPackDiscardRect(ImFontAtlasPtr atlas, int id)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasPackDiscardRect(native_atlas, id);
+    }
+    public static ImTextureRectPtr ImFontAtlasPackGetRect(ImFontAtlasPtr atlas, int id)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImTextureRect* ret = ImGuiNative.igImFontAtlasPackGetRect(native_atlas, id);
+        return new ImTextureRectPtr(ret);
+    }
+    public static ImTextureRectPtr ImFontAtlasPackGetRectSafe(ImFontAtlasPtr atlas, int id)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImTextureRect* ret = ImGuiNative.igImFontAtlasPackGetRectSafe(native_atlas, id);
+        return new ImTextureRectPtr(ret);
+    }
+    public static void ImFontAtlasPackInit(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasPackInit(native_atlas);
+    }
+    public static uint ImFontAtlasRectId_GetGeneration(int id)
+    {
+        uint ret = ImGuiNative.igImFontAtlasRectId_GetGeneration(id);
+        return ret;
+    }
+    public static int ImFontAtlasRectId_GetIndex(int id)
+    {
+        int ret = ImGuiNative.igImFontAtlasRectId_GetIndex(id);
+        return ret;
+    }
+    public static int ImFontAtlasRectId_Make(int index_idx, int gen_idx)
+    {
+        int ret = ImGuiNative.igImFontAtlasRectId_Make(index_idx, gen_idx);
+        return ret;
+    }
+    public static void ImFontAtlasRemoveDrawListSharedData(ImFontAtlasPtr atlas, nint data)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasRemoveDrawListSharedData(native_atlas, data);
+    }
+    public static ImTextureDataPtr ImFontAtlasTextureAdd(ImFontAtlasPtr atlas, int w, int h)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImTextureData* ret = ImGuiNative.igImFontAtlasTextureAdd(native_atlas, w, h);
+        return new ImTextureDataPtr(ret);
+    }
+    public static void ImFontAtlasTextureBlockConvert(ref byte src_pixels, ImTextureFormat src_fmt, int src_pitch, ref byte dst_pixels, ImTextureFormat dst_fmt, int dst_pitch, int w, int h)
+    {
+        fixed (byte* native_src_pixels = &src_pixels)
+        {
+            fixed (byte* native_dst_pixels = &dst_pixels)
+            {
+                ImGuiNative.igImFontAtlasTextureBlockConvert(native_src_pixels, src_fmt, src_pitch, native_dst_pixels, dst_fmt, dst_pitch, w, h);
+            }
+        }
+    }
+    public static void ImFontAtlasTextureBlockCopy(ImTextureDataPtr src_tex, int src_x, int src_y, ImTextureDataPtr dst_tex, int dst_x, int dst_y, int w, int h)
+    {
+        ImTextureData* native_src_tex = src_tex.NativePtr;
+        ImTextureData* native_dst_tex = dst_tex.NativePtr;
+        ImGuiNative.igImFontAtlasTextureBlockCopy(native_src_tex, src_x, src_y, native_dst_tex, dst_x, dst_y, w, h);
+    }
+    public static void ImFontAtlasTextureBlockFill(ImTextureDataPtr dst_tex, int dst_x, int dst_y, int w, int h, uint col)
+    {
+        ImTextureData* native_dst_tex = dst_tex.NativePtr;
+        ImGuiNative.igImFontAtlasTextureBlockFill(native_dst_tex, dst_x, dst_y, w, h, col);
+    }
+    public static void ImFontAtlasTextureBlockPostProcess(ImFontAtlasPostProcessDataPtr data)
+    {
+        ImFontAtlasPostProcessData* native_data = data.NativePtr;
+        ImGuiNative.igImFontAtlasTextureBlockPostProcess(native_data);
+    }
+    public static void ImFontAtlasTextureBlockPostProcessMultiply(ImFontAtlasPostProcessDataPtr data, float multiply_factor)
+    {
+        ImFontAtlasPostProcessData* native_data = data.NativePtr;
+        ImGuiNative.igImFontAtlasTextureBlockPostProcessMultiply(native_data, multiply_factor);
+    }
+    public static void ImFontAtlasTextureBlockQueueUpload(ImFontAtlasPtr atlas, ImTextureDataPtr tex, int x, int y, int w, int h)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImTextureData* native_tex = tex.NativePtr;
+        ImGuiNative.igImFontAtlasTextureBlockQueueUpload(native_atlas, native_tex, x, y, w, h);
+    }
+    public static void ImFontAtlasTextureCompact(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasTextureCompact(native_atlas);
+    }
+    public static ImVec2i ImFontAtlasTextureGetSizeEstimate(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImVec2i ret = ImGuiNative.igImFontAtlasTextureGetSizeEstimate(native_atlas);
+        return ret;
+    }
+    public static void ImFontAtlasTextureGrow(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        int old_w = -1;
+        int old_h = -1;
+        ImGuiNative.igImFontAtlasTextureGrow(native_atlas, old_w, old_h);
+    }
+    public static void ImFontAtlasTextureGrow(ImFontAtlasPtr atlas, int old_w)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        int old_h = -1;
+        ImGuiNative.igImFontAtlasTextureGrow(native_atlas, old_w, old_h);
+    }
+    public static void ImFontAtlasTextureGrow(ImFontAtlasPtr atlas, int old_w, int old_h)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasTextureGrow(native_atlas, old_w, old_h);
+    }
+    public static void ImFontAtlasTextureMakeSpace(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasTextureMakeSpace(native_atlas);
+    }
+    public static void ImFontAtlasTextureRepack(ImFontAtlasPtr atlas, int w, int h)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasTextureRepack(native_atlas, w, h);
+    }
+    public static void ImFontAtlasUpdateDrawListsSharedData(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasUpdateDrawListsSharedData(native_atlas);
+    }
+    public static void ImFontAtlasUpdateDrawListsTextures(ImFontAtlasPtr atlas, ImTextureRef old_tex, ImTextureRef new_tex)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igImFontAtlasUpdateDrawListsTextures(native_atlas, old_tex, new_tex);
+    }
+    public static void ImFontAtlasUpdateNewFrame(ImFontAtlasPtr atlas, int frame_count, bool renderer_has_textures)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        byte native_renderer_has_textures = renderer_has_textures ? (byte)1 : (byte)0;
+        ImGuiNative.igImFontAtlasUpdateNewFrame(native_atlas, frame_count, native_renderer_has_textures);
+    }
+    public static float ImFontBaked_BuildLoadGlyphAdvanceX(ImFontBakedPtr baked, ushort codepoint)
+    {
+        ImFontBaked* native_baked = baked.NativePtr;
+        float ret = ImGuiNative.igImFontBaked_BuildLoadGlyphAdvanceX(native_baked, codepoint);
+        return ret;
+    }
+    public static Vector2 ImFontCalcTextSizeEx(ImFontPtr font, float size, float max_width, float wrap_width, ReadOnlySpan<char> text_begin, ReadOnlySpan<char> text_end_display, out byte* out_remaining, out Vector2 out_offset, ImDrawTextFlags flags)
+    {
+        ImFont* native_font = font.NativePtr;
+        byte* native_text_begin;
+        int text_begin_byteCount = 0;
+            text_begin_byteCount = Encoding.UTF8.GetByteCount(text_begin);
+            if (text_begin_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text_begin = Util.Allocate(text_begin_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_begin_stackBytes = stackalloc byte[text_begin_byteCount + 1];
+                native_text_begin = native_text_begin_stackBytes;
+            }
+            int native_text_begin_offset = Util.GetUtf8(text_begin, native_text_begin, text_begin_byteCount);
+            native_text_begin[native_text_begin_offset] = 0;
+        byte* native_text_end_display;
+        int text_end_display_byteCount = 0;
+        if (text_end_display != null)
+        {
+            text_end_display_byteCount = Encoding.UTF8.GetByteCount(text_end_display);
+            if (text_end_display_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text_end_display = Util.Allocate(text_end_display_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_end_display_stackBytes = stackalloc byte[text_end_display_byteCount + 1];
+                native_text_end_display = native_text_end_display_stackBytes;
+            }
+            int native_text_end_display_offset = Util.GetUtf8(text_end_display, native_text_end_display, text_end_display_byteCount);
+            native_text_end_display[native_text_end_display_offset] = 0;
+        }
+        else { native_text_end_display = null; }
+        fixed (byte** native_out_remaining = &out_remaining)
+        {
+            fixed (Vector2* native_out_offset = &out_offset)
+            {
+                Vector2 ret = ImGuiNative.igImFontCalcTextSizeEx(native_font, size, max_width, wrap_width, native_text_begin, native_text_end_display, native_text_end_display+text_end_display_byteCount, native_out_remaining, native_out_offset, flags);
+                if (text_begin_byteCount > Util.StackAllocationSizeLimit)
+                {
+                    Util.Free(native_text_begin);
+                }
+                if (text_end_display_byteCount > Util.StackAllocationSizeLimit)
+                {
+                    Util.Free(native_text_end_display);
+                }
+                return ret;
+            }
+        }
+    }
+    public static Vector2 ImFontCalcTextSizeEx(ImFontPtr font, float size, float max_width, float wrap_width, string text_begin, string text_end_display, out byte* out_remaining, out Vector2 out_offset, ImDrawTextFlags flags)
+    {
+        ImFont* native_font = font.NativePtr;
+        byte* native_text_begin;
+        int text_begin_byteCount = 0;
+            text_begin_byteCount = Encoding.UTF8.GetByteCount(text_begin);
+            if (text_begin_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text_begin = Util.Allocate(text_begin_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_begin_stackBytes = stackalloc byte[text_begin_byteCount + 1];
+                native_text_begin = native_text_begin_stackBytes;
+            }
+            int native_text_begin_offset = Util.GetUtf8(text_begin, native_text_begin, text_begin_byteCount);
+            native_text_begin[native_text_begin_offset] = 0;
+        byte* native_text_end_display;
+        int text_end_display_byteCount = 0;
+        if (text_end_display != null)
+        {
+            text_end_display_byteCount = Encoding.UTF8.GetByteCount(text_end_display);
+            if (text_end_display_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text_end_display = Util.Allocate(text_end_display_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_end_display_stackBytes = stackalloc byte[text_end_display_byteCount + 1];
+                native_text_end_display = native_text_end_display_stackBytes;
+            }
+            int native_text_end_display_offset = Util.GetUtf8(text_end_display, native_text_end_display, text_end_display_byteCount);
+            native_text_end_display[native_text_end_display_offset] = 0;
+        }
+        else { native_text_end_display = null; }
+        fixed (byte** native_out_remaining = &out_remaining)
+        {
+            fixed (Vector2* native_out_offset = &out_offset)
+            {
+                Vector2 ret = ImGuiNative.igImFontCalcTextSizeEx(native_font, size, max_width, wrap_width, native_text_begin, native_text_end_display, native_text_end_display+text_end_display_byteCount, native_out_remaining, native_out_offset, flags);
+                if (text_begin_byteCount > Util.StackAllocationSizeLimit)
+                {
+                    Util.Free(native_text_begin);
+                }
+                if (text_end_display_byteCount > Util.StackAllocationSizeLimit)
+                {
+                    Util.Free(native_text_end_display);
+                }
+                return ret;
+            }
+        }
+    }
+    public static string ImFontCalcWordWrapPositionEx(ImFontPtr font, float size, ReadOnlySpan<char> text, float wrap_width)
+    {
+        ImFont* native_font = font.NativePtr;
+        byte* native_text;
+        int text_byteCount = 0;
+        if (text != null)
+        {
+            text_byteCount = Encoding.UTF8.GetByteCount(text);
+            if (text_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text = Util.Allocate(text_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_stackBytes = stackalloc byte[text_byteCount + 1];
+                native_text = native_text_stackBytes;
+            }
+            int native_text_offset = Util.GetUtf8(text, native_text, text_byteCount);
+            native_text[native_text_offset] = 0;
+        }
+        else { native_text = null; }
+        ImDrawTextFlags flags = (ImDrawTextFlags)0;
+        byte* ret = ImGuiNative.igImFontCalcWordWrapPositionEx(native_font, size, native_text, native_text+text_byteCount, wrap_width, flags);
+        if (text_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_text);
+        }
+        return Util.StringFromPtr(ret);
+    }
+    public static string ImFontCalcWordWrapPositionEx(ImFontPtr font, float size, string text, float wrap_width)
+    {
+        ImFont* native_font = font.NativePtr;
+        byte* native_text;
+        int text_byteCount = 0;
+        if (text != null)
+        {
+            text_byteCount = Encoding.UTF8.GetByteCount(text);
+            if (text_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text = Util.Allocate(text_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_stackBytes = stackalloc byte[text_byteCount + 1];
+                native_text = native_text_stackBytes;
+            }
+            int native_text_offset = Util.GetUtf8(text, native_text, text_byteCount);
+            native_text[native_text_offset] = 0;
+        }
+        else { native_text = null; }
+        ImDrawTextFlags flags = (ImDrawTextFlags)0;
+        byte* ret = ImGuiNative.igImFontCalcWordWrapPositionEx(native_font, size, native_text, native_text+text_byteCount, wrap_width, flags);
+        if (text_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_text);
+        }
+        return Util.StringFromPtr(ret);
+    }
+    public static string ImFontCalcWordWrapPositionEx(ImFontPtr font, float size, ReadOnlySpan<char> text, float wrap_width, ImDrawTextFlags flags)
+    {
+        ImFont* native_font = font.NativePtr;
+        byte* native_text;
+        int text_byteCount = 0;
+        if (text != null)
+        {
+            text_byteCount = Encoding.UTF8.GetByteCount(text);
+            if (text_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text = Util.Allocate(text_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_stackBytes = stackalloc byte[text_byteCount + 1];
+                native_text = native_text_stackBytes;
+            }
+            int native_text_offset = Util.GetUtf8(text, native_text, text_byteCount);
+            native_text[native_text_offset] = 0;
+        }
+        else { native_text = null; }
+        byte* ret = ImGuiNative.igImFontCalcWordWrapPositionEx(native_font, size, native_text, native_text+text_byteCount, wrap_width, flags);
+        if (text_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_text);
+        }
+        return Util.StringFromPtr(ret);
+    }
+    public static string ImFontCalcWordWrapPositionEx(ImFontPtr font, float size, string text, float wrap_width, ImDrawTextFlags flags)
+    {
+        ImFont* native_font = font.NativePtr;
+        byte* native_text;
+        int text_byteCount = 0;
+        if (text != null)
+        {
+            text_byteCount = Encoding.UTF8.GetByteCount(text);
+            if (text_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text = Util.Allocate(text_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_stackBytes = stackalloc byte[text_byteCount + 1];
+                native_text = native_text_stackBytes;
+            }
+            int native_text_offset = Util.GetUtf8(text, native_text, text_byteCount);
+            native_text[native_text_offset] = 0;
+        }
+        else { native_text = null; }
+        byte* ret = ImGuiNative.igImFontCalcWordWrapPositionEx(native_font, size, native_text, native_text+text_byteCount, wrap_width, flags);
+        if (text_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_text);
+        }
+        return Util.StringFromPtr(ret);
     }
     public static int ImFormatString(ReadOnlySpan<char> buf, nuint buf_size, ReadOnlySpan<char> fmt)
     {
@@ -4445,6 +5177,60 @@ public static unsafe partial class ImGuiInternal
         void* native_data = (void*)data.ToPointer();
         uint ret = ImGuiNative.igImHashData(native_data, data_size, seed);
         return ret;
+    }
+    public static string ImHashSkipUncontributingPrefix(ReadOnlySpan<char> label)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte* ret = ImGuiNative.igImHashSkipUncontributingPrefix(native_label);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        return Util.StringFromPtr(ret);
+    }
+    public static string ImHashSkipUncontributingPrefix(string label)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte* ret = ImGuiNative.igImHashSkipUncontributingPrefix(native_label);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        return Util.StringFromPtr(ret);
     }
     public static uint ImHashStr(ReadOnlySpan<char> data)
     {
@@ -4634,6 +5420,16 @@ public static unsafe partial class ImGuiInternal
         byte ret = ImGuiNative.igImIsPowerOfTwo_U64(v);
         return ret != 0;
     }
+    public static bool ImIsTruncated(float x)
+    {
+        byte ret = ImGuiNative.igImIsTruncated(x);
+        return ret != 0;
+    }
+    public static bool ImIsTruncated4(float x, float y, float z, float w)
+    {
+        byte ret = ImGuiNative.igImIsTruncated4(x, y, z, w);
+        return ret != 0;
+    }
     public static float ImLengthSqr(Vector2 lhs)
     {
         float ret = ImGuiNative.igImLengthSqr_Vec2(lhs);
@@ -4646,27 +5442,23 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 ImLerp(Vector2 a, Vector2 b, float t)
     {
-        Vector2 __retval;
-        ImGuiNative.igImLerp_Vec2Float(&__retval, a, b, t);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImLerp_Vec2Float(a, b, t);
+        return ret;
     }
     public static Vector2 ImLerp(Vector2 a, Vector2 b, Vector2 t)
     {
-        Vector2 __retval;
-        ImGuiNative.igImLerp_Vec2Vec2(&__retval, a, b, t);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImLerp_Vec2Vec2(a, b, t);
+        return ret;
     }
     public static Vector4 ImLerp(Vector4 a, Vector4 b, float t)
     {
-        Vector4 __retval;
-        ImGuiNative.igImLerp_Vec4(&__retval, a, b, t);
-        return __retval;
+        Vector4 ret = ImGuiNative.igImLerp_Vec4(a, b, t);
+        return ret;
     }
     public static Vector2 ImLineClosestPoint(Vector2 a, Vector2 b, Vector2 p)
     {
-        Vector2 __retval;
-        ImGuiNative.igImLineClosestPoint(&__retval, a, b, p);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImLineClosestPoint(a, b, p);
+        return ret;
     }
     public static float ImLinearRemapClamp(float s0, float s1, float d0, float d1, float x)
     {
@@ -4688,17 +5480,51 @@ public static unsafe partial class ImGuiInternal
         double ret = ImGuiNative.igImLog_double(x);
         return ret;
     }
+    public static int ImMax(int lhs, int rhs)
+    {
+        int ret = ImGuiNative.igImMax_Int(lhs, rhs);
+        return ret;
+    }
+    public static float ImMax(float lhs, float rhs)
+    {
+        float ret = ImGuiNative.igImMax_Float(lhs, rhs);
+        return ret;
+    }
     public static Vector2 ImMax(Vector2 lhs, Vector2 rhs)
     {
-        Vector2 __retval;
-        ImGuiNative.igImMax(&__retval, lhs, rhs);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImMax_Vec2(lhs, rhs);
+        return ret;
+    }
+    public static nint ImMemdup(nint src, nuint size)
+    {
+        void* native_src = (void*)src.ToPointer();
+        void* ret = ImGuiNative.igImMemdup(native_src, size);
+        return (nint)ret;
+    }
+    public static int ImMin(int lhs, int rhs)
+    {
+        int ret = ImGuiNative.igImMin_Int(lhs, rhs);
+        return ret;
+    }
+    public static float ImMin(float lhs, float rhs)
+    {
+        float ret = ImGuiNative.igImMin_Float(lhs, rhs);
+        return ret;
     }
     public static Vector2 ImMin(Vector2 lhs, Vector2 rhs)
     {
-        Vector2 __retval;
-        ImGuiNative.igImMin(&__retval, lhs, rhs);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImMin_Vec2(lhs, rhs);
+        return ret;
+    }
+    public static float ImMod(float a, float b)
+    {
+        float ret = ImGuiNative.igImMod_Float(a, b);
+        return ret;
+    }
+    public static double ImMod(double a, double b)
+    {
+        double ret = ImGuiNative.igImMod_double(a, b);
+        return ret;
     }
     public static int ImModPositive(int a, int b)
     {
@@ -4707,9 +5533,8 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 ImMul(Vector2 lhs, Vector2 rhs)
     {
-        Vector2 __retval;
-        ImGuiNative.igImMul(&__retval, lhs, rhs);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImMul(lhs, rhs);
+        return ret;
     }
     public static string ImParseFormatFindEnd(ReadOnlySpan<char> format)
     {
@@ -5177,9 +6002,33 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 ImRotate(Vector2 v, float cos_a, float sin_a)
     {
-        Vector2 __retval;
-        ImGuiNative.igImRotate(&__retval, v, cos_a, sin_a);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImRotate(v, cos_a, sin_a);
+        return ret;
+    }
+    public static float ImRoundPositive(float f)
+    {
+        float ret = ImGuiNative.igImRoundPositive(f);
+        return ret;
+    }
+    public static float ImRoundPositive64(float f)
+    {
+        float ret = ImGuiNative.igImRoundPositive64(f);
+        return ret;
+    }
+    public static float ImRoundSigned(float f)
+    {
+        float ret = ImGuiNative.igImRoundSigned_Float(f);
+        return ret;
+    }
+    public static Vector2 ImRoundSigned(Vector2 v)
+    {
+        Vector2 ret = ImGuiNative.igImRoundSigned_Vec2(v);
+        return ret;
+    }
+    public static float ImRoundSigned64(float f)
+    {
+        float ret = ImGuiNative.igImRoundSigned64(f);
+        return ret;
     }
     public static float ImRsqrt(float x)
     {
@@ -5189,6 +6038,11 @@ public static unsafe partial class ImGuiInternal
     public static double ImRsqrt(double x)
     {
         double ret = ImGuiNative.igImRsqrt_double(x);
+        return ret;
+    }
+    public static float ImRsqrtPrecise(float x)
+    {
+        float ret = ImGuiNative.igImRsqrtPrecise(x);
         return ret;
     }
     public static float ImSaturate(float f)
@@ -6056,6 +6910,116 @@ public static unsafe partial class ImGuiInternal
         }
         return ret;
     }
+    public static string ImTextCalcWordWrapNextLineStart(ReadOnlySpan<char> text)
+    {
+        byte* native_text;
+        int text_byteCount = 0;
+        if (text != null)
+        {
+            text_byteCount = Encoding.UTF8.GetByteCount(text);
+            if (text_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text = Util.Allocate(text_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_stackBytes = stackalloc byte[text_byteCount + 1];
+                native_text = native_text_stackBytes;
+            }
+            int native_text_offset = Util.GetUtf8(text, native_text, text_byteCount);
+            native_text[native_text_offset] = 0;
+        }
+        else { native_text = null; }
+        ImDrawTextFlags flags = (ImDrawTextFlags)0;
+        byte* ret = ImGuiNative.igImTextCalcWordWrapNextLineStart(native_text, native_text+text_byteCount, flags);
+        if (text_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_text);
+        }
+        return Util.StringFromPtr(ret);
+    }
+    public static string ImTextCalcWordWrapNextLineStart(string text)
+    {
+        byte* native_text;
+        int text_byteCount = 0;
+        if (text != null)
+        {
+            text_byteCount = Encoding.UTF8.GetByteCount(text);
+            if (text_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text = Util.Allocate(text_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_stackBytes = stackalloc byte[text_byteCount + 1];
+                native_text = native_text_stackBytes;
+            }
+            int native_text_offset = Util.GetUtf8(text, native_text, text_byteCount);
+            native_text[native_text_offset] = 0;
+        }
+        else { native_text = null; }
+        ImDrawTextFlags flags = (ImDrawTextFlags)0;
+        byte* ret = ImGuiNative.igImTextCalcWordWrapNextLineStart(native_text, native_text+text_byteCount, flags);
+        if (text_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_text);
+        }
+        return Util.StringFromPtr(ret);
+    }
+    public static string ImTextCalcWordWrapNextLineStart(ReadOnlySpan<char> text, ImDrawTextFlags flags)
+    {
+        byte* native_text;
+        int text_byteCount = 0;
+        if (text != null)
+        {
+            text_byteCount = Encoding.UTF8.GetByteCount(text);
+            if (text_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text = Util.Allocate(text_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_stackBytes = stackalloc byte[text_byteCount + 1];
+                native_text = native_text_stackBytes;
+            }
+            int native_text_offset = Util.GetUtf8(text, native_text, text_byteCount);
+            native_text[native_text_offset] = 0;
+        }
+        else { native_text = null; }
+        byte* ret = ImGuiNative.igImTextCalcWordWrapNextLineStart(native_text, native_text+text_byteCount, flags);
+        if (text_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_text);
+        }
+        return Util.StringFromPtr(ret);
+    }
+    public static string ImTextCalcWordWrapNextLineStart(string text, ImDrawTextFlags flags)
+    {
+        byte* native_text;
+        int text_byteCount = 0;
+        if (text != null)
+        {
+            text_byteCount = Encoding.UTF8.GetByteCount(text);
+            if (text_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_text = Util.Allocate(text_byteCount + 1);
+            }
+            else
+            {
+                byte* native_text_stackBytes = stackalloc byte[text_byteCount + 1];
+                native_text = native_text_stackBytes;
+            }
+            int native_text_offset = Util.GetUtf8(text, native_text, text_byteCount);
+            native_text[native_text_offset] = 0;
+        }
+        else { native_text = null; }
+        byte* ret = ImGuiNative.igImTextCalcWordWrapNextLineStart(native_text, native_text+text_byteCount, flags);
+        if (text_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_text);
+        }
+        return Util.StringFromPtr(ret);
+    }
     public static int ImTextCharFromUtf8(out uint out_char, ReadOnlySpan<char> in_text)
     {
         byte* native_in_text;
@@ -6116,12 +7080,12 @@ public static unsafe partial class ImGuiInternal
             return ret;
         }
     }
-    public static string ImTextCharToUtf8(out byte out_buf, uint c)
+    public static int ImTextCharToUtf8(out byte out_buf, uint c)
     {
         fixed (byte* native_out_buf = &out_buf)
         {
-            byte* ret = ImGuiNative.igImTextCharToUtf8(native_out_buf, c);
-            return Util.StringFromPtr(ret);
+            int ret = ImGuiNative.igImTextCharToUtf8(native_out_buf, c);
+            return ret;
         }
     }
     public static int ImTextCountCharsFromUtf8(ReadOnlySpan<char> in_text)
@@ -6286,7 +7250,7 @@ public static unsafe partial class ImGuiInternal
         }
         return ret;
     }
-    public static string ImTextFindPreviousUtf8Codepoint(ReadOnlySpan<char> in_text_start, ReadOnlySpan<char> in_text_curr)
+    public static string ImTextFindPreviousUtf8Codepoint(ReadOnlySpan<char> in_text_start, ReadOnlySpan<char> in_p)
     {
         byte* native_in_text_start;
         int in_text_start_byteCount = 0;
@@ -6306,36 +7270,36 @@ public static unsafe partial class ImGuiInternal
             native_in_text_start[native_in_text_start_offset] = 0;
         }
         else { native_in_text_start = null; }
-        byte* native_in_text_curr;
-        int in_text_curr_byteCount = 0;
-        if (in_text_curr != null)
+        byte* native_in_p;
+        int in_p_byteCount = 0;
+        if (in_p != null)
         {
-            in_text_curr_byteCount = Encoding.UTF8.GetByteCount(in_text_curr);
-            if (in_text_curr_byteCount > Util.StackAllocationSizeLimit)
+            in_p_byteCount = Encoding.UTF8.GetByteCount(in_p);
+            if (in_p_byteCount > Util.StackAllocationSizeLimit)
             {
-                native_in_text_curr = Util.Allocate(in_text_curr_byteCount + 1);
+                native_in_p = Util.Allocate(in_p_byteCount + 1);
             }
             else
             {
-                byte* native_in_text_curr_stackBytes = stackalloc byte[in_text_curr_byteCount + 1];
-                native_in_text_curr = native_in_text_curr_stackBytes;
+                byte* native_in_p_stackBytes = stackalloc byte[in_p_byteCount + 1];
+                native_in_p = native_in_p_stackBytes;
             }
-            int native_in_text_curr_offset = Util.GetUtf8(in_text_curr, native_in_text_curr, in_text_curr_byteCount);
-            native_in_text_curr[native_in_text_curr_offset] = 0;
+            int native_in_p_offset = Util.GetUtf8(in_p, native_in_p, in_p_byteCount);
+            native_in_p[native_in_p_offset] = 0;
         }
-        else { native_in_text_curr = null; }
-        byte* ret = ImGuiNative.igImTextFindPreviousUtf8Codepoint(native_in_text_start, native_in_text_curr);
+        else { native_in_p = null; }
+        byte* ret = ImGuiNative.igImTextFindPreviousUtf8Codepoint(native_in_text_start, native_in_p);
         if (in_text_start_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_in_text_start);
         }
-        if (in_text_curr_byteCount > Util.StackAllocationSizeLimit)
+        if (in_p_byteCount > Util.StackAllocationSizeLimit)
         {
-            Util.Free(native_in_text_curr);
+            Util.Free(native_in_p);
         }
         return Util.StringFromPtr(ret);
     }
-    public static string ImTextFindPreviousUtf8Codepoint(string in_text_start, string in_text_curr)
+    public static string ImTextFindPreviousUtf8Codepoint(string in_text_start, string in_p)
     {
         byte* native_in_text_start;
         int in_text_start_byteCount = 0;
@@ -6355,34 +7319,136 @@ public static unsafe partial class ImGuiInternal
             native_in_text_start[native_in_text_start_offset] = 0;
         }
         else { native_in_text_start = null; }
-        byte* native_in_text_curr;
-        int in_text_curr_byteCount = 0;
-        if (in_text_curr != null)
+        byte* native_in_p;
+        int in_p_byteCount = 0;
+        if (in_p != null)
         {
-            in_text_curr_byteCount = Encoding.UTF8.GetByteCount(in_text_curr);
-            if (in_text_curr_byteCount > Util.StackAllocationSizeLimit)
+            in_p_byteCount = Encoding.UTF8.GetByteCount(in_p);
+            if (in_p_byteCount > Util.StackAllocationSizeLimit)
             {
-                native_in_text_curr = Util.Allocate(in_text_curr_byteCount + 1);
+                native_in_p = Util.Allocate(in_p_byteCount + 1);
             }
             else
             {
-                byte* native_in_text_curr_stackBytes = stackalloc byte[in_text_curr_byteCount + 1];
-                native_in_text_curr = native_in_text_curr_stackBytes;
+                byte* native_in_p_stackBytes = stackalloc byte[in_p_byteCount + 1];
+                native_in_p = native_in_p_stackBytes;
             }
-            int native_in_text_curr_offset = Util.GetUtf8(in_text_curr, native_in_text_curr, in_text_curr_byteCount);
-            native_in_text_curr[native_in_text_curr_offset] = 0;
+            int native_in_p_offset = Util.GetUtf8(in_p, native_in_p, in_p_byteCount);
+            native_in_p[native_in_p_offset] = 0;
         }
-        else { native_in_text_curr = null; }
-        byte* ret = ImGuiNative.igImTextFindPreviousUtf8Codepoint(native_in_text_start, native_in_text_curr);
+        else { native_in_p = null; }
+        byte* ret = ImGuiNative.igImTextFindPreviousUtf8Codepoint(native_in_text_start, native_in_p);
         if (in_text_start_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_in_text_start);
         }
-        if (in_text_curr_byteCount > Util.StackAllocationSizeLimit)
+        if (in_p_byteCount > Util.StackAllocationSizeLimit)
         {
-            Util.Free(native_in_text_curr);
+            Util.Free(native_in_p);
         }
         return Util.StringFromPtr(ret);
+    }
+    public static string ImTextFindValidUtf8CodepointEnd(ReadOnlySpan<char> in_text_start, ReadOnlySpan<char> in_p)
+    {
+        byte* native_in_text_start;
+        int in_text_start_byteCount = 0;
+        if (in_text_start != null)
+        {
+            in_text_start_byteCount = Encoding.UTF8.GetByteCount(in_text_start);
+            if (in_text_start_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_in_text_start = Util.Allocate(in_text_start_byteCount + 1);
+            }
+            else
+            {
+                byte* native_in_text_start_stackBytes = stackalloc byte[in_text_start_byteCount + 1];
+                native_in_text_start = native_in_text_start_stackBytes;
+            }
+            int native_in_text_start_offset = Util.GetUtf8(in_text_start, native_in_text_start, in_text_start_byteCount);
+            native_in_text_start[native_in_text_start_offset] = 0;
+        }
+        else { native_in_text_start = null; }
+        byte* native_in_p;
+        int in_p_byteCount = 0;
+        if (in_p != null)
+        {
+            in_p_byteCount = Encoding.UTF8.GetByteCount(in_p);
+            if (in_p_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_in_p = Util.Allocate(in_p_byteCount + 1);
+            }
+            else
+            {
+                byte* native_in_p_stackBytes = stackalloc byte[in_p_byteCount + 1];
+                native_in_p = native_in_p_stackBytes;
+            }
+            int native_in_p_offset = Util.GetUtf8(in_p, native_in_p, in_p_byteCount);
+            native_in_p[native_in_p_offset] = 0;
+        }
+        else { native_in_p = null; }
+        byte* ret = ImGuiNative.igImTextFindValidUtf8CodepointEnd(native_in_text_start, native_in_text_start+in_text_start_byteCount, native_in_p);
+        if (in_text_start_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_in_text_start);
+        }
+        if (in_p_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_in_p);
+        }
+        return Util.StringFromPtr(ret);
+    }
+    public static string ImTextFindValidUtf8CodepointEnd(string in_text_start, string in_p)
+    {
+        byte* native_in_text_start;
+        int in_text_start_byteCount = 0;
+        if (in_text_start != null)
+        {
+            in_text_start_byteCount = Encoding.UTF8.GetByteCount(in_text_start);
+            if (in_text_start_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_in_text_start = Util.Allocate(in_text_start_byteCount + 1);
+            }
+            else
+            {
+                byte* native_in_text_start_stackBytes = stackalloc byte[in_text_start_byteCount + 1];
+                native_in_text_start = native_in_text_start_stackBytes;
+            }
+            int native_in_text_start_offset = Util.GetUtf8(in_text_start, native_in_text_start, in_text_start_byteCount);
+            native_in_text_start[native_in_text_start_offset] = 0;
+        }
+        else { native_in_text_start = null; }
+        byte* native_in_p;
+        int in_p_byteCount = 0;
+        if (in_p != null)
+        {
+            in_p_byteCount = Encoding.UTF8.GetByteCount(in_p);
+            if (in_p_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_in_p = Util.Allocate(in_p_byteCount + 1);
+            }
+            else
+            {
+                byte* native_in_p_stackBytes = stackalloc byte[in_p_byteCount + 1];
+                native_in_p = native_in_p_stackBytes;
+            }
+            int native_in_p_offset = Util.GetUtf8(in_p, native_in_p, in_p_byteCount);
+            native_in_p[native_in_p_offset] = 0;
+        }
+        else { native_in_p = null; }
+        byte* ret = ImGuiNative.igImTextFindValidUtf8CodepointEnd(native_in_text_start, native_in_text_start+in_text_start_byteCount, native_in_p);
+        if (in_text_start_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_in_text_start);
+        }
+        if (in_p_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_in_p);
+        }
+        return Util.StringFromPtr(ret);
+    }
+    public static void ImTextInitClassifiers()
+    {
+        ImGuiNative.igImTextInitClassifiers();
     }
     public static int ImTextStrFromUtf8(nint out_buf, int out_buf_size, ReadOnlySpan<char> in_text)
     {
@@ -6504,6 +7570,32 @@ public static unsafe partial class ImGuiInternal
             return ret;
         }
     }
+    public static int ImTextureDataGetFormatBytesPerPixel(ImTextureFormat format)
+    {
+        int ret = ImGuiNative.igImTextureDataGetFormatBytesPerPixel(format);
+        return ret;
+    }
+    public static string ImTextureDataGetFormatName(ImTextureFormat format)
+    {
+        byte* ret = ImGuiNative.igImTextureDataGetFormatName(format);
+        return Util.StringFromPtr(ret);
+    }
+    public static string ImTextureDataGetStatusName(ImTextureStatus status)
+    {
+        byte* ret = ImGuiNative.igImTextureDataGetStatusName(status);
+        return Util.StringFromPtr(ret);
+    }
+    public static void ImTextureDataQueueUpload(ImTextureDataPtr tex, int x, int y, int w, int h)
+    {
+        ImTextureData* native_tex = tex.NativePtr;
+        ImGuiNative.igImTextureDataQueueUpload(native_tex, x, y, w, h);
+    }
+    public static bool ImTextureDataUpdateNewFrame(ImTextureDataPtr tex)
+    {
+        ImTextureData* native_tex = tex.NativePtr;
+        byte ret = ImGuiNative.igImTextureDataUpdateNewFrame(native_tex);
+        return ret != 0;
+    }
     public static byte ImToUpper(byte c)
     {
         byte ret = ImGuiNative.igImToUpper(c);
@@ -6529,9 +7621,8 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 ImTriangleClosestPoint(Vector2 a, Vector2 b, Vector2 c, Vector2 p)
     {
-        Vector2 __retval;
-        ImGuiNative.igImTriangleClosestPoint(&__retval, a, b, c, p);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImTriangleClosestPoint(a, b, c, p);
+        return ret;
     }
     public static bool ImTriangleContainsPoint(Vector2 a, Vector2 b, Vector2 c, Vector2 p)
     {
@@ -6550,24 +7641,28 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 ImTrunc(Vector2 v)
     {
-        Vector2 __retval;
-        ImGuiNative.igImTrunc_Vec2(&__retval, v);
-        return __retval;
+        Vector2 ret = ImGuiNative.igImTrunc_Vec2(v);
+        return ret;
+    }
+    public static float ImTrunc64(float f)
+    {
+        float ret = ImGuiNative.igImTrunc64(f);
+        return ret;
     }
     public static int ImUpperPowerOfTwo(int v)
     {
         int ret = ImGuiNative.igImUpperPowerOfTwo(v);
         return ret;
     }
-    public static bool ImageButtonEx(uint id, nint user_texture_id, Vector2 image_size, Vector2 uv0, Vector2 uv1, Vector4 bg_col, Vector4 tint_col)
+    public static bool ImageButtonEx(uint id, ImTextureRef tex_ref, Vector2 image_size, Vector2 uv0, Vector2 uv1, Vector4 bg_col, Vector4 tint_col)
     {
         ImGuiButtonFlags flags = (ImGuiButtonFlags)0;
-        byte ret = ImGuiNative.igImageButtonEx(id, user_texture_id, image_size, uv0, uv1, bg_col, tint_col, flags);
+        byte ret = ImGuiNative.igImageButtonEx(id, tex_ref, image_size, uv0, uv1, bg_col, tint_col, flags);
         return ret != 0;
     }
-    public static bool ImageButtonEx(uint id, nint user_texture_id, Vector2 image_size, Vector2 uv0, Vector2 uv1, Vector4 bg_col, Vector4 tint_col, ImGuiButtonFlags flags)
+    public static bool ImageButtonEx(uint id, ImTextureRef tex_ref, Vector2 image_size, Vector2 uv0, Vector2 uv1, Vector4 bg_col, Vector4 tint_col, ImGuiButtonFlags flags)
     {
-        byte ret = ImGuiNative.igImageButtonEx(id, user_texture_id, image_size, uv0, uv1, bg_col, tint_col, flags);
+        byte ret = ImGuiNative.igImageButtonEx(id, tex_ref, image_size, uv0, uv1, bg_col, tint_col, flags);
         return ret != 0;
     }
     public static void Initialize()
@@ -7050,6 +8145,16 @@ public static unsafe partial class ImGuiInternal
         byte ret = ImGuiNative.igIsGamepadKey(key);
         return ret != 0;
     }
+    public static bool IsInNavFocusRoute(uint focus_scope_id)
+    {
+        byte ret = ImGuiNative.igIsInNavFocusRoute(focus_scope_id);
+        return ret != 0;
+    }
+    public static bool IsItemActiveAsInputText()
+    {
+        byte ret = ImGuiNative.igIsItemActiveAsInputText();
+        return ret != 0;
+    }
     public static bool IsKeyChordPressed(ImGuiKey key_chord, ImGuiInputFlags flags)
     {
         uint owner_id = 0;
@@ -7154,6 +8259,16 @@ public static unsafe partial class ImGuiInternal
         byte ret = ImGuiNative.igIsPopupOpen_ID(id, popup_flags);
         return ret != 0;
     }
+    public static bool IsPopupOpenRequestForItem(ImGuiPopupFlags flags, uint id)
+    {
+        byte ret = ImGuiNative.igIsPopupOpenRequestForItem(flags, id);
+        return ret != 0;
+    }
+    public static bool IsPopupOpenRequestForWindow(ImGuiPopupFlags flags)
+    {
+        byte ret = ImGuiNative.igIsPopupOpenRequestForWindow(flags);
+        return ret != 0;
+    }
     public static bool IsWindowAbove(ImGuiWindowPtr potential_above, ImGuiWindowPtr potential_below)
     {
         ImGuiWindow* native_potential_above = potential_above.NativePtr;
@@ -7181,6 +8296,12 @@ public static unsafe partial class ImGuiInternal
     {
         ImGuiWindow* native_window = window.NativePtr;
         byte ret = ImGuiNative.igIsWindowContentHoverable(native_window, flags);
+        return ret != 0;
+    }
+    public static bool IsWindowInBeginStack(ImGuiWindowPtr window)
+    {
+        ImGuiWindow* native_window = window.NativePtr;
+        byte ret = ImGuiNative.igIsWindowInBeginStack(native_window);
         return ret != 0;
     }
     public static bool IsWindowNavFocusable(ImGuiWindowPtr window)
@@ -7998,7 +9119,18 @@ public static unsafe partial class ImGuiInternal
         byte* native_p_selected = &native_p_selected_val;
         byte native_p_pressed_val = p_pressed ? (byte)1 : (byte)0;
         byte* native_p_pressed = &native_p_pressed_val;
-        ImGuiNative.igMultiSelectItemFooter(id, native_p_selected, native_p_pressed);
+        ImGuiMultiSelectFlags extra_flags = (ImGuiMultiSelectFlags)0;
+        ImGuiNative.igMultiSelectItemFooter(id, native_p_selected, native_p_pressed, extra_flags);
+        p_selected = native_p_selected_val != 0;
+        p_pressed = native_p_pressed_val != 0;
+    }
+    public static void MultiSelectItemFooter(uint id, ref bool p_selected, ref bool p_pressed, ImGuiMultiSelectFlags extra_flags)
+    {
+        byte native_p_selected_val = p_selected ? (byte)1 : (byte)0;
+        byte* native_p_selected = &native_p_selected_val;
+        byte native_p_pressed_val = p_pressed ? (byte)1 : (byte)0;
+        byte* native_p_pressed = &native_p_pressed_val;
+        ImGuiNative.igMultiSelectItemFooter(id, native_p_selected, native_p_pressed, extra_flags);
         p_selected = native_p_selected_val != 0;
         p_pressed = native_p_pressed_val != 0;
     }
@@ -8071,14 +9203,16 @@ public static unsafe partial class ImGuiInternal
     {
         ImGuiNative.igNavUpdateCurrentWindowIsScrollPushableX();
     }
-    public static void OpenPopupEx(uint id)
+    public static bool OpenPopupEx(uint id)
     {
         ImGuiPopupFlags popup_flags = ImGuiPopupFlags.None;
-        ImGuiNative.igOpenPopupEx(id, popup_flags);
+        byte ret = ImGuiNative.igOpenPopupEx(id, popup_flags);
+        return ret != 0;
     }
-    public static void OpenPopupEx(uint id, ImGuiPopupFlags popup_flags)
+    public static bool OpenPopupEx(uint id, ImGuiPopupFlags popup_flags)
     {
-        ImGuiNative.igOpenPopupEx(id, popup_flags);
+        byte ret = ImGuiNative.igOpenPopupEx(id, popup_flags);
+        return ret != 0;
     }
     public static void PopColumnsBackground()
     {
@@ -8087,6 +9221,10 @@ public static unsafe partial class ImGuiInternal
     public static void PopFocusScope()
     {
         ImGuiNative.igPopFocusScope();
+    }
+    public static void PopPasswordFont()
+    {
+        ImGuiNative.igPopPasswordFont();
     }
     public static void PushColumnClipRect(int column_index)
     {
@@ -8108,9 +9246,23 @@ public static unsafe partial class ImGuiInternal
     {
         ImGuiNative.igPushOverrideID(id);
     }
-    public static void RemoveContextHook(nint context, uint hook_to_remove)
+    public static void PushPasswordFont()
     {
-        ImGuiNative.igRemoveContextHook(context, hook_to_remove);
+        ImGuiNative.igPushPasswordFont();
+    }
+    public static void RegisterFontAtlas(ImFontAtlasPtr atlas)
+    {
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igRegisterFontAtlas(native_atlas);
+    }
+    public static void RegisterUserTexture(ImTextureDataPtr tex)
+    {
+        ImTextureData* native_tex = tex.NativePtr;
+        ImGuiNative.igRegisterUserTexture(native_tex);
+    }
+    public static void RemoveContextHook(nint ctx, uint hook_to_remove)
+    {
+        ImGuiNative.igRemoveContextHook(ctx, hook_to_remove);
     }
     public static void RemoveSettingsHandler(ReadOnlySpan<char> type_name)
     {
@@ -8180,10 +9332,10 @@ public static unsafe partial class ImGuiInternal
         ImDrawList* native_draw_list = draw_list.NativePtr;
         ImGuiNative.igRenderArrowDockMenu(native_draw_list, p_min, sz, col);
     }
-    public static void RenderArrowPointingAt(ImDrawListPtr draw_list, Vector2 pos, Vector2 half_sz, ImGuiDir direction, uint col)
+    public static void RenderArrowEx(ImDrawListPtr draw_list, Vector2 pos, uint col, float cos_a, float sin_a, float scale, Vector2 arrow_sizes, float arrow_th)
     {
         ImDrawList* native_draw_list = draw_list.NativePtr;
-        ImGuiNative.igRenderArrowPointingAt(native_draw_list, pos, half_sz, direction, col);
+        ImGuiNative.igRenderArrowEx(native_draw_list, pos, col, cos_a, sin_a, scale, arrow_sizes, arrow_th);
     }
     public static void RenderBullet(ImDrawListPtr draw_list, Vector2 pos, uint col)
     {
@@ -8195,27 +9347,40 @@ public static unsafe partial class ImGuiInternal
         ImDrawList* native_draw_list = draw_list.NativePtr;
         ImGuiNative.igRenderCheckMark(native_draw_list, pos, col, sz);
     }
-    public static void RenderColorRectWithAlphaCheckerboard(ImDrawListPtr draw_list, Vector2 p_min, Vector2 p_max, uint fill_col, float grid_step, Vector2 grid_off)
+    public static void RenderColorComponentMarker(ImRect bb, uint col, float rounding)
+    {
+        ImGuiNative.igRenderColorComponentMarker(bb, col, rounding);
+    }
+    public static void RenderColorRectWithAlphaCheckerboard(ImDrawListPtr draw_list, Vector2 p_min, Vector2 p_max, uint col, float alpha, float grid_step, Vector2 grid_off)
     {
         ImDrawList* native_draw_list = draw_list.NativePtr;
         float rounding = 0.0f;
         ImDrawFlags flags = (ImDrawFlags)0;
-        ImGuiNative.igRenderColorRectWithAlphaCheckerboard(native_draw_list, p_min, p_max, fill_col, grid_step, grid_off, rounding, flags);
+        ImGuiNative.igRenderColorRectWithAlphaCheckerboard(native_draw_list, p_min, p_max, col, alpha, grid_step, grid_off, rounding, flags);
     }
-    public static void RenderColorRectWithAlphaCheckerboard(ImDrawListPtr draw_list, Vector2 p_min, Vector2 p_max, uint fill_col, float grid_step, Vector2 grid_off, float rounding)
+    public static void RenderColorRectWithAlphaCheckerboard(ImDrawListPtr draw_list, Vector2 p_min, Vector2 p_max, uint col, float alpha, float grid_step, Vector2 grid_off, float rounding)
     {
         ImDrawList* native_draw_list = draw_list.NativePtr;
         ImDrawFlags flags = (ImDrawFlags)0;
-        ImGuiNative.igRenderColorRectWithAlphaCheckerboard(native_draw_list, p_min, p_max, fill_col, grid_step, grid_off, rounding, flags);
+        ImGuiNative.igRenderColorRectWithAlphaCheckerboard(native_draw_list, p_min, p_max, col, alpha, grid_step, grid_off, rounding, flags);
     }
-    public static void RenderColorRectWithAlphaCheckerboard(ImDrawListPtr draw_list, Vector2 p_min, Vector2 p_max, uint fill_col, float grid_step, Vector2 grid_off, float rounding, ImDrawFlags flags)
+    public static void RenderColorRectWithAlphaCheckerboard(ImDrawListPtr draw_list, Vector2 p_min, Vector2 p_max, uint col, float alpha, float grid_step, Vector2 grid_off, float rounding, ImDrawFlags flags)
     {
         ImDrawList* native_draw_list = draw_list.NativePtr;
-        ImGuiNative.igRenderColorRectWithAlphaCheckerboard(native_draw_list, p_min, p_max, fill_col, grid_step, grid_off, rounding, flags);
+        ImGuiNative.igRenderColorRectWithAlphaCheckerboard(native_draw_list, p_min, p_max, col, alpha, grid_step, grid_off, rounding, flags);
     }
-    public static void RenderDragDropTargetRect(ImRect bb, ImRect item_clip_rect)
+    public static void RenderDragDropTargetRectEx(ImDrawListPtr draw_list, ImRect bb, float rounding)
     {
-        ImGuiNative.igRenderDragDropTargetRect(bb, item_clip_rect);
+        ImDrawList* native_draw_list = draw_list.NativePtr;
+        ImGuiNative.igRenderDragDropTargetRectEx(native_draw_list, bb, rounding);
+    }
+    public static void RenderDragDropTargetRectForItem(ImRect bb)
+    {
+        ImGuiNative.igRenderDragDropTargetRectForItem(bb);
+    }
+    public static void RenderDragDropTargetRectForViewport(uint viewport_id, ImRect bb)
+    {
+        ImGuiNative.igRenderDragDropTargetRectForViewport(viewport_id, bb);
     }
     public static void RenderFrame(Vector2 p_min, Vector2 p_max, uint fill_col)
     {
@@ -8250,16 +9415,22 @@ public static unsafe partial class ImGuiInternal
     public static void RenderNavCursor(ImRect bb, uint id)
     {
         ImGuiNavRenderCursorFlags flags = (ImGuiNavRenderCursorFlags)0;
-        ImGuiNative.igRenderNavCursor(bb, id, flags);
+        float rounding = -1.0f;
+        ImGuiNative.igRenderNavCursor(bb, id, flags, rounding);
     }
     public static void RenderNavCursor(ImRect bb, uint id, ImGuiNavRenderCursorFlags flags)
     {
-        ImGuiNative.igRenderNavCursor(bb, id, flags);
+        float rounding = -1.0f;
+        ImGuiNative.igRenderNavCursor(bb, id, flags, rounding);
     }
-    public static void RenderRectFilledRangeH(ImDrawListPtr draw_list, ImRect rect, uint col, float x_start_norm, float x_end_norm, float rounding)
+    public static void RenderNavCursor(ImRect bb, uint id, ImGuiNavRenderCursorFlags flags, float rounding)
+    {
+        ImGuiNative.igRenderNavCursor(bb, id, flags, rounding);
+    }
+    public static void RenderRectFilledInRangeH(ImDrawListPtr draw_list, ImRect rect, uint col, float fill_x0, float fill_x1, float rounding)
     {
         ImDrawList* native_draw_list = draw_list.NativePtr;
-        ImGuiNative.igRenderRectFilledRangeH(native_draw_list, rect, col, x_start_norm, x_end_norm, rounding);
+        ImGuiNative.igRenderRectFilledInRangeH(native_draw_list, rect, col, fill_x0, fill_x1, rounding);
     }
     public static void RenderRectFilledWithHole(ImDrawListPtr draw_list, ImRect outer, ImRect inner, uint col, float rounding)
     {
@@ -8744,7 +9915,7 @@ public static unsafe partial class ImGuiInternal
             }
         }
     }
-    public static void RenderTextEllipsis(ImDrawListPtr draw_list, Vector2 pos_min, Vector2 pos_max, float clip_max_x, float ellipsis_max_x, ReadOnlySpan<char> text, ref Vector2 text_size_if_known)
+    public static void RenderTextEllipsis(ImDrawListPtr draw_list, Vector2 pos_min, Vector2 pos_max, float ellipsis_max_x, ReadOnlySpan<char> text, ref Vector2 text_size_if_known)
     {
         ImDrawList* native_draw_list = draw_list.NativePtr;
         byte* native_text;
@@ -8767,14 +9938,14 @@ public static unsafe partial class ImGuiInternal
         else { native_text = null; }
         fixed (Vector2* native_text_size_if_known = &text_size_if_known)
         {
-            ImGuiNative.igRenderTextEllipsis(native_draw_list, pos_min, pos_max, clip_max_x, ellipsis_max_x, native_text, native_text+text_byteCount, native_text_size_if_known);
+            ImGuiNative.igRenderTextEllipsis(native_draw_list, pos_min, pos_max, ellipsis_max_x, native_text, native_text+text_byteCount, native_text_size_if_known);
             if (text_byteCount > Util.StackAllocationSizeLimit)
             {
                 Util.Free(native_text);
             }
         }
     }
-    public static void RenderTextEllipsis(ImDrawListPtr draw_list, Vector2 pos_min, Vector2 pos_max, float clip_max_x, float ellipsis_max_x, string text, ref Vector2 text_size_if_known)
+    public static void RenderTextEllipsis(ImDrawListPtr draw_list, Vector2 pos_min, Vector2 pos_max, float ellipsis_max_x, string text, ref Vector2 text_size_if_known)
     {
         ImDrawList* native_draw_list = draw_list.NativePtr;
         byte* native_text;
@@ -8797,7 +9968,7 @@ public static unsafe partial class ImGuiInternal
         else { native_text = null; }
         fixed (Vector2* native_text_size_if_known = &text_size_if_known)
         {
-            ImGuiNative.igRenderTextEllipsis(native_draw_list, pos_min, pos_max, clip_max_x, ellipsis_max_x, native_text, native_text+text_byteCount, native_text_size_if_known);
+            ImGuiNative.igRenderTextEllipsis(native_draw_list, pos_min, pos_max, ellipsis_max_x, native_text, native_text+text_byteCount, native_text_size_if_known);
             if (text_byteCount > Util.StackAllocationSizeLimit)
             {
                 Util.Free(native_text);
@@ -8888,18 +10059,16 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 ScrollToRectEx(ImGuiWindowPtr window, ImRect rect)
     {
-        Vector2 __retval;
         ImGuiWindow* native_window = window.NativePtr;
         ImGuiScrollFlags flags = (ImGuiScrollFlags)0;
-        ImGuiNative.igScrollToRectEx(&__retval, native_window, rect, flags);
-        return __retval;
+        Vector2 ret = ImGuiNative.igScrollToRectEx(native_window, rect, flags);
+        return ret;
     }
     public static Vector2 ScrollToRectEx(ImGuiWindowPtr window, ImRect rect, ImGuiScrollFlags flags)
     {
-        Vector2 __retval;
         ImGuiWindow* native_window = window.NativePtr;
-        ImGuiNative.igScrollToRectEx(&__retval, native_window, rect, flags);
-        return __retval;
+        Vector2 ret = ImGuiNative.igScrollToRectEx(native_window, rect, flags);
+        return ret;
     }
     public static void Scrollbar(ImGuiAxis axis)
     {
@@ -8992,10 +10161,62 @@ public static unsafe partial class ImGuiInternal
     {
         ImGuiNative.igSetActiveIdUsingAllKeyboardKeys();
     }
-    public static void SetCurrentFont(ImFontPtr font)
+    public static void SetContextName(nint ctx, ReadOnlySpan<char> name)
+    {
+        byte* native_name;
+        int name_byteCount = 0;
+        if (name != null)
+        {
+            name_byteCount = Encoding.UTF8.GetByteCount(name);
+            if (name_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_name = Util.Allocate(name_byteCount + 1);
+            }
+            else
+            {
+                byte* native_name_stackBytes = stackalloc byte[name_byteCount + 1];
+                native_name = native_name_stackBytes;
+            }
+            int native_name_offset = Util.GetUtf8(name, native_name, name_byteCount);
+            native_name[native_name_offset] = 0;
+        }
+        else { native_name = null; }
+        ImGuiNative.igSetContextName(ctx, native_name);
+        if (name_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_name);
+        }
+    }
+    public static void SetContextName(nint ctx, string name)
+    {
+        byte* native_name;
+        int name_byteCount = 0;
+        if (name != null)
+        {
+            name_byteCount = Encoding.UTF8.GetByteCount(name);
+            if (name_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_name = Util.Allocate(name_byteCount + 1);
+            }
+            else
+            {
+                byte* native_name_stackBytes = stackalloc byte[name_byteCount + 1];
+                native_name = native_name_stackBytes;
+            }
+            int native_name_offset = Util.GetUtf8(name, native_name, name_byteCount);
+            native_name[native_name_offset] = 0;
+        }
+        else { native_name = null; }
+        ImGuiNative.igSetContextName(ctx, native_name);
+        if (name_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_name);
+        }
+    }
+    public static void SetCurrentFont(ImFontPtr font, float font_size_before_scaling, float font_size_after_scaling)
     {
         ImFont* native_font = font.NativePtr;
-        ImGuiNative.igSetCurrentFont(native_font);
+        ImGuiNative.igSetCurrentFont(native_font, font_size_before_scaling, font_size_after_scaling);
     }
     public static void SetCurrentViewport(ImGuiWindowPtr window, ImGuiViewportPPtr viewport)
     {
@@ -9012,9 +10233,10 @@ public static unsafe partial class ImGuiInternal
     {
         ImGuiNative.igSetHoveredID(id);
     }
-    public static void SetItemKeyOwner(ImGuiKey key, ImGuiInputFlags flags)
+    public static bool SetItemKeyOwner(ImGuiKey key, ImGuiInputFlags flags)
     {
-        ImGuiNative.igSetItemKeyOwner_InputFlags(key, flags);
+        byte ret = ImGuiNative.igSetItemKeyOwner_InputFlags(key, flags);
+        return ret != 0;
     }
     public static void SetKeyOwner(ImGuiKey key, uint owner_id)
     {
@@ -9034,9 +10256,9 @@ public static unsafe partial class ImGuiInternal
     {
         ImGuiNative.igSetKeyOwnersForKeyChord(key, owner_id, flags);
     }
-    public static void SetLastItemData(uint item_id, ImGuiItemFlags in_flags, ImGuiItemStatusFlags status_flags, ImRect item_rect)
+    public static void SetLastItemData(uint item_id, ImGuiItemFlags item_flags, ImGuiItemStatusFlags status_flags, ImRect item_rect)
     {
-        ImGuiNative.igSetLastItemData(item_id, in_flags, status_flags, item_rect);
+        ImGuiNative.igSetLastItemData(item_id, item_flags, status_flags, item_rect);
     }
     public static void SetNavCursorVisibleAfterMove()
     {
@@ -9055,14 +10277,32 @@ public static unsafe partial class ImGuiInternal
         ImGuiWindow* native_window = window.NativePtr;
         ImGuiNative.igSetNavWindow(native_window);
     }
+    public static void SetNextItemColorMarker(uint col)
+    {
+        ImGuiNative.igSetNextItemColorMarker(col);
+    }
     public static void SetNextItemRefVal(ImGuiDataType data_type, nint p_data)
     {
         void* native_p_data = (void*)p_data.ToPointer();
         ImGuiNative.igSetNextItemRefVal(data_type, native_p_data);
     }
+    public static void SetNextWindowChildFlags(ImGuiChildFlags flags, bool enabled)
+    {
+        byte native_enabled = enabled ? (byte)1 : (byte)0;
+        ImGuiNative.igSetNextWindowChildFlags(flags, native_enabled);
+    }
+    public static void SetNextWindowFlags(ImGuiWindowFlags flags, bool enabled)
+    {
+        byte native_enabled = enabled ? (byte)1 : (byte)0;
+        ImGuiNative.igSetNextWindowFlags(flags, native_enabled);
+    }
     public static void SetNextWindowRefreshPolicy(ImGuiWindowRefreshFlags flags)
     {
         ImGuiNative.igSetNextWindowRefreshPolicy(flags);
+    }
+    public static void SetPixelDensity(float pixel_density)
+    {
+        ImGuiNative.igSetPixelDensity(pixel_density);
     }
     public static void SetScrollFromPosX(ImGuiWindowPtr window, float local_x, float center_x_ratio)
     {
@@ -9182,10 +10422,10 @@ public static unsafe partial class ImGuiInternal
         ImFontAtlas* native_atlas = atlas.NativePtr;
         ImGuiNative.igShowFontAtlas(native_atlas);
     }
-    public static void ShrinkWidths(ImGuiShrinkWidthItemPtr items, int count, float width_excess)
+    public static void ShrinkWidths(ImGuiShrinkWidthItemPtr items, int count, float width_excess, float width_min)
     {
         ImGuiShrinkWidthItem* native_items = items.NativePtr;
-        ImGuiNative.igShrinkWidths(native_items, count, width_excess);
+        ImGuiNative.igShrinkWidths(native_items, count, width_excess, width_min);
     }
     public static void Shutdown()
     {
@@ -9315,6 +10555,10 @@ public static unsafe partial class ImGuiInternal
         byte native_undock = undock ? (byte)1 : (byte)0;
         ImGuiNative.igStartMouseMovingWindowOrNode(native_window, native_node, native_undock);
     }
+    public static void StopMouseMovingWindow()
+    {
+        ImGuiNative.igStopMouseMovingWindow();
+    }
     public static void TabBarAddTab(ImGuiTabBarPtr tab_bar, ImGuiTabItemFlags tab_flags, ImGuiWindowPtr window)
     {
         ImGuiTabBar* native_tab_bar = tab_bar.NativePtr;
@@ -9326,6 +10570,11 @@ public static unsafe partial class ImGuiInternal
         ImGuiTabBar* native_tab_bar = tab_bar.NativePtr;
         ImGuiTabItem* native_tab = tab.NativePtr;
         ImGuiNative.igTabBarCloseTab(native_tab_bar, native_tab);
+    }
+    public static ImGuiTabBarPtr TabBarFindByID(uint id)
+    {
+        ImGuiTabBar* ret = ImGuiNative.igTabBarFindByID(id);
+        return new ImGuiTabBarPtr(ret);
     }
     public static ImGuiTabItemPtr TabBarFindMostRecentlySelectedTabForActiveWindow(ImGuiTabBarPtr tab_bar)
     {
@@ -9363,6 +10612,13 @@ public static unsafe partial class ImGuiInternal
         ImGuiTabBar* native_tab_bar = tab_bar.NativePtr;
         ImGuiTabItem* native_tab = tab.NativePtr;
         int ret = ImGuiNative.igTabBarGetTabOrder(native_tab_bar, native_tab);
+        return ret;
+    }
+    public static Vector2 TabBarGetTabPos(ImGuiTabBarPtr tab_bar, ImGuiTabItemPtr tab)
+    {
+        ImGuiTabBar* native_tab_bar = tab_bar.NativePtr;
+        ImGuiTabItem* native_tab = tab.NativePtr;
+        Vector2 ret = ImGuiNative.igTabBarGetTabPos(native_tab_bar, native_tab);
         return ret;
     }
     public static bool TabBarProcessReorder(ImGuiTabBarPtr tab_bar)
@@ -9443,6 +10699,11 @@ public static unsafe partial class ImGuiInternal
         ImGuiTabItem* native_tab = tab.NativePtr;
         ImGuiNative.igTabBarQueueReorderFromMousePos(native_tab_bar, native_tab, mouse_pos);
     }
+    public static void TabBarRemove(ImGuiTabBarPtr tab_bar)
+    {
+        ImGuiTabBar* native_tab_bar = tab_bar.NativePtr;
+        ImGuiNative.igTabBarRemove(native_tab_bar);
+    }
     public static void TabBarRemoveTab(ImGuiTabBarPtr tab_bar, uint tab_id)
     {
         ImGuiTabBar* native_tab_bar = tab_bar.NativePtr;
@@ -9455,7 +10716,6 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 TabItemCalcSize(ReadOnlySpan<char> label, bool has_close_button_or_unsaved_marker)
     {
-        Vector2 __retval;
         byte* native_label;
         int label_byteCount = 0;
         if (label != null)
@@ -9475,16 +10735,15 @@ public static unsafe partial class ImGuiInternal
         }
         else { native_label = null; }
         byte native_has_close_button_or_unsaved_marker = has_close_button_or_unsaved_marker ? (byte)1 : (byte)0;
-        ImGuiNative.igTabItemCalcSize_Str(&__retval, native_label, native_has_close_button_or_unsaved_marker);
+        Vector2 ret = ImGuiNative.igTabItemCalcSize_Str(native_label, native_has_close_button_or_unsaved_marker);
         if (label_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_label);
         }
-        return __retval;
+        return ret;
     }
     public static Vector2 TabItemCalcSize(string label, bool has_close_button_or_unsaved_marker)
     {
-        Vector2 __retval;
         byte* native_label;
         int label_byteCount = 0;
         if (label != null)
@@ -9504,19 +10763,18 @@ public static unsafe partial class ImGuiInternal
         }
         else { native_label = null; }
         byte native_has_close_button_or_unsaved_marker = has_close_button_or_unsaved_marker ? (byte)1 : (byte)0;
-        ImGuiNative.igTabItemCalcSize_Str(&__retval, native_label, native_has_close_button_or_unsaved_marker);
+        Vector2 ret = ImGuiNative.igTabItemCalcSize_Str(native_label, native_has_close_button_or_unsaved_marker);
         if (label_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_label);
         }
-        return __retval;
+        return ret;
     }
     public static Vector2 TabItemCalcSize(ImGuiWindowPtr window)
     {
-        Vector2 __retval;
         ImGuiWindow* native_window = window.NativePtr;
-        ImGuiNative.igTabItemCalcSize_WindowPtr(&__retval, native_window);
-        return __retval;
+        Vector2 ret = ImGuiNative.igTabItemCalcSize_WindowPtr(native_window);
+        return ret;
     }
     public static bool TabItemEx(ImGuiTabBarPtr tab_bar, ReadOnlySpan<char> label, ref bool p_open, ImGuiTabItemFlags flags, ImGuiWindowPtr docked_window)
     {
@@ -9580,6 +10838,11 @@ public static unsafe partial class ImGuiInternal
             Util.Free(native_label);
         }
         p_open = native_p_open_val != 0;
+        return ret != 0;
+    }
+    public static bool TabItemIsContentsAppearing()
+    {
+        byte ret = ImGuiNative.igTabItemIsContentsAppearing();
         return ret != 0;
     }
     public static void TabItemLabelAndCloseButton(ImDrawListPtr draw_list, ImRect bb, ImGuiTabItemFlags flags, Vector2 frame_padding, ReadOnlySpan<char> label, uint tab_id, uint close_button_id, bool is_contents_visible, ref bool out_just_closed, ref bool out_text_clipped)
@@ -9650,15 +10913,73 @@ public static unsafe partial class ImGuiInternal
         out_just_closed = native_out_just_closed_val != 0;
         out_text_clipped = native_out_text_clipped_val != 0;
     }
+    public static void TabItemSpacing(ReadOnlySpan<char> str_id, ImGuiTabItemFlags flags, float width)
+    {
+        byte* native_str_id;
+        int str_id_byteCount = 0;
+        if (str_id != null)
+        {
+            str_id_byteCount = Encoding.UTF8.GetByteCount(str_id);
+            if (str_id_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_str_id = Util.Allocate(str_id_byteCount + 1);
+            }
+            else
+            {
+                byte* native_str_id_stackBytes = stackalloc byte[str_id_byteCount + 1];
+                native_str_id = native_str_id_stackBytes;
+            }
+            int native_str_id_offset = Util.GetUtf8(str_id, native_str_id, str_id_byteCount);
+            native_str_id[native_str_id_offset] = 0;
+        }
+        else { native_str_id = null; }
+        ImGuiNative.igTabItemSpacing(native_str_id, flags, width);
+        if (str_id_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_str_id);
+        }
+    }
+    public static void TabItemSpacing(string str_id, ImGuiTabItemFlags flags, float width)
+    {
+        byte* native_str_id;
+        int str_id_byteCount = 0;
+        if (str_id != null)
+        {
+            str_id_byteCount = Encoding.UTF8.GetByteCount(str_id);
+            if (str_id_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_str_id = Util.Allocate(str_id_byteCount + 1);
+            }
+            else
+            {
+                byte* native_str_id_stackBytes = stackalloc byte[str_id_byteCount + 1];
+                native_str_id = native_str_id_stackBytes;
+            }
+            int native_str_id_offset = Util.GetUtf8(str_id, native_str_id, str_id_byteCount);
+            native_str_id[native_str_id_offset] = 0;
+        }
+        else { native_str_id = null; }
+        ImGuiNative.igTabItemSpacing(native_str_id, flags, width);
+        if (str_id_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_str_id);
+        }
+    }
     public static void TableAngledHeadersRowEx(uint row_id, float angle, float max_label_width, ImGuiTableHeaderDataPtr data, int data_count)
     {
         ImGuiTableHeaderData* native_data = data.NativePtr;
         ImGuiNative.igTableAngledHeadersRowEx(row_id, angle, max_label_width, native_data, data_count);
     }
-    public static void TableBeginApplyRequests(ImGuiTablePtr table)
+    public static void TableApplyExternalUnclipRect(ImGuiTablePtr table, ImRectPtr rect)
     {
         ImGuiTable* native_table = table.NativePtr;
-        ImGuiNative.igTableBeginApplyRequests(native_table);
+        ImRect* native_rect = rect.NativePtr;
+        ImGuiNative.igTableApplyExternalUnclipRect(native_table, native_rect);
+    }
+    public static void TableApplyQueuedRequests(ImGuiTablePtr table)
+    {
+        ImGuiTable* native_table = table.NativePtr;
+        ImGuiNative.igTableApplyQueuedRequests(native_table);
     }
     public static void TableBeginCell(ImGuiTablePtr table, int column_n)
     {
@@ -9718,6 +11039,11 @@ public static unsafe partial class ImGuiInternal
         ImGuiTableColumn* native_column = column.NativePtr;
         ImGuiNative.igTableFixColumnSortDirection(native_table, native_column);
     }
+    public static void TableFixDisplayOrder(ImGuiTablePtr table)
+    {
+        ImGuiTable* native_table = table.NativePtr;
+        ImGuiNative.igTableFixDisplayOrder(native_table);
+    }
     public static void TableGcCompactSettings()
     {
         ImGuiNative.igTableGcCompactSettings();
@@ -9740,10 +11066,9 @@ public static unsafe partial class ImGuiInternal
     }
     public static ImRect TableGetCellBgRect(ImGuiTablePtr table, int column_n)
     {
-        ImRect __retval;
         ImGuiTable* native_table = table.NativePtr;
-        ImGuiNative.igTableGetCellBgRect(&__retval, native_table, column_n);
-        return __retval;
+        ImRect ret = ImGuiNative.igTableGetCellBgRect(native_table, column_n);
+        return ret;
     }
     public static string TableGetColumnName(ImGuiTablePtr table, int column_n)
     {
@@ -9804,10 +11129,27 @@ public static unsafe partial class ImGuiInternal
         uint ret = ImGuiNative.igTableGetInstanceID(native_table, instance_no);
         return ret;
     }
+    public static void TableInitColumnDefaults(ImGuiTablePtr table, ImGuiTableColumnPtr column, ImGuiTableColumnFlags init_mask)
+    {
+        ImGuiTable* native_table = table.NativePtr;
+        ImGuiTableColumn* native_column = column.NativePtr;
+        ImGuiNative.igTableInitColumnDefaults(native_table, native_column, init_mask);
+    }
     public static void TableLoadSettings(ImGuiTablePtr table)
     {
         ImGuiTable* native_table = table.NativePtr;
         ImGuiNative.igTableLoadSettings(native_table);
+    }
+    public static void TableLoadSettingsForColumn(ImGuiTableColumnPtr column, ImGuiTableColumnSettingsPtr column_settings, ImGuiTableFlags load_flags)
+    {
+        ImGuiTableColumn* native_column = column.NativePtr;
+        ImGuiTableColumnSettings* native_column_settings = column_settings.NativePtr;
+        ImGuiNative.igTableLoadSettingsForColumn(native_column, native_column_settings, load_flags);
+    }
+    public static void TableLoadSettingsForColumns(ImGuiTablePtr table)
+    {
+        ImGuiTable* native_table = table.NativePtr;
+        ImGuiNative.igTableLoadSettingsForColumns(native_table);
     }
     public static void TableMergeDrawChannels(ImGuiTablePtr table)
     {
@@ -9827,9 +11169,27 @@ public static unsafe partial class ImGuiInternal
     {
         ImGuiNative.igTablePopBackgroundChannel();
     }
+    public static void TablePopColumnChannel()
+    {
+        ImGuiNative.igTablePopColumnChannel();
+    }
     public static void TablePushBackgroundChannel()
     {
         ImGuiNative.igTablePushBackgroundChannel();
+    }
+    public static void TablePushColumnChannel(int column_n)
+    {
+        ImGuiNative.igTablePushColumnChannel(column_n);
+    }
+    public static void TableQueueSetColumnDisplayOrder(ImGuiTablePtr table, int column_n, int dst_order)
+    {
+        ImGuiTable* native_table = table.NativePtr;
+        ImGuiNative.igTableQueueSetColumnDisplayOrder(native_table, column_n, dst_order);
+    }
+    public static void TableReconcileColumns(ImGuiTablePtr table)
+    {
+        ImGuiTable* native_table = table.NativePtr;
+        ImGuiNative.igTableReconcileColumns(native_table);
     }
     public static void TableRemove(ImGuiTablePtr table)
     {
@@ -9845,6 +11205,11 @@ public static unsafe partial class ImGuiInternal
     {
         ImGuiTable* native_table = table.NativePtr;
         ImGuiNative.igTableSaveSettings(native_table);
+    }
+    public static void TableSetColumnDisplayOrder(ImGuiTablePtr table, int column_n, int dst_order)
+    {
+        ImGuiTable* native_table = table.NativePtr;
+        ImGuiNative.igTableSetColumnDisplayOrder(native_table, column_n, dst_order);
     }
     public static void TableSetColumnSortDirection(int column_n, ImGuiSortDirection sort_direction, bool append_to_sort_specs)
     {
@@ -10230,7 +11595,7 @@ public static unsafe partial class ImGuiInternal
         }
         return ret != 0;
     }
-    public static bool TempInputText(ImRect bb, uint id, ReadOnlySpan<char> label, ReadOnlySpan<char> buf, int buf_size, ImGuiInputTextFlags flags)
+    public static bool TempInputText(ImRect bb, uint id, ReadOnlySpan<char> label, ReadOnlySpan<char> buf, nuint buf_size)
     {
         byte* native_label;
         int label_byteCount = 0;
@@ -10268,7 +11633,10 @@ public static unsafe partial class ImGuiInternal
             native_buf[native_buf_offset] = 0;
         }
         else { native_buf = null; }
-        byte ret = ImGuiNative.igTempInputText(bb, id, native_label, native_buf, buf_size, flags);
+        ImGuiInputTextFlags flags = (ImGuiInputTextFlags)0;
+        nint callback = default;
+        void* user_data = null;
+        byte ret = ImGuiNative.igTempInputText(bb, id, native_label, native_buf, buf_size, flags, callback, user_data);
         if (label_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_label);
@@ -10279,7 +11647,7 @@ public static unsafe partial class ImGuiInternal
         }
         return ret != 0;
     }
-    public static bool TempInputText(ImRect bb, uint id, string label, string buf, int buf_size, ImGuiInputTextFlags flags)
+    public static bool TempInputText(ImRect bb, uint id, string label, string buf, nuint buf_size)
     {
         byte* native_label;
         int label_byteCount = 0;
@@ -10317,7 +11685,10 @@ public static unsafe partial class ImGuiInternal
             native_buf[native_buf_offset] = 0;
         }
         else { native_buf = null; }
-        byte ret = ImGuiNative.igTempInputText(bb, id, native_label, native_buf, buf_size, flags);
+        ImGuiInputTextFlags flags = (ImGuiInputTextFlags)0;
+        nint callback = default;
+        void* user_data = null;
+        byte ret = ImGuiNative.igTempInputText(bb, id, native_label, native_buf, buf_size, flags, callback, user_data);
         if (label_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_label);
@@ -10326,6 +11697,316 @@ public static unsafe partial class ImGuiInternal
         {
             Util.Free(native_buf);
         }
+        return ret != 0;
+    }
+    public static bool TempInputText(ImRect bb, uint id, ReadOnlySpan<char> label, ReadOnlySpan<char> buf, nuint buf_size, ImGuiInputTextFlags flags)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte* native_buf;
+        int buf_byteCount = 0;
+        if (buf != null)
+        {
+            buf_byteCount = Encoding.UTF8.GetByteCount(buf);
+            if (buf_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_buf = Util.Allocate(buf_byteCount + 1);
+            }
+            else
+            {
+                byte* native_buf_stackBytes = stackalloc byte[buf_byteCount + 1];
+                native_buf = native_buf_stackBytes;
+            }
+            int native_buf_offset = Util.GetUtf8(buf, native_buf, buf_byteCount);
+            native_buf[native_buf_offset] = 0;
+        }
+        else { native_buf = null; }
+        nint callback = default;
+        void* user_data = null;
+        byte ret = ImGuiNative.igTempInputText(bb, id, native_label, native_buf, buf_size, flags, callback, user_data);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        if (buf_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_buf);
+        }
+        return ret != 0;
+    }
+    public static bool TempInputText(ImRect bb, uint id, string label, string buf, nuint buf_size, ImGuiInputTextFlags flags)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte* native_buf;
+        int buf_byteCount = 0;
+        if (buf != null)
+        {
+            buf_byteCount = Encoding.UTF8.GetByteCount(buf);
+            if (buf_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_buf = Util.Allocate(buf_byteCount + 1);
+            }
+            else
+            {
+                byte* native_buf_stackBytes = stackalloc byte[buf_byteCount + 1];
+                native_buf = native_buf_stackBytes;
+            }
+            int native_buf_offset = Util.GetUtf8(buf, native_buf, buf_byteCount);
+            native_buf[native_buf_offset] = 0;
+        }
+        else { native_buf = null; }
+        nint callback = default;
+        void* user_data = null;
+        byte ret = ImGuiNative.igTempInputText(bb, id, native_label, native_buf, buf_size, flags, callback, user_data);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        if (buf_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_buf);
+        }
+        return ret != 0;
+    }
+    public static bool TempInputText(ImRect bb, uint id, ReadOnlySpan<char> label, ReadOnlySpan<char> buf, nuint buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte* native_buf;
+        int buf_byteCount = 0;
+        if (buf != null)
+        {
+            buf_byteCount = Encoding.UTF8.GetByteCount(buf);
+            if (buf_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_buf = Util.Allocate(buf_byteCount + 1);
+            }
+            else
+            {
+                byte* native_buf_stackBytes = stackalloc byte[buf_byteCount + 1];
+                native_buf = native_buf_stackBytes;
+            }
+            int native_buf_offset = Util.GetUtf8(buf, native_buf, buf_byteCount);
+            native_buf[native_buf_offset] = 0;
+        }
+        else { native_buf = null; }
+        nint native_callback = callback is null ? 0 : Marshal.GetFunctionPointerForDelegate(callback);
+        void* user_data = null;
+        byte ret = ImGuiNative.igTempInputText(bb, id, native_label, native_buf, buf_size, flags, native_callback, user_data);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        if (buf_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_buf);
+        }
+        GC.KeepAlive(callback);
+        return ret != 0;
+    }
+    public static bool TempInputText(ImRect bb, uint id, string label, string buf, nuint buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte* native_buf;
+        int buf_byteCount = 0;
+        if (buf != null)
+        {
+            buf_byteCount = Encoding.UTF8.GetByteCount(buf);
+            if (buf_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_buf = Util.Allocate(buf_byteCount + 1);
+            }
+            else
+            {
+                byte* native_buf_stackBytes = stackalloc byte[buf_byteCount + 1];
+                native_buf = native_buf_stackBytes;
+            }
+            int native_buf_offset = Util.GetUtf8(buf, native_buf, buf_byteCount);
+            native_buf[native_buf_offset] = 0;
+        }
+        else { native_buf = null; }
+        nint native_callback = callback is null ? 0 : Marshal.GetFunctionPointerForDelegate(callback);
+        void* user_data = null;
+        byte ret = ImGuiNative.igTempInputText(bb, id, native_label, native_buf, buf_size, flags, native_callback, user_data);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        if (buf_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_buf);
+        }
+        GC.KeepAlive(callback);
+        return ret != 0;
+    }
+    public static bool TempInputText(ImRect bb, uint id, ReadOnlySpan<char> label, ReadOnlySpan<char> buf, nuint buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, nint user_data)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte* native_buf;
+        int buf_byteCount = 0;
+        if (buf != null)
+        {
+            buf_byteCount = Encoding.UTF8.GetByteCount(buf);
+            if (buf_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_buf = Util.Allocate(buf_byteCount + 1);
+            }
+            else
+            {
+                byte* native_buf_stackBytes = stackalloc byte[buf_byteCount + 1];
+                native_buf = native_buf_stackBytes;
+            }
+            int native_buf_offset = Util.GetUtf8(buf, native_buf, buf_byteCount);
+            native_buf[native_buf_offset] = 0;
+        }
+        else { native_buf = null; }
+        nint native_callback = callback is null ? 0 : Marshal.GetFunctionPointerForDelegate(callback);
+        void* native_user_data = (void*)user_data.ToPointer();
+        byte ret = ImGuiNative.igTempInputText(bb, id, native_label, native_buf, buf_size, flags, native_callback, native_user_data);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        if (buf_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_buf);
+        }
+        GC.KeepAlive(callback);
+        return ret != 0;
+    }
+    public static bool TempInputText(ImRect bb, uint id, string label, string buf, nuint buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, nint user_data)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte* native_buf;
+        int buf_byteCount = 0;
+        if (buf != null)
+        {
+            buf_byteCount = Encoding.UTF8.GetByteCount(buf);
+            if (buf_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_buf = Util.Allocate(buf_byteCount + 1);
+            }
+            else
+            {
+                byte* native_buf_stackBytes = stackalloc byte[buf_byteCount + 1];
+                native_buf = native_buf_stackBytes;
+            }
+            int native_buf_offset = Util.GetUtf8(buf, native_buf, buf_byteCount);
+            native_buf[native_buf_offset] = 0;
+        }
+        else { native_buf = null; }
+        nint native_callback = callback is null ? 0 : Marshal.GetFunctionPointerForDelegate(callback);
+        void* native_user_data = (void*)user_data.ToPointer();
+        byte ret = ImGuiNative.igTempInputText(bb, id, native_label, native_buf, buf_size, flags, native_callback, native_user_data);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        if (buf_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_buf);
+        }
+        GC.KeepAlive(callback);
         return ret != 0;
     }
     public static bool TestKeyOwner(ImGuiKey key, uint owner_id)
@@ -10337,6 +12018,58 @@ public static unsafe partial class ImGuiInternal
     {
         byte ret = ImGuiNative.igTestShortcutRouting(key_chord, owner_id);
         return ret != 0;
+    }
+    public static void TextAligned(float align_x, float width, ReadOnlySpan<char> fmt)
+    {
+        byte* native_fmt;
+        int fmt_byteCount = 0;
+        if (fmt != null)
+        {
+            fmt_byteCount = Encoding.UTF8.GetByteCount(fmt);
+            if (fmt_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_fmt = Util.Allocate(fmt_byteCount + 1);
+            }
+            else
+            {
+                byte* native_fmt_stackBytes = stackalloc byte[fmt_byteCount + 1];
+                native_fmt = native_fmt_stackBytes;
+            }
+            int native_fmt_offset = Util.GetUtf8(fmt, native_fmt, fmt_byteCount);
+            native_fmt[native_fmt_offset] = 0;
+        }
+        else { native_fmt = null; }
+        ImGuiNative.igTextAligned(align_x, width, native_fmt);
+        if (fmt_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_fmt);
+        }
+    }
+    public static void TextAligned(float align_x, float width, string fmt)
+    {
+        byte* native_fmt;
+        int fmt_byteCount = 0;
+        if (fmt != null)
+        {
+            fmt_byteCount = Encoding.UTF8.GetByteCount(fmt);
+            if (fmt_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_fmt = Util.Allocate(fmt_byteCount + 1);
+            }
+            else
+            {
+                byte* native_fmt_stackBytes = stackalloc byte[fmt_byteCount + 1];
+                native_fmt = native_fmt_stackBytes;
+            }
+            int native_fmt_offset = Util.GetUtf8(fmt, native_fmt, fmt_byteCount);
+            native_fmt[native_fmt_offset] = 0;
+        }
+        else { native_fmt = null; }
+        ImGuiNative.igTextAligned(align_x, width, native_fmt);
+        if (fmt_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_fmt);
+        }
     }
     public static void TextEx(ReadOnlySpan<char> text)
     {
@@ -10503,10 +12236,14 @@ public static unsafe partial class ImGuiInternal
         }
         return ret != 0;
     }
-    public static bool TreeNodeGetOpen(uint storage_id)
+    public static void TreeNodeDrawLineToChildNode(Vector2 target_pos)
     {
-        byte ret = ImGuiNative.igTreeNodeGetOpen(storage_id);
-        return ret != 0;
+        ImGuiNative.igTreeNodeDrawLineToChildNode(target_pos);
+    }
+    public static void TreeNodeDrawLineToTreePop(ImGuiTreeNodeStackDataPtr data)
+    {
+        ImGuiTreeNodeStackData* native_data = data.NativePtr;
+        ImGuiNative.igTreeNodeDrawLineToTreePop(native_data);
     }
     public static void TreeNodeSetOpen(uint storage_id, bool open)
     {
@@ -10522,9 +12259,23 @@ public static unsafe partial class ImGuiInternal
     {
         ImGuiNative.igTreePushOverrideID(id);
     }
-    public static void UpdateHoveredWindowAndCaptureFlags()
+    public static void UnregisterFontAtlas(ImFontAtlasPtr atlas)
     {
-        ImGuiNative.igUpdateHoveredWindowAndCaptureFlags();
+        ImFontAtlas* native_atlas = atlas.NativePtr;
+        ImGuiNative.igUnregisterFontAtlas(native_atlas);
+    }
+    public static void UnregisterUserTexture(ImTextureDataPtr tex)
+    {
+        ImTextureData* native_tex = tex.NativePtr;
+        ImGuiNative.igUnregisterUserTexture(native_tex);
+    }
+    public static void UpdateCurrentFontSize(float restore_font_size_after_scaling)
+    {
+        ImGuiNative.igUpdateCurrentFontSize(restore_font_size_after_scaling);
+    }
+    public static void UpdateHoveredWindowAndCaptureFlags(Vector2 mouse_pos)
+    {
+        ImGuiNative.igUpdateHoveredWindowAndCaptureFlags(mouse_pos);
     }
     public static void UpdateInputEvents(bool trickle_fast_inputs)
     {
@@ -10552,30 +12303,26 @@ public static unsafe partial class ImGuiInternal
     }
     public static Vector2 WindowPosAbsToRel(ImGuiWindowPtr window, Vector2 p)
     {
-        Vector2 __retval;
         ImGuiWindow* native_window = window.NativePtr;
-        ImGuiNative.igWindowPosAbsToRel(&__retval, native_window, p);
-        return __retval;
+        Vector2 ret = ImGuiNative.igWindowPosAbsToRel(native_window, p);
+        return ret;
     }
     public static Vector2 WindowPosRelToAbs(ImGuiWindowPtr window, Vector2 p)
     {
-        Vector2 __retval;
         ImGuiWindow* native_window = window.NativePtr;
-        ImGuiNative.igWindowPosRelToAbs(&__retval, native_window, p);
-        return __retval;
+        Vector2 ret = ImGuiNative.igWindowPosRelToAbs(native_window, p);
+        return ret;
     }
     public static ImRect WindowRectAbsToRel(ImGuiWindowPtr window, ImRect r)
     {
-        ImRect __retval;
         ImGuiWindow* native_window = window.NativePtr;
-        ImGuiNative.igWindowRectAbsToRel(&__retval, native_window, r);
-        return __retval;
+        ImRect ret = ImGuiNative.igWindowRectAbsToRel(native_window, r);
+        return ret;
     }
     public static ImRect WindowRectRelToAbs(ImGuiWindowPtr window, ImRect r)
     {
-        ImRect __retval;
         ImGuiWindow* native_window = window.NativePtr;
-        ImGuiNative.igWindowRectRelToAbs(&__retval, native_window, r);
-        return __retval;
+        ImRect ret = ImGuiNative.igWindowRectRelToAbs(native_window, r);
+        return ret;
     }
 }

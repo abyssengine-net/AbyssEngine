@@ -6,77 +6,22 @@ namespace Abyss.Editor.Gui;
 /// <summary>The faces merged into the text's for the scripts it has no letters of; see <see cref="FallbackFont"/>.</summary>
 public sealed unsafe partial class GuiRuntime
 {
+    /// <summary>
+    /// How many sources the text's face can have: a glyph says which one it came from in four bits
+    /// (<c>ImFontGlyph::SourceIdx</c>, imgui.h:3890 at v1.93.1-docking), and the library writes the
+    /// number into it unchecked (imgui_draw.cpp:6148).
+    /// </summary>
+    internal const int MostSources = 16;
+
     /// <summary>The files read, by path and family, each once for the life of the process: CJK's are twenty megabytes.</summary>
     private static readonly Dictionary<(string Path, string? Family), FaceData?> s_faces = [];
-
-    /// <summary>The runtime whose context is current, which <see cref="Want"/> asks of.</summary>
-    private static GuiRuntime? s_current;
 
     /// <summary>The fallbacks, in the order they are tried.</summary>
     private IReadOnlyList<FallbackFont> _fallbacks = [];
 
-    /// <summary>Each fallback in the atlas: the font configuration it was added as, and the characters it was last asked for.</summary>
-    private readonly Dictionary<FallbackFont, Slot> _slots = [];
-
-    /// <summary>Characters asked for since the last frame that the atlas has no glyph of.</summary>
-    private readonly HashSet<char> _asked = [];
-
-    /// <summary>Characters an on-demand fallback has, to be in the atlas.</summary>
-    private readonly SortedSet<char> _wanted = [];
-
-    /// <summary>Characters no fallback has, not looked for again until the fallbacks change.</summary>
-    private readonly HashSet<char> _nowhere = [];
-
-    /// <summary>Whether the atlas is to be built again before the next frame.</summary>
-    private bool _fallbacksChanged;
-
-    /// <summary>The text face's size in physical pixels, and its units per em over its ascender to descender.</summary>
-    private float _textSize;
-    private float _textEm;
-
-    /// <summary>The path arrow's room among the atlas's own rectangles.</summary>
-    private int _arrow;
-
-    /// <summary>How many times the atlas was given to the engine: once as the interface starts, then once a change.</summary>
-    internal int AtlasUploads { get; private set; }
-
-    /// <summary>
-    /// Requests <paramref name="text"/>'s characters in the atlas, from a fallback that has them, before
-    /// the next frame: kanji in a string table, a name typed in Korean. Panels request the project's own
-    /// words they show, and typed characters are requested as typed.
-    /// </summary>
-    /// <remarks>
-    /// Dear ImGui 1.91.6 puts every glyph in the atlas before a frame (glyphs on demand arrived in 1.92),
-    /// and CJK has tens of thousands of characters, about eighty megabytes of atlas at the editor's size.
-    /// So a face marked <see cref="FallbackFont.OnDemand"/> contributes only requested characters, and the
-    /// atlas is rebuilt before the next frame when something new is requested. A character already in
-    /// the atlas, or in no fallback, costs a lookup.
-    /// </remarks>
-    public static void Want(ReadOnlySpan<char> text)
-    {
-        if (s_current is not { _context: not 0 } current)
-        {
-            return;
-        }
-
-        ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
-        foreach (char each in text)
-        {
-            if (each < 0x0530 || char.IsSurrogate(each) || current._wanted.Contains(each) || current._nowhere.Contains(each))
-            {
-                continue;
-            }
-
-            if (face.FindGlyphNoFallback(each).NativePtr == null)
-            {
-                current._asked.Add(each);
-            }
-        }
-    }
-
     /// <summary>
     /// Changes the fallbacks and the order they are tried in, as when a project's languages change
-    /// which face a kanji is drawn from; the atlas is built again before the next frame.
+    /// which face a kanji is drawn from; the faces are added again before the next frame.
     /// </summary>
     public void SetFallbackFonts(IReadOnlyList<FallbackFont> fonts)
     {
@@ -87,134 +32,103 @@ public sealed unsafe partial class GuiRuntime
         }
 
         _fallbacks = fonts;
-        _asked.UnionWith(_nowhere);
-        _nowhere.Clear();
-        _fallbacksChanged = true;
+        _fontsChanged = true;
     }
 
     /// <summary>
-    /// Adds each fallback that puts all of its characters in, merged into the text's face, as the
-    /// atlas is first built; an on-demand one is added when a character is first wanted of it.
+    /// Merges the fallbacks into the text's face, in the order they are tried, each kept to the
+    /// characters it is for.
     /// </summary>
-    private void AddFallbacks(ImGuiIOPtr io, string textPath, float size, IReadOnlyList<FallbackFont> fonts)
+    /// <remarks>
+    /// <para>
+    /// The library loads a glyph the first time it is drawn, from the first source that has it, so a
+    /// fallback costs nothing until a character of its script is shown. A source is kept to its
+    /// characters by leaving out everything else (<c>GlyphExcludeRanges</c>), as its ranges are only
+    /// read by renderers that cannot make textures (imgui_draw.cpp:4779-4791 at v1.93.1-docking).
+    /// </para>
+    /// <para>
+    /// Fewer than all may fit (<see cref="MostSources"/>): the first face there is of each script goes
+    /// in, then the others while there is room, all in the order they are tried. A face whose file is
+    /// not there, or that the rasterizer cannot read, is passed over for the next.
+    /// </para>
+    /// </remarks>
+    private void MergeFallbacks(ImFontAtlasPtr atlas)
     {
-        byte[] text = File.ReadAllBytes(textPath);
-        (int unitsPerEm, short ascender, short descender) = FontFile.Metrics(text, 0);
-        _textSize = size;
-        _textEm = unitsPerEm / (float)(ascender - descender);
-        _fallbacks = fonts;
-        PlaceFallbacks(io);
+        List<FallbackFont> present = [.. _fallbacks.Distinct().Where(font => Face(font) is not null)];
+        foreach (FallbackFont font in Fitting(present, MostSources - atlas.Fonts[0].Sources.Size))
+        {
+            FaceData face = Face(font)!;
+            IntPtr outside = Ranges(Outside(font.Ranges));
+            ImFontConfigPtr config = ImGuiNative.ImFontConfig_ImFontConfig();
+            config.NativePtr->FontData = (void*)face.Data;
+            config.FontDataSize = face.Length;
+            config.FontDataOwnedByAtlas = false;
+            config.FontNo = (uint)face.Index;
+            config.MergeMode = true;
+            config.ExtraSizeScale = _textEm / face.Em;
+            config.GlyphExcludeRanges = outside;
+            atlas.AddFont(config);
+            config.Destroy();
+
+            // The library keeps its own copy of the list (imgui_draw.cpp:4342).
+            Marshal.FreeHGlobal(outside);
+        }
     }
 
     /// <summary>
-    /// Looks for what was asked since the last frame, and builds the atlas again where a fallback
-    /// has any of it or the fallbacks changed. Between frames, where the atlas can change.
+    /// Which of <paramref name="fonts"/> go in where there is <paramref name="room"/> for that many:
+    /// the first of each script, then the others while there is room, all in their order.
     /// </summary>
-    private void TakeWanted()
+    internal static IReadOnlyList<FallbackFont> Fitting(IReadOnlyList<FallbackFont> fonts, int room)
     {
-        if (_asked.Count > 0)
+        var scripts = new HashSet<string>(StringComparer.Ordinal);
+        var chosen = new HashSet<FallbackFont>();
+        foreach (FallbackFont font in fonts)
         {
-            foreach (char each in _asked)
+            if (chosen.Count < room && scripts.Add(Script(font)))
             {
-                if (OnDemandFaceOf(each) is not null)
-                {
-                    _wanted.Add(each);
-                    _fallbacksChanged = true;
-                }
-                else
-                {
-                    _nowhere.Add(each);
-                }
+                chosen.Add(font);
             }
-
-            _asked.Clear();
         }
 
-        if (!_fallbacksChanged)
+        foreach (FallbackFont font in fonts)
         {
-            return;
+            if (chosen.Count < room)
+            {
+                chosen.Add(font);
+            }
         }
 
-        _fallbacksChanged = false;
-        ImGuiIOPtr io = ImGui.GetIO();
-        PlaceFallbacks(io);
-        UploadAtlas(io);
+        return [.. fonts.Where(chosen.Contains)];
     }
 
-    /// <summary>
-    /// Gives each fallback the characters it is to put in the atlas: a whole one its ranges, while it
-    /// is among the fallbacks; an on-demand one each wanted character that no fallback before it has.
-    /// One no longer among them is given none, as the library has no way to take a face out.
-    /// </summary>
-    private void PlaceFallbacks(ImGuiIOPtr io)
+    /// <summary>Which script a fallback is for, by the characters it is for: faces for the same script have the same.</summary>
+    private static string Script(FallbackFont font) => string.Join(',', font.Ranges.Select(run => $"{(int)run.First:X}-{(int)run.Last:X}"));
+
+    /// <summary>Every character but <paramref name="runs"/>, as first and last of each run with a zero after.</summary>
+    internal static ushort[] Outside(IEnumerable<(char First, char Last)> runs)
     {
-        var assigned = new Dictionary<FallbackFont, List<char>>();
-        foreach (char each in _wanted)
+        var flat = new List<ushort>();
+        int next = 1;
+        foreach ((char first, char last) in runs.OrderBy(run => run.First))
         {
-            if (OnDemandFaceOf(each) is { } font)
+            if (first > next)
             {
-                (assigned.TryGetValue(font, out List<char>? list) ? list : assigned[font] = []).Add(each);
+                flat.Add((ushort)next);
+                flat.Add((ushort)(first - 1));
             }
+
+            next = Math.Max(next, last + 1);
         }
 
-        foreach (FallbackFont font in _fallbacks.Concat(_slots.Keys).Distinct().ToList())
+        if (next <= char.MaxValue)
         {
-            bool listed = _fallbacks.Contains(font);
-            IntPtr ranges;
-            if (!font.OnDemand)
-            {
-                ranges = listed ? RangesOf(font.Ranges) : RangesOf([]);
-            }
-            else
-            {
-                ranges = RangesOf(assigned.TryGetValue(font, out List<char>? chars) ? chars.Select(each => (each, each)) : []);
-            }
-
-            if (_slots.TryGetValue(font, out Slot? slot))
-            {
-                ImFontConfig* config = (ImFontConfig*)io.Fonts.NativePtr->ConfigData.Data + slot.Config;
-                config->GlyphRanges = (ushort*)ranges;
-                Marshal.FreeHGlobal(slot.Ranges);
-                slot.Ranges = ranges;
-            }
-            else if (listed && (!font.OnDemand || assigned.ContainsKey(font)) && Face(font) is { } face)
-            {
-                ImFontConfigPtr config = ImGuiNative.ImFontConfig_ImFontConfig();
-                config.FontData = face.Data;
-                config.FontDataSize = face.Length;
-                config.FontDataOwnedByAtlas = false;
-                config.FontNo = face.Index;
-                config.SizePixels = MathF.Floor(_textSize * _textEm / face.Em);
-                config.MergeMode = true;
-                config.NativePtr->DstFont = io.Fonts.Fonts[0].NativePtr;
-                config.GlyphRanges = ranges;
-
-                // CJK's square glyphs gain little from being rasterized at twice their width, and
-                // would take twice the atlas (Dear ImGui 1.91.6, docs/FONTS.md).
-                config.OversampleH = font.OnDemand ? 1 : 2;
-                io.Fonts.AddFont(config);
-                config.Destroy();
-                _slots[font] = new Slot(io.Fonts.ConfigData.Size - 1, ranges);
-            }
-            else
-            {
-                Marshal.FreeHGlobal(ranges);
-            }
-        }
-    }
-
-    /// <summary>The first on-demand fallback that is for <paramref name="character"/> and has it, its file read the first time it is looked in.</summary>
-    private FallbackFont? OnDemandFaceOf(char character)
-    {
-        foreach (FallbackFont font in _fallbacks)
-        {
-            if (font.OnDemand && font.Covers(character) && Face(font) is { } face && face.Has[character])
-            {
-                return font;
-            }
+            flat.Add((ushort)next);
+            flat.Add(char.MaxValue);
         }
 
-        return null;
+        flat.Add(0);
+        return [.. flat];
     }
 
     /// <summary>
@@ -239,14 +153,12 @@ public sealed unsafe partial class GuiRuntime
                 if (index is { } face && FontFile.HasOutlines(file, face))
                 {
                     (int unitsPerEm, short ascender, short descender) = FontFile.Metrics(file, face);
-                    var has = new bool[0x10000];
-                    FontFile.Characters(file, face, has);
 
-                    // The library keeps the pointer for as long as the atlas has the face, and the face
-                    // stays for the life of the process, as the atlas has no way to let one go.
+                    // The library reads the file whenever a glyph of it is first drawn, so it stays for
+                    // the life of the process, past any atlas that has it.
                     IntPtr data = Marshal.AllocHGlobal(file.Length);
                     Marshal.Copy(file, 0, data, file.Length);
-                    read = new FaceData(data, file.Length, face, unitsPerEm / (float)(ascender - descender), has);
+                    read = new FaceData(data, file.Length, face, unitsPerEm / (float)(ascender - descender));
                 }
             }
 
@@ -255,59 +167,6 @@ public sealed unsafe partial class GuiRuntime
         }
     }
 
-    /// <summary>Character runs as the library takes them: first and last of each, a zero after, in memory it can keep.</summary>
-    private static IntPtr RangesOf(IEnumerable<(char First, char Last)> runs)
-    {
-        var flat = new List<ushort>();
-        foreach ((char first, char last) in runs.OrderBy(run => run.First))
-        {
-            if (flat.Count > 0 && first <= flat[^1] + 1)
-            {
-                flat[^1] = Math.Max(flat[^1], last);
-                continue;
-            }
-
-            flat.Add(first);
-            flat.Add(last);
-        }
-
-        flat.Add(0);
-        return Ranges(CollectionsMarshal.AsSpan(flat));
-    }
-
-    /// <summary>
-    /// Builds the atlas, paints the path arrow into it, and gives it to the engine: as the interface
-    /// starts, and again each time a fallback's characters change.
-    /// </summary>
-    private void UploadAtlas(ImGuiIOPtr io)
-    {
-        io.Fonts.GetTexDataAsRGBA32(out IntPtr pixels, out int width, out int height, out int perPixel);
-        ImFontAtlasCustomRectPtr room = io.Fonts.GetCustomRectByIndex(_arrow);
-        PaintPathArrow(new Span<uint>((void*)pixels, width * height), width, room.X, room.Y, room.Width, room.Height);
-
-        _world.SetPaintTexture(
-            FontTexture,
-            (uint)width,
-            (uint)height,
-            new ReadOnlySpan<byte>((void*)pixels, width * height * perPixel));
-
-        io.Fonts.SetTexID((IntPtr)FontTexture);
-        AtlasUploads++;
-
-        // The pixels are the library's and are only needed until the engine has them. Dropping
-        // them here rather than keeping them for the life of the editor is worth a megabyte at a
-        // typical atlas size.
-        io.Fonts.ClearTexData();
-    }
-
-    /// <summary>A fallback's file in memory the library reads, which face of it, its em over its line, and which characters it has.</summary>
-    private sealed record FaceData(IntPtr Data, int Length, int Index, float Em, bool[] Has);
-
-    /// <summary>A fallback's configuration among the atlas's, by its index, and the ranges it was last given.</summary>
-    private sealed class Slot(int config, IntPtr ranges)
-    {
-        public int Config { get; } = config;
-
-        public IntPtr Ranges { get; set; } = ranges;
-    }
+    /// <summary>A fallback's file in memory the library reads, which face of it, and its em over its line.</summary>
+    private sealed record FaceData(IntPtr Data, int Length, int Index, float Em);
 }

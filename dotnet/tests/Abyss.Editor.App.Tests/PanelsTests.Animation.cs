@@ -717,7 +717,7 @@ public sealed partial class PanelsTests
         Vector2 middle = (place.Min + place.Max) / 2f;
         float half = (place.Max.X - place.Min.X) / 2f;
         ImDrawDataPtr data = ImGui.GetDrawData();
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex < vertices.Size; vertex++)

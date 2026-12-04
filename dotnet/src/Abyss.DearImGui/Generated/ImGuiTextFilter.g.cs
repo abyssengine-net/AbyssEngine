@@ -16,8 +16,8 @@ namespace Abyss.DearImGui;
 public unsafe partial struct ImGuiTextFilter
 {
     [FieldOffset(0)] public fixed byte InputBuf[256];
-    [FieldOffset(256)] public ImVector Filters;
-    [FieldOffset(272)] public int CountGrep;
+    [FieldOffset(256)] public int _CountExclude;
+    [FieldOffset(264)] public ImVector _Items;
 }
 public unsafe partial struct ImGuiTextFilterPtr
 {
@@ -28,8 +28,8 @@ public unsafe partial struct ImGuiTextFilterPtr
     public static implicit operator ImGuiTextFilter*(ImGuiTextFilterPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiTextFilterPtr(nint nativePtr) => new ImGuiTextFilterPtr(nativePtr);
     public RangeAccessor<byte> InputBuf => new RangeAccessor<byte>(NativePtr->InputBuf, 256);
-    public ImPtrVector<ImGuiTextRangePtr> Filters => new ImPtrVector<ImGuiTextRangePtr>(NativePtr->Filters, Unsafe.SizeOf<ImGuiTextRange>());
-    public ref int CountGrep => ref Unsafe.AsRef<int>(&NativePtr->CountGrep);
+    public ref int _CountExclude => ref Unsafe.AsRef<int>(&NativePtr->_CountExclude);
+    public ImPtrVector<ImGuiTextFilterItemPtr> _Items => new ImPtrVector<ImGuiTextFilterItemPtr>(NativePtr->_Items, Unsafe.SizeOf<ImGuiTextFilterItem>());
     public void Build()
     {
         ImGuiNative.ImGuiTextFilter_Build((ImGuiTextFilter*)(NativePtr));
@@ -42,7 +42,7 @@ public unsafe partial struct ImGuiTextFilterPtr
     {
         byte* native_label;
         int label_byteCount = 0;
-            label_byteCount = Encoding.UTF8.GetByteCount("Filter(inc,-exc)");
+            label_byteCount = Encoding.UTF8.GetByteCount("Filter");
             if (label_byteCount > Util.StackAllocationSizeLimit)
             {
                 native_label = Util.Allocate(label_byteCount + 1);
@@ -52,10 +52,9 @@ public unsafe partial struct ImGuiTextFilterPtr
                 byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
                 native_label = native_label_stackBytes;
             }
-            int native_label_offset = Util.GetUtf8("Filter(inc,-exc)", native_label, label_byteCount);
+            int native_label_offset = Util.GetUtf8("Filter", native_label, label_byteCount);
             native_label[native_label_offset] = 0;
-        float width = 0.0f;
-        byte ret = ImGuiNative.ImGuiTextFilter_Draw((ImGuiTextFilter*)(NativePtr), native_label, width);
+        byte ret = ImGuiNative.ImGuiTextFilter_Draw((ImGuiTextFilter*)(NativePtr), native_label);
         if (label_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_label);
@@ -82,8 +81,7 @@ public unsafe partial struct ImGuiTextFilterPtr
             native_label[native_label_offset] = 0;
         }
         else { native_label = null; }
-        float width = 0.0f;
-        byte ret = ImGuiNative.ImGuiTextFilter_Draw((ImGuiTextFilter*)(NativePtr), native_label, width);
+        byte ret = ImGuiNative.ImGuiTextFilter_Draw((ImGuiTextFilter*)(NativePtr), native_label);
         if (label_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_label);
@@ -110,15 +108,55 @@ public unsafe partial struct ImGuiTextFilterPtr
             native_label[native_label_offset] = 0;
         }
         else { native_label = null; }
-        float width = 0.0f;
-        byte ret = ImGuiNative.ImGuiTextFilter_Draw((ImGuiTextFilter*)(NativePtr), native_label, width);
+        byte ret = ImGuiNative.ImGuiTextFilter_Draw((ImGuiTextFilter*)(NativePtr), native_label);
         if (label_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_label);
         }
         return ret != 0;
     }
-    public bool Draw(ReadOnlySpan<char> label, float width)
+    public bool DrawWithHint()
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+            label_byteCount = Encoding.UTF8.GetByteCount("Filter");
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8("Filter", native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        byte* native_hint;
+        int hint_byteCount = 0;
+            hint_byteCount = Encoding.UTF8.GetByteCount("incl -excl");
+            if (hint_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_hint = Util.Allocate(hint_byteCount + 1);
+            }
+            else
+            {
+                byte* native_hint_stackBytes = stackalloc byte[hint_byteCount + 1];
+                native_hint = native_hint_stackBytes;
+            }
+            int native_hint_offset = Util.GetUtf8("incl -excl", native_hint, hint_byteCount);
+            native_hint[native_hint_offset] = 0;
+        byte ret = ImGuiNative.ImGuiTextFilter_DrawWithHint((ImGuiTextFilter*)(NativePtr), native_label, native_hint);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        if (hint_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_hint);
+        }
+        return ret != 0;
+    }
+    public bool DrawWithHint(ReadOnlySpan<char> label)
     {
         byte* native_label;
         int label_byteCount = 0;
@@ -138,14 +176,32 @@ public unsafe partial struct ImGuiTextFilterPtr
             native_label[native_label_offset] = 0;
         }
         else { native_label = null; }
-        byte ret = ImGuiNative.ImGuiTextFilter_Draw((ImGuiTextFilter*)(NativePtr), native_label, width);
+        byte* native_hint;
+        int hint_byteCount = 0;
+            hint_byteCount = Encoding.UTF8.GetByteCount("incl -excl");
+            if (hint_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_hint = Util.Allocate(hint_byteCount + 1);
+            }
+            else
+            {
+                byte* native_hint_stackBytes = stackalloc byte[hint_byteCount + 1];
+                native_hint = native_hint_stackBytes;
+            }
+            int native_hint_offset = Util.GetUtf8("incl -excl", native_hint, hint_byteCount);
+            native_hint[native_hint_offset] = 0;
+        byte ret = ImGuiNative.ImGuiTextFilter_DrawWithHint((ImGuiTextFilter*)(NativePtr), native_label, native_hint);
         if (label_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_label);
         }
+        if (hint_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_hint);
+        }
         return ret != 0;
     }
-    public bool Draw(string label, float width)
+    public bool DrawWithHint(string label)
     {
         byte* native_label;
         int label_byteCount = 0;
@@ -165,10 +221,126 @@ public unsafe partial struct ImGuiTextFilterPtr
             native_label[native_label_offset] = 0;
         }
         else { native_label = null; }
-        byte ret = ImGuiNative.ImGuiTextFilter_Draw((ImGuiTextFilter*)(NativePtr), native_label, width);
+        byte* native_hint;
+        int hint_byteCount = 0;
+            hint_byteCount = Encoding.UTF8.GetByteCount("incl -excl");
+            if (hint_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_hint = Util.Allocate(hint_byteCount + 1);
+            }
+            else
+            {
+                byte* native_hint_stackBytes = stackalloc byte[hint_byteCount + 1];
+                native_hint = native_hint_stackBytes;
+            }
+            int native_hint_offset = Util.GetUtf8("incl -excl", native_hint, hint_byteCount);
+            native_hint[native_hint_offset] = 0;
+        byte ret = ImGuiNative.ImGuiTextFilter_DrawWithHint((ImGuiTextFilter*)(NativePtr), native_label, native_hint);
         if (label_byteCount > Util.StackAllocationSizeLimit)
         {
             Util.Free(native_label);
+        }
+        if (hint_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_hint);
+        }
+        return ret != 0;
+    }
+    public bool DrawWithHint(ReadOnlySpan<char> label, ReadOnlySpan<char> hint)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte* native_hint;
+        int hint_byteCount = 0;
+        if (hint != null)
+        {
+            hint_byteCount = Encoding.UTF8.GetByteCount(hint);
+            if (hint_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_hint = Util.Allocate(hint_byteCount + 1);
+            }
+            else
+            {
+                byte* native_hint_stackBytes = stackalloc byte[hint_byteCount + 1];
+                native_hint = native_hint_stackBytes;
+            }
+            int native_hint_offset = Util.GetUtf8(hint, native_hint, hint_byteCount);
+            native_hint[native_hint_offset] = 0;
+        }
+        else { native_hint = null; }
+        byte ret = ImGuiNative.ImGuiTextFilter_DrawWithHint((ImGuiTextFilter*)(NativePtr), native_label, native_hint);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        if (hint_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_hint);
+        }
+        return ret != 0;
+    }
+    public bool DrawWithHint(string label, string hint)
+    {
+        byte* native_label;
+        int label_byteCount = 0;
+        if (label != null)
+        {
+            label_byteCount = Encoding.UTF8.GetByteCount(label);
+            if (label_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_label = Util.Allocate(label_byteCount + 1);
+            }
+            else
+            {
+                byte* native_label_stackBytes = stackalloc byte[label_byteCount + 1];
+                native_label = native_label_stackBytes;
+            }
+            int native_label_offset = Util.GetUtf8(label, native_label, label_byteCount);
+            native_label[native_label_offset] = 0;
+        }
+        else { native_label = null; }
+        byte* native_hint;
+        int hint_byteCount = 0;
+        if (hint != null)
+        {
+            hint_byteCount = Encoding.UTF8.GetByteCount(hint);
+            if (hint_byteCount > Util.StackAllocationSizeLimit)
+            {
+                native_hint = Util.Allocate(hint_byteCount + 1);
+            }
+            else
+            {
+                byte* native_hint_stackBytes = stackalloc byte[hint_byteCount + 1];
+                native_hint = native_hint_stackBytes;
+            }
+            int native_hint_offset = Util.GetUtf8(hint, native_hint, hint_byteCount);
+            native_hint[native_hint_offset] = 0;
+        }
+        else { native_hint = null; }
+        byte ret = ImGuiNative.ImGuiTextFilter_DrawWithHint((ImGuiTextFilter*)(NativePtr), native_label, native_hint);
+        if (label_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_label);
+        }
+        if (hint_byteCount > Util.StackAllocationSizeLimit)
+        {
+            Util.Free(native_hint);
         }
         return ret != 0;
     }

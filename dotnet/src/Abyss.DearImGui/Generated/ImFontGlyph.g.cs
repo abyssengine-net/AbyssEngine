@@ -12,13 +12,14 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 40)]
+[StructLayout(LayoutKind.Explicit, Size = 44)]
 public unsafe partial struct ImFontGlyph
 {
     [FieldOffset(0)] public uint BitsAt0;
     public uint Colored { readonly get => (uint)(((ulong)BitsAt0 >> 0) & 0x1UL); set => BitsAt0 = (uint)(((ulong)BitsAt0 & ~0x1UL) | (((ulong)value & 0x1UL) << 0)); }
     public uint Visible { readonly get => (uint)(((ulong)BitsAt0 >> 1) & 0x1UL); set => BitsAt0 = (uint)(((ulong)BitsAt0 & ~0x2UL) | (((ulong)value & 0x1UL) << 1)); }
-    public uint Codepoint { readonly get => (uint)(((ulong)BitsAt0 >> 2) & 0x3FFFFFFFUL); set => BitsAt0 = (uint)(((ulong)BitsAt0 & ~0xFFFFFFFCUL) | (((ulong)value & 0x3FFFFFFFUL) << 2)); }
+    public uint SourceIdx { readonly get => (uint)(((ulong)BitsAt0 >> 2) & 0xFUL); set => BitsAt0 = (uint)(((ulong)BitsAt0 & ~0x3CUL) | (((ulong)value & 0xFUL) << 2)); }
+    public uint Codepoint { readonly get => (uint)(((ulong)BitsAt0 >> 6) & 0x3FFFFFFUL); set => BitsAt0 = (uint)(((ulong)BitsAt0 & ~0xFFFFFFC0UL) | (((ulong)value & 0x3FFFFFFUL) << 6)); }
     [FieldOffset(4)] public float AdvanceX;
     [FieldOffset(8)] public float X0;
     [FieldOffset(12)] public float Y0;
@@ -28,6 +29,7 @@ public unsafe partial struct ImFontGlyph
     [FieldOffset(28)] public float V0;
     [FieldOffset(32)] public float U1;
     [FieldOffset(36)] public float V1;
+    [FieldOffset(40)] public int PackId;
 }
 public unsafe partial struct ImFontGlyphPtr
 {
@@ -39,6 +41,7 @@ public unsafe partial struct ImFontGlyphPtr
     public static implicit operator ImFontGlyphPtr(nint nativePtr) => new ImFontGlyphPtr(nativePtr);
     public uint Colored { get => NativePtr->Colored; set => NativePtr->Colored = value; }
     public uint Visible { get => NativePtr->Visible; set => NativePtr->Visible = value; }
+    public uint SourceIdx { get => NativePtr->SourceIdx; set => NativePtr->SourceIdx = value; }
     public uint Codepoint { get => NativePtr->Codepoint; set => NativePtr->Codepoint = value; }
     public ref float AdvanceX => ref Unsafe.AsRef<float>(&NativePtr->AdvanceX);
     public ref float X0 => ref Unsafe.AsRef<float>(&NativePtr->X0);
@@ -49,4 +52,9 @@ public unsafe partial struct ImFontGlyphPtr
     public ref float V0 => ref Unsafe.AsRef<float>(&NativePtr->V0);
     public ref float U1 => ref Unsafe.AsRef<float>(&NativePtr->U1);
     public ref float V1 => ref Unsafe.AsRef<float>(&NativePtr->V1);
+    public ref int PackId => ref Unsafe.AsRef<int>(&NativePtr->PackId);
+    public void Destroy()
+    {
+        ImGuiNative.ImFontGlyph_destroy((ImFontGlyph*)(NativePtr));
+    }
 }

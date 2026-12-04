@@ -12,7 +12,7 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 28)]
+[StructLayout(LayoutKind.Explicit, Size = 36)]
 public unsafe partial struct ImGuiMetricsConfig
 {
     [FieldOffset(0)] public byte ShowDebugLog;
@@ -23,12 +23,15 @@ public unsafe partial struct ImGuiMetricsConfig
     [FieldOffset(5)] public byte ShowDrawCmdMesh;
     [FieldOffset(6)] public byte ShowDrawCmdBoundingBoxes;
     [FieldOffset(7)] public byte ShowTextEncodingViewer;
-    [FieldOffset(8)] public byte ShowAtlasTintedWithTextColor;
+    [FieldOffset(8)] public byte ShowTextureUsedRect;
     [FieldOffset(9)] public byte ShowDockingNodes;
     [FieldOffset(12)] public int ShowWindowsRectsType;
     [FieldOffset(16)] public int ShowTablesRectsType;
     [FieldOffset(20)] public int HighlightMonitorIdx;
     [FieldOffset(24)] public uint HighlightViewportID;
+    [FieldOffset(28)] public int SettingsDiscardMonths;
+    [FieldOffset(32)] public byte SettingsHighlightOldEntries;
+    [FieldOffset(33)] public byte ShowFontPreview;
 }
 public unsafe partial struct ImGuiMetricsConfigPtr
 {
@@ -46,10 +49,13 @@ public unsafe partial struct ImGuiMetricsConfigPtr
     public ref bool ShowDrawCmdMesh => ref Unsafe.AsRef<bool>(&NativePtr->ShowDrawCmdMesh);
     public ref bool ShowDrawCmdBoundingBoxes => ref Unsafe.AsRef<bool>(&NativePtr->ShowDrawCmdBoundingBoxes);
     public ref bool ShowTextEncodingViewer => ref Unsafe.AsRef<bool>(&NativePtr->ShowTextEncodingViewer);
-    public ref bool ShowAtlasTintedWithTextColor => ref Unsafe.AsRef<bool>(&NativePtr->ShowAtlasTintedWithTextColor);
+    public ref bool ShowTextureUsedRect => ref Unsafe.AsRef<bool>(&NativePtr->ShowTextureUsedRect);
     public ref bool ShowDockingNodes => ref Unsafe.AsRef<bool>(&NativePtr->ShowDockingNodes);
     public ref int ShowWindowsRectsType => ref Unsafe.AsRef<int>(&NativePtr->ShowWindowsRectsType);
     public ref int ShowTablesRectsType => ref Unsafe.AsRef<int>(&NativePtr->ShowTablesRectsType);
     public ref int HighlightMonitorIdx => ref Unsafe.AsRef<int>(&NativePtr->HighlightMonitorIdx);
     public ref uint HighlightViewportID => ref Unsafe.AsRef<uint>(&NativePtr->HighlightViewportID);
+    public ref int SettingsDiscardMonths => ref Unsafe.AsRef<int>(&NativePtr->SettingsDiscardMonths);
+    public ref bool SettingsHighlightOldEntries => ref Unsafe.AsRef<bool>(&NativePtr->SettingsHighlightOldEntries);
+    public ref bool ShowFontPreview => ref Unsafe.AsRef<bool>(&NativePtr->ShowFontPreview);
 }

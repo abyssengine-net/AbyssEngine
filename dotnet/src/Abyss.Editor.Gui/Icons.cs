@@ -528,25 +528,10 @@ public static class Icons
     /// <summary>Phosphor's <c>x-circle</c>, for an error.</summary>
     public const string XCircle = "\uE4F8";
 
-    /// <summary>
-    /// The icons also drawn big, as the project browser's tiles are: one for each kind of item in
-    /// it. See <see cref="GuiRuntime.LargeIconSizes"/>.
-    /// </summary>
-    /// <remarks>
-    /// Only these, because each size of each is a square of the atlas: every icon at every size
-    /// would take more of it than all of the text.
-    /// </remarks>
-    public static IReadOnlyList<string> Large { get; } = [Blueprint, Bone, Cpu, Cube, CubeFocus, FileAudio, FileCode, FileCSharp, FileCss, FileDashed, FileJs, FileMd, FileRs, FileTxt, FilmSlate, FilmStrip, Folder, Globe, Image, Layout, MonitorPlay, PersonSimpleRun, Sphere, TextAa, Translate];
-
-    /// <summary>
-    /// The icons the Scene panel marks its lights, 2D lights among them, cameras, camera bounds, sources of sound, particle planes and emitters, trails, lines and fog volumes with,
-    /// drawn bigger than the text at one size; see <see cref="GuiRuntime.MarkIconSize"/>.
-    /// </summary>
-    public static IReadOnlyList<string> Marks { get; } = [BoundingBox, CloudFog, Flashlight, Globe, Hurricane, LineSegments, Lightbulb, Rectangle, ShootingStar, Sparkle, SpeakerHigh, Sun, VideoCamera];
-
     /// <summary>Every icon this class declares, in the order of their characters.</summary>
     /// <remarks>
-    /// Found rather than listed, so a constant added above cannot be left out of the atlas.
+    /// Found rather than listed, so a constant added above cannot be left out of the checks that it is
+    /// the icon of its name and that the icon font has it.
     /// </remarks>
     public static IReadOnlyList<string> All { get; } =
     [

@@ -16,7 +16,7 @@ namespace Abyss.DearImGui;
 public unsafe partial struct ImGuiNextItemData
 {
     [FieldOffset(0)] public ImGuiNextItemDataFlags HasFlags;
-    [FieldOffset(4)] public ImGuiItemFlags ItemFlags;
+    [FieldOffset(4)] public ImGuiItemFlags ItemFlagsSet;
     [FieldOffset(8)] public uint FocusScopeId;
     [FieldOffset(16)] public long SelectionUserData;
     [FieldOffset(24)] public float Width;
@@ -26,6 +26,7 @@ public unsafe partial struct ImGuiNextItemData
     [FieldOffset(37)] public byte OpenCond;
     [FieldOffset(38)] public ImGuiDataTypeStorage RefVal;
     [FieldOffset(48)] public uint StorageId;
+    [FieldOffset(52)] public uint ColorMarker;
 }
 public unsafe partial struct ImGuiNextItemDataPtr
 {
@@ -36,7 +37,7 @@ public unsafe partial struct ImGuiNextItemDataPtr
     public static implicit operator ImGuiNextItemData*(ImGuiNextItemDataPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiNextItemDataPtr(nint nativePtr) => new ImGuiNextItemDataPtr(nativePtr);
     public ref ImGuiNextItemDataFlags HasFlags => ref Unsafe.AsRef<ImGuiNextItemDataFlags>(&NativePtr->HasFlags);
-    public ref ImGuiItemFlags ItemFlags => ref Unsafe.AsRef<ImGuiItemFlags>(&NativePtr->ItemFlags);
+    public ref ImGuiItemFlags ItemFlagsSet => ref Unsafe.AsRef<ImGuiItemFlags>(&NativePtr->ItemFlagsSet);
     public ref uint FocusScopeId => ref Unsafe.AsRef<uint>(&NativePtr->FocusScopeId);
     public ref long SelectionUserData => ref Unsafe.AsRef<long>(&NativePtr->SelectionUserData);
     public ref float Width => ref Unsafe.AsRef<float>(&NativePtr->Width);
@@ -46,6 +47,7 @@ public unsafe partial struct ImGuiNextItemDataPtr
     public ref byte OpenCond => ref Unsafe.AsRef<byte>(&NativePtr->OpenCond);
     public ref ImGuiDataTypeStorage RefVal => ref Unsafe.AsRef<ImGuiDataTypeStorage>(&NativePtr->RefVal);
     public ref uint StorageId => ref Unsafe.AsRef<uint>(&NativePtr->StorageId);
+    public ref uint ColorMarker => ref Unsafe.AsRef<uint>(&NativePtr->ColorMarker);
     public void ClearFlags()
     {
         ImGuiNative.ImGuiNextItemData_ClearFlags((ImGuiNextItemData*)(NativePtr));

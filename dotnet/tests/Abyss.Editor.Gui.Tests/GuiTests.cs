@@ -176,7 +176,7 @@ public sealed unsafe class GuiTests
             gui.EndFrame();
 
             ImDrawDataPtr data = ImGui.GetDrawData();
-            for (int list = 0; list < data.CmdListsCount; list++)
+            for (int list = 0; list < data.CmdLists.Size; list++)
             {
                 ImDrawListPtr commands = data.CmdLists[list];
                 for (int at = 0; at < commands.CmdBuffer.Size; at++)

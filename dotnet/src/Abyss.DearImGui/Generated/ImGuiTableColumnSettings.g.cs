@@ -17,13 +17,14 @@ public unsafe partial struct ImGuiTableColumnSettings
 {
     [FieldOffset(14)] public byte BitsAt14;
     [FieldOffset(0)] public float WidthOrWeight;
-    [FieldOffset(4)] public uint UserID;
+    [FieldOffset(4)] public uint ID;
     [FieldOffset(8)] public short Index;
     [FieldOffset(10)] public short DisplayOrder;
     [FieldOffset(12)] public short SortOrder;
     public byte SortDirection { readonly get => (byte)(((ulong)BitsAt14 >> 0) & 0x3UL); set => BitsAt14 = (byte)(((ulong)BitsAt14 & ~0x3UL) | (((ulong)value & 0x3UL) << 0)); }
-    public byte IsEnabled { readonly get => (byte)(((ulong)BitsAt14 >> 2) & 0x1UL); set => BitsAt14 = (byte)(((ulong)BitsAt14 & ~0x4UL) | (((ulong)value & 0x1UL) << 2)); }
-    public byte IsStretch { readonly get => (byte)(((ulong)BitsAt14 >> 3) & 0x1UL); set => BitsAt14 = (byte)(((ulong)BitsAt14 & ~0x8UL) | (((ulong)value & 0x1UL) << 3)); }
+    public sbyte IsEnabled { readonly get => (sbyte)(((long)(((ulong)BitsAt14 >> 2) & 0x3UL) << 62) >> 62); set => BitsAt14 = (byte)(((ulong)BitsAt14 & ~0xCUL) | ((unchecked((ulong)(long)value) & 0x3UL) << 2)); }
+    public byte IsStretch { readonly get => (byte)(((ulong)BitsAt14 >> 4) & 0x1UL); set => BitsAt14 = (byte)(((ulong)BitsAt14 & ~0x10UL) | (((ulong)value & 0x1UL) << 4)); }
+    public bool IsLoaded { readonly get => (((ulong)BitsAt14 >> 5) & 0x1UL) != 0; set => BitsAt14 = (byte)(((ulong)BitsAt14 & ~0x20UL) | (((value ? 1UL : 0UL) & 0x1UL) << 5)); }
 }
 public unsafe partial struct ImGuiTableColumnSettingsPtr
 {
@@ -34,13 +35,14 @@ public unsafe partial struct ImGuiTableColumnSettingsPtr
     public static implicit operator ImGuiTableColumnSettings*(ImGuiTableColumnSettingsPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiTableColumnSettingsPtr(nint nativePtr) => new ImGuiTableColumnSettingsPtr(nativePtr);
     public ref float WidthOrWeight => ref Unsafe.AsRef<float>(&NativePtr->WidthOrWeight);
-    public ref uint UserID => ref Unsafe.AsRef<uint>(&NativePtr->UserID);
+    public ref uint ID => ref Unsafe.AsRef<uint>(&NativePtr->ID);
     public ref short Index => ref Unsafe.AsRef<short>(&NativePtr->Index);
     public ref short DisplayOrder => ref Unsafe.AsRef<short>(&NativePtr->DisplayOrder);
     public ref short SortOrder => ref Unsafe.AsRef<short>(&NativePtr->SortOrder);
     public byte SortDirection { get => NativePtr->SortDirection; set => NativePtr->SortDirection = value; }
-    public byte IsEnabled { get => NativePtr->IsEnabled; set => NativePtr->IsEnabled = value; }
+    public sbyte IsEnabled { get => NativePtr->IsEnabled; set => NativePtr->IsEnabled = value; }
     public byte IsStretch { get => NativePtr->IsStretch; set => NativePtr->IsStretch = value; }
+    public bool IsLoaded { get => NativePtr->IsLoaded; set => NativePtr->IsLoaded = value; }
     public void Destroy()
     {
         ImGuiNative.ImGuiTableColumnSettings_destroy((ImGuiTableColumnSettings*)(NativePtr));

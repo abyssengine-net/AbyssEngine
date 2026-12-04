@@ -169,7 +169,7 @@ public sealed partial class PanelsTests
 
             // A row as wide as a long name, its English name and its code, two ems apart.
             ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
-            float Wide(string text) => face.CalcTextSizeA(face.FontSize * ImGui.GetIO().FontGlobalScale, float.MaxValue, 0f, text).X;
+            float Wide(string text) => face.CalcTextSizeA(face.LegacySize, float.MaxValue, 0f, text).X;
             (Vector2 rowMin, Vector2 rowMax) = panels.ToolButtons["GameLanguage:pt-BR"];
             Assert.True(rowMax.X - rowMin.X >= Wide("Português (Brasil)") + (2f * 15f) + Wide("Portuguese (Brazil)   pt-BR"), $"the row is {rowMax.X - rowMin.X} wide");
             Click(gui, panels, Middle(panels.ToolButtons["GameLanguage:ru"]));

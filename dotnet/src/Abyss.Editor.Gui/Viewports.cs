@@ -253,7 +253,7 @@ public sealed unsafe partial class GuiRuntime
         bool ours = _primary is { Focused: true } or { Hovered: true };
 
         _states.Clear();
-        ImGuiPlatformIO* platform = ImGuiNative.igGetPlatformIO();
+        ImGuiPlatformIO* platform = ImGuiNative.igGetPlatformIO_Nil();
         var viewports = (ImGuiViewport**)platform->Viewports.Data;
         for (int at = 0; at < platform->Viewports.Size; at++)
         {
@@ -331,7 +331,7 @@ public sealed unsafe partial class GuiRuntime
     /// panel over the main window, while the main window has the keyboard, goes to the main window: the
     /// first click on the panel's tab does nothing, and only the second drags it. A window dragged by its
     /// tab, which the library marks as taking no input so it can see what is under it, is still reported
-    /// as topmost; the library looks past it itself (Dear ImGui <c>v1.91.6-docking</c>,
+    /// as topmost; the library looks past it itself (Dear ImGui <c>v1.93.1-docking</c>,
     /// <c>UpdateViewportsNewFrame</c>).
     /// </remarks>
     private void FeedViewportUnderPointer(ImGuiIOPtr io)
@@ -365,7 +365,7 @@ public sealed unsafe partial class GuiRuntime
             return ImGui.GetMainViewport().ID;
         }
 
-        ImGuiPlatformIO* platform = ImGuiNative.igGetPlatformIO();
+        ImGuiPlatformIO* platform = ImGuiNative.igGetPlatformIO_Nil();
         var viewports = (ImGuiViewport**)platform->Viewports.Data;
         for (int at = 0; at < platform->Viewports.Size; at++)
         {
@@ -395,12 +395,11 @@ public sealed unsafe partial class GuiRuntime
     /// seen when it is found nowhere.
     /// </summary>
     /// <remarks>
-    /// A dragged item's tooltip follows the cursor, and off every monitor it would crash the editor. The
-    /// library places it at the cursor without clamping it to a screen (Dear ImGui <c>v1.91.6-docking</c>,
-    /// <c>imgui.cpp:12176-12191</c>); off every monitor it becomes its own window with no monitor to take a
-    /// scale from, so the scale stays zero (<c>:16015-16017</c>), and the library's own check on it aborts
-    /// (<c>:15573</c>). Another application taking the cursor during a row drag caused that, above all the
-    /// screen grab Win+Shift+S starts. Kept at its last position, the tooltip waits until the drag ends.
+    /// A dragged item's tooltip follows the cursor, which another application can take during a row
+    /// drag, above all the screen grab Win+Shift+S starts. The library places the tooltip at the cursor
+    /// without clamping it to a screen (Dear ImGui <c>v1.93.1-docking</c>, <c>imgui.cpp:13100-13115</c>),
+    /// so with the cursor nowhere it would open a system window of its own far off every monitor. Kept
+    /// at its last position, the tooltip waits until the drag ends.
     /// </remarks>
     /// <param name="found">Where the cursor was found this frame, or <see cref="Nowhere"/>.</param>
     /// <param name="seen">Where it was last found, kept between frames.</param>
@@ -461,7 +460,7 @@ public sealed unsafe partial class GuiRuntime
         DisplayMonitor[] found = _world.Monitors();
         int count = Math.Max(found.Length, 1);
 
-        ImGuiPlatformIO* platform = ImGuiNative.igGetPlatformIO();
+        ImGuiPlatformIO* platform = ImGuiNative.igGetPlatformIO_Nil();
         // Written through a mirror, because the binding declares the vector's fields read-only.
         var monitors = (Vector*)&platform->Monitors;
 
@@ -540,7 +539,7 @@ public sealed unsafe partial class GuiRuntime
 
         uint drawn = 0;
 
-        ImGuiPlatformIO* platform = ImGuiNative.igGetPlatformIO();
+        ImGuiPlatformIO* platform = ImGuiNative.igGetPlatformIO_Nil();
         var viewports = (ImGuiViewport**)platform->Viewports.Data;
 
         // From one: the first is the main viewport, which EndFrame has already painted.
@@ -610,7 +609,7 @@ public sealed unsafe partial class GuiRuntime
     /// Tells the library a panel's window moved or resized through the system (dragged by its title bar,
     /// sized from an edge, maximized, snapped, its monitor's scale changed), so the panel follows, as a
     /// platform backend does on its window messages (Dear ImGui's Windows backend at
-    /// <c>v1.91.6-docking</c>, <c>backends/imgui_impl_win32.cpp:1332-1337</c>).
+    /// <c>v1.93.1-docking</c>, <c>backends/imgui_impl_win32.cpp:1438-1443</c>).
     /// </summary>
     /// <remarks>
     /// Only changes the library did not request count. The window reaches the library's requested place

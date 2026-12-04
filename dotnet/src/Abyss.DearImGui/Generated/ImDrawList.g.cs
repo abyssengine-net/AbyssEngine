@@ -12,25 +12,28 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 216)]
+[StructLayout(LayoutKind.Explicit, Size = 248)]
 public unsafe partial struct ImDrawList
 {
     [FieldOffset(0)] public ImVector CmdBuffer;
     [FieldOffset(16)] public ImVector IdxBuffer;
     [FieldOffset(32)] public ImVector VtxBuffer;
-    [FieldOffset(48)] public ImDrawListFlags Flags;
+    [FieldOffset(48)] public ImDrawFlags Flags;
     [FieldOffset(52)] public uint _VtxCurrentIdx;
     [FieldOffset(56)] public nint _Data;
     [FieldOffset(64)] public ImDrawVert* _VtxWritePtr;
     [FieldOffset(72)] public ushort* _IdxWritePtr;
     [FieldOffset(80)] public ImVector _Path;
     [FieldOffset(96)] public ImDrawCmdHeader _CmdHeader;
-    [FieldOffset(128)] public ImDrawListSplitter _Splitter;
-    [FieldOffset(152)] public ImVector _ClipRectStack;
-    [FieldOffset(168)] public ImVector _TextureIdStack;
-    [FieldOffset(184)] public ImVector _CallbacksDataBuf;
-    [FieldOffset(200)] public float _FringeScale;
-    [FieldOffset(208)] public byte* _OwnerName;
+    [FieldOffset(136)] public ImDrawListSplitter _Splitter;
+    [FieldOffset(160)] public ImVector _ClipRectStack;
+    [FieldOffset(176)] public ImVector _TextureStack;
+    [FieldOffset(192)] public ImVector _CallbacksDataBuf;
+    [FieldOffset(208)] public ImSmallStack__ImDrawFlags__3 _DrawFlagsStack;
+    [FieldOffset(224)] public float _FringeScale;
+    [FieldOffset(228)] public float _InvFringeScale;
+    [FieldOffset(232)] public byte _FringeScaleIsInteger;
+    [FieldOffset(240)] public byte* _OwnerName;
 }
 public unsafe partial struct ImDrawListPtr
 {
@@ -43,7 +46,7 @@ public unsafe partial struct ImDrawListPtr
     public ImPtrVector<ImDrawCmdPtr> CmdBuffer => new ImPtrVector<ImDrawCmdPtr>(NativePtr->CmdBuffer, Unsafe.SizeOf<ImDrawCmd>());
     public ImVector<ushort> IdxBuffer => new ImVector<ushort>(NativePtr->IdxBuffer);
     public ImPtrVector<ImDrawVertPtr> VtxBuffer => new ImPtrVector<ImDrawVertPtr>(NativePtr->VtxBuffer, Unsafe.SizeOf<ImDrawVert>());
-    public ref ImDrawListFlags Flags => ref Unsafe.AsRef<ImDrawListFlags>(&NativePtr->Flags);
+    public ref ImDrawFlags Flags => ref Unsafe.AsRef<ImDrawFlags>(&NativePtr->Flags);
     public ref uint _VtxCurrentIdx => ref Unsafe.AsRef<uint>(&NativePtr->_VtxCurrentIdx);
     public ref nint _Data => ref Unsafe.AsRef<nint>(&NativePtr->_Data);
     public ImDrawVertPtr _VtxWritePtr => new ImDrawVertPtr(NativePtr->_VtxWritePtr);
@@ -52,27 +55,48 @@ public unsafe partial struct ImDrawListPtr
     public ref ImDrawCmdHeader _CmdHeader => ref Unsafe.AsRef<ImDrawCmdHeader>(&NativePtr->_CmdHeader);
     public ref ImDrawListSplitter _Splitter => ref Unsafe.AsRef<ImDrawListSplitter>(&NativePtr->_Splitter);
     public ImVector<Vector4> _ClipRectStack => new ImVector<Vector4>(NativePtr->_ClipRectStack);
-    public ImVector<nint> _TextureIdStack => new ImVector<nint>(NativePtr->_TextureIdStack);
+    public ImPtrVector<ImTextureRefPtr> _TextureStack => new ImPtrVector<ImTextureRefPtr>(NativePtr->_TextureStack, Unsafe.SizeOf<ImTextureRef>());
     public ImVector<byte> _CallbacksDataBuf => new ImVector<byte>(NativePtr->_CallbacksDataBuf);
+    public ref ImSmallStack__ImDrawFlags__3 _DrawFlagsStack => ref Unsafe.AsRef<ImSmallStack__ImDrawFlags__3>(&NativePtr->_DrawFlagsStack);
     public ref float _FringeScale => ref Unsafe.AsRef<float>(&NativePtr->_FringeScale);
+    public ref float _InvFringeScale => ref Unsafe.AsRef<float>(&NativePtr->_InvFringeScale);
+    public ref bool _FringeScaleIsInteger => ref Unsafe.AsRef<bool>(&NativePtr->_FringeScaleIsInteger);
     public NullTerminatedString _OwnerName => new NullTerminatedString(NativePtr->_OwnerName);
     public void AddBezierCubic(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col, float thickness)
     {
         int num_segments = 0;
-        ImGuiNative.ImDrawList_AddBezierCubic((ImDrawList*)(NativePtr), p1, p2, p3, p4, col, thickness, num_segments);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddBezierCubic((ImDrawList*)(NativePtr), p1, p2, p3, p4, col, thickness, num_segments, flags);
     }
     public void AddBezierCubic(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col, float thickness, int num_segments)
     {
-        ImGuiNative.ImDrawList_AddBezierCubic((ImDrawList*)(NativePtr), p1, p2, p3, p4, col, thickness, num_segments);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddBezierCubic((ImDrawList*)(NativePtr), p1, p2, p3, p4, col, thickness, num_segments, flags);
+    }
+    public void AddBezierCubic(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col, float thickness, int num_segments, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList_AddBezierCubic((ImDrawList*)(NativePtr), p1, p2, p3, p4, col, thickness, num_segments, flags);
     }
     public void AddBezierQuadratic(Vector2 p1, Vector2 p2, Vector2 p3, uint col, float thickness)
     {
         int num_segments = 0;
-        ImGuiNative.ImDrawList_AddBezierQuadratic((ImDrawList*)(NativePtr), p1, p2, p3, col, thickness, num_segments);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddBezierQuadratic((ImDrawList*)(NativePtr), p1, p2, p3, col, thickness, num_segments, flags);
     }
     public void AddBezierQuadratic(Vector2 p1, Vector2 p2, Vector2 p3, uint col, float thickness, int num_segments)
     {
-        ImGuiNative.ImDrawList_AddBezierQuadratic((ImDrawList*)(NativePtr), p1, p2, p3, col, thickness, num_segments);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddBezierQuadratic((ImDrawList*)(NativePtr), p1, p2, p3, col, thickness, num_segments, flags);
+    }
+    public void AddBezierQuadratic(Vector2 p1, Vector2 p2, Vector2 p3, uint col, float thickness, int num_segments, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList_AddBezierQuadratic((ImDrawList*)(NativePtr), p1, p2, p3, col, thickness, num_segments, flags);
+    }
+    public void AddCallback(nint callback)
+    {
+        void* userdata = null;
+        nuint userdata_size = 0;
+        ImGuiNative.ImDrawList_AddCallback((ImDrawList*)(NativePtr), callback, userdata, userdata_size);
     }
     public void AddCallback(nint callback, nint userdata)
     {
@@ -89,16 +113,23 @@ public unsafe partial struct ImDrawListPtr
     {
         int num_segments = 0;
         float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddCircle((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddCircle((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness, flags);
     }
     public void AddCircle(Vector2 center, float radius, uint col, int num_segments)
     {
         float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddCircle((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddCircle((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness, flags);
     }
     public void AddCircle(Vector2 center, float radius, uint col, int num_segments, float thickness)
     {
-        ImGuiNative.ImDrawList_AddCircle((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddCircle((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness, flags);
+    }
+    public void AddCircle(Vector2 center, float radius, uint col, int num_segments, float thickness, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList_AddCircle((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness, flags);
     }
     public void AddCircleFilled(Vector2 center, float radius, uint col)
     {
@@ -118,9 +149,17 @@ public unsafe partial struct ImDrawListPtr
     }
     public void AddConvexPolyFilled(ref Vector2 points, int num_points, uint col)
     {
+        ImDrawFlags flags = (ImDrawFlags)0;
         fixed (Vector2* native_points = &points)
         {
-            ImGuiNative.ImDrawList_AddConvexPolyFilled((ImDrawList*)(NativePtr), native_points, num_points, col);
+            ImGuiNative.ImDrawList_AddConvexPolyFilled((ImDrawList*)(NativePtr), native_points, num_points, col, flags);
+        }
+    }
+    public void AddConvexPolyFilled(ref Vector2 points, int num_points, uint col, ImDrawFlags flags)
+    {
+        fixed (Vector2* native_points = &points)
+        {
+            ImGuiNative.ImDrawList_AddConvexPolyFilled((ImDrawList*)(NativePtr), native_points, num_points, col, flags);
         }
     }
     public void AddDrawCmd()
@@ -132,22 +171,30 @@ public unsafe partial struct ImDrawListPtr
         float rot = 0.0f;
         int num_segments = 0;
         float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddEllipse((ImDrawList*)(NativePtr), center, radius, col, rot, num_segments, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddEllipse((ImDrawList*)(NativePtr), center, radius, col, rot, num_segments, thickness, flags);
     }
     public void AddEllipse(Vector2 center, Vector2 radius, uint col, float rot)
     {
         int num_segments = 0;
         float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddEllipse((ImDrawList*)(NativePtr), center, radius, col, rot, num_segments, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddEllipse((ImDrawList*)(NativePtr), center, radius, col, rot, num_segments, thickness, flags);
     }
     public void AddEllipse(Vector2 center, Vector2 radius, uint col, float rot, int num_segments)
     {
         float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddEllipse((ImDrawList*)(NativePtr), center, radius, col, rot, num_segments, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddEllipse((ImDrawList*)(NativePtr), center, radius, col, rot, num_segments, thickness, flags);
     }
     public void AddEllipse(Vector2 center, Vector2 radius, uint col, float rot, int num_segments, float thickness)
     {
-        ImGuiNative.ImDrawList_AddEllipse((ImDrawList*)(NativePtr), center, radius, col, rot, num_segments, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddEllipse((ImDrawList*)(NativePtr), center, radius, col, rot, num_segments, thickness, flags);
+    }
+    public void AddEllipse(Vector2 center, Vector2 radius, uint col, float rot, int num_segments, float thickness, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList_AddEllipse((ImDrawList*)(NativePtr), center, radius, col, rot, num_segments, thickness, flags);
     }
     public void AddEllipseFilled(Vector2 center, Vector2 radius, uint col)
     {
@@ -164,113 +211,169 @@ public unsafe partial struct ImDrawListPtr
     {
         ImGuiNative.ImDrawList_AddEllipseFilled((ImDrawList*)(NativePtr), center, radius, col, rot, num_segments);
     }
-    public void AddImage(nint user_texture_id, Vector2 p_min, Vector2 p_max)
+    public void AddImage(ImTextureRef tex_ref, Vector2 p_min, Vector2 p_max)
     {
         Vector2 uv_min = new Vector2();
         Vector2 uv_max = new Vector2(1, 1);
         uint col = 4294967295;
-        ImGuiNative.ImDrawList_AddImage((ImDrawList*)(NativePtr), user_texture_id, p_min, p_max, uv_min, uv_max, col);
+        ImGuiNative.ImDrawList_AddImage((ImDrawList*)(NativePtr), tex_ref, p_min, p_max, uv_min, uv_max, col);
     }
-    public void AddImage(nint user_texture_id, Vector2 p_min, Vector2 p_max, Vector2 uv_min)
+    public void AddImage(ImTextureRef tex_ref, Vector2 p_min, Vector2 p_max, Vector2 uv_min)
     {
         Vector2 uv_max = new Vector2(1, 1);
         uint col = 4294967295;
-        ImGuiNative.ImDrawList_AddImage((ImDrawList*)(NativePtr), user_texture_id, p_min, p_max, uv_min, uv_max, col);
+        ImGuiNative.ImDrawList_AddImage((ImDrawList*)(NativePtr), tex_ref, p_min, p_max, uv_min, uv_max, col);
     }
-    public void AddImage(nint user_texture_id, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max)
+    public void AddImage(ImTextureRef tex_ref, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max)
     {
         uint col = 4294967295;
-        ImGuiNative.ImDrawList_AddImage((ImDrawList*)(NativePtr), user_texture_id, p_min, p_max, uv_min, uv_max, col);
+        ImGuiNative.ImDrawList_AddImage((ImDrawList*)(NativePtr), tex_ref, p_min, p_max, uv_min, uv_max, col);
     }
-    public void AddImage(nint user_texture_id, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max, uint col)
+    public void AddImage(ImTextureRef tex_ref, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max, uint col)
     {
-        ImGuiNative.ImDrawList_AddImage((ImDrawList*)(NativePtr), user_texture_id, p_min, p_max, uv_min, uv_max, col);
+        ImGuiNative.ImDrawList_AddImage((ImDrawList*)(NativePtr), tex_ref, p_min, p_max, uv_min, uv_max, col);
     }
-    public void AddImageQuad(nint user_texture_id, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4)
+    public void AddImageQuad(ImTextureRef tex_ref, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4)
     {
         Vector2 uv1 = new Vector2();
         Vector2 uv2 = new Vector2(1, 0);
         Vector2 uv3 = new Vector2(1, 1);
         Vector2 uv4 = new Vector2(0, 1);
         uint col = 4294967295;
-        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), user_texture_id, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
+        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), tex_ref, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
     }
-    public void AddImageQuad(nint user_texture_id, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1)
+    public void AddImageQuad(ImTextureRef tex_ref, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1)
     {
         Vector2 uv2 = new Vector2(1, 0);
         Vector2 uv3 = new Vector2(1, 1);
         Vector2 uv4 = new Vector2(0, 1);
         uint col = 4294967295;
-        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), user_texture_id, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
+        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), tex_ref, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
     }
-    public void AddImageQuad(nint user_texture_id, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1, Vector2 uv2)
+    public void AddImageQuad(ImTextureRef tex_ref, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1, Vector2 uv2)
     {
         Vector2 uv3 = new Vector2(1, 1);
         Vector2 uv4 = new Vector2(0, 1);
         uint col = 4294967295;
-        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), user_texture_id, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
+        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), tex_ref, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
     }
-    public void AddImageQuad(nint user_texture_id, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1, Vector2 uv2, Vector2 uv3)
+    public void AddImageQuad(ImTextureRef tex_ref, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1, Vector2 uv2, Vector2 uv3)
     {
         Vector2 uv4 = new Vector2(0, 1);
         uint col = 4294967295;
-        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), user_texture_id, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
+        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), tex_ref, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
     }
-    public void AddImageQuad(nint user_texture_id, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1, Vector2 uv2, Vector2 uv3, Vector2 uv4)
+    public void AddImageQuad(ImTextureRef tex_ref, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1, Vector2 uv2, Vector2 uv3, Vector2 uv4)
     {
         uint col = 4294967295;
-        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), user_texture_id, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
+        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), tex_ref, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
     }
-    public void AddImageQuad(nint user_texture_id, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1, Vector2 uv2, Vector2 uv3, Vector2 uv4, uint col)
+    public void AddImageQuad(ImTextureRef tex_ref, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1, Vector2 uv2, Vector2 uv3, Vector2 uv4, uint col)
     {
-        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), user_texture_id, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
+        ImGuiNative.ImDrawList_AddImageQuad((ImDrawList*)(NativePtr), tex_ref, p1, p2, p3, p4, uv1, uv2, uv3, uv4, col);
     }
-    public void AddImageRounded(nint user_texture_id, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max, uint col, float rounding)
+    public void AddImageRounded(ImTextureRef tex_ref, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max, uint col, float rounding)
     {
         ImDrawFlags flags = (ImDrawFlags)0;
-        ImGuiNative.ImDrawList_AddImageRounded((ImDrawList*)(NativePtr), user_texture_id, p_min, p_max, uv_min, uv_max, col, rounding, flags);
+        ImGuiNative.ImDrawList_AddImageRounded((ImDrawList*)(NativePtr), tex_ref, p_min, p_max, uv_min, uv_max, col, rounding, flags);
     }
-    public void AddImageRounded(nint user_texture_id, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max, uint col, float rounding, ImDrawFlags flags)
+    public void AddImageRounded(ImTextureRef tex_ref, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max, uint col, float rounding, ImDrawFlags flags)
     {
-        ImGuiNative.ImDrawList_AddImageRounded((ImDrawList*)(NativePtr), user_texture_id, p_min, p_max, uv_min, uv_max, col, rounding, flags);
+        ImGuiNative.ImDrawList_AddImageRounded((ImDrawList*)(NativePtr), tex_ref, p_min, p_max, uv_min, uv_max, col, rounding, flags);
     }
     public void AddLine(Vector2 p1, Vector2 p2, uint col)
     {
         float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddLine((ImDrawList*)(NativePtr), p1, p2, col, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddLine((ImDrawList*)(NativePtr), p1, p2, col, thickness, flags);
     }
     public void AddLine(Vector2 p1, Vector2 p2, uint col, float thickness)
     {
-        ImGuiNative.ImDrawList_AddLine((ImDrawList*)(NativePtr), p1, p2, col, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddLine((ImDrawList*)(NativePtr), p1, p2, col, thickness, flags);
+    }
+    public void AddLine(Vector2 p1, Vector2 p2, uint col, float thickness, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList_AddLine((ImDrawList*)(NativePtr), p1, p2, col, thickness, flags);
+    }
+    public void AddLineH(float min_x, float max_x, float y, uint col)
+    {
+        float thickness = 1.0f;
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddLineH((ImDrawList*)(NativePtr), min_x, max_x, y, col, thickness, flags);
+    }
+    public void AddLineH(float min_x, float max_x, float y, uint col, float thickness)
+    {
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddLineH((ImDrawList*)(NativePtr), min_x, max_x, y, col, thickness, flags);
+    }
+    public void AddLineH(float min_x, float max_x, float y, uint col, float thickness, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList_AddLineH((ImDrawList*)(NativePtr), min_x, max_x, y, col, thickness, flags);
+    }
+    public void AddLineV(float x, float min_y, float max_y, uint col)
+    {
+        float thickness = 1.0f;
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddLineV((ImDrawList*)(NativePtr), x, min_y, max_y, col, thickness, flags);
+    }
+    public void AddLineV(float x, float min_y, float max_y, uint col, float thickness)
+    {
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddLineV((ImDrawList*)(NativePtr), x, min_y, max_y, col, thickness, flags);
+    }
+    public void AddLineV(float x, float min_y, float max_y, uint col, float thickness, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList_AddLineV((ImDrawList*)(NativePtr), x, min_y, max_y, col, thickness, flags);
     }
     public void AddNgon(Vector2 center, float radius, uint col, int num_segments)
     {
         float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddNgon((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddNgon((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness, flags);
     }
     public void AddNgon(Vector2 center, float radius, uint col, int num_segments, float thickness)
     {
-        ImGuiNative.ImDrawList_AddNgon((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddNgon((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness, flags);
+    }
+    public void AddNgon(Vector2 center, float radius, uint col, int num_segments, float thickness, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList_AddNgon((ImDrawList*)(NativePtr), center, radius, col, num_segments, thickness, flags);
     }
     public void AddNgonFilled(Vector2 center, float radius, uint col, int num_segments)
     {
         ImGuiNative.ImDrawList_AddNgonFilled((ImDrawList*)(NativePtr), center, radius, col, num_segments);
     }
-    public void AddPolyline(ref Vector2 points, int num_points, uint col, ImDrawFlags flags, float thickness)
+    public void AddPolyline(ref Vector2 points, int num_points, uint col, float thickness)
+    {
+        ImDrawFlags flags = (ImDrawFlags)0;
+        fixed (Vector2* native_points = &points)
+        {
+            ImGuiNative.ImDrawList_AddPolyline((ImDrawList*)(NativePtr), native_points, num_points, col, thickness, flags);
+        }
+    }
+    public void AddPolyline(ref Vector2 points, int num_points, uint col, float thickness, ImDrawFlags flags)
     {
         fixed (Vector2* native_points = &points)
         {
-            ImGuiNative.ImDrawList_AddPolyline((ImDrawList*)(NativePtr), native_points, num_points, col, flags, thickness);
+            ImGuiNative.ImDrawList_AddPolyline((ImDrawList*)(NativePtr), native_points, num_points, col, thickness, flags);
         }
     }
     public void AddQuad(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col)
     {
         float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddQuad((ImDrawList*)(NativePtr), p1, p2, p3, p4, col, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddQuad((ImDrawList*)(NativePtr), p1, p2, p3, p4, col, thickness, flags);
     }
     public void AddQuad(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col, float thickness)
     {
-        ImGuiNative.ImDrawList_AddQuad((ImDrawList*)(NativePtr), p1, p2, p3, p4, col, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddQuad((ImDrawList*)(NativePtr), p1, p2, p3, p4, col, thickness, flags);
+    }
+    public void AddQuad(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col, float thickness, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList_AddQuad((ImDrawList*)(NativePtr), p1, p2, p3, p4, col, thickness, flags);
     }
     public void AddQuadFilled(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col)
     {
@@ -279,24 +382,24 @@ public unsafe partial struct ImDrawListPtr
     public void AddRect(Vector2 p_min, Vector2 p_max, uint col)
     {
         float rounding = 0.0f;
-        ImDrawFlags flags = (ImDrawFlags)0;
         float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddRect((ImDrawList*)(NativePtr), p_min, p_max, col, rounding, flags, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddRect((ImDrawList*)(NativePtr), p_min, p_max, col, rounding, thickness, flags);
     }
     public void AddRect(Vector2 p_min, Vector2 p_max, uint col, float rounding)
     {
+        float thickness = 1.0f;
         ImDrawFlags flags = (ImDrawFlags)0;
-        float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddRect((ImDrawList*)(NativePtr), p_min, p_max, col, rounding, flags, thickness);
+        ImGuiNative.ImDrawList_AddRect((ImDrawList*)(NativePtr), p_min, p_max, col, rounding, thickness, flags);
     }
-    public void AddRect(Vector2 p_min, Vector2 p_max, uint col, float rounding, ImDrawFlags flags)
+    public void AddRect(Vector2 p_min, Vector2 p_max, uint col, float rounding, float thickness)
     {
-        float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddRect((ImDrawList*)(NativePtr), p_min, p_max, col, rounding, flags, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddRect((ImDrawList*)(NativePtr), p_min, p_max, col, rounding, thickness, flags);
     }
-    public void AddRect(Vector2 p_min, Vector2 p_max, uint col, float rounding, ImDrawFlags flags, float thickness)
+    public void AddRect(Vector2 p_min, Vector2 p_max, uint col, float rounding, float thickness, ImDrawFlags flags)
     {
-        ImGuiNative.ImDrawList_AddRect((ImDrawList*)(NativePtr), p_min, p_max, col, rounding, flags, thickness);
+        ImGuiNative.ImDrawList_AddRect((ImDrawList*)(NativePtr), p_min, p_max, col, rounding, thickness, flags);
     }
     public void AddRectFilled(Vector2 p_min, Vector2 p_max, uint col)
     {
@@ -514,11 +617,17 @@ public unsafe partial struct ImDrawListPtr
     public void AddTriangle(Vector2 p1, Vector2 p2, Vector2 p3, uint col)
     {
         float thickness = 1.0f;
-        ImGuiNative.ImDrawList_AddTriangle((ImDrawList*)(NativePtr), p1, p2, p3, col, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddTriangle((ImDrawList*)(NativePtr), p1, p2, p3, col, thickness, flags);
     }
     public void AddTriangle(Vector2 p1, Vector2 p2, Vector2 p3, uint col, float thickness)
     {
-        ImGuiNative.ImDrawList_AddTriangle((ImDrawList*)(NativePtr), p1, p2, p3, col, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_AddTriangle((ImDrawList*)(NativePtr), p1, p2, p3, col, thickness, flags);
+    }
+    public void AddTriangle(Vector2 p1, Vector2 p2, Vector2 p3, uint col, float thickness, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList_AddTriangle((ImDrawList*)(NativePtr), p1, p2, p3, col, thickness, flags);
     }
     public void AddTriangleFilled(Vector2 p1, Vector2 p2, Vector2 p3, uint col)
     {
@@ -543,15 +652,13 @@ public unsafe partial struct ImDrawListPtr
     }
     public Vector2 GetClipRectMax()
     {
-        Vector2 __retval;
-        ImGuiNative.ImDrawList_GetClipRectMax(&__retval, (ImDrawList*)(NativePtr));
-        return __retval;
+        Vector2 ret = ImGuiNative.ImDrawList_GetClipRectMax((ImDrawList*)(NativePtr));
+        return ret;
     }
     public Vector2 GetClipRectMin()
     {
-        Vector2 __retval;
-        ImGuiNative.ImDrawList_GetClipRectMin(&__retval, (ImDrawList*)(NativePtr));
-        return __retval;
+        Vector2 ret = ImGuiNative.ImDrawList_GetClipRectMin((ImDrawList*)(NativePtr));
+        return ret;
     }
     public void PathArcTo(Vector2 center, float radius, float a_min, float a_max)
     {
@@ -603,7 +710,12 @@ public unsafe partial struct ImDrawListPtr
     }
     public void PathFillConvex(uint col)
     {
-        ImGuiNative.ImDrawList_PathFillConvex((ImDrawList*)(NativePtr), col);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_PathFillConvex((ImDrawList*)(NativePtr), col, flags);
+    }
+    public void PathFillConvex(uint col, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList_PathFillConvex((ImDrawList*)(NativePtr), col, flags);
     }
     public void PathLineTo(Vector2 pos)
     {
@@ -630,26 +742,30 @@ public unsafe partial struct ImDrawListPtr
     }
     public void PathStroke(uint col)
     {
+        float thickness = 1.0f;
         ImDrawFlags flags = (ImDrawFlags)0;
-        float thickness = 1.0f;
-        ImGuiNative.ImDrawList_PathStroke((ImDrawList*)(NativePtr), col, flags, thickness);
+        ImGuiNative.ImDrawList_PathStroke((ImDrawList*)(NativePtr), col, thickness, flags);
     }
-    public void PathStroke(uint col, ImDrawFlags flags)
+    public void PathStroke(uint col, float thickness)
     {
-        float thickness = 1.0f;
-        ImGuiNative.ImDrawList_PathStroke((ImDrawList*)(NativePtr), col, flags, thickness);
+        ImDrawFlags flags = (ImDrawFlags)0;
+        ImGuiNative.ImDrawList_PathStroke((ImDrawList*)(NativePtr), col, thickness, flags);
     }
-    public void PathStroke(uint col, ImDrawFlags flags, float thickness)
+    public void PathStroke(uint col, float thickness, ImDrawFlags flags)
     {
-        ImGuiNative.ImDrawList_PathStroke((ImDrawList*)(NativePtr), col, flags, thickness);
+        ImGuiNative.ImDrawList_PathStroke((ImDrawList*)(NativePtr), col, thickness, flags);
     }
     public void PopClipRect()
     {
         ImGuiNative.ImDrawList_PopClipRect((ImDrawList*)(NativePtr));
     }
-    public void PopTextureID()
+    public void PopDrawFlag()
     {
-        ImGuiNative.ImDrawList_PopTextureID((ImDrawList*)(NativePtr));
+        ImGuiNative.ImDrawList_PopDrawFlag((ImDrawList*)(NativePtr));
+    }
+    public void PopTexture()
+    {
+        ImGuiNative.ImDrawList_PopTexture((ImDrawList*)(NativePtr));
     }
     public void PrimQuadUV(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Vector2 uv_a, Vector2 uv_b, Vector2 uv_c, Vector2 uv_d, uint col)
     {
@@ -697,13 +813,46 @@ public unsafe partial struct ImDrawListPtr
     {
         ImGuiNative.ImDrawList_PushClipRectFullScreen((ImDrawList*)(NativePtr));
     }
-    public void PushTextureID(nint texture_id)
+    public void PushDrawFlag(ImDrawFlags flags, bool enabled)
     {
-        ImGuiNative.ImDrawList_PushTextureID((ImDrawList*)(NativePtr), texture_id);
+        byte native_enabled = enabled ? (byte)1 : (byte)0;
+        ImGuiNative.ImDrawList_PushDrawFlag((ImDrawList*)(NativePtr), flags, native_enabled);
+    }
+    public void PushTexture(ImTextureRef tex_ref)
+    {
+        ImGuiNative.ImDrawList_PushTexture((ImDrawList*)(NativePtr), tex_ref);
+    }
+    public void _AddLine(Vector2 p1, Vector2 p2, uint col, float thickness, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList__AddLine((ImDrawList*)(NativePtr), p1, p2, col, thickness, flags);
+    }
+    public void _AddPolyline(ref Vector2 points, int num_points, uint col, float thickness, ImDrawFlags flags, float max_inner_offset)
+    {
+        fixed (Vector2* native_points = &points)
+        {
+            ImGuiNative.ImDrawList__AddPolyline((ImDrawList*)(NativePtr), native_points, num_points, col, thickness, flags, max_inner_offset);
+        }
+    }
+    public void _AddRectBaked(Vector2 p_min, Vector2 p_max, uint col, float r, float t, Vector4 tex_uvs, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList__AddRectBaked((ImDrawList*)(NativePtr), p_min, p_max, col, r, t, tex_uvs, flags);
+    }
+    public void _AddRectFilledBaked(Vector2 p_min, Vector2 p_max, uint col, float r, Vector4 tex_uvs, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList__AddRectFilledBaked((ImDrawList*)(NativePtr), p_min, p_max, col, r, tex_uvs, flags);
+    }
+    public void _AddRectTinyRounding(Vector2 p_min, Vector2 p_max, uint col, float rounding, float thickness, ImDrawFlags flags)
+    {
+        ImGuiNative.ImDrawList__AddRectTinyRounding((ImDrawList*)(NativePtr), p_min, p_max, col, rounding, thickness, flags);
     }
     public int _CalcCircleAutoSegmentCount(float radius)
     {
         int ret = ImGuiNative.ImDrawList__CalcCircleAutoSegmentCount((ImDrawList*)(NativePtr), radius);
+        return ret;
+    }
+    public float _CalculateCenterBiasedOffset(float thickness)
+    {
+        float ret = ImGuiNative.ImDrawList__CalculateCenterBiasedOffset((ImDrawList*)(NativePtr), thickness);
         return ret;
     }
     public void _ClearFreeMemory()
@@ -714,9 +863,9 @@ public unsafe partial struct ImDrawListPtr
     {
         ImGuiNative.ImDrawList__OnChangedClipRect((ImDrawList*)(NativePtr));
     }
-    public void _OnChangedTextureID()
+    public void _OnChangedTexture()
     {
-        ImGuiNative.ImDrawList__OnChangedTextureID((ImDrawList*)(NativePtr));
+        ImGuiNative.ImDrawList__OnChangedTexture((ImDrawList*)(NativePtr));
     }
     public void _OnChangedVtxOffset()
     {
@@ -738,9 +887,30 @@ public unsafe partial struct ImDrawListPtr
     {
         ImGuiNative.ImDrawList__ResetForNewFrame((ImDrawList*)(NativePtr));
     }
-    public void _SetTextureID(nint texture_id)
+    public void _SelectLineTexture(float screen_thickness, out Vector2 out_uv0, out Vector2 out_uv1, out float out_fringe, ImDrawFlags flags)
     {
-        ImGuiNative.ImDrawList__SetTextureID((ImDrawList*)(NativePtr), texture_id);
+        fixed (Vector2* native_out_uv0 = &out_uv0)
+        {
+            fixed (Vector2* native_out_uv1 = &out_uv1)
+            {
+                fixed (float* native_out_fringe = &out_fringe)
+                {
+                    ImGuiNative.ImDrawList__SelectLineTexture((ImDrawList*)(NativePtr), screen_thickness, native_out_uv0, native_out_uv1, native_out_fringe, flags);
+                }
+            }
+        }
+    }
+    public void _SetDrawListSharedData(nint data)
+    {
+        ImGuiNative.ImDrawList__SetDrawListSharedData((ImDrawList*)(NativePtr), data);
+    }
+    public void _SetPixelDensity(float pixel_density)
+    {
+        ImGuiNative.ImDrawList__SetPixelDensity((ImDrawList*)(NativePtr), pixel_density);
+    }
+    public void _SetTexture(ImTextureRef tex_ref)
+    {
+        ImGuiNative.ImDrawList__SetTexture((ImDrawList*)(NativePtr), tex_ref);
     }
     public void _TryMergeDrawCmds()
     {

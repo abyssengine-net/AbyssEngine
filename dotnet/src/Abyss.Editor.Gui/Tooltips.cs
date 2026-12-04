@@ -10,16 +10,16 @@ namespace Abyss.Editor.Gui;
 /// Left alone, the library puts a tooltip beside the pointer wherever the monitor has room, and with
 /// panels as their own windows (<see cref="GuiOptions.Viewports"/>), one not wholly inside the window
 /// under the pointer gets a system window of its own, opened by the engine every time it appears
-/// (<c>imgui.cpp</c> at <c>v1.91.6-docking</c>, lines 7802-7808, the host being the window under the
-/// pointer, lines 16117-16120); at the Inspector's right edge, the editor's, every tooltip would be one.
+/// (<c>imgui.cpp</c> at <c>v1.93.1-docking</c>, lines 8473-8479, the host being the window under the
+/// pointer, lines 17688-17691); at the Inspector's right edge, the editor's, every tooltip would be one.
 /// So a tooltip here is measured first, wrapped to a width the window has room for, and placed wholly
 /// inside the window: beside the pointer where there is room, pulled back where not, above the pointer
 /// when there is no room below. The library places a tooltip itself only when given no position
-/// (lines 7799-7800).
+/// (lines 8470-8471).
 /// </remarks>
 public static class Tooltips
 {
-    /// <summary>How far from the pointer a tooltip starts, which is where Dear ImGui starts its own (line 1182).</summary>
+    /// <summary>How far from the pointer a tooltip starts, which is where Dear ImGui starts its own (line 1438).</summary>
     private static readonly Vector2 Offset = new(16f, 10f);
 
     /// <summary>How far a tooltip stays from the window's edges.</summary>

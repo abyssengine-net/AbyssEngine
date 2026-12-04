@@ -40,6 +40,20 @@ public unsafe partial struct ImGuiDockRequestPtr
     public static implicit operator ImGuiDockRequestPtr(nint nativePtr) => new ImGuiDockRequestPtr(nativePtr);
 }
 
+/// <summary>Dear ImGui's <c>ImSmallStack__ImDrawFlags__3</c>, which cimgui does not describe: only a pointer to one is of use.</summary>
+public struct ImSmallStack__ImDrawFlags__3
+{
+}
+public unsafe partial struct ImSmallStack__ImDrawFlags__3Ptr
+{
+    public ImSmallStack__ImDrawFlags__3* NativePtr { get; }
+    public ImSmallStack__ImDrawFlags__3Ptr(ImSmallStack__ImDrawFlags__3* nativePtr) => NativePtr = nativePtr;
+    public ImSmallStack__ImDrawFlags__3Ptr(nint nativePtr) => NativePtr = (ImSmallStack__ImDrawFlags__3*)nativePtr;
+    public static implicit operator ImSmallStack__ImDrawFlags__3Ptr(ImSmallStack__ImDrawFlags__3* nativePtr) => new ImSmallStack__ImDrawFlags__3Ptr(nativePtr);
+    public static implicit operator ImSmallStack__ImDrawFlags__3*(ImSmallStack__ImDrawFlags__3Ptr wrappedPtr) => wrappedPtr.NativePtr;
+    public static implicit operator ImSmallStack__ImDrawFlags__3Ptr(nint nativePtr) => new ImSmallStack__ImDrawFlags__3Ptr(nativePtr);
+}
+
 /// <summary>Dear ImGui's <c>ImStbTexteditState</c>, which cimgui does not describe: only a pointer to one is of use.</summary>
 public struct ImStbTexteditState
 {

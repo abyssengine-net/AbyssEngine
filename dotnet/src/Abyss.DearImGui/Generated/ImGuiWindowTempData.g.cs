@@ -12,7 +12,7 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 232)]
+[StructLayout(LayoutKind.Explicit, Size = 272)]
 public unsafe partial struct ImGuiWindowTempData
 {
     [FieldOffset(0)] public Vector2 CursorPos;
@@ -41,17 +41,23 @@ public unsafe partial struct ImGuiWindowTempData
     [FieldOffset(108)] public ImGuiMenuColumns MenuColumns;
     [FieldOffset(136)] public int TreeDepth;
     [FieldOffset(140)] public uint TreeHasStackDataDepthMask;
-    [FieldOffset(144)] public ImVector ChildWindows;
-    [FieldOffset(160)] public ImGuiStorage* StateStorage;
-    [FieldOffset(168)] public ImGuiOldColumns* CurrentColumns;
-    [FieldOffset(176)] public int CurrentTableIdx;
-    [FieldOffset(180)] public ImGuiLayoutType LayoutType;
-    [FieldOffset(184)] public ImGuiLayoutType ParentLayoutType;
-    [FieldOffset(188)] public uint ModalDimBgColor;
-    [FieldOffset(192)] public float ItemWidth;
-    [FieldOffset(196)] public float TextWrapPos;
-    [FieldOffset(200)] public ImVector ItemWidthStack;
-    [FieldOffset(216)] public ImVector TextWrapPosStack;
+    [FieldOffset(144)] public uint TreeRecordsClippedNodesY2Mask;
+    [FieldOffset(152)] public ImVector ChildWindows;
+    [FieldOffset(168)] public ImGuiStorage* StateStorage;
+    [FieldOffset(176)] public ImGuiOldColumns* CurrentColumns;
+    [FieldOffset(184)] public int CurrentTableIdx;
+    [FieldOffset(188)] public ImGuiLayoutType LayoutType;
+    [FieldOffset(192)] public ImGuiLayoutType ParentLayoutType;
+    [FieldOffset(196)] public uint ModalDimBgColor;
+    [FieldOffset(200)] public ImGuiItemStatusFlags WindowItemStatusFlags;
+    [FieldOffset(204)] public ImGuiItemStatusFlags ChildItemStatusFlags;
+    [FieldOffset(208)] public ImGuiItemStatusFlags DockTabItemStatusFlags;
+    [FieldOffset(212)] public ImRect DockTabItemRect;
+    [FieldOffset(228)] public float ItemWidth;
+    [FieldOffset(232)] public float ItemWidthDefault;
+    [FieldOffset(236)] public float TextWrapPos;
+    [FieldOffset(240)] public ImVector ItemWidthStack;
+    [FieldOffset(256)] public ImVector TextWrapPosStack;
 }
 public unsafe partial struct ImGuiWindowTempDataPtr
 {
@@ -87,6 +93,7 @@ public unsafe partial struct ImGuiWindowTempDataPtr
     public ref ImGuiMenuColumns MenuColumns => ref Unsafe.AsRef<ImGuiMenuColumns>(&NativePtr->MenuColumns);
     public ref int TreeDepth => ref Unsafe.AsRef<int>(&NativePtr->TreeDepth);
     public ref uint TreeHasStackDataDepthMask => ref Unsafe.AsRef<uint>(&NativePtr->TreeHasStackDataDepthMask);
+    public ref uint TreeRecordsClippedNodesY2Mask => ref Unsafe.AsRef<uint>(&NativePtr->TreeRecordsClippedNodesY2Mask);
     public ImVector<ImGuiWindowPtr> ChildWindows => new ImVector<ImGuiWindowPtr>(NativePtr->ChildWindows);
     public ImGuiStoragePtr StateStorage => new ImGuiStoragePtr(NativePtr->StateStorage);
     public ImGuiOldColumnsPtr CurrentColumns => new ImGuiOldColumnsPtr(NativePtr->CurrentColumns);
@@ -94,7 +101,12 @@ public unsafe partial struct ImGuiWindowTempDataPtr
     public ref ImGuiLayoutType LayoutType => ref Unsafe.AsRef<ImGuiLayoutType>(&NativePtr->LayoutType);
     public ref ImGuiLayoutType ParentLayoutType => ref Unsafe.AsRef<ImGuiLayoutType>(&NativePtr->ParentLayoutType);
     public ref uint ModalDimBgColor => ref Unsafe.AsRef<uint>(&NativePtr->ModalDimBgColor);
+    public ref ImGuiItemStatusFlags WindowItemStatusFlags => ref Unsafe.AsRef<ImGuiItemStatusFlags>(&NativePtr->WindowItemStatusFlags);
+    public ref ImGuiItemStatusFlags ChildItemStatusFlags => ref Unsafe.AsRef<ImGuiItemStatusFlags>(&NativePtr->ChildItemStatusFlags);
+    public ref ImGuiItemStatusFlags DockTabItemStatusFlags => ref Unsafe.AsRef<ImGuiItemStatusFlags>(&NativePtr->DockTabItemStatusFlags);
+    public ref ImRect DockTabItemRect => ref Unsafe.AsRef<ImRect>(&NativePtr->DockTabItemRect);
     public ref float ItemWidth => ref Unsafe.AsRef<float>(&NativePtr->ItemWidth);
+    public ref float ItemWidthDefault => ref Unsafe.AsRef<float>(&NativePtr->ItemWidthDefault);
     public ref float TextWrapPos => ref Unsafe.AsRef<float>(&NativePtr->TextWrapPos);
     public ImVector<float> ItemWidthStack => new ImVector<float>(NativePtr->ItemWidthStack);
     public ImVector<float> TextWrapPosStack => new ImVector<float>(NativePtr->TextWrapPosStack);

@@ -80,19 +80,9 @@ public sealed partial class PanelsTests
         }
     }
 
-    /// <summary>The colors the last frame drew an icon big in, from whichever of the big faces.</summary>
-    private static List<uint> BigDrawings(string icon)
-    {
-        var colors = new List<uint>();
-        ImVector<ImFontPtr> faces = ImGui.GetIO().Fonts.Fonts;
-
-        for (int at = 1; at < faces.Size; at++)
-        {
-            colors.AddRange(AtlasGlyph.Of(faces[at], icon[0])?.Drawings() ?? []);
-        }
-
-        return colors;
-    }
+    /// <summary>The colors the last frame drew an icon big in, at the size the Project panel's tiles draw one.</summary>
+    private static List<uint> BigDrawings(EditorViewModel editor, string icon) =>
+        AtlasGlyph.Made(GuiRuntime.IconFace(), icon[0], editor.Project.IconPixels)?.Drawings() ?? [];
 
     /// <summary>
     /// An item in the project browser is drawn as a big icon of what it is - a folder in amber, a
@@ -118,12 +108,12 @@ public sealed partial class PanelsTests
         uint amber = ImGui.GetColorU32(Panels.FolderColor);
         uint faint = ImGui.GetColorU32(Panels.FaintText);
 
-        Assert.Equal([text], BigDrawings(Icons.Image));
-        Assert.Equal([text], BigDrawings(Icons.Cube));
-        Assert.Equal([text], BigDrawings(Icons.FilmSlate));
-        Assert.Equal([faint], BigDrawings(Icons.FileDashed));
-        Assert.Equal([text], BigDrawings(Icons.FileTxt));
-        Assert.Equal([amber], BigDrawings(Icons.Folder));
+        Assert.Equal([text], BigDrawings(editor, Icons.Image));
+        Assert.Equal([text], BigDrawings(editor, Icons.Cube));
+        Assert.Equal([text], BigDrawings(editor, Icons.FilmSlate));
+        Assert.Equal([faint], BigDrawings(editor, Icons.FileDashed));
+        Assert.Equal([text], BigDrawings(editor, Icons.FileTxt));
+        Assert.Equal([amber], BigDrawings(editor, Icons.Folder));
 
         // The tree's two rows: the root, open, and the folder in it.
         Assert.Equal([amber, amber], Drawings(Icons.Folder));
@@ -132,8 +122,8 @@ public sealed partial class PanelsTests
         editor.Project.IconSize = 0;
         Settle(gui, panels);
 
-        Assert.Empty(BigDrawings(Icons.Image));
-        Assert.Empty(BigDrawings(Icons.Folder));
+        Assert.Empty(BigDrawings(editor, Icons.Image));
+        Assert.Empty(BigDrawings(editor, Icons.Folder));
         Assert.Equal([text], Drawings(Icons.Image));
         Assert.Equal(cubes + 1, Drawings(Icons.Cube).Count);
         Assert.Equal([text], Drawings(Icons.FilmSlate));
@@ -803,7 +793,7 @@ public sealed partial class PanelsTests
         Assert.Equal("NewMaterial.mat", editor.Project.Renaming?.Name);
         Press(gui, panels, Key.Enter);
 
-        Assert.Equal([ImGui.GetColorU32(Panels.MaterialColor)], BigDrawings(Icons.Sphere));
+        Assert.Equal([ImGui.GetColorU32(Panels.MaterialColor)], BigDrawings(editor, Icons.Sphere));
     }
 
     /// <summary>
@@ -840,7 +830,7 @@ public sealed partial class PanelsTests
         Assert.Equal("NewAnimation.anim", editor.Project.Renaming?.Name);
         Press(gui, panels, Key.Enter);
 
-        Assert.Equal([ImGui.GetColorU32(Panels.ClipColor)], BigDrawings(Icons.FilmStrip));
+        Assert.Equal([ImGui.GetColorU32(Panels.ClipColor)], BigDrawings(editor, Icons.FilmStrip));
         Assert.IsType<AnimationClipFileViewModel>(editor.Project.Inspected);
         Settle(gui, panels);
         Assert.NotNull(panels.PlaceOfInspectorItem("clip-frames"));
@@ -896,7 +886,7 @@ public sealed partial class PanelsTests
         Assert.Equal(made, File.ReadAllText(Path.Combine(folder.Root, "NewScene.scene")));
         Assert.Equal("NewScene.scene", editor.Project.Renaming?.Name);
         Press(gui, panels, Key.Enter);
-        Assert.Single(BigDrawings(Icons.FilmSlate));
+        Assert.Single(BigDrawings(editor, Icons.FilmSlate));
 
         RightClick(gui, panels, Middle(panels, "tree:assets/models"));
         ClickOn(gui, panels, "menu:create");
@@ -1081,15 +1071,15 @@ public sealed partial class PanelsTests
 
         Chord(gui, panels, Key.X);
         Assert.True(project.HeldIsCut);
-        Assert.Equal([Half(text)], BigDrawings(Icons.Image));
+        Assert.Equal([Half(text)], BigDrawings(editor, Icons.Image));
         Press(gui, panels, Key.Escape);
         Assert.Empty(project.Held);
-        Assert.Equal([text], BigDrawings(Icons.Image));
+        Assert.Equal([text], BigDrawings(editor, Icons.Image));
 
         ClickOn(gui, panels, "tree:assets");
         ClickOn(gui, panels, "assets/models");
         Chord(gui, panels, Key.X);
-        Assert.Equal([Half(amber)], BigDrawings(Icons.Folder));
+        Assert.Equal([Half(amber)], BigDrawings(editor, Icons.Folder));
         Assert.Equal([amber, Half(amber)], Drawings(Icons.Folder));
         Press(gui, panels, Key.Escape);
         Assert.Equal([amber, amber], Drawings(Icons.Folder));
@@ -1394,7 +1384,7 @@ public sealed partial class PanelsTests
         ImDrawDataPtr data = ImGui.GetDrawData();
         int count = 0;
 
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex < vertices.Size; vertex++)
@@ -1416,7 +1406,7 @@ public sealed partial class PanelsTests
         float top = float.MaxValue;
         float bottom = float.MinValue;
 
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex < vertices.Size; vertex++)
@@ -1438,7 +1428,7 @@ public sealed partial class PanelsTests
         ImDrawDataPtr data = ImGui.GetDrawData();
         int count = 0;
 
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex < vertices.Size; vertex++)
@@ -1567,14 +1557,14 @@ public sealed partial class PanelsTests
         // the fold's arrow and a gap either side of it before the icon.
         float row = Assert.NotNull(panels.PlaceOfProjectItem("tree:assets")).Min.X;
         Assert.True(Left("assets") - row < ImGui.GetStyle().IndentSpacing + ImGui.GetFrameHeight(), $"assets' icon is {Left("assets") - row} in");
-        Assert.Empty(BigDrawings(Icons.FileCSharp));
+        Assert.Empty(BigDrawings(editor, Icons.FileCSharp));
 
         ClickOn(gui, panels, "tree:scripts");
         Assert.Same(project.Tops[1], project.Open);
 
         // In green, big and in a list, where a folder is amber.
         uint green = ImGui.GetColorU32(Panels.ScriptColor);
-        Assert.Equal([green], BigDrawings(Icons.FileCSharp));
+        Assert.Equal([green], BigDrawings(editor, Icons.FileCSharp));
 
         DoubleClickOn(gui, panels, "scripts/Wobble.cs");
         Assert.Equal([Path.Combine(folder.Home, "scripts", "Wobble.cs")], opened);

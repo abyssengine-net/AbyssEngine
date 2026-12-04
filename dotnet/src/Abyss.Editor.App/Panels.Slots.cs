@@ -557,7 +557,7 @@ internal sealed partial class Panels
 
         float left = 1f - (float)(gone / PingSeconds);
         uint color = ImGui.GetColorU32(BoxEdge with { W = BoxEdge.W * left });
-        ImGui.GetWindowDrawList().AddRect(ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), color, ImGui.GetStyle().FrameRounding, ImDrawFlags.None, 2f);
+        ImGui.GetWindowDrawList().AddRect(ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), color, ImGui.GetStyle().FrameRounding, 2f, ImDrawFlags.None);
     }
 
     /// <summary>

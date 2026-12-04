@@ -9,8 +9,8 @@ public sealed partial class GuiIconTests
 {
     /// <summary>
     /// <see cref="Buttons.Selectable"/> picked draws its highlight with a frame's corners: no vertex of
-    /// a fill in the highlight's color is at the corner of its rectangle, where the library's own,
-    /// square, puts one.
+    /// a fill in the highlight's color draws the corner of its rectangle solid, where the library's
+    /// own, square, does (<see cref="SolidAt"/>).
     /// </summary>
     [Fact]
     public void ASelectablesHighlightHasAFramesCorners()
@@ -80,7 +80,7 @@ public sealed partial class GuiIconTests
         bool cornerDrawn = false;
         var glyphTops = new List<float>();
         ImDrawDataPtr data = ImGui.GetDrawData();
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex < vertices.Size; vertex++)
@@ -91,7 +91,7 @@ public sealed partial class GuiIconTests
                     left = MathF.Min(left, drawn.pos.X);
                     right = MathF.Max(right, drawn.pos.X);
                     top = MathF.Min(top, drawn.pos.Y);
-                    cornerDrawn |= Vector2.Distance(drawn.pos, pane) < 0.01f;
+                    cornerDrawn |= SolidAt(drawn, pane);
                 }
                 else if (drawn.uv == zed.Uv)
                 {
@@ -146,7 +146,7 @@ public sealed partial class GuiIconTests
         float right = float.MinValue;
         var glyphs = new List<Vector2>();
         ImDrawDataPtr data = ImGui.GetDrawData();
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex < vertices.Size; vertex++)
@@ -259,7 +259,7 @@ public sealed partial class GuiIconTests
         bool cornerDrawn = false;
         float glyphX = 0f;
         ImDrawDataPtr data = ImGui.GetDrawData();
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImDrawListPtr drawn = data.CmdLists[list];
             for (int index = 0; index < drawn.IdxBuffer.Size; index++)
@@ -282,7 +282,7 @@ public sealed partial class GuiIconTests
                     }
 
                     highlightAt = Math.Min(highlightAt, index);
-                    cornerDrawn |= Vector2.Distance(vertex.pos, corner) < 0.01f;
+                    cornerDrawn |= SolidAt(vertex, corner);
                 }
                 else if (vertex.uv == zed.Uv)
                 {
@@ -301,7 +301,7 @@ public sealed partial class GuiIconTests
 
     /// <summary>
     /// Whether frames drawing <paramref name="item"/> drew a fill in <paramref name="color"/> at all,
-    /// and whether a vertex of it is at the item's top-left corner, where a square one has one.
+    /// and whether a vertex of it draws the item's top-left corner solid, as a square one does.
     /// </summary>
     private static (bool Filled, bool Corner) Highlight(GuiRuntime gui, Action item, ImGuiCol color, InputState input)
     {
@@ -323,7 +323,7 @@ public sealed partial class GuiIconTests
         return Fill(fill, corner);
     }
 
-    /// <summary>Whether the last frame drew a fill in <paramref name="fill"/> at all, and whether a vertex of it is at <paramref name="corner"/>.</summary>
+    /// <summary>Whether the last frame drew a fill in <paramref name="fill"/> at all, and whether a vertex of it draws <paramref name="corner"/> solid.</summary>
     /// <summary>
     /// The pointer on the edge two rows of a table share, which the library widens each of into the
     /// other, highlights one of them: the one that takes the click.
@@ -373,7 +373,7 @@ public sealed partial class GuiIconTests
         int inFirst = 0;
         int inSecond = 0;
         ImDrawDataPtr data = ImGui.GetDrawData();
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex < vertices.Size; vertex++)
@@ -396,7 +396,7 @@ public sealed partial class GuiIconTests
         bool filled = false;
         bool atCorner = false;
         ImDrawDataPtr data = ImGui.GetDrawData();
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex < vertices.Size; vertex++)
@@ -404,11 +404,20 @@ public sealed partial class GuiIconTests
                 if (vertices[vertex].col == fill)
                 {
                     filled = true;
-                    atCorner |= Vector2.Distance(vertices[vertex].pos, corner) < 0.01f;
+                    atCorner |= SolidAt(vertices[vertex], corner);
                 }
             }
         }
 
         return (filled, atCorner);
     }
+
+    /// <summary>
+    /// Whether <paramref name="vertex"/> draws <paramref name="corner"/> solid: is there, and reads the
+    /// atlas's white pixel. A rounded corner's vertex there reads a picture of the curve from the atlas
+    /// instead (imgui_draw.cpp:2448-2452 at v1.93.1-docking), and a corner rounded the old way, by
+    /// triangles, has none there at all.
+    /// </summary>
+    private static bool SolidAt(ImDrawVertPtr vertex, Vector2 corner) =>
+        Vector2.Distance(vertex.pos, corner) < 0.01f && vertex.uv == ImGui.GetIO().Fonts.TexUvWhitePixel;
 }

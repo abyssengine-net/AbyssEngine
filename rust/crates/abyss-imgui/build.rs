@@ -3,7 +3,7 @@
 //! own shared library: `cimgui.dll` with MSVC's linker, `libcimgui.so` and `libcimgui.dylib` with
 //! the compiler. The editor's binding calls it (dotnet/src/Abyss.DearImGui).
 //!
-//! **Built as cimgui's own build builds it** (cimgui's CMakeLists.txt at 1.91.6dock): cimgui.cpp
+//! **Built as cimgui's own build builds it** (cimgui's CMakeLists.txt at 1.93.1WIPdock): cimgui.cpp
 //! and Dear ImGui's five C++ files, including its demo window's, which the binding names too;
 //! obsolete names left out (`IMGUI_DISABLE_OBSOLETE_FUNCTIONS`); cimgui's config included
 //! (`IMGUI_USER_CONFIG`), which keeps Dear ImGui's assertions on in every build by undefining

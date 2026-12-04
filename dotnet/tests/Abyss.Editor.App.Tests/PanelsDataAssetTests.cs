@@ -48,7 +48,7 @@ public sealed partial class PanelsTests
         Assert.Equal("NewGem.asset", editor.Project.Renaming?.Name);
         Press(gui, panels, Key.Enter);
         Settle(gui, panels);
-        Assert.Contains(ImGui.GetColorU32(Panels.DataAssetColor), BigDrawings(Icons.Blueprint));
+        Assert.Contains(ImGui.GetColorU32(Panels.DataAssetColor), BigDrawings(editor, Icons.Blueprint));
 
         editor.Project.Picked = editor.Project.Entries.Single(entry => entry.Path.EndsWith("NewGem.asset", StringComparison.Ordinal));
         editor.Show();

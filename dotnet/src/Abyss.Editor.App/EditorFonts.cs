@@ -1,4 +1,3 @@
-using System.Text;
 using Abyss.Core;
 using Abyss.Editor.Gui;
 
@@ -12,17 +11,15 @@ namespace Abyss.Editor.App;
 /// <remarks>
 /// <para>
 /// Noto is made to sit beside Roboto (Android sets every other script in it, with Roboto's metrics)
-/// and has the same SIL Open Font License. Each face is under a megabyte, so all of it goes in the
-/// atlas from the start.
+/// and has the same SIL Open Font License. A glyph of any face goes in the atlas the first time it is
+/// drawn, so a face costs nothing until a character of its script is shown.
 /// </para>
 /// <para>
 /// CJK comes from the system: Noto Sans CJK would add 23 megabytes to every editor, a file per region,
 /// and the system faces are what users read every other program in. Han unifies characters Japanese
 /// and Chinese draw differently, and the face decides which, so a kanji is drawn from the face of the
 /// project's first language written in Han (ja, zh-Hans, zh-Hant, ko), else the system language's,
-/// else Simplified Chinese's, which has the most. Only requested characters go in the atlas
-/// (<see cref="GuiRuntime.Want"/>), plus each such project language's common characters, so its
-/// strings show without waiting a frame.
+/// else Simplified Chinese's, which has the most.
 /// </para>
 /// <para>
 /// The Indic scripts, Sinhala, Burmese and Khmer are not covered: their letters are reordered and
@@ -118,10 +115,7 @@ internal static class EditorFonts
         }
     }
 
-    /// <summary>
-    /// Gives the interface the fallbacks for the project's languages, and asks for each Han
-    /// language's common characters, when the languages change.
-    /// </summary>
+    /// <summary>Gives the interface the fallbacks for the project's languages when the languages change.</summary>
     public static void Follow(GuiRuntime gui, IReadOnlyList<Language> languages)
     {
         if (languages.Count == s_followed.Length && languages.Select(each => each.Code).SequenceEqual(s_followed))
@@ -131,57 +125,6 @@ internal static class EditorFonts
 
         s_followed = [.. languages.Select(each => each.Code)];
         gui.SetFallbackFonts(For(Host.EditorAssets, s_followed));
-        foreach (string code in s_followed)
-        {
-            GuiRuntime.Want(Common(code));
-        }
-    }
-
-    /// <summary>
-    /// The characters a Han language's text is mostly written in: its national standard's first
-    /// level, read from its code page, with the standard's kana, symbols and full-width forms. Japanese
-    /// is JIS X 0208's level one (Shift-JIS, 2,965 kanji), Simplified Chinese GB 2312's (3,755),
-    /// Traditional Big5's common characters (5,401), and Korean KS X 1001's syllables (2,350).
-    /// Nothing for any other language.
-    /// </summary>
-    public static string Common(string language)
-    {
-        (int codePage, byte firstLead, byte lastLead, byte firstTrail, byte lastTrail) = CjkOf(language) switch
-        {
-            Cjk.Japanese => (932, (byte)0x81, (byte)0x98, (byte)0x40, (byte)0xFC),
-            Cjk.Simplified => (936, (byte)0xA1, (byte)0xD7, (byte)0xA1, (byte)0xFE),
-            Cjk.Traditional => (950, (byte)0xA1, (byte)0xC6, (byte)0x40, (byte)0xFE),
-            Cjk.Korean => (949, (byte)0xA1, (byte)0xC8, (byte)0xA1, (byte)0xFE),
-            _ => (0, (byte)0, (byte)0, (byte)0, (byte)0),
-        };
-        if (codePage == 0)
-        {
-            return string.Empty;
-        }
-
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        Decoder decoder = Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, new DecoderReplacementFallback(string.Empty)).GetDecoder();
-        var common = new StringBuilder();
-        Span<byte> pair = stackalloc byte[2];
-        Span<char> decoded = stackalloc char[4];
-        for (int lead = firstLead; lead <= lastLead; lead++)
-        {
-            for (int trail = firstTrail; trail <= lastTrail; trail++)
-            {
-                pair[0] = (byte)lead;
-                pair[1] = (byte)trail;
-                decoder.Reset();
-                int count = decoder.GetChars(pair, decoded, flush: true);
-                // Past the scripts Roboto has, and not the Private Use Area, where GBK puts its
-                // own characters and the icons are.
-                if (count == 1 && decoded[0] >= 0x1100 && decoded[0] is < (char)0xE000 or > (char)0xF8FF)
-                {
-                    common.Append(decoded[0]);
-                }
-            }
-        }
-
-        return common.ToString();
     }
 
     /// <summary>Which of Chinese, Japanese and Korean a language code or culture name is, or null.</summary>
@@ -207,7 +150,7 @@ internal static class EditorFonts
         (char First, char Last)[] ranges = script == Cjk.Korean ? Korean : Han;
         foreach ((string path, string family) in Candidates(script))
         {
-            yield return new FallbackFont(path, ranges, OnDemand: true, Family: family);
+            yield return new FallbackFont(path, ranges, family);
         }
     }
 

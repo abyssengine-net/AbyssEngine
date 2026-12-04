@@ -21,8 +21,8 @@ public interface ITextClipboard
 
 /// <summary>A clipboard of the interface's own, which no other program sees.</summary>
 /// <remarks>
-/// What Dear ImGui keeps where it has no platform's to reach (Dear ImGui at <c>v1.91.6-docking</c>,
-/// <c>imgui.cpp:20588-20603</c>); and what a test wants, which copies without taking the place of
+/// What Dear ImGui keeps where it has no platform's to reach (Dear ImGui at <c>v1.93.1-docking</c>,
+/// <c>imgui.cpp:22194-22209</c>); and what a test wants, which copies without taking the place of
 /// whatever the person running it had copied.
 /// </remarks>
 public sealed class OwnClipboard : ITextClipboard
@@ -95,8 +95,8 @@ public sealed unsafe partial class GuiRuntime
     /// <summary>
     /// Gives the library the clipboard in place of its own, for every platform alike: its own
     /// reaches Windows' clipboard, and macOS's only when it is built to, and is otherwise a buffer
-    /// of its own (Dear ImGui at <c>v1.91.6-docking</c>, <c>imgui.cpp:20482-20533</c>,
-    /// <c>:20535</c> and <c>:20588-20603</c>), so a copy on Linux reached nothing outside the
+    /// of its own (Dear ImGui at <c>v1.93.1-docking</c>, <c>imgui.cpp:22088-22139</c>,
+    /// <c>:22140</c> and <c>:22194-22209</c>), so a copy on Linux reached nothing outside the
     /// editor.
     /// </summary>
     private void InstallClipboard(ITextClipboard clipboard)
@@ -124,7 +124,7 @@ public sealed unsafe partial class GuiRuntime
     /// <summary>The text the library pastes, and an empty one for none.</summary>
     /// <remarks>
     /// Empty rather than null: the library hands on what this returns as it is (Dear ImGui at
-    /// <c>v1.91.6-docking</c>, <c>imgui.cpp:4870-4874</c>), and the binding's
+    /// <c>v1.93.1-docking</c>, <c>imgui.cpp:5454-5458</c>), and the binding's
     /// <c>ImGui.GetClipboardText</c> reads a null as a string and fails.
     /// </remarks>
     private byte* Pasted()

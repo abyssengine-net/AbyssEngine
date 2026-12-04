@@ -12,17 +12,19 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 48)]
+[StructLayout(LayoutKind.Explicit, Size = 56)]
 public unsafe partial struct ImGuiListClipper
 {
-    [FieldOffset(0)] public nint Ctx;
-    [FieldOffset(8)] public int DisplayStart;
-    [FieldOffset(12)] public int DisplayEnd;
-    [FieldOffset(16)] public int ItemsCount;
-    [FieldOffset(20)] public float ItemsHeight;
-    [FieldOffset(24)] public float StartPosY;
+    [FieldOffset(0)] public int DisplayStart;
+    [FieldOffset(4)] public int DisplayEnd;
+    [FieldOffset(8)] public int UserIndex;
+    [FieldOffset(12)] public int ItemsCount;
+    [FieldOffset(16)] public float ItemsHeight;
+    [FieldOffset(20)] public ImGuiListClipperFlags Flags;
+    [FieldOffset(24)] public double StartPosY;
     [FieldOffset(32)] public double StartSeekOffsetY;
-    [FieldOffset(40)] public void* TempData;
+    [FieldOffset(40)] public nint Ctx;
+    [FieldOffset(48)] public void* TempData;
 }
 public unsafe partial struct ImGuiListClipperPtr
 {
@@ -32,13 +34,15 @@ public unsafe partial struct ImGuiListClipperPtr
     public static implicit operator ImGuiListClipperPtr(ImGuiListClipper* nativePtr) => new ImGuiListClipperPtr(nativePtr);
     public static implicit operator ImGuiListClipper*(ImGuiListClipperPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiListClipperPtr(nint nativePtr) => new ImGuiListClipperPtr(nativePtr);
-    public ref nint Ctx => ref Unsafe.AsRef<nint>(&NativePtr->Ctx);
     public ref int DisplayStart => ref Unsafe.AsRef<int>(&NativePtr->DisplayStart);
     public ref int DisplayEnd => ref Unsafe.AsRef<int>(&NativePtr->DisplayEnd);
+    public ref int UserIndex => ref Unsafe.AsRef<int>(&NativePtr->UserIndex);
     public ref int ItemsCount => ref Unsafe.AsRef<int>(&NativePtr->ItemsCount);
     public ref float ItemsHeight => ref Unsafe.AsRef<float>(&NativePtr->ItemsHeight);
-    public ref float StartPosY => ref Unsafe.AsRef<float>(&NativePtr->StartPosY);
+    public ref ImGuiListClipperFlags Flags => ref Unsafe.AsRef<ImGuiListClipperFlags>(&NativePtr->Flags);
+    public ref double StartPosY => ref Unsafe.AsRef<double>(&NativePtr->StartPosY);
     public ref double StartSeekOffsetY => ref Unsafe.AsRef<double>(&NativePtr->StartSeekOffsetY);
+    public ref nint Ctx => ref Unsafe.AsRef<nint>(&NativePtr->Ctx);
     public nint TempData { get => (nint)NativePtr->TempData; set => NativePtr->TempData = (void*)value; }
     public void Begin(int items_count)
     {

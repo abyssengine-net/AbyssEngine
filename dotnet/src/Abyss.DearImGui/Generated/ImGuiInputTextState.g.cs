@@ -12,26 +12,33 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 112)]
+[StructLayout(LayoutKind.Explicit, Size = 128)]
 public unsafe partial struct ImGuiInputTextState
 {
     [FieldOffset(0)] public nint Ctx;
     [FieldOffset(8)] public ImStbTexteditState* Stb;
-    [FieldOffset(16)] public uint ID;
-    [FieldOffset(20)] public int TextLen;
-    [FieldOffset(24)] public ImVector TextA;
-    [FieldOffset(40)] public ImVector TextToRevertTo;
-    [FieldOffset(56)] public ImVector CallbackTextBackup;
-    [FieldOffset(72)] public int BufCapacity;
-    [FieldOffset(76)] public Vector2 Scroll;
-    [FieldOffset(84)] public float CursorAnim;
-    [FieldOffset(88)] public byte CursorFollow;
-    [FieldOffset(89)] public byte SelectedAllMouseLock;
-    [FieldOffset(90)] public byte Edited;
-    [FieldOffset(92)] public ImGuiInputTextFlags Flags;
-    [FieldOffset(96)] public byte ReloadUserBuf;
-    [FieldOffset(100)] public int ReloadSelectionStart;
-    [FieldOffset(104)] public int ReloadSelectionEnd;
+    [FieldOffset(16)] public ImGuiInputTextFlags Flags;
+    [FieldOffset(20)] public uint ID;
+    [FieldOffset(24)] public int TextLen;
+    [FieldOffset(32)] public byte* TextSrc;
+    [FieldOffset(40)] public ImVector TextA;
+    [FieldOffset(56)] public ImVector TextToRevertTo;
+    [FieldOffset(72)] public ImVector CallbackTextBackup;
+    [FieldOffset(88)] public int BufCapacity;
+    [FieldOffset(92)] public Vector2 Scroll;
+    [FieldOffset(100)] public int LineCount;
+    [FieldOffset(104)] public float WrapWidth;
+    [FieldOffset(108)] public float CursorAnim;
+    [FieldOffset(112)] public byte CursorFollow;
+    [FieldOffset(113)] public byte CursorCenterY;
+    [FieldOffset(114)] public byte SelectedAllMouseLock;
+    [FieldOffset(115)] public byte EditedBefore;
+    [FieldOffset(116)] public byte EditedThisFrame;
+    [FieldOffset(117)] public byte ValidatedThisFrame;
+    [FieldOffset(118)] public byte WantReloadUserBuf;
+    [FieldOffset(119)] public sbyte LastMoveDirectionLR;
+    [FieldOffset(120)] public int ReloadSelectionStart;
+    [FieldOffset(124)] public int ReloadSelectionEnd;
 }
 public unsafe partial struct ImGuiInputTextStatePtr
 {
@@ -43,19 +50,26 @@ public unsafe partial struct ImGuiInputTextStatePtr
     public static implicit operator ImGuiInputTextStatePtr(nint nativePtr) => new ImGuiInputTextStatePtr(nativePtr);
     public ref nint Ctx => ref Unsafe.AsRef<nint>(&NativePtr->Ctx);
     public ImStbTexteditStatePtr Stb => new ImStbTexteditStatePtr(NativePtr->Stb);
+    public ref ImGuiInputTextFlags Flags => ref Unsafe.AsRef<ImGuiInputTextFlags>(&NativePtr->Flags);
     public ref uint ID => ref Unsafe.AsRef<uint>(&NativePtr->ID);
     public ref int TextLen => ref Unsafe.AsRef<int>(&NativePtr->TextLen);
+    public nint TextSrc { get => (nint)NativePtr->TextSrc; set => NativePtr->TextSrc = (byte*)value; }
     public ImVector<byte> TextA => new ImVector<byte>(NativePtr->TextA);
     public ImVector<byte> TextToRevertTo => new ImVector<byte>(NativePtr->TextToRevertTo);
     public ImVector<byte> CallbackTextBackup => new ImVector<byte>(NativePtr->CallbackTextBackup);
     public ref int BufCapacity => ref Unsafe.AsRef<int>(&NativePtr->BufCapacity);
     public ref Vector2 Scroll => ref Unsafe.AsRef<Vector2>(&NativePtr->Scroll);
+    public ref int LineCount => ref Unsafe.AsRef<int>(&NativePtr->LineCount);
+    public ref float WrapWidth => ref Unsafe.AsRef<float>(&NativePtr->WrapWidth);
     public ref float CursorAnim => ref Unsafe.AsRef<float>(&NativePtr->CursorAnim);
     public ref bool CursorFollow => ref Unsafe.AsRef<bool>(&NativePtr->CursorFollow);
+    public ref bool CursorCenterY => ref Unsafe.AsRef<bool>(&NativePtr->CursorCenterY);
     public ref bool SelectedAllMouseLock => ref Unsafe.AsRef<bool>(&NativePtr->SelectedAllMouseLock);
-    public ref bool Edited => ref Unsafe.AsRef<bool>(&NativePtr->Edited);
-    public ref ImGuiInputTextFlags Flags => ref Unsafe.AsRef<ImGuiInputTextFlags>(&NativePtr->Flags);
-    public ref bool ReloadUserBuf => ref Unsafe.AsRef<bool>(&NativePtr->ReloadUserBuf);
+    public ref bool EditedBefore => ref Unsafe.AsRef<bool>(&NativePtr->EditedBefore);
+    public ref bool EditedThisFrame => ref Unsafe.AsRef<bool>(&NativePtr->EditedThisFrame);
+    public ref bool ValidatedThisFrame => ref Unsafe.AsRef<bool>(&NativePtr->ValidatedThisFrame);
+    public ref bool WantReloadUserBuf => ref Unsafe.AsRef<bool>(&NativePtr->WantReloadUserBuf);
+    public ref sbyte LastMoveDirectionLR => ref Unsafe.AsRef<sbyte>(&NativePtr->LastMoveDirectionLR);
     public ref int ReloadSelectionStart => ref Unsafe.AsRef<int>(&NativePtr->ReloadSelectionStart);
     public ref int ReloadSelectionEnd => ref Unsafe.AsRef<int>(&NativePtr->ReloadSelectionEnd);
     public void ClearFreeMemory()
@@ -83,6 +97,11 @@ public unsafe partial struct ImGuiInputTextStatePtr
         int ret = ImGuiNative.ImGuiInputTextState_GetCursorPos((ImGuiInputTextState*)(NativePtr));
         return ret;
     }
+    public float GetPreferredOffsetX()
+    {
+        float ret = ImGuiNative.ImGuiInputTextState_GetPreferredOffsetX((ImGuiInputTextState*)(NativePtr));
+        return ret;
+    }
     public int GetSelectionEnd()
     {
         int ret = ImGuiNative.ImGuiInputTextState_GetSelectionEnd((ImGuiInputTextState*)(NativePtr));
@@ -92,6 +111,11 @@ public unsafe partial struct ImGuiInputTextStatePtr
     {
         int ret = ImGuiNative.ImGuiInputTextState_GetSelectionStart((ImGuiInputTextState*)(NativePtr));
         return ret;
+    }
+    public string GetText()
+    {
+        byte* ret = ImGuiNative.ImGuiInputTextState_GetText((ImGuiInputTextState*)(NativePtr));
+        return Util.StringFromPtr(ret);
     }
     public bool HasSelection()
     {
@@ -121,6 +145,10 @@ public unsafe partial struct ImGuiInputTextStatePtr
     public void SelectAll()
     {
         ImGuiNative.ImGuiInputTextState_SelectAll((ImGuiInputTextState*)(NativePtr));
+    }
+    public void SetSelection(int start, int end)
+    {
+        ImGuiNative.ImGuiInputTextState_SetSelection((ImGuiInputTextState*)(NativePtr), start, end);
     }
     public void Destroy()
     {

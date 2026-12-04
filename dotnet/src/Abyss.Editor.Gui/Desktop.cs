@@ -12,11 +12,11 @@ namespace Abyss.Editor.Gui;
 /// <remarks>
 /// <para>
 /// This is what Dear ImGui's Windows backend does, reimplemented rather than copied
-/// (<c>backends/imgui_impl_win32.cpp</c> at <c>v1.91.6-docking</c>): the cursor from <c>GetCursorPos</c>
+/// (<c>backends/imgui_impl_win32.cpp</c> at <c>v1.93.1-docking</c>): the cursor from <c>GetCursorPos</c>
 /// in desktop coordinates while an application window has focus, the window under it from
-/// <c>WindowFromPoint</c>, reported as the viewport under the cursor (lines 337 to 372); each viewport's
-/// window owned by the main one through <c>SetWindowLongPtr(GWLP_HWNDPARENT)</c> (lines 1141 to 1158);
-/// and each monitor's work area from <c>GetMonitorInfo</c>'s <c>rcWork</c> (lines 447 to 457).
+/// <c>WindowFromPoint</c>, reported as the viewport under the cursor (lines 366 to 416); each viewport's
+/// window owned by the main one through <c>SetWindowLongPtr(GWLP_HWNDPARENT)</c> (lines 1258 to 1275);
+/// and each monitor's work area from <c>GetMonitorInfo</c>'s <c>rcWork</c> (lines 477 to 487).
 /// </para>
 /// <para>
 /// The engine reports the cursor relative to the window it is over, and dragging a panel moves that

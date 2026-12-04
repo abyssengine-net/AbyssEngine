@@ -13,8 +13,8 @@ namespace Abyss.Editor.Gui;
 /// <remarks>
 /// <para>
 /// Dear ImGui places a button's label in the space its frame padding leaves, centered if it fits and
-/// at the left edge otherwise (Dear ImGui <c>v1.91.6-docking</c>, <c>imgui_widgets.cpp:726</c> and
-/// <c>:748</c>, and <c>imgui.cpp:3692-3693</c>). The editor's padding is eight pixels a side
+/// at the left edge otherwise (Dear ImGui <c>v1.93.1-docking</c>, <c>imgui_widgets.cpp:801</c> and
+/// <c>:823</c>, and <c>imgui.cpp:4129-4132</c>). The editor's padding is eight pixels a side
 /// (<see cref="GuiStyle"/>), so a square button a line tall (23 pixels at the editor's size) has seven
 /// pixels of room for an icon with a fifteen-pixel advance, which then starts eight pixels in, three
 /// or four right of center. A button wide enough is centered by the icon's advance, a pixel wider
@@ -124,7 +124,8 @@ public static partial class Buttons
 
     /// <summary>
     /// A selectable whose highlight, picked or under the pointer, has the corners a frame has, where
-    /// the library draws it square (Dear ImGui at <c>v1.91.6-docking</c>, <c>imgui_widgets.cpp:7040-7041</c>):
+    /// the library draws it square, its style's SelectableRounding being zero, which it advises against
+    /// changing (Dear ImGui at <c>v1.93.1-docking</c>, <c>imgui_widgets.cpp:7688-7689</c>, <c>imgui.h:2469</c>):
     /// the library's own drawn with its highlight's colors made clear, and the highlight drawn under
     /// it in those colors, over the same rectangle, rounded as <see cref="ImGuiStyle.FrameRounding"/>
     /// says. The editor's every selectable; see <see cref="Rounded"/>.
@@ -154,7 +155,7 @@ public static partial class Buttons
     /// <returns>Whether it was clicked this frame.</returns>
     public static bool PaneRow(string label, bool selected)
     {
-        // In by a frame's padding, and widened each way by half the spacing (imgui_widgets.cpp:6930-6935),
+        // In by a frame's padding, and widened each way by half the spacing (imgui_widgets.cpp:7571-7576),
         // which twice the padding takes back out to the pane's side.
         ImGuiStylePtr style = ImGui.GetStyle();
         float inset = style.FramePadding.X;
@@ -199,7 +200,7 @@ public static partial class Buttons
         bool row = (flags & ImGuiSelectableFlags.SpanAllColumns) != 0 && ImGui.TableGetColumnCount() > 0;
 
         // A row taller than a line, a frame tall beside a list's fields say, has its words in its middle, as a
-        // frame has, where the library puts them at its top: by the style's SelectableTextAlign (imgui_widgets.cpp:7062), whose height is 0.
+        // frame has, where the library puts them at its top: by the style's SelectableTextAlign (imgui_widgets.cpp:7710), whose height is 0.
         bool tall = size.Y > ImGui.GetTextLineHeight();
         if (tall)
         {
@@ -221,7 +222,7 @@ public static partial class Buttons
 
     /// <summary>
     /// A menu's item, highlighted under the pointer with a frame's corners, where the library draws a
-    /// selectable's highlight square (<c>imgui_widgets.cpp:9044</c> and <c>:9060</c>); its tick is the
+    /// selectable's highlight square (<c>imgui_widgets.cpp:9827</c> and <c>:9844</c>); its tick is the
     /// library's as ever. See <see cref="Rounded"/>.
     /// </summary>
     /// <param name="label">What it says.</param>
@@ -237,8 +238,8 @@ public static partial class Buttons
 
     /// <summary>
     /// A menu, its label highlighted under the pointer and while it is open with a frame's corners,
-    /// where the library draws it square (<c>imgui_widgets.cpp:8837</c> and <c>:8854</c>). The library
-    /// gives back the label as the last item when it opens the menu (<c>:8972-8974</c>), so it is found
+    /// where the library draws it square (<c>imgui_widgets.cpp:9606</c> and <c>:9623</c>). The library
+    /// gives back the label as the last item when it opens the menu (<c>:9752-9754</c>), so it is found
     /// as one that does not. See <see cref="Rounded"/>; <see cref="ImGui.EndMenu"/> as ever where it is open.
     /// </summary>
     /// <param name="label">What it says.</param>
@@ -253,7 +254,7 @@ public static partial class Buttons
     /// <summary>
     /// A tree node, highlighted under the pointer and where its flags say it is picked with a frame's
     /// corners, where the library draws an unframed one's highlight square
-    /// (<c>imgui_widgets.cpp:6723-6726</c>); a framed one is the library's own, its frame rounded
+    /// (<c>imgui_widgets.cpp:7293-7297</c>); a framed one is the library's own, its frame rounded
     /// already. See <see cref="Rounded"/>; <see cref="ImGui.TreePop"/> as ever where it is open.
     /// </summary>
     /// <param name="label">What it says, and what tells it from the others after any <c>##</c>.</param>
@@ -275,8 +276,8 @@ public static partial class Buttons
     /// <remarks>
     /// The highlight goes on a draw channel of its own, split from the window's and merged back here; for
     /// a row spanning a table's columns it goes in the table's background under every column, where the
-    /// library draws such a row's (<c>imgui_widgets.cpp:6972</c> and <c>:7056</c>), since a column's own
-    /// channel would be clipped to the column or merged over the others (<c>imgui_tables.cpp:2558-2563</c>).
+    /// library draws such a row's (<c>imgui_widgets.cpp:7613</c> and <c>:7703</c>), since a column's own
+    /// channel would be clipped to the column or merged over the others (<c>imgui_tables.cpp:2820-2825</c>).
     /// </remarks>
     /// <param name="item">Draws the item and returns its result.</param>
     /// <param name="picked">Whether, given that result, it is drawn selected.</param>
@@ -299,7 +300,7 @@ public static partial class Buttons
         ImGui.PopStyleColor(3);
 
         // The item under the pointer, not only one whose rectangle it is in: the library widens a
-        // selectable by half the spacing above and below (imgui_widgets.cpp:6930-6935), which in a
+        // selectable by half the spacing above and below (imgui_widgets.cpp:7571-7576), which in a
         // table's rows of cell padding overlaps the next row's, and IsItemHovered says yes to both
         // there, where only the first takes the pointer and a click.
         bool hovered = ImGui.IsItemHovered() && ImGuiInternal.GetHoveredID() == ImGui.GetItemID();
@@ -317,7 +318,7 @@ public static partial class Buttons
             else
             {
                 // Within what the window shows: the library widens a selectable by half its spacing each way
-                // (imgui_widgets.cpp:6930-6935), past the edges of a pane with no padding - a list down a
+                // (imgui_widgets.cpp:7571-7576), past the edges of a pane with no padding - a list down a
                 // window's side - where its corners would be cut off square. Above and below, only by that
                 // much, so a row the window has scrolled part of out of sight is cut off where the window ends.
                 Vector2 shownMin = draw.GetClipRectMin();

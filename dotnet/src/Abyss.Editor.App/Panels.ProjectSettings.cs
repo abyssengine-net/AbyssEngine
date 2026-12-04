@@ -939,10 +939,10 @@ internal sealed partial class Panels
         bool picked = Buttons.PaneRow($"###{row.Key}", settings.Category == row.Key);
         SettingsPlaced($"category:{row.Key}");
 
-        // The item's rectangle is the row widened by half the spacing each way (imgui_widgets.cpp:6930-6935),
+        // The item's rectangle is the row widened by half the spacing each way (imgui_widgets.cpp:7571-7576),
         // which PaneRow makes a frame's padding: the words go in by that, where the library puts a
         // selectable's own, and the arrow stops short of the right edge by as much.
-        // The highlight is cut where the list's window clips (imgui.cpp:7991), short of the widened
+        // The highlight is cut where the list's window clips (imgui.cpp:8690), short of the widened
         // right edge: the arrow is padded from the edge that shows, as the words are from the left.
         (Vector2 min, Vector2 max) = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
         ImDrawListPtr draw = ImGui.GetWindowDrawList();

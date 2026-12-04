@@ -12,7 +12,7 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 72)]
+[StructLayout(LayoutKind.Explicit, Size = 80)]
 public unsafe partial struct ImGuiSettingsHandler
 {
     [FieldOffset(0)] public byte* TypeName;
@@ -23,7 +23,8 @@ public unsafe partial struct ImGuiSettingsHandler
     [FieldOffset(40)] public nint ReadLineFn;
     [FieldOffset(48)] public nint ApplyAllFn;
     [FieldOffset(56)] public nint WriteAllFn;
-    [FieldOffset(64)] public void* UserData;
+    [FieldOffset(64)] public nint CleanupFn;
+    [FieldOffset(72)] public void* UserData;
 }
 public unsafe partial struct ImGuiSettingsHandlerPtr
 {
@@ -41,6 +42,7 @@ public unsafe partial struct ImGuiSettingsHandlerPtr
     public ref nint ReadLineFn => ref Unsafe.AsRef<nint>(&NativePtr->ReadLineFn);
     public ref nint ApplyAllFn => ref Unsafe.AsRef<nint>(&NativePtr->ApplyAllFn);
     public ref nint WriteAllFn => ref Unsafe.AsRef<nint>(&NativePtr->WriteAllFn);
+    public ref nint CleanupFn => ref Unsafe.AsRef<nint>(&NativePtr->CleanupFn);
     public nint UserData { get => (nint)NativePtr->UserData; set => NativePtr->UserData = (void*)value; }
     public void Destroy()
     {

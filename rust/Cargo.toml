@@ -37,7 +37,7 @@ bevy_window = { version = "0.20", default-features = false, features = ["std"] }
 # `src/platform_impl/linux/mod.rs:3-4`). Not `wayland` as well: winit prefers Wayland whenever it is
 # running (`:734`), and a Wayland client can neither read the desktop's cursor nor place its own
 # windows, which panels in windows of their own need — Dear ImGui's own backends turn that mode
-# off there (`backends/imgui_impl_sdl2.cpp` at `v1.91.6-docking`, lines 494-512). On a Wayland
+# off there (`backends/imgui_impl_sdl2.cpp` at `v1.93.1-docking`, lines 598-612). On a Wayland
 # desktop the engine is an X11 client through XWayland.
 bevy_winit = { version = "0.20", default-features = false, features = ["x11"] }
 # On Android: the app the activity gives a game as it starts it, which Bevy's window reads, and

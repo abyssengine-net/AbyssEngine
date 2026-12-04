@@ -31,7 +31,7 @@ public static unsafe partial class ImGuiNative
     public static partial byte ImBitVector_TestBit(ImBitVector* self, int n);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImColor_HSV(ImColor* pOut, float h, float s, float v, float a);
+    public static partial ImColor ImColor_HSV(float h, float s, float v, float a);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImColor* ImColor_ImColor_Nil();
@@ -118,16 +118,16 @@ public static unsafe partial class ImGuiNative
     public static partial void ImDrawListSplitter_destroy(ImDrawListSplitter* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddBezierCubic(ImDrawList* self, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col, float thickness, int num_segments);
+    public static partial void ImDrawList_AddBezierCubic(ImDrawList* self, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col, float thickness, int num_segments, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddBezierQuadratic(ImDrawList* self, Vector2 p1, Vector2 p2, Vector2 p3, uint col, float thickness, int num_segments);
+    public static partial void ImDrawList_AddBezierQuadratic(ImDrawList* self, Vector2 p1, Vector2 p2, Vector2 p3, uint col, float thickness, int num_segments, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList_AddCallback(ImDrawList* self, nint callback, void* userdata, nuint userdata_size);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddCircle(ImDrawList* self, Vector2 center, float radius, uint col, int num_segments, float thickness);
+    public static partial void ImDrawList_AddCircle(ImDrawList* self, Vector2 center, float radius, uint col, int num_segments, float thickness, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList_AddCircleFilled(ImDrawList* self, Vector2 center, float radius, uint col, int num_segments);
@@ -136,46 +136,52 @@ public static unsafe partial class ImGuiNative
     public static partial void ImDrawList_AddConcavePolyFilled(ImDrawList* self, Vector2* points, int num_points, uint col);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddConvexPolyFilled(ImDrawList* self, Vector2* points, int num_points, uint col);
+    public static partial void ImDrawList_AddConvexPolyFilled(ImDrawList* self, Vector2* points, int num_points, uint col, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList_AddDrawCmd(ImDrawList* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddEllipse(ImDrawList* self, Vector2 center, Vector2 radius, uint col, float rot, int num_segments, float thickness);
+    public static partial void ImDrawList_AddEllipse(ImDrawList* self, Vector2 center, Vector2 radius, uint col, float rot, int num_segments, float thickness, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList_AddEllipseFilled(ImDrawList* self, Vector2 center, Vector2 radius, uint col, float rot, int num_segments);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddImage(ImDrawList* self, nint user_texture_id, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max, uint col);
+    public static partial void ImDrawList_AddImage(ImDrawList* self, ImTextureRef tex_ref, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max, uint col);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddImageQuad(ImDrawList* self, nint user_texture_id, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1, Vector2 uv2, Vector2 uv3, Vector2 uv4, uint col);
+    public static partial void ImDrawList_AddImageQuad(ImDrawList* self, ImTextureRef tex_ref, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 uv1, Vector2 uv2, Vector2 uv3, Vector2 uv4, uint col);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddImageRounded(ImDrawList* self, nint user_texture_id, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max, uint col, float rounding, ImDrawFlags flags);
+    public static partial void ImDrawList_AddImageRounded(ImDrawList* self, ImTextureRef tex_ref, Vector2 p_min, Vector2 p_max, Vector2 uv_min, Vector2 uv_max, uint col, float rounding, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddLine(ImDrawList* self, Vector2 p1, Vector2 p2, uint col, float thickness);
+    public static partial void ImDrawList_AddLine(ImDrawList* self, Vector2 p1, Vector2 p2, uint col, float thickness, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddNgon(ImDrawList* self, Vector2 center, float radius, uint col, int num_segments, float thickness);
+    public static partial void ImDrawList_AddLineH(ImDrawList* self, float min_x, float max_x, float y, uint col, float thickness, ImDrawFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList_AddLineV(ImDrawList* self, float x, float min_y, float max_y, uint col, float thickness, ImDrawFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList_AddNgon(ImDrawList* self, Vector2 center, float radius, uint col, int num_segments, float thickness, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList_AddNgonFilled(ImDrawList* self, Vector2 center, float radius, uint col, int num_segments);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddPolyline(ImDrawList* self, Vector2* points, int num_points, uint col, ImDrawFlags flags, float thickness);
+    public static partial void ImDrawList_AddPolyline(ImDrawList* self, Vector2* points, int num_points, uint col, float thickness, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddQuad(ImDrawList* self, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col, float thickness);
+    public static partial void ImDrawList_AddQuad(ImDrawList* self, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col, float thickness, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList_AddQuadFilled(ImDrawList* self, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, uint col);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddRect(ImDrawList* self, Vector2 p_min, Vector2 p_max, uint col, float rounding, ImDrawFlags flags, float thickness);
+    public static partial void ImDrawList_AddRect(ImDrawList* self, Vector2 p_min, Vector2 p_max, uint col, float rounding, float thickness, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList_AddRectFilled(ImDrawList* self, Vector2 p_min, Vector2 p_max, uint col, float rounding, ImDrawFlags flags);
@@ -190,7 +196,7 @@ public static unsafe partial class ImGuiNative
     public static partial void ImDrawList_AddText_FontPtr(ImDrawList* self, ImFont* font, float font_size, Vector2 pos, uint col, byte* text_begin, byte* text_end, float wrap_width, Vector4* cpu_fine_clip_rect);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_AddTriangle(ImDrawList* self, Vector2 p1, Vector2 p2, Vector2 p3, uint col, float thickness);
+    public static partial void ImDrawList_AddTriangle(ImDrawList* self, Vector2 p1, Vector2 p2, Vector2 p3, uint col, float thickness, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList_AddTriangleFilled(ImDrawList* self, Vector2 p1, Vector2 p2, Vector2 p3, uint col);
@@ -208,10 +214,10 @@ public static unsafe partial class ImGuiNative
     public static partial ImDrawList* ImDrawList_CloneOutput(ImDrawList* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_GetClipRectMax(Vector2* pOut, ImDrawList* self);
+    public static partial Vector2 ImDrawList_GetClipRectMax(ImDrawList* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_GetClipRectMin(Vector2* pOut, ImDrawList* self);
+    public static partial Vector2 ImDrawList_GetClipRectMin(ImDrawList* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImDrawList* ImDrawList_ImDrawList(nint shared_data);
@@ -238,7 +244,7 @@ public static unsafe partial class ImGuiNative
     public static partial void ImDrawList_PathFillConcave(ImDrawList* self, uint col);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_PathFillConvex(ImDrawList* self, uint col);
+    public static partial void ImDrawList_PathFillConvex(ImDrawList* self, uint col, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList_PathLineTo(ImDrawList* self, Vector2 pos);
@@ -250,13 +256,16 @@ public static unsafe partial class ImGuiNative
     public static partial void ImDrawList_PathRect(ImDrawList* self, Vector2 rect_min, Vector2 rect_max, float rounding, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_PathStroke(ImDrawList* self, uint col, ImDrawFlags flags, float thickness);
+    public static partial void ImDrawList_PathStroke(ImDrawList* self, uint col, float thickness, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList_PopClipRect(ImDrawList* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_PopTextureID(ImDrawList* self);
+    public static partial void ImDrawList_PopDrawFlag(ImDrawList* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList_PopTexture(ImDrawList* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList_PrimQuadUV(ImDrawList* self, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Vector2 uv_a, Vector2 uv_b, Vector2 uv_c, Vector2 uv_d, uint col);
@@ -289,10 +298,31 @@ public static unsafe partial class ImGuiNative
     public static partial void ImDrawList_PushClipRectFullScreen(ImDrawList* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList_PushTextureID(ImDrawList* self, nint texture_id);
+    public static partial void ImDrawList_PushDrawFlag(ImDrawList* self, ImDrawFlags flags, byte enabled);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList_PushTexture(ImDrawList* self, ImTextureRef tex_ref);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList__AddLine(ImDrawList* self, Vector2 p1, Vector2 p2, uint col, float thickness, ImDrawFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList__AddPolyline(ImDrawList* self, Vector2* points, int num_points, uint col, float thickness, ImDrawFlags flags, float max_inner_offset);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList__AddRectBaked(ImDrawList* self, Vector2 p_min, Vector2 p_max, uint col, float r, float t, Vector4 tex_uvs, ImDrawFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList__AddRectFilledBaked(ImDrawList* self, Vector2 p_min, Vector2 p_max, uint col, float r, Vector4 tex_uvs, ImDrawFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList__AddRectTinyRounding(ImDrawList* self, Vector2 p_min, Vector2 p_max, uint col, float rounding, float thickness, ImDrawFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int ImDrawList__CalcCircleAutoSegmentCount(ImDrawList* self, float radius);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float ImDrawList__CalculateCenterBiasedOffset(ImDrawList* self, float thickness);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList__ClearFreeMemory(ImDrawList* self);
@@ -301,7 +331,7 @@ public static unsafe partial class ImGuiNative
     public static partial void ImDrawList__OnChangedClipRect(ImDrawList* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList__OnChangedTextureID(ImDrawList* self);
+    public static partial void ImDrawList__OnChangedTexture(ImDrawList* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList__OnChangedVtxOffset(ImDrawList* self);
@@ -319,7 +349,16 @@ public static unsafe partial class ImGuiNative
     public static partial void ImDrawList__ResetForNewFrame(ImDrawList* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImDrawList__SetTextureID(ImDrawList* self, nint texture_id);
+    public static partial void ImDrawList__SelectLineTexture(ImDrawList* self, float screen_thickness, Vector2* out_uv0, Vector2* out_uv1, float* out_fringe, ImDrawFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList__SetDrawListSharedData(ImDrawList* self, nint data);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList__SetPixelDensity(ImDrawList* self, float pixel_density);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImDrawList__SetTexture(ImDrawList* self, ImTextureRef tex_ref);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImDrawList__TryMergeDrawCmds(ImDrawList* self);
@@ -328,25 +367,31 @@ public static unsafe partial class ImGuiNative
     public static partial void ImDrawList_destroy(ImDrawList* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImFontAtlasCustomRect* ImFontAtlasCustomRect_ImFontAtlasCustomRect();
+    public static partial ImFontAtlasBuilder* ImFontAtlasBuilder_ImFontAtlasBuilder();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte ImFontAtlasCustomRect_IsPacked(ImFontAtlasCustomRect* self);
+    public static partial void ImFontAtlasBuilder_destroy(ImFontAtlasBuilder* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFontAtlasCustomRect_destroy(ImFontAtlasCustomRect* self);
+    public static partial ImFontAtlasRect* ImFontAtlasRect_ImFontAtlasRect();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int ImFontAtlas_AddCustomRectFontGlyph(ImFontAtlas* self, ImFont* font, ushort id, int width, int height, float advance_x, Vector2 offset);
+    public static partial void ImFontAtlasRect_destroy(ImFontAtlasRect* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int ImFontAtlas_AddCustomRectRegular(ImFontAtlas* self, int width, int height);
+    public static partial int ImFontAtlas_AddCustomRect(ImFontAtlas* self, int width, int height, ImFontAtlasRect* out_r);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImFont* ImFontAtlas_AddFont(ImFontAtlas* self, ImFontConfig* font_cfg);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImFont* ImFontAtlas_AddFontDefault(ImFontAtlas* self, ImFontConfig* font_cfg);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImFont* ImFontAtlas_AddFontDefaultBitmap(ImFontAtlas* self, ImFontConfig* font_cfg);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImFont* ImFontAtlas_AddFontDefaultVector(ImFontAtlas* self, ImFontConfig* font_cfg);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImFont* ImFontAtlas_AddFontFromFileTTF(ImFontAtlas* self, byte* filename, float size_pixels, ImFontConfig* font_cfg, ushort* glyph_ranges);
@@ -361,12 +406,6 @@ public static unsafe partial class ImGuiNative
     public static partial ImFont* ImFontAtlas_AddFontFromMemoryTTF(ImFontAtlas* self, void* font_data, int font_data_size, float size_pixels, ImFontConfig* font_cfg, ushort* glyph_ranges);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte ImFontAtlas_Build(ImFontAtlas* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFontAtlas_CalcCustomRectUV(ImFontAtlas* self, ImFontAtlasCustomRect* rect, Vector2* out_uv_min, Vector2* out_uv_max);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImFontAtlas_Clear(ImFontAtlas* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -379,55 +418,49 @@ public static unsafe partial class ImGuiNative
     public static partial void ImFontAtlas_ClearTexData(ImFontAtlas* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImFontAtlasCustomRect* ImFontAtlas_GetCustomRectByIndex(ImFontAtlas* self, int index);
+    public static partial void ImFontAtlas_CompactCache(ImFontAtlas* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ushort* ImFontAtlas_GetGlyphRangesChineseFull(ImFontAtlas* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ushort* ImFontAtlas_GetGlyphRangesChineseSimplifiedCommon(ImFontAtlas* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ushort* ImFontAtlas_GetGlyphRangesCyrillic(ImFontAtlas* self);
+    public static partial byte ImFontAtlas_GetCustomRect(ImFontAtlas* self, int id, ImFontAtlasRect* out_r);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ushort* ImFontAtlas_GetGlyphRangesDefault(ImFontAtlas* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ushort* ImFontAtlas_GetGlyphRangesGreek(ImFontAtlas* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ushort* ImFontAtlas_GetGlyphRangesJapanese(ImFontAtlas* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ushort* ImFontAtlas_GetGlyphRangesKorean(ImFontAtlas* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ushort* ImFontAtlas_GetGlyphRangesThai(ImFontAtlas* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ushort* ImFontAtlas_GetGlyphRangesVietnamese(ImFontAtlas* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte ImFontAtlas_GetMouseCursorTexData(ImFontAtlas* self, ImGuiMouseCursor cursor, Vector2* out_offset, Vector2* out_size, Vector2* out_uv_border, Vector2* out_uv_fill);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFontAtlas_GetTexDataAsAlpha8(ImFontAtlas* self, byte** out_pixels, int* out_width, int* out_height, int* out_bytes_per_pixel);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFontAtlas_GetTexDataAsRGBA32(ImFontAtlas* self, byte** out_pixels, int* out_width, int* out_height, int* out_bytes_per_pixel);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImFontAtlas* ImFontAtlas_ImFontAtlas();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte ImFontAtlas_IsBuilt(ImFontAtlas* self);
+    public static partial void ImFontAtlas_RemoveCustomRect(ImFontAtlas* self, int id);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFontAtlas_SetTexID(ImFontAtlas* self, nint id);
+    public static partial void ImFontAtlas_RemoveFont(ImFontAtlas* self, ImFont* font);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImFontAtlas_SetFontLoader(ImFontAtlas* self, ImFontLoader* font_loader);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImFontAtlas_destroy(ImFontAtlas* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImFontBaked_ClearOutputData(ImFontBaked* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImFontGlyph* ImFontBaked_FindGlyph(ImFontBaked* self, ushort c);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImFontGlyph* ImFontBaked_FindGlyphNoFallback(ImFontBaked* self, ushort c);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float ImFontBaked_GetCharAdvance(ImFontBaked* self, ushort c);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImFontBaked* ImFontBaked_ImFontBaked();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte ImFontBaked_IsGlyphLoaded(ImFontBaked* self, ushort c);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImFontBaked_destroy(ImFontBaked* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImFontConfig* ImFontConfig_ImFontConfig();
@@ -463,40 +496,43 @@ public static unsafe partial class ImGuiNative
     public static partial void ImFontGlyphRangesBuilder_destroy(ImFontGlyphRangesBuilder* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFont_AddGlyph(ImFont* self, ImFontConfig* src_cfg, ushort c, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, float advance_x);
+    public static partial ImFontGlyph* ImFontGlyph_ImFontGlyph();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFont_AddRemapChar(ImFont* self, ushort dst, ushort src, byte overwrite_dst);
+    public static partial void ImFontGlyph_destroy(ImFontGlyph* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFont_BuildLookupTable(ImFont* self);
+    public static partial ImFontLoader* ImFontLoader_ImFontLoader();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFont_CalcTextSizeA(Vector2* pOut, ImFont* self, float size, float max_width, float wrap_width, byte* text_begin, byte* text_end, byte** remaining);
+    public static partial void ImFontLoader_destroy(ImFontLoader* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte* ImFont_CalcWordWrapPositionA(ImFont* self, float scale, byte* text, byte* text_end, float wrap_width);
+    public static partial void ImFont_AddRemapCodepoint(ImFont* self, ushort from_codepoint, ushort to_codepoint);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImFont_AddRemapCodepointToGlyphIndex(ImFont* self, ushort from_codepoint, int font_src_idx, int glyph_idx);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector2 ImFont_CalcTextSizeA(ImFont* self, float size, float max_width, float wrap_width, byte* text_begin, byte* text_end, byte** out_remaining);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte* ImFont_CalcWordWrapPosition(ImFont* self, float size, byte* text, byte* text_end, float wrap_width);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImFont_ClearOutputData(ImFont* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImFontGlyph* ImFont_FindGlyph(ImFont* self, ushort c);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImFontGlyph* ImFont_FindGlyphNoFallback(ImFont* self, ushort c);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial float ImFont_GetCharAdvance(ImFont* self, ushort c);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte* ImFont_GetDebugName(ImFont* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFont_GrowIndex(ImFont* self, int new_size);
+    public static partial ImFontBaked* ImFont_GetFontBaked(ImFont* self, float font_size, float density);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImFont* ImFont_ImFont();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte ImFont_IsGlyphInFont(ImFont* self, ushort c);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte ImFont_IsGlyphRangeUnused(ImFont* self, uint c_begin, uint c_last);
@@ -505,13 +541,10 @@ public static unsafe partial class ImGuiNative
     public static partial byte ImFont_IsLoaded(ImFont* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFont_RenderChar(ImFont* self, ImDrawList* draw_list, float size, Vector2 pos, uint col, ushort c);
+    public static partial void ImFont_RenderChar(ImFont* self, ImDrawList* draw_list, float size, Vector2 pos, uint col, ushort c, Vector4* cpu_fine_clip);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFont_RenderText(ImFont* self, ImDrawList* draw_list, float size, Vector2 pos, uint col, Vector4 clip_rect, byte* text_begin, byte* text_end, float wrap_width, byte cpu_fine_clip);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImFont_SetGlyphVisible(ImFont* self, ushort c, byte visible);
+    public static partial void ImFont_RenderText(ImFont* self, ImDrawList* draw_list, float size, Vector2 pos, uint col, Vector4 clip_rect, byte* text_begin, byte* text_end, float wrap_width, ImDrawTextFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImFont_destroy(ImFont* self);
@@ -541,13 +574,16 @@ public static unsafe partial class ImGuiNative
     public static partial void ImGuiContext_destroy(nint self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void* ImGuiDataVarInfo_GetVarPtr(ImGuiDataVarInfo* self, void* parent);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiDebugAllocInfo* ImGuiDebugAllocInfo_ImGuiDebugAllocInfo();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImGuiDebugAllocInfo_destroy(ImGuiDebugAllocInfo* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImGuiDebugItemPathQuery* ImGuiDebugItemPathQuery_ImGuiDebugItemPathQuery();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImGuiDebugItemPathQuery_destroy(ImGuiDebugItemPathQuery* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiDockContext* ImGuiDockContext_ImGuiDockContext();
@@ -586,7 +622,7 @@ public static unsafe partial class ImGuiNative
     public static partial byte ImGuiDockNode_IsSplitNode(ImGuiDockNode* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiDockNode_Rect(ImRect* pOut, ImGuiDockNode* self);
+    public static partial ImRect ImGuiDockNode_Rect(ImGuiDockNode* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImGuiDockNode_SetLocalFlags(ImGuiDockNode* self, ImGuiDockNodeFlags flags);
@@ -688,6 +724,9 @@ public static unsafe partial class ImGuiNative
     public static partial void ImGuiInputTextCallbackData_SelectAll(ImGuiInputTextCallbackData* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImGuiInputTextCallbackData_SetSelection(ImGuiInputTextCallbackData* self, int s, int e);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImGuiInputTextCallbackData_destroy(ImGuiInputTextCallbackData* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -718,10 +757,16 @@ public static unsafe partial class ImGuiNative
     public static partial int ImGuiInputTextState_GetCursorPos(ImGuiInputTextState* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float ImGuiInputTextState_GetPreferredOffsetX(ImGuiInputTextState* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int ImGuiInputTextState_GetSelectionEnd(ImGuiInputTextState* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int ImGuiInputTextState_GetSelectionStart(ImGuiInputTextState* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte* ImGuiInputTextState_GetText(ImGuiInputTextState* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte ImGuiInputTextState_HasSelection(ImGuiInputTextState* self);
@@ -746,6 +791,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImGuiInputTextState_SelectAll(ImGuiInputTextState* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImGuiInputTextState_SetSelection(ImGuiInputTextState* self, int start, int end);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImGuiInputTextState_destroy(ImGuiInputTextState* self);
@@ -895,6 +943,24 @@ public static unsafe partial class ImGuiNative
     public static partial void ImGuiOnceUponAFrame_destroy(ImGuiOnceUponAFrame* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImGuiPackedDate* ImGuiPackedDate_ImGuiPackedDate_Nil();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImGuiPackedDate* ImGuiPackedDate_ImGuiPackedDate_Int(int yyyymmdd);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte ImGuiPackedDate_IsValid(ImGuiPackedDate* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImGuiPackedDate_SubtractMonths(ImGuiPackedDate* self, int m);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int ImGuiPackedDate_Unpack(ImGuiPackedDate* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImGuiPackedDate_destroy(ImGuiPackedDate* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImGuiPayload_Clear(ImGuiPayload* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -911,6 +977,12 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImGuiPayload_destroy(ImGuiPayload* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImGuiPlatformIO_ClearPlatformHandlers(ImGuiPlatformIO* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImGuiPlatformIO_ClearRendererHandlers(ImGuiPlatformIO* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiPlatformIO* ImGuiPlatformIO_ImGuiPlatformIO();
@@ -1063,6 +1135,9 @@ public static unsafe partial class ImGuiNative
     public static partial void ImGuiStyleMod_destroy(ImGuiStyleMod* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void* ImGuiStyleVarInfo_GetVarPtr(ImGuiStyleVarInfo* self, void* parent);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiStyle* ImGuiStyle_ImGuiStyle();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1141,7 +1216,7 @@ public static unsafe partial class ImGuiNative
     public static partial void ImGuiTextBuffer_append(ImGuiTextBuffer* self, byte* str, byte* str_end);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiTextBuffer_appendf(ImGuiTextBuffer* buffer, byte* fmt);
+    public static partial void ImGuiTextBuffer_appendf(ImGuiTextBuffer* self, byte* fmt);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte* ImGuiTextBuffer_begin(ImGuiTextBuffer* self);
@@ -1165,7 +1240,16 @@ public static unsafe partial class ImGuiNative
     public static partial void ImGuiTextBuffer_reserve(ImGuiTextBuffer* self, int capacity);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImGuiTextBuffer_resize(ImGuiTextBuffer* self, int size);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int ImGuiTextBuffer_size(ImGuiTextBuffer* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImGuiTextFilterItem* ImGuiTextFilterItem_ImGuiTextFilterItem(byte* b, byte* e);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImGuiTextFilterItem_destroy(ImGuiTextFilterItem* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImGuiTextFilter_Build(ImGuiTextFilter* self);
@@ -1174,7 +1258,10 @@ public static unsafe partial class ImGuiNative
     public static partial void ImGuiTextFilter_Clear(ImGuiTextFilter* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte ImGuiTextFilter_Draw(ImGuiTextFilter* self, byte* label, float width);
+    public static partial byte ImGuiTextFilter_Draw(ImGuiTextFilter* self, byte* label);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte ImGuiTextFilter_DrawWithHint(ImGuiTextFilter* self, byte* label, byte* hint);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiTextFilter* ImGuiTextFilter_ImGuiTextFilter(byte* default_filter);
@@ -1204,21 +1291,6 @@ public static unsafe partial class ImGuiNative
     public static partial int ImGuiTextIndex_size(ImGuiTextIndex* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImGuiTextRange* ImGuiTextRange_ImGuiTextRange_Nil();
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImGuiTextRange* ImGuiTextRange_ImGuiTextRange_Str(byte* _b, byte* _e);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiTextRange_destroy(ImGuiTextRange* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte ImGuiTextRange_empty(ImGuiTextRange* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiTextRange_split(ImGuiTextRange* self, byte separator, ImVector* @out);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImGuiTypingSelectState_Clear(ImGuiTypingSelectState* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1228,22 +1300,22 @@ public static unsafe partial class ImGuiNative
     public static partial void ImGuiTypingSelectState_destroy(ImGuiTypingSelectState* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiViewportP_CalcWorkRectPos(Vector2* pOut, ImGuiViewportP* self, Vector2 inset_min);
+    public static partial Vector2 ImGuiViewportP_CalcWorkRectPos(ImGuiViewportP* self, Vector2 inset_min);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiViewportP_CalcWorkRectSize(Vector2* pOut, ImGuiViewportP* self, Vector2 inset_min, Vector2 inset_max);
+    public static partial Vector2 ImGuiViewportP_CalcWorkRectSize(ImGuiViewportP* self, Vector2 inset_min, Vector2 inset_max);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImGuiViewportP_ClearRequestFlags(ImGuiViewportP* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiViewportP_GetBuildWorkRect(ImRect* pOut, ImGuiViewportP* self);
+    public static partial ImRect ImGuiViewportP_GetBuildWorkRect(ImGuiViewportP* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiViewportP_GetMainRect(ImRect* pOut, ImGuiViewportP* self);
+    public static partial ImRect ImGuiViewportP_GetMainRect(ImGuiViewportP* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiViewportP_GetWorkRect(ImRect* pOut, ImGuiViewportP* self);
+    public static partial ImRect ImGuiViewportP_GetWorkRect(ImGuiViewportP* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiViewportP* ImGuiViewportP_ImGuiViewportP();
@@ -1255,10 +1327,13 @@ public static unsafe partial class ImGuiNative
     public static partial void ImGuiViewportP_destroy(ImGuiViewportP* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiViewport_GetCenter(Vector2* pOut, ImGuiViewport* self);
+    public static partial Vector2 ImGuiViewport_GetCenter(ImGuiViewport* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiViewport_GetWorkCenter(Vector2* pOut, ImGuiViewport* self);
+    public static partial byte* ImGuiViewport_GetDebugName(ImGuiViewport* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector2 ImGuiViewport_GetWorkCenter(ImGuiViewport* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiViewport* ImGuiViewport_ImGuiViewport();
@@ -1282,9 +1357,6 @@ public static unsafe partial class ImGuiNative
     public static partial void ImGuiWindowSettings_destroy(ImGuiWindowSettings* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial float ImGuiWindow_CalcFontSize(ImGuiWindow* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial uint ImGuiWindow_GetID_Str(ImGuiWindow* self, byte* str, byte* str_end);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1303,13 +1375,13 @@ public static unsafe partial class ImGuiNative
     public static partial ImGuiWindow* ImGuiWindow_ImGuiWindow(nint context, byte* name);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiWindow_MenuBarRect(ImRect* pOut, ImGuiWindow* self);
+    public static partial ImRect ImGuiWindow_MenuBarRect(ImGuiWindow* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiWindow_Rect(ImRect* pOut, ImGuiWindow* self);
+    public static partial ImRect ImGuiWindow_Rect(ImGuiWindow* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImGuiWindow_TitleBarRect(ImRect* pOut, ImGuiWindow* self);
+    public static partial ImRect ImGuiWindow_TitleBarRect(ImGuiWindow* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImGuiWindow_destroy(ImGuiWindow* self);
@@ -1319,6 +1391,15 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImRect_Add_Rect(ImRect* self, ImRect r);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImRect_AddX(ImRect* self, float x);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImRect_AddY(ImRect* self, float y);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector4* ImRect_AsVec4(ImRect* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImRect_ClipWith(ImRect* self, ImRect r);
@@ -1342,31 +1423,28 @@ public static unsafe partial class ImGuiNative
     public static partial void ImRect_Expand_Vec2(ImRect* self, Vector2 amount);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImRect_Floor(ImRect* self);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float ImRect_GetArea(ImRect* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImRect_GetBL(Vector2* pOut, ImRect* self);
+    public static partial Vector2 ImRect_GetBL(ImRect* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImRect_GetBR(Vector2* pOut, ImRect* self);
+    public static partial Vector2 ImRect_GetBR(ImRect* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImRect_GetCenter(Vector2* pOut, ImRect* self);
+    public static partial Vector2 ImRect_GetCenter(ImRect* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float ImRect_GetHeight(ImRect* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImRect_GetSize(Vector2* pOut, ImRect* self);
+    public static partial Vector2 ImRect_GetSize(ImRect* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImRect_GetTL(Vector2* pOut, ImRect* self);
+    public static partial Vector2 ImRect_GetTL(ImRect* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImRect_GetTR(Vector2* pOut, ImRect* self);
+    public static partial Vector2 ImRect_GetTR(ImRect* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float ImRect_GetWidth(ImRect* self);
@@ -1390,7 +1468,10 @@ public static unsafe partial class ImGuiNative
     public static partial byte ImRect_Overlaps(ImRect* self, ImRect r);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void ImRect_ToVec4(Vector4* pOut, ImRect* self);
+    public static partial void ImRect_ShrinkClamp(ImRect* self, Vector2 inset_min, Vector2 inset_max);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector4 ImRect_ToVec4(ImRect* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImRect_Translate(ImRect* self, Vector2 d);
@@ -1403,6 +1484,54 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImRect_destroy(ImRect* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImTextureData_Create(ImTextureData* self, ImTextureFormat format, int w, int h);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImTextureData_DestroyPixels(ImTextureData* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int ImTextureData_GetPitch(ImTextureData* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void* ImTextureData_GetPixels(ImTextureData* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void* ImTextureData_GetPixelsAt(ImTextureData* self, int x, int y);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int ImTextureData_GetSizeInBytes(ImTextureData* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial nint ImTextureData_GetTexID(ImTextureData* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImTextureRef ImTextureData_GetTexRef(ImTextureData* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImTextureData* ImTextureData_ImTextureData();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImTextureData_SetStatus(ImTextureData* self, ImTextureStatus status);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImTextureData_SetTexID(ImTextureData* self, nint tex_id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImTextureData_destroy(ImTextureData* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial nint ImTextureRef_GetTexID(ImTextureRef* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImTextureRef* ImTextureRef_ImTextureRef_Nil();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImTextureRef* ImTextureRef_ImTextureRef_TextureID(nint tex_id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImTextureRef_destroy(ImTextureRef* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImVec1* ImVec1_ImVec1_Nil();
@@ -1421,6 +1550,15 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ImVec2_destroy(Vector2* self);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImVec2i* ImVec2i_ImVec2i_Nil();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImVec2i* ImVec2i_ImVec2i_Int(int _x, int _y);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void ImVec2i_destroy(ImVec2i* self);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImVec2ih* ImVec2ih_ImVec2ih_Nil();
@@ -1450,7 +1588,7 @@ public static unsafe partial class ImGuiNative
     public static partial void igActivateItemByID(uint id);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial uint igAddContextHook(nint context, ImGuiContextHook* hook);
+    public static partial uint igAddContextHook(nint ctx, ImGuiContextHook* hook);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igAddDrawListToDrawDataEx(ImDrawData* draw_data, ImVector* out_list, ImDrawList* draw_list);
@@ -1519,6 +1657,9 @@ public static unsafe partial class ImGuiNative
     public static partial byte igBeginDragDropTargetCustom(ImRect bb, uint id);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igBeginDragDropTargetViewport(ImGuiViewport* viewport, ImRect* p_bb);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igBeginErrorTooltip();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1559,6 +1700,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igBeginPopupEx(uint id, ImGuiWindowFlags extra_window_flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igBeginPopupMenuEx(uint id, byte* label, ImGuiWindowFlags extra_window_flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igBeginPopupModal(byte* name, byte* p_open, ImGuiWindowFlags flags);
@@ -1618,7 +1762,10 @@ public static unsafe partial class ImGuiNative
     public static partial byte igButtonEx(byte* label, Vector2 size_arg, ImGuiButtonFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igCalcItemSize(Vector2* pOut, Vector2 size, float default_w, float default_h);
+    public static partial void igCalcClipRectVisibleItemsY(ImRect clip_rect, Vector2 pos, float items_height, int* out_visible_start, int* out_visible_end);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector2 igCalcItemSize(Vector2 size, float default_w, float default_h);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igCalcItemWidth();
@@ -1627,19 +1774,19 @@ public static unsafe partial class ImGuiNative
     public static partial ImDrawFlags igCalcRoundingFlagsForRectInRect(ImRect r_in, ImRect r_outer, float threshold);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igCalcTextSize(Vector2* pOut, byte* text, byte* text_end, byte hide_text_after_double_hash, float wrap_width);
+    public static partial Vector2 igCalcTextSize(byte* text, byte* text_end, byte hide_text_after_double_hash, float wrap_width);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int igCalcTypematicRepeatAmount(float t0, float t1, float repeat_delay, float repeat_rate);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igCalcWindowNextAutoFitSize(Vector2* pOut, ImGuiWindow* window);
+    public static partial Vector2 igCalcWindowNextAutoFitSize(ImGuiWindow* window);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igCalcWrapWidthForPos(Vector2 pos, float wrap_pos_x);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igCallContextHooks(nint context, ImGuiContextHookType type);
+    public static partial void igCallContextHooks(nint ctx, ImGuiContextHookType type);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igCheckbox(byte* label, byte* v);
@@ -1655,6 +1802,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igCheckboxFlags_U64Ptr(byte* label, ulong* flags, ulong flags_value);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igCleanupIniSettings(ImGuiSettingsCleanupArgs* args);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igClearActiveID();
@@ -1705,7 +1855,7 @@ public static unsafe partial class ImGuiNative
     public static partial void igColorConvertRGBtoHSV(float r, float g, float b, float* out_h, float* out_s, float* out_v);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igColorConvertU32ToFloat4(Vector4* pOut, uint @in);
+    public static partial Vector4 igColorConvertU32ToFloat4(uint @in);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igColorEdit3(byte* label, Vector3* col, ImGuiColorEditFlags flags);
@@ -1831,6 +1981,9 @@ public static unsafe partial class ImGuiNative
     public static partial void igDebugNodeFontGlyph(ImFont* font, ImFontGlyph* glyph);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igDebugNodeFontGlyphsForSrcMask(ImFont* font, ImFontBaked* baked, int src_mask);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igDebugNodeInputTextState(ImGuiInputTextState* state);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1849,7 +2002,10 @@ public static unsafe partial class ImGuiNative
     public static partial void igDebugNodeTable(ImGuiTable* table);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igDebugNodeTableSettings(ImGuiTableSettings* settings);
+    public static partial void igDebugNodeTableSettings(ImGuiTableSettings* settings, ImGuiTable* table);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igDebugNodeTexture(ImTextureData* tex, int int_id, ImFontAtlasRect* highlight_rect);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igDebugNodeTypingSelectState(ImGuiTypingSelectState* state);
@@ -1883,6 +2039,12 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igDebugTextUnformattedWithLocateItem(byte* line_begin, byte* line_end);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ulong igDebugTextureIDToU64(nint tex_id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igDemoMarker(byte* file, int line, byte* section);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igDestroyContext(nint ctx);
@@ -2137,10 +2299,13 @@ public static unsafe partial class ImGuiNative
     public static partial void igErrorRecoveryTryToRecoverWindowState(ImGuiErrorRecoveryState* state_in);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igFindBestWindowPosForPopup(Vector2* pOut, ImGuiWindow* window);
+    public static partial void igExtendHitBoxWhenNearViewportEdge(ImGuiWindow* window, ImRect* bb, float threshold, ImGuiAxis axis);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igFindBestWindowPosForPopupEx(Vector2* pOut, Vector2 ref_pos, Vector2 size, ImGuiDir* last_dir, ImRect r_outer, ImRect r_avoid, ImGuiPopupPositionPolicy policy);
+    public static partial Vector2 igFindBestWindowPosForPopup(ImGuiWindow* window);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector2 igFindBestWindowPosForPopupEx(Vector2 ref_pos, Vector2 size, ImGuiDir* last_dir, ImRect r_outer, ImRect r_avoid, ImGuiPopupPositionPolicy policy);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiWindow* igFindBlockingModal(ImGuiWindow* window);
@@ -2149,10 +2314,16 @@ public static unsafe partial class ImGuiNative
     public static partial ImGuiWindow* igFindBottomMostVisibleWindowWithinBeginStack(ImGuiWindow* window);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImGuiWindow* igFindFrontMostVisibleChildWindow(ImGuiWindow* window);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiViewportP* igFindHoveredViewportFromPlatformWindowStack(Vector2 mouse_platform_pos);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igFindHoveredWindowEx(Vector2 pos, byte find_first_and_in_any_viewport, ImGuiWindow** out_hovered_window, ImGuiWindow** out_hovered_window_under_moving_window);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImGuiInputEvent* igFindLatestInputEvent(nint ctx, ImGuiInputEventType type, int arg);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiOldColumns* igFindOrCreateColumns(ImGuiWindow* window, uint id);
@@ -2164,7 +2335,7 @@ public static unsafe partial class ImGuiNative
     public static partial ImGuiSettingsHandler* igFindSettingsHandler(byte* type_name);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImGuiViewport* igFindViewportByID(uint id);
+    public static partial ImGuiViewport* igFindViewportByID(uint viewport_id);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiViewport* igFindViewportByPlatformHandle(void* platform_handle);
@@ -2251,7 +2422,7 @@ public static unsafe partial class ImGuiNative
     public static partial uint igGetColumnsID(byte* str_id, int count);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetContentRegionAvail(Vector2* pOut);
+    public static partial Vector2 igGetContentRegionAvail();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial nint igGetCurrentContext();
@@ -2272,7 +2443,7 @@ public static unsafe partial class ImGuiNative
     public static partial ImGuiWindow* igGetCurrentWindowRead();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetCursorPos(Vector2* pOut);
+    public static partial Vector2 igGetCursorPos();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igGetCursorPosX();
@@ -2281,10 +2452,10 @@ public static unsafe partial class ImGuiNative
     public static partial float igGetCursorPosY();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetCursorScreenPos(Vector2* pOut);
+    public static partial Vector2 igGetCursorScreenPos();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetCursorStartPos(Vector2* pOut);
+    public static partial Vector2 igGetCursorStartPos();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImFont* igGetDefaultFont();
@@ -2305,10 +2476,13 @@ public static unsafe partial class ImGuiNative
     public static partial ImFont* igGetFont();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImFontBaked* igGetFontBaked();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igGetFontSize();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetFontTexUvWhitePixel(Vector2* pOut);
+    public static partial Vector2 igGetFontTexUvWhitePixel();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImDrawList* igGetForegroundDrawList_ViewportPtr(ImGuiViewport* viewport);
@@ -2347,13 +2521,16 @@ public static unsafe partial class ImGuiNative
     public static partial uint igGetIDWithSeed_Int(int n, uint seed);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImGuiIO* igGetIO();
+    public static partial ImGuiIO* igGetIO_Nil();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImGuiIO* igGetIOEx(nint ctx);
+    public static partial ImGuiIO* igGetIO_ContextPtr(nint ctx);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiInputTextState* igGetInputTextState(uint id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int igGetItemClickedCountWithSingleClickDelay(ImGuiMouseButton mouse_button, float delay);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiItemFlags igGetItemFlags();
@@ -2362,13 +2539,13 @@ public static unsafe partial class ImGuiNative
     public static partial uint igGetItemID();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetItemRectMax(Vector2* pOut);
+    public static partial Vector2 igGetItemRectMax();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetItemRectMin(Vector2* pOut);
+    public static partial Vector2 igGetItemRectMin();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetItemRectSize(Vector2* pOut);
+    public static partial Vector2 igGetItemRectSize();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiItemStatusFlags igGetItemStatusFlags();
@@ -2383,7 +2560,7 @@ public static unsafe partial class ImGuiNative
     public static partial ImGuiKeyData* igGetKeyData_Key(ImGuiKey key);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetKeyMagnitude2d(Vector2* pOut, ImGuiKey key_left, ImGuiKey key_right, ImGuiKey key_up, ImGuiKey key_down);
+    public static partial Vector2 igGetKeyMagnitude2d(ImGuiKey key_left, ImGuiKey key_right, ImGuiKey key_up, ImGuiKey key_down);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte* igGetKeyName(ImGuiKey key);
@@ -2401,19 +2578,22 @@ public static unsafe partial class ImGuiNative
     public static partial ImGuiViewport* igGetMainViewport();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImGuiMouseButton igGetMouseButtonFromPopupFlags(ImGuiPopupFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int igGetMouseClickedCount(ImGuiMouseButton button);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiMouseCursor igGetMouseCursor();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetMouseDragDelta(Vector2* pOut, ImGuiMouseButton button, float lock_threshold);
+    public static partial Vector2 igGetMouseDragDelta(ImGuiMouseButton button, float lock_threshold);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetMousePos(Vector2* pOut);
+    public static partial Vector2 igGetMousePos();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetMousePosOnOpeningCurrentPopup(Vector2* pOut);
+    public static partial Vector2 igGetMousePosOnOpeningCurrentPopup();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiMultiSelectState* igGetMultiSelectState(uint id);
@@ -2422,13 +2602,22 @@ public static unsafe partial class ImGuiNative
     public static partial float igGetNavTweakPressedAmount(ImGuiAxis axis);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImGuiPlatformIO* igGetPlatformIO();
+    public static partial float igGetPixelDensity();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImGuiPlatformIO* igGetPlatformIOEx(nint ctx);
+    public static partial ImGuiPlatformIO* igGetPlatformIO_Nil();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetPopupAllowedExtentRect(ImRect* pOut, ImGuiWindow* window);
+    public static partial ImGuiPlatformIO* igGetPlatformIO_ContextPtr(nint ctx);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImRect igGetPopupAllowedExtentRect(ImGuiWindow* window);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igGetRoundedFontSize(float size);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igGetScale();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igGetScrollMaxX();
@@ -2458,7 +2647,7 @@ public static unsafe partial class ImGuiNative
     public static partial Vector4* igGetStyleColorVec4(ImGuiCol idx);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ImGuiDataVarInfo* igGetStyleVarInfo(ImGuiStyleVar idx);
+    public static partial ImGuiStyleVarInfo* igGetStyleVarInfo(ImGuiStyleVar idx);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igGetTextLineHeight();
@@ -2509,7 +2698,7 @@ public static unsafe partial class ImGuiNative
     public static partial float igGetWindowHeight();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetWindowPos(Vector2* pOut);
+    public static partial Vector2 igGetWindowPos();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial uint igGetWindowResizeBorderID(ImGuiWindow* window, ImGuiDir dir);
@@ -2521,10 +2710,10 @@ public static unsafe partial class ImGuiNative
     public static partial uint igGetWindowScrollbarID(ImGuiWindow* window, ImGuiAxis axis);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetWindowScrollbarRect(ImRect* pOut, ImGuiWindow* window, ImGuiAxis axis);
+    public static partial ImRect igGetWindowScrollbarRect(ImGuiWindow* window, ImGuiAxis axis);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igGetWindowSize(Vector2* pOut);
+    public static partial Vector2 igGetWindowSize();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiViewport* igGetWindowViewport();
@@ -2545,16 +2734,16 @@ public static unsafe partial class ImGuiNative
     public static partial uint igImAlphaBlendColors(uint col_a, uint col_b);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImBezierCubicCalc(Vector2* pOut, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, float t);
+    public static partial Vector2 igImBezierCubicCalc(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, float t);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImBezierCubicClosestPoint(Vector2* pOut, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 p, int num_segments);
+    public static partial Vector2 igImBezierCubicClosestPoint(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 p, int num_segments);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImBezierCubicClosestPointCasteljau(Vector2* pOut, Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 p, float tess_tol);
+    public static partial Vector2 igImBezierCubicClosestPointCasteljau(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4, Vector2 p, float max_error);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImBezierQuadraticCalc(Vector2* pOut, Vector2 p1, Vector2 p2, Vector2 p3, float t);
+    public static partial Vector2 igImBezierQuadraticCalc(Vector2 p1, Vector2 p2, Vector2 p3, float t);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igImBitArrayClearAllBits(uint* arr, int bitcount);
@@ -2575,6 +2764,9 @@ public static unsafe partial class ImGuiNative
     public static partial byte igImBitArrayTestBit(uint* arr, int n);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igImCeilFast(float f);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igImCharIsBlankA(byte c);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -2584,7 +2776,16 @@ public static unsafe partial class ImGuiNative
     public static partial byte igImCharIsXdigitA(byte c);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImClamp(Vector2* pOut, Vector2 v, Vector2 mn, Vector2 mx);
+    public static partial int igImClamp_Int(int v, int mn, int mx);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igImClamp_Float(float v, float mn, float mx);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector2 igImClamp_Vec2(Vector2 v, Vector2 mn, Vector2 mx);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial uint igImCountSetBits(uint v);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igImDot(Vector2 a, Vector2 b);
@@ -2614,37 +2815,187 @@ public static unsafe partial class ImGuiNative
     public static partial float igImFloor_Float(float f);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImFloor_Vec2(Vector2* pOut, Vector2 v);
+    public static partial Vector2 igImFloor_Vec2(Vector2 v);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImFontAtlasBuildFinish(ImFontAtlas* atlas);
+    public static partial void igImFontAtlasAddDrawListSharedData(ImFontAtlas* atlas, nint data);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImFontBaked* igImFontAtlasBakedAdd(ImFontAtlas* atlas, ImFont* font, float font_size, float font_rasterizer_density, uint baked_id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImFontGlyph* igImFontAtlasBakedAddFontGlyph(ImFontAtlas* atlas, ImFontBaked* baked, ImFontConfig* src, ImFontGlyph* in_glyph);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasBakedAddFontGlyphAdvancedX(ImFontAtlas* atlas, ImFontBaked* baked, ImFontConfig* src, ushort codepoint, float advance_x);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasBakedDiscard(ImFontAtlas* atlas, ImFont* font, ImFontBaked* baked);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasBakedDiscardFontGlyph(ImFontAtlas* atlas, ImFont* font, ImFontBaked* baked, ImFontGlyph* glyph);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImFontBaked* igImFontAtlasBakedGetClosestMatch(ImFontAtlas* atlas, ImFont* font, float font_size, float font_rasterizer_density);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial uint igImFontAtlasBakedGetId(uint font_id, float baked_size, float rasterizer_density);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImFontBaked* igImFontAtlasBakedGetOrAdd(ImFontAtlas* atlas, ImFont* font, float font_size, float font_rasterizer_density);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasBakedSetFontGlyphBitmap(ImFontAtlas* atlas, ImFontBaked* baked, ImFontConfig* src, ImFontGlyph* glyph, ImTextureRect* r, byte* src_pixels, ImTextureFormat src_fmt, int src_pitch);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasBuildClear(ImFontAtlas* atlas);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasBuildDestroy(ImFontAtlas* atlas);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasBuildDiscardBakes(ImFontAtlas* atlas, int unused_frames);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasBuildGetOversampleFactors(ImFontConfig* src, ImFontBaked* baked, int* out_oversample_h, int* out_oversample_v);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igImFontAtlasBuildInit(ImFontAtlas* atlas);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImFontAtlasBuildMultiplyCalcLookupTable(byte* out_table, float in_multiply_factor);
+    public static partial void igImFontAtlasBuildLegacyPreloadAllGlyphRanges(ImFontAtlas* atlas);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImFontAtlasBuildMultiplyRectAlpha8(byte* table, byte* pixels, int x, int y, int w, int h, int stride);
+    public static partial void igImFontAtlasBuildMain(ImFontAtlas* atlas);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImFontAtlasBuildPackCustomRects(ImFontAtlas* atlas, void* stbrp_context_opaque);
+    public static partial void igImFontAtlasBuildNotifySetFont(ImFontAtlas* atlas, ImFont* old_font, ImFont* new_font);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImFontAtlasBuildRender32bppRectFromString(ImFontAtlas* atlas, int x, int y, int w, int h, byte* in_str, byte in_marker_char, uint in_marker_pixel_value);
+    public static partial void igImFontAtlasBuildRenderBitmapFromString(ImFontAtlas* atlas, int x, int y, int w, int h, byte* in_str, byte in_marker_char);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImFontAtlasBuildRender8bppRectFromString(ImFontAtlas* atlas, int x, int y, int w, int h, byte* in_str, byte in_marker_char, byte in_marker_pixel_value);
+    public static partial void igImFontAtlasBuildSetupFontLoader(ImFontAtlas* atlas, ImFontLoader* font_loader);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImFontAtlasBuildSetupFont(ImFontAtlas* atlas, ImFont* font, ImFontConfig* font_config, float ascent, float descent);
+    public static partial void igImFontAtlasBuildSetupFontSpecialGlyphs(ImFontAtlas* atlas, ImFont* font, ImFontConfig* src);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial nint* igImFontAtlasGetBuilderForStbTruetype();
+    public static partial void igImFontAtlasBuildUpdatePointers(ImFontAtlas* atlas);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImFontAtlasUpdateConfigDataPointers(ImFontAtlas* atlas);
+    public static partial void igImFontAtlasDebugLogTextureRequests(ImFontAtlas* atlas);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasFontDestroyOutput(ImFontAtlas* atlas, ImFont* font);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasFontDestroySourceData(ImFontAtlas* atlas, ImFontConfig* src);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasFontDiscardBakes(ImFontAtlas* atlas, ImFont* font, int unused_frames);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igImFontAtlasFontInitOutput(ImFontAtlas* atlas, ImFont* font);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasFontRebuildOutput(ImFontAtlas* atlas, ImFont* font);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasFontSourceAddToFont(ImFontAtlas* atlas, ImFont* font, ImFontConfig* src);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igImFontAtlasFontSourceInit(ImFontAtlas* atlas, ImFontConfig* src);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImFontLoader* igImFontAtlasGetFontLoaderForStbTruetype();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igImFontAtlasGetMouseCursorTexData(ImFontAtlas* atlas, ImGuiMouseCursor cursor_type, Vector2* out_offset, Vector2* out_size, Vector2* out_uv_border, Vector2* out_uv_fill);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igImFontAtlasHeuristicShouldUseDefaultVectorFont(ImFontAtlas* atlas);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int igImFontAtlasPackAddRect(ImFontAtlas* atlas, int w, int h, ImFontAtlasRectEntry* overwrite_entry);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasPackDiscardRect(ImFontAtlas* atlas, int id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImTextureRect* igImFontAtlasPackGetRect(ImFontAtlas* atlas, int id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImTextureRect* igImFontAtlasPackGetRectSafe(ImFontAtlas* atlas, int id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasPackInit(ImFontAtlas* atlas);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial uint igImFontAtlasRectId_GetGeneration(int id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int igImFontAtlasRectId_GetIndex(int id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int igImFontAtlasRectId_Make(int index_idx, int gen_idx);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasRemoveDrawListSharedData(ImFontAtlas* atlas, nint data);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImTextureData* igImFontAtlasTextureAdd(ImFontAtlas* atlas, int w, int h);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasTextureBlockConvert(byte* src_pixels, ImTextureFormat src_fmt, int src_pitch, byte* dst_pixels, ImTextureFormat dst_fmt, int dst_pitch, int w, int h);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasTextureBlockCopy(ImTextureData* src_tex, int src_x, int src_y, ImTextureData* dst_tex, int dst_x, int dst_y, int w, int h);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasTextureBlockFill(ImTextureData* dst_tex, int dst_x, int dst_y, int w, int h, uint col);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasTextureBlockPostProcess(ImFontAtlasPostProcessData* data);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasTextureBlockPostProcessMultiply(ImFontAtlasPostProcessData* data, float multiply_factor);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasTextureBlockQueueUpload(ImFontAtlas* atlas, ImTextureData* tex, int x, int y, int w, int h);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasTextureCompact(ImFontAtlas* atlas);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImVec2i igImFontAtlasTextureGetSizeEstimate(ImFontAtlas* atlas);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasTextureGrow(ImFontAtlas* atlas, int old_w, int old_h);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasTextureMakeSpace(ImFontAtlas* atlas);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasTextureRepack(ImFontAtlas* atlas, int w, int h);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasUpdateDrawListsSharedData(ImFontAtlas* atlas);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasUpdateDrawListsTextures(ImFontAtlas* atlas, ImTextureRef old_tex, ImTextureRef new_tex);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImFontAtlasUpdateNewFrame(ImFontAtlas* atlas, int frame_count, byte renderer_has_textures);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igImFontBaked_BuildLoadGlyphAdvanceX(ImFontBaked* baked, ushort codepoint);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector2 igImFontCalcTextSizeEx(ImFont* font, float size, float max_width, float wrap_width, byte* text_begin, byte* text_end_display, byte* text_end, byte** out_remaining, Vector2* out_offset, ImDrawTextFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte* igImFontCalcWordWrapPositionEx(ImFont* font, float size, byte* text, byte* text_end, float wrap_width, ImDrawTextFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int igImFormatString(byte* buf, nuint buf_size, byte* fmt);
@@ -2654,6 +3005,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial uint igImHashData(void* data, nuint data_size, uint seed);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte* igImHashSkipUncontributingPrefix(byte* label);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial uint igImHashStr(byte* data, nuint data_size, uint seed);
@@ -2671,22 +3025,28 @@ public static unsafe partial class ImGuiNative
     public static partial byte igImIsPowerOfTwo_U64(ulong v);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igImIsTruncated(float x);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igImIsTruncated4(float x, float y, float z, float w);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igImLengthSqr_Vec2(Vector2 lhs);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igImLengthSqr_Vec4(Vector4 lhs);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImLerp_Vec2Float(Vector2* pOut, Vector2 a, Vector2 b, float t);
+    public static partial Vector2 igImLerp_Vec2Float(Vector2 a, Vector2 b, float t);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImLerp_Vec2Vec2(Vector2* pOut, Vector2 a, Vector2 b, Vector2 t);
+    public static partial Vector2 igImLerp_Vec2Vec2(Vector2 a, Vector2 b, Vector2 t);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImLerp_Vec4(Vector4* pOut, Vector4 a, Vector4 b, float t);
+    public static partial Vector4 igImLerp_Vec4(Vector4 a, Vector4 b, float t);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImLineClosestPoint(Vector2* pOut, Vector2 a, Vector2 b, Vector2 p);
+    public static partial Vector2 igImLineClosestPoint(Vector2 a, Vector2 b, Vector2 p);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igImLinearRemapClamp(float s0, float s1, float d0, float d1, float x);
@@ -2704,16 +3064,37 @@ public static unsafe partial class ImGuiNative
     public static partial ImGuiStoragePair* igImLowerBound(ImGuiStoragePair* in_begin, ImGuiStoragePair* in_end, uint key);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImMax(Vector2* pOut, Vector2 lhs, Vector2 rhs);
+    public static partial int igImMax_Int(int lhs, int rhs);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImMin(Vector2* pOut, Vector2 lhs, Vector2 rhs);
+    public static partial float igImMax_Float(float lhs, float rhs);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector2 igImMax_Vec2(Vector2 lhs, Vector2 rhs);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void* igImMemdup(void* src, nuint size);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int igImMin_Int(int lhs, int rhs);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igImMin_Float(float lhs, float rhs);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector2 igImMin_Vec2(Vector2 lhs, Vector2 rhs);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igImMod_Float(float a, float b);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial double igImMod_double(double a, double b);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int igImModPositive(int a, int b);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImMul(Vector2* pOut, Vector2 lhs, Vector2 rhs);
+    public static partial Vector2 igImMul(Vector2 lhs, Vector2 rhs);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte* igImParseFormatFindEnd(byte* format);
@@ -2743,13 +3124,31 @@ public static unsafe partial class ImGuiNative
     public static partial void igImQsort(void* @base, nuint count, nuint size_of_element, nint compare_func);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImRotate(Vector2* pOut, Vector2 v, float cos_a, float sin_a);
+    public static partial Vector2 igImRotate(Vector2 v, float cos_a, float sin_a);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igImRoundPositive(float f);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igImRoundPositive64(float f);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igImRoundSigned_Float(float f);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector2 igImRoundSigned_Vec2(Vector2 v);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igImRoundSigned64(float f);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igImRsqrt_Float(float x);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial double igImRsqrt_double(double x);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igImRsqrtPrecise(float x);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial float igImSaturate(float f);
@@ -2797,10 +3196,22 @@ public static unsafe partial class ImGuiNative
     public static partial int igImStrnicmp(byte* str1, byte* str2, nuint count);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte* igImTextCalcWordWrapNextLineStart(byte* text, byte* text_end, ImDrawTextFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int igImTextCharFromUtf8(uint* out_char, byte* in_text, byte* in_text_end);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte* igImTextCharToUtf8(byte* out_buf, uint c);
+    public static partial int igImTextCharToUtf8(byte* out_buf, uint c);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImTextClassifierClear(uint* bits, uint codepoint_min, uint codepoint_end, ImWcharClass char_class);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImTextClassifierSetCharClass(uint* bits, uint codepoint_min, uint codepoint_end, ImWcharClass char_class, uint c);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImTextClassifierSetCharClassFromStr(uint* bits, uint codepoint_min, uint codepoint_end, ImWcharClass char_class, byte* s);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int igImTextCountCharsFromUtf8(byte* in_text, byte* in_text_end);
@@ -2815,13 +3226,34 @@ public static unsafe partial class ImGuiNative
     public static partial int igImTextCountUtf8BytesFromStr(ushort* in_text, ushort* in_text_end);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte* igImTextFindPreviousUtf8Codepoint(byte* in_text_start, byte* in_text_curr);
+    public static partial byte* igImTextFindPreviousUtf8Codepoint(byte* in_text_start, byte* in_p);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte* igImTextFindValidUtf8CodepointEnd(byte* in_text_start, byte* in_text_end, byte* in_p);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImTextInitClassifiers();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int igImTextStrFromUtf8(ushort* out_buf, int out_buf_size, byte* in_text, byte* in_text_end, byte** in_remaining);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int igImTextStrToUtf8(byte* out_buf, int out_buf_size, ushort* in_text, ushort* in_text_end);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int igImTextureDataGetFormatBytesPerPixel(ImTextureFormat format);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte* igImTextureDataGetFormatName(ImTextureFormat format);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte* igImTextureDataGetStatusName(ImTextureStatus status);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImTextureDataQueueUpload(ImTextureData* tex, int x, int y, int w, int h);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igImTextureDataUpdateNewFrame(ImTextureData* tex);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igImToUpper(byte c);
@@ -2833,7 +3265,7 @@ public static unsafe partial class ImGuiNative
     public static partial void igImTriangleBarycentricCoords(Vector2 a, Vector2 b, Vector2 c, Vector2 p, float* out_u, float* out_v, float* out_w);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImTriangleClosestPoint(Vector2* pOut, Vector2 a, Vector2 b, Vector2 c, Vector2 p);
+    public static partial Vector2 igImTriangleClosestPoint(Vector2 a, Vector2 b, Vector2 c, Vector2 p);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igImTriangleContainsPoint(Vector2 a, Vector2 b, Vector2 c, Vector2 p);
@@ -2845,19 +3277,25 @@ public static unsafe partial class ImGuiNative
     public static partial float igImTrunc_Float(float f);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImTrunc_Vec2(Vector2* pOut, Vector2 v);
+    public static partial Vector2 igImTrunc_Vec2(Vector2 v);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial float igImTrunc64(float f);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int igImUpperPowerOfTwo(int v);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igImage(nint user_texture_id, Vector2 image_size, Vector2 uv0, Vector2 uv1, Vector4 tint_col, Vector4 border_col);
+    public static partial void igImage(ImTextureRef tex_ref, Vector2 image_size, Vector2 uv0, Vector2 uv1);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte igImageButton(byte* str_id, nint user_texture_id, Vector2 image_size, Vector2 uv0, Vector2 uv1, Vector4 bg_col, Vector4 tint_col);
+    public static partial byte igImageButton(byte* str_id, ImTextureRef tex_ref, Vector2 image_size, Vector2 uv0, Vector2 uv1, Vector4 bg_col, Vector4 tint_col);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte igImageButtonEx(uint id, nint user_texture_id, Vector2 image_size, Vector2 uv0, Vector2 uv1, Vector4 bg_col, Vector4 tint_col, ImGuiButtonFlags flags);
+    public static partial byte igImageButtonEx(uint id, ImTextureRef tex_ref, Vector2 image_size, Vector2 uv0, Vector2 uv1, Vector4 bg_col, Vector4 tint_col, ImGuiButtonFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igImageWithBg(ImTextureRef tex_ref, Vector2 image_size, Vector2 uv0, Vector2 uv1, Vector4 bg_col, Vector4 tint_col);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igIndent(float indent_w);
@@ -2947,10 +3385,16 @@ public static unsafe partial class ImGuiNative
     public static partial byte igIsGamepadKey(ImGuiKey key);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igIsInNavFocusRoute(uint focus_scope_id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igIsItemActivated();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igIsItemActive();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igIsItemActiveAsInputText();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igIsItemClicked(ImGuiMouseButton mouse_button);
@@ -2960,6 +3404,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igIsItemDeactivatedAfterEdit();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igIsItemDisabled();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igIsItemEdited();
@@ -3052,6 +3499,9 @@ public static unsafe partial class ImGuiNative
     public static partial byte igIsMouseReleased_ID(ImGuiMouseButton button, uint owner_id);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igIsMouseReleasedWithDelay(ImGuiMouseButton button, float delay);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igIsNamedKey(ImGuiKey key);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -3062,6 +3512,12 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igIsPopupOpen_ID(uint id, ImGuiPopupFlags popup_flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igIsPopupOpenRequestForItem(ImGuiPopupFlags flags, uint id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igIsPopupOpenRequestForWindow(ImGuiPopupFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igIsRectVisible_Nil(Vector2 size);
@@ -3092,6 +3548,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igIsWindowHovered(ImGuiHoveredFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igIsWindowInBeginStack(ImGuiWindow* window);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igIsWindowNavFocusable(ImGuiWindow* window);
@@ -3199,7 +3658,7 @@ public static unsafe partial class ImGuiNative
     public static partial void igMultiSelectAddSetRange(ImGuiMultiSelectTempData* ms, byte selected, int range_dir, long first_item, long last_item);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igMultiSelectItemFooter(uint id, byte* p_selected, byte* p_pressed);
+    public static partial void igMultiSelectItemFooter(uint id, byte* p_selected, byte* p_pressed, ImGuiMultiSelectFlags extra_flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igMultiSelectItemHeader(uint id, byte* p_selected, ImGuiButtonFlags* p_button_flags);
@@ -3253,16 +3712,16 @@ public static unsafe partial class ImGuiNative
     public static partial void igNextColumn();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igOpenPopup_Str(byte* str_id, ImGuiPopupFlags popup_flags);
+    public static partial byte igOpenPopup_Str(byte* str_id, ImGuiPopupFlags popup_flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igOpenPopup_ID(uint id, ImGuiPopupFlags popup_flags);
+    public static partial byte igOpenPopup_ID(uint id, ImGuiPopupFlags popup_flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igOpenPopupEx(uint id, ImGuiPopupFlags popup_flags);
+    public static partial byte igOpenPopupEx(uint id, ImGuiPopupFlags popup_flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igOpenPopupOnItemClick(byte* str_id, ImGuiPopupFlags popup_flags);
+    public static partial byte igOpenPopupOnItemClick(byte* str_id, ImGuiPopupFlags popup_flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int igPlotEx(ImGuiPlotType plot_type, byte* label, nint values_getter, void* data, int values_count, int values_offset, byte* overlay_text, float scale_min, float scale_max, Vector2 size_arg);
@@ -3301,6 +3760,9 @@ public static unsafe partial class ImGuiNative
     public static partial void igPopItemWidth();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igPopPasswordFont();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igPopStyleColor(int count);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -3325,7 +3787,7 @@ public static unsafe partial class ImGuiNative
     public static partial void igPushFocusScope(uint id);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igPushFont(ImFont* font);
+    public static partial void igPushFont(ImFont* font, float font_size_base_unscaled);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igPushID_Str(byte* str_id);
@@ -3350,6 +3812,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igPushOverrideID(uint id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igPushPasswordFont();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igPushStyleColor_U32(ImGuiCol idx, uint col);
@@ -3379,7 +3844,13 @@ public static unsafe partial class ImGuiNative
     public static partial byte igRadioButton_IntPtr(byte* label, int* v, int v_button);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igRemoveContextHook(nint context, uint hook_to_remove);
+    public static partial void igRegisterFontAtlas(ImFontAtlas* atlas);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igRegisterUserTexture(ImTextureData* tex);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igRemoveContextHook(nint ctx, uint hook_to_remove);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igRemoveSettingsHandler(byte* type_name);
@@ -3394,7 +3865,7 @@ public static unsafe partial class ImGuiNative
     public static partial void igRenderArrowDockMenu(ImDrawList* draw_list, Vector2 p_min, float sz, uint col);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igRenderArrowPointingAt(ImDrawList* draw_list, Vector2 pos, Vector2 half_sz, ImGuiDir direction, uint col);
+    public static partial void igRenderArrowEx(ImDrawList* draw_list, Vector2 pos, uint col, float cos_a, float sin_a, float scale, Vector2 arrow_sizes, float arrow_th);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igRenderBullet(ImDrawList* draw_list, Vector2 pos, uint col);
@@ -3403,10 +3874,19 @@ public static unsafe partial class ImGuiNative
     public static partial void igRenderCheckMark(ImDrawList* draw_list, Vector2 pos, uint col, float sz);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igRenderColorRectWithAlphaCheckerboard(ImDrawList* draw_list, Vector2 p_min, Vector2 p_max, uint fill_col, float grid_step, Vector2 grid_off, float rounding, ImDrawFlags flags);
+    public static partial void igRenderColorComponentMarker(ImRect bb, uint col, float rounding);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igRenderDragDropTargetRect(ImRect bb, ImRect item_clip_rect);
+    public static partial void igRenderColorRectWithAlphaCheckerboard(ImDrawList* draw_list, Vector2 p_min, Vector2 p_max, uint col, float alpha, float grid_step, Vector2 grid_off, float rounding, ImDrawFlags flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igRenderDragDropTargetRectEx(ImDrawList* draw_list, ImRect bb, float rounding);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igRenderDragDropTargetRectForItem(ImRect bb);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igRenderDragDropTargetRectForViewport(uint viewport_id, ImRect bb);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igRenderFrame(Vector2 p_min, Vector2 p_max, uint fill_col, byte borders, float rounding);
@@ -3418,13 +3898,13 @@ public static unsafe partial class ImGuiNative
     public static partial void igRenderMouseCursor(Vector2 pos, float scale, ImGuiMouseCursor mouse_cursor, uint col_fill, uint col_border, uint col_shadow);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igRenderNavCursor(ImRect bb, uint id, ImGuiNavRenderCursorFlags flags);
+    public static partial void igRenderNavCursor(ImRect bb, uint id, ImGuiNavRenderCursorFlags flags, float rounding);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igRenderPlatformWindowsDefault(void* platform_render_arg, void* renderer_render_arg);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igRenderRectFilledRangeH(ImDrawList* draw_list, ImRect rect, uint col, float x_start_norm, float x_end_norm, float rounding);
+    public static partial void igRenderRectFilledInRangeH(ImDrawList* draw_list, ImRect rect, uint col, float fill_x0, float fill_x1, float rounding);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igRenderRectFilledWithHole(ImDrawList* draw_list, ImRect outer, ImRect inner, uint col, float rounding);
@@ -3439,7 +3919,7 @@ public static unsafe partial class ImGuiNative
     public static partial void igRenderTextClippedEx(ImDrawList* draw_list, Vector2 pos_min, Vector2 pos_max, byte* text, byte* text_end, Vector2* text_size_if_known, Vector2 align, ImRect* clip_rect);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igRenderTextEllipsis(ImDrawList* draw_list, Vector2 pos_min, Vector2 pos_max, float clip_max_x, float ellipsis_max_x, byte* text, byte* text_end, Vector2* text_size_if_known);
+    public static partial void igRenderTextEllipsis(ImDrawList* draw_list, Vector2 pos_min, Vector2 pos_max, float ellipsis_max_x, byte* text, byte* text_end, Vector2* text_size_if_known);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igRenderTextWrapped(Vector2 pos, byte* text, byte* text_end, float wrap_width);
@@ -3469,7 +3949,7 @@ public static unsafe partial class ImGuiNative
     public static partial void igScrollToRect(ImGuiWindow* window, ImRect rect, ImGuiScrollFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igScrollToRectEx(Vector2* pOut, ImGuiWindow* window, ImRect rect, ImGuiScrollFlags flags);
+    public static partial Vector2 igScrollToRectEx(ImGuiWindow* window, ImRect rect, ImGuiScrollFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igScrollbar(ImGuiAxis axis);
@@ -3508,19 +3988,19 @@ public static unsafe partial class ImGuiNative
     public static partial void igSetClipboardText(byte* text);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igSetColorEditOptions(ImGuiColorEditFlags flags);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetColumnOffset(int column_index, float offset_x);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetColumnWidth(int column_index, float width);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igSetContextName(nint ctx, byte* name);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetCurrentContext(nint ctx);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igSetCurrentFont(ImFont* font);
+    public static partial void igSetCurrentFont(ImFont* font, float font_size_before_scaling, float font_size_after_scaling);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetCurrentViewport(ImGuiWindow* window, ImGuiViewportP* viewport);
@@ -3550,10 +4030,10 @@ public static unsafe partial class ImGuiNative
     public static partial void igSetItemDefaultFocus();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igSetItemKeyOwner_Nil(ImGuiKey key);
+    public static partial byte igSetItemKeyOwner_Nil(ImGuiKey key);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igSetItemKeyOwner_InputFlags(ImGuiKey key, ImGuiInputFlags flags);
+    public static partial byte igSetItemKeyOwner_InputFlags(ImGuiKey key, ImGuiInputFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetItemTooltip(byte* fmt);
@@ -3568,7 +4048,7 @@ public static unsafe partial class ImGuiNative
     public static partial void igSetKeyboardFocusHere(int offset);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igSetLastItemData(uint item_id, ImGuiItemFlags in_flags, ImGuiItemStatusFlags status_flags, ImRect item_rect);
+    public static partial void igSetLastItemData(uint item_id, ImGuiItemFlags item_flags, ImGuiItemStatusFlags status_flags, ImRect item_rect);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetMouseCursor(ImGuiMouseCursor cursor_type);
@@ -3598,6 +4078,9 @@ public static unsafe partial class ImGuiNative
     public static partial void igSetNextItemAllowOverlap();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igSetNextItemColorMarker(uint col);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetNextItemOpen(byte is_open, ImGuiCond cond);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -3619,6 +4102,9 @@ public static unsafe partial class ImGuiNative
     public static partial void igSetNextWindowBgAlpha(float alpha);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igSetNextWindowChildFlags(ImGuiChildFlags flags, byte enabled);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetNextWindowClass(ImGuiWindowClass* window_class);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -3629,6 +4115,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetNextWindowDockID(uint dock_id, ImGuiCond cond);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igSetNextWindowFlags(ImGuiWindowFlags flags, byte enabled);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetNextWindowFocus();
@@ -3650,6 +4139,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetNextWindowViewport(uint viewport_id);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igSetPixelDensity(float pixel_density);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetScrollFromPosX_Float(float local_x, float center_x_ratio);
@@ -3713,9 +4205,6 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetWindowFocus_Str(byte* name);
-    [LibraryImport(Library)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igSetWindowFontScale(float scale);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igSetWindowHiddenAndSkipItemsForCurrentFrame(ImGuiWindow* window);
@@ -3793,7 +4282,7 @@ public static unsafe partial class ImGuiNative
     public static partial void igShowUserGuide();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igShrinkWidths(ImGuiShrinkWidthItem* items, int count, float width_excess);
+    public static partial void igShrinkWidths(ImGuiShrinkWidthItem* items, int count, float width_excess, float width_min);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igShutdown();
@@ -3850,6 +4339,9 @@ public static unsafe partial class ImGuiNative
     public static partial void igStartMouseMovingWindowOrNode(ImGuiWindow* window, ImGuiDockNode* node, byte undock);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igStopMouseMovingWindow();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igStyleColorsClassic(ImGuiStyle* dst);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -3863,6 +4355,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTabBarCloseTab(ImGuiTabBar* tab_bar, ImGuiTabItem* tab);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ImGuiTabBar* igTabBarFindByID(uint id);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ImGuiTabItem* igTabBarFindMostRecentlySelectedTabForActiveWindow(ImGuiTabBar* tab_bar);
@@ -3883,6 +4378,9 @@ public static unsafe partial class ImGuiNative
     public static partial int igTabBarGetTabOrder(ImGuiTabBar* tab_bar, ImGuiTabItem* tab);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial Vector2 igTabBarGetTabPos(ImGuiTabBar* tab_bar, ImGuiTabItem* tab);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igTabBarProcessReorder(ImGuiTabBar* tab_bar);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -3898,6 +4396,9 @@ public static unsafe partial class ImGuiNative
     public static partial void igTabBarQueueReorderFromMousePos(ImGuiTabBar* tab_bar, ImGuiTabItem* tab, Vector2 mouse_pos);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTabBarRemove(ImGuiTabBar* tab_bar);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTabBarRemoveTab(ImGuiTabBar* tab_bar, uint tab_id);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -3907,16 +4408,22 @@ public static unsafe partial class ImGuiNative
     public static partial byte igTabItemButton(byte* label, ImGuiTabItemFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igTabItemCalcSize_Str(Vector2* pOut, byte* label, byte has_close_button_or_unsaved_marker);
+    public static partial Vector2 igTabItemCalcSize_Str(byte* label, byte has_close_button_or_unsaved_marker);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igTabItemCalcSize_WindowPtr(Vector2* pOut, ImGuiWindow* window);
+    public static partial Vector2 igTabItemCalcSize_WindowPtr(ImGuiWindow* window);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igTabItemEx(ImGuiTabBar* tab_bar, byte* label, byte* p_open, ImGuiTabItemFlags flags, ImGuiWindow* docked_window);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial byte igTabItemIsContentsAppearing();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTabItemLabelAndCloseButton(ImDrawList* draw_list, ImRect bb, ImGuiTabItemFlags flags, Vector2 frame_padding, byte* label, uint tab_id, uint close_button_id, byte is_contents_visible, byte* out_just_closed, byte* out_text_clipped);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTabItemSpacing(byte* str_id, ImGuiTabItemFlags flags, float width);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTableAngledHeadersRow();
@@ -3925,7 +4432,10 @@ public static unsafe partial class ImGuiNative
     public static partial void igTableAngledHeadersRowEx(uint row_id, float angle, float max_label_width, ImGuiTableHeaderData* data, int data_count);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igTableBeginApplyRequests(ImGuiTable* table);
+    public static partial void igTableApplyExternalUnclipRect(ImGuiTable* table, ImRect* rect);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTableApplyQueuedRequests(ImGuiTable* table);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTableBeginCell(ImGuiTable* table, int column_n);
@@ -3961,6 +4471,9 @@ public static unsafe partial class ImGuiNative
     public static partial void igTableFixColumnSortDirection(ImGuiTable* table, ImGuiTableColumn* column);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTableFixDisplayOrder(ImGuiTable* table);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTableGcCompactSettings();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -3973,7 +4486,7 @@ public static unsafe partial class ImGuiNative
     public static partial ImGuiTableSettings* igTableGetBoundSettings(ImGuiTable* table);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igTableGetCellBgRect(ImRect* pOut, ImGuiTable* table, int column_n);
+    public static partial ImRect igTableGetCellBgRect(ImGuiTable* table, int column_n);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int igTableGetColumnCount();
@@ -4030,7 +4543,16 @@ public static unsafe partial class ImGuiNative
     public static partial void igTableHeadersRow();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTableInitColumnDefaults(ImGuiTable* table, ImGuiTableColumn* column, ImGuiTableColumnFlags init_mask);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTableLoadSettings(ImGuiTable* table);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTableLoadSettingsForColumn(ImGuiTableColumn* column, ImGuiTableColumnSettings* column_settings, ImGuiTableFlags load_flags);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTableLoadSettingsForColumns(ImGuiTable* table);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTableMergeDrawChannels(ImGuiTable* table);
@@ -4048,7 +4570,19 @@ public static unsafe partial class ImGuiNative
     public static partial void igTablePopBackgroundChannel();
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTablePopColumnChannel();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTablePushBackgroundChannel();
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTablePushColumnChannel(int column_n);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTableQueueSetColumnDisplayOrder(ImGuiTable* table, int column_n, int dst_order);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTableReconcileColumns(ImGuiTable* table);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTableRemove(ImGuiTable* table);
@@ -4061,6 +4595,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTableSetBgColor(ImGuiTableBgTarget target, uint color, int column_n);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTableSetColumnDisplayOrder(ImGuiTable* table, int column_n, int dst_order);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTableSetColumnEnabled(int column_n, byte v);
@@ -4090,7 +4627,7 @@ public static unsafe partial class ImGuiNative
     public static partial ImGuiTableSettings* igTableSettingsFindByID(uint id);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igTableSetupColumn(byte* label, ImGuiTableColumnFlags flags, float init_width_or_weight, uint user_id);
+    public static partial void igTableSetupColumn(byte* label, ImGuiTableColumnFlags flags, float init_width_or_weight, uint user_data);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTableSetupDrawChannels(ImGuiTable* table);
@@ -4123,7 +4660,7 @@ public static unsafe partial class ImGuiNative
     public static partial byte igTempInputScalar(ImRect bb, uint id, byte* label, ImGuiDataType data_type, void* p_data, byte* format, void* p_clamp_min, void* p_clamp_max);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte igTempInputText(ImRect bb, uint id, byte* label, byte* buf, int buf_size, ImGuiInputTextFlags flags);
+    public static partial byte igTempInputText(ImRect bb, uint id, byte* label, byte* buf, nuint buf_size, ImGuiInputTextFlags flags, nint callback, void* user_data);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igTestKeyOwner(ImGuiKey key, uint owner_id);
@@ -4133,6 +4670,9 @@ public static unsafe partial class ImGuiNative
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igText(byte* fmt);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTextAligned(float align_x, float width, byte* fmt);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTextColored(Vector4 col, byte* fmt);
@@ -4147,7 +4687,7 @@ public static unsafe partial class ImGuiNative
     public static partial byte igTextLink(byte* label);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igTextLinkOpenURL(byte* label, byte* url);
+    public static partial byte igTextLinkOpenURL(byte* label, byte* url);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTextUnformatted(byte* text, byte* text_end);
@@ -4171,6 +4711,12 @@ public static unsafe partial class ImGuiNative
     public static partial byte igTreeNodeBehavior(uint id, ImGuiTreeNodeFlags flags, byte* label, byte* label_end);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTreeNodeDrawLineToChildNode(Vector2 target_pos);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igTreeNodeDrawLineToTreePop(ImGuiTreeNodeStackData* data);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial byte igTreeNodeEx_Str(byte* label, ImGuiTreeNodeFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -4180,7 +4726,7 @@ public static unsafe partial class ImGuiNative
     public static partial byte igTreeNodeEx_Ptr(void* ptr_id, ImGuiTreeNodeFlags flags, byte* fmt);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial byte igTreeNodeGetOpen(uint storage_id);
+    public static partial byte igTreeNodeGetOpen(uint storage_id, ImGuiTreeNodeFlags flags);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igTreeNodeSetOpen(uint storage_id, byte open);
@@ -4213,7 +4759,16 @@ public static unsafe partial class ImGuiNative
     public static partial void igUnindent(float indent_w);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igUpdateHoveredWindowAndCaptureFlags();
+    public static partial void igUnregisterFontAtlas(ImFontAtlas* atlas);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igUnregisterUserTexture(ImTextureData* tex);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igUpdateCurrentFontSize(float restore_font_size_after_scaling);
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void igUpdateHoveredWindowAndCaptureFlags(Vector2 mouse_pos);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void igUpdateInputEvents(byte trickle_fast_inputs);
@@ -4255,14 +4810,14 @@ public static unsafe partial class ImGuiNative
     public static partial void igValue_Float(byte* prefix, float v, byte* float_format);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igWindowPosAbsToRel(Vector2* pOut, ImGuiWindow* window, Vector2 p);
+    public static partial Vector2 igWindowPosAbsToRel(ImGuiWindow* window, Vector2 p);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igWindowPosRelToAbs(Vector2* pOut, ImGuiWindow* window, Vector2 p);
+    public static partial Vector2 igWindowPosRelToAbs(ImGuiWindow* window, Vector2 p);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igWindowRectAbsToRel(ImRect* pOut, ImGuiWindow* window, ImRect r);
+    public static partial ImRect igWindowRectAbsToRel(ImGuiWindow* window, ImRect r);
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void igWindowRectRelToAbs(ImRect* pOut, ImGuiWindow* window, ImRect r);
+    public static partial ImRect igWindowRectRelToAbs(ImGuiWindow* window, ImRect r);
 }

@@ -442,7 +442,7 @@ internal sealed partial class Panels
             {
                 fixed (Vector2* first = outline)
                 {
-                    draw.AddPolyline(ref *first, outline.Length, ImGui.GetColorU32(color), ImDrawFlags.Closed, 1.5f);
+                    draw.AddPolyline(ref *first, outline.Length, ImGui.GetColorU32(color), 1.5f, ImDrawFlags.Closed);
                 }
             }
         }
@@ -820,7 +820,7 @@ internal sealed partial class Panels
             if (palette.IsPicked(slice.Id))
             {
                 draw.AddRectFilled(corner, across, ImGui.GetColorU32(BoxEdge with { W = 0.18f }));
-                draw.AddRect(corner, across, picked, 0f, ImDrawFlags.None, 2f);
+                draw.AddRect(corner, across, picked, 0f, 2f, ImDrawFlags.None);
             }
             else
             {

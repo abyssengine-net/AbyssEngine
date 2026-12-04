@@ -12,14 +12,24 @@ namespace Abyss.Editor.Gui.Tests;
 /// <param name="Uv">Where its top-left corner is in the atlas.</param>
 public readonly record struct AtlasGlyph(float AdvanceX, float X0, float Y0, float X1, float Y1, Vector2 Uv)
 {
-    /// <summary>The glyph the font draws for a character, or null if it has none.</summary>
-    public static unsafe AtlasGlyph? Of(ImFontPtr face, char character)
+    /// <summary>
+    /// The glyph the font draws for a character at <paramref name="size"/> logical pixels, the size it
+    /// was added at when none is given, made if it was not yet; or null if it has none.
+    /// </summary>
+    public static unsafe AtlasGlyph? Of(ImFontPtr face, char character, float? size = null)
     {
-        ImFontGlyphPtr glyph = face.FindGlyphNoFallback(character);
+        ImFontGlyphPtr glyph = face.GetFontBaked(size ?? face.LegacySize).FindGlyphNoFallback(character);
         return glyph.NativePtr == null
             ? null
             : new AtlasGlyph(glyph.AdvanceX, glyph.X0, glyph.Y0, glyph.X1, glyph.Y1, new Vector2(glyph.U0, glyph.V0));
     }
+
+    /// <summary>
+    /// The glyph the font has made for a character at <paramref name="size"/> logical pixels, or null
+    /// where it made none, as for one never drawn at that size; asking makes nothing.
+    /// </summary>
+    public static AtlasGlyph? Made(ImFontPtr face, char character, float size) =>
+        face.GetFontBaked(size).IsGlyphLoaded(character) ? Of(face, character, size) : null;
 
     /// <summary>
     /// The colors the last frame drew this glyph in, one for each time it was drawn.
@@ -34,7 +44,7 @@ public readonly record struct AtlasGlyph(float AdvanceX, float X0, float Y0, flo
         var colors = new List<uint>();
         ImDrawDataPtr data = ImGui.GetDrawData();
 
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex < vertices.Size; vertex++)
@@ -54,7 +64,7 @@ public readonly record struct AtlasGlyph(float AdvanceX, float X0, float Y0, flo
     /// </summary>
     /// <remarks>
     /// The library writes a glyph's quad as its top-left, top-right, bottom-right and bottom-left
-    /// corners, in that order (Dear ImGui 1.91.6, <c>imgui_draw.cpp:4252-4255</c>),
+    /// corners, in that order (imgui_draw.cpp:7524-7527 at v1.93.1-docking),
     /// so the bottom-right is two vertices on from the one found by <see cref="Drawings"/>.
     /// </remarks>
     public List<(Vector2 TopLeft, Vector2 BottomRight)> Places()
@@ -62,7 +72,7 @@ public readonly record struct AtlasGlyph(float AdvanceX, float X0, float Y0, flo
         var places = new List<(Vector2, Vector2)>();
         ImDrawDataPtr data = ImGui.GetDrawData();
 
-        for (int list = 0; list < data.CmdListsCount; list++)
+        for (int list = 0; list < data.CmdLists.Size; list++)
         {
             ImPtrVector<ImDrawVertPtr> vertices = data.CmdLists[list].VtxBuffer;
             for (int vertex = 0; vertex + 2 < vertices.Size; vertex++)

@@ -16,29 +16,45 @@ namespace Abyss.DearImGui;
 public enum ImDrawFlags
 {
     None = 0,
-    Closed = 1,
-    RoundCornersTopLeft = 16,
-    RoundCornersTopRight = 32,
-    RoundCornersBottomLeft = 64,
-    RoundCornersBottomRight = 128,
-    RoundCornersNone = 256,
-    RoundCornersTop = 48,
-    RoundCornersBottom = 192,
-    RoundCornersLeft = 80,
-    RoundCornersRight = 160,
-    RoundCornersAll = 240,
-    RoundCornersDefault = 240,
-    RoundCornersMask = 496,
+    RoundTopLeft = 16,
+    RoundTopRight = 32,
+    RoundBottomLeft = 64,
+    RoundBottomRight = 128,
+    RoundNone = 256,
+    RoundAll = 240,
+    RoundTop = 48,
+    RoundBottom = 192,
+    RoundLeft = 80,
+    RoundRight = 160,
+    Closed = 512,
+    JoinMiter = 1024,
+    CapSquare = 2048,
+    AAFill = 4096,
+    AALines = 8192,
+    AALineEnds = 16384,
+    StrokeInside = 131072,
+    StrokeCenter = 262144,
+    StrokeCenterBiased = 393216,
+    StrokeOutside = 524288,
+    StrokeLegacy = 917504,
+    TextNoPixelSnap = 1048576,
+    UseTexForRoundCorners = 2097152,
+    UseVtxOffset = 4194304,
+    AllowTexForRoundCorners = 8388608,
+    RoundMask = 496,
+    AllowInPushScope = 8286704,
+    AllowInFrameScope = 16675312,
+    StrokeMask = 917504,
+    InvalidMask = -2147483633,
 }
 
 [Flags]
-public enum ImDrawListFlags
+public enum ImDrawTextFlags
 {
     None = 0,
-    AntiAliasedLines = 1,
-    AntiAliasedLinesUseTex = 2,
-    AntiAliasedFill = 4,
-    AllowVtxOffset = 8,
+    CpuFineClip = 1,
+    WrapKeepBlanks = 2,
+    StopOnNewLine = 4,
 }
 
 [Flags]
@@ -48,6 +64,17 @@ public enum ImFontAtlasFlags
     NoPowerOfTwoHeight = 1,
     NoMouseCursors = 2,
     NoBakedLines = 4,
+    NoBakedRoundCorners = 8,
+}
+
+[Flags]
+public enum ImFontFlags
+{
+    None = 0,
+    NoLoadError = 2,
+    NoLoadGlyphs = 4,
+    LockBakedSizes = 8,
+    ImplicitRefSize = 16,
 }
 
 [Flags]
@@ -59,6 +86,7 @@ public enum ImGuiActivateFlags
     TryToPreserveState = 4,
     FromTabbing = 8,
     FromShortcut = 16,
+    FromFocusApi = 32,
 }
 
 public enum ImGuiAxis
@@ -76,9 +104,11 @@ public enum ImGuiBackendFlags
     HasMouseCursors = 2,
     HasSetMousePos = 4,
     RendererHasVtxOffset = 8,
-    PlatformHasViewports = 1024,
-    HasMouseHoveredViewport = 2048,
-    RendererHasViewports = 4096,
+    RendererHasTextures = 16,
+    RendererHasViewports = 1024,
+    PlatformHasViewports = 2048,
+    HasMouseHoveredViewport = 4096,
+    HasParentViewport = 8192,
 }
 
 [Flags]
@@ -91,7 +121,6 @@ public enum ImGuiButtonFlagsPrivate
     PressedOnDoubleClick = 256,
     PressedOnDragDropHold = 512,
     FlattenChildren = 2048,
-    AllowOverlap = 4096,
     AlignTextBaseLine = 32768,
     NoKeyModsAllowed = 65536,
     NoHoldingActiveId = 131072,
@@ -99,6 +128,7 @@ public enum ImGuiButtonFlagsPrivate
     NoHoveredOnFocus = 524288,
     NoSetKeyOwner = 1048576,
     NoTestKeyOwner = 2097152,
+    NoFocus = 4194304,
     PressedOnMask = 1008,
     PressedOnDefault = 32,
 }
@@ -112,6 +142,7 @@ public enum ImGuiButtonFlags
     MouseButtonMiddle = 4,
     MouseButtonMask = 7,
     EnableNav = 8,
+    AllowOverlap = 4096,
 }
 
 [Flags]
@@ -150,46 +181,51 @@ public enum ImGuiCol
     ScrollbarGrabHovered = 16,
     ScrollbarGrabActive = 17,
     CheckMark = 18,
-    SliderGrab = 19,
-    SliderGrabActive = 20,
-    Button = 21,
-    ButtonHovered = 22,
-    ButtonActive = 23,
-    Header = 24,
-    HeaderHovered = 25,
-    HeaderActive = 26,
-    Separator = 27,
-    SeparatorHovered = 28,
-    SeparatorActive = 29,
-    ResizeGrip = 30,
-    ResizeGripHovered = 31,
-    ResizeGripActive = 32,
-    TabHovered = 33,
-    Tab = 34,
-    TabSelected = 35,
-    TabSelectedOverline = 36,
-    TabDimmed = 37,
-    TabDimmedSelected = 38,
-    TabDimmedSelectedOverline = 39,
-    DockingPreview = 40,
-    DockingEmptyBg = 41,
-    PlotLines = 42,
-    PlotLinesHovered = 43,
-    PlotHistogram = 44,
-    PlotHistogramHovered = 45,
-    TableHeaderBg = 46,
-    TableBorderStrong = 47,
-    TableBorderLight = 48,
-    TableRowBg = 49,
-    TableRowBgAlt = 50,
-    TextLink = 51,
-    TextSelectedBg = 52,
-    DragDropTarget = 53,
-    NavCursor = 54,
-    NavWindowingHighlight = 55,
-    NavWindowingDimBg = 56,
-    ModalWindowDimBg = 57,
-    COUNT = 58,
+    CheckboxSelectedBg = 19,
+    SliderGrab = 20,
+    SliderGrabActive = 21,
+    Button = 22,
+    ButtonHovered = 23,
+    ButtonActive = 24,
+    Header = 25,
+    HeaderHovered = 26,
+    HeaderActive = 27,
+    Separator = 28,
+    SeparatorHovered = 29,
+    SeparatorActive = 30,
+    ResizeGrip = 31,
+    ResizeGripHovered = 32,
+    ResizeGripActive = 33,
+    InputTextCursor = 34,
+    TabHovered = 35,
+    Tab = 36,
+    TabSelected = 37,
+    TabSelectedOverline = 38,
+    TabDimmed = 39,
+    TabDimmedSelected = 40,
+    TabDimmedSelectedOverline = 41,
+    DockingPreview = 42,
+    DockingEmptyBg = 43,
+    PlotLines = 44,
+    PlotLinesHovered = 45,
+    PlotHistogram = 46,
+    PlotHistogramHovered = 47,
+    TableHeaderBg = 48,
+    TableBorderStrong = 49,
+    TableBorderLight = 50,
+    TableRowBg = 51,
+    TableRowBgAlt = 52,
+    TextLink = 53,
+    TextSelectedBg = 54,
+    TreeLines = 55,
+    DragDropTarget = 56,
+    DragDropTargetBg = 57,
+    UnsavedMarker = 58,
+    NavCursor = 59,
+    NavWindowingHighlight = 60,
+    NavWindowingDimBg = 61,
+    ModalWindowDimBg = 62,
+    COUNT = 63,
 }
 
 [Flags]
@@ -206,9 +242,11 @@ public enum ImGuiColorEditFlags
     NoSidePreview = 256,
     NoDragDrop = 512,
     NoBorder = 1024,
-    AlphaBar = 65536,
-    AlphaPreview = 131072,
-    AlphaPreviewHalf = 262144,
+    NoColorMarkers = 2048,
+    AlphaOpaque = 4096,
+    AlphaNoBg = 8192,
+    AlphaPreviewHalf = 16384,
+    AlphaBar = 262144,
     HDR = 524288,
     DisplayRGB = 1048576,
     DisplayHSV = 2097152,
@@ -217,19 +255,15 @@ public enum ImGuiColorEditFlags
     Float = 16777216,
     PickerHueBar = 33554432,
     PickerHueWheel = 67108864,
-    InputRGB = 134217728,
-    InputHSV = 268435456,
-    DefaultOptions = 177209344,
+    PickerNoRotate = 134217728,
+    InputRGB = 268435456,
+    InputHSV = 536870912,
+    DefaultOptions = 311427072,
+    AlphaMask = 28674,
     DisplayMask = 7340032,
     DataTypeMask = 25165824,
     PickerMask = 100663296,
-    InputMask = 402653184,
-}
-
-[Flags]
-public enum ImGuiComboFlagsPrivate
-{
-    CustomPreview = 1048576,
+    InputMask = 805306368,
 }
 
 [Flags]
@@ -267,8 +301,6 @@ public enum ImGuiConfigFlags
     NoKeyboard = 64,
     DockingEnable = 128,
     ViewportsEnable = 1024,
-    DpiEnableScaleViewports = 16384,
-    DpiEnableScaleFonts = 32768,
     IsSRGB = 1048576,
     IsTouchScreen = 2097152,
 }
@@ -294,9 +326,8 @@ public enum ImGuiDataAuthority
 
 public enum ImGuiDataTypePrivate
 {
-    String = 12,
-    Pointer = 13,
-    ID = 14,
+    Pointer = 12,
+    ID = 13,
 }
 
 public enum ImGuiDataType
@@ -312,7 +343,8 @@ public enum ImGuiDataType
     Float = 8,
     Double = 9,
     Bool = 10,
-    COUNT = 11,
+    String = 11,
+    COUNT = 12,
 }
 
 [Flags]
@@ -331,9 +363,11 @@ public enum ImGuiDebugLogFlags
     EventInputRouting = 512,
     EventDocking = 1024,
     EventViewport = 2048,
-    EventMask = 4095,
+    EventTable = 4096,
+    EventMask = 8191,
     OutputToTTY = 1048576,
-    OutputToTestEngine = 2097152,
+    OutputToDebugger = 2097152,
+    OutputToTestEngine = 4194304,
 }
 
 public enum ImGuiDir
@@ -405,6 +439,7 @@ public enum ImGuiDragDropFlags
     AcceptBeforeDelivery = 1024,
     AcceptNoDrawDefaultRect = 2048,
     AcceptNoPreviewTooltip = 4096,
+    AcceptDrawAsHovered = 8192,
     AcceptPeekOnly = 3072,
 }
 
@@ -429,7 +464,7 @@ public enum ImGuiFocusedFlags
 }
 
 [Flags]
-public enum ImGuiFreeTypeBuilderFlags
+public enum ImGuiFreeTypeLoaderFlags
 {
     NoHinting = 1,
     NoAutoHint = 2,
@@ -548,7 +583,7 @@ public enum ImGuiInputSource
 public enum ImGuiInputTextFlagsPrivate
 {
     Multiline = 67108864,
-    MergedItem = 134217728,
+    TempInput = 134217728,
     LocalizeDecimalPoint = 268435456,
 }
 
@@ -580,22 +615,22 @@ public enum ImGuiInputTextFlags
     CallbackCharFilter = 2097152,
     CallbackResize = 4194304,
     CallbackEdit = 8388608,
+    WordWrap = 16777216,
 }
 
 [Flags]
 public enum ImGuiItemFlagsPrivate
 {
-    Disabled = 1024,
     ReadOnly = 2048,
-    MixedValue = 4096,
     NoWindowHoverableCheck = 8192,
     AllowOverlap = 16384,
     NoNavDisableMouseHover = 32768,
     NoMarkEdited = 65536,
+    NoFocus = 131072,
     Inputable = 1048576,
     HasSelectionUserData = 2097152,
     IsMultiSelect = 4194304,
-    Default = 16,
+    Default = 144,
 }
 
 [Flags]
@@ -608,6 +643,11 @@ public enum ImGuiItemFlags
     ButtonRepeat = 8,
     AutoClosePopups = 16,
     AllowDuplicateId = 32,
+    Disabled = 64,
+    LiveEditOnInputText = 128,
+    LiveEditOnInputScalar = 256,
+    LiveEditOnInput = 384,
+    MixedValue = 512,
 }
 
 [Flags]
@@ -625,6 +665,7 @@ public enum ImGuiItemStatusFlags
     Visible = 256,
     HasClipRect = 512,
     HasShortcut = 1024,
+    EditedInternal = 2048,
 }
 
 public enum ImGuiKey
@@ -750,49 +791,50 @@ public enum ImGuiKey
     KeypadEqual = 628,
     AppBack = 629,
     AppForward = 630,
-    GamepadStart = 631,
-    GamepadBack = 632,
-    GamepadFaceLeft = 633,
-    GamepadFaceRight = 634,
-    GamepadFaceUp = 635,
-    GamepadFaceDown = 636,
-    GamepadDpadLeft = 637,
-    GamepadDpadRight = 638,
-    GamepadDpadUp = 639,
-    GamepadDpadDown = 640,
-    GamepadL1 = 641,
-    GamepadR1 = 642,
-    GamepadL2 = 643,
-    GamepadR2 = 644,
-    GamepadL3 = 645,
-    GamepadR3 = 646,
-    GamepadLStickLeft = 647,
-    GamepadLStickRight = 648,
-    GamepadLStickUp = 649,
-    GamepadLStickDown = 650,
-    GamepadRStickLeft = 651,
-    GamepadRStickRight = 652,
-    GamepadRStickUp = 653,
-    GamepadRStickDown = 654,
-    MouseLeft = 655,
-    MouseRight = 656,
-    MouseMiddle = 657,
-    MouseX1 = 658,
-    MouseX2 = 659,
-    MouseWheelX = 660,
-    MouseWheelY = 661,
-    ReservedForModCtrl = 662,
-    ReservedForModShift = 663,
-    ReservedForModAlt = 664,
-    ReservedForModSuper = 665,
-    NamedKey_END = 666,
+    Oem102 = 631,
+    GamepadStart = 632,
+    GamepadBack = 633,
+    GamepadFaceLeft = 634,
+    GamepadFaceRight = 635,
+    GamepadFaceUp = 636,
+    GamepadFaceDown = 637,
+    GamepadDpadLeft = 638,
+    GamepadDpadRight = 639,
+    GamepadDpadUp = 640,
+    GamepadDpadDown = 641,
+    GamepadL1 = 642,
+    GamepadR1 = 643,
+    GamepadL2 = 644,
+    GamepadR2 = 645,
+    GamepadL3 = 646,
+    GamepadR3 = 647,
+    GamepadLStickLeft = 648,
+    GamepadLStickRight = 649,
+    GamepadLStickUp = 650,
+    GamepadLStickDown = 651,
+    GamepadRStickLeft = 652,
+    GamepadRStickRight = 653,
+    GamepadRStickUp = 654,
+    GamepadRStickDown = 655,
+    MouseLeft = 656,
+    MouseRight = 657,
+    MouseMiddle = 658,
+    MouseX1 = 659,
+    MouseX2 = 660,
+    MouseWheelX = 661,
+    MouseWheelY = 662,
+    ReservedForModCtrl = 663,
+    ReservedForModShift = 664,
+    ReservedForModAlt = 665,
+    ReservedForModSuper = 666,
+    NamedKey_END = 667,
+    NamedKey_COUNT = 155,
     ModNone = 0,
     ModCtrl = 4096,
     ModShift = 8192,
     ModAlt = 16384,
     ModSuper = 32768,
     ModMask = 61440,
-    NamedKey_COUNT = 154,
 }
 
 public enum ImGuiLayoutType
@@ -801,22 +843,32 @@ public enum ImGuiLayoutType
     Vertical = 1,
 }
 
+[Flags]
+public enum ImGuiListClipperFlags
+{
+    None = 0,
+    NoSetTableRowCounters = 1,
+}
+
 public enum ImGuiLocKey
 {
     VersionStr = 0,
     TableSizeOne = 1,
     TableSizeAllFit = 2,
     TableSizeAllDefault = 3,
-    TableResetOrder = 4,
-    WindowingMainMenuBar = 5,
-    WindowingPopup = 6,
-    WindowingUntitled = 7,
-    OpenLink_s = 8,
-    CopyLink = 9,
-    DockingHideTabBar = 10,
-    DockingHoldShiftToDock = 11,
-    DockingDragToUndockOrMoveNode = 12,
-    COUNT = 13,
+    TableReset = 4,
+    TableResetOrder = 5,
+    TableResetVisibility = 6,
+    TableResetSizing = 7,
+    WindowingMainMenuBar = 8,
+    WindowingPopup = 9,
+    WindowingUntitled = 10,
+    OpenLink_s = 11,
+    CopyLink = 12,
+    DockingHideTabBar = 13,
+    DockingHoldShiftToDock = 14,
+    DockingDragToUndockOrMoveNode = 15,
+    COUNT = 16,
 }
 
 [Flags]
@@ -849,8 +901,10 @@ public enum ImGuiMouseCursor
     ResizeNESW = 5,
     ResizeNWSE = 6,
     Hand = 7,
-    NotAllowed = 8,
-    COUNT = 9,
+    Wait = 8,
+    Progress = 9,
+    NotAllowed = 10,
+    COUNT = 11,
 }
 
 public enum ImGuiMouseSource
@@ -878,9 +932,13 @@ public enum ImGuiMultiSelectFlags
     ClearOnClickVoid = 1024,
     ScopeWindow = 2048,
     ScopeRect = 4096,
-    SelectOnClick = 8192,
-    SelectOnClickRelease = 16384,
+    SelectOnAuto = 8192,
+    SelectOnClickAlways = 16384,
+    SelectOnClickRelease = 32768,
     NavWrapX = 65536,
+    NoSelectOnRightClick = 131072,
+    SelectOnMask = 57344,
+    CheckboxMode = 1048576,
 }
 
 public enum ImGuiNavLayer
@@ -919,7 +977,6 @@ public enum ImGuiNavRenderCursorFlags
     None = 0,
     Compact = 2,
     AlwaysDraw = 4,
-    NoRounding = 8,
 }
 
 [Flags]
@@ -931,6 +988,7 @@ public enum ImGuiNextItemDataFlags
     HasShortcut = 4,
     HasRefVal = 8,
     HasStorageID = 16,
+    HasColorMarker = 32,
 }
 
 [Flags]
@@ -945,11 +1003,12 @@ public enum ImGuiNextWindowDataFlags
     HasFocus = 32,
     HasBgAlpha = 64,
     HasScroll = 128,
-    HasChildFlags = 256,
-    HasRefreshPolicy = 512,
-    HasViewport = 1024,
-    HasDock = 2048,
-    HasWindowClass = 4096,
+    HasWindowFlags = 256,
+    HasChildFlags = 512,
+    HasRefreshPolicy = 1024,
+    HasViewport = 2048,
+    HasDock = 4096,
+    HasWindowClass = 8192,
 }
 
 [Flags]
@@ -973,17 +1032,18 @@ public enum ImGuiPlotType
 public enum ImGuiPopupFlags
 {
     None = 0,
-    MouseButtonLeft = 0,
-    MouseButtonRight = 1,
-    MouseButtonMiddle = 2,
-    MouseButtonMask = 31,
-    MouseButtonDefault = 1,
+    MouseButtonLeft = 4,
+    MouseButtonRight = 8,
+    MouseButtonMiddle = 12,
     NoReopen = 32,
     NoOpenOverExistingPopup = 128,
     NoOpenOverItems = 256,
     AnyPopupId = 1024,
     AnyPopupLevel = 2048,
     AnyPopup = 3072,
+    MouseButtonShift = 2,
+    MouseButtonMask = 12,
+    InvalidMask = 3,
 }
 
 public enum ImGuiPopupPositionPolicy
@@ -1012,7 +1072,6 @@ public enum ImGuiScrollFlags
 public enum ImGuiSelectableFlagsPrivate
 {
     NoHoldingActiveID = 1048576,
-    SelectOnNav = 2097152,
     SelectOnClick = 4194304,
     SelectOnRelease = 8388608,
     SpanAvailWidth = 16777216,
@@ -1031,6 +1090,7 @@ public enum ImGuiSelectableFlags
     Disabled = 8,
     AllowOverlap = 16,
     Highlight = 32,
+    SelectOnNav = 64,
 }
 
 public enum ImGuiSelectionRequestType
@@ -1066,6 +1126,8 @@ public enum ImGuiSliderFlags
     WrapAround = 256,
     ClampOnInput = 512,
     ClampZeroRange = 1024,
+    NoSpeedTweaks = 2048,
+    ColorMarkers = 4096,
     AlwaysClamp = 1536,
     InvalidMask = 1879048207,
 }
@@ -1099,21 +1161,32 @@ public enum ImGuiStyleVar
     CellPadding = 17,
     ScrollbarSize = 18,
     ScrollbarRounding = 19,
-    GrabMinSize = 20,
-    GrabRounding = 21,
-    TabRounding = 22,
-    TabBorderSize = 23,
-    TabBarBorderSize = 24,
-    TabBarOverlineSize = 25,
-    TableAngledHeadersAngle = 26,
-    TableAngledHeadersTextAlign = 27,
-    ButtonTextAlign = 28,
-    SelectableTextAlign = 29,
-    SeparatorTextBorderSize = 30,
-    SeparatorTextAlign = 31,
-    SeparatorTextPadding = 32,
-    DockingSeparatorSize = 33,
-    COUNT = 34,
+    ScrollbarPadding = 20,
+    GrabMinSize = 21,
+    GrabRounding = 22,
+    ImageRounding = 23,
+    ImageBorderSize = 24,
+    TabRounding = 25,
+    TabBorderSize = 26,
+    TabMinWidthBase = 27,
+    TabMinWidthShrink = 28,
+    TabBarBorderSize = 29,
+    TabBarOverlineSize = 30,
+    TableAngledHeadersAngle = 31,
+    TableAngledHeadersTextAlign = 32,
+    TreeLinesSize = 33,
+    TreeLinesRounding = 34,
+    MenuItemRounding = 35,
+    SelectableRounding = 36,
+    DragDropTargetRounding = 37,
+    ButtonTextAlign = 38,
+    SelectableTextAlign = 39,
+    SeparatorSize = 40,
+    SeparatorTextBorderSize = 41,
+    SeparatorTextAlign = 42,
+    SeparatorTextPadding = 43,
+    DockingSeparatorSize = 44,
+    COUNT = 45,
 }
 
 [Flags]
@@ -1135,9 +1208,10 @@ public enum ImGuiTabBarFlags
     NoTabListScrollingButtons = 16,
     NoTooltip = 32,
     DrawSelectedOverline = 64,
-    FittingPolicyResizeDown = 128,
-    FittingPolicyScroll = 256,
-    FittingPolicyMask = 384,
+    FittingPolicyMixed = 128,
+    FittingPolicyShrink = 256,
+    FittingPolicyScroll = 512,
+    FittingPolicyMask = 896,
     FittingPolicyDefault = 128,
 }
 
@@ -1147,7 +1221,8 @@ public enum ImGuiTabItemFlagsPrivate
     SectionMask = 192,
     NoCloseButton = 1048576,
     Button = 2097152,
-    Unsorted = 4194304,
+    Invisible = 4194304,
+    Unsorted = 8388608,
 }
 
 [Flags]
@@ -1272,9 +1347,11 @@ public enum ImGuiTooltipFlags
 [Flags]
 public enum ImGuiTreeNodeFlagsPrivate
 {
+    NoNavFocus = 134217728,
     ClipLabelForTrailingButton = 268435456,
     UpsideDownArrow = 536870912,
     OpenOnMask = 192,
+    DrawLinesMask = 1835008,
 }
 
 [Flags]
@@ -1294,10 +1371,14 @@ public enum ImGuiTreeNodeFlags
     FramePadding = 1024,
     SpanAvailWidth = 2048,
     SpanFullWidth = 4096,
-    SpanTextWidth = 8192,
+    SpanLabelWidth = 8192,
     SpanAllColumns = 16384,
-    NavLeftJumpsBackHere = 32768,
+    LabelSpanAllColumns = 32768,
+    NavLeftJumpsToParent = 131072,
     CollapsingHeader = 26,
+    DrawLinesNone = 262144,
+    DrawLinesFull = 524288,
+    DrawLinesToNodes = 1048576,
 }
 
 [Flags]
@@ -1328,6 +1409,13 @@ public enum ImGuiViewportFlags
     IsFocused = 8192,
 }
 
+[Flags]
+public enum ImGuiWindowBgClickFlags
+{
+    None = 0,
+    Move = 1,
+}
+
 public enum ImGuiWindowDockStyleCol
 {
     Text = 0,
@@ -1338,7 +1426,8 @@ public enum ImGuiWindowDockStyleCol
     TabDimmed = 5,
     TabDimmedSelected = 6,
     TabDimmedSelectedOverline = 7,
-    COUNT = 8,
+    UnsavedMarker = 8,
+    COUNT = 9,
 }
 
 [Flags]
@@ -1368,12 +1457,12 @@ public enum ImGuiWindowFlags
     NoNav = 196608,
     NoDecoration = 43,
     NoInputs = 197120,
+    DockNodeHost = 8388608,
     ChildWindow = 16777216,
     Tooltip = 33554432,
     Popup = 67108864,
     Modal = 134217728,
     ChildMenu = 268435456,
-    DockNodeHost = 536870912,
 }
 
 [Flags]
@@ -1383,5 +1472,27 @@ public enum ImGuiWindowRefreshFlags
     TryToAvoidRefresh = 1,
     RefreshOnHover = 2,
     RefreshOnFocus = 4,
+}
+
+public enum ImTextureFormat
+{
+    RGBA32 = 0,
+    Alpha8 = 1,
+}
+
+public enum ImTextureStatus
+{
+    OK = 0,
+    Destroyed = 1,
+    WantCreate = 2,
+    WantUpdates = 3,
+    WantDestroy = 4,
+}
+
+public enum ImWcharClass
+{
+    Blank = 0,
+    Punct = 1,
+    Other = 2,
 }
 

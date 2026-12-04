@@ -47,6 +47,17 @@ internal static class GuiStyle
         // look like a dock rather than like a stack of floating windows.
         style.WindowTitleAlign = new Vector2(0.0f, 0.5f);
 
+        // A folded row's arrow a filled triangle, as a hierarchy draws one, rather than the outlined
+        // chevron the library draws since 1.93.1: a triangle's own size and no stroke
+        // (imgui.h:2489-2490 at v1.93.1-docking, the values its changelog gives for the old arrow).
+        style.SymbolArrowSizeFactor = new Vector2(0.60f, 0.70f);
+        style.SymbolArrowThicknessFactor = 0f;
+
+        // A tab bar's tabs, a dock's among them, shrink to fit it however narrow, their names cut short,
+        // where the library shrinks them to eighty pixels and then scrolls them behind arrows, hiding
+        // the ones past its edge (imgui.h:1493 and imgui_widgets.cpp:10218 at v1.93.1-docking).
+        style.TabMinWidthShrink = 1f;
+
         Color(ImGuiCol.WindowBg, 0.09f, 0.10f, 0.13f, 1.00f);
         Color(ImGuiCol.ChildBg, 0.09f, 0.10f, 0.13f, 0.00f);
         Color(ImGuiCol.PopupBg, 0.11f, 0.12f, 0.16f, 0.98f);

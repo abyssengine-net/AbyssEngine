@@ -12,12 +12,14 @@ using System.Text;
 
 namespace Abyss.DearImGui;
 
-[StructLayout(LayoutKind.Explicit, Size = 16)]
+[StructLayout(LayoutKind.Explicit, Size = 20)]
 public unsafe partial struct ImGuiPlatformImeData
 {
     [FieldOffset(0)] public byte WantVisible;
+    [FieldOffset(1)] public byte WantTextInput;
     [FieldOffset(4)] public Vector2 InputPos;
     [FieldOffset(12)] public float InputLineHeight;
+    [FieldOffset(16)] public uint ViewportId;
 }
 public unsafe partial struct ImGuiPlatformImeDataPtr
 {
@@ -28,8 +30,10 @@ public unsafe partial struct ImGuiPlatformImeDataPtr
     public static implicit operator ImGuiPlatformImeData*(ImGuiPlatformImeDataPtr wrappedPtr) => wrappedPtr.NativePtr;
     public static implicit operator ImGuiPlatformImeDataPtr(nint nativePtr) => new ImGuiPlatformImeDataPtr(nativePtr);
     public ref bool WantVisible => ref Unsafe.AsRef<bool>(&NativePtr->WantVisible);
+    public ref bool WantTextInput => ref Unsafe.AsRef<bool>(&NativePtr->WantTextInput);
     public ref Vector2 InputPos => ref Unsafe.AsRef<Vector2>(&NativePtr->InputPos);
     public ref float InputLineHeight => ref Unsafe.AsRef<float>(&NativePtr->InputLineHeight);
+    public ref uint ViewportId => ref Unsafe.AsRef<uint>(&NativePtr->ViewportId);
     public void Destroy()
     {
         ImGuiNative.ImGuiPlatformImeData_destroy((ImGuiPlatformImeData*)(NativePtr));
