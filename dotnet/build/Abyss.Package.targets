@@ -45,6 +45,11 @@
     <DefineConstants>$(DefineConstants);ABYSS_ANDROID</DefineConstants>
   </PropertyGroup>
 
+  <!-- Built into a game for iOS, with ABYSS_IOS as the game is (Abyss.IOS.targets): its Swift is linked into the app. -->
+  <PropertyGroup Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
+    <DefineConstants>$(DefineConstants);ABYSS_IOS</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <CompilerVisibleProperty Include="AbyssPackage" />
     <CompilerVisibleProperty Include="AbyssPackageId" />

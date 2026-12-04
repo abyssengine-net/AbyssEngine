@@ -588,6 +588,86 @@ public sealed class PlayerBuildTests : IDisposable
     }
 
     /// <summary>
+    /// Built for iOS, a package's Swift - ios/swift and the folders under it - is one module of the
+    /// app's, named after the package's namespace, compiled for the runtime into lib&lt;module&gt;.a,
+    /// which the executable links and the C# calls straight, a package's compiled with ABYSS_IOS as the
+    /// game's is; the frameworks the packages name
+    /// are linked once each, a package's that has no Swift too. A framework that is no framework's
+    /// name, or two packages whose Swift would be one module, stop the build, by name; on a Mac with
+    /// Xcode the module is compiled, and swiftc's errors stop the build, by file and line.
+    /// </summary>
+    [Fact]
+    public void APackagesSwiftIsAModuleTheAppLinks()
+    {
+        string[] simulator = ["-p:AbyssPlayer=true", "-p:AbyssPlayerIOS=true", "-p:RuntimeIdentifier=iossimulator-arm64"];
+        string[] modules = ["-t:AbyssIOSSwiftModules", .. simulator];
+        Manifest("acme.billing", """, "ios": { "frameworks": ["StoreKit", "GameKit", "StoreKit"] }""");
+        Add("acme.billing", "ios/swift/Billing.swift", """
+            import StoreKit
+            public enum Billing { static func offered() -> Bool { AppStore.canMakePayments && Shelf.name == "shelf" } }
+            @_cdecl("acme_billing_offered") public func acme_billing_offered() -> Bool { Billing.offered() }
+            """);
+        Add("acme.billing", "ios/swift/Store/Shelf.swift", "enum Shelf { static let name = \"shelf\" }");
+        Manifest("acme.score", """, "ios": { "frameworks": ["GameKit", "AuthenticationServices"] }""");
+        Manifest("acme.paper", string.Empty);
+        Add("acme.paper", "scripts/Paper.cs", "namespace Acme.Paper;");
+
+        string module = Assert.Single(EvaluatedItems("AbyssSwiftModule", modules));
+        Assert.Equal("libAcmeBilling.a", Path.GetFileName(module));
+        Assert.Contains("iossimulator-arm64", module, StringComparison.Ordinal);
+        Assert.Equal(["StoreKit", "GameKit", "AuthenticationServices"], EvaluatedItems("AbyssIOSFramework", modules));
+        Dictionary<string, string> package = Properties(Path.Combine(_game, "packages", "acme.billing", "Acme.Billing.csproj"), ["DefineConstants", "RootNamespace"], simulator);
+        Assert.Contains("ABYSS_IOS", package["DefineConstants"], StringComparison.Ordinal);
+
+        if (OperatingSystem.IsMacOS() && Abyss.Editor.ViewModels.IOSBuildSupport.Find(out _) is { } xcode)
+        {
+            Dictionary<string, string> environment = new() { ["DEVELOPER_DIR"] = xcode.Developer };
+            (int built, string said, string errors) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", "-t:AbyssIOSSwift", "-getItem:DirectPInvoke", "-getItem:AbyssPlayerSystem", .. simulator], environment);
+            Assert.True(built == 0, said + errors);
+            using (JsonDocument read = JsonDocument.Parse(said))
+            {
+                JsonElement items = read.RootElement.GetProperty("Items");
+                Assert.Contains("AcmeBilling", items.GetProperty("DirectPInvoke").EnumerateArray().Select(item => item.GetProperty("Identity").GetString()));
+                Assert.Equal(
+                    [module, "-Wl,-framework,StoreKit", "-Wl,-framework,GameKit", "-Wl,-framework,AuthenticationServices"],
+                    items.GetProperty("AbyssPlayerSystem").EnumerateArray().Select(item => item.GetProperty("Identity").GetString()));
+            }
+
+            Assert.True(File.Exists(module));
+            Add("acme.billing", "ios/swift/Store/Shelf.swift", "enum Shelf { static let name: Int = \"shelf\" }");
+            (built, said, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", "-t:AbyssIOSSwift", .. simulator], environment);
+            Assert.NotEqual(0, built);
+            Assert.Matches(@"acme\.billing/ios/swift/[A-Za-z/]+\.swift:\d+:\d+: error: ", said);
+        }
+
+        Manifest("acme.other", """, "namespace": "AcmeBilling", "ios": {}""");
+        Add("acme.other", "ios/swift/Other.swift", "enum Other {}");
+        (int exit, string output, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. modules]);
+        Assert.NotEqual(0, exit);
+        Assert.Contains("acme.billing and acme.other compile their Swift as the same module, AcmeBilling", output, StringComparison.Ordinal);
+        Directory.Delete(Path.Combine(_game, "packages", "acme.other"), recursive: true);
+
+        Manifest("acme.score", """, "ios": { "frameworks": ["Game Kit"] }""");
+        (exit, output, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. modules]);
+        Assert.NotEqual(0, exit);
+        Assert.Contains("acme.score's iOS framework 'Game Kit' is not a framework's name", output, StringComparison.Ordinal);
+
+        void Manifest(string package, string more)
+        {
+            string path = Path.Combine(_game, "packages", package, "package.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, $$"""{ "abyssPackage": 1, "id": "{{package}}", "version": "1.0.0"{{more}} }""");
+        }
+
+        void Add(string package, string file, string text)
+        {
+            string path = Path.Combine(_game, "packages", package, file.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+        }
+    }
+
+    /// <summary>
     /// A game built for the web restores into obj/web, apart from the obj its editor's builds and an
     /// IDE restore into, as an IDE with the game open restored obj again within seconds of a web
     /// build's restore there, its compiler gone; its build's own files stay in obj. A game alone, by
@@ -667,8 +747,12 @@ public sealed class PlayerBuildTests : IDisposable
         return read.RootElement.GetProperty("Properties").EnumerateObject().ToDictionary(property => property.Name, property => property.Value.GetString() ?? string.Empty, StringComparer.Ordinal);
     }
 
-    /// <summary>MSBuild run in the game's folder with <paramref name="arguments"/>, outside the test's own build: its exit code, what it wrote to its output, and its errors.</summary>
-    private (int Exit, string Output, string Errors) MsBuild(IEnumerable<string> arguments)
+    /// <summary>
+    /// MSBuild run in the game's folder with <paramref name="arguments"/>, outside the test's own
+    /// build, and <paramref name="environment"/>'s variables set: its exit code, what it wrote to its
+    /// output, and its errors.
+    /// </summary>
+    private (int Exit, string Output, string Errors) MsBuild(IEnumerable<string> arguments, IReadOnlyDictionary<string, string>? environment = null)
     {
         var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host && File.Exists(host) ? host : "dotnet")
         {
@@ -687,6 +771,11 @@ public sealed class PlayerBuildTests : IDisposable
         foreach (string variable in start.Environment.Keys.Where(key => key.StartsWith("MSBUILD", StringComparison.OrdinalIgnoreCase) || key.Equals("DOTNET_HOST_PATH", StringComparison.OrdinalIgnoreCase)).ToList())
         {
             start.Environment.Remove(variable);
+        }
+
+        foreach ((string variable, string value) in environment ?? new Dictionary<string, string>())
+        {
+            start.Environment[variable] = value;
         }
 
         using Process process = Process.Start(start)!;

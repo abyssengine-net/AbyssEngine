@@ -50,6 +50,14 @@ public sealed class AbyssWritePackageProjects : Task
     [Output]
     public ITaskItem[] Android { get; set; } = Array.Empty<ITaskItem>();
 
+    /// <summary>Each package with iOS code, by its folder: its Id, and the Swift Module its Swift is compiled as.</summary>
+    [Output]
+    public ITaskItem[] IOS { get; set; } = Array.Empty<ITaskItem>();
+
+    /// <summary>The system frameworks the packages' iOS code names, each once, in the order they are first named.</summary>
+    [Output]
+    public ITaskItem[] IOSFrameworks { get; set; } = Array.Empty<ITaskItem>();
+
     public override bool Execute()
     {
         var packages = new List<PackageCode>();
@@ -70,6 +78,15 @@ public sealed class AbyssWritePackageProjects : Task
                 Log.LogError(null, null, null, package.Manifest, 0, 0, 0, 0,
                     "{0} needs the package {1}, which the game does not have in its packages folder", package.Id, needed);
             }
+        }
+
+        // Each package's Swift is a module of the app's, by a name no other package's may have, as
+        // two modules of one name would be one library written over the other.
+        foreach (IGrouping<string, PackageCode> same in packages.Where(package => package.HasIOS).GroupBy(package => package.SwiftModule, StringComparer.Ordinal).Where(group => group.Count() > 1))
+        {
+            Log.LogError(null, null, null, same.Last().Manifest, 0, 0, 0, 0,
+                "{0} compile their Swift as the same module, {1}, named after their namespaces: give one of them another namespace",
+                string.Join(" and ", same.Select(package => package.Id)), same.Key);
         }
 
         if (Log.HasLoggedErrors)
@@ -107,6 +124,16 @@ public sealed class AbyssWritePackageProjects : Task
             item.SetMetadata("Libraries", string.Join("|", package.Maven));
             return (ITaskItem)item;
         }).ToArray();
+
+        // Those with iOS code, for a build for iOS to compile each one's Swift and link it in.
+        IOS = packages.Where(package => package.HasIOS).Select(package =>
+        {
+            var item = new TaskItem(package.Folder);
+            item.SetMetadata("Id", package.Id);
+            item.SetMetadata("Module", package.SwiftModule);
+            return (ITaskItem)item;
+        }).ToArray();
+        IOSFrameworks = packages.SelectMany(package => package.Frameworks).Distinct(StringComparer.Ordinal).Select(framework => (ITaskItem)new TaskItem(framework)).ToArray();
 
         WriteIfChanged(Path.ChangeExtension(Game, ".slnx"), SolutionOf(packages));
         return true;
@@ -252,7 +279,53 @@ public sealed class AbyssWritePackageProjects : Task
             }
         }
 
-        return new PackageCode(manifest, Path.GetDirectoryName(manifest)!, id, space, needs, nuget, androidNamespace, maven);
+        // Its iOS code's own settings: the system frameworks the app links for it, beyond those its
+        // Swift imports, which link themselves.
+        var frameworks = new List<string>();
+        if (fields.TryGetValue("ios", out object? ios) && ios != null)
+        {
+            if (ios is not Dictionary<string, object?> settings)
+            {
+                Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                    "{0}'s \"ios\" is not an object: {{ \"frameworks\": [\"AudioToolbox\"] }}", id);
+                return null;
+            }
+
+            if (settings.TryGetValue("frameworks", out object? linked) && linked != null)
+            {
+                if (linked is not List<object?> listed)
+                {
+                    Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                        "{0}'s iOS \"frameworks\" is not a list of the system's frameworks: [\"AudioToolbox\"]", id);
+                    return null;
+                }
+
+                bool refused = false;
+                foreach (object? framework in listed)
+                {
+                    if (framework is string name && IsFramework(name))
+                    {
+                        if (!frameworks.Contains(name))
+                        {
+                            frameworks.Add(name);
+                        }
+                    }
+                    else
+                    {
+                        Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                            "{0}'s iOS framework '{1}' is not a framework's name, a word of letters, digits and underscores, as Xcode lists it: AudioToolbox", id, framework ?? "");
+                        refused = true;
+                    }
+                }
+
+                if (refused)
+                {
+                    return null;
+                }
+            }
+        }
+
+        return new PackageCode(manifest, Path.GetDirectoryName(manifest)!, id, space, needs, nuget, androidNamespace, maven, frameworks);
     }
 
     /// <summary>What every project this writes says of itself, by which one it wrote is told from one a person did.</summary>
@@ -480,6 +553,12 @@ public sealed class AbyssWritePackageProjects : Task
             && ((part[0] >= 'a' && part[0] <= 'z') || (part[0] >= 'A' && part[0] <= 'Z') || part[0] == '_')
             && part.All(c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'));
 
+    /// <summary>Whether a name is a framework's, as Apple's SDK names them and a linker takes them: a word of letters, digits and underscores, a letter first.</summary>
+    private static bool IsFramework(string name) =>
+        name.Length > 0
+        && ((name[0] >= 'a' && name[0] <= 'z') || (name[0] >= 'A' && name[0] <= 'Z'))
+        && name.All(c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_');
+
     /// <summary>
     /// Whether a library is one Maven library at one exact version: group:name:version, each of
     /// letters, digits, dots, hyphens and underscores, and no range, [1.0,2.0), nor a dynamic
@@ -500,7 +579,7 @@ public sealed class AbyssWritePackageProjects : Task
 
     private sealed class PackageCode
     {
-        public PackageCode(string manifest, string folder, string id, string space, List<string> needs, List<KeyValuePair<string, string>> nuget, string androidNamespace, List<string> maven)
+        public PackageCode(string manifest, string folder, string id, string space, List<string> needs, List<KeyValuePair<string, string>> nuget, string androidNamespace, List<string> maven, List<string> frameworks)
         {
             Manifest = manifest;
             Folder = folder;
@@ -510,6 +589,7 @@ public sealed class AbyssWritePackageProjects : Task
             NuGet = nuget;
             AndroidNamespace = androidNamespace;
             Maven = maven;
+            Frameworks = frameworks;
         }
 
         /// <summary>The NuGet packages its code uses, each by its id and its version.</summary>
@@ -523,6 +603,18 @@ public sealed class AbyssWritePackageProjects : Task
 
         /// <summary>Whether it has Android code: an <c>android</c> folder, or Maven libraries its Java uses.</summary>
         public bool HasAndroid => Maven.Count > 0 || Directory.Exists(Path.Combine(Folder, "android"));
+
+        /// <summary>The system frameworks the app links for its iOS code: AudioToolbox.</summary>
+        public List<string> Frameworks { get; }
+
+        /// <summary>
+        /// The Swift module its iOS code is compiled as: its namespace without the dots, Acme.Billing's
+        /// AcmeBilling, a Swift module's name being one word.
+        /// </summary>
+        public string SwiftModule => Namespace.Replace(".", "");
+
+        /// <summary>Whether it has iOS code: Swift in <c>ios/swift</c>, or frameworks its manifest names.</summary>
+        public bool HasIOS => Frameworks.Count > 0 || (Directory.Exists(Path.Combine(Folder, "ios", "swift")) && Directory.EnumerateFiles(Path.Combine(Folder, "ios", "swift"), "*.swift", SearchOption.AllDirectories).Any());
 
         public string Manifest { get; }
 

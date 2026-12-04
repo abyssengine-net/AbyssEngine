@@ -118,9 +118,9 @@ public sealed class PackageRegistryTests : IDisposable
     }
 
     /// <summary>
-    /// A package carries its manifest, its notes and its folders, its Rust a crate as source and its
-    /// Android code, each file with its sidecar, hashed by its bytes; not a file or folder whose name
-    /// starts with a dot, nor anything else beside them.
+    /// A package carries its manifest, its notes and its folders, its Rust a crate as source, its
+    /// Android code and its iOS code, each file with its sidecar, hashed by its bytes; not a file or
+    /// folder whose name starts with a dot, nor anything else beside them.
     /// </summary>
     [Fact]
     public void APackageCarriesItsManifestNotesAndFolders()
@@ -136,9 +136,10 @@ public sealed class PackageRegistryTests : IDisposable
         Write("acme.rock/rust/src/lib.rs", "//! rock");
         Write("acme.rock/android/java/acme/rock/Rock.java", "package acme.rock;");
         Write("acme.rock/android/libs/stone.aar", "aar");
+        Write("acme.rock/ios/swift/Rock.swift", "enum Rock {}");
 
         Assert.Equal(
-            ["LICENSE", "README.md", "android/java/acme/rock/Rock.java", "android/libs/stone.aar", "assets/models/rock.glb", "assets/models/rock.glb.abyss", "package.json", "rust/Cargo.toml", "rust/src/lib.rs", "scripts/Rock.cs", "shaders/noise.wgsl"],
+            ["LICENSE", "README.md", "android/java/acme/rock/Rock.java", "android/libs/stone.aar", "assets/models/rock.glb", "assets/models/rock.glb.abyss", "ios/swift/Rock.swift", "package.json", "rust/Cargo.toml", "rust/src/lib.rs", "scripts/Rock.cs", "shaders/noise.wgsl"],
             PackageFiles.CarriedBy(folder));
 
         PackageFiles files = PackageFiles.Of(folder);

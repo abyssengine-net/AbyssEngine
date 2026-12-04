@@ -72,9 +72,17 @@ public static class PackagePath
     /// <summary>
     /// The folders of a package that it carries whole: its Rust a crate in <see cref="Rust"/>, as
     /// source, its native libraries built for each platform in <see cref="Native"/>, its scripts
-    /// for a web game's page in <see cref="Web"/>, and its Java for Android in <see cref="Android"/>.
+    /// for a web game's page in <see cref="Web"/>, its Java for Android in <see cref="Android"/>,
+    /// and its Swift for iOS in <see cref="IOS"/>.
     /// </summary>
-    public static readonly IReadOnlyList<string> Folders = ["assets", "shaders", "scripts", Rust, Native, Web, Android];
+    public static readonly IReadOnlyList<string> Folders = ["assets", "shaders", "scripts", Rust, Native, Web, Android, IOS];
+
+    /// <summary>
+    /// The folder of a package's iOS code - its Swift in <c>swift/</c> - which a build for iOS
+    /// compiles as one Swift module and links into the app, with the system frameworks its manifest
+    /// names.
+    /// </summary>
+    public const string IOS = "ios";
 
     /// <summary>
     /// The folder of a package's Android code - its Java in <c>java/</c>, an <c>AndroidManifest.xml</c>

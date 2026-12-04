@@ -19,6 +19,7 @@ The editor creates `packages/acme.demo` with empty folders and a `package.json`.
 | `assets/`, `scripts/`, `shaders/` | Its assets, C# and shaders |
 | `rust/`, `native/`, `web/` | Its Rust crate, native libraries and web page scripts, if it has any |
 | `android/` | Its Java code for Android, if it has any. See [Android code](#android-code). |
+| `ios/` | Its Swift code for iOS, if it has any. See [iOS code](#ios-code). |
 | `README`, `CHANGELOG`, `LICENSE` | Any file at the top whose name starts with one of these |
 
 Nothing else in the folder is exported or installed. Your game names a package's files by its id, so `acme.demo://models/rock.glb` is `packages/acme.demo/assets/models/rock.glb`. The package's `shaders/noise.wesl` is `package::noise` to its own shaders and `acme_demo::noise` to your game's.
@@ -36,6 +37,8 @@ Nothing else in the folder is exported or installed. Your game names a package's
 | `dependencies` | The packages it needs, each by id with a range, such as `{ "abyss.physics3d": "^0.18.0" }`. |
 | `nuget` | The NuGet packages its code uses. See [NuGet packages](#nuget-packages). |
 | `native` | What its native libraries are built from. See [Native libraries](#native-libraries). |
+| `android` | The Maven libraries its Java uses. See [Android code](#android-code). |
+| `ios` | The system frameworks the app links for it. See [iOS code](#ios-code). |
 | `license` | An SPDX name such as `MIT` or `Apache-2.0`, or `Proprietary`. |
 | `author`, `copyright` | A name, or an object with `name`, `url` and `email`, and whose it is. |
 | `description`, `category`, `keywords`, `documentation` | What it is, its kind such as `Art`, the words search finds it by, and where it's documented. |
@@ -233,6 +236,20 @@ public final class Billing {
 The method is public or internal and returns nothing. It takes the same types as a `[JavaImport]` method. Java can call it from any thread once the game's first frame has started. The call returns at once, and the C# method runs at the start of the next frame, on the engine thread, so it can change the world. What it throws is written to the **Logs** panel.
 
 An Android build defines `ABYSS_ANDROID` for your game and its packages.
+
+## iOS code
+
+A package can carry Swift code for iOS, such as a store's purchases through StoreKit or Sign in with Apple. Put its sources in `ios/swift/`, in any folders: `ios/swift/Billing.swift`.
+
+A build for iOS compiles each package's Swift as one module, named after the package's namespace, so `Acme.Billing` compiles as `AcmeBilling`. It uses Swift 5's language mode and is linked into the app. The system frameworks the Swift imports, such as StoreKit, are linked with it. If the app needs another framework, such as one a [native library](#native-libraries) of the package uses, name it in `package.json`:
+
+```json
+"ios": {
+  "frameworks": ["AudioToolbox"]
+}
+```
+
+An iOS build defines `ABYSS_IOS` for your game and its packages.
 
 ## Export a version
 

@@ -452,7 +452,7 @@ public sealed class PackagesViewModelTests : IDisposable
         PackageManifest made = Assert.Single(project.Packages, package => package.Manifest.Id == "acme.trees").Manifest;
         Assert.Equal(("Acme \"Trees\"", "0.1.0", "Acme.Trees"), (made.DisplayName, made.Version, made.Namespace));
         Assert.StartsWith("^", made.Engine, StringComparison.Ordinal);
-        foreach (string top in PackagePath.Folders.Where(top => top is not (PackagePath.Rust or PackagePath.Native or PackagePath.Web or PackagePath.Android)))
+        foreach (string top in PackagePath.Folders.Where(top => top is not (PackagePath.Rust or PackagePath.Native or PackagePath.Web or PackagePath.Android or PackagePath.IOS)))
         {
             Assert.True(Directory.Exists(Path.Combine(Game, "packages", "acme.trees", top)), top);
         }
@@ -461,6 +461,7 @@ public sealed class PackagesViewModelTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(Game, "packages", "acme.trees", PackagePath.Native)));
         Assert.False(Directory.Exists(Path.Combine(Game, "packages", "acme.trees", PackagePath.Web)));
         Assert.False(Directory.Exists(Path.Combine(Game, "packages", "acme.trees", PackagePath.Android)));
+        Assert.False(Directory.Exists(Path.Combine(Game, "packages", "acme.trees", PackagePath.IOS)));
 
         Assert.Equal(("acme.trees", "Made acme.trees in packages/acme.trees", "", ""), (window.Picked, window.Note, window.NewId, window.NewName));
         Assert.Contains(window.Installed, row => row.Id == "acme.trees");
