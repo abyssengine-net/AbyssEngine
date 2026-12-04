@@ -213,8 +213,8 @@
     Android's libraries of the engine's packages where this computer has the Android NDK, a Release
     build only: Box2D's, Jolt Physics' and Recast & Detour's for 64-bit ARM and for x86-64, built by
     cargo with the NDK's clang for API 26 as the engine's build server builds them
-    (.github/workflows/natives.yml), into each package's native/linux-bionic-arm64 and
-    linux-bionic-x64; so a game made with an editor built here builds for Android with them. The NDK
+    (.github/workflows/natives.yml), into each package's native/android-arm64 and
+    android-x64; so a game made with an editor built here builds for Android with them. The NDK
     is found as the editor finds it (AndroidBuildSupport): ANDROID_NDK_HOME or ANDROID_NDK_ROOT, else
     the newest in the Android SDK's ndk folder, the SDK the editor installed or ANDROID_HOME's,
     ANDROID_SDK_ROOT's or the usual places. With none, or a cargo that fails, the build goes on
@@ -253,8 +253,8 @@
              Text="abyss: no Android NDK on this computer, so the engine's packages carry no Android libraries built here" />
 
     <ItemGroup Condition="'$(_AbyssAndroidBin)' != '' AND Exists('$(_AbyssAndroidBin)')">
-      <_AbyssAndroidTarget Include="aarch64-linux-android" Runtime="linux-bionic-arm64" Variable="aarch64_linux_android" />
-      <_AbyssAndroidTarget Include="x86_64-linux-android" Runtime="linux-bionic-x64" Variable="x86_64_linux_android" />
+      <_AbyssAndroidTarget Include="aarch64-linux-android" Runtime="android-arm64" Variable="aarch64_linux_android" />
+      <_AbyssAndroidTarget Include="x86_64-linux-android" Runtime="android-x64" Variable="x86_64_linux_android" />
     </ItemGroup>
 
     <Message Condition="'@(_AbyssAndroidTarget)' != ''" Importance="high"

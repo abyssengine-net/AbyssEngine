@@ -190,7 +190,7 @@ public static class ThirdPartyNotices
     /// order of their names.
     /// </summary>
     /// <param name="packages">The game's packages.</param>
-    /// <param name="runtime">The folder of the platform the game is built for in a package's native folder (<see cref="GamePlatform.Natives"/>): <c>win-x64</c>.</param>
+    /// <param name="runtime">The runtime the game is built for: <c>win-x64</c>.</param>
     public static IReadOnlyList<ThirdPartyNotice> FromPackages(IReadOnlyList<InstalledPackage> packages, string runtime)
     {
         ArgumentNullException.ThrowIfNull(packages);

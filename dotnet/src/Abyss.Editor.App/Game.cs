@@ -769,7 +769,7 @@ internal sealed class GameProject : IPlayerPublisher
             throw new InvalidOperationException($"cargo metadata failed: {errors.Result.Trim()}");
         }
 
-        List<ThirdPartyNotice> notices = [.. ThirdPartyNotices.FromCargo(json), .. ThirdPartyNotices.FromNuGet(NuGetPackages()), .. ThirdPartyNotices.FromPackages(GamePackages.In(Folder), platform.Natives)];
+        List<ThirdPartyNotice> notices = [.. ThirdPartyNotices.FromCargo(json), .. ThirdPartyNotices.FromNuGet(NuGetPackages()), .. ThirdPartyNotices.FromPackages(GamePackages.In(Folder), platform.Runtime)];
         string dotnet = Path.GetDirectoryName(DotNet()) is { Length: > 0 } installed ? installed : Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
         string packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } set
             ? set

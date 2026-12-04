@@ -402,8 +402,7 @@ public sealed class PlayerBuildTests : IDisposable
     /// lib&lt;name&gt;.a's &lt;name&gt;, which its build links into its libmain.so; and a package with
     /// native libraries but none for Android stops the build, by its name, as a phone could not make
     /// its calls. Built for x86-64 as well, the second publish links the libraries built for that, and
-    /// the app lists both processors. Its C# is compiled for .NET's Android, which takes the libraries
-    /// a package keeps for Android's C library.
+    /// the app lists both processors. Its C# is compiled for .NET's Android.
     /// </summary>
     [Fact]
     public void APackagesLibrariesForAndroidAreCalledStraightAndOneWithoutThemStopsTheBuild()
@@ -412,17 +411,17 @@ public sealed class PlayerBuildTests : IDisposable
         string[] before = Called();
         Assert.DoesNotContain("rock", before);
 
-        Add("acme.rock", "native/win-x64/rock.dll", "native/linux-bionic-arm64/librock.a", "native/wasi-wasm/librock.a", "native/LICENSE.txt");
+        Add("acme.rock", "native/win-x64/rock.dll", "native/android-arm64/librock.a", "native/wasi-wasm/librock.a", "native/LICENSE.txt");
         Add("acme.paper", "scripts/Paper.cs");
         Assert.Equal([.. before.Append("rock").Order(StringComparer.Ordinal)], Called());
         Assert.Equal(
-            ["packages/acme.rock/native/linux-bionic-arm64/librock.a"],
+            ["packages/acme.rock/native/android-arm64/librock.a"],
             [.. EvaluatedItems("AbyssAndroidNative", android).Select(item => Path.GetRelativePath(_game, item).Replace('\\', '/'))]);
 
         string[] second = [.. android, "-p:AbyssAndroidX64=true", "-p:RuntimeIdentifier=android-x64", "-p:_AbyssAndroidSecond=true"];
-        Add("acme.rock", "native/linux-bionic-x64/librock.a");
+        Add("acme.rock", "native/android-x64/librock.a");
         Assert.Equal(
-            ["packages/acme.rock/native/linux-bionic-x64/librock.a"],
+            ["packages/acme.rock/native/android-x64/librock.a"],
             [.. EvaluatedItems("AbyssAndroidNative", second).Select(item => Path.GetRelativePath(_game, item).Replace('\\', '/'))]);
         Dictionary<string, string> first = Evaluated(["_AbyssAndroidRust", "_AbyssAndroidAbi", "_AbyssAndroidAbis", "RuntimeIdentifiers"], [.. android, "-p:AbyssAndroidX64=true"]);
         Assert.Equal(("aarch64-linux-android", "arm64-v8a", "\"arm64-v8a\", \"x86_64\"", "android-arm64;android-x64"), (first["_AbyssAndroidRust"], first["_AbyssAndroidAbi"], first["_AbyssAndroidAbis"], first["RuntimeIdentifiers"]));
@@ -437,7 +436,7 @@ public sealed class PlayerBuildTests : IDisposable
         Add("acme.stone", "native/linux-x64/libstone.so");
         (int exit, string output, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. android]);
         Assert.NotEqual(0, exit);
-        Assert.Contains("cannot be built for Android, as a phone could not make the native calls of its packages with no native library built for Android (native/linux-bionic-arm64): acme.stone.", output, StringComparison.Ordinal);
+        Assert.Contains("cannot be built for Android, as a phone could not make the native calls of its packages with no native library built for Android (native/android-arm64): acme.stone.", output, StringComparison.Ordinal);
 
         string[] Called() => [.. EvaluatedItems("DirectPInvoke", android).Order(StringComparer.Ordinal)];
 

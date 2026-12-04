@@ -59,14 +59,14 @@ jobs:
           # with the NDK's clang (see the crates' build.rs and dotnet/build/Abyss.Android.targets):
           # for 64-bit ARM, and for x86-64, which a game ticked for it builds as well.
           - os: ubuntu-latest
-            runtime: linux-bionic-arm64
+            runtime: android-arm64
             target: aarch64-linux-android
             box2d: libbox2d.a
             jolt: libjolt.a
             recast: librecast.a
             built: aarch64-linux-android/release
           - os: ubuntu-latest
-            runtime: linux-bionic-x64
+            runtime: android-x64
             target: x86_64-linux-android
             box2d: libbox2d.a
             jolt: libjolt.a

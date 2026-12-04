@@ -107,7 +107,7 @@ A package can carry native libraries, built from C, C++ or any language, which i
 | `linux-x64` | Linux | `libbox2d.so` |
 | `osx-arm64` | macOS on Apple Silicon | `libbox2d.dylib` |
 | `wasi-wasm` | The web | `libbox2d.a`, a static library |
-| `linux-bionic-arm64`, `linux-bionic-x64` | Android, and Android on x86-64 | `libbox2d.a`, built with the Android NDK |
+| `android-arm64`, `android-x64` | Android, and Android on x86-64 | `libbox2d.a`, built with the Android NDK |
 | `ios-arm64`, `iossimulator-arm64` | iPhones and iPads, and the iOS Simulator | `libbox2d.a`, built with Xcode for iOS 18 or later |
 
 A desktop build copies its platform's library beside the executable, and other builds link the static library into the game. If a package has none for a platform, that platform's build stops and names the package.

@@ -62,16 +62,11 @@
     <AbyssAndroidX64 Condition="'$(AbyssAndroidX64)' == ''">false</AbyssAndroidX64>
     <!-- Restored for both where it is built for both, so the second publish has what NativeAOT compiles for x86-64 with. -->
     <RuntimeIdentifiers Condition="'$(AbyssAndroidX64)' == 'true'">android-arm64;android-x64</RuntimeIdentifiers>
-    <!--
-      What Rust and Android call the processor this publish is for, and the folder a package keeps
-      its native libraries for it in: Android's C library's, as .NET's runtimes take them for Android.
-    -->
+    <!-- What Rust and Android call the processor this publish is for. -->
     <_AbyssAndroidRust>aarch64-linux-android</_AbyssAndroidRust>
     <_AbyssAndroidAbi>arm64-v8a</_AbyssAndroidAbi>
-    <_AbyssAndroidNatives>linux-bionic-arm64</_AbyssAndroidNatives>
     <_AbyssAndroidRust Condition="'$(RuntimeIdentifier)' == 'android-x64'">x86_64-linux-android</_AbyssAndroidRust>
     <_AbyssAndroidAbi Condition="'$(RuntimeIdentifier)' == 'android-x64'">x86_64</_AbyssAndroidAbi>
-    <_AbyssAndroidNatives Condition="'$(RuntimeIdentifier)' == 'android-x64'">linux-bionic-x64</_AbyssAndroidNatives>
     <!-- Those the app carries, as its Gradle project lists them. -->
     <_AbyssAndroidAbis>&quot;arm64-v8a&quot;</_AbyssAndroidAbis>
     <_AbyssAndroidAbis Condition="'$(AbyssAndroidX64)' == 'true'">&quot;arm64-v8a&quot;, &quot;x86_64&quot;</_AbyssAndroidAbis>
@@ -122,8 +117,8 @@
   </Target>
 
   <!--
-    Its packages' native libraries for Android, each packages/<id>/native/linux-bionic-arm64/lib<name>.a
-    (and linux-bionic-x64 for x86-64),
+    Its packages' native libraries for Android, each packages/<id>/native/android-arm64/lib<name>.a
+    (and android-x64 for x86-64),
     which the package's C# calls as <name>: a straight call within libmain.so each, as the engine's
     are, named before the compiler's list of them is written (WriteIlcRspFileForCompilation, which
     runs before anything hooked to run before IlcCompile), and linked with the game's C# (see
@@ -133,12 +128,12 @@
   -->
   <Target Name="AbyssAndroidNatives" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true'">
     <ItemGroup>
-      <AbyssAndroidNative Include="$(MSBuildProjectDirectory)/packages/*/native/$(_AbyssAndroidNatives)/lib*.a" />
+      <AbyssAndroidNative Include="$(MSBuildProjectDirectory)/packages/*/native/$(RuntimeIdentifier)/lib*.a" />
       <DirectPInvoke Include="@(AbyssAndroidNative->'%(Filename)'->Substring(3))" />
       <_AbyssAndroidPackage Include="$([System.IO.Directory]::GetDirectories('$(MSBuildProjectDirectory)/packages'))" Condition="Exists('$(MSBuildProjectDirectory)/packages')" />
-      <_AbyssAndroidless Include="@(_AbyssAndroidPackage)" Condition="Exists('%(FullPath)/native') AND !Exists('%(FullPath)/native/$(_AbyssAndroidNatives)')" />
+      <_AbyssAndroidless Include="@(_AbyssAndroidPackage)" Condition="Exists('%(FullPath)/native') AND !Exists('%(FullPath)/native/$(RuntimeIdentifier)')" />
     </ItemGroup>
-    <Error Condition="'@(_AbyssAndroidless)' != ''" Text="$(AbyssPlayerName) cannot be built for Android, as a phone could not make the native calls of its packages with no native library built for Android (native/$(_AbyssAndroidNatives)): @(_AbyssAndroidless->'%(Filename)%(Extension)', ', '). A version of each built for Android is needed." />
+    <Error Condition="'@(_AbyssAndroidless)' != ''" Text="$(AbyssPlayerName) cannot be built for Android, as a phone could not make the native calls of its packages with no native library built for Android (native/$(RuntimeIdentifier)): @(_AbyssAndroidless->'%(Filename)%(Extension)', ', '). A version of each built for Android is needed." />
   </Target>
 
   <!-- Where an Android build's app goes, and the Gradle task that makes it: both steps' own. -->
