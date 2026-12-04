@@ -57,8 +57,6 @@ Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright U
 
 - **The .NET runtime** (MIT, the .NET Foundation), compiled into every game; its notices come from the
   NativeAOT compiler's package.
-- **[OpenSSL](https://github.com/openssl/openssl) 3.5.9** (Apache-2.0, the OpenSSL Project Authors), built
-  unchanged and linked into a game built for Android.
 - **The WASI SDK 29.0's libraries** in a game built for the web: wasi-libc, musl, cloudlibc, musl-fts,
   LLVM's libc++, libc++abi and compiler-rt, and dlmalloc (CC0 1.0). Their texts are in
   `dotnet/src/Abyss.Editor.ViewModels/Licenses/WasiSdk`.

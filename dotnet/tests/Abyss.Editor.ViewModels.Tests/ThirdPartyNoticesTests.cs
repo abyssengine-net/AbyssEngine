@@ -460,7 +460,7 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     /// engine's library but the engine's own, and the ASTC encoder it vendors; Dear ImGui and cimgui,
     /// which it vendors too, and ImGui.NET, which its binding is made from; its NuGet packages, with the
     /// texts of NativeFileDialogNET, which ships none, and of the library in it,
-    /// nativefiledialog-extended; OpenSSL; its fonts, each Noto family by its name; and Unicode's data.
+    /// nativefiledialog-extended; its fonts, each Noto family by its name; and Unicode's data.
     /// Every piece with a text of its license.
     /// </summary>
     [Fact]
@@ -486,7 +486,7 @@ public sealed class ThirdPartyNoticesTests : IDisposable
 
         Assert.Equal(
             [".NET runtime", "glam", "libm", "odd", "terms", "tinyvec", "Arm ASTC Encoder", "Dear ImGui", "cimgui", "ImGui.NET",
-                "NativeFileDialogNET", "nativefiledialog-extended, in NativeFileDialogNET", "System.CommandLine", "OpenSSL", "Roboto", "Noto Sans Thai", "Phosphor Icons",
+                "NativeFileDialogNET", "nativefiledialog-extended, in NativeFileDialogNET", "System.CommandLine", "Roboto", "Noto Sans Thai", "Phosphor Icons",
                 "Unicode CLDR, plural rules and formats", "Unicode Character Database"],
             notices.Select(notice => notice.Name));
         ThirdPartyNotice Named(string name) => notices.Single(notice => notice.Name == name);

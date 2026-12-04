@@ -16,15 +16,15 @@ namespace Abyss.Editor.ViewModels;
 /// <para>
 /// It also builds for the web (<see cref="Web"/>) on Windows and Linux: a page any browser plays,
 /// the C# compiled to WebAssembly by .NET's experimental NativeAOT, which runs on those two. For
-/// Android (<see cref="Android"/>) on all three: an APK, the C# compiled by NativeAOT for Android's
-/// C library and linked with the NDK, which every desktop has (<see cref="AndroidBuildSupport"/>).
+/// Android (<see cref="Android"/>) on all three: an APK, the C# compiled by NativeAOT for Android
+/// and linked with the NDK, which every desktop has (<see cref="AndroidBuildSupport"/>).
 /// For iOS (<see cref="IOS"/>) on a Mac: an app for an iPhone or iPad or for the Simulator
 /// (<see cref="IOSChoice"/>), built with Xcode's SDK and tools (<see cref="IOSBuildSupport"/>).
 /// </para>
 /// </remarks>
 public sealed class GamePlatform
 {
-    private GamePlatform(string name, string folder, string runtime, string target, string architecture, string where)
+    private GamePlatform(string name, string folder, string runtime, string target, string architecture, string where, string? natives = null)
     {
         Name = name;
         Folder = folder;
@@ -32,6 +32,7 @@ public sealed class GamePlatform
         Target = target;
         Architecture = architecture;
         Where = where;
+        Natives = natives ?? runtime;
     }
 
     /// <summary>Windows, 64-bit: <c>builds/win64/Orbit.exe</c>.</summary>
@@ -46,8 +47,12 @@ public sealed class GamePlatform
     /// <summary>The web, a page a browser plays: <c>builds/web/index.html</c>.</summary>
     public static GamePlatform Web { get; } = new("Web", "web", "wasi-wasm", "wasm32-unknown-unknown", "WebAssembly", "Windows or Linux");
 
-    /// <summary>Android phones and tablets on 64-bit ARM: <c>builds/android/Orbit.apk</c>.</summary>
-    public static GamePlatform Android { get; } = new("Android", "android", "linux-bionic-arm64", "aarch64-linux-android", "ARM64", "Windows, Linux or a Mac");
+    /// <summary>
+    /// Android phones and tablets on 64-bit ARM: <c>builds/android/Orbit.apk</c>. Its packages' native
+    /// libraries are those built for Android's C library, <c>linux-bionic-arm64</c>, which .NET's
+    /// runtimes take for Android's.
+    /// </summary>
+    public static GamePlatform Android { get; } = new("Android", "android", "android-arm64", "aarch64-linux-android", "ARM64", "Windows, Linux or a Mac", "linux-bionic-arm64");
 
     /// <summary>
     /// iPhones and iPads: <c>builds/ios/Orbit.app</c>. Its runtime and Rust target are a device's;
@@ -72,6 +77,9 @@ public sealed class GamePlatform
 
     /// <summary>The .NET runtime its executable is compiled for: <c>win-x64</c>, <c>linux-x64</c>, <c>osx-arm64</c>.</summary>
     public string Runtime { get; }
+
+    /// <summary>The folder in a package's <c>native</c> folder its libraries for it are in: its runtime's, but Android's <c>linux-bionic-arm64</c>.</summary>
+    public string Natives { get; }
 
     /// <summary>The Rust target its executable is compiled for: <c>x86_64-pc-windows-msvc</c> and the others.</summary>
     public string Target { get; }

@@ -96,6 +96,8 @@ Android Build Support installs Java 21, the Android SDK with NDK r28, Gradle and
 
 The APK runs on 64-bit ARM devices with Android 8.0 or later, signed with your computer's debug key unless you set a release key. **Build And Run** installs it on the first phone adb finds and shows its log in the **Logs** panel. On a phone, the first finger acts as the mouse. There's no multi-touch in C#.
 
+Your C# runs on .NET's Android runtime. `OperatingSystem.IsAndroid()` is true there, and `OperatingSystem.IsAndroidVersionAtLeast` takes the API level, such as 34 for Android 14. `HttpClient` and .NET's cryptography use Android's own, so HTTPS trusts the same certificate authorities as other apps on the phone.
+
 | Property | Description |
 | --- | --- |
 | **Package Name** | Letters, digits and underscores, each part starting with a letter. Type your own if your Identifier has a hyphen. |

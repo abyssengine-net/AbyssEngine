@@ -13,8 +13,7 @@
 #   editor-osx-arm64.tar.gz                the same as a Mac app, Abyss Engine.app, signed with the
 #                                          company's Developer ID and notarized
 #   sdk                                    AbyssEngine.Sdk, and the engine's library for every
-#                                          runtime, AbyssEngine.Sdk.Native.<runtime>; the SDK with
-#                                          OpenSSL for Android, which a game built for it links
+#                                          runtime, AbyssEngine.Sdk.Native.<runtime>
 #
 # Not on every push while the repository is private: a run is minutes on three machines, macOS's
 # counted many times over. No Intel Mac: the engine is not made for one.
@@ -94,37 +93,9 @@ jobs:
           cp -R patches/winit "$RUNNER_TEMP/winit"
           cargo check --manifest-path "$RUNNER_TEMP/winit/Cargo.toml" --target aarch64-apple-ios --target aarch64-apple-ios-sim
 
-  # OpenSSL and .NET's cryptography over it, built for Android with the runner's NDK
-  # (tools/android-openssl/build.sh), for the SDK every editor carries: a game built for Android
-  # links them, as Android gives an app no OpenSSL. The shim is the source of the .NET this run
-  # builds with, as the editors are built with it.
-  android-openssl:
-    needs: version
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: tools/android-openssl
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-
-      - name: OpenSSL for Android
-        run: |
-          version=$(dotnet --info | awk '/^Host:/ { getline; print $2 }')
-          ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" sh tools/android-openssl/build.sh "$version" openssl
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: android-openssl
-          path: openssl/
-          retention-days: 1
-          if-no-files-found: error
-
   build:
     name: ${{ matrix.runtime }}
-    needs: [natives, android-openssl]
+    needs: [natives]
     strategy:
       fail-fast: false
       matrix:
@@ -204,12 +175,6 @@ jobs:
         run: |
           for folder in recast-*; do mv "$folder" "${folder#recast-}"; done
           ls -R
-
-      # OpenSSL for Android where the SDK's build files are, which it packs.
-      - uses: actions/download-artifact@v8
-        with:
-          name: android-openssl
-          path: dotnet/build/android/openssl
 
       # The engine's library with cargo, the editor, and the SDK's packages beside it; the editor
       # with its own .NET runtime, so that it starts on a computer that has none.

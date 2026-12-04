@@ -190,7 +190,7 @@ public static class ThirdPartyNotices
     /// order of their names.
     /// </summary>
     /// <param name="packages">The game's packages.</param>
-    /// <param name="runtime">The runtime the game is built for: <c>win-x64</c>.</param>
+    /// <param name="runtime">The folder of the platform the game is built for in a package's native folder (<see cref="GamePlatform.Natives"/>): <c>win-x64</c>.</param>
     public static IReadOnlyList<ThirdPartyNotice> FromPackages(IReadOnlyList<InstalledPackage> packages, string runtime)
     {
         ArgumentNullException.ThrowIfNull(packages);
@@ -283,18 +283,6 @@ public static class ThirdPartyNotices
         "OFL-1.1",
         "https://github.com/googlefonts/roboto-classic",
         [Resource("Abyss.Editor.ViewModels.Fonts.Roboto-OFL.txt") ?? throw new InvalidOperationException("Roboto's license is not in the editor.")]);
-
-    /// <summary>
-    /// OpenSSL, which a game built for Android carries linked in, as .NET's cryptography and HTTPS
-    /// there are OpenSSL's and Android gives an app none (<c>tools/android-openssl</c>): the Apache
-    /// License 2.0, which OpenSSL 3's license is word for word.
-    /// </summary>
-    public static ThirdPartyNotice OpenSsl { get; } = new(
-        "OpenSSL",
-        AndroidBuildSupport.OpenSslVersion,
-        "Apache-2.0",
-        "https://www.openssl.org",
-        Standard("Apache-2.0", "The OpenSSL Project Authors"));
 
     /// <summary>
     /// Unicode CLDR's plural rules and number, date and duration formats, which the engine compiles into
@@ -407,8 +395,7 @@ public static class ThirdPartyNotices
     /// engine's own, whose vendored ASTC encoder is listed apart; Dear ImGui and what its binding is made
     /// from; its NuGet packages, the texts of those whose packages ship none carried here, and the
     /// library in one of them, nativefiledialog-extended in NativeFileDialogNET's; its packages' native
-    /// libraries; OpenSSL, which its SDK carries for a game built for Android; its fonts; and Unicode's
-    /// data.
+    /// libraries; its fonts; and Unicode's data.
     /// </summary>
     /// <param name="cargo">What <c>cargo metadata</c> says of the engine's library, <c>abyss-ffi</c>, with its default features, as the editor builds it.</param>
     /// <param name="nuget">The editor's NuGet packages, as its restore keeps them (<see cref="NuGetAssets.Read"/>).</param>
@@ -440,7 +427,6 @@ public static class ThirdPartyNotices
         }
 
         notices.AddRange(FromPackages(GamePackages.In(editor), Runtime));
-        notices.Add(OpenSsl);
 
         string fonts = Path.Combine(editor, "assets", "fonts");
         notices.Add(Roboto);

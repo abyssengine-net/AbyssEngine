@@ -402,7 +402,8 @@ public sealed class PlayerBuildTests : IDisposable
     /// lib&lt;name&gt;.a's &lt;name&gt;, which its build links into its libmain.so; and a package with
     /// native libraries but none for Android stops the build, by its name, as a phone could not make
     /// its calls. Built for x86-64 as well, the second publish links the libraries built for that, and
-    /// the app lists both processors.
+    /// the app lists both processors. Its C# is compiled for .NET's Android, which takes the libraries
+    /// a package keeps for Android's C library.
     /// </summary>
     [Fact]
     public void APackagesLibrariesForAndroidAreCalledStraightAndOneWithoutThemStopsTheBuild()
@@ -418,16 +419,20 @@ public sealed class PlayerBuildTests : IDisposable
             ["packages/acme.rock/native/linux-bionic-arm64/librock.a"],
             [.. EvaluatedItems("AbyssAndroidNative", android).Select(item => Path.GetRelativePath(_game, item).Replace('\\', '/'))]);
 
-        string[] second = [.. android, "-p:AbyssAndroidX64=true", "-p:RuntimeIdentifier=linux-bionic-x64", "-p:_AbyssAndroidSecond=true"];
+        string[] second = [.. android, "-p:AbyssAndroidX64=true", "-p:RuntimeIdentifier=android-x64", "-p:_AbyssAndroidSecond=true"];
         Add("acme.rock", "native/linux-bionic-x64/librock.a");
         Assert.Equal(
             ["packages/acme.rock/native/linux-bionic-x64/librock.a"],
             [.. EvaluatedItems("AbyssAndroidNative", second).Select(item => Path.GetRelativePath(_game, item).Replace('\\', '/'))]);
         Dictionary<string, string> first = Evaluated(["_AbyssAndroidRust", "_AbyssAndroidAbi", "_AbyssAndroidAbis", "RuntimeIdentifiers"], [.. android, "-p:AbyssAndroidX64=true"]);
-        Assert.Equal(("aarch64-linux-android", "arm64-v8a", "\"arm64-v8a\", \"x86_64\"", "linux-bionic-arm64;linux-bionic-x64"), (first["_AbyssAndroidRust"], first["_AbyssAndroidAbi"], first["_AbyssAndroidAbis"], first["RuntimeIdentifiers"]));
+        Assert.Equal(("aarch64-linux-android", "arm64-v8a", "\"arm64-v8a\", \"x86_64\"", "android-arm64;android-x64"), (first["_AbyssAndroidRust"], first["_AbyssAndroidAbi"], first["_AbyssAndroidAbis"], first["RuntimeIdentifiers"]));
         Dictionary<string, string> x64 = Evaluated(["_AbyssAndroidRust", "_AbyssAndroidAbi"], second);
         Assert.Equal(("x86_64-linux-android", "x86_64"), (x64["_AbyssAndroidRust"], x64["_AbyssAndroidAbi"]));
         Assert.Equal("\"arm64-v8a\"", Evaluated(["_AbyssAndroidAbis", "_AbyssAndroidRust"], android)["_AbyssAndroidAbis"]);
+
+        // Compiled for .NET's Android, its HttpClient on its own handler, as no game has .NET's Android apps' other.
+        Dictionary<string, string> runtime = Evaluated(["RuntimeIdentifier", "UseNativeHttpHandler"], android);
+        Assert.Equal(("android-arm64", "false"), (runtime["RuntimeIdentifier"], runtime["UseNativeHttpHandler"]));
 
         Add("acme.stone", "native/linux-x64/libstone.so");
         (int exit, string output, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. android]);
@@ -495,6 +500,7 @@ public sealed class PlayerBuildTests : IDisposable
         Assert.Contains("applicationId = \"net.example.rock\"", build, StringComparison.Ordinal);
         Assert.Contains("compileSdk = 36", build, StringComparison.Ordinal);
         Assert.Contains("minSdk = 26", build, StringComparison.Ordinal);
+        Assert.Contains("implementation(fileTree(mapOf(\"dir\" to \"dotnet\", \"include\" to listOf(\"*.jar\"))))", build, StringComparison.Ordinal);
         Assert.Contains("implementation(project(\":acme_rock\"))", build, StringComparison.Ordinal);
         Assert.Contains($"implementation(fileTree(mapOf(\"dir\" to \"{packages}/acme.rock/android/libs\"", build, StringComparison.Ordinal);
         Assert.DoesNotContain("@ABYSS_", build + rock + fx + settings, StringComparison.Ordinal);

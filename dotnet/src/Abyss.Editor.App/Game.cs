@@ -300,7 +300,7 @@ internal sealed class GameProject : IPlayerPublisher
 
     /// <summary>Builds the game for Android into a folder, under a name, and says where its APK is or what went wrong.</summary>
     /// <remarks>
-    /// <c>dotnet publish</c> for <c>linux-bionic-arm64</c> with <c>AbyssPlayerAndroid</c> as well: the
+    /// <c>dotnet publish</c> for <c>android-arm64</c> with <c>AbyssPlayerAndroid</c> as well: the
     /// game's C# compiled by NativeAOT for Android, the engine linked with it by Cargo with the NDK's
     /// tools, for x86-64 too where Player says, and the app made by Gradle, as <c>dotnet/build/Abyss.Android.targets</c> says, with the
     /// tools <see cref="AndroidBuildSupport"/> found; the NDK's tools first on the PATH, where NativeAOT
@@ -769,7 +769,7 @@ internal sealed class GameProject : IPlayerPublisher
             throw new InvalidOperationException($"cargo metadata failed: {errors.Result.Trim()}");
         }
 
-        List<ThirdPartyNotice> notices = [.. ThirdPartyNotices.FromCargo(json), .. ThirdPartyNotices.FromNuGet(NuGetPackages()), .. ThirdPartyNotices.FromPackages(GamePackages.In(Folder), platform.Runtime)];
+        List<ThirdPartyNotice> notices = [.. ThirdPartyNotices.FromCargo(json), .. ThirdPartyNotices.FromNuGet(NuGetPackages()), .. ThirdPartyNotices.FromPackages(GamePackages.In(Folder), platform.Natives)];
         string dotnet = Path.GetDirectoryName(DotNet()) is { Length: > 0 } installed ? installed : Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
         string packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } set
             ? set
@@ -782,11 +782,6 @@ internal sealed class GameProject : IPlayerPublisher
         if (platform.InBrowser)
         {
             notices.AddRange(ThirdPartyNotices.FromWasiSdk());
-        }
-
-        if (platform == GamePlatform.Android)
-        {
-            notices.Add(ThirdPartyNotices.OpenSsl);
         }
 
         notices.Add(ThirdPartyNotices.Roboto);

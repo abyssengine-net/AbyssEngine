@@ -63,12 +63,6 @@ public static partial class AndroidBuildSupport
     /// <summary>The Rust target the engine is built for on Android on x86-64, where Player asks for it, which rustup adds too.</summary>
     public const string RustTargetX64 = "x86_64-linux-android";
 
-    /// <summary>
-    /// The OpenSSL a game built for Android carries, which the SDK brings built
-    /// (tools/android-openssl/build.sh, its OPENSSL_VERSION), for its notices.
-    /// </summary>
-    public const string OpenSslVersion = "3.5.9";
-
     /// <summary>Both of Android's Rust targets, which Install Android Build Support adds.</summary>
     public static IReadOnlyList<string> RustTargets { get; } = [RustTarget, RustTargetX64];
 

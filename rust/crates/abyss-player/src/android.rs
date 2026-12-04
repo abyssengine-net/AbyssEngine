@@ -12,12 +12,12 @@
 //! What the game writes to standard output and error goes to Android's log, since Android sends
 //! them nowhere (`abyss_core::logcat`).
 //!
-//! .NET's HTTPS certificate checks trust the certificate authorities in the folders `SSL_CERT_DIR`
-//! names, as OpenSSL's do on Linux, and Android has none of Linux's: they are Android's own, as
-//! an app trusts them (Conscrypt's module, which Google updates, from Android 14, and the
-//! system's), not those a phone's owner added, which an app trusts only where it opts in.
+//! .NET's cryptography and HTTPS are Android's own, reached through Java, with the certificate
+//! authorities an app trusts: its library is told the Java VM once, as the game's library loads
+//! (`JNI_OnLoad`), and its Java's one native method is bound to it as the game starts, before any
+//! of the game runs.
 
-use std::ffi::CString;
+use std::ffi::{CString, c_void};
 use std::path::PathBuf;
 
 use bevy_android::android_activity::AndroidApp;
@@ -25,14 +25,34 @@ use bevy_android::android_activity::AndroidApp;
 /// Where the build puts the game's pack in its APK.
 const PACK: &str = "assets/game.abypack";
 
-/// Where Android keeps the certificate authorities an app trusts: Conscrypt's module from Android
-/// 14, the system's before and since.
-const CERTIFICATES: [&str; 2] =
-    ["/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts"];
+unsafe extern "C" {
+    /// .NET's cryptography's start on Android, its library's own `JNI_OnLoad` where it is a library
+    /// of its own: it keeps the Java VM and looks up the Java classes and methods it calls, its own
+    /// among them, which the build puts in the app.
+    fn AndroidCryptoNative_InitLibraryOnLoad(vm: *mut c_void, reserved: *mut c_void) -> i32;
+
+    /// The native method of .NET's Java that checks a server's certificate for HTTPS
+    /// (`DotnetProxyTrustManager.verifyRemoteCertificate`): ART looks it up by its name in a library
+    /// of its own, and in the game's library, which exports only Rust's, it is not seen.
+    fn Java_net_dot_android_crypto_DotnetProxyTrustManager_verifyRemoteCertificate(
+        env: *mut c_void,
+        class: *mut c_void,
+        stream: i64,
+    ) -> u8;
+}
+
+/// What ART calls as the activity loads the game's library, on the activity's thread: .NET's
+/// cryptography started there, where the app's class loader finds its Java, as a thread of the
+/// game's own would not. Its answer is the version of JNI the library needs.
+#[unsafe(no_mangle)]
+extern "system" fn JNI_OnLoad(vm: *mut c_void, reserved: *mut c_void) -> i32 {
+    // SAFETY: the Java VM and the word ART gives a library's JNI_OnLoad, as the start expects them.
+    unsafe { AndroidCryptoNative_InitLibraryOnLoad(vm, reserved) }
+}
 
 /// Plays the game, as its activity starts it: the app given to Bevy's window, the app's own folder
-/// made the home .NET and the engine keep a player's data in, Android's certificate authorities
-/// those .NET trusts, and the game's C# handed the pack.
+/// made the home .NET and the engine keep a player's data in, .NET's Java's native method bound,
+/// and the game's C# handed the pack.
 #[unsafe(no_mangle)]
 fn android_main(app: AndroidApp) {
     abyss_core::logcat::take_standard_streams();
@@ -40,17 +60,21 @@ fn android_main(app: AndroidApp) {
         // SAFETY: as the game starts, before anything of it runs on another thread.
         unsafe { std::env::set_var("HOME", &files) };
     }
-    if std::env::var_os("SSL_CERT_DIR").is_none() {
-        let folders: Vec<&str> = CERTIFICATES
-            .into_iter()
-            .filter(|folder| std::path::Path::new(folder).is_dir())
-            .collect();
-        if !folders.is_empty() {
-            // SAFETY: as above.
-            unsafe { std::env::set_var("SSL_CERT_DIR", folders.join(":")) };
-        }
-    }
     let _ = bevy_android::ANDROID_APP.set(app);
+
+    // SAFETY: the method's own function, taking what its Java declares, `(J)Z`.
+    let bound = unsafe {
+        abyss_core::java::register(
+            "net.dot.android.crypto.DotnetProxyTrustManager",
+            "verifyRemoteCertificate",
+            "(J)Z",
+            Java_net_dot_android_crypto_DotnetProxyTrustManager_verifyRemoteCertificate
+                as *mut c_void,
+        )
+    };
+    if let Err(error) = bound {
+        eprintln!("player: .NET's HTTPS cannot check a server's certificate: {error:?}");
+    }
 
     let Some(apk) = apk() else {
         eprintln!(

@@ -83,21 +83,6 @@ public sealed class AndroidBuildSupportTests : IDisposable
         Assert.Contains(missing, each => each.StartsWith("Rust's x86_64-linux-android target", StringComparison.Ordinal));
     }
 
-    /// <summary>
-    /// The OpenSSL an Android build's notices name is the one tools/android-openssl builds, which the
-    /// SDK carries: its version, and its license, the Apache License 2.0.
-    /// </summary>
-    [Fact]
-    public void TheOpenSslTheNoticesNameIsTheOneBuilt()
-    {
-        string script = File.ReadAllText(Path.Combine(Repository(), "tools", "android-openssl", "build.sh"));
-        Assert.Equal(AndroidBuildSupport.OpenSslVersion, Regex.Match(script, @"^OPENSSL_VERSION=(\S+)$", RegexOptions.Multiline).Groups[1].Value);
-        Assert.Equal(("OpenSSL", "Apache-2.0"), (ThirdPartyNotices.OpenSsl.Name, ThirdPartyNotices.OpenSsl.License));
-        Assert.Contains("Apache License", Assert.Single(ThirdPartyNotices.OpenSsl.Texts), StringComparison.Ordinal);
-    }
-
-    private static string Repository([CallerFilePath] string here = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", ".."));
 
     /// <summary>
     /// Rust's Android targets, for 64-bit ARM and x86-64, are each added where the toolchain a game's
@@ -107,7 +92,7 @@ public sealed class AndroidBuildSupportTests : IDisposable
     [Fact]
     public void RustsTargetIsAddedWhereTheEnginesToolchainHasIt()
     {
-        string channel = System.Text.RegularExpressions.Regex.Match(
+        string channel = Regex.Match(
             File.ReadAllText(Path.Combine(Repository(), "rust", "rust-toolchain.toml")), "channel\\s*=\\s*\"([^\"]*)\"").Groups[1].Value;
         Assert.Equal(channel, AndroidBuildSupport.RustToolchain);
         // Compiled in by the build, not the fallback, which a channel of stable would hide.
@@ -374,6 +359,9 @@ public sealed class AndroidBuildSupportTests : IDisposable
         Assert.False(added);
         Assert.Empty(Directory.GetFileSystemEntries(_folder));
     }
+
+    private static string Repository([CallerFilePath] string here = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", ".."));
 
     private static Func<string, string?> Variables(params (string Name, string Value)[] set) =>
         name => set.FirstOrDefault(each => each.Name == name).Value;

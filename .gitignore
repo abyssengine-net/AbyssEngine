@@ -24,10 +24,6 @@ artifacts/
 *.dll.lib
 *.exp
 
-# OpenSSL and .NET's cryptography for Android, which tools/android-openssl.ps1 builds (and the build
-# server, for the SDK it packs)
-/dotnet/build/android/openssl/
-
 # The engine's packages' native libraries, which the editor's build makes (and the build server
 # brings for other platforms), with the licenses of what they are built from
 /packages/*/native/
