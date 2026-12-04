@@ -275,6 +275,28 @@ A C# class inside another is the Swift type inside another. The engine writes th
 
 `bool`, `int`, `long`, `float`, `double`, `string` and `byte[]` cross as Swift's `Bool`, `Int32`, `Int64`, `Float`, `Double`, `String` and `Data`. A `string?` or `byte[]?` parameter is an optional, `String?` or `Data?`, and null passed for one that isn't nullable throws an `ArgumentNullException`. The function may return an optional either way: a result that isn't nullable throws a `SwiftException` when Swift returns `nil`. The call runs on the thread that makes it. What the function throws arrives as a `SwiftException` with the error's description.
 
+A class, record, struct, array or list crosses as a JSON `String`, the same JSON as with [JavaScript](../web/javascript.md): member and enum names are camel-cased, as Swift's `Codable` types name theirs. Swift reads and writes it with `JSONDecoder` and `JSONEncoder`. A nullable one's null is Swift's `nil`, and JSON that isn't the C# type throws a `SwiftException`.
+
+```csharp
+public sealed record Product(string Id, string? Price);
+
+[SwiftImport]
+public static partial Product[] Products(string[] ids);   // Billing.products(ids:), JSON in and out
+```
+
+```swift
+struct Product: Codable {
+    let id: String
+    let price: String?
+}
+
+static func products(ids: String) throws -> String {
+    let asked = try JSONDecoder().decode([String].self, from: Data(ids.utf8))
+    let found = asked.map { Product(id: $0, price: nil) }
+    return String(decoding: try JSONEncoder().encode(found), as: UTF8.self)
+}
+```
+
 In the editor and on other platforms, a class marked `[SwiftStandIn]` answers instead, with a static method of the same name, parameters and result. Without one, the method returns its result's default and says so once in the **Logs** panel.
 
 ```csharp

@@ -492,6 +492,173 @@ public sealed class SwiftGeneratorTests
         }
     }
 
+    private const string Catalog = """
+        using System.Collections.Generic;
+        using System.Threading.Tasks;
+        using Abyss.Core;
+
+        namespace Acme.Billing;
+
+        public enum Kind
+        {
+            Consumable,
+            NonConsumable,
+        }
+
+        public sealed record Product(string Id, string? Price, Kind Kind, int[] Counts);
+
+        public readonly record struct Spot(int X, int Y);
+
+        public static partial class Catalog
+        {
+            public static readonly List<string> Heard = [];
+
+            [SwiftImport]
+            public static partial Product[] Products(string[] ids);
+
+            [SwiftImport]
+            public static partial Product? Find(string id);
+
+            [SwiftImport]
+            public static partial Product First();
+
+            [SwiftImport]
+            public static partial List<Spot> Moved(List<Spot> spots);
+
+            [SwiftImport]
+            public static partial Spot? Maybe(Spot? spot);
+
+            [SwiftImport]
+            public static partial Task<Product[]> Later(string[] ids);
+
+            [SwiftImport]
+            public static partial Product Broken();
+
+            [SwiftImport]
+            public static partial void Announce();
+
+            [SwiftExport]
+            internal static void Bought(Product product, List<int> counts) => Heard.Add($"{product.Id} {product.Kind} {string.Join(",", counts)}");
+        }
+        """;
+
+    /// <summary>The package's own Swift for <see cref="Catalog"/>, reading and writing its JSON with Codable types.</summary>
+    private const string CatalogSwift = """
+        import Foundation
+
+        enum Kind: String, Codable {
+            case consumable, nonConsumable
+        }
+
+        struct Product: Codable {
+            let id: String
+            let price: String?
+            let kind: Kind
+            let counts: [Int32]
+        }
+
+        struct Spot: Codable {
+            let x: Int32
+            let y: Int32
+        }
+
+        enum Catalog {
+            static func products(ids: String) throws -> String {
+                let asked = try JSONDecoder().decode([String].self, from: Data(ids.utf8))
+                let found = asked.map { Product(id: $0, price: $0 == "gems" ? "$0.99" : nil, kind: $0 == "gems" ? .consumable : .nonConsumable, counts: [1, 2]) }
+                return String(decoding: try JSONEncoder().encode(found), as: UTF8.self)
+            }
+
+            static func find(id: String) -> String? { nil }
+
+            static func first() -> String? { nil }
+
+            static func moved(spots: String) throws -> String {
+                let moved = try JSONDecoder().decode([Spot].self, from: Data(spots.utf8)).map { Spot(x: $0.x + 1, y: $0.y) }
+                return String(decoding: try JSONEncoder().encode(moved), as: UTF8.self)
+            }
+
+            static func maybe(spot: String?) -> String? { spot }
+
+            static func later(ids: String) async throws -> String { try products(ids: ids) }
+
+            static func broken() -> String { "{\"id\": 3" }
+
+            static func announce() {
+                let product = Product(id: "gems", price: nil, kind: .nonConsumable, counts: [])
+                Catalog.bought(product: String(decoding: try! JSONEncoder().encode(product), as: UTF8.self), counts: "[4,5]")
+            }
+        }
+        """;
+
+    /// <summary>
+    /// On a Mac, a class, record, struct, array or list crosses as JSON in a String both ways, read and
+    /// written by Swift's Codable types as by the web bridge's shapes: member and enum names
+    /// camel-cased, a member Swift leaves out read as its default, a nullable one's nil as null, nil
+    /// refused for a result that is not nullable, JSON that is no such value refused with what it was, a
+    /// task's read when it finishes, and an export's read before it is asked for.
+    /// </summary>
+    [Fact]
+    public async Task OnAMacClassesCrossAsJson()
+    {
+        (_, string generated, IReadOnlyList<Diagnostic> diagnostics) = Build(Catalog, ios: true);
+        Assert.DoesNotContain(diagnostics, found => found.Severity >= DiagnosticSeverity.Warning);
+        Assert.Contains("global::Abyss.Core.JSCalls.Write(__writer => global::__AbyssSwiftJson.Write_", generated, StringComparison.Ordinal);
+        Assert.Contains("Catalog.products(ids: __abyssText(a0, l0) ?? \"\")", Glue(generated), StringComparison.Ordinal);
+        Assert.Contains("static func bought(product: String, counts: String) {", Glue(generated), StringComparison.Ordinal);
+        if (!OperatingSystem.IsMacOS())
+        {
+            return;
+        }
+
+        (Assembly package, _, _) = Build(Catalog, ios: true);
+        string folder = Path.Combine(Path.GetTempPath(), "abyss-swift-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string library = Compile(folder, Glue(generated), CatalogSwift);
+            NativeLibrary.SetDllImportResolver(package, (name, _, _) => name == "AcmeBilling" ? NativeLibrary.Load(library) : 0);
+            Type catalog = package.GetType("Acme.Billing.Catalog")!;
+            object? Call(string method, params object?[] arguments) => Called(catalog, method, arguments);
+            string Shown(object? product) => product is null ? "null" : $"{product}".Replace("System.Int32[]", string.Join(",", (int[])product.GetType().GetProperty("Counts")!.GetValue(product)!), StringComparison.Ordinal);
+
+            var products = (Array)Call("Products", [new[] { "gems", "coins" }])!;
+            Assert.Equal(
+                ["Product { Id = gems, Price = $0.99, Kind = Consumable, Counts = 1,2 }", "Product { Id = coins, Price = , Kind = NonConsumable, Counts = 1,2 }"],
+                products.Cast<object>().Select(Shown));
+            Assert.Null(Call("Find", "x"));
+            Assert.Contains("Catalog.first returned nil", Assert.IsType<SwiftException>(Thrown(() => Call("First"))).Message, StringComparison.Ordinal);
+
+            Type spot = package.GetType("Acme.Billing.Spot")!;
+            object spots = Activator.CreateInstance(typeof(List<>).MakeGenericType(spot))!;
+            spots.GetType().GetMethod("Add")!.Invoke(spots, [Activator.CreateInstance(spot, 1, 2)]);
+            Assert.Equal("Spot { X = 2, Y = 2 }", Assert.Single(((System.Collections.IEnumerable)Call("Moved", spots)!).Cast<object>()).ToString());
+            Assert.Null(Call("Maybe", [null]));
+            Assert.Equal("Spot { X = 3, Y = 4 }", Call("Maybe", Activator.CreateInstance(spot, 3, 4))!.ToString());
+
+            var later = (Task)Call("Later", [new[] { "gems" }])!;
+            await StepUntil(later);
+            Assert.Equal("Product { Id = gems, Price = $0.99, Kind = Consumable, Counts = 1,2 }", Shown(((Array)later.GetType().GetProperty("Result")!.GetValue(later)!).GetValue(0)));
+
+            Assert.StartsWith("Swift gave {\"id\": 3, which is no Product", Assert.IsType<SwiftException>(Thrown(() => Call("Broken"))).Message, StringComparison.Ordinal);
+
+            var heard = (List<string>)catalog.GetField("Heard")!.GetValue(null)!;
+            Call("Announce");
+            Step();
+            Assert.Equal(["gems NonConsumable 4,5"], heard);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException)
+            {
+                // The library stays loaded; a test that cannot tidy up is not a test that failed.
+            }
+        }
+    }
+
     /// <summary>
     /// What the build refuses, by name: an import that is no static partial method, a type that does
     /// not cross, a stand-in that differs, an import outside a package, one of a package with no Swift,
@@ -513,6 +680,18 @@ public sealed class SwiftGeneratorTests
 
                 [SwiftImport]
                 public static partial List<int> Counts(object what);
+
+                [SwiftImport]
+                public static partial Opaque Made();
+            }
+
+            public sealed class Opaque
+            {
+                private Opaque()
+                {
+                }
+
+                public int Size { get; }
             }
 
             [SwiftStandIn(typeof(Billing))]
@@ -524,8 +703,8 @@ public sealed class SwiftGeneratorTests
 
         (_, _, IReadOnlyList<Diagnostic> diagnostics) = Build(Wrong, ios: true);
         Assert.Contains(diagnostics, found => found.Id == "ABYSS063" && found.GetMessage().StartsWith("Billing.Whole is marked [SwiftImport]", StringComparison.Ordinal));
-        Assert.Contains(diagnostics, found => found.Id == "ABYSS064" && found.GetMessage().Contains("Billing.Counts's result is System.Collections.Generic.List<int>", StringComparison.Ordinal));
         Assert.Contains(diagnostics, found => found.Id == "ABYSS064" && found.GetMessage().Contains("Billing.Counts's parameter what is object", StringComparison.Ordinal));
+        Assert.Contains(diagnostics, found => found.Id == "ABYSS064" && found.GetMessage().Contains("Billing.Made's result is Acme.Billing.Opaque, which does not cross to Swift: it cannot be made from Swift's JSON", StringComparison.Ordinal));
 
         const string Simple = """
             using Abyss.Core;
@@ -568,7 +747,7 @@ public sealed class SwiftGeneratorTests
                 public static int Counted(int count) => count;
 
                 [SwiftExport]
-                public static void Listed(List<int> counts) { }
+                public static void Listed(object counts) { }
 
                 [SwiftExport]
                 public static void Fine(string purchase) { }
@@ -577,7 +756,7 @@ public sealed class SwiftGeneratorTests
         (_, _, diagnostics) = Build(Exports, ios: true);
         Assert.Contains(diagnostics, found => found.Id == "ABYSS068" && found.GetMessage().StartsWith("Purchases.Bought is marked [SwiftExport], so Swift calls it", StringComparison.Ordinal));
         Assert.Contains(diagnostics, found => found.Id == "ABYSS068" && found.GetMessage().StartsWith("Purchases.Counted is marked [SwiftExport]", StringComparison.Ordinal));
-        Assert.Contains(diagnostics, found => found.Id == "ABYSS064" && found.GetMessage().Contains("Purchases.Listed's parameter counts is System.Collections.Generic.List<int>", StringComparison.Ordinal));
+        Assert.Contains(diagnostics, found => found.Id == "ABYSS064" && found.GetMessage().Contains("Purchases.Listed's parameter counts is object", StringComparison.Ordinal));
         (_, _, diagnostics) = Build(Exports, ios: true, game: true);
         Assert.Contains(diagnostics, found => found.Id == "ABYSS066" && found.GetMessage().StartsWith("Purchases.Fine is marked [SwiftExport], and only a package has Swift", StringComparison.Ordinal));
     }
@@ -598,6 +777,20 @@ public sealed class SwiftGeneratorTests
 
         Assert.True(task.IsCompleted, "Swift settled nothing");
         return await task;
+    }
+
+    /// <summary>A task stepped until Swift has settled it, of whatever result.</summary>
+    private static async Task StepUntil(Task task)
+    {
+        var waited = Stopwatch.StartNew();
+        while (!task.IsCompleted && waited.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            await Task.Delay(5);
+            Step();
+        }
+
+        Assert.True(task.IsCompleted, "Swift settled nothing");
+        await task;
     }
 
     /// <summary>The Swift between the marks of SwiftGlue.g.cs, as a build for iOS takes it.</summary>
@@ -720,6 +913,7 @@ public sealed class SwiftGeneratorTests
     private static MetadataReference[] BuildReferences()
     {
         _ = typeof(SwiftImportAttribute).Assembly;
+        _ = typeof(System.Text.Json.Utf8JsonWriter).Assembly;
 
         return [.. AppDomain.CurrentDomain
             .GetAssemblies()

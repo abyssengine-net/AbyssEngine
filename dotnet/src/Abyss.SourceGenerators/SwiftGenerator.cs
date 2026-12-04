@@ -5,6 +5,8 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Shape = Abyss.SourceGenerators.JSGenerator.Shape;
+using ShapeKind = Abyss.SourceGenerators.JSGenerator.ShapeKind;
 
 namespace Abyss.SourceGenerators;
 
@@ -33,7 +35,9 @@ namespace Abyss.SourceGenerators;
 /// </para>
 /// <para>
 /// A string or an array crosses as a pointer and a length, -1 for nil, read where it lies by the side
-/// it is given to; what Swift gives back it allocates, for the C# to free. A <c>Task</c> import's entry
+/// it is given to; what Swift gives back it allocates, for the C# to free. A class, record, struct,
+/// array or list crosses as JSON in a string, which the C# writes and reads as the web bridge's shapes
+/// do (<see cref="JSGenerator"/>) and Swift's are all strings. A <c>Task</c> import's entry
 /// point starts a Swift task and returns, and the task settles the call through a C function of the
 /// engine's it is given (<c>SwiftCalls.Settle</c>). An export's Swift calls a C# entry point whose
 /// address the package's C# gives its Swift as the game starts, from a module initializer.
@@ -57,12 +61,14 @@ public sealed class SwiftGenerator : IIncrementalGenerator
     private const string StandInAttribute = "Abyss.Core.SwiftStandInAttribute";
     private const string Calls = "global::Abyss.Core.SwiftCalls";
     private const string Entries = "global::__AbyssSwift";
+    private const string JS = "global::Abyss.Core.JSCalls";
+    private const string JsonHelper = "global::__AbyssSwiftJson";
 
     /// <summary>The C function a Swift task settles a call with, as Swift spells its type: <c>SwiftCalls.Settle</c>'s.</summary>
     private const string SettleType = "@convention(c) (Int64, UInt8, Int64, Double, UnsafePointer<UInt8>?, Int32) -> Void";
 
     /// <summary>What does cross, for a diagnostic that says what does not.</summary>
-    private const string Crossed = "bool, int, long, float, double, string and byte[] do, and a Task of them for a [SwiftImport] method";
+    private const string Crossed = "bool, int, long, float, double, string and byte[] do, and so do classes, records, structs, arrays and lists, as JSON";
 
     private static readonly SymbolDisplayFormat Emitted = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
@@ -148,15 +154,16 @@ public sealed class SwiftGenerator : IIncrementalGenerator
             valued = task.TypeArguments.Length == 1 ? task.TypeArguments[0] : null;
         }
 
+        Shape? resultJson = null;
         if (valued is not null)
         {
-            if (CrossingOf(valued) is { } crossing)
+            if (WayOf(valued, read: true, out string why) is { } way)
             {
-                result = crossing;
+                (result, resultJson) = (way.Kind, way.Json);
             }
             else
             {
-                diagnostics.Add(Diagnostic.Create(Diagnostics.SwiftTypeDoesNotCross, location, shown, "result", valued.ToDisplayString(), Crossed));
+                diagnostics.Add(Diagnostic.Create(Diagnostics.SwiftTypeDoesNotCross, location, shown, "result", valued.ToDisplayString(), why));
                 broken = true;
             }
         }
@@ -164,13 +171,13 @@ public sealed class SwiftGenerator : IIncrementalGenerator
         var parameters = new List<SwiftParameter>();
         foreach (IParameterSymbol parameter in method.Parameters)
         {
-            if (ParameterOf(parameter) is { } crossing)
+            if (ParameterOf(parameter, read: false, out string why) is { } crossing)
             {
                 parameters.Add(crossing);
             }
             else
             {
-                diagnostics.Add(Diagnostic.Create(Diagnostics.SwiftTypeDoesNotCross, parameter.Locations.FirstOrDefault() ?? location, shown, "parameter " + parameter.Name, parameter.Type.ToDisplayString(), Crossed));
+                diagnostics.Add(Diagnostic.Create(Diagnostics.SwiftTypeDoesNotCross, parameter.Locations.FirstOrDefault() ?? location, shown, "parameter " + parameter.Name, parameter.Type.ToDisplayString(), why));
                 broken = true;
             }
         }
@@ -188,6 +195,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
             method.ReturnsVoid ? "void" : method.ReturnType.ToDisplayString(Emitted),
             valued?.ToDisplayString(Emitted),
             result,
+            resultJson,
             later,
             valued?.NullableAnnotation != NullableAnnotation.NotAnnotated,
             parameters.ToImmutableArray(),
@@ -198,13 +206,52 @@ public sealed class SwiftGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// A parameter as it crosses to Swift; null for one that does not. A string or an array it says is
-    /// never null is Swift's <c>String</c> or <c>Data</c>; one that may be is an optional.
+    /// A parameter as it crosses to Swift, its JSON read where it comes from Swift; null, and
+    /// <paramref name="why"/>, for one that does not. A string, an array or a value as JSON that it says
+    /// is never null is Swift's <c>String</c> or <c>Data</c>; one that may be is an optional.
     /// </summary>
-    private static SwiftParameter? ParameterOf(IParameterSymbol parameter) =>
-        CrossingOf(parameter.Type) is { } crossing && !parameter.IsParams
-            ? new SwiftParameter(parameter.Name, parameter.Type.ToDisplayString(Emitted), crossing, parameter.Type.NullableAnnotation != NullableAnnotation.NotAnnotated)
-            : null;
+    private static SwiftParameter? ParameterOf(IParameterSymbol parameter, bool read, out string why)
+    {
+        if (WayOf(parameter.Type, read, out why) is not { } way || parameter.IsParams)
+        {
+            return null;
+        }
+
+        bool nullable = way.Json is { } shape
+            ? shape.Kind == ShapeKind.Nullable || (JSGenerator.IsReference(shape) && parameter.Type.NullableAnnotation != NullableAnnotation.NotAnnotated)
+            : parameter.Type.NullableAnnotation != NullableAnnotation.NotAnnotated;
+        return new SwiftParameter(parameter.Name, parameter.Type.ToDisplayString(Emitted), way.Kind, nullable, way.Json);
+    }
+
+    /// <summary>
+    /// How a type crosses to Swift: as Swift's own of its kind, or a class, record, struct, array or list
+    /// as JSON in a <c>String</c>, written and read as the web bridge's are; null, and
+    /// <paramref name="why"/>, for one that does not, or that cannot be made from Swift's where it is
+    /// <paramref name="read"/>.
+    /// </summary>
+    private static Way? WayOf(ITypeSymbol type, bool read, out string why)
+    {
+        why = string.Empty;
+        if (CrossingOf(type) is { } crossing)
+        {
+            return new Way(crossing, null);
+        }
+
+        Shape? shape = JSGenerator.ShapeOf(type, 0, ImmutableHashSet<string>.Empty);
+        if (shape is not ({ Kind: ShapeKind.Object or ShapeKind.Array or ShapeKind.List } or { Kind: ShapeKind.Nullable, Element.Kind: ShapeKind.Object }))
+        {
+            why = Crossed;
+            return null;
+        }
+
+        if (read && !shape.Readable)
+        {
+            why = "it cannot be made from Swift's JSON: it has no public constructor whose parameters are its members, and no parameterless one";
+            return null;
+        }
+
+        return new Way(Crossing.Json, shape);
+    }
 
     /// <summary>What a type crosses to Swift as; null for one that does not.</summary>
     private static Crossing? CrossingOf(ITypeSymbol type) => type switch
@@ -266,13 +313,13 @@ public sealed class SwiftGenerator : IIncrementalGenerator
         var parameters = new List<SwiftParameter>();
         foreach (IParameterSymbol parameter in method.Parameters)
         {
-            if (ParameterOf(parameter) is { } crossing)
+            if (ParameterOf(parameter, read: true, out string why) is { } crossing)
             {
                 parameters.Add(crossing);
             }
             else
             {
-                diagnostics.Add(Diagnostic.Create(Diagnostics.SwiftTypeDoesNotCross, parameter.Locations.FirstOrDefault() ?? location, shown, "parameter " + parameter.Name, parameter.Type.ToDisplayString(), Crossed));
+                diagnostics.Add(Diagnostic.Create(Diagnostics.SwiftTypeDoesNotCross, parameter.Locations.FirstOrDefault() ?? location, shown, "parameter " + parameter.Name, parameter.Type.ToDisplayString(), why));
             }
         }
 
@@ -387,13 +434,23 @@ public sealed class SwiftGenerator : IIncrementalGenerator
             return;
         }
 
+        // How what crosses as JSON is written and read, each shape once, as the web bridge writes and reads it.
+        var shapes = new Dictionary<string, Shape>();
+        foreach (Shape shape in numbered.SelectMany(each => each.Method.Parameters.Select(parameter => parameter.Json).Append(each.Method.ResultJson))
+            .Concat(exports.SelectMany(each => each.Parameters.Select(parameter => parameter.Json))).OfType<Shape>())
+        {
+            JSGenerator.Gather(shape, shapes);
+        }
+
+        EmitJson(context, shapes);
+
         // The entry points, as the C# calls them: straight, as a package's native library's are.
         w.Line("#if ABYSS_IOS");
         w.Line("internal static unsafe class __AbyssSwift");
         w.Open();
         foreach ((SwiftMethod method, int index) in numbered)
         {
-            string parameters = string.Concat(method.Parameters.Select((parameter, at) => parameter.Kind is Crossing.String or Crossing.Bytes
+            string parameters = string.Concat(method.Parameters.Select((parameter, at) => Pointed(parameter.Kind)
                 ? $"byte* __a{at}, int __l{at}, "
                 : $"{Native(parameter.Kind)} __a{at}, "));
             string ends;
@@ -404,9 +461,9 @@ public sealed class SwiftGenerator : IIncrementalGenerator
             }
             else
             {
-                string result = method.Result is Crossing.String or Crossing.Bytes ? "byte** __result, int* __resultLength, " : string.Empty;
+                string result = Pointed(method.Result) ? "byte** __result, int* __resultLength, " : string.Empty;
                 ends = result + "byte** __error, int* __errorLength";
-                returns = method.Result is Crossing.String or Crossing.Bytes or Crossing.Void ? "void" : Native(method.Result);
+                returns = Pointed(method.Result) || method.Result == Crossing.Void ? "void" : Native(method.Result);
             }
 
             w.Line($"[global::System.Runtime.InteropServices.DllImport({JSGenerator.Literal(project.Module)}, EntryPoint = {JSGenerator.Literal(EntryPoint(project.Module, index))})]");
@@ -428,6 +485,34 @@ public sealed class SwiftGenerator : IIncrementalGenerator
 
         w.Line("#endif");
         context.AddSource("SwiftBridge.g.cs", w.ToString());
+    }
+
+    /// <summary>How each value that crosses to Swift as JSON is written and read, as the web bridge writes and reads it.</summary>
+    private static void EmitJson(SourceProductionContext context, Dictionary<string, Shape> shapes)
+    {
+        if (shapes.Count == 0)
+        {
+            return;
+        }
+
+        var w = new IndentedWriter();
+        w.Line("// <auto-generated/>");
+        w.Line("// How what the package's Swift takes and gives as JSON is written and read.");
+        w.Line("#nullable enable");
+        w.Line("#pragma warning disable CS0168, CS0219, CS1591, CS8600, CS8601, CS8602, CS8603, CS8604, CS8619, CS8625");
+        w.Blank();
+        w.Line("#if ABYSS_IOS");
+        w.Line("internal static class __AbyssSwiftJson");
+        w.Open();
+        foreach (Shape shape in shapes.Values.OrderBy(shape => shape.Key, StringComparer.Ordinal))
+        {
+            JSGenerator.Writer(w, shape);
+            JSGenerator.Reader(w, shape);
+        }
+
+        w.Close();
+        w.Line("#endif");
+        context.AddSource("SwiftJson.g.cs", w.ToString());
     }
 
     /// <summary>Each method marked, by where it is, its name and its attribute's: for what refuses them all alike.</summary>
@@ -488,9 +573,9 @@ public sealed class SwiftGenerator : IIncrementalGenerator
         bool gives = method.Later || method.Result != Crossing.Void;
         w.Line("#if ABYSS_IOS");
 
-        // A string or an array it says is never null, given null all the same: refused here, as Swift's
-        // String and Data cannot be nil.
-        foreach (SwiftParameter parameter in method.Parameters.Where(parameter => parameter.Kind is Crossing.String or Crossing.Bytes && !parameter.Nullable))
+        // A string, an array or a value as JSON it says is never null, given null all the same: refused
+        // here, as Swift's String and Data cannot be nil.
+        foreach (SwiftParameter parameter in method.Parameters.Where(parameter => Pointed(parameter.Kind) && !parameter.Nullable && (parameter.Json is null || JSGenerator.IsReference(parameter.Json))))
         {
             w.Line($"global::System.ArgumentNullException.ThrowIfNull({JSGenerator.Identifier(parameter.Name)});");
         }
@@ -520,6 +605,11 @@ public sealed class SwiftGenerator : IIncrementalGenerator
                     w.Line($"byte[]? __b{at} = {name};");
                     given.Add($"__p{at}, {Calls}.LengthOf(__b{at})");
                     break;
+                case Crossing.Json:
+                    string written = $"{JS}.Write(__writer => {JsonHelper}.Write_{parameter.Json!.Key}(__writer, {name}))";
+                    w.Line($"byte[]? __b{at} = {Calls}.Utf8({(parameter.Nullable ? $"{name} is null ? null : {written}" : written)});");
+                    given.Add($"__p{at}, {Calls}.LengthOf(__b{at})");
+                    break;
                 case Crossing.Bool:
                     given.Add($"{name} ? (byte)1 : (byte)0");
                     break;
@@ -529,7 +619,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
             }
         }
 
-        bool bytesOut = !method.Later && method.Result is Crossing.String or Crossing.Bytes;
+        bool bytesOut = !method.Later && Pointed(method.Result);
         if (method.Later)
         {
             given.Add($"__call, {Calls}.Settle");
@@ -554,7 +644,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
 
         for (int at = 0; at < method.Parameters.Length; at++)
         {
-            if (method.Parameters[at].Kind is Crossing.String or Crossing.Bytes)
+            if (Pointed(method.Parameters[at].Kind))
             {
                 w.Line($"fixed (byte* __p{at} = __b{at})");
             }
@@ -584,6 +674,10 @@ public sealed class SwiftGenerator : IIncrementalGenerator
                     w.Line(method.Nullable
                         ? $"return {Calls}.TakeBytes(__result, __resultLength);"
                         : $"return {Calls}.TakeBytes(__result, __resultLength) ?? {Calls}.ReturnedNull<byte[]>({named});");
+                    break;
+                case Crossing.Json:
+                    // Swift's nil is JSON's null where the result may be null, and refused where it may not.
+                    w.Line($"return {Calls}.ReadJson({Calls}.TakeString(__result, __resultLength), {JsonHelper}.Read_{method.ResultJson!.Key}, {(method.Nullable ? "null" : named)})!;");
                     break;
                 case Crossing.Bool:
                     w.Line("return __value != 0;");
@@ -625,6 +719,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
         Crossing.String => method.Nullable
             ? $"{Calls}.Text(__settled.Bytes)"
             : $"{Calls}.Text(__settled.Bytes) ?? {Calls}.ReturnedNull<string>({named})",
+        Crossing.Json => $"{Calls}.ReadJson({Calls}.Text(__settled.Bytes), {JsonHelper}.Read_{method.ResultJson!.Key}, {(method.Nullable ? "null" : named)})!",
         _ => method.Nullable
             ? "__settled.Bytes"
             : $"__settled.Bytes ?? {Calls}.ReturnedNull<byte[]>({named})",
@@ -645,7 +740,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
         w.Open();
         for (int index = 0; index < exports.Length; index++)
         {
-            string pointer = "delegate* unmanaged<" + string.Concat(exports[index].Parameters.Select(parameter => parameter.Kind is Crossing.String or Crossing.Bytes ? "byte*, int, " : Native(parameter.Kind) + ", ")) + "void>";
+            string pointer = "delegate* unmanaged<" + string.Concat(exports[index].Parameters.Select(parameter => Pointed(parameter.Kind) ? "byte*, int, " : Native(parameter.Kind) + ", ")) + "void>";
             w.Line($"{Entries}.Bind{index}((nint)({pointer})&Export{index});");
         }
 
@@ -653,7 +748,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
         for (int index = 0; index < exports.Length; index++)
         {
             SwiftExport method = exports[index];
-            string parameters = string.Join(", ", method.Parameters.Select((parameter, at) => parameter.Kind is Crossing.String or Crossing.Bytes
+            string parameters = string.Join(", ", method.Parameters.Select((parameter, at) => Pointed(parameter.Kind)
                 ? $"byte* __a{at}, int __l{at}"
                 : $"{Native(parameter.Kind)} __a{at}"));
             w.Blank();
@@ -673,6 +768,11 @@ public sealed class SwiftGenerator : IIncrementalGenerator
                         break;
                     case Crossing.Bytes:
                         w.Line($"byte[]? __v{at} = {Calls}.ReadBytes(__a{at}, __l{at});");
+                        arguments.Add($"__v{at}!");
+                        break;
+                    case Crossing.Json:
+                        // Read on Swift's thread, while Swift holds its bytes, before the method is asked for.
+                        w.Line($"var __v{at} = {Calls}.ReadJson({Calls}.ReadString(__a{at}, __l{at}), {JsonHelper}.Read_{method.Parameters[at].Json!.Key}, null);");
                         arguments.Add($"__v{at}!");
                         break;
                     case Crossing.Bool:
@@ -803,7 +903,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
             string label = Label(parameter.Name);
             switch (parameter.Kind)
             {
-                case Crossing.String:
+                case Crossing.String or Crossing.Json:
                     parameters.Add($"_ a{at}: UnsafePointer<UInt8>?, _ l{at}: Int32");
                     arguments.Add((label, parameter.Nullable ? $"__abyssText(a{at}, l{at})" : $"__abyssText(a{at}, l{at}) ?? \"\""));
                     break;
@@ -829,7 +929,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
     private static void Entry(IndentedWriter w, SwiftMethod method, string module, int index)
     {
         (List<string> parameters, List<(string Label, string Value)> arguments) = Given(method);
-        bool bytesOut = method.Result is Crossing.String or Crossing.Bytes;
+        bool bytesOut = Pointed(method.Result);
         if (bytesOut)
         {
             parameters.Add("_ result: UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>, _ resultLength: UnsafeMutablePointer<Int32>");
@@ -838,7 +938,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
         parameters.Add("_ __error: UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>, _ __errorLength: UnsafeMutablePointer<Int32>");
         string returns = method.Result switch
         {
-            Crossing.Void or Crossing.String or Crossing.Bytes => string.Empty,
+            Crossing.Void or Crossing.String or Crossing.Bytes or Crossing.Json => string.Empty,
             Crossing.Bool => " -> UInt8",
             _ => " -> " + SwiftType(method.Result),
         };
@@ -855,7 +955,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
             case Crossing.Void:
                 w.Line($"        try __abyssCall({call})");
                 break;
-            case Crossing.String:
+            case Crossing.String or Crossing.Json:
                 w.Line($"        let value: String? = try __abyssCall({call})");
                 w.Line("        __abyssGive(value?.utf8, result, resultLength)");
                 break;
@@ -873,7 +973,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
 
         w.Line("    } catch {");
         w.Line("        __abyssThrew(error, __error, __errorLength)");
-        if (method.Result is not (Crossing.Void or Crossing.String or Crossing.Bytes))
+        if (method.Result is not (Crossing.Void or Crossing.String or Crossing.Bytes or Crossing.Json))
         {
             w.Line("        return 0");
         }
@@ -919,7 +1019,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
                 w.Line($"            let value: {SwiftType(method.Result)} = try await __abyssLater({call})");
                 w.Line("            __settle(__call, 1, 0, Double(value), nil, -1)");
                 break;
-            case Crossing.String:
+            case Crossing.String or Crossing.Json:
                 w.Line($"            let value: String? = try await __abyssLater({call})");
                 w.Line("            __abyssSettle(__settle, __call, value?.utf8)");
                 break;
@@ -946,10 +1046,10 @@ public sealed class SwiftGenerator : IIncrementalGenerator
         var declared = new List<string>();
         foreach (SwiftParameter parameter in method.Parameters)
         {
-            types.Add(parameter.Kind is Crossing.String or Crossing.Bytes ? "UnsafePointer<UInt8>?, Int32" : parameter.Kind == Crossing.Bool ? "UInt8" : SwiftType(parameter.Kind));
+            types.Add(Pointed(parameter.Kind) ? "UnsafePointer<UInt8>?, Int32" : parameter.Kind == Crossing.Bool ? "UInt8" : SwiftType(parameter.Kind));
             string type = parameter.Kind switch
             {
-                Crossing.String => parameter.Nullable ? "String?" : "String",
+                Crossing.String or Crossing.Json => parameter.Nullable ? "String?" : "String",
                 Crossing.Bytes => parameter.Nullable ? "Data?" : "Data",
                 Crossing.Bool => "Bool",
                 _ => SwiftType(parameter.Kind),
@@ -979,7 +1079,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
             string name = Value(parameter.Name);
             switch (parameter.Kind)
             {
-                case Crossing.String or Crossing.Bytes:
+                case Crossing.String or Crossing.Bytes or Crossing.Json:
                     string bytes = parameter.Kind == Crossing.Bytes ? name : parameter.Nullable ? name + "?.utf8" : name + ".utf8";
                     w.Line($"{indent}__abyssWith({bytes}) {{ a{at}, l{at} in");
                     indent += "    ";
@@ -1015,6 +1115,9 @@ public sealed class SwiftGenerator : IIncrementalGenerator
     /// <summary>A parameter's name as a value in a function's body, in backticks where it is one of Swift's words.</summary>
     private static string Value(string name) => ValueKeywords.Contains(name) ? "`" + name + "`" : name;
 
+    /// <summary>Whether a value crosses as a pointer and a length: a string, an array, or JSON.</summary>
+    private static bool Pointed(Crossing crossing) => crossing is Crossing.String or Crossing.Bytes or Crossing.Json;
+
     /// <summary>What a value is to C#'s side of an entry point: Swift's Bool a byte.</summary>
     private static string Native(Crossing crossing) => crossing switch
     {
@@ -1047,9 +1150,15 @@ public sealed class SwiftGenerator : IIncrementalGenerator
         Double,
         String,
         Bytes,
+
+        /// <summary>A class, record, struct, array or list, as JSON in a <c>String</c>.</summary>
+        Json,
     }
 
-    private sealed record SwiftParameter(string Name, string Emitted, Crossing Kind, bool Nullable);
+    /// <summary>How a value crosses: its kind, and for JSON the shape it is written and read as.</summary>
+    private sealed record Way(Crossing Kind, Shape? Json);
+
+    private sealed record SwiftParameter(string Name, string Emitted, Crossing Kind, bool Nullable, Shape? Json);
 
     private sealed record SwiftMethod(
         string Type,
@@ -1063,6 +1172,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
         string ReturnEmitted,
         string? ValueEmitted,
         Crossing Result,
+        Shape? ResultJson,
         bool Later,
         bool Nullable,
         ImmutableArray<SwiftParameter> Parameters,
@@ -1072,7 +1182,7 @@ public sealed class SwiftGenerator : IIncrementalGenerator
         ImmutableArray<Diagnostic> Diagnostics)
     {
         public static SwiftMethod Failed(Location location, List<Diagnostic> diagnostics) =>
-            new(string.Empty, string.Empty, default, null, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, null, Crossing.Void, false, false, ImmutableArray<SwiftParameter>.Empty, string.Empty, location, true, diagnostics.ToImmutableArray());
+            new(string.Empty, string.Empty, default, null, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, null, Crossing.Void, null, false, false, ImmutableArray<SwiftParameter>.Empty, string.Empty, location, true, diagnostics.ToImmutableArray());
     }
 
     /// <summary>A <c>[SwiftExport]</c> method: <see cref="Method"/> as its entry point calls it, empty where the build refused it.</summary>

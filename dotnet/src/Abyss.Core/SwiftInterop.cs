@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.Json;
 
 namespace Abyss.Core;
 
@@ -17,8 +18,10 @@ namespace Abyss.Core;
 /// Its parameters are the Swift function's, labeled with their names: <c>bool</c>, <c>int</c>,
 /// <c>long</c>, <c>float</c>, <c>double</c>, <c>string</c> and <c>byte[]</c> cross as Swift's
 /// <c>Bool</c>, <c>Int32</c>, <c>Int64</c>, <c>Float</c>, <c>Double</c>, <c>String</c> and <c>Data</c>,
-/// a nullable string or array as an optional. Its result may be Swift's optional either way: a result
-/// that is not nullable refuses Swift's nil.
+/// a nullable string or array as an optional. A class, record, struct, array or list crosses as JSON in
+/// a <c>String</c>, written and read as for <see cref="JSImportAttribute"/>: member and enum names
+/// camel-cased, as Swift's <c>JSONEncoder</c> and <c>JSONDecoder</c> name a <c>Codable</c> type's. Its
+/// result may be Swift's optional either way: a result that is not nullable refuses Swift's nil.
 /// </para>
 /// <para>
 /// The engine writes the Swift that calls the function too, and compiles it with the package's Swift:
@@ -226,6 +229,34 @@ public static class SwiftCalls
 
         task = waiting.Task;
         return call;
+    }
+
+    /// <summary>
+    /// The value the JSON <paramref name="json"/> Swift gave holds, read by <paramref name="read"/>: Swift's
+    /// nil read as JSON's null, or refused as <see cref="ReturnedNull{T}"/> refuses it where
+    /// <paramref name="refusing"/> names the function that gave it.
+    /// </summary>
+    /// <exception cref="SwiftException">It is no such value, or a nil refused.</exception>
+    public static T ReadJson<T>(string? json, JSRead<T> read, string? refusing)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        if (json is null && refusing is not null)
+        {
+            return ReturnedNull<T>(refusing);
+        }
+
+        json ??= "null";
+        try
+        {
+            Utf8JsonReader reader = new(Encoding.UTF8.GetBytes(json));
+            reader.Read();
+            return read(ref reader);
+        }
+        catch (Exception wrong) when (wrong is JsonException or InvalidOperationException or FormatException)
+        {
+            string shown = json.Length <= 80 ? json : json[..77] + "...";
+            throw new SwiftException($"Swift gave {shown}, which is no {typeof(T).Name}: {wrong.Message}");
+        }
     }
 
     /// <summary>A string's UTF-8 Swift gave read; null for nil.</summary>

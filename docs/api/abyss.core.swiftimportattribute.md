@@ -10,7 +10,7 @@ public sealed class SwiftImportAttribute : Attribute
 
 ## Remarks
 
-Its parameters are the Swift function's, labeled with their names: `bool`, `int`, `long`, `float`, `double`, `string` and `byte[]` cross as Swift's `Bool`, `Int32`, `Int64`, `Float`, `Double`, `String` and `Data`, a nullable string or array as an optional. Its result may be Swift's optional either way: a result that is not nullable refuses Swift's nil.
+Its parameters are the Swift function's, labeled with their names: `bool`, `int`, `long`, `float`, `double`, `string` and `byte[]` cross as Swift's `Bool`, `Int32`, `Int64`, `Float`, `Double`, `String` and `Data`, a nullable string or array as an optional. A class, record, struct, array or list crosses as JSON in a `String`, written and read as for [`JSImportAttribute`](abyss.core.jsimportattribute.md): member and enum names camel-cased, as Swift's `JSONEncoder` and `JSONDecoder` name a `Codable` type's. Its result may be Swift's optional either way: a result that is not nullable refuses Swift's nil.
 
 The engine writes the Swift that calls the function too, and compiles it with the package's Swift: a function that is not there, or takes or gives another type, stops the build, by swiftc's error. The call runs on the thread that makes it. What the function throws arrives as a [`SwiftException`](abyss.core.swiftexception.md) with its message. Only a package's methods call Swift, as its `ios` folder holds the Swift they call.
 
