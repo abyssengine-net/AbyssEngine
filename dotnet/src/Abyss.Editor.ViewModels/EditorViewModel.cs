@@ -219,6 +219,14 @@ public sealed class EditorViewModel
                 return;
             }
 
+            // A control made from a UI document's menu, the first of its kind, brings its rules to
+            // the theme, and an undo takes them away with it.
+            if (change is CreateChange { What.Dropped: false, Styled: null } create && Stage is { IsUi: true }
+                && RulesFor(create.What) is { } rules)
+            {
+                change = create with { Styled = rules };
+            }
+
             Commit(change);
 
             // Made from a menu or a key, it is named next; made again by a redo, or of a file
@@ -1166,17 +1174,17 @@ public sealed class EditorViewModel
     }
 
     /// <summary>
-    /// Gives the project's theme the rules the control <paramref name="what"/> is styled by, the
-    /// first time one is made: appended to the theme sheet where it has none for its class; or
-    /// written into a sheet made for it, <see cref="UiControls.ThemePath"/>, which Project Settings
-    /// then names, where it names none. Nothing for what is no control, or with no game open.
+    /// What making the control <paramref name="what"/> gives the project's theme, the first time one
+    /// is made: its rules appended to the theme sheet where it has none for its class; or written into
+    /// a sheet made for it, <see cref="UiControls.ThemePath"/>, which Project Settings then names,
+    /// where it names none. Null for what is no control, with no game open, or where the theme has
+    /// its rules already.
     /// </summary>
     /// <remarks>
-    /// Not a step of the history: the rules stay as the control is undone, styling nothing until one
-    /// is made again, and a sheet is a file a person edits as text.
+    /// Done and undone with the control (<see cref="CreateChange.Styled"/>, <see cref="Restyle"/>), so
+    /// undoing the first control of a kind leaves the theme as it was.
     /// </remarks>
-    /// <returns>The sheet written to, under the asset root; null where nothing was written.</returns>
-    public string? StyleControl(NewEntity what)
+    public ThemeRules? RulesFor(NewEntity what)
     {
         ArgumentNullException.ThrowIfNull(what);
         if (UiControls.RulesOf(what) is not { } rules || Project.Root.Length == 0 || !Ui.HasGame)
@@ -1185,24 +1193,58 @@ public sealed class EditorViewModel
         }
 
         string theme = Ui.Theme ?? UiControls.ThemePath;
-        string file = Path.Combine(Project.Root, theme.Replace('/', Path.DirectorySeparatorChar));
-        bool there = File.Exists(file);
-        string text = there ? File.ReadAllText(file) : UiControls.ThemeHeader;
-        string? written = null;
-        if (!there || !UiControls.Styles(text, what))
+        string file = SheetFile(theme);
+        string? before = File.Exists(file) ? File.ReadAllText(file) : null;
+        string after = before is not null && UiControls.Styles(before, what)
+            ? before
+            : (before ?? UiControls.ThemeHeader).TrimEnd() + "\n" + rules;
+        bool named = Ui.Theme is null;
+        return after == before && !named ? null : new ThemeRules(theme, before, after, named);
+    }
+
+    /// <summary>
+    /// Writes the rules a control gave the theme, forwards, or takes them away, backwards: the sheet's
+    /// text, and Project Settings naming it where that came with them. Nothing where the sheet no
+    /// longer says what the other way left: an edit made to it since outside the editor stays.
+    /// </summary>
+    /// <param name="theme">What the control gave the theme.</param>
+    /// <param name="forward">Whether it is done, rather than undone.</param>
+    internal void Restyle(ThemeRules theme, bool forward)
+    {
+        ArgumentNullException.ThrowIfNull(theme);
+        string file = SheetFile(theme.Sheet);
+        string? now = File.Exists(file) ? File.ReadAllText(file) : null;
+        if (now != (forward ? theme.Before : theme.After))
+        {
+            return;
+        }
+
+        // Named after the sheet is there, and no longer before it goes, so the game is never told
+        // of a theme that has no file.
+        if (theme.Named && !forward)
+        {
+            Ui.SetTheme(null);
+        }
+
+        string? text = forward ? theme.After : theme.Before;
+        if (text is null)
+        {
+            File.Delete(file);
+        }
+        else if (text != now)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            File.WriteAllText(file, text.TrimEnd() + "\n" + rules);
-            written = theme;
+            File.WriteAllText(file, text);
         }
 
-        if (Ui.Theme is null)
+        if (theme.Named && forward)
         {
-            Ui.SetTheme(theme);
+            Ui.SetTheme(theme.Sheet);
         }
-
-        return written;
     }
+
+    /// <summary>A sheet's file, from its path under the asset root.</summary>
+    private string SheetFile(string sheet) => Path.Combine(Project.Root, sheet.Replace('/', Path.DirectorySeparatorChar));
 
     /// <summary>Makes <paramref name="history"/> the one changes are recorded in and taken back from.</summary>
     private void UseHistory(History history)

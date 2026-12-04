@@ -42,7 +42,7 @@ The row at the top of the Scene panel sets the screen size to lay out at. **:hov
 
 ## Controls
 
-While a document is open, the Hierarchy's **+** menu lists **UI** controls. The first control of each kind adds its style rules to the project theme, `ui/theme.css`, so every document's controls look alike.
+While a document is open, the Hierarchy's **+** menu lists **UI** controls. The first control of each kind adds its style rules to the project theme, `ui/theme.css`, so every document's controls look alike. Undo takes the rules out again with the control, unless you've changed the theme in another editor since.
 
 | Control | Parts | Classes |
 | --- | --- | --- |

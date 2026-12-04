@@ -458,7 +458,28 @@ public sealed record CreateChange(NewEntity What, string Called, Placement To, M
 {
     /// <inheritdoc/>
     public override string Name => $"create {Called}";
+
+    /// <summary>
+    /// The rules a control made in a UI document gave the project's theme, the first of its kind:
+    /// written as it is made and made again, taken away as it is undone. Null for none.
+    /// </summary>
+    public ThemeRules? Styled { get; init; }
 }
+
+/// <summary>
+/// The rules a control made in a UI document added to the project's theme sheet, and the sheet's text
+/// before and after; see <see cref="CreateChange.Styled"/>.
+/// </summary>
+/// <remarks>
+/// A sheet is a file a person edits as text, in another editor too: each way, it is written only
+/// while it still says what the other way left, so an edit made to it outside the editor since is
+/// kept, and the rules with it.
+/// </remarks>
+/// <param name="Sheet">The theme sheet, by its path under the asset root.</param>
+/// <param name="Before">Its text before; null where there was no such file.</param>
+/// <param name="After">Its text with the rules.</param>
+/// <param name="Named">Whether Project Settings named it the theme for them, as it named none.</param>
+public sealed record ThemeRules(string Sheet, string? Before, string After, bool Named);
 
 /// <summary>
 /// The entity a creation made, learned from the world when it is done, and the one it was before.

@@ -107,7 +107,8 @@ public sealed partial class PanelsTests
     /// <summary>
     /// A control made from the hierarchy's menu in a document is its elements, under the document's
     /// top element, given a class the theme styles - a theme sheet made for it and named in Project
-    /// Settings, its rules added once - and taken back by Ctrl+Z. Nothing of a scene's is made in one.
+    /// Settings, its rules added once - and taken back by Ctrl+Z, the sheet and its naming with it,
+    /// which a redo brings back. Nothing of a scene's is made in one.
     /// </summary>
     [Fact]
     public void AControlIsMadeInADocumentAndStyledByTheTheme()
@@ -119,8 +120,9 @@ public sealed partial class PanelsTests
         documents.Open(folder.Root, "ui/menu.ui");
         Shown(editor, gui, panels);
 
+        string sheet = Path.Combine(folder.Root, "ui", "theme.css");
+        Assert.Equal(new ThemeRules(UiControls.ThemePath, null, UiControls.ThemeHeader.TrimEnd() + "\n" + UiControls.RulesOf(UiControls.Button), true), editor.RulesFor(UiControls.Button));
         Assert.True(editor.Hierarchy.Edits.Create(UiControls.Button, null));
-        Assert.Equal(UiControls.ThemePath, editor.StyleControl(UiControls.Button));
         Shown(editor, gui, panels);
 
         EntityViewModel screen = Assert.Single(editor.Hierarchy.Entities, row => row.Label == "Screen");
@@ -130,12 +132,11 @@ public sealed partial class PanelsTests
         Assert.Equal("\"button\"", world.ChoicesIn(button.Id, world.ComponentByName("UiClasses")!.Value)["0"]);
         Assert.True(editor.History.Unsaved);
 
-        string theme = File.ReadAllText(Path.Combine(folder.Root, "ui", "theme.css"));
+        string theme = File.ReadAllText(sheet);
         Assert.Contains(".button {", theme, StringComparison.Ordinal);
         Assert.Contains(".button-label {", theme, StringComparison.Ordinal);
         Assert.Equal(UiControls.ThemePath, editor.Ui.Theme);
-        Assert.Null(editor.StyleControl(UiControls.Button));
-        Assert.Equal(theme, File.ReadAllText(Path.Combine(folder.Root, "ui", "theme.css")));
+        Assert.Null(editor.RulesFor(UiControls.Button));
 
         Assert.False(editor.Hierarchy.Edits.Create(NewEntity.Cube, null), "nothing of a scene's");
         EntityViewModel title = Assert.Single(editor.Hierarchy.Entities, row => row.Label == "Title");
@@ -151,6 +152,55 @@ public sealed partial class PanelsTests
         Shown(editor, gui, panels);
         Assert.DoesNotContain("Button", Labels(editor));
         Assert.False(editor.History.Unsaved);
+        Assert.False(File.Exists(sheet), "the sheet made for it taken away");
+        Assert.Null(editor.Ui.Theme);
+
+        editor.History.Redo.Execute();
+        Shown(editor, gui, panels);
+        Assert.Contains("Button", Labels(editor));
+        Assert.Equal(theme, File.ReadAllText(sheet));
+        Assert.Equal(UiControls.ThemePath, editor.Ui.Theme);
+    }
+
+    /// <summary>
+    /// Undoing the first control of a kind takes its rules out of a theme the project had, leaving
+    /// the rest; a theme edited outside the editor since keeps them, and the edit.
+    /// </summary>
+    [Fact]
+    public void UndoingAControlTakesItsRulesOutOfTheTheme()
+    {
+        using var folder = new Folders("ui/");
+        string sheet = Path.Combine(folder.Root, "ui", "look.css");
+        const string Own = ".title { color: #ffcc00; }\n";
+        File.WriteAllText(sheet, Own);
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, Panels panels, Documents documents) = Staging(world, gui, folder);
+        editor.Ui.SetTheme("ui/look.css");
+        documents.Open(folder.Root, "ui/menu.ui");
+        Shown(editor, gui, panels);
+
+        Assert.True(editor.Hierarchy.Edits.Create(UiControls.Toggle, null));
+        Shown(editor, gui, panels);
+        string styled = File.ReadAllText(sheet);
+        Assert.StartsWith(".title {", styled, StringComparison.Ordinal);
+        Assert.Contains(".toggle {", styled, StringComparison.Ordinal);
+
+        editor.History.Undo.Execute();
+        Shown(editor, gui, panels);
+        Assert.Equal(Own, File.ReadAllText(sheet));
+        Assert.Equal("ui/look.css", editor.Ui.Theme);
+
+        editor.History.Redo.Execute();
+        Shown(editor, gui, panels);
+        Assert.Equal(styled, File.ReadAllText(sheet));
+
+        string edited = styled + ".toggle-box { width: 30px; }\n";
+        File.WriteAllText(sheet, edited);
+        editor.History.Undo.Execute();
+        Shown(editor, gui, panels);
+        Assert.DoesNotContain("Toggle", Labels(editor));
+        Assert.Equal(edited, File.ReadAllText(sheet));
     }
 
     /// <summary>
@@ -170,7 +220,6 @@ public sealed partial class PanelsTests
         foreach (NewEntity control in UiControls.All)
         {
             Assert.True(editor.Hierarchy.Edits.Create(control, null), control.Name);
-            editor.StyleControl(control);
         }
 
         Shown(editor, gui, panels);

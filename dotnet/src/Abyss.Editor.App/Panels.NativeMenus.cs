@@ -322,11 +322,7 @@ internal sealed partial class Panels
                 items.Add(new()
                 {
                     Title = control.Name,
-                    Act = () =>
-                    {
-                        tree.Edits.Create(control, null);
-                        _editor.StyleControl(control);
-                    },
+                    Act = () => tree.Edits.Create(control, null),
                 });
             }
 

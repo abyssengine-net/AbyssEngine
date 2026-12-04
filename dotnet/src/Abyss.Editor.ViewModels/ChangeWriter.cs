@@ -329,7 +329,13 @@ internal sealed class ChangeWriter
                 break;
 
             // Made, and picked once a capture has it; or taken out of the world again.
+            // A control's rules written to the theme as it is made, and taken away as it is undone.
             case CreateChange created when forward:
+                if (created.Styled is { } styled)
+                {
+                    _editor.Restyle(styled, forward: true);
+                }
+
                 _engine.Post(world => Quietly(() => Make(world, created)));
                 PickWhen(() => created.Made.Entity);
                 _editor.RequestCapture();
@@ -337,6 +343,11 @@ internal sealed class ChangeWriter
 
             case CreateChange created:
                 _engine.Post(world => Quietly(() => Unmake(world, created)));
+                if (created.Styled is { } unstyled)
+                {
+                    _editor.Restyle(unstyled, forward: false);
+                }
+
                 _editor.RequestCapture();
                 break;
 

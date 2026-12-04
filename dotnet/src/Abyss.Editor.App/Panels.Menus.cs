@@ -567,7 +567,6 @@ internal sealed partial class Panels
                 if (Menus.Item(control.Name, IconOf(control), enabled: enabled))
                 {
                     make(control);
-                    _editor.StyleControl(control);
                 }
 
                 Placed(_hierarchyItems, control.Name);
