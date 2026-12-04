@@ -799,7 +799,8 @@ public sealed class SwiftGeneratorTests
         int start = generated.IndexOf(SwiftGenerator.GlueStart, StringComparison.Ordinal);
         Assert.True(start >= 0, generated);
         start += SwiftGenerator.GlueStart.Length + 1;
-        return generated[start..generated.IndexOf(SwiftGenerator.GlueEnd, start, StringComparison.Ordinal)];
+        // Its lines end as the machine that ran the generator ends them: Windows' \r\n there.
+        return generated[start..generated.IndexOf(SwiftGenerator.GlueEnd, start, StringComparison.Ordinal)].ReplaceLineEndings("\n");
     }
 
     /// <summary>The package's module compiled for this Mac, the Swift written and its own, as a library, swiftc warning of nothing: its path.</summary>
