@@ -65,12 +65,16 @@ public static class ThirdPartyNotices
     /// each with its license texts, in order of their names.
     /// </summary>
     /// <param name="json">What <c>cargo metadata</c> wrote.</param>
+    /// <param name="target">
+    /// The target it was asked about with <c>--filter-platform</c>, whose conditions say which of a
+    /// crate's dependencies are built; null to take every one as built.
+    /// </param>
     /// <param name="engine">
     /// Whether the engine's own crates, from no registry, are listed: a game carries them as it carries
     /// anybody's, and the editor is them.
     /// </param>
     /// <exception cref="FormatException">It is not what <c>cargo metadata</c> writes.</exception>
-    public static IReadOnlyList<ThirdPartyNotice> FromCargo(string json, bool engine = true)
+    public static IReadOnlyList<ThirdPartyNotice> FromCargo(string json, RustCfg? target = null, bool engine = true)
     {
         ArgumentNullException.ThrowIfNull(json);
 
@@ -107,8 +111,10 @@ public static class ThirdPartyNotices
 
                 foreach (JsonElement dependency in node.GetProperty("deps").EnumerateArray())
                 {
-                    // Code, not a build script's or a test's: a kind of null is a normal dependency.
-                    if (dependency.GetProperty("dep_kinds").EnumerateArray().Any(kind => kind.GetProperty("kind").ValueKind == JsonValueKind.Null))
+                    // Code, not a build script's or a test's: a kind of null is a normal dependency, for
+                    // the target where its own holds, as one a test wants for every target keeps it listed.
+                    if (dependency.GetProperty("dep_kinds").EnumerateArray().Any(kind => kind.GetProperty("kind").ValueKind == JsonValueKind.Null
+                        && (target is null || target.Holds(kind.TryGetProperty("target", out JsonElement only) && only.ValueKind == JsonValueKind.String ? only.GetString() : null))))
                     {
                         waiting.Enqueue(dependency.GetProperty("pkg").GetString()!);
                     }
@@ -401,15 +407,16 @@ public static class ThirdPartyNotices
     /// <param name="nuget">The editor's NuGet packages, as its restore keeps them (<see cref="NuGetAssets.Read"/>).</param>
     /// <param name="editor">The editor's folder: its packages and its fonts.</param>
     /// <param name="runtime">The .NET runtime it carries (<see cref="DotNetRuntime"/>), or null for an editor an installed .NET runs.</param>
+    /// <param name="target">The editor's target, which <paramref name="cargo"/> was asked about, whose conditions say which dependencies are built; null to take every one as built.</param>
     /// <exception cref="FormatException"><paramref name="cargo"/> is not what <c>cargo metadata</c> writes.</exception>
-    public static IReadOnlyList<ThirdPartyNotice> ForEditor(string cargo, IReadOnlyList<NuGetPackage> nuget, string editor, ThirdPartyNotice? runtime)
+    public static IReadOnlyList<ThirdPartyNotice> ForEditor(string cargo, IReadOnlyList<NuGetPackage> nuget, string editor, ThirdPartyNotice? runtime, RustCfg? target = null)
     {
         ArgumentNullException.ThrowIfNull(cargo);
         ArgumentNullException.ThrowIfNull(nuget);
         ArgumentException.ThrowIfNullOrEmpty(editor);
 
         List<ThirdPartyNotice> notices = runtime is null ? [] : [runtime];
-        notices.AddRange(FromCargo(cargo, engine: false));
+        notices.AddRange(FromCargo(cargo, target, engine: false));
         notices.Add(AstcEncoder);
         notices.AddRange(DearImGui);
 

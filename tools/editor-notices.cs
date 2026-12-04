@@ -66,7 +66,9 @@ if (File.Exists(deps))
     }
 }
 
-IReadOnlyList<ThirdPartyNotice> notices = ThirdPartyNotices.ForEditor(metadata, nuget, editor, runtime);
+// Which of the crates' dependencies are built for this machine: those whose conditions hold for it.
+RustCfg target = RustCfg.Of(ThirdPartyNotices.Target, Path.Combine(Path.GetDirectoryName(Cargo()) ?? string.Empty, OperatingSystem.IsWindows() ? "rustc.exe" : "rustc"), repository);
+IReadOnlyList<ThirdPartyNotice> notices = ThirdPartyNotices.ForEditor(metadata, nuget, editor, runtime, target);
 string file = Path.Combine(editor, ThirdPartyNotices.FileName);
 File.WriteAllText(file, ThirdPartyNotices.ComposeEditor(notices), new UTF8Encoding(false));
 Console.WriteLine($"{notices.Count} notices into {file}{(runtime is null ? ", and no .NET runtime, which it does not carry" : string.Empty)}");

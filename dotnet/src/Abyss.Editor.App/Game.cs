@@ -769,7 +769,7 @@ internal sealed class GameProject : IPlayerPublisher
             throw new InvalidOperationException($"cargo metadata failed: {errors.Result.Trim()}");
         }
 
-        List<ThirdPartyNotice> notices = [.. ThirdPartyNotices.FromCargo(json), .. ThirdPartyNotices.FromNuGet(NuGetPackages()), .. ThirdPartyNotices.FromPackages(GamePackages.In(Folder), platform.Runtime)];
+        List<ThirdPartyNotice> notices = [.. ThirdPartyNotices.FromCargo(json, RustCfg.Of(platform.Target, Rustc(), Folder)), .. ThirdPartyNotices.FromNuGet(NuGetPackages()), .. ThirdPartyNotices.FromPackages(GamePackages.In(Folder), platform.Runtime)];
         string dotnet = Path.GetDirectoryName(DotNet()) is { Length: > 0 } installed ? installed : Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
         string packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } set
             ? set
@@ -816,6 +816,10 @@ internal sealed class GameProject : IPlayerPublisher
         string cargo = Path.Combine(home, "bin", OperatingSystem.IsWindows() ? "cargo.exe" : "cargo");
         return File.Exists(cargo) ? cargo : "cargo";
     }
+
+    /// <summary>rustc, beside the cargo the build finds, or on the path.</summary>
+    private static string Rustc() =>
+        Path.Combine(Path.GetDirectoryName(Cargo()) ?? string.Empty, OperatingSystem.IsWindows() ? "rustc.exe" : "rustc");
 
     /// <exception cref="InvalidOperationException">It could not be started, saying why.</exception>
     private static Process Start(ProcessStartInfo start)

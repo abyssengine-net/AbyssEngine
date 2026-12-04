@@ -149,6 +149,53 @@ public sealed class ThirdPartyNoticesTests : IDisposable
     }
 
     /// <summary>
+    /// A crate wanted as code only for another target, and by a test for every one, is left out of a
+    /// target's notices, as cargo metadata keeps it and every way it is wanted; it is in its own target's,
+    /// and in all where no target is said.
+    /// </summary>
+    [Fact]
+    public void ACrateBuiltOnlyForAnotherTargetIsLeftOut()
+    {
+        string library = Write("engine/rust/crates/abyss-ffi/Cargo.toml");
+        string jni = Write("registry/jni-0.22.4/Cargo.toml");
+        string json = JsonSerializer.Serialize(new
+        {
+            packages = new[]
+            {
+                Package("abyss-ffi", "0.1.0", library, "MIT", local: true),
+                Package("jni", "0.22.4", jni, "MIT OR Apache-2.0"),
+            },
+            resolve = new
+            {
+                root = "abyss-ffi",
+                nodes = new object[]
+                {
+                    new
+                    {
+                        id = "abyss-ffi",
+                        deps = new[]
+                        {
+                            new
+                            {
+                                name = "jni",
+                                pkg = "jni",
+                                dep_kinds = new[] { new { kind = (string?)null, target = (string?)"cfg(target_os = \"android\")" }, new { kind = (string?)"dev", target = (string?)null } },
+                            },
+                        },
+                    },
+                    Node("jni"),
+                },
+            },
+        });
+
+        RustCfg windows = new("x86_64-pc-windows-msvc", "target_os=\"windows\"\nwindows");
+        RustCfg android = new("aarch64-linux-android", "target_os=\"android\"\nunix");
+        Assert.Empty(ThirdPartyNotices.FromCargo(json, windows, engine: false));
+        Assert.Equal(["jni"], ThirdPartyNotices.FromCargo(json, android, engine: false).Select(notice => notice.Name));
+        Assert.Equal(["jni"], ThirdPartyNotices.FromCargo(json, engine: false).Select(notice => notice.Name));
+    }
+
+    /// <summary>
     /// What is linked in, by name: what the player's crate reaches as code, less the player, the game's
     /// library's crate and the game's own crate, less what only a build script or a test wants, and
     /// less procedural macros - but with what the game's crate brings, a package's crate, its maker's,
