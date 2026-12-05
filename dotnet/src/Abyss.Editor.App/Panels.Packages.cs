@@ -577,7 +577,12 @@ internal sealed partial class Panels
         foreach (PackageRow row in rows)
         {
             float end = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
-            string name = $"{Icons.Package} {row.Name}";
+            string version = row.Has is { } has ? (has == row.Version ? $"{has} · in project" : $"{has} in project · {row.Version}")
+                : row.Newer is { } newer ? $"{row.Version} · {newer} newer"
+                : row.Online ? $"{row.Version} · on the website"
+                : row.Version;
+            string whole = $"{Icons.Package} {row.Name}";
+            string name = RowName(whole, end, version, row.Changed);
             if (Buttons.Selectable($"{name}##{row.Id}", row.Online ? packages.PickedOnline == row.Id : packages.Picked == row.Id))
             {
                 if (row.Online)
@@ -591,31 +596,34 @@ internal sealed partial class Panels
             }
 
             Placed(_packagePlaces, $"row:{row.Id}");
+            Vector2 named = ImGui.GetItemRectMin() + new Vector2(ImGui.GetStyle().FramePadding.X, 0f);
+            _packagePlaces[$"name:{row.Id}"] = (named, named + ImGui.CalcTextSize(name));
 
             if (row.Changed)
             {
-                _packagePlaces[$"changed:{row.Id}"] = ChangedDot(name);
+                _packagePlaces[$"changed:{row.Id}"] = ChangedDot(name, name == whole ? null : row.Name);
+            }
+            else if (name != whole)
+            {
+                Tooltips.ForItem(row.Name);
             }
 
-            string version = row.Has is { } has ? (has == row.Version ? $"{has} · in project" : $"{has} in project · {row.Version}")
-                : row.Newer is { } newer ? $"{row.Version} · {newer} newer"
-                : row.Online ? $"{row.Version} · on the website"
-                : row.Version;
             ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), end - ImGui.CalcTextSize(version).X));
             Said(version);
+            Placed(_packagePlaces, $"version:{row.Id}");
         }
 
         foreach (ListedPackage listed in missing)
         {
             float end = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
-            if (Buttons.Selectable($"{Icons.Package} {listed.Id}##{listed.Id}", packages.Picked == listed.Id))
+            string version = $"{listed.Version} · missing";
+            if (Buttons.Selectable($"{RowName($"{Icons.Package} {listed.Id}", end, version, changed: false)}##{listed.Id}", packages.Picked == listed.Id))
             {
                 packages.Picked = listed.Id;
             }
 
             Placed(_packagePlaces, $"row:{listed.Id}");
-            Tooltips.ForItem($"{PackageList.PathName} lists it, and no registry has the version to put back");
-            string version = $"{listed.Version} · missing";
+            Tooltips.ForItem($"{listed.Id}: {PackageList.PathName} lists it, and no registry has the version to put back");
             ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), end - ImGui.CalcTextSize(version).X));
             Said(version, WarningColor);
         }
@@ -735,14 +743,16 @@ internal sealed partial class Panels
         foreach (StoreRow row in rows)
         {
             float end = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
-            if (Buttons.Selectable($"{Icons.Package} {row.Name}##store-{row.Id}", store.Picked == row.Id))
+            string right = row.Has is { } has ? $"{has} · in project" : row.Price;
+            string whole = $"{Icons.Package} {row.Name}";
+            string name = RowName(whole, end, right, changed: false);
+            if (Buttons.Selectable($"{name}##store-{row.Id}", store.Picked == row.Id))
             {
                 store.Picked = row.Id;
             }
 
             Placed(_packagePlaces, $"store:{row.Id}");
-            Tooltips.ForItem($"{row.Id} · {row.Publisher}");
-            string right = row.Has is { } has ? $"{has} · in project" : row.Price;
+            Tooltips.ForItem(name == whole ? $"{row.Id} · {row.Publisher}" : $"{row.Name} · {row.Id} · {row.Publisher}");
             ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), end - ImGui.CalcTextSize(right).X));
             Said(right);
         }
@@ -951,14 +961,25 @@ internal sealed partial class Panels
     /// The amber dot after a package's name, the item just drawn, that marks it changed since it
     /// was installed, resting on the item saying what it means; where it was drawn.
     /// </summary>
-    private static (Vector2 Min, Vector2 Max) ChangedDot(string name)
+    /// <summary>
+    /// A row's name as it fits before what the row says at its right end, <paramref name="right"/>, ending at
+    /// <paramref name="end"/>, and a changed package's dot after it: cut with an ellipsis where it is longer.
+    /// </summary>
+    private static string RowName(string name, float end, string right, bool changed)
+    {
+        float em = ImGui.GetFontSize();
+        float room = end - ImGui.GetCursorPosX() - ImGui.CalcTextSize(right).X - (ImGui.GetStyle().ItemSpacing.X * 2f) - (changed ? em : 0f);
+        return Fit(name, MathF.Max(room, em * 3f));
+    }
+
+    private static (Vector2 Min, Vector2 Max) ChangedDot(string name, string? whole = null)
     {
         Vector2 min = ImGui.GetItemRectMin();
         Vector2 max = ImGui.GetItemRectMax();
         float radius = MathF.Max(2.5f, ImGui.GetFontSize() * 0.2f);
         var center = new Vector2(min.X + ImGui.CalcTextSize(name).X + (radius * 3f), (min.Y + max.Y) * 0.5f);
         ImGui.GetWindowDrawList().AddCircleFilled(center, radius, ImGui.ColorConvertFloat4ToU32(ChangedColor));
-        Tooltips.ForItem(ChangedTip);
+        Tooltips.ForItem(whole is null ? ChangedTip : $"{whole} · {ChangedTip}");
         return (center - new Vector2(radius), center + new Vector2(radius));
     }
 

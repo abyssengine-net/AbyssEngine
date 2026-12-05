@@ -10,6 +10,32 @@ namespace Abyss.Editor.App.Tests;
 public sealed partial class PanelsTests
 {
     /// <summary>
+    /// A package whose name is longer than its row has room for is cut short with an ellipsis before its version,
+    /// never drawn under it.
+    /// </summary>
+    [Fact]
+    public void ALongPackageNameIsCutShortBeforeItsVersion()
+    {
+        using var folder = new Folders("textures/wall.png");
+        string package = Path.Combine(folder.Home, "packages", "acme.long");
+        Directory.CreateDirectory(package);
+        File.WriteAllText(Path.Combine(package, PackageManifest.FileName), """{ "abyssPackage": 1, "id": "acme.long", "displayName": "Purchases: A Store Whose Name Is Far Too Long For Any Row Of The List", "version": "1.0.0" }""");
+
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+        (EditorViewModel editor, Panels panels) = Browsing(gui, folder, []);
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Window"))));
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMenuItem("Window/" + Panels.PackagesTitle))));
+        Click(gui, panels, Center(panels.PackagePlaces["source:in-project"]));
+        Settle(gui, panels);
+
+        (System.Numerics.Vector2 Min, System.Numerics.Vector2 Max) name = panels.PackagePlaces["name:acme.long"];
+        (System.Numerics.Vector2 Min, System.Numerics.Vector2 Max) version = panels.PackagePlaces["version:acme.long"];
+        Assert.True(name.Max.X <= version.Min.X, $"the name ends at {name.Max.X}, past its version at {version.Min.X}");
+        Assert.Equal("acme.long", Assert.Single(editor.Packages.Installed).Id);
+    }
+
+    /// <summary>
     /// Window > Package Manager lists what the registry has under My Assets; a package picked shows
     /// Install, which installs it into the game, listed then In Project, where it shows Export and
     /// Remove in Install's place; Remove asks, and answered takes it out of the game into the trash.
