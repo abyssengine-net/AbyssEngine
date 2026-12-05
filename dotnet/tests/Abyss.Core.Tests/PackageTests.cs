@@ -74,6 +74,8 @@ public sealed class PackageTests : IDisposable
               ],
               "category": "Physics",
               "keywords": ["physics", "3d", 7],
+              "platforms": ["android", "ios", "android"],
+              "exclusive": "physics-engine",
               "icon": "icon.png",
               "documentation": "https://acme.example/physics",
             }
@@ -91,6 +93,10 @@ public sealed class PackageTests : IDisposable
         Assert.Equal(("Physics", "https://acme.example/physics"), (manifest.Category, manifest.Documentation));
         Assert.Equal(["physics", "3d"], manifest.Keywords);
         Assert.Equal("Acme.Physics3D", manifest.Namespace);
+        Assert.Equal(["android", "ios"], manifest.Platforms);
+        Assert.Equal("physics-engine", manifest.Exclusive);
+        Assert.True(manifest.IsFor("ios"));
+        Assert.False(manifest.IsFor("windows"));
 
         PackageManifest bare = PackageManifest.Parse("""{ "abyssPackage": 1, "id": "acme.math", "version": "2.0.1", "author": "Acme" }""");
         Assert.Equal("acme.math", bare.DisplayName);
@@ -100,6 +106,9 @@ public sealed class PackageTests : IDisposable
         Assert.Empty(bare.NuGet);
         Assert.Empty(bare.Native);
         Assert.Empty(bare.Keywords);
+        Assert.Empty(bare.Platforms);
+        Assert.Null(bare.Exclusive);
+        Assert.All(PackageManifest.PlatformNames, platform => Assert.True(bare.IsFor(platform)));
         Assert.Equal("Acme.Math", bare.Namespace);
         Assert.Equal("Acme.Math", PackageManifest.Parse("""{ "abyssPackage": 1, "id": "acme.math", "version": "2.0.1", "namespace": null }""").Namespace);
         Assert.Equal("Acme.FxPack.Two", PackageManifest.NamespaceOf("acme.fx-pack.two"));
@@ -133,6 +142,9 @@ public sealed class PackageTests : IDisposable
     [InlineData("""{ "abyssPackage": 1, "id": "acme.physics", "version": "1.0.0", "native": [{ "name": "Box2D", "version": "3.1.1" }] }""", "native Box2D gives no \"license\"")]
     [InlineData("""{ "abyssPackage": 1, "id": "acme.physics", "version": "1.0.0", "native": [{ "name": "Box2D", "version": "3.1.1", "license": "MIT", "licenseFile": "LICENSE" }] }""", "\"LICENSE\", is not a file in its native folder")]
     [InlineData("""{ "abyssPackage": 1, "id": "acme.physics", "version": "1.0.0", "native": [{ "name": "Box2D", "version": "3.1.1", "license": "MIT", "licenseFile": "native/../../secret" }] }""", "is not a file in its native folder")]
+    [InlineData("""{ "abyssPackage": 1, "id": "acme.physics", "version": "1.0.0", "platforms": "android" }""", "\"platforms\" is not a list")]
+    [InlineData("""{ "abyssPackage": 1, "id": "acme.physics", "version": "1.0.0", "platforms": ["Android"] }""", "platform \"Android\" is none a game is built for: windows, linux, macos, web, android, ios")]
+    [InlineData("""{ "abyssPackage": 1, "id": "acme.physics", "version": "1.0.0", "exclusive": "Purchases Store" }""", "\"exclusive\" \"Purchases Store\" is not lowercase letters")]
     [InlineData("""{ nope""", "cannot be read")]
     [InlineData("""[1]""", "abyssPackage")]
     public void AManifestThatIsNotOneIsRefusedSayingWhy(string json, string why)

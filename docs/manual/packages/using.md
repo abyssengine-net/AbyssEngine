@@ -51,6 +51,14 @@ If you changed files the new version changes, the **Update Package** window list
 
 The package's folder goes to the Recycle Bin (the Trash on macOS and Linux). If your registry doesn't have that version, export it first to keep it.
 
+## Which builds a package goes into
+
+A package goes into every build of the platforms it's made for. To put it into only some [Build Profiles](../getting-started/build.md#build-profiles), pick them under **Builds** in the Package Manager. **Everything** includes profiles you add later.
+
+For example, a game sold on Google Play and RuStore puts each store's package into its own Android profile. A build stops before compiling if two packages that do the same job, such as two stores, would go into it, or if a package it takes needs one it leaves out.
+
+The editor always loads every package. Only builds leave them out.
+
 ## A package changed here
 
 You can edit a package's files in your game like your own. A changed package has an amber dot after its name in the Package Manager and the Project panel.
@@ -59,7 +67,7 @@ You can edit a package's files in your game like your own. A changed package has
 
 ## The game's list of packages
 
-Your game lists its packages in `settings/packages.json`, and the Package Manager keeps it up to date. Keep it in version control. Each package has a `version` and a `from`, which is `abyss` for the engine's own packages, `assets` for one from your registry, and `project` for one made in the game.
+Your game lists its packages in `settings/packages.json`, and the Package Manager keeps it up to date. Keep it in version control. Each package has a `version` and a `from`, which is `abyss` for the engine's own packages, `assets` for one from your registry, and `project` for one made in the game. A package put into only some builds also has `profiles`, their IDs.
 
 ### Every build puts the packages back
 

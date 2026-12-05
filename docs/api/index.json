@@ -1747,7 +1747,7 @@
           "page": "abyss.core.listedpackage",
           "title": "ListedPackage",
           "kind": "Record",
-          "summary": "One package a game's list names: its id, the version the game has, and where it came from."
+          "summary": "One package a game's list names: its id, the version the game has, where it came from, and the builds it goes into."
         },
         {
           "page": "abyss.core.localization",

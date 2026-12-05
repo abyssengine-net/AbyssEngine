@@ -10,6 +10,8 @@
   "license": "MIT OR Apache-2.0",
   "engine": "^0.14.0",
   "category": "Monetization",
+  "platforms": ["ios"],
+  "exclusive": "purchases-store",
   "keywords": ["purchases", "in-app purchases", "iap", "app store", "storekit", "ios"],
   "dependencies": { "abyss.purchases": "^0.3.0" }
 }

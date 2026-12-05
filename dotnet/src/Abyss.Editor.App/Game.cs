@@ -55,12 +55,23 @@ internal sealed class GameProject : IPlayerPublisher
     /// <summary>The symbols the build under way compiles the game with, its Build Profile's.</summary>
     private IReadOnlyList<string> _publishing = [];
 
+    /// <summary>The ids of the packages the build under way leaves out, as its Build Profile says.</summary>
+    private IReadOnlyList<string> _leftOut = [];
+
     /// <inheritdoc/>
-    public void Building(BuildProfile profile)
+    public void Building(BuildProfile profile, IReadOnlyList<string> leftOut)
     {
         ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(leftOut);
         _publishing = [.. profile.Defines];
+        _leftOut = [.. leftOut];
     }
+
+    /// <summary>
+    /// What tells MSBuild the packages a build leaves out, <c>-p:AbyssPackagesLeftOut=acme.store%3Bacme.ads</c>,
+    /// escaped as <see cref="DefinesArgument"/> is; given empty too, for a build that leaves none out.
+    /// </summary>
+    internal static string LeftOutArgument(IReadOnlyList<string> leftOut) => $"-p:AbyssPackagesLeftOut={string.Join("%3B", leftOut)}";
 
     /// <summary>
     /// What tells MSBuild the symbols a build compiles with, <c>-p:AbyssDefines=STEAM%3BDEMO</c>: escaped, as a
@@ -460,7 +471,7 @@ internal sealed class GameProject : IPlayerPublisher
         foreach (string argument in (string[])[
             .. command ?? ["publish", ProjectFile, "-c", "Release"], "-nologo", "-nodeReuse:false",
             "-p:AbyssPlayer=true", $"-p:AbyssPlayerOutput={Path.TrimEndingDirectorySeparator(folder)}{Path.DirectorySeparatorChar}",
-            $"-p:AbyssPlayerName={name}", DefinesArgument(_publishing), .. options])
+            $"-p:AbyssPlayerName={name}", DefinesArgument(_publishing), LeftOutArgument(_leftOut), .. options])
         {
             start.ArgumentList.Add(argument);
         }
@@ -804,7 +815,7 @@ internal sealed class GameProject : IPlayerPublisher
             throw new InvalidOperationException($"cargo metadata failed: {errors.Result.Trim()}");
         }
 
-        List<ThirdPartyNotice> notices = [.. ThirdPartyNotices.FromCargo(json, RustCfg.Of(platform.Target, Rustc(), Folder)), .. ThirdPartyNotices.FromNuGet(NuGetPackages()), .. ThirdPartyNotices.FromPackages(GamePackages.In(Folder), platform.Runtime)];
+        List<ThirdPartyNotice> notices = [.. ThirdPartyNotices.FromCargo(json, RustCfg.Of(platform.Target, Rustc(), Folder)), .. ThirdPartyNotices.FromNuGet(NuGetPackages()), .. ThirdPartyNotices.FromPackages([.. GamePackages.In(Folder).Where(package => !_leftOut.Contains(package.Manifest.Id))], platform.Runtime)];
         string dotnet = Path.GetDirectoryName(DotNet()) is { Length: > 0 } installed ? installed : Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
         string packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } set
             ? set

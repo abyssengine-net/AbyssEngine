@@ -114,6 +114,42 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// A build takes its profile's packages: two of one exclusive kind stop it before anything is compiled,
+    /// naming both; put into the builds of profiles of their own, it goes on, the game's project told which it
+    /// leaves out and the symbols it compiles with.
+    /// </summary>
+    [Fact]
+    public void ABuildTakesItsProfilesPackages()
+    {
+        EditorViewModel editor = Editor();
+        var publisher = new Publisher();
+        editor.Build.Publisher = publisher;
+        foreach (string store in (string[])["acme.itch", "acme.steam"])
+        {
+            Directory.CreateDirectory(Path.Combine(_game, "packages", store));
+            File.WriteAllText(Path.Combine(_game, "packages", store, "package.json"), $$"""{ "abyssPackage": 1, "id": "{{store}}", "version": "1.0.0", "exclusive": "purchases-store" }""");
+        }
+
+        editor.Build.Profile = new BuildProfile("windows-steam", "Steam", "Windows") { Defines = { "STEAM" } };
+        editor.Build.Start(Output);
+        GameBuilt stopped = Built(editor);
+        Assert.False(stopped.Succeeded);
+        Assert.StartsWith("acme.itch and acme.steam are each a purchases-store, of which a build takes one", Assert.Single(stopped.Errors), StringComparison.Ordinal);
+        Assert.Null(publisher.Folder);
+
+        PackageList.Write(_game,
+        [
+            new ListedPackage("acme.itch", "1.0.0", PackageSource.Assets) { Profiles = ["windows-itch"] },
+            new ListedPackage("acme.steam", "1.0.0", PackageSource.Assets) { Profiles = ["windows-steam"] },
+        ]);
+        editor.Build.Start(Output);
+        GameBuilt built = Built(editor);
+        Assert.True(built.Succeeded, string.Join("; ", built.Errors));
+        Assert.Equal(["acme.itch"], publisher.LeftOut);
+        Assert.Equal(["STEAM"], publisher.Defines);
+    }
+
+    /// <summary>
     /// While the executable is built, the status bar says how long it has taken and that the first
     /// build after the engine changes takes minutes; stopped, as closing the editor stops it, the
     /// game's project is told, and the build lands as stopped.
@@ -1531,6 +1567,18 @@ public sealed class GameBuilderTests : IDisposable
 
         /// <summary>The apps it was asked to sign, in order.</summary>
         public List<string> Signed { get; } = [];
+
+        /// <summary>The ids of the packages the build was told it leaves out; null before one was.</summary>
+        public IReadOnlyList<string>? LeftOut { get; private set; }
+
+        /// <summary>The symbols the build was told it compiles with; null before one was.</summary>
+        public IReadOnlyList<string>? Defines { get; private set; }
+
+        public void Building(BuildProfile profile, IReadOnlyList<string> leftOut)
+        {
+            Defines = [.. profile.Defines];
+            LeftOut = leftOut;
+        }
 
         public PlayerPublished Publish(string folder, string name, string? resources, CancellationToken stop)
         {

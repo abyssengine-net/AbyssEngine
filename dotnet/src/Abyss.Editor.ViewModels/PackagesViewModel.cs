@@ -371,6 +371,45 @@ public sealed class PackagesViewModel
             ? listed.Version
             : null;
 
+    /// <summary>The game's Build Profiles, as Build Settings lists them: the editor's to say; none until it does.</summary>
+    public Func<IReadOnlyList<BuildProfile>> Profiles { get; set; } = static () => [];
+
+    /// <summary>The game's profiles of the platforms the picked package is for: those whose builds it can go into.</summary>
+    public IReadOnlyList<BuildProfile> PickedProfiles => Manifest is { } manifest
+        ? [.. Profiles().Where(profile => BuildProfiles.PlatformOf(profile) is not { } platform || manifest.IsFor(BuildPackages.NameOf(platform)))]
+        : [];
+
+    /// <summary>The ids of the profiles whose builds the picked package goes into, as the game's list says; null for every one's.</summary>
+    public IReadOnlyList<string>? PickedInto => Picked is not null && _listed.TryGetValue(Picked, out ListedPackage? listed) ? listed.Profiles : null;
+
+    /// <summary>
+    /// Puts the picked package into the builds of the profiles <paramref name="profiles"/> names - none for no build,
+    /// null for every profile's, those made later among them - written to the game's list at once; why not, in
+    /// <see cref="Note"/>.
+    /// </summary>
+    public void PutPickedInto(IReadOnlyList<string>? profiles)
+    {
+        if (Picked is not { } id || _project.Home.Length == 0 || !PickedInstalled)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!_listed.ContainsKey(id) && Manifest is { } manifest)
+            {
+                PackageList.Note(_project.Home, id, manifest.Version, PackageList.SourceOf(id, _registered.Any(package => package.Id == id)));
+            }
+
+            PackageList.PutInto(_project.Home, id, profiles);
+            _listed = PackageList.Read(_project.Home);
+        }
+        catch (Exception refused) when (refused is FormatException or IOException or UnauthorizedAccessException)
+        {
+            Note = $"{id} could not be put into those builds: {refused.Message}";
+        }
+    }
+
     /// <summary>Takes the picked package off <c>settings/packages.json</c>, where it is <see cref="Missing"/>; said in <see cref="Note"/>.</summary>
     public bool Forget()
     {

@@ -93,6 +93,39 @@ public sealed class PackagesViewModelTests : IDisposable
     }
 
     /// <summary>
+    /// A package the game has goes into every profile's builds until it is put into some: the profiles offered
+    /// are those of the platforms it is for, and what is picked - some, none, every one - is written to the
+    /// game's list at once, a package not listed yet listed with it.
+    /// </summary>
+    [Fact]
+    public void APackageIsPutIntoTheBuildsOfTheProfilesPicked()
+    {
+        Make("game/packages/acme.store/package.json", """{ "abyssPackage": 1, "id": "acme.store", "version": "1.0.0", "platforms": ["android"] }""");
+        PackagesViewModel window = Window(out _);
+        var play = new BuildProfile("android", "Play Store", "Android");
+        var rustore = new BuildProfile("android-rustore", "RuStore", "Android");
+        window.Profiles = () => [BuildProfiles.For(GamePlatform.Windows), play, rustore];
+
+        window.Picked = "acme.store";
+        Assert.Equal([play, rustore], window.PickedProfiles);
+        Assert.Null(window.PickedInto);
+
+        PackageList.Forget(Game, "acme.store");
+        window.Refresh();
+        window.PutPickedInto(["android"]);
+        Assert.Equal(["android"], window.PickedInto);
+        Assert.Equal(["android"], PackageList.Read(Game)["acme.store"].Profiles);
+
+        window.PutPickedInto([]);
+        Assert.Equal([], PackageList.Read(Game)["acme.store"].Profiles!);
+        window.PutPickedInto(null);
+        Assert.Null(PackageList.Read(Game)["acme.store"].Profiles);
+
+        window.Picked = "acme.demo";
+        Assert.Equal(3, window.PickedProfiles.Count);
+    }
+
+    /// <summary>
     /// A registry's package is installed at the version picked, with what it needs, and listed as the
     /// game's, which says the game changed; one that cannot be is said, and nothing of it installed.
     /// </summary>

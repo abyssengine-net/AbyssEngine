@@ -22,11 +22,21 @@ public enum PackageSource
     Project,
 }
 
-/// <summary>One package a game's list names: its id, the version the game has, and where it came from.</summary>
+/// <summary>One package a game's list names: its id, the version the game has, where it came from, and the builds it goes into.</summary>
 /// <param name="Id">The package's id: <c>abyss.physics3d</c>.</param>
 /// <param name="Version">The version the game has: <c>0.9.0</c>.</param>
 /// <param name="From">Where it came from.</param>
-public sealed record ListedPackage(string Id, string Version, PackageSource From);
+public sealed record ListedPackage(string Id, string Version, PackageSource From)
+{
+    /// <summary>
+    /// The ids of the Build Profiles whose builds it goes into, of those of the platforms it is for; null
+    /// for every one, those made later among them, which a package is in until the game says otherwise.
+    /// </summary>
+    public IReadOnlyList<string>? Profiles { get; init; }
+
+    /// <summary>Whether a build of the profile <paramref name="profile"/> takes it, as far as the list says.</summary>
+    public bool IsIn(string profile) => Profiles is null || Profiles.Contains(profile, StringComparer.Ordinal);
+}
 
 /// <summary>
 /// The packages a game has, as <c>settings/packages.json</c> lists them: the version of each and where
@@ -40,11 +50,17 @@ public sealed record ListedPackage(string Id, string Version, PackageSource From
 /// and exporting one), and by nothing else. A package the game has in its folder and the list has
 /// not, copied in by hand or the game older than the list, is listed by <see cref="ListUnlisted"/>.
 /// </para>
+/// <para>
+/// A package goes into every build of the platforms it is for, unless its entry names the Build Profiles
+/// it goes into (<see cref="ListedPackage.Profiles"/>), as a game sold in two stores of one platform
+/// puts each store's package into its own profile's builds.
+/// </para>
 /// <code>
 /// {
 ///   "abyssPackages": 1,
 ///   "packages": {
 ///     "abyss.physics3d": { "version": "0.9.0", "from": "abyss" },
+///     "abyss.purchases.googleplay": { "version": "0.1.1", "from": "abyss", "profiles": ["android"] },
 ///     "acme.demo": { "version": "0.1.0", "from": "project" }
 ///   }
 /// }
@@ -130,7 +146,19 @@ public static class PackageList
                     _ => throw new FormatException($"{PathName} says {package.Name} came from \"{from}\", which is none of abyss, assets and project"),
                 };
 
-                listed[package.Name] = new ListedPackage(package.Name, at!, kind);
+                List<string>? profiles = null;
+                if (package.Value.TryGetProperty("profiles", out JsonElement into) && into.ValueKind != JsonValueKind.Null)
+                {
+                    profiles = into.ValueKind == JsonValueKind.Array
+                        ? [.. into.EnumerateArray().Select(profile => profile.ValueKind == JsonValueKind.String ? profile.GetString() : null).OfType<string>()]
+                        : throw new FormatException($"{PathName} gives {package.Name} profiles that are not a list of their ids");
+                    if (profiles.Find(profile => !BuildProfile.IsId(profile)) is { } wrong)
+                    {
+                        throw new FormatException($"{PathName} puts {package.Name} into a profile '{wrong}', which is no profile's id");
+                    }
+                }
+
+                listed[package.Name] = new ListedPackage(package.Name, at!, kind) { Profiles = profiles };
             }
         }
         catch (JsonException unread)
@@ -178,6 +206,17 @@ public static class PackageList
                 writer.WriteStartObject(package.Id);
                 writer.WriteString("version", package.Version);
                 writer.WriteString("from", NameOf(package.From));
+                if (package.Profiles is { } profiles)
+                {
+                    writer.WriteStartArray("profiles");
+                    foreach (string profile in profiles)
+                    {
+                        writer.WriteStringValue(profile);
+                    }
+
+                    writer.WriteEndArray();
+                }
+
                 writer.WriteEndObject();
             }
 
@@ -188,18 +227,57 @@ public static class PackageList
         File.WriteAllText(file, Encoding.UTF8.GetString(buffer.ToArray()) + "\n");
     }
 
-    /// <summary>Lists one package at <paramref name="version"/>, as having come from <paramref name="from"/>, in place of what the list said of it.</summary>
+    /// <summary>
+    /// Lists one package at <paramref name="version"/>, as having come from <paramref name="from"/>, in place of
+    /// what the list said of it, but for the builds it goes into, which an update keeps.
+    /// </summary>
     /// <exception cref="FormatException">As <see cref="Read"/>.</exception>
     public static void Note(string game, string id, string version, PackageSource from)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
         ArgumentException.ThrowIfNullOrEmpty(version);
 
-        var listed = new Dictionary<string, ListedPackage>(Read(game), StringComparer.Ordinal)
-        {
-            [id] = new ListedPackage(id, version, from),
-        };
+        var listed = new Dictionary<string, ListedPackage>(Read(game), StringComparer.Ordinal);
+        listed[id] = new ListedPackage(id, version, from) { Profiles = listed.GetValueOrDefault(id)?.Profiles };
         Write(game, listed.Values);
+    }
+
+    /// <summary>
+    /// Says which Build Profiles' builds a listed package goes into, by their ids, or null for every one;
+    /// nothing where it is not listed.
+    /// </summary>
+    /// <exception cref="FormatException">As <see cref="Read"/>.</exception>
+    public static void PutInto(string game, string id, IReadOnlyList<string>? profiles)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+
+        var listed = new Dictionary<string, ListedPackage>(Read(game), StringComparer.Ordinal);
+        if (listed.TryGetValue(id, out ListedPackage? package))
+        {
+            listed[id] = package with { Profiles = profiles is null ? null : [.. profiles.Distinct(StringComparer.Ordinal)] };
+            Write(game, listed.Values);
+        }
+    }
+
+    /// <summary>
+    /// Follows a Build Profile's id changing from <paramref name="was"/> to <paramref name="now"/>, or the profile
+    /// deleted where <paramref name="now"/> is null: each package put into it is put into it by its new id, or
+    /// no longer. Nothing is written where no package names it.
+    /// </summary>
+    /// <exception cref="FormatException">As <see cref="Read"/>.</exception>
+    public static void RenameProfile(string game, string was, string? now)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(was);
+
+        IReadOnlyDictionary<string, ListedPackage> read = Read(game);
+        if (!read.Values.Any(package => package.Profiles?.Contains(was, StringComparer.Ordinal) == true))
+        {
+            return;
+        }
+
+        Write(game, read.Values.Select(package => package.Profiles?.Contains(was, StringComparer.Ordinal) == true
+            ? package with { Profiles = [.. package.Profiles.SelectMany(profile => profile == was ? now is null ? [] : (string[])[now] : [profile]).Distinct(StringComparer.Ordinal)] }
+            : package));
     }
 
     /// <summary>Takes one package off the list; nothing where it is not on it, or there is no list.</summary>

@@ -100,6 +100,7 @@
       <Page ParameterType="System.String" Required="true" />
       <Web ParameterType="System.String" />
       <Packages ParameterType="System.String" />
+      <LeftOut ParameterType="System.String" />
       <GameScript ParameterType="System.String" />
       <Background ParameterType="System.String" />
       <Accent ParameterType="System.String" />
@@ -188,7 +189,7 @@
     <Warning Condition="'$(AbyssWebPage)' == 'own' AND !Exists('$(_AbyssOwnPage)')" Text="$(AbyssPlayerName)'s Player picks its own page, and it has no web/index.html: the Branded page is written instead." />
     <Warning Condition="'$(AbyssWebPage)' != 'own' AND !Exists('$(AbyssWebTemplates)templates/$(AbyssWebPage)/index.html')" Text="$(AbyssPlayerName)'s Player picks the page $(AbyssWebPage), which is none of the engine's: the Branded page is written instead." />
     <AbyssWriteWebPage Template="$(AbyssWebTemplates)page" Page="$(_AbyssWebPagePath)" Output="$(AbyssPlayerOutput)" Graphics="@(AbyssWebGraphicsApi)" Title="$(AbyssPlayerName)" Packs="@(_AbyssWebPacks)"
-                       Web="$(MSBuildProjectDirectory)/web" Packages="$(MSBuildProjectDirectory)/packages" Background="$(AbyssWebBackground)" Accent="$(AbyssWebAccent)" Badge="$(AbyssWebBadge)" Icon="$(AbyssWebIcon)"
+                       Web="$(MSBuildProjectDirectory)/web" Packages="$(MSBuildProjectDirectory)/packages" LeftOut="$(AbyssPackagesLeftOutIds)" Background="$(AbyssWebBackground)" Accent="$(AbyssWebAccent)" Badge="$(AbyssWebBadge)" Icon="$(AbyssWebIcon)"
                        GameScript="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(CompilerGeneratedFilesOutputPath)', 'Abyss.SourceGenerators', 'Abyss.SourceGenerators.JSGenerator', 'AbyssGameScript.g.cs'))" />
     <Message Importance="high" Text="abyss: built $(AbyssPlayerOutput)index.html" />
   </Target>

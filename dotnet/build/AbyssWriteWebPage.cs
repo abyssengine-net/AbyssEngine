@@ -85,6 +85,9 @@ public sealed class AbyssWriteWebPage : Task
     /// <summary>The game's packages folder, each package's web folder in it; none where it has none.</summary>
     public string Packages { get; set; } = "";
 
+    /// <summary>The ids of the packages the build leaves out, a semicolon between each, whose scripts the page loads none of (Abyss.Packages.targets).</summary>
+    public string LeftOut { get; set; } = "";
+
     /// <summary>
     /// The engine's source generator's AbyssGameScript.g.cs, as the compiler wrote it to disk for
     /// a web build: the text of game.js and game.d.ts between its marks; none where the game has no
@@ -133,10 +136,11 @@ public sealed class AbyssWriteWebPage : Task
 
             if (Packages.Length > 0 && Directory.Exists(Packages))
             {
+                var leftOut = new HashSet<string>(LeftOut.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
                 foreach (string package in Directory.GetDirectories(Packages).OrderBy(path => path, StringComparer.Ordinal))
                 {
                     string scriptsOf = Path.Combine(package, "web");
-                    if (!Directory.Exists(scriptsOf))
+                    if (!Directory.Exists(scriptsOf) || leftOut.Contains(Path.GetFileName(package)))
                     {
                         continue;
                     }

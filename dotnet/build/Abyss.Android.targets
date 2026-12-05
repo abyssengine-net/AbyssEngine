@@ -127,11 +127,15 @@
     have, and end at the first call.
   -->
   <Target Name="AbyssAndroidNatives" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerAndroid)' == 'true'">
+    <!-- The packages the build leaves out (Abyss.Packages.targets), between commas, for a folder's name to be looked for. -->
+    <PropertyGroup>
+      <_AbyssAndroidLeftOut>,@(AbyssPackageLeftOut, ','),</_AbyssAndroidLeftOut>
+    </PropertyGroup>
     <ItemGroup>
-      <AbyssAndroidNative Include="$(MSBuildProjectDirectory)/packages/*/native/$(RuntimeIdentifier)/lib*.a" />
+      <AbyssAndroidNative Include="$(MSBuildProjectDirectory)/packages/*/native/$(RuntimeIdentifier)/lib*.a" Exclude="@(AbyssPackageLeftOut->'$(MSBuildProjectDirectory)/packages/%(Identity)/**')" />
       <DirectPInvoke Include="@(AbyssAndroidNative->'%(Filename)'->Substring(3))" />
       <_AbyssAndroidPackage Include="$([System.IO.Directory]::GetDirectories('$(MSBuildProjectDirectory)/packages'))" Condition="Exists('$(MSBuildProjectDirectory)/packages')" />
-      <_AbyssAndroidless Include="@(_AbyssAndroidPackage)" Condition="Exists('%(FullPath)/native') AND !Exists('%(FullPath)/native/$(RuntimeIdentifier)')" />
+      <_AbyssAndroidless Include="@(_AbyssAndroidPackage)" Condition="Exists('%(FullPath)/native') AND !Exists('%(FullPath)/native/$(RuntimeIdentifier)') AND !$(_AbyssAndroidLeftOut.Contains(',%(Filename)%(Extension),'))" />
     </ItemGroup>
     <Error Condition="'@(_AbyssAndroidless)' != ''" Text="$(AbyssPlayerName) cannot be built for Android, as a phone could not make the native calls of its packages with no native library built for Android (native/$(RuntimeIdentifier)): @(_AbyssAndroidless->'%(Filename)%(Extension)', ', '). A version of each built for Android is needed." />
   </Target>

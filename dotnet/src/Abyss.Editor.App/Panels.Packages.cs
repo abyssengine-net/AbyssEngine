@@ -984,6 +984,62 @@ internal sealed partial class Panels
     }
 
     /// <summary>What the picked package's manifest says, what it needs, and what can be done with it.</summary>
+    /// <summary>
+    /// The Build Profiles whose builds the picked package goes into, as a layer mask is picked: Nothing,
+    /// Everything - each, those made later too - and a box for each profile of the platforms it is for,
+    /// which keeps the list open, so several are ticked at once.
+    /// </summary>
+    private void DrawPackageBuilds(PackagesViewModel packages)
+    {
+        IReadOnlyList<BuildProfile> profiles = packages.PickedProfiles;
+        IReadOnlyList<string>? into = packages.PickedInto;
+        string named = string.Join(", ", profiles.Where(profile => into?.Contains(profile.Id) == true).Select(profile => profile.Name));
+        string shown = into is null ? "Everything" : named.Length > 0 ? named : "Nothing";
+        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14f);
+        bool open = ImGui.BeginCombo("##package-builds", shown);
+        Placed(_packagePlaces, "builds");
+        if (!open)
+        {
+            return;
+        }
+
+        if (Buttons.Selectable("Nothing", into is { Count: 0 }))
+        {
+            Later(() => packages.PutPickedInto([]));
+        }
+
+        Placed(_packagePlaces, "builds:Nothing");
+        if (Buttons.Selectable("Everything", into is null))
+        {
+            Later(() => packages.PutPickedInto(null));
+        }
+
+        Placed(_packagePlaces, "builds:Everything");
+        ImGui.Separator();
+        foreach (BuildProfile profile in profiles)
+        {
+            bool on = into is null || into.Contains(profile.Id);
+            if (ImGui.Checkbox($"{PlatformIcon(BuildProfiles.PlatformOf(profile))}  {profile.Name}##{profile.Id}", ref on))
+            {
+                List<string> now = into is null ? [.. profiles.Select(each => each.Id)] : [.. into];
+                if (on)
+                {
+                    now.Add(profile.Id);
+                }
+                else
+                {
+                    now.Remove(profile.Id);
+                }
+
+                Later(() => packages.PutPickedInto(now));
+            }
+
+            Placed(_packagePlaces, "builds:" + profile.Id);
+        }
+
+        ImGui.EndCombo();
+    }
+
     private void DrawPackageDetails(PackagesViewModel packages)
     {
         // Listed, and no build could put it back: what is wrong, and taking it off the list.
@@ -1048,6 +1104,17 @@ internal sealed partial class Panels
             foreach (PackageNeed need in packages.Needs)
             {
                 Fact("Needs", need.Installed is { } has ? $"{need.Id} {need.Range} ({has} installed)" : $"{need.Id} {need.Range} (not installed)", warn: need.Installed is not null && !need.Fits);
+            }
+
+            if (packages.PickedInstalled)
+            {
+                ImGui.TableNextRow();
+                ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
+                Said("Builds");
+                Tooltips.ForItem("The Build Profiles whose builds it goes into, of the platforms it is for. Everything is each, those made later too");
+                ImGui.TableNextColumn();
+                DrawPackageBuilds(packages);
             }
 
             if (manifest.Copyright is { } copyright)

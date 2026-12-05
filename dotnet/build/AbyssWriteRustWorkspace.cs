@@ -43,6 +43,9 @@ public sealed class AbyssWriteRustWorkspace : Task
     /// <summary>The engine's toolchain, its rust-toolchain.toml's channel: stable; none named where empty.</summary>
     public string Toolchain { get; set; } = "";
 
+    /// <summary>The ids of the packages the build leaves out, a semicolon between each, whose Rust it has none of (Abyss.Packages.targets).</summary>
+    public string LeftOut { get; set; } = "";
+
     /// <summary>Whether the game or one of its packages has Rust, and so a library of its own.</summary>
     [Output]
     public bool Rust { get; set; }
@@ -77,10 +80,11 @@ public sealed class AbyssWriteRustWorkspace : Task
         if (Directory.Exists(packages))
         {
             var keys = new HashSet<string>(StringComparer.Ordinal);
+            var leftOut = new HashSet<string>(LeftOut.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
             foreach (string folder in Directory.GetDirectories(packages).OrderBy(folder => folder, StringComparer.Ordinal))
             {
                 string manifest = Path.Combine(folder, "rust", "Cargo.toml");
-                if (!File.Exists(Path.Combine(folder, "package.json")) || !File.Exists(manifest))
+                if (!File.Exists(Path.Combine(folder, "package.json")) || !File.Exists(manifest) || leftOut.Contains(Path.GetFileName(folder)))
                 {
                     continue;
                 }

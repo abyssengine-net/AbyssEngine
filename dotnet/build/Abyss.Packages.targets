@@ -24,6 +24,20 @@
     than a path worked out before it was.
   -->
 
+  <!--
+    The packages a build leaves out, as the editor works them out for a Build Profile (see
+    dotnet/src/Abyss.Editor.ViewModels/BuildPackages.cs): AbyssPackagesLeftOut, their ids, a semicolon
+    between each, which a command line escapes (%3B), so unescaped here, and made a list of items,
+    AbyssPackageLeftOut: each list of the game's packages leaves out their folders, named from the items
+    (a string function's result is escaped again, so a semicolon put in by one would not part a list).
+  -->
+  <PropertyGroup Condition="'$(AbyssPackagesLeftOut)' != ''">
+    <AbyssPackagesLeftOutIds>$([MSBuild]::Unescape('$(AbyssPackagesLeftOut)'))</AbyssPackagesLeftOutIds>
+  </PropertyGroup>
+  <ItemGroup>
+    <AbyssPackageLeftOut Include="$(AbyssPackagesLeftOutIds)" />
+  </ItemGroup>
+
   <PropertyGroup>
     <!-- A package's C# is its own project's, not the game's. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);packages/**</DefaultItemExcludes>
@@ -91,7 +105,7 @@
 
   <Target Name="AbyssPackageNatives">
     <ItemGroup>
-      <AbyssPackageNative Include="packages/*/native/$(AbyssNativeRuntime)/*.dll;packages/*/native/$(AbyssNativeRuntime)/*.so;packages/*/native/$(AbyssNativeRuntime)/*.so.*;packages/*/native/$(AbyssNativeRuntime)/*.dylib" />
+      <AbyssPackageNative Include="packages/*/native/$(AbyssNativeRuntime)/*.dll;packages/*/native/$(AbyssNativeRuntime)/*.so;packages/*/native/$(AbyssNativeRuntime)/*.so.*;packages/*/native/$(AbyssNativeRuntime)/*.dylib" Exclude="@(AbyssPackageLeftOut->'packages/%(Identity)/**')" />
       <None Include="@(AbyssPackageNative)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="IfDifferent" Visible="false" />
     </ItemGroup>
   </Target>
@@ -117,7 +131,7 @@
 
   <Target Name="AbyssPackageProjects">
     <ItemGroup>
-      <_AbyssPackageManifest Include="packages/*/package.json" />
+      <_AbyssPackageManifest Include="packages/*/package.json" Exclude="@(AbyssPackageLeftOut->'packages/%(Identity)/**')" />
     </ItemGroup>
 
     <AbyssWritePackageProjects Manifests="@(_AbyssPackageManifest)"

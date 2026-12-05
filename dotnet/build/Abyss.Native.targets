@@ -63,6 +63,7 @@
       <Library ParameterType="System.String" Required="true" />
       <Generated ParameterType="System.String" Required="true" />
       <Toolchain ParameterType="System.String" />
+      <LeftOut ParameterType="System.String" />
       <Rust ParameterType="System.Boolean" Output="true" />
       <Crate ParameterType="System.String" Output="true" />
     </ParameterGroup>
@@ -80,7 +81,7 @@
   -->
   <Target Name="AbyssRustWorkspace" BeforeTargets="BeforeBuild" Condition="'$(AbyssGameRustFolder)' != ''">
     <AbyssWriteRustWorkspace Game="$(AbyssGameRustFolder)" Engine="$(AbyssRustRoot)" Library="$(AbyssGameLibrary)"
-                             Generated="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)'))" Toolchain="$(AbyssRustToolchain)">
+                             Generated="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)'))" Toolchain="$(AbyssRustToolchain)" LeftOut="$(AbyssPackagesLeftOutIds)">
       <Output TaskParameter="Rust" PropertyName="AbyssGameRust" />
       <Output TaskParameter="Crate" PropertyName="AbyssGameCrate" />
     </AbyssWriteRustWorkspace>

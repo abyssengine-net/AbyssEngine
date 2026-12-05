@@ -39,6 +39,8 @@ Nothing else in the folder is exported or installed. Your game names a package's
 | `native` | What its native libraries are built from. See [Native libraries](#native-libraries). |
 | `android` | The Maven libraries its Java uses. See [Android code](#android-code). |
 | `ios` | The system frameworks the app links for it, and the Swift packages its Swift uses. See [iOS code](#ios-code). |
+| `platforms` | The platforms it goes into builds for, of `windows`, `linux`, `macos`, `web`, `android` and `ios`, such as `["android"]` for a Google Play package. Every platform if missing. |
+| `exclusive` | A kind of package a build takes only one of, such as `purchases-store`. A build that would take two of one kind stops and asks you to pick (see [Which builds a package goes into](using.md#which-builds-a-package-goes-into)). |
 | `license` | An SPDX name such as `MIT` or `Apache-2.0`, or `Proprietary`. |
 | `author`, `copyright` | A name, or an object with `name`, `url` and `email`, and whose it is. |
 | `description`, `category`, `keywords`, `documentation` | What it is, its kind such as `Art`, the words search finds it by, and where it's documented. |

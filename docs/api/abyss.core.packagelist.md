@@ -12,11 +12,14 @@ public static class PackageList
 
 Written as the Package Manager changes a game's packages (installing, updating, removing, making and exporting one), and by nothing else. A package the game has in its folder and the list has not, copied in by hand or the game older than the list, is listed by [`ListUnlisted`](abyss.core.packagelist.md#listunlisted).
 
+A package goes into every build of the platforms it is for, unless its entry names the Build Profiles it goes into ([`ListedPackage.Profiles`](abyss.core.listedpackage.md#profiles)), as a game sold in two stores of one platform puts each store's package into its own profile's builds.
+
 ```csharp
 {
   "abyssPackages": 1,
   "packages": {
     "abyss.physics3d": { "version": "0.9.0", "from": "abyss" },
+    "abyss.purchases.googleplay": { "version": "0.1.1", "from": "abyss", "profiles": ["android"] },
     "acme.demo": { "version": "0.1.0", "from": "project" }
   }
 }
@@ -89,7 +92,7 @@ Writes the game's list whole, by id, the folder made where it has none.
 public static void Note(string game, string id, string version, PackageSource from)
 ```
 
-Lists one package at `version`, as having come from `from`, in place of what the list said of it.
+Lists one package at `version`, as having come from `from`, in place of what the list said of it, but for the builds it goes into, which an update keeps.
 
 **Parameters**
 
@@ -97,6 +100,42 @@ Lists one package at `version`, as having come from `from`, in place of what the
 - `id`
 - `version`
 - `from`
+
+**Exceptions**
+
+- `FormatException`: As [`PackageList.Read`](abyss.core.packagelist.md#read).
+
+### PutInto
+
+```csharp
+public static void PutInto(string game, string id, IReadOnlyList<string>? profiles)
+```
+
+Says which Build Profiles' builds a listed package goes into, by their ids, or null for every one; nothing where it is not listed.
+
+**Parameters**
+
+- `game`
+- `id`
+- `profiles`
+
+**Exceptions**
+
+- `FormatException`: As [`PackageList.Read`](abyss.core.packagelist.md#read).
+
+### RenameProfile
+
+```csharp
+public static void RenameProfile(string game, string was, string? now)
+```
+
+Follows a Build Profile's id changing from `was` to `now`, or the profile deleted where `now` is null: each package put into it is put into it by its new id, or no longer. Nothing is written where no package names it.
+
+**Parameters**
+
+- `game`
+- `was`
+- `now`
 
 **Exceptions**
 

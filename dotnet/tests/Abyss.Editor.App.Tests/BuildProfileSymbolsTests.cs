@@ -5,14 +5,17 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.App.Tests;
 
 /// <summary>
-/// The symbols of a Build Profile reaching the compiler, built for real by the SDK: the picked profile's from
-/// the game's cache, where the editor keeps them, for the game's C# and its packages' alike; and a build's own,
-/// given on the command line, over them.
+/// What a Build Profile tells the compiler, built for real by the SDK: the picked profile's symbols from the
+/// game's cache, where the editor keeps them, for the game's C# and its packages' alike; a build's own, given
+/// on the command line, over them; and the packages a build leaves out, not built at all.
 /// </summary>
 [Collection(CargoCollection.Name)]
 public sealed class BuildProfileSymbolsTests : IDisposable
 {
     private readonly string _game = Path.Combine(Path.GetTempPath(), "abyss-symbols-" + Guid.NewGuid().ToString("N"));
+
+    /// <summary>What the last build run said, for a failed assertion to show.</summary>
+    private string _said = string.Empty;
 
     public BuildProfileSymbolsTests()
     {
@@ -105,12 +108,29 @@ public sealed class BuildProfileSymbolsTests : IDisposable
         GameBuild steam = GameProject.Find(_game).Build();
         Assert.True(steam.Built, string.Join("\n", steam.Errors));
 
-        Assert.NotEqual(0, Built(GameProject.DefinesArgument([])));
-        Assert.Equal(0, Built(GameProject.DefinesArgument(["DEMO", "STEAM"])));
+        Assert.True(Built(GameProject.DefinesArgument([])) != 0, _said);
+        Assert.True(Built(GameProject.DefinesArgument(["DEMO", "STEAM"])) == 0, _said);
     }
 
-    /// <summary><c>dotnet build</c> of the game with <paramref name="defines"/> on its command line, as a build of a profile is given them; its exit code.</summary>
-    private int Built(string defines)
+    /// <summary>
+    /// A package a build leaves out is not built - its C# here does not compile - and the rest are, the ids given
+    /// on the command line as the editor gives them, escaped.
+    /// </summary>
+    [Fact]
+    public void APackageLeftOutIsNotBuilt()
+    {
+        string broken = Path.Combine(_game, "packages", "acme.broken");
+        Directory.CreateDirectory(Path.Combine(broken, "scripts"));
+        File.WriteAllText(Path.Combine(broken, "package.json"), """{ "abyssPackage": 1, "id": "acme.broken", "version": "1.0.0" }""");
+        File.WriteAllText(Path.Combine(broken, "scripts", "Broken.cs"), "namespace Acme.Broken; public static class Broken { public static int Nothing => NotThere; }");
+
+        string steam = GameProject.DefinesArgument(["STEAM"]);
+        Assert.True(Built(steam, GameProject.LeftOutArgument([])) != 0, _said);
+        Assert.True(Built(steam, GameProject.LeftOutArgument(["acme.other", "acme.broken"])) == 0, _said);
+    }
+
+    /// <summary><c>dotnet build</c> of the game with <paramref name="told"/> on its command line, as a build of a profile is given them; its exit code.</summary>
+    private int Built(params string[] told)
     {
         var start = new ProcessStartInfo(DotNetSdk.Find())
         {
@@ -121,7 +141,7 @@ public sealed class BuildProfileSymbolsTests : IDisposable
             WorkingDirectory = _game,
         };
 
-        foreach (string argument in (string[])["build", Path.Combine(_game, "Symbolic.csproj"), "-nologo", "-nodeReuse:false", "-v:q", defines])
+        foreach (string argument in (string[])["build", Path.Combine(_game, "Symbolic.csproj"), "-nologo", "-nodeReuse:false", "-v:q", .. told])
         {
             start.ArgumentList.Add(argument);
         }
@@ -136,7 +156,7 @@ public sealed class BuildProfileSymbolsTests : IDisposable
         Task<string> output = process.StandardOutput.ReadToEndAsync();
         Task<string> errors = process.StandardError.ReadToEndAsync();
         process.WaitForExit();
-        _ = output.Result + errors.Result;
+        _said = output.Result + errors.Result;
         return process.ExitCode;
     }
 

@@ -47,11 +47,15 @@
     does not carry, and end at the first call.
   -->
   <Target Name="AbyssIOSNatives" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
+    <!-- The packages the build leaves out (Abyss.Packages.targets), between commas, for a folder's name to be looked for. -->
+    <PropertyGroup>
+      <_AbyssIOSLeftOut>,@(AbyssPackageLeftOut, ','),</_AbyssIOSLeftOut>
+    </PropertyGroup>
     <ItemGroup>
-      <AbyssIOSNative Include="$(MSBuildProjectDirectory)/packages/*/native/$(RuntimeIdentifier)/lib*.a" />
+      <AbyssIOSNative Include="$(MSBuildProjectDirectory)/packages/*/native/$(RuntimeIdentifier)/lib*.a" Exclude="@(AbyssPackageLeftOut->'$(MSBuildProjectDirectory)/packages/%(Identity)/**')" />
       <DirectPInvoke Include="@(AbyssIOSNative->'%(Filename)'->Substring(3))" />
       <_AbyssIOSPackage Include="$([System.IO.Directory]::GetDirectories('$(MSBuildProjectDirectory)/packages'))" Condition="Exists('$(MSBuildProjectDirectory)/packages')" />
-      <_AbyssIOSless Include="@(_AbyssIOSPackage)" Condition="Exists('%(FullPath)/native') AND !Exists('%(FullPath)/native/$(RuntimeIdentifier)')" />
+      <_AbyssIOSless Include="@(_AbyssIOSPackage)" Condition="Exists('%(FullPath)/native') AND !Exists('%(FullPath)/native/$(RuntimeIdentifier)') AND !$(_AbyssIOSLeftOut.Contains(',%(Filename)%(Extension),'))" />
     </ItemGroup>
     <Error Condition="'@(_AbyssIOSless)' != ''" Text="$(AbyssPlayerName) cannot be built for $(RuntimeIdentifier), as the app could not make the native calls of its packages with no native library built for it (native/$(RuntimeIdentifier)): @(_AbyssIOSless->'%(Filename)%(Extension)', ', '). A version of each built for it is needed." />
   </Target>

@@ -10,6 +10,8 @@
   "license": "MIT OR Apache-2.0",
   "engine": "^0.14.0",
   "category": "Monetization",
+  "platforms": ["android"],
+  "exclusive": "purchases-store",
   "keywords": ["purchases", "in-app purchases", "iap", "google play", "billing", "android"],
   "dependencies": { "abyss.purchases": "^0.3.0" },
   "android": {

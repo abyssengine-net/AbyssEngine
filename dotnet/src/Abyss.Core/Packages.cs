@@ -206,6 +206,24 @@ public sealed class PackageManifest
     /// <summary>Words it is found by.</summary>
     public IReadOnlyList<string> Keywords { get; init; } = [];
 
+    /// <summary>
+    /// The platforms it is built into games for, each as <see cref="PlatformNames"/> names it - a store's
+    /// package for its platform alone, <c>["android"]</c> - and empty for every platform.
+    /// </summary>
+    public IReadOnlyList<string> Platforms { get; init; } = [];
+
+    /// <summary>
+    /// What it is one of, of which a build takes one alone - <c>purchases-store</c>, as each store's
+    /// package is - or null where any number of its kind go together.
+    /// </summary>
+    public string? Exclusive { get; init; }
+
+    /// <summary>The names <see cref="Platforms"/> takes: <c>windows</c>, <c>linux</c>, <c>macos</c>, <c>web</c>, <c>android</c>, <c>ios</c>.</summary>
+    public static IReadOnlyList<string> PlatformNames { get; } = ["windows", "linux", "macos", "web", "android", "ios"];
+
+    /// <summary>Whether it is built into a game for <paramref name="platform"/>, one of <see cref="PlatformNames"/>.</summary>
+    public bool IsFor(string platform) => Platforms.Count == 0 || Platforms.Contains(platform, StringComparer.Ordinal);
+
 
     /// <summary>Where it is documented.</summary>
     public string? Documentation { get; init; }
@@ -339,6 +357,35 @@ public sealed class PackageManifest
                 keywords.AddRange(words.EnumerateArray().Where(word => word.ValueKind == JsonValueKind.String).Select(word => word.GetString()!));
             }
 
+            List<string> platforms = [];
+            if (root.TryGetProperty("platforms", out JsonElement built) && built.ValueKind != JsonValueKind.Null)
+            {
+                if (built.ValueKind != JsonValueKind.Array)
+                {
+                    throw new FormatException($"its \"platforms\" is not a list of the platforms it is for: {string.Join(", ", PlatformNames)}");
+                }
+
+                foreach (JsonElement platform in built.EnumerateArray())
+                {
+                    string? name = platform.ValueKind == JsonValueKind.String ? platform.GetString() : null;
+                    if (name is null || !PlatformNames.Contains(name, StringComparer.Ordinal))
+                    {
+                        throw new FormatException($"its platform {platform.GetRawText()} is none a game is built for: {string.Join(", ", PlatformNames)}");
+                    }
+
+                    if (!platforms.Contains(name))
+                    {
+                        platforms.Add(name);
+                    }
+                }
+            }
+
+            string? exclusive = JsonFiles.StringOrNull(root, "exclusive");
+            if (exclusive is not null && !IsExclusive(exclusive))
+            {
+                throw new FormatException($"its \"exclusive\" \"{exclusive}\" is not lowercase letters, digits and hyphens, starting with a letter, such as purchases-store");
+            }
+
             return new PackageManifest
             {
                 Id = id,
@@ -356,6 +403,8 @@ public sealed class PackageManifest
                 Category = JsonFiles.StringOrNull(root, "category"),
                 Keywords = keywords,
                 Documentation = JsonFiles.StringOrNull(root, "documentation"),
+                Platforms = platforms,
+                Exclusive = exclusive,
             };
         }
         catch (JsonException error)
@@ -363,6 +412,10 @@ public sealed class PackageManifest
             throw new FormatException($"it cannot be read: {error.Message}", error);
         }
     }
+
+    /// <summary>Whether <paramref name="label"/> can be an <see cref="Exclusive"/>: a lowercase letter, then lowercase letters, digits and hyphens.</summary>
+    public static bool IsExclusive(string? label) =>
+        label is { Length: > 0 } && label[0] is >= 'a' and <= 'z' && label.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
 
     /// <summary>
     /// Whether <paramref name="version"/> is one: three numbers, <c>major.minor.patch</c>, with no

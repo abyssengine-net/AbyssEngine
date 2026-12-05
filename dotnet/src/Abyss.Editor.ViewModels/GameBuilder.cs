@@ -23,9 +23,10 @@ public interface IPlayerPublisher
 {
     /// <summary>
     /// Says which Build Profile the builds that follow are of, before the first: the symbols the game and
-    /// its packages are compiled with. Nothing, unless a publisher says.
+    /// its packages are compiled with, and the ids of the packages left out of it (<see cref="BuildPackages"/>).
+    /// Nothing, unless a publisher says.
     /// </summary>
-    void Building(BuildProfile profile)
+    void Building(BuildProfile profile, IReadOnlyList<string> leftOut)
     {
     }
 
@@ -239,6 +240,9 @@ public sealed class GameBuilder
     private string? _folder;
     private string? _name;
     private PackBuilt? _packed;
+
+    /// <summary>The ids of the game's packages the build under way leaves out, as its profile says.</summary>
+    private IReadOnlyList<string> _leftOut = [];
     private Task<PlayerPublished>? _publishing;
     private CancellationTokenSource? _stopping;
     private bool _stopAsked;
@@ -509,6 +513,19 @@ public sealed class GameBuilder
         {
             Land(new GameBuilt(_folder, null, null, [refusedForIOS]));
             return;
+        }
+
+        // The packages the profile takes, which must hold together: asked before anything is compiled.
+        (_leftOut, string? unfit) = BuildPackages.Of(_project.Home, Profile);
+        if (unfit is not null)
+        {
+            Land(new GameBuilt(_folder, null, null, [unfit]));
+            return;
+        }
+
+        if (_leftOut.Count > 0)
+        {
+            Log.Write(LogSeverity.Info, Source, $"{Profile.Name}'s builds leave out {string.Join(", ", _leftOut)}");
         }
 
         _pack.Start(Path.Combine(_folder, Pack.Main), clean: true, Platform.Shaders, textures: Platform.Textures, overrides: Overrides);
@@ -795,7 +812,8 @@ public sealed class GameBuilder
                 ? $"building {_name} for {(!ForRunning && (CommandLine.IOSUpload || Profile.IOSAppStore) ? "App Store Connect" : Profile.IOSDevice ? "an iPhone or an iPad" : "the iOS Simulator")} into {_folder}: compiling the game ahead of time for iOS, linking it with the engine, and making the app"
                 : $"building {_name}'s player into {_folder}: compiling the game ahead of time and linking it with the engine");
         IPlayerPublisher publisher = Publisher!;
-        publisher.Building(Profile);
+        publisher.Building(Profile, _leftOut);
+        IReadOnlyList<string> leftOut = _leftOut;
         string folder = _folder;
         string name = _name!;
         string home = _project.Home;
@@ -844,7 +862,7 @@ public sealed class GameBuilder
 
                 // What the game's packages add of their own: entitlements its profile must grant,
                 // and keys of its Info.plist and privacy manifest.
-                IReadOnlyList<InstalledPackage> packages = GamePackages.In(home);
+                IReadOnlyList<InstalledPackage> packages = [.. GamePackages.In(home).Where(package => !leftOut.Contains(package.Manifest.Id))];
                 List<string> unasked = [];
                 XElement asked = IOSPackagePlists.EntitlementsOf(packages, unasked);
                 if (unasked.Count > 0)

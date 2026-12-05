@@ -100,6 +100,8 @@ public sealed class PackageListTests : IDisposable
     [InlineData("""{ "abyssPackages": 1, "packages": { "acme.rocks": { "version": "one", "from": "abyss" } } }""", "gives acme.rocks no version")]
     [InlineData("""{ "abyssPackages": 1, "packages": { "acme.rocks": { "version": "1.0.0" } } }""", "came from \"\", which is none of")]
     [InlineData("""{ "abyssPackages": 1, "packages": """, "is not JSON")]
+    [InlineData("""{ "abyssPackages": 1, "packages": { "acme.rocks": { "version": "1.0.0", "from": "assets", "profiles": "android" } } }""", "profiles that are not a list")]
+    [InlineData("""{ "abyssPackages": 1, "packages": { "acme.rocks": { "version": "1.0.0", "from": "assets", "profiles": ["Android"] } } }""", "a profile 'Android', which is no profile's id")]
     public void AFileThatIsNotAListIsRefused(string text, string said)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(ListFile)!);
@@ -135,6 +137,42 @@ public sealed class PackageListTests : IDisposable
 
         PackageRemoval.Remove(Game, "acme.rocks", path => Directory.Delete(path, recursive: true));
         Assert.Equal(["abyss.math", "acme.mine"], PackageList.Read(Game).Keys);
+    }
+
+    /// <summary>
+    /// A package's entry names the Build Profiles whose builds it goes into, written and read back, each once; none
+    /// named is every profile's; an update keeps them; and a profile's id changed, or the profile deleted, is
+    /// followed, leaving a package that went into it alone in no build.
+    /// </summary>
+    [Fact]
+    public void APackageIsPutIntoTheBuildsOfProfiles()
+    {
+        PackageList.Write(Game, [new ListedPackage("abyss.purchases.googleplay", "0.1.1", PackageSource.Abyss), new ListedPackage("acme.rustore", "1.0.0", PackageSource.Assets)]);
+        Assert.True(PackageList.Read(Game)["acme.rustore"].IsIn("anything"));
+
+        PackageList.PutInto(Game, "abyss.purchases.googleplay", ["android", "android"]);
+        PackageList.PutInto(Game, "acme.rustore", ["android-rustore"]);
+        PackageList.PutInto(Game, "acme.unlisted", ["android"]);
+        ListedPackage play = PackageList.Read(Game)["abyss.purchases.googleplay"];
+        Assert.Equal(["android"], play.Profiles);
+        Assert.True(play.IsIn("android"));
+        Assert.False(play.IsIn("android-rustore"));
+        Assert.DoesNotContain("acme.unlisted", PackageList.Read(Game).Keys);
+
+        PackageList.Note(Game, "abyss.purchases.googleplay", "0.1.2", PackageSource.Abyss);
+        Assert.Equal(["android"], PackageList.Read(Game)["abyss.purchases.googleplay"].Profiles);
+
+        string before = File.ReadAllText(ListFile);
+        PackageList.RenameProfile(Game, "windows-steam", "steam");
+        Assert.Equal(before, File.ReadAllText(ListFile));
+        PackageList.RenameProfile(Game, "android", "android-play");
+        Assert.Equal(["android-play"], PackageList.Read(Game)["abyss.purchases.googleplay"].Profiles);
+        PackageList.RenameProfile(Game, "android-rustore", null);
+        Assert.Equal([], PackageList.Read(Game)["acme.rustore"].Profiles!);
+        Assert.False(PackageList.Read(Game)["acme.rustore"].IsIn("android-rustore"));
+
+        PackageList.PutInto(Game, "acme.rustore", null);
+        Assert.Null(PackageList.Read(Game)["acme.rustore"].Profiles);
     }
 
     /// <summary>A list that cannot be read stops installing, updating and removing before anything is done, saying so.</summary>

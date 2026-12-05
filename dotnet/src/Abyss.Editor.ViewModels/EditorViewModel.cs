@@ -480,7 +480,7 @@ public sealed class EditorViewModel
         Screenshots = new ScreenshotViewModel(Project, Say, () => Preferences.Screenshots);
         Video = new VideoViewModel(Project, Say, () => Preferences.Videos);
         Addressables = new AddressablesViewModel(() => Project.Database, () => Project.Home);
-        Packages = new PackagesViewModel(() => new PackageRegistry(Preferences.Registry), Project, () => Account);
+        Packages = new PackagesViewModel(() => new PackageRegistry(Preferences.Registry), Project, () => Account) { Profiles = () => BuildSettings.Profiles };
         ProjectSettings = new ProjectSettingsViewModel(Project)
         {
             Declared = () => SettingsPages.Pages.Select(page => new DeclaredPage(page.Type.File, page.Title, page.Type.Parent, page.FieldNames)),

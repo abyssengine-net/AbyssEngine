@@ -38,6 +38,8 @@ The left side of Build Settings lists your game's **Build Profiles**. A new proj
 - **ID** names the build's folder, `builds/<id>`, and is what `--profile` takes. It uses lowercase letters, digits and hyphens.
 - **Symbols** are compiled into your C# and your packages' C# in the profile's builds, for code such as `#if STEAM`.
 
+A profile's builds take the packages made for its platform. The Package Manager can put a package into only some profiles (see [Which builds a package goes into](../packages/using.md#which-builds-a-package-goes-into)).
+
 The menu beside **Play** picks a profile on this computer. The editor compiles your game with that profile's symbols, and code editors see them too. Each teammate picks their own, as the pick isn't saved in the project.
 
 Once you change a profile, the list is saved in `settings/build.json`.

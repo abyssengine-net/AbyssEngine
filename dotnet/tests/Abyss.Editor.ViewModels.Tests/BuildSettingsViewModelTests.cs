@@ -503,14 +503,18 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         Assert.Null(build.Rename("  Steam "));
         Assert.Equal("An id is lowercase letters, digits and hyphens, starting with a letter, at most 64", build.ChangeId("Steam/Win"));
         Assert.Equal("Another profile has the id linux64", build.ChangeId("linux64"));
+        PackageList.Write(_game, [new ListedPackage("acme.steam", "1.0.0", PackageSource.Assets) { Profiles = ["win64-2"] }]);
         Assert.Null(build.ChangeId("windows-steam"));
+        Assert.Equal(["windows-steam"], PackageList.Read(_game)["acme.steam"].Profiles);
         Assert.Equal($"{GameBuilder.BuildsFolder}/windows-steam", build.Destination);
         Assert.Equal("Steam", Written.Profiles!.Single(profile => profile.Id == "windows-steam").Name);
 
         BuildProfile copy = build.Duplicate();
         Assert.Equal(("windows-steam-2", "Steam 2"), (copy.Id, copy.Name));
         Assert.Equal(["win64", "windows-steam", "windows-steam-2", "linux64"], build.Profiles.Take(4).Select(profile => profile.Id));
+        PackageList.PutInto(_game, "acme.steam", ["windows-steam", "windows-steam-2"]);
         build.Delete();
+        Assert.Equal(["windows-steam"], PackageList.Read(_game)["acme.steam"].Profiles);
         Assert.Equal("linux64", build.Shown.Id);
         Assert.DoesNotContain(Written.Profiles!, profile => profile.Id == "windows-steam-2");
 

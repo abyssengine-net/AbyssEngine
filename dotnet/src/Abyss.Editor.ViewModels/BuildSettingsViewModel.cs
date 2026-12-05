@@ -165,6 +165,7 @@ public sealed class BuildSettingsViewModel
         _profiles.RemoveAt(at);
         _shown = _profiles[Math.Min(at, _profiles.Count - 1)];
         Save(profiles: true);
+        PackagesFollow(deleted.Id, null);
         if (deleted == _active)
         {
             bool recompile = !deleted.Defines.SequenceEqual(BuildProfiles.Picked(_profiles, null)!.Defines);
@@ -207,8 +208,10 @@ public sealed class BuildSettingsViewModel
 
         if (_shown.Id != id)
         {
+            string was = _shown.Id;
             _shown.Id = id;
             Save(profiles: true);
+            PackagesFollow(was, id);
             if (_shown == _active)
             {
                 KeepActive(recompile: false);
@@ -259,6 +262,27 @@ public sealed class BuildSettingsViewModel
         if (profile == _active)
         {
             KeepActive(recompile: true);
+        }
+    }
+
+    /// <summary>
+    /// The game's packages follow a profile's id changing, or the profile deleted where <paramref name="now"/> is null:
+    /// each put into its builds is put into them by its new id, or no longer (<see cref="PackageList.RenameProfile"/>).
+    /// </summary>
+    private void PackagesFollow(string was, string? now)
+    {
+        if (_project.Home.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            PackageList.RenameProfile(_project.Home, was, now);
+        }
+        catch (Exception refused) when (refused is FormatException or IOException or UnauthorizedAccessException)
+        {
+            Log.Write(LogSeverity.Warning, Source, $"the packages put into {was}'s builds could not follow it: {refused.Message}");
         }
     }
 

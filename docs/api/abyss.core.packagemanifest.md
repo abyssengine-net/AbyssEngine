@@ -126,6 +126,30 @@ public IReadOnlyList<string> Keywords { get; init; }
 
 Words it is found by.
 
+### Platforms
+
+```csharp
+public IReadOnlyList<string> Platforms { get; init; }
+```
+
+The platforms it is built into games for, each as [`PackageManifest.PlatformNames`](abyss.core.packagemanifest.md#platformnames) names it - a store's package for its platform alone, `["android"]` - and empty for every platform.
+
+### Exclusive
+
+```csharp
+public string? Exclusive { get; init; }
+```
+
+What it is one of, of which a build takes one alone - `purchases-store`, as each store's package is - or null where any number of its kind go together.
+
+### PlatformNames
+
+```csharp
+public static IReadOnlyList<string> PlatformNames { get; }
+```
+
+The names [`PackageManifest.Platforms`](abyss.core.packagemanifest.md#platforms) takes: `windows`, `linux`, `macos`, `web`, `android`, `ios`.
+
 ### Documentation
 
 ```csharp
@@ -135,6 +159,18 @@ public string? Documentation { get; init; }
 Where it is documented.
 
 ## Methods
+
+### IsFor
+
+```csharp
+public bool IsFor(string platform)
+```
+
+Whether it is built into a game for `platform`, one of [`PackageManifest.PlatformNames`](abyss.core.packagemanifest.md#platformnames).
+
+**Parameters**
+
+- `platform`
 
 ### Read
 
@@ -168,6 +204,18 @@ A manifest from its text.
 **Exceptions**
 
 - `FormatException`: It is not a manifest this build reads, saying why.
+
+### IsExclusive
+
+```csharp
+public static bool IsExclusive(string? label)
+```
+
+Whether `label` can be an [`PackageManifest.Exclusive`](abyss.core.packagemanifest.md#exclusive): a lowercase letter, then lowercase letters, digits and hyphens.
+
+**Parameters**
+
+- `label`
 
 ### IsVersion
 
