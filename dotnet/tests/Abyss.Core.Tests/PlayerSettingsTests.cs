@@ -326,13 +326,6 @@ public sealed class PlayerSettingsTests : IDisposable
         // An orientation the engine does not know of is on its side.
         Assert.Equal(ScreenOrientation.Landscape, PlayerSettings.Parse("""{ "abyssPlayer": 1, "ios": { "orientation": "sideways" } }""").IOSOrientation);
 
-        // No team until one is typed, written alone where it is all iOS says, read back and copied.
-        Assert.Null(new PlayerSettings().IOSTeam);
-        var teamed = new PlayerSettings { IOSTeam = "5KP73JJQPH" };
-        Assert.Contains("\"team\": \"5KP73JJQPH\"", teamed.ToJson(), StringComparison.Ordinal);
-        Assert.Equal("5KP73JJQPH", PlayerSettings.Parse(teamed.ToJson()).IOSTeam);
-        Assert.Equal("5KP73JJQPH", teamed.Copy().IOSTeam);
-
         // The build number 1 until one is kept, written alone, read back and copied; one App Store
         // Connect does not take, read as none.
         Assert.Equal((null, 1), (new PlayerSettings().IOSBuildNumber, new PlayerSettings().EffectiveIOSBuildNumber));
@@ -342,36 +335,7 @@ public sealed class PlayerSettingsTests : IDisposable
         Assert.Equal(12, numbered.Copy().IOSBuildNumber);
         Assert.Null(PlayerSettings.Parse("""{ "abyssPlayer": 1, "ios": { "buildNumber": 0 } }""").IOSBuildNumber);
         Assert.False(PlayerSettings.IsIOSBuildNumber(0));
-
-        // No App Store Connect API key until one is chosen; one written alone, read back and copied.
-        Assert.Equal((null, null, null), (new PlayerSettings().IOSApiKey, new PlayerSettings().IOSApiKeyId, new PlayerSettings().IOSApiIssuer));
-        var keyed = new PlayerSettings { IOSApiKey = "keys/AuthKey_2X9R4HXF34.p8", IOSApiKeyId = "2X9R4HXF34", IOSApiIssuer = "57246542-96fe-1a63-e053-0824d011072a" };
-        Assert.Contains("\"apiKey\": \"keys/AuthKey_2X9R4HXF34.p8\"", keyed.ToJson(), StringComparison.Ordinal);
-        PlayerSettings keyRead = PlayerSettings.Parse(keyed.ToJson());
-        Assert.Equal(("keys/AuthKey_2X9R4HXF34.p8", "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a"), (keyRead.IOSApiKey, keyRead.IOSApiKeyId, keyRead.IOSApiIssuer));
-        PlayerSettings keyCopy = keyed.Copy();
-        Assert.Equal(("keys/AuthKey_2X9R4HXF34.p8", "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a"), (keyCopy.IOSApiKey, keyCopy.IOSApiKeyId, keyCopy.IOSApiIssuer));
-        Assert.Contains("\"apiIssuer\"", new PlayerSettings { IOSApiIssuer = "57246542-96fe-1a63-e053-0824d011072a" }.ToJson(), StringComparison.Ordinal);
-
-        // No Google Play key until one is chosen; one written alone, read back and copied.
-        Assert.Null(new PlayerSettings().AndroidGooglePlayKey);
-        var played = new PlayerSettings { AndroidGooglePlayKey = "keys/play.json" };
-        Assert.Contains("\"googlePlayKey\": \"keys/play.json\"", played.ToJson(), StringComparison.Ordinal);
-        Assert.Equal("keys/play.json", PlayerSettings.Parse(played.ToJson()).AndroidGooglePlayKey);
-        Assert.Equal("keys/play.json", played.Copy().AndroidGooglePlayKey);
     }
-
-    /// <summary>A Team ID is ten capital letters and digits, as Apple gives one.</summary>
-    [Theory]
-    [InlineData("5KP73JJQPH", true)]
-    [InlineData("ABCDE12345", true)]
-    [InlineData("5kp73jjqph", false)]
-    [InlineData("5KP73JJQP", false)]
-    [InlineData("5KP73JJQPH1", false)]
-    [InlineData("5KP73-JQPH", false)]
-    [InlineData(null, false)]
-    public void ATeamIsTenCapitalLettersAndDigits(string? team, bool taken) =>
-        Assert.Equal(taken, PlayerSettings.IsAppleTeam(team));
 
     /// <summary>
     /// The game's identifier is none until written, and nothing is written of it; written, it is read

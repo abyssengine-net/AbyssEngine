@@ -83,7 +83,11 @@ public sealed class BuildSettingsViewModel
         _builder.Built += Ended;
         _active = BuildProfiles.Picked(_profiles, null)!;
         _shown = _active;
+        Publishing = new PublishingViewModel(() => _project.Home, () => _shown, () => Save(profiles: true));
     }
+
+    /// <summary>The Publishing of the profile shown: the keys its Android and iOS builds are signed and published with.</summary>
+    public PublishingViewModel Publishing { get; }
 
     /// <summary>The game's Build Profiles, in Build Settings' order: its own once it changed them, else one for each platform.</summary>
     public IReadOnlyList<BuildProfile> Profiles => _profiles;
@@ -555,7 +559,7 @@ public sealed class BuildSettingsViewModel
     }
 
     /// <summary>
-    /// Whether an App Bundle is uploaded to Google Play once it is made, with Player's Google Play key, and Player's
+    /// Whether an App Bundle is uploaded to Google Play once it is made, with the profile's Google Play key, and Player's
     /// version code raised after; only with <see cref="AndroidAppBundle"/>. Written at once.
     /// </summary>
     public bool AndroidUpload
@@ -595,7 +599,7 @@ public sealed class BuildSettingsViewModel
     }
 
     /// <summary>
-    /// Whether a build for iOS is for an iPhone or an iPad, signed for Player's team, rather than for
+    /// Whether a build for iOS is for an iPhone or an iPad, signed for the profile's team, rather than for
     /// the Simulator; Build And Run installs it on the one plugged in. Written at once.
     /// </summary>
     public bool IOSDevice

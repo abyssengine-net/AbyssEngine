@@ -415,7 +415,7 @@
           "page": "abyss.core.buildprofile",
           "title": "BuildProfile",
           "kind": "Class",
-          "summary": "One way a game is built, as Build Settings lists them: a platform, an id its builds' folder and the command line know it by, a name shown, the symbols its C# is compiled with, and, for Android and iOS, what a build makes."
+          "summary": "One way a game is built, as Build Settings lists them: a platform, an id its builds' folder and the command line know it by, a name shown, the symbols its C# is compiled with, and, for Android and iOS, what a build makes and the keys it is signed and published with."
         },
         {
           "page": "abyss.core.buildscene",

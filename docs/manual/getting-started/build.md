@@ -127,17 +127,19 @@ Google Play takes an App Bundle signed with your release key, with a larger vers
 
 1. In the Android pane of Build Settings, tick **App Bundle (Google Play)**. **Build** then makes `builds/android/<Name>.aab`.
 2. Check the **Version Code** in **Player ▸ Android**. By default 1.2.3 is 10203 (major × 10000 + minor × 100 + patch). Type your own if the minor or patch is 100 or more.
-3. Under **Player ▸ Android ▸ Publishing**, turn on **Release Key** and choose a **Keystore**, or click **New…** to make one.
+3. Under the profile's **Publishing** in Build Settings, turn on **Release Key** and choose a **Keystore**, or click **New…** to make one.
 4. Type the **Keystore Password**, and the **Key Password** if the key has one. Pick the **Key Alias**.
 
 **Remember** keeps the passwords in your system's password store. Back up the keystore and keep it out of version control. If you lose the key, you can't update the app unless Play App Signing holds it.
+
+Each profile has its own **Publishing**, so profiles for different stores can sign with different keys. Profiles that use one keystore share its passwords.
 
 ### Upload to Google Play
 
 1. In Google Cloud's console, turn on the **Google Play Android Developer API**, make a service account, and download a JSON key for it.
 2. In Play Console, under **Users and permissions**, invite the service account's email and let it release apps.
 3. Upload your app's first App Bundle in Play Console yourself. The API takes no upload before that.
-4. Under **Player ▸ Android ▸ Publishing**, choose the JSON file as **Google Play Key**. Keep it out of version control.
+4. Under the profile's **Publishing**, choose the JSON file as **Google Play Key**. Keep it out of version control.
 5. In the Android pane of Build Settings, tick **Upload to Google Play** and pick the track.
 
 **Build** then uploads the App Bundle as a release on that track, and raises the **Version Code** by one. While the app is a draft in Play Console, so is the release.
@@ -155,7 +157,7 @@ On the Simulator, **Build And Run** starts an iPhone 16e if none is running. Gam
 
 ### On an iPhone or an iPad
 
-1. In **Player ▸ iOS**, type your **Team ID**, from Membership details at developer.apple.com.
+1. Under the profile's **Publishing** in Build Settings, type your **Team ID**, from Membership details at developer.apple.com. The Simulator needs none.
 2. In **Xcode ▸ Settings ▸ Accounts**, sign in with your Apple Account.
 3. Connect the device by USB, unlock it and trust this Mac.
 4. On the device, turn on **Developer Mode** under **Settings ▸ Privacy & Security**. It restarts and asks you to confirm.
@@ -166,7 +168,6 @@ On the first build, Xcode makes any missing certificate or provisioning profile 
 | --- | --- |
 | **Orientation** | **Landscape** (the default), **Portrait**, or **Auto Rotation**. |
 | **Hide Status Bar** | Hides the time, signal and battery. On by default. |
-| **Team ID** | Your Apple Developer team. The Simulator needs none. |
 | **Build Number** | Tells uploads of one Version apart. The editor raises it by one after each upload. |
 
 ### Publish on the App Store
@@ -174,7 +175,7 @@ On the first build, Xcode makes any missing certificate or provisioning profile 
 App Store Connect takes an `.ipa` with a build number it hasn't seen for that Version.
 
 1. In App Store Connect, choose **Apps ▸ + ▸ New App** and enter the game's Bundle Identifier.
-2. Set a **Team ID** and an icon in **Player ▸ iOS**.
+2. Set a **Team ID** under the profile's **Publishing**, and an icon in **Player ▸ iOS**.
 3. In the iOS pane of Build Settings, tick **App Store (TestFlight)**. **Build** then makes `builds/ios/<Name>.ipa`.
 4. Tick **Upload to App Store Connect**. **Build** uploads with the Apple Account signed in to Xcode, and TestFlight shows the build a few minutes later.
 
@@ -182,7 +183,7 @@ Xcode makes the distribution certificate and profile if your team has none. To s
 
 1. In App Store Connect, under **Users and Access ▸ Integrations ▸ App Store Connect API**, make a team key with the **Admin** role.
 2. Download its `.p8` file, which you can download only once. Keep it out of version control.
-3. Under **Player ▸ iOS ▸ Publishing**, choose the file as **API Key**, and type its **Key ID** and the **Issuer ID**.
+3. Under the profile's **Publishing**, choose the file as **API Key**, and type its **Key ID** and the **Issuer ID**.
 
 ## Build in the cloud
 
@@ -196,7 +197,7 @@ An Android build signs with your release key, and uploads to Google Play if **Up
 
 ### Signing keys
 
-Cloud builds sign with keys kept in the project's secrets on abyssengine.net. **Cloud Key**, under **Player ▸ Android ▸ Publishing** and **Player ▸ iOS ▸ Publishing**, shows whether the website has the key you set there. **Sync** sends it, with the **Google Play Key** if you chose one. Nobody can read it back.
+Cloud builds sign with keys kept in the project's secrets on abyssengine.net. **Cloud Key**, under an Android or iOS profile's **Publishing**, shows whether the website has the key you set there. **Sync** sends it, with the **Google Play Key** if you chose one. Nobody can read it back.
 
 Only the project's owners and admins can compare and send keys, and the project's plan must be Pro. You can also set the secrets under **Account ▸ Projects** on the website, by the names in [Environment variables](#environment-variables).
 

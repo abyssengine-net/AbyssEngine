@@ -87,6 +87,29 @@ public sealed class BuildSettingsViewModelTests : IDisposable
     private BuildSettings Written => BuildSettings.Read(_game);
 
     /// <summary>
+    /// Publishing is the profile shown: its keys changed are written into that profile in <c>settings/build.json</c>, the
+    /// game's other profiles and its scenes as they were, and another profile shown has keys of its own.
+    /// </summary>
+    [Fact]
+    public void PublishingIsTheShownProfilesAndWritten()
+    {
+        BuildSettingsViewModel build = Editor().BuildSettings;
+        build.Show(build.Profiles.First(profile => profile.Id == "android"));
+        build.Publishing.AndroidReleaseKey = true;
+        build.Publishing.SetAndroidKeystore(Path.Combine(_game, "keys", "orbit.keystore"));
+        build.Publishing.SetAndroidKeyAlias("orbit");
+
+        BuildProfile written = Written.Profiles!.Single(profile => profile.Id == "android");
+        Assert.Equal((true, "keys/orbit.keystore", "orbit", "beta"), (written.AndroidReleaseKey, written.AndroidKeystore, written.AndroidKeyAlias, written.AndroidTrack));
+        Assert.Equal(3, Written.Scenes.Count);
+
+        build.Show(build.Profiles.First(profile => profile.Id == "ios"));
+        build.Publishing.SetIOSTeam("5KP73JJQPH");
+        Assert.Equal((string.Empty, "5KP73JJQPH"), (build.Publishing.AndroidKeystore, Written.Profiles!.Single(profile => profile.Id == "ios").IOSTeam));
+        Assert.Null(Written.Profiles!.Single(profile => profile.Id == "ios").AndroidKeystore);
+    }
+
+    /// <summary>
     /// Opened, the window lists the build's scenes in its order: each where it is now - the moons
     /// found by their identity where they were moved - numbered among those ticked, and one that is
     /// nowhere said to be.

@@ -484,12 +484,12 @@ public sealed class EditorViewModel
         ProjectSettings = new ProjectSettingsViewModel(Project)
         {
             Declared = () => SettingsPages.Pages.Select(page => new DeclaredPage(page.Type.File, page.Title, page.Type.Parent, page.FieldNames)),
-            Signing = () => Build.Signing,
             BuildPlatform = () => BuildSettings.Platform,
         };
+        BuildSettings.Publishing.Signing = () => Build.Signing;
 
         // And the signing keys sent to the online project's secrets, for its cloud builds.
-        CloudKeys = new CloudKeysViewModel(() => Account, Services, () => Build.Signing, () => ProjectSettings.Player);
+        CloudKeys = new CloudKeysViewModel(() => Account, Services, () => Build.Signing, () => BuildSettings.Shown);
 
         // A build sent to the cloud for a store took Player's number, which the store takes once only.
         CloudBuilds.StoreNumberSent += Raise;

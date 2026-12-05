@@ -25,7 +25,7 @@ public enum CloudKeyState
 }
 
 /// <summary>
-/// Player's Cloud Key: the key a platform's builds are signed with on this computer (Android's release
+/// A Build Profile's Cloud Key: the key its builds are signed with on this computer (Android's release
 /// key, or iOS's App Store Connect API key), sent to the online project's secrets for cloud builds;
 /// and whether the website's copy matches this computer's, by the fingerprints it keeps of each part.
 /// </summary>
@@ -42,7 +42,7 @@ public sealed class CloudKeysViewModel
     private readonly Func<AccountViewModel> _account;
     private readonly OnlineProjectViewModel _online;
     private readonly Func<AndroidSigning> _signing;
-    private readonly Func<PlayerSettings> _player;
+    private readonly Func<BuildProfile> _profile;
     private readonly ConcurrentQueue<Action> _landed = new();
     private readonly Dictionary<GamePlatform, Shown> _shown = [];
 
@@ -56,17 +56,17 @@ public sealed class CloudKeysViewModel
     /// <param name="account">The account the website is asked with.</param>
     /// <param name="online">The online project the game is linked to.</param>
     /// <param name="signing">The passwords of the game's Android release key.</param>
-    /// <param name="player">The game's Player as Project Settings has it, saved or not.</param>
-    public CloudKeysViewModel(Func<AccountViewModel> account, OnlineProjectViewModel online, Func<AndroidSigning> signing, Func<PlayerSettings> player)
+    /// <param name="profile">The Build Profile Build Settings shows, whose key is read.</param>
+    public CloudKeysViewModel(Func<AccountViewModel> account, OnlineProjectViewModel online, Func<AndroidSigning> signing, Func<BuildProfile> profile)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(online);
         ArgumentNullException.ThrowIfNull(signing);
-        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(profile);
         _account = account;
         _online = online;
         _signing = signing;
-        _player = player;
+        _profile = profile;
     }
 
     /// <summary>How often the website is asked again while a platform's key is shown.</summary>
@@ -101,7 +101,7 @@ public sealed class CloudKeysViewModel
             return CloudKeyState.Checking;
         }
 
-        // The parts this computer has, Google Play's key among them where Player names one; the platform's own where it lacks one.
+        // The parts this computer has, Google Play's key among them where the profile names one; the platform's own where it lacks one.
         IReadOnlyList<string> names = shown.Local is { } parts ? [.. parts.Select(part => part.Name)] : CloudKey.NamesOf(platform);
         List<SiteSecret> there = [.. names.Select(name => site.FirstOrDefault(secret => secret.Name == name)).OfType<SiteSecret>()];
         if (there.Count == 0)
@@ -269,7 +269,9 @@ public sealed class CloudKeysViewModel
 
     private void Read(GamePlatform platform, Shown shown)
     {
-        shown.Local = CloudKey.Of(platform, Home, _player(), _signing(), out string? lacking);
+        BuildProfile profile = _profile();
+        string? lacking = "Show a profile for " + platform.Name + " first";
+        shown.Local = BuildProfiles.PlatformOf(profile) == platform ? CloudKey.Of(profile, Home, _signing(), out lacking) : null;
         shown.Lacking = lacking;
         shown.Digests = shown.Local is { } local ? [.. local.Select(part => Convert.ToHexString(SHA256.HashData(part.Value)))] : [];
         if (shown.Local is not { } read)

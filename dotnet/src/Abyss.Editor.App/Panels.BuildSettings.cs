@@ -229,7 +229,7 @@ internal sealed partial class Panels
             Tooltips.ForItem(shown.Bundled
                 ? "The game's app, its C# compiled ahead of time and linked with the engine, its packs inside it — game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables — signed ad hoc, as a Mac runs it"
                 : shown == GamePlatform.Android
-                ? "The game's app, an APK or with App Bundle the AAB Google Play takes, its C# compiled ahead of time for Android and linked with the engine, its packs inside it — game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables — signed with the release key Player › Android names, or this computer's debug key. Build And Run makes an APK, installs it on the phone plugged in with USB debugging on, starts it, and shows what it logs in the Console"
+                ? "The game's app, an APK or with App Bundle the AAB Google Play takes, its C# compiled ahead of time for Android and linked with the engine, its packs inside it — game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables — signed with the release key Publishing names, or this computer's debug key. Build And Run makes an APK, installs it on the phone plugged in with USB debugging on, starts it, and shows what it logs in the Console"
                 : shown.InBrowser
                 ? "The game's page, index.html, its C# compiled to WebAssembly and linked with the engine once for WebGPU and once for WebGL2 — the page plays WebGPU's where the browser has it — and its packs beside it: game.abypack with these scenes, what they reach and the default group, and a pack for each other group of Window › Addressables, for any web server to serve"
                 : shown == GamePlatform.IOS
@@ -258,7 +258,7 @@ internal sealed partial class Panels
 
                 BuildPlaced("ios-run-on");
                 Tooltips.ForItem(build.IOSDevice
-                    ? "Signed for Player › iOS's Team ID, with the certificate and development profile Xcode makes where this Mac has none; Build And Run installs it on the iPhone or iPad plugged in"
+                    ? "Signed for Publishing's Team ID, with the certificate and development profile Xcode makes where this Mac has none; Build And Run installs it on the iPhone or iPad plugged in"
                     : "Built for the Simulator on this Mac, which needs no team; Build And Run starts a simulated iPhone");
 
                 bool store = build.IOSAppStore;
@@ -268,7 +268,7 @@ internal sealed partial class Panels
                 }
 
                 BuildPlaced("ios-app-store");
-                Tooltips.ForItem("Build makes the .ipa App Store Connect takes, signed by Xcode for the App Store for Player › iOS's Team ID; Build And Run always makes an app, for the Simulator or the device");
+                Tooltips.ForItem("Build makes the .ipa App Store Connect takes, signed by Xcode for the App Store for Publishing's Team ID; Build And Run always makes an app, for the Simulator or the device");
                 if (build.IOSAppStore)
                 {
                     ImGui.Indent();
@@ -304,7 +304,7 @@ internal sealed partial class Panels
                     }
 
                     BuildPlaced("android-upload");
-                    Tooltips.ForItem("Uploads the .aab to Google Play with Player › Android's Google Play key, then raises Player › Android's Version Code by one");
+                    Tooltips.ForItem("Uploads the .aab to Google Play with Publishing's Google Play key, then raises Player › Android's Version Code by one");
                     if (build.AndroidUpload)
                     {
                         ImGui.SameLine();
@@ -331,6 +331,7 @@ internal sealed partial class Panels
             }
         }
 
+        DrawProfilePublishing(build, em);
         ImGui.Spacing();
 
         DrawLastBuild(_editor.Pack.Last);

@@ -221,7 +221,7 @@ public sealed record GameBuilt(string Folder, string? Executable, PackBuilt? Pac
 /// with the packs inside, after checking for a package name and Android's tools
 /// (<see cref="AndroidBuildSupport"/>); and on a Mac for iOS, as an app with the packs inside
 /// (<see cref="IOSBundle"/>), after checking for a bundle identifier and Xcode
-/// (<see cref="IOSBuildSupport"/>), signed ad hoc for the Simulator or, for a device, for Player's team
+/// (<see cref="IOSBuildSupport"/>), signed ad hoc for the Simulator or, for a device, for its Build Profile's team
 /// with a provisioning profile found or made (<see cref="IOSSigning"/>).
 /// </para>
 /// <para>Interface thread, except for building the executable; results reach the interface at <see cref="Pump"/>.</para>
@@ -448,9 +448,9 @@ public sealed class GameBuilder
     public const string NoIOSIcon =
         "App Store Connect takes no app without an icon: give the game a Default Icon in Project Settings > Player > Identity, or iOS an Icon of its own in Player > iOS";
 
-    /// <summary>What an iOS build for a device says where the game's Player gives it no team, or one Apple gives none of.</summary>
+    /// <summary>What an iOS build for a device says where its Build Profile gives it no team, or one Apple gives none of.</summary>
     public const string NoIOSTeam =
-        "an iOS app for an iPhone or an iPad is signed for your Apple Developer team: type its Team ID, ten letters and digits, as your account's Membership details show it, in Project Settings > Player > iOS's Team ID";
+        "an iOS app for an iPhone or an iPad is signed for your Apple Developer team: type its Team ID, ten letters and digits, as your account's Membership details show it, in the profile's Publishing in Build Settings";
 
     /// <summary>What an iOS app's build says where the game's Player gives it no bundle identifier.</summary>
     public const string NoIOSBundleIdentifier =
@@ -611,7 +611,7 @@ public sealed class GameBuilder
 
         // The release key, opened before minutes of compiling: the keystore there, its password right,
         // the key in it.
-        _key = Signing.KeyFor(_project.Home, player, out string? unsigned);
+        _key = Signing.KeyFor(_project.Home, Profile, out string? unsigned);
         if (unsigned is not null)
         {
             return $"the app cannot be signed with its release key: {unsigned}";
@@ -637,7 +637,7 @@ public sealed class GameBuilder
             return null;
         }
 
-        _playKey = GooglePlayKey.For(_project.Home, player, out string? unkeyed);
+        _playKey = GooglePlayKey.For(_project.Home, Profile, out string? unkeyed);
         return unkeyed is not null ? $"the App Bundle cannot be uploaded to Google Play: {unkeyed}"
             : _playKey is null ? NoGooglePlayKey
             : _key is null ? GooglePlayNeedsReleaseKey
@@ -646,11 +646,11 @@ public sealed class GameBuilder
 
     /// <summary>What a build that uploads to Google Play says where no Google Play key is chosen.</summary>
     public const string NoGooglePlayKey =
-        $"uploading to Google Play needs the key of a Google Play service account: choose its JSON file in Project Settings > Player > Android's Publishing, or give it in {GooglePlayKey.Variable}";
+        $"uploading to Google Play needs the key of a Google Play service account: choose its JSON file in the profile's Publishing in Build Settings, or give it in {GooglePlayKey.Variable}";
 
     /// <summary>What a build that uploads to Google Play says where the app would be signed with the debug key.</summary>
     public const string GooglePlayNeedsReleaseKey =
-        "Google Play takes an App Bundle signed with the release key alone: turn on Release Key in Project Settings > Player > Android's Publishing";
+        "Google Play takes an App Bundle signed with the release key alone: turn on Release Key in the profile's Publishing in Build Settings";
 
     /// <summary>
     /// The Google Play track a build for Android uploads to: the command line's, else the profile's where it asks
@@ -669,7 +669,7 @@ public sealed class GameBuilder
         }
 
         bool appStore = !ForRunning && (CommandLine.IOSUpload || Profile.IOSAppStore);
-        if ((Profile.IOSDevice || appStore) && !PlayerSettings.IsAppleTeam(player.IOSTeam))
+        if ((Profile.IOSDevice || appStore) && !BuildProfile.IsAppleTeam(Profile.IOSTeam))
         {
             return NoIOSTeam;
         }
@@ -826,6 +826,7 @@ public sealed class GameBuilder
         bool iosAppStore = platform == GamePlatform.IOS && !ForRunning && (CommandLine.IOSUpload || Profile.IOSAppStore);
         bool iosUpload = iosAppStore && (CommandLine.IOSUpload || Profile.IOSUpload);
         bool iosDevice = platform == GamePlatform.IOS && (iosAppStore || Profile.IOSDevice);
+        BuildProfile profile = Profile;
         BuildOverrides overrides = Overrides;
         AndroidKey? signedWith = _key;
         string? playTrack = platform == GamePlatform.Android ? GooglePlayTrackWanted() : null;
@@ -872,7 +873,7 @@ public sealed class GameBuilder
 
                 try
                 {
-                    ios = IOSOf(home, findIOS(out _) ?? throw new IOException(IOSRefusedLater), overrides, iosDevice, iosAppStore);
+                    ios = IOSOf(home, profile, findIOS(out _) ?? throw new IOException(IOSRefusedLater), overrides, iosDevice, iosAppStore);
                     player = overrides.Applied(PlayerSettings.Read(home));
                     ios = ios with { Toolchain = toolchainOf(ios.Tools, ios.Simulator) };
                     if (iosAppStore && ios.Toolchain is null)
@@ -1132,27 +1133,29 @@ public sealed class GameBuilder
     /// team, with the Xcode it is built with.
     /// </summary>
     /// <param name="game">The game's folder.</param>
+    /// <param name="profile">The Build Profile built, whose team and API key it is signed with.</param>
     /// <param name="tools">The Xcode it is built with.</param>
     /// <param name="overrides">What the build is told past Player; none unless given.</param>
     /// <param name="device">Whether it is for an iPhone or an iPad rather than the Simulator.</param>
     /// <param name="appStore">Whether it is for App Store Connect, which is a device's too.</param>
     /// <exception cref="FormatException">Player could not be read.</exception>
-    /// <exception cref="IOException">Player could not be read, or gives no bundle identifier, or for a device no team.</exception>
-    public static IOSChoice IOSOf(string game, IOSTools tools, BuildOverrides? overrides = null, bool device = false, bool appStore = false)
+    /// <exception cref="IOException">Player could not be read, or gives no bundle identifier, or the profile for a device no team.</exception>
+    public static IOSChoice IOSOf(string game, BuildProfile profile, IOSTools tools, BuildOverrides? overrides = null, bool device = false, bool appStore = false)
     {
+        ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(tools);
 
         device |= appStore;
         PlayerSettings player = (overrides ?? BuildOverrides.None).Applied(PlayerSettings.Read(game));
         string identifier = player.EffectiveIOSBundleIdentifier is { Length: > 0 } named ? named : throw new IOException(NoIOSBundleIdentifier);
-        string? team = device ? (PlayerSettings.IsAppleTeam(player.IOSTeam) ? player.IOSTeam : throw new IOException(NoIOSTeam)) : null;
+        string? team = device ? (BuildProfile.IsAppleTeam(profile.IOSTeam) ? profile.IOSTeam : throw new IOException(NoIOSTeam)) : null;
         string build = player.EffectiveIOSBuildNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         // Xcode signs and sends with the API key where one is given, and with the Apple Account signed in to it where none is.
         AppStoreConnectKey? key = null;
         if (appStore)
         {
-            key = AppStoreConnectKey.For(game, player, out string? unkeyed);
+            key = AppStoreConnectKey.For(game, profile, out string? unkeyed);
             if (unkeyed is not null)
             {
                 throw new IOException(unkeyed);

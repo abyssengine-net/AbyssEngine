@@ -5,7 +5,8 @@ namespace Abyss.Core;
 /// <summary>
 /// One way a game is built, as Build Settings lists them: a platform, an id its builds' folder and the
 /// command line know it by, a name shown, the symbols its C# is compiled with, and, for Android and iOS,
-/// what a build makes. In <c>settings/build.json</c> (<see cref="BuildSettings.Profiles"/>).
+/// what a build makes and the keys it is signed and published with. In <c>settings/build.json</c>
+/// (<see cref="BuildSettings.Profiles"/>).
 /// </summary>
 /// <remarks>
 /// A platform can have several, one for each store a game is sold in, and none: a game built for no
@@ -70,8 +71,8 @@ public sealed class BuildProfile
     public bool AndroidAppBundle { get; set; }
 
     /// <summary>
-    /// Whether an App Bundle is uploaded to Google Play once it is made, to <see cref="AndroidTrack"/>, with Player's
-    /// Google Play key; only with <see cref="AndroidAppBundle"/>.
+    /// Whether an App Bundle is uploaded to Google Play once it is made, to <see cref="AndroidTrack"/>, with
+    /// <see cref="AndroidGooglePlayKey"/>; only with <see cref="AndroidAppBundle"/>.
     /// </summary>
     public bool AndroidUpload { get; set; }
 
@@ -79,10 +80,51 @@ public sealed class BuildProfile
     public string AndroidTrack { get; set; } = BuildSettings.DefaultAndroidTrack;
 
     /// <summary>
-    /// Whether a build for iOS is for an iPhone or an iPad, signed for the developer's team, rather
+    /// Whether a build for Android is signed with the game's own release key, which Google Play takes,
+    /// rather than the debug key each computer makes, which a phone installs and Play refuses.
+    /// </summary>
+    public bool AndroidReleaseKey { get; set; }
+
+    /// <summary>
+    /// The keystore the release key is in: a path of the game's folder, <c>keys/orbit.keystore</c>,
+    /// or a whole one; null for none chosen. Its passwords are never written here.
+    /// </summary>
+    public string? AndroidKeystore { get; set; }
+
+    /// <summary>The release key's alias in the keystore; null for none chosen.</summary>
+    public string? AndroidKeyAlias { get; set; }
+
+    /// <summary>
+    /// The key of the Google Play service account an App Bundle is uploaded with: its JSON file, a path of the game's
+    /// folder or a whole one; null for none. Cloud builds have it from the online project's secrets.
+    /// </summary>
+    public string? AndroidGooglePlayKey { get; set; }
+
+    /// <summary>
+    /// Whether a build for iOS is for an iPhone or an iPad, signed for <see cref="IOSTeam"/>, rather
     /// than for the Simulator on this Mac, which needs no team; the Simulator unless a game says.
     /// </summary>
     public bool IOSDevice { get; set; }
+
+    /// <summary>
+    /// The Apple Developer team an iOS app for an iPhone or an iPad is signed for: its Team ID, ten
+    /// letters and digits, as the developer's account's Membership details show it. Null until typed;
+    /// a build for the Simulator needs none.
+    /// </summary>
+    public string? IOSTeam { get; set; }
+
+    /// <summary>
+    /// The App Store Connect API key an iOS app is signed and sent to App Store Connect with, in place of an Apple Account
+    /// signed in to Xcode: its private key's <c>.p8</c> file, a path of the game's folder or a whole one; null for none.
+    /// Cloud builds have it from the online project's secrets.
+    /// </summary>
+    public string? IOSApiKey { get; set; }
+
+    /// <summary>The API key's Key ID, ten letters and digits, as App Store Connect shows it beside the key; null for none.</summary>
+    public string? IOSApiKeyId { get; set; }
+
+    /// <summary>The API key's Issuer ID, a UUID, as App Store Connect shows it over its keys; null for none.</summary>
+    public string? IOSApiIssuer { get; set; }
 
     /// <summary>
     /// Whether a build for iOS makes an <c>.ipa</c> for App Store Connect, signed for the App Store
@@ -112,6 +154,10 @@ public sealed class BuildProfile
     public static bool IsDefine(string? symbol) =>
         symbol is { Length: > 0 } && (char.IsAsciiLetter(symbol[0]) || symbol[0] == '_') && symbol.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
 
+    /// <summary>Whether <paramref name="team"/> is a Team ID Apple gives: ten capital letters and digits.</summary>
+    public static bool IsAppleTeam(string? team) =>
+        team is { Length: 10 } && team.All(letter => char.IsAsciiDigit(letter) || char.IsAsciiLetterUpper(letter));
+
     /// <summary>A copy of it under another id and name, for the same platform, with everything else it says.</summary>
     /// <param name="id">The copy's id.</param>
     /// <param name="name">The copy's name.</param>
@@ -122,9 +168,17 @@ public sealed class BuildProfile
             AndroidAppBundle = AndroidAppBundle,
             AndroidUpload = AndroidUpload,
             AndroidTrack = AndroidTrack,
+            AndroidReleaseKey = AndroidReleaseKey,
+            AndroidKeystore = AndroidKeystore,
+            AndroidKeyAlias = AndroidKeyAlias,
+            AndroidGooglePlayKey = AndroidGooglePlayKey,
             IOSDevice = IOSDevice,
             IOSAppStore = IOSAppStore,
             IOSUpload = IOSUpload,
+            IOSTeam = IOSTeam,
+            IOSApiKey = IOSApiKey,
+            IOSApiKeyId = IOSApiKeyId,
+            IOSApiIssuer = IOSApiIssuer,
         };
         copy.Defines.AddRange(Defines);
         return copy;
@@ -176,6 +230,10 @@ public sealed class BuildProfile
             // A track Google Play does not name is internal testing, the one no player sees.
             string? track = JsonFiles.StringOrNull(android, "track");
             profile.AndroidTrack = track is not null && BuildSettings.AndroidTracks.Contains(track) ? track : BuildSettings.DefaultAndroidTrack;
+            profile.AndroidReleaseKey = android.TryGetProperty("releaseKey", out JsonElement release) && release.ValueKind == JsonValueKind.True;
+            profile.AndroidKeystore = JsonFiles.StringOrNull(android, "keystore");
+            profile.AndroidKeyAlias = JsonFiles.StringOrNull(android, "keyAlias");
+            profile.AndroidGooglePlayKey = JsonFiles.StringOrNull(android, "googlePlayKey");
         }
 
         if (entry.TryGetProperty("ios", out JsonElement ios))
@@ -183,6 +241,10 @@ public sealed class BuildProfile
             profile.IOSDevice = ios.TryGetProperty("device", out JsonElement device) && device.ValueKind == JsonValueKind.True;
             profile.IOSAppStore = ios.TryGetProperty("appStore", out JsonElement store) && store.ValueKind == JsonValueKind.True;
             profile.IOSUpload = ios.TryGetProperty("upload", out JsonElement upload) && upload.ValueKind == JsonValueKind.True;
+            profile.IOSTeam = JsonFiles.StringOrNull(ios, "team");
+            profile.IOSApiKey = JsonFiles.StringOrNull(ios, "apiKey");
+            profile.IOSApiKeyId = JsonFiles.StringOrNull(ios, "apiKeyId");
+            profile.IOSApiIssuer = JsonFiles.StringOrNull(ios, "apiIssuer");
         }
 
         return profile;
@@ -206,7 +268,8 @@ public sealed class BuildProfile
             writer.WriteEndArray();
         }
 
-        if (AndroidAppBundle || AndroidUpload || AndroidTrack != BuildSettings.DefaultAndroidTrack)
+        if (AndroidAppBundle || AndroidUpload || AndroidTrack != BuildSettings.DefaultAndroidTrack
+            || AndroidReleaseKey || AndroidKeystore is not null || AndroidKeyAlias is not null || AndroidGooglePlayKey is not null)
         {
             writer.WriteStartObject("android");
             if (AndroidAppBundle)
@@ -224,10 +287,18 @@ public sealed class BuildProfile
                 writer.WriteString("track", AndroidTrack);
             }
 
+            if (AndroidReleaseKey)
+            {
+                writer.WriteBoolean("releaseKey", true);
+            }
+
+            WriteNamed(writer, "keystore", AndroidKeystore);
+            WriteNamed(writer, "keyAlias", AndroidKeyAlias);
+            WriteNamed(writer, "googlePlayKey", AndroidGooglePlayKey);
             writer.WriteEndObject();
         }
 
-        if (IOSDevice || IOSAppStore || IOSUpload)
+        if (IOSDevice || IOSAppStore || IOSUpload || IOSTeam is not null || IOSApiKey is not null || IOSApiKeyId is not null || IOSApiIssuer is not null)
         {
             writer.WriteStartObject("ios");
             if (IOSDevice)
@@ -245,10 +316,22 @@ public sealed class BuildProfile
                 writer.WriteBoolean("upload", true);
             }
 
+            WriteNamed(writer, "team", IOSTeam);
+            WriteNamed(writer, "apiKey", IOSApiKey);
+            WriteNamed(writer, "apiKeyId", IOSApiKeyId);
+            WriteNamed(writer, "apiIssuer", IOSApiIssuer);
             writer.WriteEndObject();
         }
 
         writer.WriteEndObject();
+    }
+
+    private static void WriteNamed(Utf8JsonWriter writer, string name, string? value)
+    {
+        if (value is not null)
+        {
+            writer.WriteString(name, value);
+        }
     }
 
     private static string Checked(string id) => IsId(id)

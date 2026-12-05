@@ -34,28 +34,28 @@ public sealed class GooglePlayUploadTests : IDisposable
         }
     }
 
-    /// <summary>The key is the account's JSON file: the environment's over Player's; a file that is not there, or not a service account's, says so.</summary>
+    /// <summary>The key is the account's JSON file: the environment's over the Build Profile's; a file that is not there, or not a service account's, says so.</summary>
     [Fact]
     public void TheKeyIsAServiceAccountsJsonFile()
     {
         string file = Key("play.json");
-        var player = new PlayerSettings { AndroidGooglePlayKey = "play.json" };
-        GooglePlayKey key = Assert.IsType<GooglePlayKey>(GooglePlayKey.For(_folder, player, out string? none, static _ => null));
+        var profile = Android("play.json");
+        GooglePlayKey key = Assert.IsType<GooglePlayKey>(GooglePlayKey.For(_folder, profile, out string? none, static _ => null));
         Assert.Null(none);
         Assert.Equal((file, "uploader@space-race.iam.gserviceaccount.com", "https://oauth2.example/token"), (key.KeyFile, key.ClientEmail, key.TokenUri));
         Assert.DoesNotContain("PRIVATE", key.ToString(), StringComparison.Ordinal);
 
         string served = Key("served.json");
-        Assert.Equal(served, GooglePlayKey.For(_folder, player, out _, name => name == GooglePlayKey.Variable ? served : null)?.KeyFile);
+        Assert.Equal(served, GooglePlayKey.For(_folder, profile, out _, name => name == GooglePlayKey.Variable ? served : null)?.KeyFile);
 
-        Assert.Null(GooglePlayKey.For(_folder, new PlayerSettings(), out string? nothing, static _ => null));
+        Assert.Null(GooglePlayKey.For(_folder, Android(null), out string? nothing, static _ => null));
         Assert.Null(nothing);
 
         File.WriteAllText(Path.Combine(_folder, "user.json"), """{ "type": "authorized_user", "client_id": "x" }""");
-        Assert.Null(GooglePlayKey.For(_folder, new PlayerSettings { AndroidGooglePlayKey = "user.json" }, out string? wrong, static _ => null));
+        Assert.Null(GooglePlayKey.For(_folder, Android("user.json"), out string? wrong, static _ => null));
         Assert.Equal($"the Google Play key {Path.Combine(_folder, "user.json")} is not a service account's JSON key", wrong);
 
-        Assert.Null(GooglePlayKey.For(_folder, new PlayerSettings { AndroidGooglePlayKey = "gone.json" }, out string? gone, static _ => null));
+        Assert.Null(GooglePlayKey.For(_folder, Android("gone.json"), out string? gone, static _ => null));
         Assert.Equal($"the Google Play key {Path.Combine(_folder, "gone.json")} is not there", gone);
     }
 
@@ -112,9 +112,11 @@ public sealed class GooglePlayUploadTests : IDisposable
         Assert.Equal(["token"], _google.Steps);
     }
 
+    private static BuildProfile Android(string? play) => new("android", "Android", "Android") { AndroidGooglePlayKey = play };
+
     private Task<int> Upload(string bundle, string track)
     {
-        GooglePlayKey key = GooglePlayKey.For(_folder, new PlayerSettings { AndroidGooglePlayKey = Path.GetFileName(Key("play.json")) }, out _, static _ => null)!;
+        GooglePlayKey key = GooglePlayKey.For(_folder, Android(Path.GetFileName(Key("play.json"))), out _, static _ => null)!;
         return new GooglePlayUpload(_google).UploadAsync(key, Package, bundle, track, CancellationToken.None);
     }
 

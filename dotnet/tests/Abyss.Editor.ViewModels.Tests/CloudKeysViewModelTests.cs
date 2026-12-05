@@ -20,13 +20,15 @@ public sealed class CloudKeysViewModelTests : IDisposable
     private readonly ConcurrentQueue<Uri> _browsed = new();
     private readonly Kept _kept = new();
     private readonly AndroidSigning _signing;
-    private PlayerSettings _player = new()
+    private readonly BuildProfile _android = new("android", "Android", "Android")
     {
-        Identifier = "net.example.spacerace",
         AndroidReleaseKey = true,
         AndroidKeystore = "keys/space.keystore",
         AndroidKeyAlias = "space",
     };
+
+    // The profile Build Settings shows, whose key is read.
+    private BuildProfile _shown;
 
     public CloudKeysViewModelTests()
     {
@@ -35,6 +37,7 @@ public sealed class CloudKeysViewModelTests : IDisposable
         File.WriteAllBytes(Keystore, [0xfe, 0xed, 0xfe, 0xed, 1, 2, 3]);
         _signing = new AndroidSigning(() => _kept, static _ => null);
         _signing.SetStorePassword(Keystore, "correct horse", remember: false);
+        _shown = _android;
     }
 
     private string Keystore => Path.Combine(_game, "keys", "space.keystore");
@@ -91,7 +94,7 @@ public sealed class CloudKeysViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// Player's Google Play key goes with the release key: sent as a file, and part of what the website must have the
+    /// The profile's Google Play key goes with the release key: sent as a file, and part of what the website must have the
     /// same; one that is not a service account's key cannot be sent, and says so.
     /// </summary>
     [Fact]
@@ -99,7 +102,7 @@ public sealed class CloudKeysViewModelTests : IDisposable
     {
         string play = """{ "type": "service_account", "client_email": "uploader@space-race.iam.gserviceaccount.com", "private_key": "a key" }""";
         File.WriteAllText(Path.Combine(_game, "keys", "play.json"), play);
-        _player.AndroidGooglePlayKey = "keys/play.json";
+        _android.AndroidGooglePlayKey = "keys/play.json";
         CloudKeysViewModel keys = Keys(askEvery: TimeSpan.FromHours(1));
         Until(keys, GamePlatform.Android, () => keys.StateOf(GamePlatform.Android) == CloudKeyState.Missing);
         keys.Sync(GamePlatform.Android);
@@ -138,7 +141,7 @@ public sealed class CloudKeysViewModelTests : IDisposable
     [Fact]
     public void AKeyMissingAPartCannotBeSent()
     {
-        _player.AndroidKeyAlias = null;
+        _android.AndroidKeyAlias = null;
         CloudKeysViewModel keys = Keys();
         Until(keys, GamePlatform.Android, () => keys.StateOf(GamePlatform.Android) == CloudKeyState.Missing);
         Assert.Equal("Choose the key alias first", keys.WhyNotSync(GamePlatform.Android));
@@ -172,9 +175,12 @@ public sealed class CloudKeysViewModelTests : IDisposable
     public void TheApiKeyIsSentAsItsFileAndIds()
     {
         File.WriteAllText(Path.Combine(_game, "keys", "AuthKey_2X9R4HXF34.p8"), "-----BEGIN PRIVATE KEY-----");
-        _player.IOSApiKey = "keys/AuthKey_2X9R4HXF34.p8";
-        _player.IOSApiKeyId = "2X9R4HXF34";
-        _player.IOSApiIssuer = "57246542-96fe-1a63-e053-0824d011072a";
+        _shown = new BuildProfile("ios", "iOS", "iOS")
+        {
+            IOSApiKey = "keys/AuthKey_2X9R4HXF34.p8",
+            IOSApiKeyId = "2X9R4HXF34",
+            IOSApiIssuer = "57246542-96fe-1a63-e053-0824d011072a",
+        };
         CloudKeysViewModel keys = Keys();
         Until(keys, GamePlatform.IOS, () => keys.StateOf(GamePlatform.IOS) == CloudKeyState.Missing);
         keys.Sync(GamePlatform.IOS);
@@ -187,10 +193,10 @@ public sealed class CloudKeysViewModelTests : IDisposable
             ],
             _website.Sent);
 
-        // Android's is not iOS's: the website has none of it.
+        // Android's is not iOS's: the website has none of it, and an iOS profile shown has none to send.
         Until(keys, GamePlatform.Android, () => keys.StateOf(GamePlatform.Android) == CloudKeyState.Missing);
 
-        _player.IOSApiKey = "keys/AuthKey_GONE.p8";
+        _shown.IOSApiKey = "keys/AuthKey_GONE.p8";
         Until(keys, GamePlatform.IOS, () => keys.WhyNotSync(GamePlatform.IOS) is not null);
         Assert.Equal($"The App Store Connect API key {Path.Combine(_game, "keys", "AuthKey_GONE.p8")} is not there", keys.WhyNotSync(GamePlatform.IOS));
     }
@@ -211,7 +217,7 @@ public sealed class CloudKeysViewModelTests : IDisposable
         account.Begin();
         var services = new OnlineProjectViewModel(() => account);
         services.Open(_game);
-        var keys = new CloudKeysViewModel(() => account, services, () => _signing, () => _player) { AskEvery = askEvery ?? TimeSpan.FromMilliseconds(20) };
+        var keys = new CloudKeysViewModel(() => account, services, () => _signing, () => _shown) { AskEvery = askEvery ?? TimeSpan.FromMilliseconds(20) };
         keys.Open(_game);
         DateTime until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
         while (signedIn && (account.Token is null || (asMember && services.Project is null)))

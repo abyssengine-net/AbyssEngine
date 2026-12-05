@@ -784,13 +784,13 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
-    /// For an iPhone or an iPad, as Build Settings says: signed for Player's team with what was found
-    /// for it before anything was compiled - the identity, and the profile, which the app carries -
-    /// with the profile's entitlements for the app, and not ad hoc; its runtime a device's. With no
-    /// team in Player, or one Apple gives none of, it is not built.
+    /// For an iPhone or an iPad, as Build Settings says: signed for its Build Profile's team with what was
+    /// found for it before anything was compiled - the identity, and the provisioning profile, which the
+    /// app carries - with the provisioning profile's entitlements for the app, and not ad hoc; its runtime a
+    /// device's. With no team in the Build Profile, or one Apple gives none of, it is not built.
     /// </summary>
     [Fact]
-    public void ForAnIPhoneTheAppIsSignedForThePlayersTeam()
+    public void ForAnIPhoneTheAppIsSignedForTheProfilesTeam()
     {
         new PlayerSettings { Product = "Orbit", IOSBundleIdentifier = "net.abyssengine.orbit" }.Write(_game);
         BuildProfile builds = BuildProfiles.For(GamePlatform.IOS);
@@ -824,7 +824,7 @@ public sealed class GameBuilderTests : IDisposable
         Assert.Null(refused.Pack);
         Assert.Empty(asked);
 
-        new PlayerSettings { Product = "Orbit", IOSBundleIdentifier = "net.abyssengine.orbit", IOSTeam = "5KP73JJQPH" }.Write(_game);
+        builds.IOSTeam = "5KP73JJQPH";
         editor.Build.StartDefault();
         GameBuilt built = Built(editor);
 
@@ -855,9 +855,10 @@ public sealed class GameBuilderTests : IDisposable
         static string Plist(string dict) => $"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>{dict}</dict></plist>\n";
         File.WriteAllText(Path.Combine(package, "ios", IOSPackagePlists.InfoPlist), Plist("<key>GADApplicationIdentifier</key><string>ca-app-pub-3940256099942544~1458002511</string>"));
         File.WriteAllText(Path.Combine(package, "ios", IOSPackagePlists.Entitlements), Plist("<key>aps-environment</key><string>development</string>"));
-        new PlayerSettings { Product = "Orbit", IOSBundleIdentifier = "net.abyssengine.orbit", IOSTeam = "5KP73JJQPH", IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
+        new PlayerSettings { Product = "Orbit", IOSBundleIdentifier = "net.abyssengine.orbit", IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
         BuildProfile builds = BuildProfiles.For(GamePlatform.IOS);
         builds.IOSDevice = true;
+        builds.IOSTeam = "5KP73JJQPH";
         EditorViewModel editor = Editor();
         editor.Build.Profile = builds;
         editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
@@ -943,10 +944,10 @@ public sealed class GameBuilderTests : IDisposable
 
         Assert.Equal([GameBuilder.NoIOSTeam], Build(run: false).Errors);
 
-        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSBuildNumber = 7, IOSTeam = "5KP73JJQPH" }.Write(_game);
+        builds.IOSTeam = "5KP73JJQPH";
         Assert.Equal([GameBuilder.NoIOSIcon], Build(run: false).Errors);
 
-        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSBuildNumber = 7, IOSTeam = "5KP73JJQPH", IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
+        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSBuildNumber = 7, IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
         string written = File.ReadAllText(PlayerSettings.FileIn(_game));
         GameBuilt built = Build(run: false);
 
@@ -1010,10 +1011,11 @@ public sealed class GameBuilderTests : IDisposable
     [Fact]
     public void ForAppStoreConnectTheIpaIsSentAndPlayersBuildNumberRaised()
     {
-        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSBuildNumber = 7, IOSTeam = "5KP73JJQPH", IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
+        new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSBuildNumber = 7, IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
         BuildProfile builds = BuildProfiles.For(GamePlatform.IOS);
         builds.IOSAppStore = true;
         builds.IOSUpload = true;
+        builds.IOSTeam = "5KP73JJQPH";
         EditorViewModel editor = Editor();
         editor.Build.Profile = builds;
         editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
@@ -1060,7 +1062,7 @@ public sealed class GameBuilderTests : IDisposable
 
     /// <summary>
     /// A build server's <c>--ios-upload</c> makes an iOS build for App Store Connect and sends it there whatever Build
-    /// Settings say, Xcode signing in with Player's App Store Connect API key; a key missing a part stops the build,
+    /// Settings say, Xcode signing in with its Build Profile's App Store Connect API key; a key missing a part stops the build,
     /// saying so.
     /// </summary>
     [Fact]
@@ -1068,21 +1070,23 @@ public sealed class GameBuilderTests : IDisposable
     {
         string p8 = Path.Combine(_game, "AuthKey_2X9R4HXF34.p8");
         File.WriteAllText(p8, "-----BEGIN PRIVATE KEY-----");
-        PlayerSettings Player(string? id) => new()
+        new PlayerSettings
         {
             Product = "Orbit",
             Version = "2.0.1",
             IOSBundleIdentifier = "net.abyssengine.orbit",
             IOSBuildNumber = 7,
-            IOSTeam = "5KP73JJQPH",
             IOSIcon = new IconLayers(null, "#1d2a44", null),
+        }.Write(_game);
+        static BuildProfile Keyed(string? id) => new("ios", "iOS", "iOS")
+        {
+            IOSTeam = "5KP73JJQPH",
             IOSApiKey = "AuthKey_2X9R4HXF34.p8",
             IOSApiKeyId = id,
             IOSApiIssuer = "57246542-96fe-1a63-e053-0824d011072a",
         };
-        Player("2X9R4HXF34").Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Profile = BuildProfiles.For(GamePlatform.IOS);
+        editor.Build.Profile = Keyed("2X9R4HXF34");
         editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
         {
             missing = [];
@@ -1106,7 +1110,7 @@ public sealed class GameBuilderTests : IDisposable
         Assert.Contains("<key>destination</key>\n\t<string>upload</string>", publisher.Exported[1].Options, StringComparison.Ordinal);
         Assert.Equal(new AppStoreConnectKey(p8, "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a"), publisher.IOS!.ApiKey);
 
-        Player(null).Write(_game);
+        editor.Build.Profile = Keyed(null);
         Assert.Equal(["the app could not be built: the App Store Connect API key needs its .p8 file, its Key ID and its Issuer ID"], Build().Errors);
     }
 
@@ -1117,7 +1121,7 @@ public sealed class GameBuilderTests : IDisposable
         new PlayerSettings { Product = "Orbit", Identifier = "net.abyss-samples.orbit" }.Write(_game);
         var xcode = new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
 
-        IOSChoice ios = GameBuilder.IOSOf(_game, xcode);
+        IOSChoice ios = GameBuilder.IOSOf(_game, BuildProfiles.For(GamePlatform.IOS), xcode);
 
         Assert.Equal("net.abyss-samples.orbit", ios.BundleIdentifier);
         Assert.True(ios.Simulator);
@@ -1227,18 +1231,19 @@ public sealed class GameBuilderTests : IDisposable
 
     /// <summary>
     /// For Android, Build makes an App Bundle where Build Settings ask for one and Build And Run an APK
-    /// all the same; the app is signed with Player's release key once its keystore opens with its
+    /// all the same; the app is signed with its Build Profile's release key once its keystore opens with its
     /// password and holds the key, and with the debug key with the release key off; a keystore that
     /// does not open, or holds no such key, stops the build before the pack, saying why.
     /// </summary>
     [Fact]
-    public void ForAndroidTheAppIsAnAppBundleWhereAskedAndSignedWithPlayersKey()
+    public void ForAndroidTheAppIsAnAppBundleWhereAskedAndSignedWithTheProfilesKey()
     {
         string keystore = Path.Combine(_game, "orbit.keystore");
         File.WriteAllText(keystore, "a keystore");
-        new PlayerSettings { Product = "Orbit", Version = "1.0.0", AndroidPackage = "net.abyssengine.orbit", AndroidReleaseKey = true, AndroidKeystore = "orbit.keystore", AndroidKeyAlias = "orbit" }.Write(_game);
-                EditorViewModel editor = Editor();
-        editor.Build.Profile = new BuildProfile("android", "Android", "Android") { AndroidAppBundle = true };
+        new PlayerSettings { Product = "Orbit", Version = "1.0.0", AndroidPackage = "net.abyssengine.orbit" }.Write(_game);
+        EditorViewModel editor = Editor();
+        var signed = new BuildProfile("android", "Android", "Android") { AndroidAppBundle = true, AndroidReleaseKey = true, AndroidKeystore = "orbit.keystore", AndroidKeyAlias = "orbit" };
+        editor.Build.Profile = signed;
         editor.Build.FindAndroidTools = (out IReadOnlyList<string> missing) =>
         {
             missing = [];
@@ -1278,13 +1283,13 @@ public sealed class GameBuilderTests : IDisposable
         listed = (["other"], null);
         Assert.Contains("holds no key orbit, only other", Assert.Single(Build(run: false).Errors), StringComparison.Ordinal);
 
-        new PlayerSettings { Product = "Orbit", Version = "1.0.0", AndroidPackage = "net.abyssengine.orbit" }.Write(_game);
+        signed.AndroidReleaseKey = false;
         Assert.True(Build(run: false).Succeeded);
         Assert.Null(publisher.Android?.Key);
     }
 
     /// <summary>
-    /// Where Build Settings ask for it, an App Bundle is uploaded to their Google Play track with Player's Google Play key
+    /// Where Build Settings ask for it, an App Bundle is uploaded to their Google Play track with the profile's Google Play key
     /// once it is made, and Player's version code raised past the one Google Play took. A build server's track over
     /// theirs, its own version code sent and nothing raised. No key, or the debug key, stops the build before the pack;
     /// Google Play's refusal stops it after, saying so; Build And Run uploads nothing.
@@ -1294,19 +1299,24 @@ public sealed class GameBuilderTests : IDisposable
     {
         File.WriteAllText(Path.Combine(_game, "orbit.keystore"), "a keystore");
         File.WriteAllText(Path.Combine(_game, "play.json"), """{ "type": "service_account", "client_email": "uploader@orbit.iam.gserviceaccount.com", "private_key": "a key" }""");
-        void Player(bool release, string? play) => new PlayerSettings
+        new PlayerSettings { Product = "Orbit", Version = "1.2.3", AndroidPackage = "net.abyssengine.orbit" }.Write(_game);
+        var profile = new BuildProfile("android", "Android", "Android")
         {
-            Product = "Orbit",
-            Version = "1.2.3",
-            AndroidPackage = "net.abyssengine.orbit",
-            AndroidReleaseKey = release,
+            AndroidAppBundle = true,
+            AndroidUpload = true,
+            AndroidTrack = "beta",
+            AndroidReleaseKey = true,
             AndroidKeystore = "orbit.keystore",
             AndroidKeyAlias = "orbit",
-            AndroidGooglePlayKey = play,
-        }.Write(_game);
-        Player(release: true, play: null);
-                EditorViewModel editor = Editor();
-        editor.Build.Profile = new BuildProfile("android", "Android", "Android") { AndroidAppBundle = true, AndroidUpload = true, AndroidTrack = "beta" };
+        };
+        void Keys(bool release, string? play)
+        {
+            profile.AndroidReleaseKey = release;
+            profile.AndroidGooglePlayKey = play;
+        }
+
+        EditorViewModel editor = Editor();
+        editor.Build.Profile = profile;
         editor.Build.FindAndroidTools = (out IReadOnlyList<string> missing) =>
         {
             missing = [];
@@ -1334,7 +1344,7 @@ public sealed class GameBuilderTests : IDisposable
         Assert.Equal([GameBuilder.NoGooglePlayKey], Build().Errors);
         Assert.Empty(uploads);
 
-        Player(release: true, play: "play.json");
+        Keys(release: true, play: "play.json");
         GameBuilt sent = Build();
         Assert.True(sent.Succeeded, string.Join("; ", sent.Errors));
         (GooglePlayKey key, string package, string bundle, string track) = Assert.Single(uploads);
@@ -1361,7 +1371,7 @@ public sealed class GameBuilderTests : IDisposable
         Assert.True(Build(run: true).Succeeded);
         Assert.Empty(uploads);
 
-        Player(release: false, play: "play.json");
+        Keys(release: false, play: "play.json");
         Assert.Equal([GameBuilder.GooglePlayNeedsReleaseKey], Build().Errors);
         Assert.Empty(uploads);
     }

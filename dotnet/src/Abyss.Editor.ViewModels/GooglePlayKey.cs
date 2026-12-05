@@ -14,7 +14,7 @@ namespace Abyss.Editor.ViewModels;
 /// <param name="TokenUri">Where a token is asked for.</param>
 /// <remarks>
 /// A build server, and a cloud build from the online project's secrets, names the file in <see cref="Variable"/>,
-/// which comes before Player's.
+/// which comes before the Build Profile's.
 /// </remarks>
 public sealed record GooglePlayKey(string KeyFile, string ClientEmail, string PrivateKey, string TokenUri)
 {
@@ -25,19 +25,19 @@ public sealed record GooglePlayKey(string KeyFile, string ClientEmail, string Pr
     public const string DefaultTokenUri = "https://oauth2.googleapis.com/token";
 
     /// <summary>
-    /// The key the environment names, else Player's; null where neither names one, and for a file that is not there or
+    /// The key the environment names, else the Build Profile's; null where neither names one, and for a file that is not there or
     /// is no service account's key, which <paramref name="problem"/> says.
     /// </summary>
-    /// <param name="game">The game's folder, which Player's file may be a path of.</param>
-    /// <param name="player">Its Player.</param>
+    /// <param name="game">The game's folder, which the profile's file may be a path of.</param>
+    /// <param name="profile">The Build Profile built.</param>
     /// <param name="problem">What is wrong with the key named; null for nothing.</param>
     /// <param name="environment">Reads an environment variable: the process's own unless a test says.</param>
-    public static GooglePlayKey? For(string game, PlayerSettings player, out string? problem, Func<string, string?>? environment = null)
+    public static GooglePlayKey? For(string game, BuildProfile profile, out string? problem, Func<string, string?>? environment = null)
     {
-        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(profile);
         environment ??= Environment.GetEnvironmentVariable;
         problem = null;
-        if ((environment(Variable) is { Length: > 0 } given ? given : player.AndroidGooglePlayKey) is not { Length: > 0 } named)
+        if ((environment(Variable) is { Length: > 0 } given ? given : profile.AndroidGooglePlayKey) is not { Length: > 0 } named)
         {
             return null;
         }

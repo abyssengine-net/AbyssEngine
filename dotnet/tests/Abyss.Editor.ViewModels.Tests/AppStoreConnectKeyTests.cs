@@ -23,15 +23,15 @@ public sealed class AppStoreConnectKeyTests : IDisposable
     }
 
     /// <summary>
-    /// Player's key, its file a path of the game's folder; the environment's over it where it names a file; none where
+    /// The Build Profile's key, its file a path of the game's folder; the environment's over it where it names a file; none where
     /// neither names one; a key missing a part, or whose file is not there, says so.
     /// </summary>
     [Fact]
-    public void TheEnvironmentsKeyComesBeforePlayers()
+    public void TheEnvironmentsKeyComesBeforeTheProfiles()
     {
         File.WriteAllText(Path.Combine(_game, "AuthKey_2X9R4HXF34.p8"), "key");
-        var player = new PlayerSettings { IOSApiKey = "AuthKey_2X9R4HXF34.p8", IOSApiKeyId = "2X9R4HXF34", IOSApiIssuer = Issuer };
-        Assert.Equal(new AppStoreConnectKey(Path.Combine(_game, "AuthKey_2X9R4HXF34.p8"), "2X9R4HXF34", Issuer), AppStoreConnectKey.For(_game, player, out string? none, static _ => null));
+        var profile = new BuildProfile("ios", "iOS", "iOS") { IOSApiKey = "AuthKey_2X9R4HXF34.p8", IOSApiKeyId = "2X9R4HXF34", IOSApiIssuer = Issuer };
+        Assert.Equal(new AppStoreConnectKey(Path.Combine(_game, "AuthKey_2X9R4HXF34.p8"), "2X9R4HXF34", Issuer), AppStoreConnectKey.For(_game, profile, out string? none, static _ => null));
         Assert.Null(none);
 
         string served = Path.Combine(_game, "secrets", "ABYSS_IOS_API_KEY");
@@ -43,16 +43,16 @@ public sealed class AppStoreConnectKeyTests : IDisposable
             [AppStoreConnectKey.KeyIdVariable] = "ZY9R4HXF00",
             [AppStoreConnectKey.IssuerVariable] = "69a6de70-03db-47e3-e053-5b8c7c11a4d1",
         };
-        Assert.Equal(new AppStoreConnectKey(served, "ZY9R4HXF00", "69a6de70-03db-47e3-e053-5b8c7c11a4d1"), AppStoreConnectKey.For(_game, player, out _, environment.GetValueOrDefault));
+        Assert.Equal(new AppStoreConnectKey(served, "ZY9R4HXF00", "69a6de70-03db-47e3-e053-5b8c7c11a4d1"), AppStoreConnectKey.For(_game, profile, out _, environment.GetValueOrDefault));
 
-        Assert.Null(AppStoreConnectKey.For(_game, new PlayerSettings(), out string? nothing, static _ => null));
+        Assert.Null(AppStoreConnectKey.For(_game, new BuildProfile("ios", "iOS", "iOS"), out string? nothing, static _ => null));
         Assert.Null(nothing);
 
-        Assert.Null(AppStoreConnectKey.For(_game, new PlayerSettings { IOSApiKeyId = "2X9R4HXF34" }, out string? part, static _ => null));
+        Assert.Null(AppStoreConnectKey.For(_game, new BuildProfile("ios", "iOS", "iOS") { IOSApiKeyId = "2X9R4HXF34" }, out string? part, static _ => null));
         Assert.Equal("the App Store Connect API key needs its .p8 file, its Key ID and its Issuer ID", part);
 
-        player.IOSApiKey = "AuthKey_GONE.p8";
-        Assert.Null(AppStoreConnectKey.For(_game, player, out string? gone, static _ => null));
+        profile.IOSApiKey = "AuthKey_GONE.p8";
+        Assert.Null(AppStoreConnectKey.For(_game, profile, out string? gone, static _ => null));
         Assert.Equal($"the App Store Connect API key {Path.Combine(_game, "AuthKey_GONE.p8")} is not there", gone);
     }
 

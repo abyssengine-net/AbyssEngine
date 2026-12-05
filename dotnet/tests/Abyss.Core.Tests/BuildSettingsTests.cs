@@ -165,6 +165,81 @@ public sealed class BuildSettingsTests : IDisposable
     }
 
     /// <summary>
+    /// The keys a profile's builds are signed and published with are none until chosen and written only once they
+    /// are: Android's release key, keystore, alias and Google Play key; iOS's team and App Store Connect API key.
+    /// Each is read back and copied, and a profile with only them still writes its platform's section.
+    /// </summary>
+    [Fact]
+    public void AProfilesKeysAreWrittenReadBackAndCopied()
+    {
+        var bare = new BuildProfile("android", "Android", "Android");
+        Assert.Equal((false, null, null, null), (bare.AndroidReleaseKey, bare.AndroidKeystore, bare.AndroidKeyAlias, bare.AndroidGooglePlayKey));
+        Assert.Equal((null, null, null, null), (bare.IOSTeam, bare.IOSApiKey, bare.IOSApiKeyId, bare.IOSApiIssuer));
+
+        var play = new BuildProfile("android-play", "Google Play", "Android")
+        {
+            AndroidReleaseKey = true,
+            AndroidKeystore = "keys/orbit.keystore",
+            AndroidKeyAlias = "orbit",
+            AndroidGooglePlayKey = "keys/play.json",
+        };
+        var phone = new BuildProfile("ios", "iOS", "iOS")
+        {
+            IOSTeam = "5KP73JJQPH",
+            IOSApiKey = "keys/AuthKey_2X9R4HXF34.p8",
+            IOSApiKeyId = "2X9R4HXF34",
+            IOSApiIssuer = "57246542-96fe-1a63-e053-0824d011072a",
+        };
+        string json = new BuildSettings { Profiles = [bare, play, phone] }.ToJson();
+        Assert.Contains(
+            """
+                  "android": {
+                    "releaseKey": true,
+                    "keystore": "keys/orbit.keystore",
+                    "keyAlias": "orbit",
+                    "googlePlayKey": "keys/play.json"
+                  }
+            """.Replace("\r\n", "\n", StringComparison.Ordinal),
+            json,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            """
+                  "ios": {
+                    "team": "5KP73JJQPH",
+                    "apiKey": "keys/AuthKey_2X9R4HXF34.p8",
+                    "apiKeyId": "2X9R4HXF34",
+                    "apiIssuer": "57246542-96fe-1a63-e053-0824d011072a"
+                  }
+            """.Replace("\r\n", "\n", StringComparison.Ordinal),
+            json,
+            StringComparison.Ordinal);
+
+        List<BuildProfile> read = BuildSettings.Parse(json).Profiles!;
+        Assert.Equal((false, null), (read[0].AndroidReleaseKey, read[0].AndroidKeystore));
+        foreach (BuildProfile android in (BuildProfile[])[read[1], play.Copy("android-rustore", "RuStore")])
+        {
+            Assert.Equal((true, "keys/orbit.keystore", "orbit", "keys/play.json"), (android.AndroidReleaseKey, android.AndroidKeystore, android.AndroidKeyAlias, android.AndroidGooglePlayKey));
+        }
+
+        foreach (BuildProfile ios in (BuildProfile[])[read[2], phone.Copy("ios-beta", "Beta")])
+        {
+            Assert.Equal(("5KP73JJQPH", "keys/AuthKey_2X9R4HXF34.p8", "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a"), (ios.IOSTeam, ios.IOSApiKey, ios.IOSApiKeyId, ios.IOSApiIssuer));
+        }
+    }
+
+    /// <summary>A Team ID is ten capital letters and digits, as Apple gives one.</summary>
+    [Theory]
+    [InlineData("5KP73JJQPH", true)]
+    [InlineData("ABCDE12345", true)]
+    [InlineData("5kp73jjqph", false)]
+    [InlineData("5KP73JJQP", false)]
+    [InlineData("5KP73JJQPH1", false)]
+    [InlineData("5KP73-JQPH", false)]
+    [InlineData(null, false)]
+    public void ATeamIsTenCapitalLettersAndDigits(string? team, bool taken) =>
+        Assert.Equal(taken, BuildProfile.IsAppleTeam(team));
+
+    /// <summary>
     /// An id is lowercase letters, digits and hyphens starting with a letter, as a folder's name and a command
     /// line take it anywhere, and a symbol is one C# compiles with; neither is taken otherwise.
     /// </summary>

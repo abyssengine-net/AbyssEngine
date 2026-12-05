@@ -224,8 +224,8 @@ public sealed class CloudBuildViewModelTests : IDisposable
 
     /// <summary>
     /// What the game's Player lacks for the platform is said before anything is packed or sent: an Android app's package
-    /// name; and a release key not on the website, which offers Player in place of a line of text, and is built with once
-    /// it is there. Linux asks for neither.
+    /// name; and a release key the profile signs with not on the website, which says where to sync it in a window of its
+    /// own, and is built with once it is there. Linux asks for neither.
     /// </summary>
     [Fact]
     public void WhatThePlayerLacksIsSaidBeforeAnythingIsSent()
@@ -236,10 +236,11 @@ public sealed class CloudBuildViewModelTests : IDisposable
         Assert.StartsWith("The app needs a package name, which Android and Google Play know it by", cloud.Problem, StringComparison.Ordinal);
         Assert.EndsWith(".", cloud.Problem, StringComparison.Ordinal);
 
-        File.WriteAllText(Path.Combine(_game, "settings", "player.json"), """{ "abyssPlayer": 1, "identifier": "net.example.spacerace", "android": { "releaseKey": true } }""");
-        cloud.Start(BuildProfiles.For(GamePlatform.Android));
+        File.WriteAllText(Path.Combine(_game, "settings", "player.json"), """{ "abyssPlayer": 1, "identifier": "net.example.spacerace" }""");
+        var signed = new BuildProfile("android", "Android", "Android") { AndroidReleaseKey = true };
+        cloud.Start(signed);
         Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
-        Assert.Equal(CloudBuildViewModel.KeyNeededFor(GamePlatform.Android), cloud.KeyNeeded);
+        Assert.Equal(CloudBuildViewModel.KeyNeededFor(GamePlatform.Android, "Android"), cloud.KeyNeeded);
         Assert.Equal(GamePlatform.Android, cloud.KeyNeeded!.Platform);
         Assert.Null(cloud.Problem);
         Assert.Empty(_website.Steps);
@@ -253,11 +254,11 @@ public sealed class CloudBuildViewModelTests : IDisposable
 
         // A part missing is no key; the whole of it is built with.
         _website.Secrets = [AndroidSigning.KeystoreVariable, AndroidSigning.KeystorePasswordVariable, AndroidSigning.KeyAliasVariable];
-        cloud.Start(BuildProfiles.For(GamePlatform.Android));
+        cloud.Start(signed);
         Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
         cloud.DismissKeyNeeded();
         _website.Secrets = CloudKey.NamesOf(GamePlatform.Android);
-        cloud.Start(BuildProfiles.For(GamePlatform.Android));
+        cloud.Start(signed);
         Until(cloud, () => cloud.Working is null && _website.Steps.Count == 6);
         Assert.Null(cloud.KeyNeeded);
         Assert.Equal("Android", _website.AskedPlatform);
@@ -304,7 +305,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
         _website.Secrets = CloudKey.NamesOf(GamePlatform.Android);
         cloud.Start(played);
         Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
-        Assert.Equal(CloudBuildViewModel.KeyNeededFor(GamePlatform.Android, googlePlay: true), cloud.KeyNeeded);
+        Assert.Equal(CloudBuildViewModel.KeyNeededFor(GamePlatform.Android, "Android", googlePlay: true), cloud.KeyNeeded);
         Assert.Empty(_website.Steps);
         cloud.DismissKeyNeeded();
 

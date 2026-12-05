@@ -16,7 +16,7 @@ public static class CloudKey
 
     /// <summary>
     /// The secrets a platform's key is sent as, by name; none for a platform no key of the game's signs. Android's Google
-    /// Play key, <see cref="GooglePlayKey.Variable"/>, goes with them where Player names one.
+    /// Play key, <see cref="GooglePlayKey.Variable"/>, goes with them where the Build Profile names one.
     /// </summary>
     public static IReadOnlyList<string> NamesOf(GamePlatform platform)
     {
@@ -41,24 +41,23 @@ public static class CloudKey
     }
 
     /// <summary>
-    /// The platform's key on this computer, as the secrets it is sent as, in <see cref="NamesOf"/>'s order: Player's, and
-    /// the passwords typed or remembered; null where a part is missing, which <paramref name="lacking"/> says.
+    /// A Build Profile's key on this computer, as the secrets it is sent as, in <see cref="NamesOf"/>'s order: the
+    /// profile's, and the passwords typed or remembered; null where a part is missing, which <paramref name="lacking"/> says.
     /// </summary>
-    /// <param name="platform">Android or iOS.</param>
+    /// <param name="profile">An Android or iOS profile.</param>
     /// <param name="game">The game's folder.</param>
-    /// <param name="player">Its Player.</param>
     /// <param name="signing">The passwords of its Android release key.</param>
     /// <param name="lacking">What is missing, as a sentence; null for nothing.</param>
-    public static IReadOnlyList<CloudSecret>? Of(GamePlatform platform, string game, PlayerSettings player, AndroidSigning signing, out string? lacking)
+    public static IReadOnlyList<CloudSecret>? Of(BuildProfile profile, string game, AndroidSigning signing, out string? lacking)
     {
-        ArgumentNullException.ThrowIfNull(platform);
-        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(signing);
+        GamePlatform? platform = BuildProfiles.PlatformOf(profile);
         try
         {
-            return platform == GamePlatform.Android ? Android(game, player, signing, out lacking)
-                : platform == GamePlatform.IOS ? IOS(game, player, out lacking)
-                : throw new ArgumentException($"{platform.Name} builds sign with no key of the game's.", nameof(platform));
+            return platform == GamePlatform.Android ? Android(game, profile, signing, out lacking)
+                : platform == GamePlatform.IOS ? IOS(game, profile, out lacking)
+                : throw new ArgumentException($"{profile.Platform} builds sign with no key of the game's.", nameof(profile));
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
@@ -67,9 +66,9 @@ public static class CloudKey
         }
     }
 
-    private static List<CloudSecret>? Android(string game, PlayerSettings player, AndroidSigning signing, out string? lacking)
+    private static List<CloudSecret>? Android(string game, BuildProfile profile, AndroidSigning signing, out string? lacking)
     {
-        if (player.AndroidKeystore is not { Length: > 0 } named)
+        if (profile.AndroidKeystore is not { Length: > 0 } named)
         {
             lacking = "Choose the keystore first.";
             return null;
@@ -82,7 +81,7 @@ public static class CloudKey
             return null;
         }
 
-        if (player.AndroidKeyAlias is not { Length: > 0 } alias)
+        if (profile.AndroidKeyAlias is not { Length: > 0 } alias)
         {
             lacking = "Choose the key alias first.";
             return null;
@@ -94,8 +93,8 @@ public static class CloudKey
             return null;
         }
 
-        // Google Play's key goes with the release key where Player names one, for a cloud build to upload with.
-        GooglePlayKey? play = GooglePlayKey.For(game, player, out string? unplayable, static _ => null);
+        // Google Play's key goes with the release key where the profile names one, for a cloud build to upload with.
+        GooglePlayKey? play = GooglePlayKey.For(game, profile, out string? unplayable, static _ => null);
         if (unplayable is not null)
         {
             lacking = char.ToUpperInvariant(unplayable[0]) + unplayable[1..] + ".";
@@ -115,9 +114,9 @@ public static class CloudKey
         ];
     }
 
-    private static List<CloudSecret>? IOS(string game, PlayerSettings player, out string? lacking)
+    private static List<CloudSecret>? IOS(string game, BuildProfile profile, out string? lacking)
     {
-        if (AppStoreConnectKey.For(game, player, out string? problem, static _ => null) is not { } key)
+        if (AppStoreConnectKey.For(game, profile, out string? problem, static _ => null) is not { } key)
         {
             lacking = problem is null ? "Choose the API key's .p8 file and type its Key ID and Issuer ID first." : char.ToUpperInvariant(problem[0]) + problem[1..] + ".";
             return null;

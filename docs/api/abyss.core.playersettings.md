@@ -182,14 +182,6 @@ public bool IOSStatusBarHidden { get; set; }
 
 Whether iOS's status bar, the time and the battery, is hidden over the game; hidden unless a game says otherwise.
 
-### IOSTeam
-
-```csharp
-public string? IOSTeam { get; set; }
-```
-
-The Apple Developer team an iOS app for an iPhone or an iPad is signed for: its Team ID, ten letters and digits, as the developer's account's Membership details show it. Null until typed; a build for the Simulator needs none.
-
 ### IOSBuildNumber
 
 ```csharp
@@ -197,30 +189,6 @@ public int? IOSBuildNumber { get; set; }
 ```
 
 The iOS app's build number, `CFBundleVersion`, which App Store Connect tells one upload of a [`PlayerSettings.Version`](abyss.core.playersettings.md#version) from another by and takes once only; players see the Version. The editor raises it by one after each upload. Null for 1.
-
-### IOSApiKey
-
-```csharp
-public string? IOSApiKey { get; set; }
-```
-
-The App Store Connect API key an iOS app is signed and sent to App Store Connect with, in place of an Apple Account signed in to Xcode: its private key's `.p8` file, a path of the game's folder or a whole one; null for none. Cloud builds have it from the online project's secrets.
-
-### IOSApiKeyId
-
-```csharp
-public string? IOSApiKeyId { get; set; }
-```
-
-The API key's Key ID, ten letters and digits, as App Store Connect shows it beside the key; null for none.
-
-### IOSApiIssuer
-
-```csharp
-public string? IOSApiIssuer { get; set; }
-```
-
-The API key's Issuer ID, a UUID, as App Store Connect shows it over its keys; null for none.
 
 ### EffectiveIOSBuildNumber
 
@@ -269,38 +237,6 @@ public int? EffectiveAndroidVersionCode { get; }
 ```
 
 The version code an Android app is built with: [`PlayerSettings.AndroidVersionCode`](abyss.core.playersettings.md#androidversioncode), or worked out of [`PlayerSettings.Version`](abyss.core.playersettings.md#version); null where neither gives one.
-
-### AndroidReleaseKey
-
-```csharp
-public bool AndroidReleaseKey { get; set; }
-```
-
-Whether an Android build is signed with the game's own release key, which Google Play takes, rather than the debug key each computer makes, which a phone installs and Play refuses.
-
-### AndroidKeystore
-
-```csharp
-public string? AndroidKeystore { get; set; }
-```
-
-The keystore the release key is in: a path of the game's folder, `keys/orbit.keystore`, or a whole one; null for none chosen. Its passwords are never written here.
-
-### AndroidKeyAlias
-
-```csharp
-public string? AndroidKeyAlias { get; set; }
-```
-
-The release key's alias in the keystore; null for none chosen.
-
-### AndroidGooglePlayKey
-
-```csharp
-public string? AndroidGooglePlayKey { get; set; }
-```
-
-The key of the Google Play service account an App Bundle is uploaded with: its JSON file, a path of the game's folder or a whole one; null for none. Cloud builds have it from the online project's secrets.
 
 ### AndroidOrientation
 
@@ -419,18 +355,6 @@ Whether App Store Connect takes `number` as an iOS app's build number: a whole n
 **Parameters**
 
 - `number`
-
-### IsAppleTeam
-
-```csharp
-public static bool IsAppleTeam(string? team)
-```
-
-Whether `team` is a Team ID Apple gives: ten capital letters and digits.
-
-**Parameters**
-
-- `team`
 
 ### VersionCodeOf
 

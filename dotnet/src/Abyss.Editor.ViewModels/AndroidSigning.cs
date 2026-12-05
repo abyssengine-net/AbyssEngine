@@ -25,19 +25,19 @@ public sealed record AndroidKey(string Keystore, string Alias, string StorePassw
 /// </summary>
 /// <remarks>
 /// A build server names the key in its environment: <see cref="KeystoreVariable"/> the keystore,
-/// where Player names none or another; <see cref="KeystorePasswordVariable"/>,
+/// where the Build Profile names none or another; <see cref="KeystorePasswordVariable"/>,
 /// <see cref="KeyAliasVariable"/> and <see cref="KeyPasswordVariable"/>. A password is handed to keytool
 /// and to Gradle in their environment alone, never on a command line another process could read.
 /// </remarks>
 public sealed class AndroidSigning
 {
-    /// <summary>The environment variable naming the keystore, past Player's.</summary>
+    /// <summary>The environment variable naming the keystore, past the Build Profile's.</summary>
     public const string KeystoreVariable = "ABYSS_ANDROID_KEYSTORE";
 
     /// <summary>The environment variable holding the keystore's password.</summary>
     public const string KeystorePasswordVariable = "ABYSS_ANDROID_KEYSTORE_PASSWORD";
 
-    /// <summary>The environment variable naming the key's alias, past Player's.</summary>
+    /// <summary>The environment variable naming the key's alias, past the Build Profile's.</summary>
     public const string KeyAliasVariable = "ABYSS_ANDROID_KEY_ALIAS";
 
     /// <summary>The environment variable holding the key's password.</summary>
@@ -49,7 +49,7 @@ public sealed class AndroidSigning
     private readonly Func<ISecretStore?> _secrets;
     private readonly Dictionary<string, string> _typed = new(StringComparer.Ordinal);
 
-    // What the store of secrets held under each name, read once: Player asks every frame it is shown,
+    // What the store of secrets held under each name, read once: Build Settings asks every frame it is shown,
     // and a read is a call into Credential Manager or the Keychain, or a process on Linux.
     private readonly Dictionary<string, string?> _stored = new(StringComparer.Ordinal);
 
@@ -65,12 +65,12 @@ public sealed class AndroidSigning
     /// <summary>Reads an environment variable.</summary>
     public Func<string, string?> Environment { get; set; }
 
-    /// <summary>A keystore's whole path as Player names it: under the game's folder, or whole already.</summary>
+    /// <summary>A keystore's whole path as a Build Profile names it: under the game's folder, or whole already.</summary>
     /// <param name="game">The game's folder.</param>
-    /// <param name="keystore">The keystore as Player names it.</param>
+    /// <param name="keystore">The keystore as the profile names it.</param>
     public static string PathOf(string game, string keystore) => Path.GetFullPath(Path.Combine(game, keystore));
 
-    /// <summary>A keystore as Player names it: under the game's folder by its path there, with forward slashes; elsewhere whole.</summary>
+    /// <summary>A keystore as a Build Profile names it: under the game's folder by its path there, with forward slashes; elsewhere whole.</summary>
     /// <param name="game">The game's folder.</param>
     /// <param name="keystore">The keystore, its whole path.</param>
     public static string NameFor(string game, string keystore)
@@ -126,23 +126,23 @@ public sealed class AndroidSigning
     public string? RememberKeyPassword(string keystore, string alias, bool remember) => Remember(KeySecret(keystore, alias), remember);
 
     /// <summary>
-    /// The key a game's Android build is signed with: the keystore the environment names, else
-    /// Player's where its release key is switched on; null for the debug key, where neither is.
+    /// The key a build of a game's Android profile is signed with: the keystore the environment names, else
+    /// the profile's where its release key is switched on; null for the debug key, where neither is.
     /// </summary>
     /// <param name="game">The game's folder.</param>
-    /// <param name="player">Its Player.</param>
+    /// <param name="profile">The Build Profile built.</param>
     /// <param name="problem">What stops the build: a keystore not there, no alias, no password; null for nothing.</param>
-    public AndroidKey? KeyFor(string game, PlayerSettings player, out string? problem)
+    public AndroidKey? KeyFor(string game, BuildProfile profile, out string? problem)
     {
-        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(profile);
         problem = null;
 
-        string? named = Environment(KeystoreVariable) is { Length: > 0 } given ? given : player.AndroidReleaseKey ? player.AndroidKeystore : null;
+        string? named = Environment(KeystoreVariable) is { Length: > 0 } given ? given : profile.AndroidReleaseKey ? profile.AndroidKeystore : null;
         if (named is null)
         {
-            if (player.AndroidReleaseKey)
+            if (profile.AndroidReleaseKey)
             {
-                problem = "the release key is switched on and no keystore is chosen: choose one in Project Settings > Player > Android's Publishing, or make one with New…";
+                problem = $"the release key is switched on and no keystore is chosen: choose one in Build Settings > {profile.Name} > Publishing, or make one with New…";
             }
 
             return null;
@@ -155,16 +155,16 @@ public sealed class AndroidSigning
             return null;
         }
 
-        string? alias = Environment(KeyAliasVariable) is { Length: > 0 } aliased ? aliased : player.AndroidKeyAlias;
+        string? alias = Environment(KeyAliasVariable) is { Length: > 0 } aliased ? aliased : profile.AndroidKeyAlias;
         if (alias is not { Length: > 0 })
         {
-            problem = $"no key of {keystore} is chosen: pick its Key Alias in Project Settings > Player > Android's Publishing, or give one in {KeyAliasVariable}";
+            problem = $"no key of {keystore} is chosen: pick its Key Alias in Build Settings > {profile.Name} > Publishing, or give one in {KeyAliasVariable}";
             return null;
         }
 
         if (StorePassword(keystore) is not { Length: > 0 } password)
         {
-            problem = $"the password of {keystore} is not given: type it in Project Settings > Player > Android's Publishing, or give it in {KeystorePasswordVariable}";
+            problem = $"the password of {keystore} is not given: type it in Build Settings > {profile.Name} > Publishing, or give it in {KeystorePasswordVariable}";
             return null;
         }
 

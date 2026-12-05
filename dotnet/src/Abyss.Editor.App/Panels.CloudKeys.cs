@@ -6,8 +6,8 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.App;
 
 /// <remarks>
-/// Player's Cloud Key, under Android's and iOS's Publishing: whether the online project's secrets hold the platform's
-/// signing key as this computer has it, and Sync, which asks first and sends it.
+/// A Build Profile's Cloud Key, under an Android or iOS profile's Publishing in Build Settings: whether the online
+/// project's secrets hold the profile's signing key as this computer has it, and Sync, which asks first and sends it.
 /// </remarks>
 internal sealed partial class Panels
 {
@@ -21,7 +21,7 @@ internal sealed partial class Panels
     /// The Cloud Key row: Sync, then whether the website has the key as this computer does, kept known while
     /// <paramref name="watched"/>: not while the row is drawn switched off.
     /// </summary>
-    private void DrawCloudKey(ProjectSettingsViewModel settings, float column, GamePlatform platform, bool watched)
+    private void DrawCloudKey(float column, GamePlatform platform, bool watched)
     {
         CloudKeysViewModel keys = _editor.CloudKeys;
         if (watched)
@@ -31,7 +31,7 @@ internal sealed partial class Panels
 
         string key = $"{platform.Folder}-cloud-key";
 
-        SettingsLabel(settings, "Cloud Key", column);
+        PublishingLabel("Cloud Key", column);
         string? whyNot = keys.WhyNotSync(platform);
         ImGui.BeginDisabled(whyNot is not null);
         if (Buttons.Text($"{Icons.CloudArrowUp} Sync##{key}"))
@@ -40,7 +40,7 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
-        SettingsPlaced(key);
+        BuildPlaced(key);
         Tooltips.ForItem(whyNot ?? (platform == GamePlatform.IOS
             ? "Send the API key to the online project's secrets, for its cloud builds to sign and upload with"
             : "Send the release key to the online project's secrets, for its cloud builds to sign with"));
@@ -59,11 +59,11 @@ internal sealed partial class Panels
                 _ => (problem is null ? "Checking…" : "Not checked", null),
             };
         Said(shown, color);
-        SettingsPlaced($"{key}-state");
+        BuildPlaced($"{key}-state");
         Warned(watched ? problem : null);
 
         DrawSyncQuestion(keys);
-        DrawPlanLimit(keys.Limit, "cloud-key-limit", _ => keys.SeePlans(), keys.DismissLimit, ref _settingsLater, SettingsPlaced);
+        DrawPlanLimit(keys.Limit, "cloud-key-limit", _ => keys.SeePlans(), keys.DismissLimit, ref _buildLater, BuildPlaced);
     }
 
     /// <summary>Sync's question: what is sent where, then Send, or Cancel.</summary>
@@ -79,7 +79,7 @@ internal sealed partial class Panels
         {
             if (closed)
             {
-                _settingsLater += () => _syncAsked = null;
+                _buildLater += () => _syncAsked = null;
             }
 
             return;
@@ -95,15 +95,15 @@ internal sealed partial class Panels
 
         var button = new Vector2(ImGui.GetFontSize() * 6f, 0f);
         bool send = Buttons.Text("Send", button);
-        SettingsPlaced("cloud-key-send");
+        BuildPlaced("cloud-key-send");
         ImGui.SameLine();
         bool cancel = Buttons.Text("Cancel", button) || Popups.Escaped() || closed;
-        SettingsPlaced("cloud-key-cancel");
+        BuildPlaced("cloud-key-cancel");
 
         if (send || cancel)
         {
             ImGui.CloseCurrentPopup();
-            _settingsLater += () =>
+            _buildLater += () =>
             {
                 _syncAsked = null;
                 if (send)
@@ -116,7 +116,7 @@ internal sealed partial class Panels
         ImGui.EndPopup();
     }
 
-    /// <summary>A build that needs a key not on the website: what it needs, then Open Player at the platform's tab, or Close.</summary>
+    /// <summary>A build that needs a key not on the website: what it needs, in the profile's Publishing below, then Close.</summary>
     private void DrawCloudKeyNeeded(CloudBuildViewModel cloud)
     {
         if (cloud.KeyNeeded is not { } needed)
@@ -139,25 +139,12 @@ internal sealed partial class Panels
         ImGui.PopTextWrapPos();
         ImGui.Spacing();
 
-        var button = new Vector2(ImGui.GetFontSize() * 7f, 0f);
-        bool player = Buttons.Text("Open Player", button);
-        BuildPlaced("cloud-key-player");
-        ImGui.SameLine();
-        bool close = Buttons.Text("Close", button) || Popups.Escaped() || closed;
+        bool close = Buttons.Text("Close", new Vector2(ImGui.GetFontSize() * 7f, 0f)) || Popups.Escaped() || closed;
         BuildPlaced("cloud-key-close");
-
-        if (player || close)
+        if (close)
         {
             ImGui.CloseCurrentPopup();
-            _buildLater += () =>
-            {
-                cloud.DismissKeyNeeded();
-                if (player)
-                {
-                    OpenProjectSettings();
-                    _editor.ProjectSettings.PlayerPlatform = needed.Platform;
-                }
-            };
+            _buildLater += cloud.DismissKeyNeeded;
         }
 
         ImGui.EndPopup();

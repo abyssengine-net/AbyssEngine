@@ -160,34 +160,38 @@ public sealed class CloudBuildViewModel
     }
 
     /// <summary>
-    /// The secrets a build for <paramref name="platform"/> needs on the website: Android's release key where Player signs
-    /// with it, and with it the Google Play key where its Build Profile uploads the App Bundle; and iOS's App Store Connect
+    /// The secrets a build of <paramref name="profile"/> needs on the website: Android's release key where the profile signs
+    /// with it, and with it the Google Play key where the profile uploads the App Bundle; and iOS's App Store Connect
     /// API key, as every iOS cloud build is sent to TestFlight. None for others.
     /// </summary>
-    public static IReadOnlyList<string> KeyFor(GamePlatform platform, PlayerSettings player, BuildProfile? profile = null)
+    public static IReadOnlyList<string> KeyFor(BuildProfile profile)
     {
-        ArgumentNullException.ThrowIfNull(platform);
-        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(profile);
+        GamePlatform? platform = BuildProfiles.PlatformOf(profile);
         if (platform == GamePlatform.IOS)
         {
             return CloudKey.NamesOf(platform);
         }
 
         bool play = platform == GamePlatform.Android && profile is { AndroidAppBundle: true, AndroidUpload: true };
-        return platform == GamePlatform.Android && (player.AndroidReleaseKey || play)
+        return platform == GamePlatform.Android && (profile.AndroidReleaseKey || play)
             ? [.. CloudKey.NamesOf(platform), .. play ? (string[])[GooglePlayKey.Variable] : []]
             : [];
     }
 
-    /// <summary>What Build in Cloud says of a key <see cref="KeyFor"/> needs that is not on the website: the Google Play key among them where <paramref name="googlePlay"/>.</summary>
-    public static CloudKeyNeeded KeyNeededFor(GamePlatform platform, bool googlePlay = false)
+    /// <summary>
+    /// What Build in Cloud says of a key <see cref="KeyFor"/> needs that is not on the website, for a build of the profile
+    /// named <paramref name="profile"/>: the Google Play key among them where <paramref name="googlePlay"/>.
+    /// </summary>
+    public static CloudKeyNeeded KeyNeededFor(GamePlatform platform, string profile, bool googlePlay = false)
     {
         ArgumentNullException.ThrowIfNull(platform);
+        ArgumentNullException.ThrowIfNull(profile);
         return platform == GamePlatform.IOS
-            ? new CloudKeyNeeded(platform, "API key needed", "Cloud builds send iOS apps to TestFlight with an App Store Connect API key. Add one in Player > iOS, then press Sync beside Cloud Key.")
+            ? new CloudKeyNeeded(platform, "API key needed", $"Cloud builds send iOS apps to TestFlight with an App Store Connect API key. Add one in {profile}'s Publishing, then press Sync beside Cloud Key.")
             : googlePlay
-            ? new CloudKeyNeeded(platform, "Google Play key needed", "Cloud builds upload to Google Play with the release key and a Google Play key once both are on abyssengine.net. Choose the Google Play key in Player > Android, then press Sync beside Cloud Key.")
-            : new CloudKeyNeeded(platform, "Release key needed", "Cloud builds sign with the release key once it is on abyssengine.net. Press Sync beside Cloud Key in Player > Android, or untick Release Key to sign with a debug key.");
+            ? new CloudKeyNeeded(platform, "Google Play key needed", $"Cloud builds upload to Google Play with the release key and a Google Play key once both are on abyssengine.net. Choose the Google Play key in {profile}'s Publishing, then press Sync beside Cloud Key.")
+            : new CloudKeyNeeded(platform, "Release key needed", $"Cloud builds sign with the release key once it is on abyssengine.net. Press Sync beside Cloud Key in {profile}'s Publishing, or untick Release Key to sign with a debug key.");
     }
 
     /// <summary>Puts <see cref="KeyNeeded"/> away.</summary>
@@ -359,7 +363,7 @@ public sealed class CloudBuildViewModel
         string name = AbyssSite.CloudPlatformOf(platform);
         BuildProfile sent = profile.Copy(profile.Id, profile.Name);
         PlayerSettings player = PlayerSettings.Read(home);
-        IReadOnlyList<string> key = KeyFor(platform, player, profile);
+        IReadOnlyList<string> key = KeyFor(profile);
         bool googlePlay = key.Contains(GooglePlayKey.Variable);
 
         // The number the store takes once only: every iOS cloud build is uploaded, and an Android one where it says so.
@@ -387,7 +391,7 @@ public sealed class CloudBuildViewModel
                         {
                             Working = null;
                             Fraction = null;
-                            KeyNeeded = KeyNeededFor(platform, googlePlay);
+                            KeyNeeded = KeyNeededFor(platform, sent.Name, googlePlay);
                         });
                         return;
                     }

@@ -70,7 +70,7 @@ public sealed class AndroidSigningTests : IDisposable
     }
 
     /// <summary>
-    /// The store of secrets is read once for each password, however often Player asks, as it does
+    /// The store of secrets is read once for each password, however often Build Settings asks, as it does
     /// every frame it is shown; remembering or forgetting one is known without reading it again.
     /// </summary>
     [Fact]
@@ -97,52 +97,52 @@ public sealed class AndroidSigningTests : IDisposable
     }
 
     /// <summary>
-    /// A build is signed with this computer's debug key until Player's release key is switched on;
-    /// then with the keystore Player names under the game's folder, its alias and password, the
+    /// A build is signed with this computer's debug key until its Build Profile's release key is switched on;
+    /// then with the keystore the profile names under the game's folder, its alias and password, the
     /// key's password the keystore's unless it has its own; the environment's keystore and alias
     /// come first; and a keystore not there, no alias, or no password is why none can be.
     /// </summary>
     [Fact]
-    public void TheKeyABuildIsSignedWithIsPlayersOrTheEnvironments()
+    public void TheKeyABuildIsSignedWithIsItsProfilesOrTheEnvironments()
     {
         string keystore = Path.Combine(_game, "keys", "orbit.keystore");
         File.WriteAllText(keystore, "a keystore");
         AndroidSigning signing = Signing();
-        var player = new PlayerSettings { AndroidKeystore = "keys/orbit.keystore", AndroidKeyAlias = "orbit" };
+        var profile = new BuildProfile("android", "Google Play", "Android") { AndroidKeystore = "keys/orbit.keystore", AndroidKeyAlias = "orbit" };
 
-        Assert.Null(signing.KeyFor(_game, player, out string? problem));
+        Assert.Null(signing.KeyFor(_game, profile, out string? problem));
         Assert.Null(problem);
 
-        player.AndroidReleaseKey = true;
-        Assert.Null(signing.KeyFor(_game, player, out problem));
+        profile.AndroidReleaseKey = true;
+        Assert.Null(signing.KeyFor(_game, profile, out problem));
         Assert.StartsWith("the password of ", problem, StringComparison.Ordinal);
 
         signing.SetStorePassword(keystore, "hunter22", remember: false);
-        Assert.Equal(new AndroidKey(keystore, "orbit", "hunter22", "hunter22"), signing.KeyFor(_game, player, out problem));
+        Assert.Equal(new AndroidKey(keystore, "orbit", "hunter22", "hunter22"), signing.KeyFor(_game, profile, out problem));
         Assert.Null(problem);
-        Assert.Equal($"orbit in {keystore}", signing.KeyFor(_game, player, out _)!.ToString());
+        Assert.Equal($"orbit in {keystore}", signing.KeyFor(_game, profile, out _)!.ToString());
 
         signing.SetKeyPassword(keystore, "orbit", "its-own", remember: false);
-        Assert.Equal("its-own", signing.KeyFor(_game, player, out _)?.KeyPassword);
+        Assert.Equal("its-own", signing.KeyFor(_game, profile, out _)?.KeyPassword);
 
-        player.AndroidKeyAlias = null;
-        Assert.Null(signing.KeyFor(_game, player, out problem));
+        profile.AndroidKeyAlias = null;
+        Assert.Null(signing.KeyFor(_game, profile, out problem));
         Assert.StartsWith("no key of ", problem, StringComparison.Ordinal);
 
-        player.AndroidKeystore = "keys/missing.keystore";
-        Assert.Null(signing.KeyFor(_game, player, out problem));
+        profile.AndroidKeystore = "keys/missing.keystore";
+        Assert.Null(signing.KeyFor(_game, profile, out problem));
         Assert.EndsWith("missing.keystore is not there", problem, StringComparison.Ordinal);
 
-        player.AndroidKeystore = null;
-        Assert.Null(signing.KeyFor(_game, player, out problem));
+        profile.AndroidKeystore = null;
+        Assert.Null(signing.KeyFor(_game, profile, out problem));
         Assert.StartsWith("the release key is switched on and no keystore is chosen", problem, StringComparison.Ordinal);
 
-        // A build server's: its keystore and alias, whatever Player says, its release key off too.
-        player.AndroidReleaseKey = false;
+        // A build server's: its keystore and alias, whatever the profile says, its release key off too.
+        profile.AndroidReleaseKey = false;
         _environment[AndroidSigning.KeystoreVariable] = keystore;
         _environment[AndroidSigning.KeyAliasVariable] = "server";
         _environment[AndroidSigning.KeystorePasswordVariable] = "from-ci";
-        Assert.Equal(new AndroidKey(keystore, "server", "from-ci", "from-ci"), signing.KeyFor(_game, player, out problem));
+        Assert.Equal(new AndroidKey(keystore, "server", "from-ci", "from-ci"), signing.KeyFor(_game, profile, out problem));
     }
 
     /// <summary>A keystore under the game's folder is named by its path there, and one elsewhere whole.</summary>

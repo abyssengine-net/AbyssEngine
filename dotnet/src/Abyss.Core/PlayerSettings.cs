@@ -183,31 +183,11 @@ public sealed class PlayerSettings
     public bool IOSStatusBarHidden { get; set; } = true;
 
     /// <summary>
-    /// The Apple Developer team an iOS app for an iPhone or an iPad is signed for: its Team ID, ten
-    /// letters and digits, as the developer's account's Membership details show it. Null until typed;
-    /// a build for the Simulator needs none.
-    /// </summary>
-    public string? IOSTeam { get; set; }
-
-    /// <summary>
     /// The iOS app's build number, <c>CFBundleVersion</c>, which App Store Connect tells one upload
     /// of a <see cref="Version"/> from another by and takes once only; players see the Version. The
     /// editor raises it by one after each upload. Null for 1.
     /// </summary>
     public int? IOSBuildNumber { get; set; }
-
-    /// <summary>
-    /// The App Store Connect API key an iOS app is signed and sent to App Store Connect with, in place of an Apple Account
-    /// signed in to Xcode: its private key's <c>.p8</c> file, a path of the game's folder or a whole one; null for none.
-    /// Cloud builds have it from the online project's secrets.
-    /// </summary>
-    public string? IOSApiKey { get; set; }
-
-    /// <summary>The API key's Key ID, ten letters and digits, as App Store Connect shows it beside the key; null for none.</summary>
-    public string? IOSApiKeyId { get; set; }
-
-    /// <summary>The API key's Issuer ID, a UUID, as App Store Connect shows it over its keys; null for none.</summary>
-    public string? IOSApiIssuer { get; set; }
 
     /// <summary>The build number an iOS app is built with: <see cref="IOSBuildNumber"/>, or 1.</summary>
     public int EffectiveIOSBuildNumber => IOSBuildNumber ?? 1;
@@ -217,10 +197,6 @@ public sealed class PlayerSettings
 
     /// <summary>The iOS app's icon in layers, filling the square iOS rounds; none set for the Default Icon filling it. See <see cref="IconLayers"/>.</summary>
     public IconLayers IOSIcon { get; set; } = IconLayers.None;
-
-    /// <summary>Whether <paramref name="team"/> is a Team ID Apple gives: ten capital letters and digits.</summary>
-    public static bool IsAppleTeam(string? team) =>
-        team is { Length: 10 } && team.All(letter => char.IsAsciiDigit(letter) || char.IsAsciiLetterUpper(letter));
 
     /// <summary>The bundle identifier a Mac app is built with: <see cref="MacBundleIdentifier"/>, or <see cref="Identifier"/>; null for neither.</summary>
     public string? EffectiveMacBundleIdentifier => MacBundleIdentifier ?? Identifier;
@@ -257,27 +233,6 @@ public sealed class PlayerSettings
 
     /// <summary>Whether Google Play takes a version code: a whole number from 1 to <see cref="MaxAndroidVersionCode"/>.</summary>
     public static bool IsAndroidVersionCode(int code) => code is >= 1 and <= MaxAndroidVersionCode;
-
-    /// <summary>
-    /// Whether an Android build is signed with the game's own release key, which Google Play takes,
-    /// rather than the debug key each computer makes, which a phone installs and Play refuses.
-    /// </summary>
-    public bool AndroidReleaseKey { get; set; }
-
-    /// <summary>
-    /// The keystore the release key is in: a path of the game's folder, <c>keys/orbit.keystore</c>,
-    /// or a whole one; null for none chosen. Its passwords are never written here.
-    /// </summary>
-    public string? AndroidKeystore { get; set; }
-
-    /// <summary>The release key's alias in the keystore; null for none chosen.</summary>
-    public string? AndroidKeyAlias { get; set; }
-
-    /// <summary>
-    /// The key of the Google Play service account an App Bundle is uploaded with: its JSON file, a path of the game's
-    /// folder or a whole one; null for none. Cloud builds have it from the online project's secrets.
-    /// </summary>
-    public string? AndroidGooglePlayKey { get; set; }
 
     /// <summary>Which way the game is held on an Android phone or tablet; on its side unless a game says otherwise.</summary>
     public ScreenOrientation AndroidOrientation { get; set; } = ScreenOrientation.Landscape;
@@ -486,10 +441,6 @@ public sealed class PlayerSettings
             {
                 settings.AndroidPackage = JsonFiles.StringOrNull(android, "package");
                 settings.AndroidVersionCode = android.TryGetProperty("versionCode", out JsonElement code) && code.TryGetInt32(out int typed) ? typed : null;
-                settings.AndroidReleaseKey = android.TryGetProperty("releaseKey", out JsonElement release) && release.ValueKind == JsonValueKind.True;
-                settings.AndroidKeystore = JsonFiles.StringOrNull(android, "keystore");
-                settings.AndroidKeyAlias = JsonFiles.StringOrNull(android, "keyAlias");
-                settings.AndroidGooglePlayKey = JsonFiles.StringOrNull(android, "googlePlayKey");
                 settings.AndroidIcon = Layers(android);
                 string? orientation = JsonFiles.StringOrNull(android, "orientation");
                 settings.AndroidOrientation = Enum.GetValues<ScreenOrientation>().FirstOrDefault(each => NameOf(each) == orientation, ScreenOrientation.Landscape);
@@ -504,11 +455,7 @@ public sealed class PlayerSettings
                 string? orientation = JsonFiles.StringOrNull(ios, "orientation");
                 settings.IOSOrientation = Enum.GetValues<ScreenOrientation>().FirstOrDefault(each => NameOf(each) == orientation, ScreenOrientation.Landscape);
                 settings.IOSStatusBarHidden = !ios.TryGetProperty("statusBarHidden", out JsonElement hidden) || hidden.GetBoolean();
-                settings.IOSTeam = JsonFiles.StringOrNull(ios, "team");
                 settings.IOSBuildNumber = ios.TryGetProperty("buildNumber", out JsonElement build) && build.TryGetInt32(out int built) && IsIOSBuildNumber(built) ? built : null;
-                settings.IOSApiKey = JsonFiles.StringOrNull(ios, "apiKey");
-                settings.IOSApiKeyId = JsonFiles.StringOrNull(ios, "apiKeyId");
-                settings.IOSApiIssuer = JsonFiles.StringOrNull(ios, "apiIssuer");
                 settings.IOSIcon = Layers(ios);
             }
 
@@ -626,7 +573,7 @@ public sealed class PlayerSettings
             }
 
             if (AndroidPackage is not null || AndroidVersionCode is not null || AndroidOrientation != ScreenOrientation.Landscape || !AndroidFullscreen || AndroidMsaa != 1
-                || AndroidX64 || AndroidReleaseKey || AndroidKeystore is not null || AndroidKeyAlias is not null || AndroidGooglePlayKey is not null || !AndroidIcon.SaysNothing)
+                || AndroidX64 || !AndroidIcon.SaysNothing)
             {
                 writer.WriteStartObject("android");
                 if (AndroidPackage is not null)
@@ -637,26 +584,6 @@ public sealed class PlayerSettings
                 if (AndroidVersionCode is { } code)
                 {
                     writer.WriteNumber("versionCode", code);
-                }
-
-                if (AndroidReleaseKey)
-                {
-                    writer.WriteBoolean("releaseKey", true);
-                }
-
-                if (AndroidKeystore is not null)
-                {
-                    writer.WriteString("keystore", AndroidKeystore);
-                }
-
-                if (AndroidKeyAlias is not null)
-                {
-                    writer.WriteString("keyAlias", AndroidKeyAlias);
-                }
-
-                if (AndroidGooglePlayKey is not null)
-                {
-                    writer.WriteString("googlePlayKey", AndroidGooglePlayKey);
                 }
 
                 WriteLayers(writer, AndroidIcon);
@@ -676,8 +603,7 @@ public sealed class PlayerSettings
                 writer.WriteEndObject();
             }
 
-            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden || IOSTeam is not null || IOSBuildNumber is not null
-                || IOSApiKey is not null || IOSApiKeyId is not null || IOSApiIssuer is not null || !IOSIcon.SaysNothing)
+            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden || IOSBuildNumber is not null || !IOSIcon.SaysNothing)
             {
                 writer.WriteStartObject("ios");
                 if (IOSBundleIdentifier is not null)
@@ -687,29 +613,9 @@ public sealed class PlayerSettings
 
                 writer.WriteString("orientation", NameOf(IOSOrientation));
                 writer.WriteBoolean("statusBarHidden", IOSStatusBarHidden);
-                if (IOSTeam is not null)
-                {
-                    writer.WriteString("team", IOSTeam);
-                }
-
                 if (IOSBuildNumber is { } number)
                 {
                     writer.WriteNumber("buildNumber", number);
-                }
-
-                if (IOSApiKey is not null)
-                {
-                    writer.WriteString("apiKey", IOSApiKey);
-                }
-
-                if (IOSApiKeyId is not null)
-                {
-                    writer.WriteString("apiKeyId", IOSApiKeyId);
-                }
-
-                if (IOSApiIssuer is not null)
-                {
-                    writer.WriteString("apiIssuer", IOSApiIssuer);
                 }
 
                 WriteLayers(writer, IOSIcon);
@@ -785,10 +691,6 @@ public sealed class PlayerSettings
             AndroidIcon = AndroidIcon,
             AndroidPackage = AndroidPackage,
             AndroidVersionCode = AndroidVersionCode,
-            AndroidReleaseKey = AndroidReleaseKey,
-            AndroidKeystore = AndroidKeystore,
-            AndroidKeyAlias = AndroidKeyAlias,
-            AndroidGooglePlayKey = AndroidGooglePlayKey,
             AndroidOrientation = AndroidOrientation,
             AndroidFullscreen = AndroidFullscreen,
             AndroidMsaa = AndroidMsaa,
@@ -796,12 +698,8 @@ public sealed class PlayerSettings
             IOSBundleIdentifier = IOSBundleIdentifier,
             IOSOrientation = IOSOrientation,
             IOSStatusBarHidden = IOSStatusBarHidden,
-            IOSTeam = IOSTeam,
             IOSIcon = IOSIcon,
             IOSBuildNumber = IOSBuildNumber,
-            IOSApiKey = IOSApiKey,
-            IOSApiKeyId = IOSApiKeyId,
-            IOSApiIssuer = IOSApiIssuer,
             ThirdPartyNotices = ThirdPartyNotices,
             Optimize = Optimize,
             CultureData = CultureData,
