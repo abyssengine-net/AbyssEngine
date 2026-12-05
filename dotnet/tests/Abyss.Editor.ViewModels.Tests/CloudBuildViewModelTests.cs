@@ -412,7 +412,8 @@ public sealed class CloudBuildViewModelTests : IDisposable
 
     private void Until(CloudBuildViewModel cloud, Func<bool> done)
     {
-        DateTime until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        // Long enough for the whole suite running beside it, which shares the thread pool the build's steps land from.
+        DateTime until = DateTime.UtcNow + TimeSpan.FromSeconds(30);
         while (true)
         {
             cloud.Pump();
