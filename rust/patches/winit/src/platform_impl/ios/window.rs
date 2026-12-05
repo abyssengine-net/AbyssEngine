@@ -9,8 +9,8 @@ use objc2_foundation::{
     CGFloat, CGPoint, CGRect, CGSize, MainThreadBound, MainThreadMarker, NSObjectProtocol,
 };
 use objc2_ui_kit::{
-    UIApplication, UICoordinateSpace, UIResponder, UIScreen, UIScreenOverscanCompensation,
-    UIViewController, UIWindow, UIWindowScene,
+    UIApplication, UICoordinateSpace, UIModalPresentationStyle, UIResponder, UIScreen,
+    UIScreenOverscanCompensation, UIViewController, UIWindow, UIWindowScene,
 };
 use tracing::{debug, warn};
 
@@ -149,7 +149,15 @@ impl Inner {
     }
 
     pub fn request_redraw(&self) {
-        if self.gl_or_metal_backed {
+        // UIKit calls `drawRect:` only on a view in a window, which a view controller presented
+        // over it full screen takes it out of: such a view is redrawn by the event loop, with the
+        // views backed by a Metal layer (an addition of AbyssEngine's; `gl_or_metal_backed` asks
+        // the view, which is never a layer, so it is false for a view whose renderer draws into a
+        // Metal sublayer of its own, as wgpu's does).
+        if !self.gl_or_metal_backed && self.view.window().is_none() {
+            let mtm = MainThreadMarker::new().unwrap();
+            app_state::queue_out_of_window_redraw(mtm, self.window.clone());
+        } else if self.gl_or_metal_backed {
             let mtm = MainThreadMarker::new().unwrap();
             // `setNeedsDisplay` does nothing on UIViews which are directly backed by CAEAGLLayer or
             // CAMetalLayer. Ordinarily the OS sets up a bunch of UIKit state before
@@ -670,6 +678,21 @@ impl Inner {
 
     pub fn screen_keyboard_height(&self) -> ScreenKeyboardHeight {
         self.view.screen_keyboard_height()
+    }
+
+    pub fn is_view_shown(&self) -> bool {
+        if self.view.window().is_none() {
+            return false;
+        }
+
+        // The styles UIKit takes the presenting view out of its window for once the presented one
+        // is shown; a sheet, a popover and one over full screen leave it, the game seen behind.
+        let presented = unsafe { self.view_controller.presentedViewController() };
+        !presented.is_some_and(|presented| {
+            let style = unsafe { presented.modalPresentationStyle() };
+            style == UIModalPresentationStyle::UIModalPresentationFullScreen
+                || style == UIModalPresentationStyle::UIModalPresentationCurrentContext
+        })
     }
 }
 

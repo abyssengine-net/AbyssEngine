@@ -206,6 +206,17 @@ pub trait WindowExtIOS {
     ///
     /// An addition of AbyssEngine's to winit.
     fn screen_keyboard_height(&self) -> ScreenKeyboardHeight;
+
+    /// Whether the window's view is shown: in its window, with no view controller presented over
+    /// it full screen - an ad, say. UIKit takes the presenting view out of the window once such a
+    /// view controller is shown, until it is dismissed, and a Metal layer in a view out of its
+    /// window is not shown, so it gives back none of the drawables it presented, and one asked for
+    /// the next frame is waited for until the view is back. False from the moment the view
+    /// controller is presented, before the view leaves the window as it ends sliding in, so a
+    /// renderer told so asks for no drawable it would wait on.
+    ///
+    /// An addition of AbyssEngine's to winit.
+    fn is_view_shown(&self) -> bool;
 }
 
 /// How far up the on-screen keyboard reaches, from [`WindowExtIOS::screen_keyboard_height`].
@@ -320,6 +331,11 @@ impl WindowExtIOS for Window {
     #[inline]
     fn screen_keyboard_height(&self) -> ScreenKeyboardHeight {
         self.window.maybe_wait_on_main(|w| w.screen_keyboard_height())
+    }
+
+    #[inline]
+    fn is_view_shown(&self) -> bool {
+        self.window.maybe_wait_on_main(|w| w.is_view_shown())
     }
 }
 

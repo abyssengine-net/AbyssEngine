@@ -372,6 +372,10 @@ Billing.bought(purchase: transaction.productID)
 
 The Swift type must exist, even if it's only `enum Billing {}`. The method is public or internal and returns nothing. It takes the same types as a `[SwiftImport]` method. Swift can call it from any thread. The call returns at once, and the C# method runs at the start of the next frame, on the engine thread, so it can change the world. What it throws is written to the **Logs** panel.
 
+### Views over the game
+
+Your Swift can present a view controller over the game, such as an ad. While one covers the game full screen, the game isn't drawn but keeps running about 60 times a second: its flows and timers go on, and your Swift's answers and `[SwiftExport]` calls arrive. Drawing starts again once the view controller is dismissed. A sheet that leaves the game visible behind it doesn't stop the drawing. If the game should wait while an ad shows, it pauses itself.
+
 ## Export a version
 
 Export writes a package into your registry as a version for other games to install.

@@ -376,6 +376,9 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // What tells a game preparing what it will draw that the renderer is still compiling; see
     // `crate::prepare`.
     crate::prepare::install_rendering(app);
+    // Nothing drawn while the game's view is covered on iOS, which would wait for the view to be
+    // back; see `crate::display::covered`.
+    crate::display::install_rendering(app);
     // What a camera draws after its scene, Bevy's bloom, depth of field and the rest; see
     // `crate::post`.
     crate::post::install_rendering(app);

@@ -60,10 +60,24 @@ with the keyboard's own duration and curve (a private curve, 7, given only as a 
 its presentation layer each frame. It adds `NSDictionary`, `NSNotification` and `NSValue` among
 objc2-foundation's features and `UIBarButtonItem`, `UIBarCommon`, `UIBarItem`, `UIControl`,
 `UITextField` and `UIToolbar` among objc2-ui-kit's. The engine's side is
-`abyss-core/src/ui/keyboard/ios.rs`. Nothing else of the crate changed.
+`abyss-core/src/ui/keyboard/ios.rs`.
+
+Whether the game's view is shown (`src/platform/ios.rs` and `src/platform_impl/ios/window.rs`,
+`WindowExtIOS::is_view_shown`): in its window, with no view controller presented over it full
+screen or over its context, as an ad is; UIKit takes the presenting view out of its window for such
+a one once it has slid in. The engine draws nothing to a window whose view is not shown, and wakes
+its frames by time meanwhile (`abyss-core/src/display/covered.rs`). And a view out of its window is
+redrawn by the event loop (`src/platform_impl/ios/window.rs`, `request_redraw`;
+`src/platform_impl/ios/app_state.rs`, `queue_out_of_window_redraw`), with the redraws of views
+backed by a Metal layer at the end of the next pass of the run loop: UIKit calls `drawRect:` only on a
+view in a window, and winit 0.30.13 asks the view itself whether it is a Metal layer, which a view
+never is, so Bevy's view, whose Metal layer is wgpu's sublayer, was redrawn by UIKit alone, and the
+game had no frames while an ad covered it. Kept in a list apart from winit's queue of those, as Bevy
+asks for the next redraw while redraws are being made, which that queue refuses ("redraw queued while
+processing redraws"). Nothing else of the crate changed.
 
 Only a game built for iOS uses it, as its player's manifest is given `dotnet/build/player/ios-patch.toml`
 after the rest; the editor and every other build use winit as published. A winit 0.30 release
-that carries #4723 still lacks the keyboard: the patch is then that release with the keyboard's
-changes and the window's order applied, until winit can set the keyboard itself, when the folder, that
+that carries #4723 still lacks the keyboard, `is_view_shown` and the redraw of a view out of its
+window: the patch is then that release with those and the window's order applied, until winit can set the keyboard itself, when the folder, that
 file and the line of `dotnet/build/Abyss.Game.targets` that writes it go.

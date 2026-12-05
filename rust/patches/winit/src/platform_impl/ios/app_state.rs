@@ -437,6 +437,24 @@ pub(crate) fn set_key_window(mtm: MainThreadMarker, window: &Retained<WinitUIWin
     window.makeKeyAndVisible();
 }
 
+thread_local! {
+    /// Windows whose view, out of its window, asked to be redrawn: redrawn with the redraws queued
+    /// for views backed by a Metal layer, at the end of the next pass of the run loop. Apart from
+    /// those, as a redraw may be asked for while they are being made (an addition of AbyssEngine's).
+    static OUT_OF_WINDOW_REDRAWS: RefCell<Vec<Retained<WinitUIWindow>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Redraws `window`, whose view is out of its window, which UIKit draws none of, at the end of the
+/// next pass of the run loop; asked for in any state, once however often (an addition of
+/// AbyssEngine's).
+pub(crate) fn queue_out_of_window_redraw(_mtm: MainThreadMarker, window: Retained<WinitUIWindow>) {
+    OUT_OF_WINDOW_REDRAWS.with_borrow_mut(|windows| {
+        if !windows.iter().any(|queued| ptr::eq(&**queued, &*window)) {
+            windows.push(window);
+        }
+    });
+}
+
 pub(crate) fn queue_gl_or_metal_redraw(mtm: MainThreadMarker, window: Retained<WinitUIWindow>) {
     let mut this = AppState::get_mut(mtm);
     match this.state_mut() {
@@ -701,8 +719,9 @@ pub fn handle_main_events_cleared(mtm: MainThreadMarker) {
     handle_user_events(mtm);
 
     let mut this = AppState::get_mut(mtm);
-    let redraw_events: Vec<EventWrapper> = this
-        .main_events_cleared_transition()
+    let mut redrawn = this.main_events_cleared_transition();
+    redrawn.extend(OUT_OF_WINDOW_REDRAWS.with_borrow_mut(mem::take));
+    let redraw_events: Vec<EventWrapper> = redrawn
         .into_iter()
         .map(|window| {
             EventWrapper::StaticEvent(Event::WindowEvent {

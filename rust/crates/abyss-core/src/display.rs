@@ -88,6 +88,9 @@ use crate::{AbyssError, AbyssResult};
 
 #[cfg(target_os = "android")]
 mod android;
+mod covered;
+
+pub(crate) use covered::install_rendering;
 
 /// How a game is shown, as it asks: laid out as C#'s `DisplaySettings` is.
 #[repr(C)]
@@ -316,6 +319,7 @@ pub(crate) fn install(app: &mut App) {
     app.init_resource::<FrameCap>();
     app.init_resource::<SafeArea>();
     app.init_resource::<ScreenMove>();
+    covered::install(app);
     // After Bevy moves its clock on, and so after a paused game's step is started.
     app.add_systems(bevy_app::First, count_frames.after(bevy_time::TimeSystems));
     // Once a frame: between two of its runs a `Last` passes, where bevy_winit tells winit what a
