@@ -12,10 +12,18 @@ namespace Abyss.Physics2D;
 /// defaults so none is mirrored here.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Only what is mirrored here crosses: Box2D's ids, vectors, rotations, transforms, mass data and body
 /// events, laid out as <c>id.h</c>, <c>math_functions.h</c>, <c>collision.h</c> and <c>types.h</c> lay them
 /// out, and the buffers the engine's entry points copy query hits and step contacts into, laid out as
 /// the shim lays them out.
+/// </para>
+/// <para>
+/// A body's or a joint's state read back, which a step's every body is, is called without .NET's GC
+/// transition (<c>[SuppressGCTransition]</c>): each reads Box2D's arrays and returns, taking no lock,
+/// waking nothing and calling nothing back (<c>body.c</c>, <c>joint.c</c>), as such a call must. One
+/// that wakes a body may move its whole island, so every setter keeps the transition.
+/// </para>
 /// </remarks>
 internal static partial class Box2D
 {
@@ -285,9 +293,11 @@ internal static partial class Box2D
     public static partial void ApplyMassFromShapes(BodyId body);
 
     [LibraryImport(Library, EntryPoint = "b2Body_GetMass")]
+    [SuppressGCTransition]
     public static partial float GetMass(BodyId body);
 
     [LibraryImport(Library, EntryPoint = "b2Body_GetWorldCenterOfMass")]
+    [SuppressGCTransition]
     public static partial Vec2 GetWorldCenterOfMass(BodyId body);
 
     [LibraryImport(Library, EntryPoint = "b2World_Step")]
@@ -297,6 +307,7 @@ internal static partial class Box2D
     public static partial void SetGravity(WorldId world, Vec2 gravity);
 
     [LibraryImport(Library, EntryPoint = "b2World_GetBodyEvents")]
+    [SuppressGCTransition]
     public static partial BodyEvents GetBodyEvents(WorldId world);
 
     [LibraryImport(Library, EntryPoint = "b2DestroyBody")]
@@ -306,6 +317,7 @@ internal static partial class Box2D
     public static partial void SetType(BodyId body, int type);
 
     [LibraryImport(Library, EntryPoint = "b2Body_GetTransform")]
+    [SuppressGCTransition]
     public static partial Pose GetPose(BodyId body);
 
     [LibraryImport(Library, EntryPoint = "b2Body_SetTransform")]
@@ -315,12 +327,14 @@ internal static partial class Box2D
     public static partial void SetTargetPose(BodyId body, Pose target, float timeStep);
 
     [LibraryImport(Library, EntryPoint = "b2Body_GetLinearVelocity")]
+    [SuppressGCTransition]
     public static partial Vec2 GetLinearVelocity(BodyId body);
 
     [LibraryImport(Library, EntryPoint = "b2Body_SetLinearVelocity")]
     public static partial void SetLinearVelocity(BodyId body, Vec2 velocity);
 
     [LibraryImport(Library, EntryPoint = "b2Body_GetAngularVelocity")]
+    [SuppressGCTransition]
     public static partial float GetAngularVelocity(BodyId body);
 
     [LibraryImport(Library, EntryPoint = "b2Body_SetAngularVelocity")]
@@ -339,12 +353,14 @@ internal static partial class Box2D
     public static partial void ApplyImpulseAt(BodyId body, Vec2 impulse, Vec2 point, [MarshalAs(UnmanagedType.U1)] bool wake);
 
     [LibraryImport(Library, EntryPoint = "b2Body_GetWorldPointVelocity")]
+    [SuppressGCTransition]
     public static partial Vec2 GetPointVelocity(BodyId body, Vec2 point);
 
     [LibraryImport(Library, EntryPoint = "b2Body_ApplyAngularImpulse")]
     public static partial void ApplyAngularImpulse(BodyId body, float impulse, [MarshalAs(UnmanagedType.U1)] bool wake);
 
     [LibraryImport(Library, EntryPoint = "b2Body_GetMassData")]
+    [SuppressGCTransition]
     public static partial MassData GetMassData(BodyId body);
 
     [LibraryImport(Library, EntryPoint = "b2Body_SetMassData")]
@@ -465,9 +481,11 @@ internal static partial class Box2D
     public static partial void WakeBodies(JointId joint);
 
     [LibraryImport(Library, EntryPoint = "b2Joint_GetConstraintForce")]
+    [SuppressGCTransition]
     public static partial Vec2 GetConstraintForce(JointId joint);
 
     [LibraryImport(Library, EntryPoint = "b2Joint_GetConstraintTorque")]
+    [SuppressGCTransition]
     public static partial float GetConstraintTorque(JointId joint);
 
     [LibraryImport(Library, EntryPoint = "b2RevoluteJoint_EnableMotor")]
@@ -486,6 +504,7 @@ internal static partial class Box2D
     public static partial void RevoluteSetLimits(JointId joint, float lower, float upper);
 
     [LibraryImport(Library, EntryPoint = "b2RevoluteJoint_GetAngle")]
+    [SuppressGCTransition]
     public static partial float RevoluteGetAngle(JointId joint);
 
     [LibraryImport(Library, EntryPoint = "b2PrismaticJoint_EnableMotor")]
@@ -504,6 +523,7 @@ internal static partial class Box2D
     public static partial void PrismaticSetLimits(JointId joint, float lower, float upper);
 
     [LibraryImport(Library, EntryPoint = "b2PrismaticJoint_GetTranslation")]
+    [SuppressGCTransition]
     public static partial float PrismaticGetTranslation(JointId joint);
 
     [LibraryImport(Library, EntryPoint = "b2WheelJoint_EnableSpring")]
@@ -543,6 +563,7 @@ internal static partial class Box2D
     public static partial void DistanceSetLengthRange(JointId joint, float least, float most);
 
     [LibraryImport(Library, EntryPoint = "b2DistanceJoint_GetCurrentLength")]
+    [SuppressGCTransition]
     public static partial float DistanceGetCurrentLength(JointId joint);
 
     [LibraryImport(Library, EntryPoint = "b2WeldJoint_SetLinearHertz")]
