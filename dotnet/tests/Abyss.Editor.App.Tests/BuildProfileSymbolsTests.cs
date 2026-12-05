@@ -102,7 +102,9 @@ public sealed class BuildProfileSymbolsTests : IDisposable
         Assert.False(none.Built);
         Assert.Contains(none.Errors, error => error.Contains("NoShelf", StringComparison.Ordinal));
 
-        Assert.Null(BuildProfiles.Keep(_game, new BuildProfile("windows-steam", "Steam", "Windows") { Defines = { "STEAM" } }));
+        var picked = new BuildProfile("windows-steam", "Steam", "Windows") { Defines = { "STEAM" } };
+        new BuildSettings { Profiles = [picked] }.Write(_game);
+        Assert.Null(BuildProfiles.Keep(_game, picked));
         string props = Path.Combine(_game, TextureCache.FolderName, BuildProfiles.DefinesFile);
         Assert.Contains("<AbyssDefines Condition=\"'$(AbyssDefines)' == ''\">STEAM</AbyssDefines>", File.ReadAllText(props), StringComparison.Ordinal);
         GameBuild steam = GameProject.Find(_game).Build();
@@ -127,6 +129,37 @@ public sealed class BuildProfileSymbolsTests : IDisposable
         string steam = GameProject.DefinesArgument(["STEAM"]);
         Assert.True(Built(steam, GameProject.LeftOutArgument([])) != 0, _said);
         Assert.True(Built(steam, GameProject.LeftOutArgument(["acme.other", "acme.broken"])) == 0, _said);
+    }
+
+    /// <summary>
+    /// The game's code using a package the picked profile leaves out is an error as the editor compiles it, which a
+    /// code editor reads from the same file; a build of a profile that takes the package compiles it, as it is told
+    /// its own profile rather than the picked one.
+    /// </summary>
+    [Fact]
+    public void UsingAPackageThePickedProfileLeavesOutIsAnError()
+    {
+        File.WriteAllText(Path.Combine(_game, GameProject.ScriptsFolder, "Counter.cs"), """
+            namespace Symbolic;
+
+            /// <summary>What the game counts on the shelf.</summary>
+            public static class Counter
+            {
+                /// <summary>How many.</summary>
+                public static int Count => Acme.Shelf.Shelf.Items;
+            }
+            """);
+        var steam = new BuildProfile("windows-steam", "Steam", "Windows") { Defines = { "STEAM" } };
+        var other = new BuildProfile("windows-other", "Other", "Windows") { Defines = { "STEAM" } };
+        new BuildSettings { Profiles = [steam, other] }.Write(_game);
+        PackageList.Write(_game, [new ListedPackage("acme.shelf", "1.0.0", PackageSource.Project) { Profiles = ["windows-other"] }]);
+        Assert.Null(BuildProfiles.Keep(_game, steam));
+
+        GameBuild picked = GameProject.Find(_game).Build();
+        Assert.False(picked.Built);
+        Assert.Contains(picked.Errors, error => error.Contains("ABYSS069", StringComparison.Ordinal) && error.Contains("Steam's builds leave out", StringComparison.Ordinal));
+
+        Assert.True(Built(GameProject.DefinesArgument(["STEAM"]), GameProject.LeftOutArgument([]), "-p:AbyssBuildProfile=windows-other") == 0, _said);
     }
 
     /// <summary><c>dotnet build</c> of the game with <paramref name="told"/> on its command line, as a build of a profile is given them; its exit code.</summary>

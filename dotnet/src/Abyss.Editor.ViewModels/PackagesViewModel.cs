@@ -403,6 +403,9 @@ public sealed class PackagesViewModel
 
             PackageList.PutInto(_project.Home, id, profiles);
             _listed = PackageList.Read(_project.Home);
+
+            // What the picked profile leaves out may have changed: a code editor reads it from the cache at once.
+            BuildProfiles.KeepPicked(_project.Home);
         }
         catch (Exception refused) when (refused is FormatException or IOException or UnauthorizedAccessException)
         {

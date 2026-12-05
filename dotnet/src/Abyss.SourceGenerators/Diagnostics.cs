@@ -660,4 +660,13 @@ internal static class Diagnostics
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
+
+    /// <summary>Code that uses a package the Build Profile picked in the editor leaves out of its builds, where they would not compile.</summary>
+    internal static readonly DiagnosticDescriptor LeftOutPackage = new(
+        id: "ABYSS069",
+        title: "Code uses a package the picked Build Profile leaves out",
+        messageFormat: "{0} is {1}'s, which {2}'s builds leave out, so they would not compile here: keep it inside an #if of a symbol only the profiles taking {1} have, or put {1} into {2}'s builds in Package Manager",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }

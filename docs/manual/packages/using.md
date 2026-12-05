@@ -59,6 +59,8 @@ For example, a game sold on Google Play and RuStore puts each store's package in
 
 The editor always loads every package. Only builds leave them out.
 
+Code that uses a package the profile picked beside **Play** leaves out is an error, `ABYSS069`, as you write it: in the editor and in your code editor. Keep that code inside `#if` of a symbol only the profiles that take the package have, such as `#if GOOGLE_PLAY`.
+
 ## A package changed here
 
 You can edit a package's files in your game like your own. A changed package has an amber dot after its name in the Package Manager and the Project panel.

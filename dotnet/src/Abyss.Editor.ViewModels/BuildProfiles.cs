@@ -27,10 +27,11 @@ public static class BuildProfiles
     public const string PickedFile = "build-profile.json";
 
     /// <summary>
-    /// The file, in the project's cache folder, that gives MSBuild the symbols of the profile picked on this
-    /// computer: the game's project and its packages' import it (<c>dotnet/build/Abyss.Game.targets</c>), so
-    /// the editor compiles the game with them and a code editor reads them, and a build of a profile
-    /// overrides them with its own on the command line.
+    /// The file, in the project's cache folder, that gives MSBuild the profile picked on this computer: its
+    /// symbols, and its name and the packages its builds leave out, for the analyzer that says where code uses
+    /// one. The game's project and its packages' import it (<c>dotnet/build/Abyss.Game.targets</c>), so the
+    /// editor compiles the game as the profile says and a code editor reads it alike; a build of a profile gives
+    /// its own on the command line, its id among them, which turns it off.
     /// </summary>
     public const string DefinesFile = "build-profile.props";
 
@@ -238,7 +239,7 @@ public static class BuildProfiles
             }
 
             WriteIfChanged(Path.Combine(cache, PickedFile), System.Text.Encoding.UTF8.GetString(text.ToArray()) + "\n");
-            WriteIfChanged(Path.Combine(cache, DefinesFile), DefinesProject(profile.Defines));
+            WriteIfChanged(Path.Combine(cache, DefinesFile), PickedProject(profile, LeftOutOf(home, profile)));
             return null;
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
@@ -248,17 +249,77 @@ public static class BuildProfiles
     }
 
     /// <summary>
-    /// The MSBuild file that gives a game's project <paramref name="defines"/> where its build is not given
-    /// its own: each a symbol C# takes, so nothing in it needs escaping.
+    /// The MSBuild file that gives a game's project <paramref name="profile"/>, picked, where its build is not of a
+    /// profile of its own: its symbols, each one C# takes, so nothing to escape; its name; and the packages it
+    /// leaves out, <paramref name="leftOut"/>, each its assembly and its name, for the analyzer
+    /// (<c>Abyss.SourceGenerators/LeftOutPackageAnalyzer.cs</c>), which reads them as <c>assembly=name</c> apart by
+    /// <c>|</c>.
     /// </summary>
-    internal static string DefinesProject(IReadOnlyList<string> defines)
+    internal static string PickedProject(BuildProfile profile, IReadOnlyList<(string Assembly, string Name)> leftOut)
     {
-        ArgumentNullException.ThrowIfNull(defines);
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(leftOut);
 
-        string property = defines.Count == 0
-            ? string.Empty
-            : $"  <PropertyGroup>\n    <AbyssDefines Condition=\"'$(AbyssDefines)' == ''\">{string.Join(';', defines)}</AbyssDefines>\n  </PropertyGroup>\n";
-        return "<Project>\n  <!-- The symbols of the Build Profile picked in the editor on this computer, written by the editor. -->\n" + property + "</Project>\n";
+        var text = new System.Text.StringBuilder();
+        text.Append("<Project>\n");
+        text.Append("  <!-- The Build Profile picked in the editor on this computer, written by the editor: its symbols, its name, and the packages its builds leave out. -->\n");
+        text.Append("  <PropertyGroup Condition=\"'$(AbyssBuildProfile)' == ''\">\n");
+        if (profile.Defines.Count > 0)
+        {
+            text.Append(System.Globalization.CultureInfo.InvariantCulture, $"    <AbyssDefines Condition=\"'$(AbyssDefines)' == ''\">{string.Join(';', profile.Defines)}</AbyssDefines>\n");
+        }
+
+        text.Append(System.Globalization.CultureInfo.InvariantCulture, $"    <AbyssPickedProfile>{PropertyText(profile.Name)}</AbyssPickedProfile>\n");
+        if (leftOut.Count > 0)
+        {
+            string listed = string.Join('|', leftOut.Select(package => $"{PropertyText(package.Assembly)}={PropertyText(package.Name)}"));
+            text.Append(System.Globalization.CultureInfo.InvariantCulture, $"    <AbyssPickedPackagesLeftOut>{listed}</AbyssPickedPackagesLeftOut>\n");
+        }
+
+        text.Append("  </PropertyGroup>\n");
+        text.Append("</Project>\n");
+        return text.ToString();
+    }
+
+    /// <summary>
+    /// The packages a build of <paramref name="profile"/> leaves out of the game in <paramref name="home"/>, each its
+    /// assembly, the namespace its project is named by, and its name.
+    /// </summary>
+    internal static IReadOnlyList<(string Assembly, string Name)> LeftOutOf(string home, BuildProfile profile)
+    {
+        (IReadOnlyList<string> ids, _) = BuildPackages.Of(home, profile);
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return [.. GamePackages.In(home)
+            .Where(package => ids.Contains(package.Manifest.Id))
+            .Select(package => (package.Manifest.Namespace, package.Manifest.DisplayName))];
+    }
+
+    /// <summary>
+    /// Text as an MSBuild property holds it in its file and the compiler reads it back: the characters that would
+    /// part the analyzer's list, or end its line of the compiler's settings as a comment, made spaces; MSBuild's
+    /// own escaped as it escapes them; and XML's.
+    /// </summary>
+    private static string PropertyText(string text)
+    {
+        var said = new System.Text.StringBuilder(text.Length);
+        foreach (char c in text)
+        {
+            said.Append(c switch
+            {
+                '|' or '=' or ';' or '#' or '\n' or '\r' => " ",
+                '%' or '$' or '@' or '\'' or '*' or '?' or '(' or ')' => $"%{(int)c:X2}",
+                '&' => "&amp;",
+                '<' => "&lt;",
+                '>' => "&gt;",
+                _ => c.ToString(),
+            });
+        }
+
+        return said.ToString();
     }
 
     /// <summary>Writes a file only where it says something else, so MSBuild, which goes by a file's time, compiles nothing again for nothing.</summary>

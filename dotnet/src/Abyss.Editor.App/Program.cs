@@ -120,9 +120,6 @@ internal static partial class Program
         using Splash? splash = Splash.Show("Opening…", null, stopping.Cancel);
 
         // On a Mac the build is run off the main thread, which the splash's window is run on meanwhile.
-        // The game is compiled with the symbols of the Build Profile picked on this computer, kept in its
-        // cache for its project to read before the first build.
-        BuildProfiles.KeepPicked(game.Folder);
         (GameBuild? built, string? library) = Splash.Meanwhile(splash, () => OpenGame(game, said, splash, stopping.Token));
         if (stopping.IsCancellationRequested)
         {

@@ -58,6 +58,9 @@ internal sealed class GameProject : IPlayerPublisher
     /// <summary>The ids of the packages the build under way leaves out, as its Build Profile says.</summary>
     private IReadOnlyList<string> _leftOut = [];
 
+    /// <summary>The id of the Build Profile the build under way is of.</summary>
+    private string _profile = string.Empty;
+
     /// <inheritdoc/>
     public void Building(BuildProfile profile, IReadOnlyList<string> leftOut)
     {
@@ -65,6 +68,7 @@ internal sealed class GameProject : IPlayerPublisher
         ArgumentNullException.ThrowIfNull(leftOut);
         _publishing = [.. profile.Defines];
         _leftOut = [.. leftOut];
+        _profile = profile.Id;
     }
 
     /// <summary>
@@ -172,6 +176,10 @@ internal sealed class GameProject : IPlayerPublisher
     /// </summary>
     public GameBuild Build(CancellationToken stop, Action? rust = null)
     {
+        // As the Build Profile picked says now: its symbols, and the packages it leaves out, which the
+        // game's project reads from the cache and an analyzer says the use of. Kept again before each build,
+        // as a package installed or its builds changed since change what it leaves out.
+        BuildProfiles.KeepPicked(Folder);
         DeleteRustBuilding();
         using var watching = new CancellationTokenSource();
         Task watched = rust is null ? Task.CompletedTask : Task.Run(() => WatchRust(RustBuilding, rust, watching.Token), CancellationToken.None);
@@ -471,7 +479,7 @@ internal sealed class GameProject : IPlayerPublisher
         foreach (string argument in (string[])[
             .. command ?? ["publish", ProjectFile, "-c", "Release"], "-nologo", "-nodeReuse:false",
             "-p:AbyssPlayer=true", $"-p:AbyssPlayerOutput={Path.TrimEndingDirectorySeparator(folder)}{Path.DirectorySeparatorChar}",
-            $"-p:AbyssPlayerName={name}", DefinesArgument(_publishing), LeftOutArgument(_leftOut), .. options])
+            $"-p:AbyssPlayerName={name}", $"-p:AbyssBuildProfile={_profile}", DefinesArgument(_publishing), LeftOutArgument(_leftOut), .. options])
         {
             start.ArgumentList.Add(argument);
         }

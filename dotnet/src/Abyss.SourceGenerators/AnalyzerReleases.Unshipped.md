@@ -73,3 +73,4 @@ ABYSS065 | AbyssEngine | Error | A stand-in method differs from its [SwiftImport
 ABYSS066 | AbyssEngine | Error | A [SwiftImport] or [SwiftExport] method is a package's.
 ABYSS067 | AbyssEngine | Error | A [SwiftImport] or [SwiftExport] method's package has no Swift.
 ABYSS068 | AbyssEngine | Error | A [SwiftExport] method must be static and reachable.
+ABYSS069 | AbyssEngine | Error | Code uses a package the picked Build Profile leaves out.

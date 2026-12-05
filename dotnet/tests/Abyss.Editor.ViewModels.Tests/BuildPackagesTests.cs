@@ -79,4 +79,26 @@ public sealed class BuildPackagesTests : IDisposable
         Assert.Empty(none);
         Assert.Null(fine);
     }
+
+    /// <summary>
+    /// The picked profile's MSBuild file names what it leaves out by each package's assembly and name, for the analyzer;
+    /// a name's characters that would part its list or end its line are spaces, and MSBuild's and XML's are escaped;
+    /// and all of it is the picked profile's alone, given nothing where a build is of a profile of its own.
+    /// </summary>
+    [Fact]
+    public void ThePickedProfilesFileNamesWhatItLeavesOut()
+    {
+        PackageList.Write(_game, [new ListedPackage("acme.rustore", "1.0.0", PackageSource.Assets) { Profiles = ["android-rustore"] }]);
+        var play = new BuildProfile("android", "Play|Store=$A;B#C <&>", "Android") { Defines = { "GOOGLE_PLAY" } };
+        Assert.Equal(
+            [("Abyss.Purchases.Appstore", "Purchases: App Store"), ("Acme.Rustore", "RuStore Billing")],
+            BuildProfiles.LeftOutOf(_game, play).OrderBy(package => package.Assembly, StringComparer.Ordinal));
+
+        string text = BuildProfiles.PickedProject(play, [("Acme.Rustore", "RuStore (Billing)"), ("Acme.Ads", "Ads")]);
+        Assert.Contains("<PropertyGroup Condition=\"'$(AbyssBuildProfile)' == ''\">", text, StringComparison.Ordinal);
+        Assert.Contains("<AbyssDefines Condition=\"'$(AbyssDefines)' == ''\">GOOGLE_PLAY</AbyssDefines>", text, StringComparison.Ordinal);
+        Assert.Contains("<AbyssPickedProfile>Play Store %24A B C &lt;&amp;&gt;</AbyssPickedProfile>", text, StringComparison.Ordinal);
+        Assert.Contains("<AbyssPickedPackagesLeftOut>Acme.Rustore=RuStore %28Billing%29|Acme.Ads=Ads</AbyssPickedPackagesLeftOut>", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("AbyssPickedPackagesLeftOut", BuildProfiles.PickedProject(play, []), StringComparison.Ordinal);
+    }
 }

@@ -75,6 +75,9 @@
     <CompilerVisibleProperty Include="AbyssPackageNeeds" />
     <CompilerVisibleProperty Include="AbyssAndroidNamespace" />
     <CompilerVisibleProperty Include="AbyssSwiftModule" />
+    <!-- The packages the Build Profile picked in the editor leaves out, and its name, for the analyzer that says where code uses one (LeftOutPackageAnalyzer.cs). -->
+    <CompilerVisibleProperty Include="AbyssPickedPackagesLeftOut" />
+    <CompilerVisibleProperty Include="AbyssPickedProfile" />
     <CompilerVisibleProperty Include="RootNamespace" />
     <CompilerVisibleProperty Include="AbyssAssets" />
     <CompilerVisibleProperty Include="AbyssShaders" />

@@ -21,9 +21,10 @@
   <!--
     The symbols of the Build Profile a build is of, or of the one picked in the editor on this computer,
     which the game and its packages are compiled with: AbyssDefines, a semicolon between each. A build
-    of a profile gives its own on the command line (escaped, %3B), to every project it builds; else they
-    are the picked profile's, which the editor keeps in the game's cache folder, so its own build and a
-    code editor compile with them alike (see BuildProfiles.cs).
+    of a profile gives its own on the command line (escaped, %3B), to every project it builds, with the
+    profile's id (AbyssBuildProfile); else they are the picked profile's, which the editor keeps in the
+    game's cache folder, so its own build and a code editor compile with them alike, and are told the
+    packages it leaves out (see BuildProfiles.cs).
   -->
   <Import Project="$(MSBuildProjectDirectory)/cache/build-profile.props" Condition="Exists('$(MSBuildProjectDirectory)/cache/build-profile.props')" />
   <PropertyGroup Condition="'$(AbyssDefines)' != ''">
@@ -104,6 +105,9 @@
     <CompilerVisibleProperty Include="AbyssAssets" />
     <CompilerVisibleProperty Include="AbyssShaders" />
     <CompilerVisibleProperty Include="AbyssAddressesWritten" />
+    <!-- The packages the Build Profile picked in the editor leaves out, and its name, for the analyzer that says where code uses one (LeftOutPackageAnalyzer.cs). -->
+    <CompilerVisibleProperty Include="AbyssPickedPackagesLeftOut" />
+    <CompilerVisibleProperty Include="AbyssPickedProfile" />
     <Compile Include="$(AbyssAddressesFile)" Visible="false" />
     <!-- Read by the engine's source generator, which names the game's actions in its code: Actions.Player.Jump. -->
     <AdditionalFiles Include="settings\input.json" Condition="Exists('settings\input.json')" />
