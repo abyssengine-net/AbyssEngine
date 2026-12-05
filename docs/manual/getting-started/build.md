@@ -186,13 +186,13 @@ Xcode makes the distribution certificate and profile if your team has none. To s
 
 ## Build in the cloud
 
-**Build in Cloud** in Build Settings builds your game on abyssengine.net's machines, for platforms your computer can't build, such as Linux from Windows. It builds for Windows, macOS, Linux, Android, iOS and the web; macOS and iOS builds need the Pro plan.
+**Build in Cloud** in Build Settings builds the profile shown on abyssengine.net's machines, for platforms your computer can't build, such as Linux from Windows. It builds for Windows, macOS, Linux, Android, iOS and the web; macOS and iOS builds need the Pro plan.
 
 Your game needs an [online project](../editor/online-projects.md), and you need to be signed in. The editor sends the files a clone of the project has, and the machine builds them with your editor's engine version. Builds use the build minutes of the project owner's plan (see [Pricing](https://abyssengine.net/pricing)). A build that takes longer than 90 minutes is stopped.
 
 An Android build signs with your release key, and uploads to Google Play if **Upload to Google Play** is ticked, once those keys are on abyssengine.net (see [Signing keys](#signing-keys)). With **Release Key** off, each build has a new debug key, so remove the installed copy before you install it. An iOS build is uploaded to TestFlight with your App Store Connect API key. Each upload raises Player's **Version Code** or **Build Number** by one.
 
-**Cloud Builds**, under the platform's settings, lists the project's builds of the last week for everyone on it. **Download** unpacks one into `builds/cloud-<platform>`, and a build you started downloads by itself while the editor is open.
+**Cloud Builds**, under the profile's settings, lists the project's builds of the last week for everyone on it. Each is named after its profile's ID, such as `windows-steam-3`. **Download** unpacks one into `builds/cloud-<ID>`, and a build you started downloads by itself while the editor is open.
 
 ### Signing keys
 

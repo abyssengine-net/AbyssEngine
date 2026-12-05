@@ -32,7 +32,7 @@ public enum CloudBuildState
 /// <summary>One build of the game on the website's machines, as the website tells of it.</summary>
 /// <param name="Id">The build.</param>
 /// <param name="Platform">What it builds for, as the website names it: <c>Linux</c>, <c>Android</c>, <c>Web</c>.</param>
-/// <param name="Name">What it is called, its platform and its number among the project's builds for it: <c>Linux-3</c>.</param>
+/// <param name="Name">What it is called, its Build Profile's id and its number among the project's builds of it: <c>windows-steam-3</c>.</param>
 /// <param name="EngineVersion">The engine version whose editor builds it.</param>
 /// <param name="State">How far it is.</param>
 /// <param name="CreatedAt">When it was asked for.</param>
@@ -54,6 +54,12 @@ public sealed record CloudBuild(
     long? OutputSize,
     string OutputFile)
 {
+    /// <summary>The id of the game's Build Profile it builds: <c>windows-steam</c>; null for one the website made before builds were of profiles.</summary>
+    public string? Profile { get; init; }
+
+    /// <summary>What the game calls that profile: <c>Steam</c>; null where <see cref="Profile"/> is.</summary>
+    public string? ProfileName { get; init; }
+
     /// <summary>Whether it has ended: built, failed or canceled.</summary>
     public bool Ended => State is CloudBuildState.Succeeded or CloudBuildState.Failed or CloudBuildState.Canceled;
 }
@@ -76,16 +82,25 @@ public sealed partial class AbyssSite
     public static string CloudPlatformOf(GamePlatform platform) =>
         platform == GamePlatform.Mac ? "MacOS" : platform == GamePlatform.IOS ? "IOS" : platform.Name;
 
-    /// <summary>Makes a build of <paramref name="project"/>'s game, and the link its files are uploaded to.</summary>
+    /// <summary>Makes a build of <paramref name="project"/>'s game, of its Build Profile <paramref name="profile"/>, and the link its files are uploaded to.</summary>
+    /// <param name="project">The online project.</param>
+    /// <param name="platform">The profile's platform, as the website names it (<see cref="CloudPlatformOf"/>).</param>
+    /// <param name="engineVersion">The engine version the game names.</param>
+    /// <param name="profile">The profile, by its id, which the website's machine builds with <c>--profile</c>, and its name.</param>
+    /// <param name="token">The account's.</param>
+    /// <param name="cancellationToken">Stops it.</param>
     /// <exception cref="SiteException">The website refused it - <c>403</c> where cloud builds are not open to the account - or could not be reached.</exception>
-    public async Task<(CloudBuild Build, Uri Upload)> CreateCloudBuildAsync(Guid project, string platform, string engineVersion, string token, CancellationToken cancellationToken)
+    public async Task<(CloudBuild Build, Uri Upload)> CreateCloudBuildAsync(Guid project, string platform, string engineVersion, Abyss.Core.BuildProfile profile, string token, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(profile);
         using HttpRequestMessage request = Asking(HttpMethod.Post, $"/api/v1/projects/{project:D}/builds", token);
         request.Content = new StringContent(
             Json(writer =>
             {
                 writer.WriteString("platform", platform);
                 writer.WriteString("engineVersion", engineVersion);
+                writer.WriteString("profile", profile.Id);
+                writer.WriteString("profileName", profile.Name);
             }),
             Encoding.UTF8,
             "application/json");
@@ -189,7 +204,11 @@ public sealed partial class AbyssSite
         Optional(build, "note"),
         Optional(build, "logTail"),
         build.TryGetProperty("outputSize", out JsonElement size) && size.ValueKind == JsonValueKind.Number ? size.GetInt64() : null,
-        Text(build, "outputFile"));
+        Text(build, "outputFile"))
+    {
+        Profile = Optional(build, "profile"),
+        ProfileName = Optional(build, "profileName"),
+    };
 
     /// <summary>A stream that says how many bytes have passed through it.</summary>
     private sealed class Counted(Stream inner, Action<long> passed) : Stream

@@ -357,6 +357,7 @@ public sealed class CloudBuildViewModel
         string home = Home;
         string version = EngineVersion.Current;
         string name = AbyssSite.CloudPlatformOf(platform);
+        BuildProfile sent = profile.Copy(profile.Id, profile.Name);
         PlayerSettings player = PlayerSettings.Read(home);
         IReadOnlyList<string> key = KeyFor(platform, player, profile);
         bool googlePlay = key.Contains(GooglePlayKey.Variable);
@@ -392,7 +393,7 @@ public sealed class CloudBuildViewModel
                     }
                 }
 
-                (CloudBuild created, Uri upload) = await site.CreateCloudBuildAsync(project, name, version, token, stop).ConfigureAwait(false);
+                (CloudBuild created, Uri upload) = await site.CreateCloudBuildAsync(project, name, version, sent, token, stop).ConfigureAwait(false);
                 made = created;
                 long size = Pack(home, zip, stop);
                 long opened = Interlocked.Read(ref _opened);
@@ -629,9 +630,12 @@ public sealed class CloudBuildViewModel
         }
     }
 
-    /// <summary>Where a downloaded build of <paramref name="build"/>'s platform is unpacked: <c>builds/cloud-linux</c>.</summary>
+    /// <summary>
+    /// Where a downloaded build is unpacked: by its Build Profile's id, <c>builds/cloud-windows-steam</c>, beside the profile's
+    /// own builds; by its platform for one made before builds were of profiles.
+    /// </summary>
     public static string FolderOf(string home, CloudBuild build) =>
-        Path.Combine(home, GameBuilder.BuildsFolder, $"cloud-{build.Platform.ToLowerInvariant()}");
+        Path.Combine(home, GameBuilder.BuildsFolder, $"cloud-{build.Profile ?? build.Platform.ToLowerInvariant()}");
 
     /// <summary>The game's files a cloud build is sent, by their paths from its folder with forward slashes.</summary>
     public static IReadOnlyList<string> FilesOf(string home)

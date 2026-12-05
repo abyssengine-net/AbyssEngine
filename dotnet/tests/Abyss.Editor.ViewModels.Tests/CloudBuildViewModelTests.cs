@@ -84,6 +84,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
 
         Assert.Null(cloud.Problem);
         Assert.Equal(("Linux", EngineVersion.Current), (_website.AskedPlatform, _website.AskedVersion));
+        Assert.Equal(("linux64", "Linux"), _website.AskedProfile);
         Assert.Equal(["POST create", "PUT upload", "POST queue"], _website.Steps);
         using (var zip = new ZipArchive(new MemoryStream(_website.Uploaded!)))
         {
@@ -91,7 +92,8 @@ public sealed class CloudBuildViewModelTests : IDisposable
         }
 
         CloudBuild queued = Assert.Single(cloud.Builds);
-        Assert.Equal((Made, "Linux-1", CloudBuildState.Queued, false), (queued.Id, queued.Name, queued.State, queued.Ended));
+        Assert.Equal((Made, "linux64-1", CloudBuildState.Queued, false), (queued.Id, queued.Name, queued.State, queued.Ended));
+        Assert.Equal(("linux64", "Linux"), (queued.Profile, queued.ProfileName));
     }
 
     /// <summary>An answer the editor cannot read, as from a website newer than it, is the problem, and nothing is left working.</summary>
@@ -106,14 +108,14 @@ public sealed class CloudBuildViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// A built game downloads straight from storage and is unpacked into <c>builds/cloud-linux</c>, in place of what
+    /// A built game downloads straight from storage and is unpacked into <c>builds/cloud-linux64</c>, in place of what
     /// was there; one this editor did not ask for waits to be asked to.
     /// </summary>
     [Fact]
     public void ABuiltGameIsDownloadedIntoTheGamesBuilds()
     {
         _website.Built = true;
-        string old = Path.Combine(_game, "builds", "cloud-linux", "stale.txt");
+        string old = Path.Combine(_game, "builds", "cloud-linux64", "stale.txt");
         Directory.CreateDirectory(Path.GetDirectoryName(old)!);
         File.WriteAllText(old, "from before");
         CloudBuildViewModel cloud = Cloud();
@@ -133,10 +135,10 @@ public sealed class CloudBuildViewModelTests : IDisposable
         Until(cloud, () => cloud.Working is null && cloud.Downloaded is not null);
 
         Assert.Null(cloud.Problem);
-        Assert.Equal(Path.Combine(_game, "builds", "cloud-linux"), cloud.Downloaded);
+        Assert.Equal(Path.Combine(_game, "builds", "cloud-linux64"), cloud.Downloaded);
         Assert.Equal("the game", File.ReadAllText(Path.Combine(cloud.Downloaded!, "Space Race")));
         Assert.False(File.Exists(old));
-        Assert.Equal("Downloaded into builds/cloud-linux", cloud.Note);
+        Assert.Equal("Downloaded into builds/cloud-linux64", cloud.Note);
     }
 
     /// <summary>A build asked for here is waited for, and its game downloaded by itself as soon as it is built.</summary>
@@ -467,6 +469,8 @@ public sealed class CloudBuildViewModelTests : IDisposable
 
         public string? AskedVersion { get; private set; }
 
+        public (string? Id, string? Name) AskedProfile { get; private set; }
+
         public byte[]? Uploaded { get; private set; }
 
         public ConcurrentQueue<string> Steps { get; } = new();
@@ -524,6 +528,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
                 using JsonDocument asked = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
                 AskedPlatform = asked.RootElement.GetProperty("platform").GetString();
                 AskedVersion = asked.RootElement.GetProperty("engineVersion").GetString();
+                AskedProfile = (asked.RootElement.GetProperty("profile").GetString(), asked.RootElement.GetProperty("profileName").GetString());
                 Steps.Enqueue("POST create");
                 if (Unreadable)
                 {
@@ -562,7 +567,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
         }
 
         private static string Build(string status) =>
-            $$"""{"id":"{{Made:D}}","projectId":"{{Rocket:D}}","platform":"Linux","number":1,"name":"Linux-1","engineVersion":"{{EngineVersion.Current}}","status":"{{status}}","createdAt":"2026-11-20T00:00:00+00:00","startedAt":null,"finishedAt":{{(status == "Succeeded" ? "\"2026-11-20T00:05:00+00:00\"" : "null")}},"note":null,"logTail":null,"outputSize":{{(status == "Succeeded" ? "100" : "null")}},"outputFile":"game-linux.tar.gz"}""";
+            $$"""{"id":"{{Made:D}}","projectId":"{{Rocket:D}}","platform":"Linux","number":1,"name":"linux64-1","profile":"linux64","profileName":"Linux","engineVersion":"{{EngineVersion.Current}}","status":"{{status}}","createdAt":"2026-11-20T00:00:00+00:00","startedAt":null,"finishedAt":{{(status == "Succeeded" ? "\"2026-11-20T00:05:00+00:00\"" : "null")}},"note":null,"logTail":null,"outputSize":{{(status == "Succeeded" ? "100" : "null")}},"outputFile":"game-linux64.tar.gz"}""";
 
         /// <summary>A Linux game as a cloud build's machine packs it: a tar.gz of its folder.</summary>
         private static byte[] Game()
