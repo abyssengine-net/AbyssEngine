@@ -40,7 +40,7 @@ A call such as `world.ParentOf(entity)` or `world.WorldToScreen(camera, point)` 
 | An engine call: the world's version | 3.82 ns | 6.33 ns |
 | The same call, as the engine makes it | 3.64 ns | 4.41 ns |
 
-Most of the difference is .NET's GC transition, which lets a garbage collection run while native code does. The engine skips it for the short calls games make often: each system's query and resources every frame, an entity's name, parent, children and lists, a camera's screen and world points, the 2D light at a point, Trail and Line points, a Tilemap's cell at a point, blend shapes, and an animator's layer weights and state. The rest of a call is the engine checking the world and catching its own failures, so that one becomes an exception in C#.
+Most of the difference is .NET's GC transition, which lets a garbage collection run while native code does. The engine skips it for the short calls games make often: each system's query and resources every frame, an entity's name, parent, children and lists, a camera's screen and world points, Trail and Line points, blend shapes, and an animator's state. The rest of a call is the engine checking the world and catching its own failures, so that one becomes an exception in C#.
 
 At about 4 ns a call, 10,000 calls in a frame cost 0.04 ms. A call that returns a string or an array, such as `EntityName` or `ChildrenOf`, also allocates it. A system reads its own entities through its chunks, with no call at all.
 

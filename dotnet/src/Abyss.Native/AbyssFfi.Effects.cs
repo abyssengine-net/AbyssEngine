@@ -121,7 +121,6 @@ public static unsafe partial class AbyssFfi
     /// <summary>Writes the cell of the Tilemap on <c>entity</c> the world's point <c>x</c>, <c>y</c>, <c>z</c> is over.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    [SuppressGCTransition]
     public static partial int abyss_tilemaps_cell_at(nint world, ulong entity, float x, float y, float z, int* outX, int* outY);
 
     /// <summary>Gives the Tilemap on <c>entity</c> an image as its tile set, 0 for none.</summary>

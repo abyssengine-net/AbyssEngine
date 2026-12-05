@@ -365,7 +365,6 @@ pub unsafe extern "C" fn abyss_animator_action(
 ///
 /// See [`abyss_world_create`].
 #[unsafe(no_mangle)]
-#[leaf]
 pub unsafe extern "C" fn abyss_animator_layer_weight(
     world: *mut AbyssWorldHandle,
     entity: u64,

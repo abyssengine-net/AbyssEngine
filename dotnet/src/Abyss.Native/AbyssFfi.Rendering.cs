@@ -89,7 +89,6 @@ public static unsafe partial class AbyssFfi
     /// <summary>Writes how lit the world's point <c>x</c>, <c>y</c> is by its 2D lights: linear red, green and blue, what multiplies what is drawn there, one as drawn.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    [SuppressGCTransition]
     public static partial int abyss_lights2d_light_at(nint world, float x, float y, float* outLight);
 
     /// <summary>Has the engine's camera project as the Scene panel asks; see <c>abyss_core::render::set_projection</c>.</summary>

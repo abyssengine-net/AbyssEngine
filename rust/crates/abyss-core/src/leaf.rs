@@ -13,14 +13,16 @@
 //! * **It never calls into .NET.** No schedule runs in it, so no host frame and no system, and no
 //!   callback is called: .NET ends the process when one is.
 //! * **It never waits.** No file or other I/O, no lock - not the engine's, nor one of Bevy's such
-//!   as its type registry's - and nothing another thread must do first: every other thread that
-//!   needs a collection waits for it.
+//!   as its type registry's or its asset server's (`AssetServer::get_path` reads under one) - no
+//!   line in the log, which is kept under a lock, and nothing another thread must do first: every
+//!   other thread that needs a collection waits for it.
 //! * **It is short.** Work bounded by what it is given or one entity's data, never a load, a
-//!   build, or a walk over every entity or a whole tile map.
+//!   build, or a walk over every entity, every shadow caster or a whole tile map.
 //!
 //! The first is checked: in a build with debug assertions, a leaf marks its thread while its body
 //! runs ([`Running`]), and each place the engine calls into .NET asserts none is ([`outside`]).
-//! The others are the reviewer's.
+//! The others are the reviewer's, down every function a leaf calls. A panic is the one exception:
+//! the engine's hook writes it to the session's log, once, as the world it reached is poisoned.
 
 /// While one is alive, a leaf's body is running on this thread; `#[leaf]` makes one first thing.
 /// Nothing at all without debug assertions.

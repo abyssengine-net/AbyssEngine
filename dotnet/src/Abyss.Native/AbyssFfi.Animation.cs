@@ -27,7 +27,6 @@ public static unsafe partial class AbyssFfi
     /// <summary>Has the layer <c>layer</c> keys of an animator a controller runs weigh <c>weight</c>, going there over <c>fade</c> seconds.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    [SuppressGCTransition]
     public static partial int abyss_animator_layer_weight(nint world, ulong entity, ulong layer, float weight, float fade);
 
     /// <summary>Holds an animator a time into a clip, paused there.</summary>
