@@ -649,6 +649,14 @@ pub(crate) fn install(app: &mut App) {
     if !app.is_plugin_added::<bevy_pbr::MaterialPlugin<StandardParticleMaterial>>() {
         app.add_plugins(bevy_pbr::MaterialPlugin::<StandardParticleMaterial>::default());
     }
+    // Without 3D their materials are kept, as ever, by what makes an emitter's mesh ([`draw`]), and
+    // nothing draws them: an emitter not drawn flat is only in a game built with 3D.
+    #[cfg(not(feature = "3d"))]
+    {
+        use bevy_asset::AssetApp;
+        app.init_asset::<ParticleMaterial>();
+        app.init_asset::<StandardParticleMaterial>();
+    }
     if !app.is_plugin_added::<bevy_sprite_render::Material2dPlugin<FlatParticleMaterial>>() {
         app.add_plugins(bevy_sprite_render::Material2dPlugin::<FlatParticleMaterial>::default());
     }

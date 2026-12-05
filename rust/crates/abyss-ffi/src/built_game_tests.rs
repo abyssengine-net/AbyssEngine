@@ -217,6 +217,37 @@ fn a_built_game_still_makes_worlds() {
     }
 }
 
+/// A game built with none of the engine's modules plays as ever: a world with a renderer - with no
+/// GPU, as one made for a computer with none is, its systems run all the same - plays frame after
+/// frame, nothing of a module it left out asked for. `cargo test -p abyss-ffi
+/// --no-default-features` builds it so (`tools/build.ps1`).
+#[test]
+fn a_built_game_without_the_engines_modules_plays() {
+    let setup = AbyssWorldSetup {
+        title: ptr::null(),
+        asset_root: ptr::null(),
+        clear_color: [0.0; 4],
+        parts: ABYSS_SETUP_ASSETS | ABYSS_SETUP_RENDERING | ABYSS_SETUP_NO_GPU,
+        width: 0,
+        height: 0,
+        x: 0,
+        y: 0,
+        camera_msaa: 0,
+    };
+    // SAFETY: a world made here is let go of here, once, from a setup with no strings.
+    unsafe {
+        let mut world = ptr::null_mut();
+        assert_eq!(abyss_world_create(&setup, &mut world), ABYSS_OK, "{}", said());
+        // Bevy's frames, every system of the world run in each.
+        for frame in 0..5 {
+            let mut ran = 0;
+            assert_eq!(abyss_bevy_update(world, &mut ran), ABYSS_OK, "frame {frame}: {}", said());
+            assert_eq!(abyss_world_tick(world), ABYSS_OK, "frame {frame}: {}", said());
+        }
+        abyss_world_destroy(world);
+    }
+}
+
 /// What puts a prefab's instance where it was asked to be is a game's too, as much as the
 /// handles': an entity's placement read, and the entity moved.
 #[test]

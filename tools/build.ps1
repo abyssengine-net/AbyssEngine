@@ -159,6 +159,14 @@ Invoke-Step 'cargo doc' {
 }
 
 if (-not $SkipTests) {
+    # A game built with none of the engine's modules plays: a world with a renderer made and run
+    # (abyss-ffi's `built_game_tests`), so a system that asks for what only a module left out makes
+    # fails here rather than in a game.
+    Invoke-Step 'cargo test (built game, no modules)' {
+        Push-Location $rustRoot
+        try { cargo test -p abyss-ffi --no-default-features --target-dir (Join-Path $rustRoot 'target/modules') } finally { Pop-Location }
+    }
+
     Invoke-Step 'cargo test' {
         Push-Location $rustRoot
         try { cargo test --all @cargoFlags } finally { Pop-Location }
