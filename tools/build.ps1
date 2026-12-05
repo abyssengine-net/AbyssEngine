@@ -79,6 +79,51 @@ function Invoke-Step {
 
 $cargoFlags = if ($Configuration -eq 'Release') { @('--release') } else { @() }
 
+# Cargo never removes an earlier build: every change to a crate's features, flags or dependencies
+# leaves another copy of the engine's crates under rust/target, several GB each, and nothing else
+# bounds it. Past $debugLimitGB the debug build's incremental state goes, then the debug build
+# itself; both are caches the next build makes again. The whole folder past $targetLimitGB is said,
+# folder by folder, for a person to clear.
+$debugLimitGB = 250
+$targetLimitGB = 500
+
+function Get-SizeGB([string]$Path) {
+    if (-not (Test-Path $Path)) { return 0 }
+    $bytes = 0L
+    try {
+        foreach ($file in ([System.IO.DirectoryInfo]::new($Path)).EnumerateFiles('*', [System.IO.SearchOption]::AllDirectories)) {
+            $bytes += $file.Length
+        }
+    }
+    catch {
+        # A file a build removed as it was counted: what was counted stands.
+    }
+    return [math]::Round($bytes / 1GB, 1)
+}
+
+function Remove-Folder([string]$Path) {
+    # cmd's rmdir takes a tree of millions of files in minutes, where Remove-Item takes hours.
+    if ($env:OS -eq 'Windows_NT') { cmd /c rmdir /s /q "$Path" } else { Remove-Item -Recurse -Force $Path }
+}
+
+Invoke-Step 'rust/target size' {
+    $target = Join-Path $rustRoot 'target'
+    $debug = Join-Path $target 'debug'
+    foreach ($cache in @((Join-Path $debug 'incremental'), $debug)) {
+        $size = Get-SizeGB $debug
+        if ($size -le $debugLimitGB) { break }
+        Write-Host "rust/target/debug is $size GB, past $debugLimitGB GB: removing $cache"
+        Remove-Folder $cache
+    }
+    $total = Get-SizeGB $target
+    Write-Host "rust/target is $total GB"
+    if ($total -gt $targetLimitGB) {
+        Write-Warning "rust/target is past $targetLimitGB GB; each folder in it is a cache cargo makes again:"
+        Get-ChildItem $target -Directory | ForEach-Object { Write-Host ('{0,8:N1} GB  {1}' -f (Get-SizeGB $_.FullName), $_.Name) }
+    }
+    $global:LASTEXITCODE = 0
+}
+
 Invoke-Step 'cargo fmt --check' {
     Push-Location $rustRoot
     try { cargo fmt --all --check } finally { Pop-Location }

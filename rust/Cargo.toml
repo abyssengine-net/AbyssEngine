@@ -339,6 +339,13 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 
+# A debug build keeps line tables alone, not every variable's description: what a panic's backtrace
+# and a profiler read, at a fraction of the size. Cargo never removes an earlier build, and every
+# change to a crate's features, flags or dependencies leaves another copy of the engine's crates
+# under `target/debug`, several GB each with the full descriptions; `tools/build.ps1` trims the rest.
+[profile.dev]
+debug = "line-tables-only"
+
 # Jolt Physics compiled with optimizations even in a debug build: unoptimized, its steps are many
 # times slower, and the Physics 3D tests, which build it so, would mostly wait on it. Its assertions
 # are still on there (see `crates/abyss-jolt/build.rs`).
