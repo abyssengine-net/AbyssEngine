@@ -65,7 +65,7 @@ use abyss_core::{
     AbyssError, AbyssResult, AbyssWorld, Chunk, CommandHeader, CommandOutcome, ComponentSpec,
     FieldKind, Query, QueryFilter, QueryTerm, ResourceTerm, SystemSpec,
 };
-use abyss_macros::{editor_only, module};
+use abyss_macros::{editor_only, leaf, module};
 
 pub use abyss_core::error::ABYSS_OK;
 
@@ -664,6 +664,9 @@ pub use profile::*;
 
 #[cfg(all(test, not(feature = "editor")))]
 mod built_game_tests;
+
+#[cfg(test)]
+mod leaf_tests;
 
 #[cfg(test)]
 mod modules_tests;

@@ -245,6 +245,7 @@ pub unsafe extern "C" fn abyss_query_destroy(query: *mut AbyssQueryHandle) {
 ///
 /// Each out-parameter must be valid for writing its type. See also [`abyss_world_create`].
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_query_resolve(
     world: *mut AbyssWorldHandle,
     query: *mut AbyssQueryHandle,
@@ -279,6 +280,7 @@ pub unsafe extern "C" fn abyss_query_resolve(
 ///
 /// See [`abyss_world_create`] and [`abyss_query_create`].
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_query_mark_changed(
     world: *mut AbyssWorldHandle,
     query: *mut AbyssQueryHandle,
@@ -303,6 +305,7 @@ pub unsafe extern "C" fn abyss_query_mark_changed(
 ///
 /// See [`abyss_world_create`] and [`abyss_query_create`].
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_query_release(
     world: *mut AbyssWorldHandle,
     query: *mut AbyssQueryHandle,

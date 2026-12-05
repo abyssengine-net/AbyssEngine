@@ -12,6 +12,7 @@ use super::*;
 /// See [`abyss_world_create`]; `name` must be a live, null-terminated UTF-8 string, and `out_set`
 /// valid for writing a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_blend_shape_set(
     world: *mut AbyssWorldHandle,
     entity: u64,
@@ -38,6 +39,7 @@ pub unsafe extern "C" fn abyss_blend_shape_set(
 ///
 /// See [`abyss_blend_shape_set`]; `out_weight` valid for writing an `f32`, and `out_found` a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_blend_shape_get(
     world: *mut AbyssWorldHandle,
     entity: u64,

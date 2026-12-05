@@ -159,6 +159,7 @@ pub unsafe extern "C" fn abyss_camera_shake(
 /// See [`abyss_world_create`]; `out_point` must be valid for writing two `f32`s and `out_found`
 /// a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_camera_screen_to_world(
     world: *mut AbyssWorldHandle,
     camera: u64,
@@ -190,6 +191,7 @@ pub unsafe extern "C" fn abyss_camera_screen_to_world(
 /// See [`abyss_world_create`]; `out_origin` and `out_direction` must be valid for writing three
 /// `f32`s each and `out_found` a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_camera_screen_ray(
     world: *mut AbyssWorldHandle,
     camera: u64,
@@ -223,6 +225,7 @@ pub unsafe extern "C" fn abyss_camera_screen_ray(
 /// See [`abyss_world_create`]; `point` must be valid for reading three `f32`s, `out_at` for
 /// writing two and `out_found` a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_camera_world_to_screen(
     world: *mut AbyssWorldHandle,
     camera: u64,
@@ -254,6 +257,7 @@ pub unsafe extern "C" fn abyss_camera_world_to_screen(
 ///
 /// See [`abyss_world_create`]; `out_light` must be valid for writing three `f32`s.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_lights2d_light_at(
     world: *mut AbyssWorldHandle,
     x: f32,
@@ -370,6 +374,7 @@ pub unsafe extern "C" fn abyss_tilemaps_tile_size(
 ///
 /// See [`abyss_world_create`]; `out_x` and `out_y` must be valid for writing an `i32` each.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_tilemaps_cell_at(
     world: *mut AbyssWorldHandle,
     entity: u64,

@@ -28,9 +28,16 @@
 //! A game's executable is built with only the modules it uses, which keeps out the crates and the
 //! systems of the rest; an entry point of one it was built without is there to link against, and
 //! fails, naming the module.
+//!
+//! # A leaf
+//!
+//! `#[leaf]` marks an entry point C# calls without .NET's GC transition, its import marked
+//! `[SuppressGCTransition]`: short, never waiting and never calling into .NET, as
+//! `abyss_core::leaf` says. Its body runs with `abyss_core::leaf::Running` alive, which in a build
+//! with debug assertions makes each call into .NET fail under it, and is nothing otherwise.
 
 use proc_macro::TokenStream;
-use quote::quote;
+use quote::{ToTokens, quote};
 use syn::spanned::Spanned;
 use syn::{FnArg, ItemFn, Pat, PatWild, ReturnType, Type, parse_macro_input, parse_quote};
 
@@ -72,6 +79,29 @@ pub fn module(attribute: TokenStream, item: TokenStream) -> TokenStream {
         Ok(both) => both.into(),
         Err(why) => why.to_compile_error().into(),
     }
+}
+
+/// Marks an `abyss_*` entry point as a leaf, one C# calls without .NET's GC transition; see the
+/// crate's notes and `abyss_core::leaf` for what one may do.
+#[proc_macro_attribute]
+pub fn leaf(attribute: TokenStream, item: TokenStream) -> TokenStream {
+    if !attribute.is_empty() {
+        let said = proc_macro2::TokenStream::from(attribute);
+        return syn::Error::new(said.span(), "`#[leaf]` takes nothing").to_compile_error().into();
+    }
+
+    let written = parse_macro_input!(item as ItemFn);
+    as_leaf(written).to_token_stream().into()
+}
+
+/// `written` with its body run as a leaf's.
+fn as_leaf(mut written: ItemFn) -> ItemFn {
+    let body = &written.block;
+    *written.block = parse_quote!({
+        let _leaf = ::abyss_core::leaf::Running::now();
+        #body
+    });
+    written
 }
 
 /// An entry point of `module` as both builds have it: as written with the module, refusing without.
@@ -128,7 +158,34 @@ fn untyped(written: &mut Type) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use quote::ToTokens;
+
+    /// A leaf is the same entry point, its body run with the leaf marked first; its attributes,
+    /// documentation and signature as written.
+    #[test]
+    fn a_leaf_runs_its_body_marked() {
+        let written: ItemFn = parse_quote! {
+            /// Reads the world's structural version.
+            #[unsafe(no_mangle)]
+            pub unsafe extern "C" fn abyss_world_version(world: *mut AbyssWorldHandle, out: *mut u64) -> i32 {
+                guard(|| version(world, out))
+            }
+        };
+        let expected: ItemFn = parse_quote! {
+            /// Reads the world's structural version.
+            #[unsafe(no_mangle)]
+            pub unsafe extern "C" fn abyss_world_version(world: *mut AbyssWorldHandle, out: *mut u64) -> i32 {
+                let _leaf = ::abyss_core::leaf::Running::now();
+                {
+                    guard(|| version(world, out))
+                }
+            }
+        };
+
+        assert_eq!(
+            as_leaf(written).to_token_stream().to_string(),
+            expected.to_token_stream().to_string()
+        );
+    }
 
     /// The same entry point refusing: its attributes and documentation kept, its arguments unnamed
     /// and its pointers to `c_void`, a pointer to a pointer one to a pointer still, the rest of its

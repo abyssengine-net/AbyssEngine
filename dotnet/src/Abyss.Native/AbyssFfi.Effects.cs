@@ -43,6 +43,7 @@ public static unsafe partial class AbyssFfi
     /// <summary>Has the Trail on <c>entity</c> leave a point at <c>x</c>, <c>y</c>, <c>z</c>, in the world, now.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_trails_add_point(nint world, ulong entity, float x, float y, float z);
 
     /// <summary>Writes the points the Trail on <c>entity</c> has left, the oldest first, each its X, Y and Z in the world, as many as <c>capacity</c> holds, and how many there are.</summary>
@@ -63,11 +64,13 @@ public static unsafe partial class AbyssFfi
     /// <summary>Gives the Line on <c>entity</c> the <c>count</c> points at <c>points</c>, each its X, Y and Z, in its entity's space or the world's as it says.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_lines_set_points(nint world, ulong entity, void* points, uint count);
 
     /// <summary>Moves the Line on <c>entity</c>'s point <c>index</c> to <c>x</c>, <c>y</c>, <c>z</c>.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_lines_set_point(nint world, ulong entity, uint index, float x, float y, float z);
 
     /// <summary>Writes the points of the Line on <c>entity</c>, each its X, Y and Z, as many as <c>capacity</c> holds, and how many there are.</summary>
@@ -118,6 +121,7 @@ public static unsafe partial class AbyssFfi
     /// <summary>Writes the cell of the Tilemap on <c>entity</c> the world's point <c>x</c>, <c>y</c>, <c>z</c> is over.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_tilemaps_cell_at(nint world, ulong entity, float x, float y, float z, int* outX, int* outY);
 
     /// <summary>Gives the Tilemap on <c>entity</c> an image as its tile set, 0 for none.</summary>

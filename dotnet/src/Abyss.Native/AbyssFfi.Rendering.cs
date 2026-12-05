@@ -71,21 +71,25 @@ public static unsafe partial class AbyssFfi
     /// <summary>Writes the point of the world on the XY plane under <c>x</c>, <c>y</c>, logical pixels from the top left of where the camera on <c>camera</c> draws, through a Pixel Perfect Camera's enlargement, and one to <c>outFound</c> where it sees one there.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_camera_screen_to_world(nint world, ulong camera, float x, float y, float* outPoint, uint* outFound);
 
     /// <summary>Writes where the world's <c>point</c> is drawn, logical pixels from the top left of where the camera on <c>camera</c> draws, through a Pixel Perfect Camera's enlargement, and one to <c>outFound</c> where it sees it.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_camera_world_to_screen(nint world, ulong camera, float* point, float* outAt, uint* outFound);
 
     /// <summary>Writes the ray the camera on <c>camera</c> sees along through a point of where it draws, where it starts and the way it goes, and one to <c>outFound</c> where it sees anything through it.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_camera_screen_ray(nint world, ulong camera, float x, float y, float* outOrigin, float* outDirection, uint* outFound);
 
     /// <summary>Writes how lit the world's point <c>x</c>, <c>y</c> is by its 2D lights: linear red, green and blue, what multiplies what is drawn there, one as drawn.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_lights2d_light_at(nint world, float x, float y, float* outLight);
 
     /// <summary>Has the engine's camera project as the Scene panel asks; see <c>abyss_core::render::set_projection</c>.</summary>

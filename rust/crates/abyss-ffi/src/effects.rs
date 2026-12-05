@@ -156,6 +156,7 @@ pub unsafe extern "C" fn abyss_particles_read(
 ///
 /// See [`abyss_world_create`]; `points` must be valid for reading `count` points, or null with none.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_lines_set_points(
     world: *mut AbyssWorldHandle,
     entity: u64,
@@ -183,6 +184,7 @@ pub unsafe extern "C" fn abyss_lines_set_points(
 ///
 /// See [`abyss_world_create`].
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_lines_set_point(
     world: *mut AbyssWorldHandle,
     entity: u64,
@@ -242,6 +244,7 @@ pub unsafe extern "C" fn abyss_trails_clear(world: *mut AbyssWorldHandle, entity
 ///
 /// See [`abyss_world_create`].
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_trails_add_point(
     world: *mut AbyssWorldHandle,
     entity: u64,

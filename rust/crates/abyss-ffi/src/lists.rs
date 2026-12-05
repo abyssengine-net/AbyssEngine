@@ -113,6 +113,7 @@ pub unsafe extern "C" fn abyss_list_reserve(header: *mut ListHeader, capacity: u
 ///
 /// See [`abyss_world_create`]; `out_len` must be valid for writing a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_entity_list_len(
     world: *mut AbyssWorldHandle,
     entity: u64,
@@ -136,6 +137,7 @@ pub unsafe extern "C" fn abyss_entity_list_len(
 /// See [`abyss_world_create`]; `out_bytes` must be null or valid for writing `capacity` bytes, and
 /// `out_count` valid for writing a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_entity_list_read(
     world: *mut AbyssWorldHandle,
     entity: u64,
@@ -166,6 +168,7 @@ pub unsafe extern "C" fn abyss_entity_list_read(
 ///
 /// See [`abyss_world_create`]; `bytes` must be valid for reading `len` bytes.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_entity_list_write(
     world: *mut AbyssWorldHandle,
     entity: u64,
@@ -189,6 +192,7 @@ pub unsafe extern "C" fn abyss_entity_list_write(
 ///
 /// See [`abyss_world_create`]; `bytes` must be valid for reading `len` bytes.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_entity_list_set(
     world: *mut AbyssWorldHandle,
     entity: u64,
@@ -212,6 +216,7 @@ pub unsafe extern "C" fn abyss_entity_list_set(
 ///
 /// See [`abyss_world_create`].
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_entity_list_resize(
     world: *mut AbyssWorldHandle,
     entity: u64,
@@ -232,6 +237,7 @@ pub unsafe extern "C" fn abyss_entity_list_resize(
 ///
 /// See [`abyss_world_create`]; `out_header` must be valid for writing a pointer.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_entity_list_pointer(
     world: *mut AbyssWorldHandle,
     entity: u64,

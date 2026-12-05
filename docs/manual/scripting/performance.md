@@ -9,6 +9,7 @@ The C# benchmarks are in `dotnet/bench/Abyss.Bench` in the engine's source, and 
 ```shell
 dotnet run -c Release --project dotnet/bench/Abyss.Bench            # every C# benchmark
 dotnet run -c Release --project dotnet/bench/Abyss.Bench -- swarm   # the swarm alone
+dotnet run -c Release --project dotnet/bench/Abyss.Bench -- calls   # one call into the engine
 cargo run --release -p abyss-bench                                  # the native baselines, from rust/
 ```
 
@@ -28,6 +29,20 @@ A C# system reads Bevy's memory as spans and calls into the engine once per fram
 A generated `[AbyssSystem]` took 13 to 16% longer than the same loop added by hand with `schedule.Add`. Without `[MethodImpl(MethodImplOptions.AggressiveInlining)]`, a per-entity one took 3.6 to 5 times as long, because the JIT doesn't inline the call. That's why the build warns (`ABYSS010`).
 
 Native Rust ran the same arithmetic about twice as fast as C# written field by field. Vectorized by hand with `Vector<T>`, C# came within a fifth of native, since Rust's compiler vectorizes a simple loop by itself and .NET's doesn't. [Rust in a game](../concepts/rust.md#when-to-use-rust) says when a crate of your own is worth it.
+
+## One call into the engine
+
+A call such as `world.ParentOf(entity)` or `world.WorldToScreen(camera, point)` goes from C# into the engine's native code. The `calls` benchmark times one:
+
+| One call | JIT | NativeAOT |
+| --- | ---: | ---: |
+| A native function that only returns | 1.66 ns | 3.71 ns |
+| An engine call: the world's version | 3.82 ns | 6.33 ns |
+| The same call, as the engine makes it | 3.64 ns | 4.41 ns |
+
+Most of the difference is .NET's GC transition, which lets a garbage collection run while native code does. The engine skips it for the short calls games make often: each system's query and resources every frame, an entity's name, parent, children and lists, a camera's screen and world points, the 2D light at a point, Trail and Line points, a Tilemap's cell at a point, blend shapes, and an animator's layer weights and state. The rest of a call is the engine checking the world and catching its own failures, so that one becomes an exception in C#.
+
+At about 4 ns a call, 10,000 calls in a frame cost 0.04 ms. A call that returns a string or an array, such as `EntityName` or `ChildrenOf`, also allocates it. A system reads its own entities through its chunks, with no call at all.
 
 ## One system on every core
 

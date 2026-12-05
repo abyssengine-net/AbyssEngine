@@ -27,6 +27,7 @@ public static unsafe partial class AbyssFfi
     /// <summary>Has the layer <c>layer</c> keys of an animator a controller runs weigh <c>weight</c>, going there over <c>fade</c> seconds.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_animator_layer_weight(nint world, ulong entity, ulong layer, float weight, float fade);
 
     /// <summary>Holds an animator a time into a clip, paused there.</summary>
@@ -55,6 +56,7 @@ public static unsafe partial class AbyssFfi
     /// </summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_animator_state(nint world, ulong entity, NativeClipState* outClips, uint capacity, uint* outWritten, uint* outTotal);
 
     /// <summary>
@@ -135,11 +137,13 @@ public static unsafe partial class AbyssFfi
     /// <summary>Sets a blend shape's weight on every node at or under an entity whose mesh has it, looked for at a place first, -1 for none; how many it set.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_blend_shape_set(nint world, ulong entity, string name, int hint, float weight, uint* outSet);
 
     /// <summary>A blend shape's weight on the first node at or under an entity whose mesh has it, and whether one has.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_blend_shape_get(nint world, ulong entity, string name, int hint, float* outWeight, uint* outFound);
 
     /// <summary>Shows the weights a clip's curves give the blend shapes under an animator a time into it, in what is drawn alone; whether the clip sets any.</summary>

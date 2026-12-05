@@ -38,7 +38,13 @@ internal static class Program
 
     private static int Main(string[] args)
     {
-        // One benchmark alone, by its name: `scenes` or `swarm`.
+        // One benchmark alone, by its name: `scenes`, `swarm` or `calls`.
+        if (args is ["calls"])
+        {
+            CallCostBenchmark.Run();
+            return 0;
+        }
+
         if (args is ["scenes"])
         {
             SceneLoadBenchmark.Run();

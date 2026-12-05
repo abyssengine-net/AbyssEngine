@@ -365,6 +365,7 @@ pub unsafe extern "C" fn abyss_animator_action(
 ///
 /// See [`abyss_world_create`].
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_animator_layer_weight(
     world: *mut AbyssWorldHandle,
     entity: u64,
@@ -388,6 +389,7 @@ pub unsafe extern "C" fn abyss_animator_layer_weight(
 /// See [`abyss_world_create`]; `out_clips` null or valid for writing `capacity` `ClipState`s, and
 /// both out counts valid for writing a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_animator_state(
     world: *mut AbyssWorldHandle,
     entity: u64,

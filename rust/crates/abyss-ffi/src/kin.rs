@@ -12,6 +12,7 @@ use super::*;
 /// See [`abyss_world_create`]; `out_children` must be null or valid for writing `capacity` `u64`s,
 /// and `out_count` valid for writing a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_entity_children(
     world: *mut AbyssWorldHandle,
     entity: u64,
@@ -38,6 +39,7 @@ pub unsafe extern "C" fn abyss_entity_children(
 /// that nothing changes while the ids are read; `out_items` must be valid for writing a pointer and
 /// `out_count` a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_children_at(
     value: *const u8,
     out_items: *mut *const u64,
@@ -67,6 +69,7 @@ pub unsafe extern "C" fn abyss_children_at(
 /// nothing changes while the text is read; `out_bytes` must be valid for writing a pointer and
 /// `out_len` a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_name_at(
     value: *const u8,
     out_bytes: *mut *const u8,

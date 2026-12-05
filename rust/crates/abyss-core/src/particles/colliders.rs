@@ -100,6 +100,9 @@ impl ColliderProvider {
             return;
         }
 
+        // A physics package's C#, as often as native code.
+        crate::leaf::outside("a particle collider's cast");
+
         // SAFETY: the provider promised, registering, that its function may be called with its
         // context from the engine's thread until it is unregistered, with `count` moves to read and
         // as many hits to write, which these slices are.

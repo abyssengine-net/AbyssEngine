@@ -228,6 +228,7 @@ pub unsafe extern "C" fn abyss_world_destroy(world: *mut AbyssWorldHandle) {
 ///
 /// See [`abyss_world_create`]; `out_version` must be valid for writing a `u64`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_world_version(
     world: *mut AbyssWorldHandle,
     out_version: *mut u64,

@@ -319,6 +319,7 @@ pub unsafe extern "C" fn abyss_entities_sort_as_hierarchy(
 ///
 /// See [`abyss_world_create`]; `out` must be null or valid for writing `capacity` bytes.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_entity_name(
     world: *mut AbyssWorldHandle,
     entity: u64,
@@ -632,6 +633,7 @@ pub unsafe extern "C" fn abyss_scene_sort_by_tree(world: *mut AbyssWorldHandle, 
 /// See [`abyss_world_create`]; `out_parent` must be valid for writing a `u64` and `out_found` a
 /// `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_entity_parent(
     world: *mut AbyssWorldHandle,
     entity: u64,

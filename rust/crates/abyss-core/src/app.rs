@@ -83,6 +83,8 @@ pub unsafe fn with_lent_world<R>(
     world: &mut World,
     frame: impl FnOnce() -> R,
 ) -> R {
+    crate::leaf::outside("the host's frame");
+
     // SAFETY: the caller guarantees `this` is live and unaliased. The borrow ends at the semicolon,
     // which is the property the whole module rests on.
     let previous = unsafe { (*this).begin_lend(world) };

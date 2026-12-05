@@ -1039,6 +1039,7 @@ pub unsafe extern "C" fn abyss_resource_forget(
 ///
 /// See [`abyss_world_create`]; `out_present` must be valid for writing a `u32`.
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_resource_has(
     world: *mut AbyssWorldHandle,
     resource_id: u32,
@@ -1072,6 +1073,7 @@ pub unsafe extern "C" fn abyss_resource_has(
 /// `resources` must be valid for reading `count` [`ResourceTerm`]s, and `out_pointers` for
 /// writing `count` pointers. See also [`abyss_world_create`].
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_resource_pointers(
     world: *mut AbyssWorldHandle,
     resources: *const ResourceTerm,
@@ -1111,6 +1113,7 @@ pub unsafe extern "C" fn abyss_resource_pointers(
 /// `resources` must be valid for reading `count` [`ResourceTerm`]s. See also
 /// [`abyss_world_create`].
 #[unsafe(no_mangle)]
+#[leaf]
 pub unsafe extern "C" fn abyss_resource_release(
     world: *mut AbyssWorldHandle,
     resources: *const ResourceTerm,

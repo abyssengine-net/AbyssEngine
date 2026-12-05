@@ -21,6 +21,7 @@ public static unsafe partial class AbyssFfi
     /// <summary>Reads the world's structural version.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_world_version(nint world, ulong* outVersion);
 
     /// <summary>Reads the live entity count. Diagnostic only; walks entity metadata.</summary>
@@ -384,6 +385,7 @@ public static unsafe partial class AbyssFfi
     /// <summary>Resolves the query against the world's current shape.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_query_resolve(
         nint world,
         nint query,
@@ -394,11 +396,13 @@ public static unsafe partial class AbyssFfi
     /// <summary>Bumps change ticks for every write column in the resolved chunks.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_query_mark_changed(nint world, nint query);
 
     /// <summary>Releases the borrows a query holds. No-op when borrow checking is off.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_query_release(nint world, nint query);
 
     /// <summary>Turns development-time borrow checking on or off.</summary>
@@ -530,6 +534,7 @@ public static unsafe partial class AbyssFfi
     /// <summary>Reads whether the resource currently holds a value.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_resource_has(nint world, uint resourceId, uint* outPresent);
 
     /// <summary>
@@ -541,6 +546,7 @@ public static unsafe partial class AbyssFfi
     /// </remarks>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_resource_pointers(
         nint world,
         NativeResourceTerm* resources,
@@ -550,6 +556,7 @@ public static unsafe partial class AbyssFfi
     /// <summary>Releases the borrows a resource fetch took for the same terms.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_resource_release(
         nint world,
         NativeResourceTerm* resources,

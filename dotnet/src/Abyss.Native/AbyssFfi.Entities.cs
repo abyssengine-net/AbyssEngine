@@ -209,6 +209,7 @@ public static unsafe partial class AbyssFfi
     /// <summary>Reads what an entity is called, as null-terminated UTF-8.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_entity_name(
         nint world,
         ulong entity,
@@ -220,21 +221,25 @@ public static unsafe partial class AbyssFfi
     /// <summary>Reads which entity an entity is a child of.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_entity_parent(nint world, ulong entity, ulong* outParent, uint* outFound);
 
     /// <summary>Copies the entities under an entity, in the hierarchy's order, as many as there is room for, and says how many there are.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_entity_children(nint world, ulong entity, ulong* outChildren, uint capacity, uint* outCount);
 
     /// <summary>Where the children a <c>Children</c> value in a column holds are, as entity ids, and how many: no world, any thread.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_children_at(byte* value, ulong** outItems, uint* outCount);
 
     /// <summary>Where the UTF-8 of a <c>Name</c> value in a column is, and how many bytes: no world, any thread.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_name_at(byte* value, byte** outBytes, uint* outLength);
 
     /// <summary>Reads what mesh and material an entity is drawn with.</summary>
@@ -400,11 +405,13 @@ public static unsafe partial class AbyssFfi
     /// <summary>How many items an entity's list holds.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_entity_list_len(nint world, ulong entity, uint component, uint* outLen);
 
     /// <summary>Copies an entity's list's items out, as many as there is room for, and says how many it holds.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_entity_list_read(
         nint world,
         ulong entity,
@@ -416,6 +423,7 @@ public static unsafe partial class AbyssFfi
     /// <summary>Writes bytes into an entity's list's items, at an offset into them.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_entity_list_write(
         nint world,
         ulong entity,
@@ -427,16 +435,19 @@ public static unsafe partial class AbyssFfi
     /// <summary>Gives an entity's list these bytes as its items.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_entity_list_set(nint world, ulong entity, uint component, byte* bytes, uint length);
 
     /// <summary>Makes an entity's list hold this many items, each new one a copy of the last.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_entity_list_resize(nint world, ulong entity, uint component, uint count);
 
     /// <summary>Where an entity's list's header is, to read and write its items in place until the next structural change.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
     public static partial int abyss_entity_list_pointer(nint world, ulong entity, uint component, NativeListHeader** outHeader);
 
     /// <summary>Spawns zero-initialized entities carrying every listed component.</summary>
