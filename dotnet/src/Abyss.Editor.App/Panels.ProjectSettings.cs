@@ -351,6 +351,9 @@ internal sealed partial class Panels
         ImGui.Spacing();
         DrawPlayerTabs(settings, column, em);
         ImGui.EndDisabled();
+
+        // The page has no padding of its own: scrolled to its end, the last row's frame would be cut by its edge.
+        ImGui.Dummy(new Vector2(0f, em));
         ImGui.EndChild();
     }
 
