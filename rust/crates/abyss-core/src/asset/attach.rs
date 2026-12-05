@@ -208,7 +208,12 @@ pub fn attach_material(
     let Ok(found) = world.get_entity(entity) else {
         return Ok(false);
     };
-    let drawn = if found.contains::<bevy_ui::Node>() {
+    #[cfg(feature = "ui")]
+    let element = found.contains::<bevy_ui::Node>();
+    // A UI element is the interface's, which a game built without it has none of.
+    #[cfg(not(feature = "ui"))]
+    let element = false;
+    let drawn = if element {
         ShaderKind::Ui
     } else if found.contains::<bevy_sprite::Sprite>() {
         ShaderKind::Sprite
@@ -247,6 +252,7 @@ pub fn attach_material(
 
     let mut entity = world.get_entity_mut(entity).expect("found above");
     match drawn {
+        #[cfg(feature = "ui")]
         ShaderKind::Ui => {
             let AnyMaterial::Shaded(handle) = material else {
                 return Err(crate::ui::material::drawn_by_surface(&named(registry)));
@@ -256,6 +262,10 @@ pub fn attach_material(
                 bevy_pbr::MeshMaterial3d<ShaderMaterial>,
             )>();
             entity.insert(bevy_ui_render::ui_material::MaterialNode(handle));
+        }
+        #[cfg(not(feature = "ui"))]
+        ShaderKind::Ui => {
+            return Err(crate::AbyssError::LeftOutOfBuild("a UI element's material", "ui"));
         }
         ShaderKind::Sprite => {
             let AnyMaterial::Shaded(handle) = material else {

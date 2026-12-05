@@ -142,7 +142,7 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
         Option<&RenderLayers>,
         Option<&Aabb>,
         Option<&MeshMaterial3d<StandardMaterial>>,
-        Option<&crate::ui::panel::PanelSurface>,
+        Option<&crate::ui::PanelSurface>,
     )>();
     // Not a stand-in drawing a sprite's frame for the editor (`crate::sprite::preview`), which is
     // the engine's: the sprite it stands in for is picked. A copy of a repeated Parallax 2D layer's
@@ -169,9 +169,10 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
         Option<&Aabb>,
     )>();
     // A flat panel's surface, drawn among the sprites through a 2D camera.
+    #[cfg(feature = "ui")]
     let mut flats = world.query_filtered::<(
         Entity,
-        &crate::ui::panel::PanelSurface,
+        &crate::ui::PanelSurface,
         &GlobalTransform,
         Option<&RenderLayers>,
     ), With<bevy_mesh::Mesh2d>>();
@@ -255,6 +256,8 @@ pub fn cast_ray(world: &mut World, origin: Vec3, direction: Vec3) -> Vec<RayHit>
         }
     }
 
+    // A flat panel's surface is the interface's, which a game built without it has none of.
+    #[cfg(feature = "ui")]
     for (entity, surface, transform, layers) in flats.iter(world) {
         if !layers.unwrap_or(&unlayered).intersects(&seen) || !shown(world, entity) {
             continue;

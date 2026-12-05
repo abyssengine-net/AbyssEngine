@@ -312,9 +312,17 @@ impl AbyssWorld {
     /// [`AbyssError::AppExited`] once the app has exited.
     pub fn screen_keyboard(&mut self) -> AbyssResult<f32> {
         let world = self.try_bevy_world_mut()?;
-        Ok(world
+        #[cfg(feature = "ui")]
+        let bottom = world
             .get_resource::<crate::ui::keyboard::ScreenKeyboard>()
-            .map_or(0.0, |kept| kept.bottom))
+            .map_or(0.0, |kept| kept.bottom);
+        // A text field of the interface is what shows it, so a game built without one shows none.
+        #[cfg(not(feature = "ui"))]
+        let bottom = {
+            let _ = world;
+            0.0
+        };
+        Ok(bottom)
     }
 
     /// The refresh rates the game's display shows, and the one it shows now; see

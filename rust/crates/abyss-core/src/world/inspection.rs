@@ -636,6 +636,7 @@ impl AbyssWorld {
         }
 
         // And a UI element's, which it keeps as it keeps a sprite's; see `crate::ui::image`.
+        #[cfg(feature = "ui")]
         if crate::ui::image::is_image_node(world, id)
             && let Some(json) = crate::ui::image::image_choice(world, &self.asset_registry, entity)
         {
@@ -644,6 +645,7 @@ impl AbyssWorld {
 
         // And a UI element's material, which it keeps as it keeps an image; see
         // `crate::ui::material`.
+        #[cfg(feature = "ui")]
         if crate::ui::material::is_material_node(world, id)
             && let Some(json) =
                 crate::ui::material::material_choice(world, &self.asset_registry, entity)
@@ -662,6 +664,7 @@ impl AbyssWorld {
 
         // And a document's stylesheets, which it keeps as it keeps an image; see
         // `crate::ui::style`.
+        #[cfg(feature = "ui")]
         if crate::ui::style::is_style_sheets(world, id)
             && let Some(json) = crate::ui::style::sheets_choice(world, &self.asset_registry, entity)
         {
@@ -670,6 +673,7 @@ impl AbyssWorld {
 
         // And a localized text's words as they were written, not as the language in use fills
         // them; see `crate::ui::localized`.
+        #[cfg(feature = "ui")]
         if world.components().component_id::<bevy_ui::widget::Text>() == Some(id)
             && let Some(written) = crate::ui::localized::written(world, entity)
             && let Some(said) = values.iter_mut().find(|(path, _)| path == "0")
@@ -812,6 +816,7 @@ impl AbyssWorld {
         }
 
         // And a UI element's.
+        #[cfg(feature = "ui")]
         if path == crate::ui::image::IMAGE_CHOICE && crate::ui::image::is_image_node(world, id) {
             let chosen = self.with_registry(|world, registry| {
                 crate::ui::image::choose_image(world, registry, entity, json)
@@ -820,6 +825,7 @@ impl AbyssWorld {
         }
 
         // And a UI element's material.
+        #[cfg(feature = "ui")]
         if path == crate::ui::material::MATERIAL_CHOICE
             && crate::ui::material::is_material_node(world, id)
         {
@@ -840,6 +846,7 @@ impl AbyssWorld {
         }
 
         // And a document's stylesheets.
+        #[cfg(feature = "ui")]
         if path == crate::ui::style::SHEETS_CHOICE && crate::ui::style::is_style_sheets(world, id) {
             let chosen = self.with_registry(|world, registry| {
                 crate::ui::style::choose_sheets(world, registry, entity, json)

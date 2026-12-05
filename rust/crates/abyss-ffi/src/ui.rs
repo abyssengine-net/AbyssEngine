@@ -102,6 +102,7 @@ pub unsafe extern "C" fn abyss_ui_wanted(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_count` must be valid for writing a `u32`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_scene_set_draft(
     world: *mut AbyssWorldHandle,
@@ -126,6 +127,7 @@ pub unsafe extern "C" fn abyss_scene_set_draft(
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_canvas_show(
     world: *mut AbyssWorldHandle,
@@ -148,6 +150,7 @@ pub unsafe extern "C" fn abyss_ui_canvas_show(
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_canvas_hide(world: *mut AbyssWorldHandle) -> i32 {
     guard(|| {
@@ -166,6 +169,7 @@ pub unsafe extern "C" fn abyss_ui_canvas_hide(world: *mut AbyssWorldHandle) -> i
 ///
 /// See [`abyss_world_create`]; `out_elements` must be null or valid for writing `capacity` `u64`s,
 /// and both counts valid for writing a `u32`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_canvas_pick(
     world: *mut AbyssWorldHandle,
@@ -195,6 +199,7 @@ pub unsafe extern "C" fn abyss_ui_canvas_pick(
 ///
 /// See [`abyss_world_create`]; `out_corners` must be valid for writing eight `f32`s and
 /// `out_drawn` a `u32`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_canvas_corners(
     world: *mut AbyssWorldHandle,
@@ -224,6 +229,7 @@ pub unsafe extern "C" fn abyss_ui_canvas_corners(
 ///
 /// See [`abyss_world_create`]; `out_laid` must be valid for writing seven `f32`s and `out_drawn` a
 /// `u64`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_canvas_laid(
     world: *mut AbyssWorldHandle,
@@ -251,6 +257,7 @@ pub unsafe extern "C" fn abyss_ui_canvas_laid(
 /// # Safety
 ///
 /// As [`abyss_entity_choices`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_canvas_rules(
     world: *mut AbyssWorldHandle,
@@ -276,6 +283,7 @@ pub unsafe extern "C" fn abyss_ui_canvas_rules(
 /// # Safety
 ///
 /// As [`abyss_entity_choices`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_canvas_matched(
     world: *mut AbyssWorldHandle,
@@ -300,6 +308,7 @@ pub unsafe extern "C" fn abyss_ui_canvas_matched(
 /// # Safety
 ///
 /// As [`abyss_entity_choices`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_canvas_named(
     world: *mut AbyssWorldHandle,
@@ -325,6 +334,7 @@ pub unsafe extern "C" fn abyss_ui_canvas_named(
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_canvas_hold(
     world: *mut AbyssWorldHandle,
@@ -396,6 +406,7 @@ pub unsafe extern "C" fn abyss_ui_events(
 ///
 /// See [`abyss_world_create`]; `out` must be null or valid for writing `capacity` bytes, and the
 /// other out pointers valid for writing a `u32`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_text(
     world: *mut AbyssWorldHandle,
@@ -448,6 +459,7 @@ pub unsafe extern "C" fn abyss_ui_expect(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_focused` must be null or valid for writing a `u64`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_focus(
     world: *mut AbyssWorldHandle,
@@ -476,6 +488,7 @@ pub unsafe extern "C" fn abyss_ui_focus(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_engaged` must be null or valid for writing a `u64`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_engage(
     world: *mut AbyssWorldHandle,
@@ -500,6 +513,7 @@ pub unsafe extern "C" fn abyss_ui_engage(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_released` must be null or valid for writing a `u32`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_release(
     world: *mut AbyssWorldHandle,
@@ -523,6 +537,7 @@ pub unsafe extern "C" fn abyss_ui_release(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_panel` must be valid for writing a `u64`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_panel_in_front(
     world: *mut AbyssWorldHandle,
@@ -545,6 +560,7 @@ pub unsafe extern "C" fn abyss_ui_panel_in_front(
 ///
 /// `text` must be null with `length` zero, or valid for reading `length` bytes; `out` null with
 /// `capacity` zero, or valid for writing `capacity` bytes; `out_written` valid for writing a `u32`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_sheet_outline(
     text: *const u8,
@@ -570,6 +586,7 @@ pub unsafe extern "C" fn abyss_ui_sheet_outline(
 /// # Safety
 ///
 /// As [`abyss_ui_sheet_outline`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_selector_problem(
     selector: *const u8,
@@ -595,6 +612,7 @@ pub unsafe extern "C" fn abyss_ui_selector_problem(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; as [`abyss_ui_sheet_outline`] for the buffer.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_sheet_properties(
     world: *mut AbyssWorldHandle,
@@ -617,6 +635,7 @@ pub unsafe extern "C" fn abyss_ui_sheet_properties(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; as [`abyss_ui_sheet_outline`] for the text and the buffer.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_sheet_values(
     world: *mut AbyssWorldHandle,
@@ -646,6 +665,7 @@ pub unsafe extern "C" fn abyss_ui_sheet_values(
 ///
 /// See [`abyss_world_create`]; as [`abyss_ui_sheet_outline`] for each text and the buffer; `out_done`
 /// valid for writing a `u32`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments, reason = "two texts in, a text and whether it is done out")]
 pub unsafe extern "C" fn abyss_ui_sheet_edit(
@@ -685,6 +705,7 @@ pub unsafe extern "C" fn abyss_ui_sheet_edit(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; as [`abyss_ui_sheet_outline`] for each text and the buffer.
+#[module("ui")]
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments, reason = "two texts in, one out")]
 pub unsafe extern "C" fn abyss_ui_sheet_value_problem(
@@ -717,6 +738,7 @@ pub unsafe extern "C" fn abyss_ui_sheet_value_problem(
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_simulate_click(world: *mut AbyssWorldHandle, entity: u64) -> i32 {
     guard(|| {
@@ -734,6 +756,7 @@ pub unsafe extern "C" fn abyss_ui_simulate_click(world: *mut AbyssWorldHandle, e
 ///
 /// See [`abyss_world_create`]; `text` must be null with `length` zero, or valid for reading
 /// `length` bytes.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_set_text(
     world: *mut AbyssWorldHandle,
@@ -758,6 +781,7 @@ pub unsafe extern "C" fn abyss_ui_set_text(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `region` must be null or valid for reading four `f32`s.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_set_image(
     world: *mut AbyssWorldHandle,
@@ -781,6 +805,7 @@ pub unsafe extern "C" fn abyss_ui_set_image(
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_move(
     world: *mut AbyssWorldHandle,
@@ -801,6 +826,7 @@ pub unsafe extern "C" fn abyss_ui_move(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_at` must be valid for writing two `f32`s, and `out_on` a `u32`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_pointer(
     world: *mut AbyssWorldHandle,
@@ -826,6 +852,7 @@ pub unsafe extern "C" fn abyss_ui_pointer(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_owner` must be valid for writing a `u64`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_open(
     world: *mut AbyssWorldHandle,
@@ -1065,6 +1092,7 @@ pub unsafe extern "C" fn abyss_display_screens(
 ///
 /// See [`abyss_world_create`]; `name` must be valid for reading `length` bytes, and `out_has`
 /// valid for writing a `u32`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_class(
     world: *mut AbyssWorldHandle,
@@ -1097,6 +1125,7 @@ pub unsafe extern "C" fn abyss_ui_class(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_value` and `out_kind` must be valid for writing.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_value(
     world: *mut AbyssWorldHandle,
@@ -1121,6 +1150,7 @@ pub unsafe extern "C" fn abyss_ui_value(
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_set_value(
     world: *mut AbyssWorldHandle,
@@ -1140,6 +1170,7 @@ pub unsafe extern "C" fn abyss_ui_set_value(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_password` must be valid for writing.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_password(
     world: *mut AbyssWorldHandle,
@@ -1161,6 +1192,7 @@ pub unsafe extern "C" fn abyss_ui_password(
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_set_password(
     world: *mut AbyssWorldHandle,
@@ -1177,6 +1209,7 @@ pub unsafe extern "C" fn abyss_ui_set_password(
 /// What ends each of a dropdown's options' words as they cross, one string: the record separator,
 /// which no word a player reads holds. Ended rather than apart, so one option with no words is not
 /// none.
+#[cfg(feature = "ui")]
 const OPTION_SEPARATOR: char = '\u{1e}';
 
 /// Writes to `out` the words of each of a dropdown's options, in order, each ended by U+001E, as UTF-8,
@@ -1187,6 +1220,7 @@ const OPTION_SEPARATOR: char = '\u{1e}';
 ///
 /// See [`abyss_world_create`]; `out` must be null or valid for writing `capacity` bytes, and
 /// `out_written` valid for writing.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_dropdown_options(
     world: *mut AbyssWorldHandle,
@@ -1215,6 +1249,7 @@ pub unsafe extern "C" fn abyss_ui_dropdown_options(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `words` must be valid for reading `length` bytes.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_dropdown_set_options(
     world: *mut AbyssWorldHandle,
@@ -1240,6 +1275,7 @@ pub unsafe extern "C" fn abyss_ui_dropdown_set_options(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_open` must be null or valid for writing.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_dropdown_open(
     world: *mut AbyssWorldHandle,
@@ -1268,6 +1304,7 @@ pub unsafe extern "C" fn abyss_ui_dropdown_open(
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_mirror(
     world: *mut AbyssWorldHandle,
@@ -1288,6 +1325,7 @@ pub unsafe extern "C" fn abyss_ui_mirror(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_touch` must be null or valid for writing.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_touch(
     world: *mut AbyssWorldHandle,
@@ -1339,6 +1377,7 @@ pub unsafe extern "C" fn abyss_ui_set_theme(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `path` must be valid for reading `length` bytes.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_reload_style_sheet(
     world: *mut AbyssWorldHandle,

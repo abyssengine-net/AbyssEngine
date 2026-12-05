@@ -25,73 +25,130 @@
 //! `src/text.rs:546-550`), which its `default_font` feature fills with a subset of Fira Mono
 //! (`src/lib.rs:84-86`, `:146-152`). The engine fills it with Roboto instead, the editor's own
 //! font, from `assets/fonts/Roboto`: a variable font, so every weight from thin to black, covering
-//! Latin, Greek and Cyrillic. It is compiled into the engine, so it ships with every game, and its
-//! license with it (`CREDITS.md`).
+//! Latin, Greek and Cyrillic. It is compiled into the engine, so it ships with every game that has
+//! an interface, and its license with it (`CREDITS.md`).
+//!
+//! # Left out of a game with none
+//!
+//! The interface is a module of the engine, the `ui` feature: a game whose packs hold no document,
+//! stylesheet or font, and whose code shows none, is built without it, and without Bevy's UI, its
+//! text, bevy_flair and the rest with it. What every game's C# says as it starts and asks each
+//! frame - its theme, its reference resolution, its documents' events and those a scene wants
+//! shown - is in every build (`ui/shared.rs`), and there answers that nothing happened
+//! (`crate::world`'s `ui_left_out`).
 
+#[cfg(feature = "ui")]
 use bevy_app::App;
+#[cfg(feature = "ui")]
 use bevy_asset::{AssetId, Assets};
+#[cfg(feature = "ui")]
 use bevy_ecs::schedule::IntoScheduleConfigs;
+#[cfg(feature = "ui")]
 use bevy_text::Font;
 
+#[cfg(feature = "ui")]
 pub mod canvas;
+#[cfg(feature = "ui")]
 pub(crate) mod conic;
+#[cfg(feature = "ui")]
 pub mod controls;
+#[cfg(feature = "ui")]
 pub mod document;
+#[cfg(feature = "ui")]
 pub mod dropdown;
 pub mod entry;
+#[cfg(feature = "ui")]
 pub mod follow;
+#[cfg(feature = "ui")]
 pub mod image;
+#[cfg(feature = "ui")]
 pub(crate) mod interpolate;
+#[cfg(feature = "ui")]
 pub mod keyboard;
+#[cfg(feature = "ui")]
 pub mod localized;
+#[cfg(feature = "ui")]
 pub(crate) mod logical;
 pub mod material;
+#[cfg(feature = "ui")]
 pub mod mirror;
+#[cfg(feature = "ui")]
 pub mod navigation;
+#[cfg(feature = "ui")]
 pub mod opacity;
+#[cfg(feature = "ui")]
 pub mod origin;
+#[cfg(feature = "ui")]
 pub mod panel;
+#[cfg(feature = "ui")]
 pub mod pointer;
+#[cfg(feature = "ui")]
 pub mod rules;
+#[cfg(feature = "ui")]
 pub mod scrollbar;
+#[cfg(feature = "ui")]
 mod settled_text;
+#[cfg(feature = "ui")]
 mod shaders;
+#[cfg(feature = "ui")]
 pub(crate) mod shadow;
+mod shared;
+#[cfg(feature = "ui")]
 pub mod sheet;
+#[cfg(feature = "ui")]
 pub mod sheet_image;
+#[cfg(feature = "ui")]
 pub mod sound;
+#[cfg(feature = "ui")]
 pub mod style;
+#[cfg(feature = "ui")]
 pub mod template;
+#[cfg(feature = "ui")]
 pub(crate) mod visibility;
 
+#[cfg(feature = "ui")]
 pub use document::{
-    DocumentPart, DocumentRoot, Expected, UiDocument, UiEvent, UiEvents, UiWanted, click, expect,
-    focus, focused, hide, parts, set_text, show, text_of, ui_event_kind, wanted,
+    DocumentRoot, Expected, UiDocument, UiEvents, click, expect, focus, focused, hide, parts,
+    set_text, show, text_of, wanted,
 };
+#[cfg(feature = "ui")]
 pub use dropdown::{
     UiDropdown, UiDropdownLabel, UiDropdownList, UiDropdownOpens, UiDropdownOption,
 };
+#[cfg(feature = "ui")]
 pub use follow::UiFollow;
+#[cfg(feature = "ui")]
 pub use mirror::UiMirror;
+#[cfg(feature = "ui")]
 pub use opacity::UiOpacity;
+#[cfg(feature = "ui")]
 pub use origin::UiTransformOrigin;
-pub use pointer::{POINTER, UiReference};
+#[cfg(feature = "ui")]
+pub use pointer::POINTER;
+#[cfg(feature = "ui")]
 pub use scrollbar::UiScrollbar;
+pub use shared::{DocumentPart, PanelSurface, UiEvent, UiReference, UiWanted, ui_event_kind};
+#[cfg(feature = "ui")]
 pub use sound::{UiSound, UiSoundPlayed, UiSounds};
+#[cfg(feature = "ui")]
 pub use style::{UiClasses, UiInline, UiStyleSheets, UiTheme, UiTouch};
+#[cfg(feature = "ui")]
 pub use template::TemplateRoot;
 
 /// Roboto's bytes: the font a game's interface is drawn in until the game names its own.
+#[cfg(feature = "ui")]
 pub(crate) const DEFAULT_FONT: &[u8] =
     include_bytes!("../../../../assets/fonts/Roboto/Roboto-VariableFont_wdth,wght.ttf");
 
 /// The family name Roboto registers itself under, which the generic sans-serif family is pointed
 /// at.
+#[cfg(feature = "ui")]
 pub(crate) const DEFAULT_FONT_FAMILY: &str = "Roboto";
 
 /// Adds Bevy's UI to a world with assets: layout, text, picking from the engine's pointer, focus
 /// and the unstyled controls. A world with no renderer lays its interface out and hits it as a
 /// drawn one does, which is what makes it testable without a window.
+#[cfg(feature = "ui")]
 pub(crate) fn install(app: &mut App) {
     use bevy_reflect::std_traits::ReflectDefault;
 
@@ -387,6 +444,7 @@ pub(crate) fn install(app: &mut App) {
 }
 
 /// Adds what draws the interface, to a world that draws.
+#[cfg(feature = "ui")]
 pub(crate) fn install_rendering(app: &mut App) {
     install(app);
     if !app.is_plugin_added::<bevy_ui_render::UiRenderPlugin>() {
@@ -411,6 +469,7 @@ pub(crate) fn install_rendering(app: &mut App) {
 
 /// Puts Roboto where an element that names no font finds one, as Bevy's own `default_font` puts
 /// Fira Mono there (bevy_text 0.20.1, `src/lib.rs:146-152`).
+#[cfg(feature = "ui")]
 fn default_font(app: &mut App) {
     let mut fonts = app.world_mut().resource_mut::<Assets<Font>>();
     if fonts.get(AssetId::<Font>::default()).is_none() {
@@ -419,5 +478,5 @@ fn default_font(app: &mut App) {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "ui"))]
 mod tests;

@@ -145,7 +145,7 @@ impl<T> CreateTypeData<T> for ReflectComputed {
 /// ([`PanelParts`](crate::ui::panel::PanelParts)) and remade for a panel without it, or whose
 /// camera is gone. It holds the images and is not reflected, so otherwise every Play, Delete and
 /// Duplicate of a panel would report it lost.
-fn bevy_computed() -> [TypeId; 54] {
+fn bevy_computed() -> [TypeId; 41] {
     use bevy_camera::primitives::{Aabb, CascadesFrusta, CubemapFrusta, Frustum, Sphere};
     use bevy_camera::visibility::{
         CascadesVisibleEntities, CubemapVisibleEntities, InheritedVisibility, ViewVisibility,
@@ -195,6 +195,18 @@ fn bevy_computed() -> [TypeId; 54] {
         TypeId::of::<crate::animation::PlayLater>(),
         TypeId::of::<crate::animation::Retarget>(),
         TypeId::of::<crate::animation::SkinPending>(),
+        // Worked out from an entity's layer and a camera's mask of them; see `crate::layer`.
+        TypeId::of::<bevy_camera::visibility::RenderLayers>(),
+        // Worked out from a camera's own Skybox; see `crate::skybox`.
+        TypeId::of::<bevy_light::Skybox>(),
+        TypeId::of::<bevy_light::EnvironmentMapLight>(),
+    ]
+}
+
+/// The interface's entries of [`bevy_computed`]'s list, in a game built with it.
+#[cfg(feature = "ui")]
+fn ui_computed() -> [TypeId; 13] {
+    [
         TypeId::of::<crate::ui::panel::PanelParts>(),
         TypeId::of::<bevy_ui::ComputedNode>(),
         TypeId::of::<bevy_ui::ComputedStackIndex>(),
@@ -208,12 +220,13 @@ fn bevy_computed() -> [TypeId; 54] {
         TypeId::of::<bevy_text::ComputedTextBlock>(),
         TypeId::of::<bevy_text::TextLayoutInfo>(),
         TypeId::of::<bevy_picking::hover::Hovered>(),
-        // Worked out from an entity's layer and a camera's mask of them; see `crate::layer`.
-        TypeId::of::<bevy_camera::visibility::RenderLayers>(),
-        // Worked out from a camera's own Skybox; see `crate::skybox`.
-        TypeId::of::<bevy_light::Skybox>(),
-        TypeId::of::<bevy_light::EnvironmentMapLight>(),
     ]
+}
+
+/// None: a game built without the interface has none of its components.
+#[cfg(not(feature = "ui"))]
+fn ui_computed() -> [TypeId; 0] {
+    []
 }
 
 /// Whether a component is one of bevy_flair's, by its type's name: what it works out styling an
@@ -240,7 +253,7 @@ pub fn is_computed(world: &World, component: ComponentId) -> bool {
 /// [`is_computed`], for a type this world may not have registered as a component yet - which is
 /// what the list of components that can be added asks about.
 pub fn is_computed_type(world: &World, type_id: TypeId) -> bool {
-    if bevy_computed().contains(&type_id) {
+    if bevy_computed().contains(&type_id) || ui_computed().contains(&type_id) {
         return true;
     }
 

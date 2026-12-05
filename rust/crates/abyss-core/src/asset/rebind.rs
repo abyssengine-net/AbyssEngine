@@ -114,6 +114,8 @@ pub(super) fn repoint_from(world: &mut World, from: ReplacedMaterial, to: &AnyMa
     if let ReplacedMaterial::Shaded(was) = from {
         use crate::sprite::material::SpriteShading;
 
+        // A UI element's, the interface's, which a game built without it has none of.
+        #[cfg(feature = "ui")]
         let elements: Vec<bevy_ecs::entity::Entity> = world
             .iter_entities()
             .filter(|entity| {
@@ -134,6 +136,7 @@ pub(super) fn repoint_from(world: &mut World, from: ReplacedMaterial, to: &AnyMa
             AnyMaterial::Shaded(now) => now.clone(),
             AnyMaterial::Standard(_) => Handle::default(),
         };
+        #[cfg(feature = "ui")]
         for element in elements {
             if let Some(mut node) =
                 world.get_mut::<bevy_ui_render::ui_material::MaterialNode<ShaderMaterial>>(element)

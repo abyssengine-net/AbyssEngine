@@ -15,14 +15,29 @@ public static class EngineModules
     /// <summary>Gamepads, read through gilrs: in every build, as a game binds them in code as well as in its input actions.</summary>
     public const string Gamepads = "gamepads";
 
+    /// <summary>The interface: its documents, style sheets and fonts, laid out, styled, shaped and drawn.</summary>
+    public const string Ui = "ui";
+
     /// <summary>
     /// The modules a game uses by what its packs hold, every pack an add-on too, in the build's order: audio
-    /// where any holds a sound clip; gamepads always.
+    /// where any holds a sound clip; gamepads always; the interface where any holds a UI document, a style
+    /// sheet or a font, which only the interface draws text in.
     /// </summary>
     public static IReadOnlyList<string> Found(PackBuilt built)
     {
         ArgumentNullException.ThrowIfNull(built);
-        bool sound = built.Packs.Any(pack => pack.Held.Any(AudioImport.IsAudio));
-        return sound ? [Audio, Gamepads] : [Gamepads];
+        List<string> found = [];
+        if (built.Packs.Any(pack => pack.Held.Any(AudioImport.IsAudio)))
+        {
+            found.Add(Audio);
+        }
+
+        found.Add(Gamepads);
+        if (built.Packs.Any(pack => pack.Held.Any(path => UiDocumentFiles.Is(path) || StyleSheetFiles.Is(path) || FontFiles.Is(path))))
+        {
+            found.Add(Ui);
+        }
+
+        return found;
     }
 }

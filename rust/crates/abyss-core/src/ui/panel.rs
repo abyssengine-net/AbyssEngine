@@ -77,6 +77,7 @@ use bevy_ui::{
 
 use super::document::{DocumentPart, DocumentRoot, UiDocument};
 use super::pointer::UiReference;
+pub use super::shared::PanelSurface;
 use crate::engine::EngineOwned;
 use crate::hint::Tooltip;
 
@@ -179,15 +180,6 @@ pub struct PanelCamera {
     pub picture: Handle<Image>,
     /// The mipmap phase the picture is made in: the camera's own.
     pub phase: u32,
-}
-
-/// What shows a panel's picture in the world, the engine's: told from the rest of what is drawn,
-/// which can stand in front of a panel, and hit as its panel (`crate::pick`), which a game and the
-/// editor know of, not the engine's surface.
-#[derive(Component, Clone, Copy, Debug)]
-pub struct PanelSurface {
-    /// The panel it shows.
-    pub panel: Entity,
 }
 
 /// The two triangles a flat panel's surface draws, in the world, its front counter-clockwise seen

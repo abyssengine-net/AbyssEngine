@@ -60,14 +60,14 @@ pub fn seen_in(world: &mut World, lens: &Lens, from: Vec2, to: Vec2) -> Vec<u64>
         &GlobalTransform,
         Option<&RenderLayers>,
         Option<&MeshMaterial3d<StandardMaterial>>,
-        Option<&crate::ui::panel::PanelSurface>,
+        Option<&crate::ui::PanelSurface>,
     )>();
     let mut sprites =
         world.query_filtered::<(Entity, &GlobalTransform, Option<&RenderLayers>), (With<Sprite>, bevy_ecs::query::Without<crate::engine::EngineOwned>)>();
     // A flat panel's surface, drawn among the sprites through a 2D camera.
     let mut flats = world.query_filtered::<
         (Entity, &GlobalTransform, Option<&RenderLayers>),
-        (With<crate::ui::panel::PanelSurface>, With<bevy_mesh::Mesh2d>),
+        (With<crate::ui::PanelSurface>, With<bevy_mesh::Mesh2d>),
     >();
     // A Tilemap's squares of tiles, drawn among the sprites, each seen as its Tilemap.
     let mut tiles = world.query_filtered::<
@@ -150,40 +150,36 @@ pub fn seen_in(world: &mut World, lens: &Lens, from: Vec2, to: Vec2) -> Vec<u64>
         // A flat panel's surface is seen as its panel, its rectangle what it draws; a square of
         // tiles as its Tilemap, where its tiles are.
         let chunk = world.get::<crate::tilemap::TileChunk>(entity);
-        let (seen_as, triangles) =
-            match (world.get::<crate::ui::panel::PanelSurface>(entity), chunk) {
-                (Some(surface), _) => {
-                    let Some(flat) = crate::ui::panel::flat_triangles(world, entity) else {
-                        continue;
-                    };
-                    (surface.panel, flat.to_vec())
+        let (seen_as, triangles) = match (world.get::<crate::ui::PanelSurface>(entity), chunk) {
+            (Some(surface), _) => {
+                let Some(flat) = crate::ui::panel::flat_triangles(world, entity) else {
+                    continue;
+                };
+                (surface.panel, flat.to_vec())
+            }
+            (None, Some(chunk)) => {
+                let Some(triangles) = world
+                    .get::<bevy_mesh::Mesh2d>(entity)
+                    .zip(world.get::<GlobalTransform>(entity))
+                    .and_then(|(mesh, transform)| {
+                        let mesh = meshes?.get(&mesh.0)?;
+                        crate::pick::world_triangles(world, entity, mesh, transform)
+                    })
+                else {
+                    continue;
+                };
+                (chunk.tilemap, triangles.collect::<Vec<_>>())
+            }
+            (None, None) => {
+                if picture.misses(&view, world, entity) {
+                    continue;
                 }
-                (None, Some(chunk)) => {
-                    let Some(triangles) = world
-                        .get::<bevy_mesh::Mesh2d>(entity)
-                        .zip(world.get::<GlobalTransform>(entity))
-                        .and_then(|(mesh, transform)| {
-                            let mesh = meshes?.get(&mesh.0)?;
-                            crate::pick::world_triangles(world, entity, mesh, transform)
-                        })
-                    else {
-                        continue;
-                    };
-                    (chunk.tilemap, triangles.collect::<Vec<_>>())
-                }
-                (None, None) => {
-                    if picture.misses(&view, world, entity) {
-                        continue;
-                    }
-                    let Some(triangles) = crate::sprite::world_triangles(world, entity) else {
-                        continue;
-                    };
-                    (
-                        entity,
-                        triangles.into_iter().map(|(triangle, _)| triangle).collect::<Vec<_>>(),
-                    )
-                }
-            };
+                let Some(triangles) = crate::sprite::world_triangles(world, entity) else {
+                    continue;
+                };
+                (entity, triangles.into_iter().map(|(triangle, _)| triangle).collect::<Vec<_>>())
+            }
+        };
 
         // A Tilemap's squares are one owner, so it is said once however many of them are seen.
         let owner = match entities.iter().position(|&known| chunk.is_some() && known == seen_as) {

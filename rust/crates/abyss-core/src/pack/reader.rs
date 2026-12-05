@@ -54,6 +54,7 @@ impl SharedPacks {
 
     /// The bytes of the entry of `kind` a pack holds by the name `name`, read; `None` where none
     /// does: what the engine's loader of a sheet's images reads (`crate::ui::sheet_image`).
+    #[cfg(feature = "ui")]
     pub(crate) fn read(&self, name: &str, kind: EntryKind) -> crate::AbyssResult<Option<Vec<u8>>> {
         match self.0.read() {
             Ok(packs) => packs.read(name, kind),
@@ -69,7 +70,8 @@ struct PackedReader {
 }
 
 impl PackedReader {
-    /// The whole of the file at `path`, from a pack mounted or the folder.
+    /// The whole of the file at `path`, from a pack mounted or the folder: a stylesheet's.
+    #[cfg(feature = "ui")]
     async fn bytes(&self, path: &Path) -> Result<Vec<u8>, AssetReaderError> {
         match self.packs.raw_at(path) {
             Some(Ok(bytes)) => Ok(bytes),
@@ -93,27 +95,31 @@ impl AssetReader for PackedReader {
     /// A stylesheet is read with its logical properties physical ones, and its right-to-left twin
     /// from the same file (`crate::ui::logical`); its sounds as its own text, as the engine's
     /// loader reads them (`crate::ui::sound`); an image a sheet names as nothing, as the engine's
-    /// loader reads it (`crate::ui::sheet_image`); anything else as it is.
+    /// loader reads it (`crate::ui::sheet_image`); anything else as it is. A game built without
+    /// the interface has no stylesheet.
     async fn read<'a>(&'a self, path: &'a Path) -> Result<Box<dyn Reader + 'a>, AssetReaderError> {
-        if crate::ui::sheet_image::reads_as_nothing(path) {
-            return Ok(Box::new(VecReader::new(Vec::new())));
-        }
-        let not_found = |error| match error {
-            AssetReaderError::NotFound(_) => AssetReaderError::NotFound(path.to_path_buf()),
-            other => other,
-        };
-        if let Some(sheet) = crate::ui::sound::sheet_of(path) {
-            let bytes = self.bytes(&sheet).await.map_err(not_found)?;
-            return Ok(Box::new(VecReader::new(bytes)));
-        }
-        if let Some((file, right_to_left)) = crate::ui::logical::sheet_file(path) {
-            let bytes = self.bytes(&file).await.map_err(not_found)?;
-            let sheet = file.to_string_lossy().replace('\\', "/");
-            return Ok(Box::new(VecReader::new(crate::ui::logical::physical_bytes(
-                bytes,
-                right_to_left,
-                &sheet,
-            ))));
+        #[cfg(feature = "ui")]
+        {
+            if crate::ui::sheet_image::reads_as_nothing(path) {
+                return Ok(Box::new(VecReader::new(Vec::new())));
+            }
+            let not_found = |error| match error {
+                AssetReaderError::NotFound(_) => AssetReaderError::NotFound(path.to_path_buf()),
+                other => other,
+            };
+            if let Some(sheet) = crate::ui::sound::sheet_of(path) {
+                let bytes = self.bytes(&sheet).await.map_err(not_found)?;
+                return Ok(Box::new(VecReader::new(bytes)));
+            }
+            if let Some((file, right_to_left)) = crate::ui::logical::sheet_file(path) {
+                let bytes = self.bytes(&file).await.map_err(not_found)?;
+                let sheet = file.to_string_lossy().replace('\\', "/");
+                return Ok(Box::new(VecReader::new(crate::ui::logical::physical_bytes(
+                    bytes,
+                    right_to_left,
+                    &sheet,
+                ))));
+            }
         }
         match self.packs.raw_at(path) {
             Some(Ok(bytes)) => Ok(Box::new(VecReader::new(bytes))),

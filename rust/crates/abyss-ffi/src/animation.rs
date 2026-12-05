@@ -117,6 +117,7 @@ pub unsafe extern "C" fn abyss_curve_value(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_found` must be valid for writing a `u32`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_canvas_pose(
     world: *mut AbyssWorldHandle,
@@ -140,6 +141,7 @@ pub unsafe extern "C" fn abyss_ui_canvas_pose(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_found` must be valid for writing a `u32`.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_canvas_pose_end(
     world: *mut AbyssWorldHandle,

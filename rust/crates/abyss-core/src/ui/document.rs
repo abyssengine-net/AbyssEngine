@@ -32,6 +32,8 @@ use crate::engine::EngineOwned;
 use crate::hint::{AssetRef, Tooltip};
 use crate::{AbyssError, AbyssResult};
 
+pub use super::shared::{DocumentPart, UiEvent, UiWanted, ui_event_kind};
+
 /// Shows a UI document: on a camera, drawn by that camera; on anything else, by the game's last.
 #[derive(Component, Reflect, Clone, Debug, PartialEq, Default)]
 #[reflect(Component, Default, Clone)]
@@ -59,13 +61,6 @@ pub struct DocumentRoot {
     pub owner: Entity,
     /// The document it is, as its owner named it when it was shown.
     pub document: [u64; 2],
-}
-
-/// An entity of a shown document, its root included: what the hierarchy leaves out.
-#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DocumentPart {
-    /// The document's root.
-    pub root: Entity,
 }
 
 /// Shows the tree under `root` as the document `owner` shows: taken out from under its parent,
@@ -120,20 +115,6 @@ pub fn parts(world: &World, root: Entity) -> Vec<Entity> {
     let shown = world.get::<DocumentRoot>(root).is_some()
         || world.get::<super::template::TemplateRoot>(root).is_some();
     if shown { tree(world, root) } else { Vec::new() }
-}
-
-/// An entity's [`UiDocument`] and the document shown for it now: what the game's code shows and
-/// takes away. `#[repr(C)]`.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct UiWanted {
-    /// The entity the [`UiDocument`] is on, as its bits.
-    pub owner: u64,
-    /// The document it names: the first eight bytes of its identity and the last; both zero for
-    /// none.
-    pub document: [u64; 2],
-    /// The root of that document shown for it, as its bits; zero while none is.
-    pub root: u64,
 }
 
 /// Every [`UiDocument`] in the world and the root of the document shown for it, where one is: in no
@@ -290,40 +271,6 @@ pub(crate) fn place(
             commands.entity(root).insert(GlobalZIndex(shown.sort_order));
         }
     }
-}
-
-/// What a document's element did, for the game's code to hear: one a frame's worth at a time,
-/// crossing to C# in one call. `#[repr(C)]`.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct UiEvent {
-    /// The element's entity, as its bits.
-    pub entity: u64,
-    /// See [`ui_event_kind`].
-    pub kind: u32,
-    /// A value the event carries: zero for a click.
-    pub value: f32,
-}
-
-/// What a [`UiEvent`] says happened.
-pub mod ui_event_kind {
-    /// A button was pressed and let go of over itself, or pressed from the keyboard or a gamepad.
-    pub const CLICKED: u32 = 1;
-    /// A toggle was turned on, the value one, or off, zero.
-    pub const TOGGLED: u32 = 2;
-    /// A slider moved, to the value.
-    pub const CHANGED: u32 = 3;
-    /// A slider was let go of, or stepped by a key, at the value.
-    pub const CHANGE_ENDED: u32 = 4;
-    /// A text field's text changed.
-    pub const TEXT_CHANGED: u32 = 5;
-    /// A text field was submitted: the UI map's Submit while it had focus.
-    pub const SUBMITTED: u32 = 6;
-    /// A modal document heard the UI map's Cancel: the event is its root's.
-    pub const CANCELED: u32 = 7;
-    /// A button was pressed down by the pointer's primary button, before it is let go of anywhere:
-    /// what a slot of an inventory picks a stack up on, as the genre has it.
-    pub const PRESSED: u32 = 8;
 }
 
 /// The events of the frames since the game's code last asked.

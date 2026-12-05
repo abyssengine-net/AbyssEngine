@@ -49,6 +49,7 @@ use bevy_ui::{UiScale, UiTargetCamera};
 use bevy_window::{PrimaryWindow, WindowRef};
 
 use super::document::{DocumentPart, DocumentRoot};
+pub use super::shared::UiReference;
 use crate::engine::EngineOwned;
 use crate::input::actions::InputActions;
 use crate::input::mouse_button;
@@ -231,43 +232,6 @@ pub(crate) fn unfocus(
 /// included, it hands only then, so a key typed into an editor panel is never the game's.
 pub(crate) fn game_has_keyboard(actions: Option<Res<InputActions>>) -> bool {
     actions.is_none_or(|actions| actions.gate().keyboard_mouse)
-}
-
-/// The resolution a game's interface is laid out for; see the module's notes.
-#[derive(Resource, Clone, Copy, Debug, PartialEq)]
-pub struct UiReference {
-    /// How big a screen the interface is laid out for, in pixels.
-    pub size: Vec2,
-    /// How far towards matching the height the scale is: zero matches the width, one the
-    /// height.
-    pub match_height: f32,
-    /// Whether the interface is scaled at all; off, it is drawn at the window's own scale.
-    pub on: bool,
-}
-
-impl Default for UiReference {
-    fn default() -> Self {
-        Self { size: Vec2::new(1920.0, 1080.0), match_height: 1.0, on: true }
-    }
-}
-
-impl UiReference {
-    /// Laid out for a screen `width` by `height` pixels big, matching its height by `match_height`
-    /// (zero its width, one its height), and scaled at all only where `on`.
-    pub fn new(width: f32, height: f32, match_height: f32, on: bool) -> Self {
-        Self { size: Vec2::new(width, height), match_height, on }
-    }
-
-    /// The scale an interface is drawn at on a target `size` logical pixels big.
-    pub fn scale_for(&self, size: Vec2) -> f32 {
-        if !self.on || size.x <= 0.0 || size.y <= 0.0 || self.size.x <= 0.0 || self.size.y <= 0.0 {
-            return 1.0;
-        }
-        let width = (size.x / self.size.x).log2();
-        let height = (size.y / self.size.y).log2();
-        let blend = self.match_height.clamp(0.0, 1.0);
-        (width + (height - width) * blend).exp2()
-    }
 }
 
 /// Draws the interface at the reference resolution's scale for what the first shown document's

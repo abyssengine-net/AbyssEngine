@@ -154,6 +154,7 @@ impl AssetRegistry {
                 // and the editor imports it again when it sees the cache say otherwise.
                 Err(_) => {
                     self.imports.remove(path);
+                    #[cfg(feature = "ui")]
                     crate::ui::sheet_image::imported(world, path, None);
                 }
             }
@@ -323,12 +324,14 @@ impl AssetRegistry {
             && let Err(why) = self.swap_import(world, id)
         {
             self.imports.remove(path);
+            #[cfg(feature = "ui")]
             crate::ui::sheet_image::imported(world, path, None);
             return Err(why);
         }
         // And each localized image showing it, as it is now, and each image a sheet names that
         // could show it.
         self.show_localized_again(world, path);
+        #[cfg(feature = "ui")]
         crate::ui::sheet_image::imported(world, path, Some((artifact, settings)));
         Ok(())
     }

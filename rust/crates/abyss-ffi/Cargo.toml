@@ -15,11 +15,12 @@ crate-type = ["cdylib", "rlib"]
 # they call; see `abyss-macros`. On by default, for the library the editor and `dotnet run` load; a
 # game's executable is built without it, its entry points there refusing.
 default = ["editor"]
-editor = ["abyss-core/editor", "audio", "gamepads"]
+editor = ["abyss-core/editor", "audio", "gamepads", "ui"]
 # The engine's modules; see `abyss-core`'s. An entry point of one left out is there, and fails (see
 # `abyss-macros`).
 audio = ["abyss-core/audio"]
 gamepads = ["abyss-core/gamepads"]
+ui = ["abyss-core/ui"]
 # In a browser, the API Bevy's renderer draws through, one of the two; see `abyss-core`.
 webgl2 = ["abyss-core/webgl2"]
 webgpu = ["abyss-core/webgpu"]

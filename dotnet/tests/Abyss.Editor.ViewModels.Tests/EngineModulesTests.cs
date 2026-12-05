@@ -4,7 +4,8 @@ namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// The engine's modules a build finds a game uses in what it packs: audio where any of its packs holds
-/// a sound clip - an add-on's too, as it plays once downloaded - and gamepads in every build.
+/// a sound clip - an add-on's too, as it plays once downloaded - gamepads in every build, and the
+/// interface where any holds a UI document, a style sheet or a font.
 /// </summary>
 public sealed class EngineModulesTests
 {
@@ -26,5 +27,17 @@ public sealed class EngineModulesTests
             [EngineModules.Audio, EngineModules.Gamepads],
             EngineModules.Found(Built(Pack(false, "scenes/main.scene"), Pack(true, "music/level2.flac"))));
         Assert.Equal([EngineModules.Gamepads], EngineModules.Found(Built()));
+    }
+
+    [Fact]
+    public void AGameUsesTheInterfaceWhereAnyPackHoldsADocumentASheetOrAFont()
+    {
+        Assert.Equal([EngineModules.Gamepads, EngineModules.Ui], EngineModules.Found(Built(Pack(false, "scenes/main.scene", "ui/menu.UI"))));
+        Assert.Equal([EngineModules.Gamepads, EngineModules.Ui], EngineModules.Found(Built(Pack(false, "ui/theme.css"))));
+        Assert.Equal([EngineModules.Gamepads, EngineModules.Ui], EngineModules.Found(Built(Pack(false, "scenes/main.scene"), Pack(true, "fonts/title.otf"))));
+        Assert.Equal(
+            [EngineModules.Audio, EngineModules.Gamepads, EngineModules.Ui],
+            EngineModules.Found(Built(Pack(false, "audio/click.wav", "fonts/body.ttf"))));
+        Assert.Equal([EngineModules.Gamepads], EngineModules.Found(Built(Pack(false, "scenes/ui.scene", "textures/ui.png"))));
     }
 }

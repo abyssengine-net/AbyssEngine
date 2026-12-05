@@ -25,21 +25,24 @@
 
 use std::sync::{Arc, RwLock};
 
-use bevy_app::App;
-use bevy_asset::io::Reader;
-use bevy_asset::{
-    AssetApp, AssetEvent, AssetLoader, AssetServer, Assets, Handle, LoadContext, LoadState,
-};
-use bevy_ecs::error::BevyError;
-use bevy_ecs::message::MessageReader;
+use bevy_asset::{AssetServer, Assets, Handle, LoadState};
 use bevy_ecs::resource::Resource;
-use bevy_ecs::schedule::IntoScheduleConfigs;
-use bevy_ecs::system::{Local, ResMut};
 use bevy_ecs::world::World;
 use bevy_image::{Image, ImageLoaderSettings};
 use bevy_platform::collections::HashMap;
-use bevy_reflect::TypePath;
-use bevy_text::Font;
+// What reads a localized font, which only the interface draws text in.
+#[cfg(feature = "ui")]
+use {
+    bevy_app::App,
+    bevy_asset::io::Reader,
+    bevy_asset::{AssetApp, AssetEvent, AssetLoader, LoadContext},
+    bevy_ecs::error::BevyError,
+    bevy_ecs::message::MessageReader,
+    bevy_ecs::schedule::IntoScheduleConfigs,
+    bevy_ecs::system::{Local, ResMut},
+    bevy_reflect::TypePath,
+    bevy_text::Font,
+};
 
 use super::{AssetKind, AssetRegistry, validate_path};
 use crate::error::{AbyssError, AbyssResult};
@@ -152,6 +155,7 @@ impl AssetRegistry {
         {
             server.reload(crate::packages::to_bevy(path));
         }
+        #[cfg(feature = "ui")]
         crate::ui::sheet_image::shown_again(world, path);
         Ok(())
     }
@@ -304,12 +308,14 @@ impl AssetRegistry {
 }
 
 /// Reads a localized font: the file it shows, as C# said, else its default, read through the asset
-/// server as any font is.
+/// server as any font is. Text is the interface's, so a game built without it reads no font.
+#[cfg(feature = "ui")]
 #[derive(TypePath)]
 pub struct LocalizedFontLoader {
     files: LocalizedFiles,
 }
 
+#[cfg(feature = "ui")]
 impl AssetLoader for LocalizedFontLoader {
     type Asset = Font;
     type Settings = ();
@@ -342,6 +348,7 @@ impl AssetLoader for LocalizedFontLoader {
 }
 
 /// Registers the localized font loader and what has bevy_text read a font again as it changes.
+#[cfg(feature = "ui")]
 pub(crate) fn install_fonts(app: &mut App) {
     let files = app.world_mut().get_resource_or_init::<LocalizedFiles>().clone();
     app.register_asset_loader(LocalizedFontLoader { files });
@@ -353,6 +360,7 @@ pub(crate) fn install_fonts(app: &mut App) {
 /// Has bevy_text read every font again where one has changed: a font of its own put in as one
 /// has changed, and taken away at the next frame, once bevy_text has read it, so it reads them all;
 /// see the module's notes.
+#[cfg(feature = "ui")]
 fn refresh_fonts(
     mut changes: MessageReader<AssetEvent<Font>>,
     mut fonts: ResMut<Assets<Font>>,

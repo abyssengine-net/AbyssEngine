@@ -309,14 +309,12 @@ fn compare(
                         // A UI element's image and its material, and a document's stylesheets,
                         // the same: the same files or not.
                         if crate::choice::kept_by_the_world(choice) {
-                            return if choice.path == crate::ui::style::SHEETS_CHOICE {
-                                crate::ui::style::same_sheets(world, entity, probe)
-                            } else if crate::ui::material::is_material_node(world, component) {
-                                crate::ui::material::same_material(world, entity, probe)
-                            } else if crate::sprite::material::is_sprite_shading(world, component) {
+                            if let Some(same) = same_in_ui(world, choice, component, entity, probe)
+                            {
+                                return same;
+                            }
+                            return if crate::sprite::material::is_sprite_shading(world, component) {
                                 crate::sprite::material::same_material(world, entity, probe)
-                            } else if crate::ui::image::is_image_node(world, component) {
-                                crate::ui::image::same_image(world, entity, probe)
                             } else if crate::particles::texture::is_emitter(world, component) {
                                 if choice.path == crate::particles::material::MATERIAL_CHOICE {
                                     crate::particles::material::same_material(world, entity, probe)
@@ -380,6 +378,39 @@ fn compare(
     };
 
     Given { brought: true, fields, choices: same, differences }
+}
+
+/// Whether `entity` and `probe` hold the same of a choice the interface keeps - a document's
+/// stylesheets, a UI element's material or image - or none for a choice of another's.
+#[cfg(feature = "ui")]
+fn same_in_ui(
+    world: &World,
+    choice: &crate::choice::Choice,
+    component: ComponentId,
+    entity: Entity,
+    probe: Entity,
+) -> Option<bool> {
+    if choice.path == crate::ui::style::SHEETS_CHOICE {
+        Some(crate::ui::style::same_sheets(world, entity, probe))
+    } else if crate::ui::material::is_material_node(world, component) {
+        Some(crate::ui::material::same_material(world, entity, probe))
+    } else if crate::ui::image::is_image_node(world, component) {
+        Some(crate::ui::image::same_image(world, entity, probe))
+    } else {
+        None
+    }
+}
+
+/// None: a game built without the interface keeps none of its choices.
+#[cfg(not(feature = "ui"))]
+fn same_in_ui(
+    _: &World,
+    _: &crate::choice::Choice,
+    _: ComponentId,
+    _: Entity,
+    _: Entity,
+) -> Option<bool> {
+    None
 }
 
 #[cfg(test)]

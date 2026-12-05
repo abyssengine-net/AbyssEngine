@@ -38,6 +38,7 @@ use bevy_ecs::prelude::World;
 use bevy_ecs::reflect::{AppTypeRegistry, ReflectComponent};
 use bevy_math::{Quat, Rot2};
 use bevy_reflect::{PartialReflect, ReflectMut, ReflectRef, TypeInfo};
+#[cfg(feature = "ui")]
 use bevy_ui::{BorderColor, Val};
 
 use crate::model::animation::LengthUnit;
@@ -69,9 +70,11 @@ pub(crate) enum Leaf {
     Number,
     /// A part of a color.
     Color(Part),
-    /// A part of every side's color of a `BorderColor`.
+    /// A part of every side's color of a `BorderColor`, the interface's.
+    #[cfg(feature = "ui")]
     Border(Part),
     /// A length of Bevy's UI.
+    #[cfg(feature = "ui")]
     Length,
     /// An angle.
     Angle,
@@ -95,7 +98,9 @@ pub(crate) enum Held {
     Number(f64),
     Color(Color),
     /// A `BorderColor`'s sides: top, right, bottom and left.
+    #[cfg(feature = "ui")]
     Border([Color; 4]),
+    #[cfg(feature = "ui")]
     Length(Val),
     Angle(Rot2),
     Turn(Quat),
@@ -136,6 +141,7 @@ pub(crate) fn find(world: &World, field: &str) -> Result<Place, String> {
     let mut names = rest.split('.').peekable();
 
     // Every side of a border at once, by a part alone.
+    #[cfg(feature = "ui")]
     if info.type_id() == TypeId::of::<BorderColor>()
         && let Some(part) = part_named(rest)
     {
@@ -214,6 +220,7 @@ pub(crate) fn find(world: &World, field: &str) -> Result<Place, String> {
         id if id == TypeId::of::<Color>() => {
             return Err(format!("{field}: a color is written a part at a time, .r, .g, .b or .a"));
         }
+        #[cfg(feature = "ui")]
         id if id == TypeId::of::<Val>() => Leaf::Length,
         id if id == TypeId::of::<Rot2>() => Leaf::Angle,
         id if id == TypeId::of::<Quat>() => Leaf::Turn,
@@ -270,17 +277,25 @@ pub(crate) fn shown(
         );
     }
     let place = find(world, field)?;
-    let canvas = world.get_resource::<crate::ui::canvas::Canvas>();
-    let drawn = canvas.and_then(|canvas| canvas.drawn_for(entity)).unwrap_or(entity);
+    #[cfg(feature = "ui")]
+    let drawn = world
+        .get_resource::<crate::ui::canvas::Canvas>()
+        .and_then(|canvas| canvas.drawn_for(entity))
+        .unwrap_or(entity);
+    // The canvas is the interface's, which a game built without it has none of.
+    #[cfg(not(feature = "ui"))]
+    let drawn = entity;
     let Some(held) = place.read(world, drawn) else {
         return Ok(None);
     };
     #[allow(clippy::cast_possible_truncation)]
     let value = match (place.leaf, held) {
         (Leaf::Color(part), Held::Color(color)) => (part_of(color, part), LengthUnit::Px),
+        #[cfg(feature = "ui")]
         (Leaf::Border(part), Held::Border(sides)) => (part_of(sides[0], part), LengthUnit::Px),
         (_, Held::Number(number)) => (number as f32, LengthUnit::Px),
         (_, Held::Angle(angle)) => (angle.as_degrees(), LengthUnit::Px),
+        #[cfg(feature = "ui")]
         (_, Held::Length(length)) => match length {
             Val::Px(value) => (value, LengthUnit::Px),
             Val::Percent(value) => (value, LengthUnit::Percent),
@@ -402,21 +417,29 @@ impl Place {
     /// `base` with the curve's `value` written in: a number as it is, a color's part into the
     /// color, a length in `unit` and an angle in degrees.
     pub(crate) fn with(&self, base: Held, value: f32, unit: LengthUnit) -> Held {
+        // A unit is a length's, which only the interface has.
+        #[cfg(not(feature = "ui"))]
+        let _ = unit;
         match (self.leaf, base) {
             (Leaf::Number, _) => Held::Number(f64::from(value)),
+            #[cfg(feature = "ui")]
             (Leaf::Length, _) => Held::Length(length(value, unit)),
             (Leaf::Angle, _) => Held::Angle(Rot2::degrees(value)),
             (Leaf::Color(part), Held::Color(color)) => Held::Color(with_part(color, part, value)),
+            #[cfg(feature = "ui")]
             (Leaf::Border(part), Held::Border(sides)) => {
                 Held::Border(sides.map(|side| with_part(side, part, value)))
             }
+            #[cfg(feature = "ui")]
+            (Leaf::Border(_), other) => other,
             // A rotation is no one number: it is written whole, as a clip's turns make it.
-            (Leaf::Color(_) | Leaf::Border(_) | Leaf::Turn, other) => other,
+            (Leaf::Color(_) | Leaf::Turn, other) => other,
         }
     }
 }
 
 /// A length of `value` in `unit`.
+#[cfg(feature = "ui")]
 fn length(value: f32, unit: LengthUnit) -> Val {
     match unit {
         LengthUnit::Px => Val::Px(value),
@@ -434,9 +457,11 @@ fn length(value: f32, unit: LengthUnit) -> Val {
 fn held(at: &dyn PartialReflect, leaf: Leaf) -> Option<Held> {
     match leaf {
         Leaf::Color(_) => at.try_downcast_ref::<Color>().copied().map(Held::Color),
+        #[cfg(feature = "ui")]
         Leaf::Border(_) => at
             .try_downcast_ref::<BorderColor>()
             .map(|border| Held::Border([border.top, border.right, border.bottom, border.left])),
+        #[cfg(feature = "ui")]
         Leaf::Length => at.try_downcast_ref::<Val>().copied().map(Held::Length),
         Leaf::Angle => at.try_downcast_ref::<Rot2>().copied().map(Held::Angle),
         Leaf::Turn => at.try_downcast_ref::<Quat>().copied().map(Held::Turn),
@@ -463,10 +488,12 @@ fn number(at: &dyn PartialReflect) -> Option<f64> {
 fn put(at: &mut dyn PartialReflect, value: Held) -> bool {
     match value {
         Held::Color(color) => at.try_downcast_mut::<Color>().map(|held| *held = color).is_some(),
+        #[cfg(feature = "ui")]
         Held::Border([top, right, bottom, left]) => at
             .try_downcast_mut::<BorderColor>()
             .map(|held| *held = BorderColor { top, right, bottom, left })
             .is_some(),
+        #[cfg(feature = "ui")]
         Held::Length(length) => at.try_downcast_mut::<Val>().map(|held| *held = length).is_some(),
         Held::Angle(angle) => at.try_downcast_mut::<Rot2>().map(|held| *held = angle).is_some(),
         Held::Turn(turn) => at.try_downcast_mut::<Quat>().map(|held| *held = turn).is_some(),

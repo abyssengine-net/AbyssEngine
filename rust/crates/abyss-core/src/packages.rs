@@ -253,20 +253,26 @@ impl AssetReader for PackageReader {
     /// A stylesheet is read with its logical properties physical ones, and its right-to-left twin
     /// from the same file (`crate::ui::logical`); its sounds as its own text, as the engine's
     /// loader reads them (`crate::ui::sound`); an image a sheet names as nothing, as the engine's
-    /// loader reads it (`crate::ui::sheet_image`); anything else as it is.
+    /// loader reads it (`crate::ui::sheet_image`); anything else as it is. A game built without
+    /// the interface has no stylesheet.
     async fn read<'a>(&'a self, path: &'a Path) -> Result<Box<dyn Reader + 'a>, AssetReaderError> {
+        #[cfg(feature = "ui")]
         if crate::ui::sheet_image::reads_as_nothing(path) {
             return Ok(Box::new(VecReader::new(Vec::new())));
         }
+        #[cfg(feature = "ui")]
         let (file, sheet) = match crate::ui::logical::sheet_file(path) {
             Some((file, right_to_left)) => (file, Some(right_to_left)),
             None => (crate::ui::sound::sheet_of(path).unwrap_or_else(|| path.to_path_buf()), None),
         };
+        #[cfg(not(feature = "ui"))]
+        let file = path.to_path_buf();
         let bytes = self.bytes(&file).map_err(|error| match error {
             AssetReaderError::NotFound(_) => AssetReaderError::NotFound(path.to_path_buf()),
             other => other,
         })?;
-        Ok(Box::new(VecReader::new(match sheet {
+        #[cfg(feature = "ui")]
+        let bytes = match sheet {
             Some(right_to_left) => {
                 // As the engine names it: `acme.demo://ui/menu.css` for `acme.demo/ui/menu.css`.
                 let named = Self::split(&file)
@@ -274,7 +280,8 @@ impl AssetReader for PackageReader {
                 crate::ui::logical::physical_bytes(bytes, right_to_left, &named)
             }
             None => bytes,
-        })))
+        };
+        Ok(Box::new(VecReader::new(bytes)))
     }
 
     /// None: a package's file has no `.meta` of Bevy's, as the project's have none.

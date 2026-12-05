@@ -164,21 +164,19 @@ pub(crate) fn install(app: &mut App) {
         app.init_resource::<SizesSprites>();
         app.register_type::<SpriteSize>();
         app.register_required_components::<Sprite, SpriteSize>();
-        app.add_systems(
-            bevy_app::PostUpdate,
-            // After what animates a sprite's image or slice, and a stand-in's copy of it.
-            size_sprites
-                .after(crate::animation::AnimatorsSettled)
-                .after(preview::follow)
-                .after(crate::ui::panel::make)
-                .before(bevy_camera::visibility::VisibilitySystems::CalculateBounds)
-                // After the interface is laid out, whose systems take the world as this does; and
-                // before the assets' events, as Bevy makes a sprite's mesh material from it
-                // (bevy_sprite_render 0.20.1, `src/sprite_mesh/mod.rs:47-55`) in an order of its
-                // own with this one.
-                .before(bevy_asset::AssetEventSystems)
-                .after(bevy_ui::UiSystems::Layout),
-        );
+        // After what animates a sprite's image or slice, and a stand-in's copy of it; and before
+        // the assets' events, as Bevy makes a sprite's mesh material from it (bevy_sprite_render
+        // 0.20.1, `src/sprite_mesh/mod.rs:47-55`) in an order of its own with this one.
+        let sized = size_sprites
+            .after(crate::animation::AnimatorsSettled)
+            .after(preview::follow)
+            .before(bevy_camera::visibility::VisibilitySystems::CalculateBounds)
+            .before(bevy_asset::AssetEventSystems);
+        // After a panel's sprite is made, and the interface is laid out, whose systems take the
+        // world as this does.
+        #[cfg(feature = "ui")]
+        let sized = sized.after(crate::ui::panel::make).after(bevy_ui::UiSystems::Layout);
+        app.add_systems(bevy_app::PostUpdate, sized);
     }
 
     // A sprite drawn at another frame while the editor previews a clip on it.

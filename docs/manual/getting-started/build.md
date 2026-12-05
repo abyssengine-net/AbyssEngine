@@ -52,7 +52,7 @@ An asset that nothing uses and that isn't addressable is left out (see [Assets, 
 
 A built game can't import models, compress textures, encode sounds, or decode JPEG, BMP or TGA images. Those calls throw an `AbyssException` with `AbyssStatus.NotInBuiltGame`. Started from a terminal, a built game writes its log there.
 
-The executable holds only the parts of the engine your game uses, so a smaller game makes a smaller file. Sound is left out when no pack holds a sound clip and your code plays none. A call into a part that was left out throws an `AbyssException` with `AbyssStatus.LeftOutOfBuild`.
+The executable holds only the parts of the engine your game uses, so a smaller game makes a smaller file. Sound is left out when no pack holds a sound clip and your code plays none. The interface is left out when no pack holds a UI document, a style sheet or a font and your code shows none. A call into a part that was left out throws an `AbyssException` with `AbyssStatus.LeftOutOfBuild`.
 
 ## Player settings
 
@@ -247,7 +247,7 @@ dotnet publish SpaceRace.csproj -c Release -p:AbyssPlayer=true -p:AbyssPlayerOut
 
 `-p:AbyssPlayerName=<name>` names the executable. `-p:AbyssPlayerOptimize=size` or `speed` takes the place of **Optimize For**, and `-p:InvariantGlobalization=false` the place of **Culture Data**.
 
-Built this way, the executable holds every part of the engine, as the build can't see what your packs hold. `-p:AbyssEngineModules="gamepads"` names the parts to keep instead: `audio` and `gamepads`, separated by `;`.
+Built this way, the executable holds every part of the engine, as the build can't see what your packs hold. `-p:AbyssEngineModules="gamepads"` names the parts to keep instead: `audio`, `gamepads` and `ui`, separated by `;`.
 
 ## The engine's SDK
 

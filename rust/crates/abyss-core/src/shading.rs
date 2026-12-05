@@ -100,6 +100,7 @@ use bevy_render::render_resource::{
     AsBindGroup, RenderPipelineDescriptor, SpecializedMeshPipelineError,
 };
 use bevy_shader::{Shader, ShaderDefVal, ShaderRef};
+#[cfg(feature = "ui")]
 use bevy_ui_render::ui_material::{UiMaterial, UiMaterialKey};
 
 pub use variants::ShaderVariants;
@@ -232,6 +233,7 @@ pub struct DefaultPrepass(pub Handle<Shader>);
 pub const UI_PLACEHOLDER: Handle<Shader> =
     bevy_asset::uuid_handle!("8f3b2c1d-6a4e-4d0b-b7f2-1c9e5a3d7b48");
 
+#[cfg(feature = "ui")]
 const UI_PLACEHOLDER_SOURCE: &str = "import bevy_ui_render::ui_vertex_output::UiVertexOutput;
 
 @fragment
@@ -243,8 +245,10 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
 /// The group a UI material's values and textures are in: Bevy's UI pipeline puts the view at 0 and
 /// the material at 1 (bevy_ui_render 0.20.1, `src/ui_material_pipeline.rs:174-178`), and says so to
 /// no shader (`:153`).
+#[cfg(feature = "ui")]
 const UI_MATERIAL_GROUP: u32 = 1;
 
+#[cfg(feature = "ui")]
 impl UiMaterial for ShaderMaterial {
     fn fragment_shader() -> ShaderRef {
         ShaderRef::Handle(UI_PLACEHOLDER)
@@ -259,6 +263,7 @@ impl UiMaterial for ShaderMaterial {
 /// (`constants::MATERIAL_BIND_GROUP`), and puts the material's shader where it draws the
 /// placeholder: the variant of it the switches ask for, compiled or not. A mesh's shader is left as
 /// the placeholder.
+#[cfg(feature = "ui")]
 fn run_ui(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
     let group = ShaderDefVal::UInt("MATERIAL_BIND_GROUP".into(), UI_MATERIAL_GROUP);
     descriptor.vertex.shader_defs.push(group.clone());
@@ -549,6 +554,7 @@ impl Plugin for ShadingPlugin {
         app.init_asset::<Shader>();
         app.init_asset::<ShaderMaterial>();
         app.register_type::<bevy_pbr::MeshMaterial3d<ShaderMaterial>>();
+        #[cfg(feature = "ui")]
         app.register_type::<bevy_ui_render::ui_material::MaterialNode<ShaderMaterial>>();
     }
 
@@ -561,6 +567,7 @@ impl Plugin for ShadingPlugin {
                 Shader::from_wesl(PLACEHOLDER_SOURCE, "embedded://abyss_core/placeholder.wesl"),
             )
             .ok();
+        #[cfg(feature = "ui")]
         app.world_mut()
             .resource_mut::<Assets<Shader>>()
             .insert(

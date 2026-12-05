@@ -605,7 +605,12 @@ struct Underneath {
 }
 
 /// What a frame's curves wrote into a value, to write again over what wrote after them: a number
-/// into its place, as a color's part is; or a value whole, as a rotation is.
+/// into its place, as a color's part is; or a value whole, as a rotation is. Read again only
+/// over a stylesheet's, which a game built without the interface has none of ([`hold_curves`]).
+#[cfg_attr(
+    not(feature = "ui"),
+    allow(dead_code, reason = "written again over a stylesheet, which only the interface has")
+)]
 enum Applied {
     Part(values::Place, f32, crate::model::animation::LengthUnit),
     Whole(values::Held),
@@ -793,7 +798,11 @@ fn put_game_turn(world: &mut World, entity: Entity, turn: &str, rotation: bevy_m
 
 /// Writes again what the frame's curves wrote into Bevy's values where something wrote over it
 /// since - a UI document's stylesheets, once they have written theirs - keeping that as what is
-/// underneath; see the module's notes.
+/// underneath; see the module's notes. The interface installs it, after its stylesheets.
+#[cfg_attr(
+    not(feature = "ui"),
+    allow(dead_code, reason = "written again over a stylesheet, which only the interface has")
+)]
 pub(crate) fn hold_curves(world: &mut World) {
     let Some(mut held) = world.remove_resource::<CurvesHeld>() else {
         return;

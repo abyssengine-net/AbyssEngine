@@ -241,7 +241,11 @@ fn kind_of(found: &bevy_ecs::world::EntityRef) -> u32 {
     let scene = if found.contains::<crate::scene::Scene>() { ENTITY_IS_SCENE } else { 0 };
     let loading = if found.contains::<crate::scene::Loading>() { ENTITY_IS_LOADING } else { 0 };
     let ui = if found.contains::<crate::ui::DocumentPart>() { ENTITY_IS_UI } else { 0 };
+    #[cfg(feature = "ui")]
     let draft = if found.contains::<crate::ui::canvas::UiDraft>() { ENTITY_IS_DRAFT } else { 0 };
+    // A draft is a document being edited, which a game built without the interface has none of.
+    #[cfg(not(feature = "ui"))]
+    let draft = 0;
     engine | scene | loading | ui | draft
 }
 

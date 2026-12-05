@@ -1314,6 +1314,7 @@ fn drawn_with(entity: &bevy_ecs::world::EntityRef, registry: &AssetRegistry) -> 
     if let Some(material) = entity.get::<bevy_pbr::MeshMaterial3d<StandardMaterial>>() {
         return registry.material_id(&material.0);
     }
+    #[cfg(feature = "ui")]
     if let Some(material) =
         entity.get::<bevy_ui_render::ui_material::MaterialNode<ShaderMaterial>>()
     {

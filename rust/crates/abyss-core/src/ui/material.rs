@@ -8,8 +8,10 @@
 //! it and read it back as they do an image. Only a material running a game's shader draws a UI
 //! element: the engine's [`ShaderMaterial`], which is Bevy's UI material too ([`crate::shading`]).
 
+#[cfg(feature = "ui")]
 use bevy_ecs::component::ComponentId;
 use bevy_ecs::prelude::*;
+#[cfg(feature = "ui")]
 use bevy_ui_render::ui_material::MaterialNode;
 
 use crate::asset::{AnyMaterial, AssetRegistry};
@@ -20,6 +22,7 @@ use crate::{AbyssError, AbyssResult};
 pub const MATERIAL_CHOICE: &str = "material";
 
 /// Whether `component` is Bevy's `MaterialNode` drawing the engine's [`ShaderMaterial`].
+#[cfg(feature = "ui")]
 pub(crate) fn is_material_node(world: &World, component: ComponentId) -> bool {
     crate::component::is_component::<MaterialNode<ShaderMaterial>>(world, component)
 }
@@ -27,6 +30,7 @@ pub(crate) fn is_material_node(world: &World, component: ComponentId) -> bool {
 /// The material an element is drawn with, as a document keeps it: `null` for none, and a file by
 /// its path and identity. `None` for an entity with no `MaterialNode`, and for a material no file
 /// was read for - one a game made or copied as it played.
+#[cfg(feature = "ui")]
 pub(crate) fn material_choice(
     world: &World,
     registry: &AssetRegistry,
@@ -98,6 +102,7 @@ pub(crate) fn chosen(
 /// [`AbyssError::InvalidChoice`] for JSON naming no material that way, [`AbyssError::InvalidMaterial`]
 /// for a material running Bevy's own surface, which draws no UI element, what reading the file
 /// refuses, and [`AbyssError::EntityNotFound`] for an entity that is gone.
+#[cfg(feature = "ui")]
 pub(crate) fn choose_material(
     world: &mut World,
     registry: &mut AssetRegistry,
@@ -122,15 +127,17 @@ pub(crate) fn choose_material(
     Ok(())
 }
 
-/// Why a material running Bevy's own surface draws no UI element.
 /// Whether two entities' elements are drawn with the same material, or neither with one: what
 /// tells a scene whether a load gives an element its material as it is, which reflection cannot read
 /// (`crate::implied`).
+#[cfg(feature = "ui")]
 pub(crate) fn same_material(world: &World, entity: Entity, other: Entity) -> bool {
     let drawn = |entity| world.get::<MaterialNode<ShaderMaterial>>(entity).map(|node| node.0.id());
     drawn(entity) == drawn(other)
 }
 
+/// Why a material running Bevy's own surface draws no UI element.
+#[cfg(feature = "ui")]
 pub(crate) fn drawn_by_surface(path: &str) -> AbyssError {
     AbyssError::InvalidMaterial(format!(
         "{path} runs Bevy's own surface, which draws meshes: a UI element is drawn by a material running a UI shader"

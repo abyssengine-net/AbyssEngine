@@ -255,11 +255,19 @@ impl AbyssWorld {
     pub(super) fn canvas_copy(&self, entity: u64) -> AbyssResult<Option<u64>> {
         let draft = entity_of(entity)?;
         let world = self.try_bevy_world()?;
-        Ok(world
+        #[cfg(feature = "ui")]
+        let copy = world
             .get_resource::<crate::ui::canvas::Canvas>()
             .and_then(|canvas| canvas.drawn_for(draft))
             .filter(|&drawn| world.get::<crate::animation::Animator>(drawn).is_some())
-            .map(Entity::to_bits))
+            .map(Entity::to_bits);
+        // The canvas is the interface's, which a game built without it has none of.
+        #[cfg(not(feature = "ui"))]
+        let copy = {
+            let _ = (draft, world);
+            None
+        };
+        Ok(copy)
     }
 
     /// Stops every clip the animator `entity` plays, at once. See [`crate::animation::stop`].

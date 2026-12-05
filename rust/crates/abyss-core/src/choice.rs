@@ -213,9 +213,7 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
     let mut choices = Vec::new();
     // A sprite's image, and a UI element's, which the engine keeps itself, whole; see
     // `crate::sprite` and `crate::ui::image`.
-    if type_id == TypeId::of::<bevy_sprite::Sprite>()
-        || type_id == TypeId::of::<bevy_ui::widget::ImageNode>()
-    {
+    if type_id == TypeId::of::<bevy_sprite::Sprite>() || is_ui_image(type_id) {
         choices.push(Choice {
             path: crate::sprite::IMAGE_CHOICE.to_owned(),
             type_id: TypeId::of::<bevy_asset::Handle<bevy_image::Image>>(),
@@ -303,6 +301,7 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
 
     // A UI element's material, which the engine keeps as it keeps an image; see
     // `crate::ui::material`.
+    #[cfg(feature = "ui")]
     if type_id
         == TypeId::of::<bevy_ui_render::ui_material::MaterialNode<crate::shading::ShaderMaterial>>()
     {
@@ -324,6 +323,7 @@ fn kept_choices(type_id: TypeId) -> Vec<Choice> {
 
     // A document's stylesheets, which the engine keeps as it keeps an image; see
     // `crate::ui::style`.
+    #[cfg(feature = "ui")]
     if type_id == TypeId::of::<crate::ui::UiStyleSheets>() {
         choices.push(Choice {
             path: crate::ui::style::SHEETS_CHOICE.to_owned(),
@@ -982,13 +982,58 @@ pub(crate) fn represented(info: &TypeInfo, path: &str) -> bool {
     };
     kept_choices(id).iter().any(|choice| under(&choice.path))
         || (id == TypeId::of::<bevy_sprite::Sprite>() && under("texture_atlas"))
-        || (id
-            == TypeId::of::<
-                bevy_ui_render::ui_material::MaterialNode<crate::shading::ShaderMaterial>,
-            >()
-            && under("0"))
+        || represented_by_ui(id, &under)
+}
+
+/// [`represented`], for the interface's types: a UI element's material and a text's font.
+#[cfg(feature = "ui")]
+fn represented_by_ui(id: TypeId, under: &dyn Fn(&str) -> bool) -> bool {
+    (id == TypeId::of::<bevy_ui_render::ui_material::MaterialNode<crate::shading::ShaderMaterial>>(
+    ) && under("0"))
         || (id == TypeId::of::<bevy_text::TextFont>()
             && ["font", "font_features", "font_variations"].into_iter().any(under))
+}
+
+/// None: a game built without the interface has none of its types.
+#[cfg(not(feature = "ui"))]
+fn represented_by_ui(_: TypeId, _: &dyn Fn(&str) -> bool) -> bool {
+    false
+}
+
+/// Whether `id` is a UI element's image, which the engine keeps as it keeps a sprite's.
+#[cfg(feature = "ui")]
+fn is_ui_image(id: TypeId) -> bool {
+    id == TypeId::of::<bevy_ui::widget::ImageNode>()
+}
+
+/// None: a game built without the interface has no UI element.
+#[cfg(not(feature = "ui"))]
+fn is_ui_image(_: TypeId) -> bool {
+    false
+}
+
+/// Whether `id` is a document's stylesheets.
+#[cfg(feature = "ui")]
+fn is_style_sheets(id: TypeId) -> bool {
+    id == TypeId::of::<crate::ui::UiStyleSheets>()
+}
+
+/// None: a game built without the interface has no document.
+#[cfg(not(feature = "ui"))]
+fn is_style_sheets(_: TypeId) -> bool {
+    false
+}
+
+/// Whether a list is of a UI grid's tracks.
+#[cfg(feature = "ui")]
+fn is_grid_tracks(list: &bevy_reflect::list::ListInfo) -> bool {
+    list.item_ty().is::<bevy_ui::GridTrack>() || list.item_ty().is::<bevy_ui::RepeatedGridTrack>()
+}
+
+/// None: a game built without the interface has no grid.
+#[cfg(not(feature = "ui"))]
+fn is_grid_tracks(_: &bevy_reflect::list::ListInfo) -> bool {
+    false
 }
 
 /// Whether a choice is one the world keeps itself rather than reflection: a sprite's image, a UI
@@ -1003,7 +1048,7 @@ pub(crate) fn kept_by_the_world(choice: &Choice) -> bool {
         || choice.type_id == TypeId::of::<crate::particles::trails::TrailMaterial>()
         || choice.type_id == TypeId::of::<bevy_asset::Handle<bevy_mesh::Mesh>>()
         || choice.type_id == TypeId::of::<bevy_asset::Handle<crate::shading::ShaderMaterial>>()
-        || choice.type_id == TypeId::of::<crate::ui::UiStyleSheets>()
+        || is_style_sheets(choice.type_id)
 }
 
 /// Whether an enum is one [`choices_of`] offers.
@@ -1027,8 +1072,7 @@ fn find(
 pub(crate) fn kept_whole(list: &bevy_reflect::list::ListInfo) -> bool {
     matches!(list.item_info(), Some(TypeInfo::Enum(_)))
         || list.item_ty().is::<bevy_math::Vec3>()
-        || list.item_ty().is::<bevy_ui::GridTrack>()
-        || list.item_ty().is::<bevy_ui::RepeatedGridTrack>()
+        || is_grid_tracks(list)
 }
 
 /// Walks a type's structs and tuples for every enum in it.

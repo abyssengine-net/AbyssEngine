@@ -145,6 +145,7 @@ fn arguments(bytes: &[u8]) -> AbyssResult<Vec<(&str, &str, Kind)>> {
 ///
 /// See [`abyss_world_create`]; `table` and `name` must be null-terminated UTF-8 strings, and
 /// `arguments` null with `arguments_length` zero or valid for reading that many bytes.
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_localize(
     world: *mut AbyssWorldHandle,
@@ -179,6 +180,7 @@ pub unsafe extern "C" fn abyss_ui_localize(
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_unlocalize(world: *mut AbyssWorldHandle, entity: u64) -> i32 {
     guard(|| {

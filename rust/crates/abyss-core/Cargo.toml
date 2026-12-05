@@ -16,7 +16,7 @@ rust-version.workspace = true
 # does, and its videos, encoded by the platform's own encoders (Media Foundation on Windows,
 # AVFoundation on macOS). On by default, for this crate's own tests; `abyss-ffi` asks for it for the
 # library the editor loads. See `src/lib.rs`.
-default = ["editor", "audio", "gamepads"]
+default = ["editor", "audio", "gamepads", "ui"]
 # The engine's modules, each left out of a game's executable that uses nothing of it, and with it
 # the crates and systems it is made of: a game is built with only what it uses, so a small game is a
 # small executable. Their data - components, settings, the pack's entries - is in every build, so a
@@ -26,6 +26,19 @@ default = ["editor", "audio", "gamepads"]
 audio = ["dep:kira", "dep:symphonia", "dep:mint"]
 # Gamepads, read through gilrs; see `src/window.rs`.
 gamepads = ["dep:bevy_gilrs"]
+# The interface: Bevy's UI, laid out by Taffy, styled by bevy_flair's CSS, its text shaped by
+# bevy_text and parley, picked and focused, and its controls; see `src/ui.rs`. Text is drawn only
+# in an interface, so its fonts go with it.
+ui = [
+    "dep:bevy_ui",
+    "dep:bevy_ui_render",
+    "dep:bevy_text",
+    "dep:bevy_picking",
+    "dep:bevy_input_focus",
+    "dep:bevy_ui_widgets",
+    "dep:bevy_flair",
+    "dep:rustc-hash",
+]
 # In a browser, the API Bevy's renderer draws through: chosen as the engine is compiled, as Bevy
 # chooses it (bevy_render 0.19.1, `src/settings.rs:71-82`), so a game for the web is built once for
 # each and its page loads the one the browser has. WebGL2, through wgpu's WebGL backend, each crate
@@ -51,6 +64,7 @@ webgpu = [
 editor = [
     "audio",
     "gamepads",
+    "ui",
     "dep:gltf",
     "dep:bevy_gltf",
     "bevy_mesh/bevy_mikktspace",
@@ -160,22 +174,22 @@ bytemuck = { workspace = true }
 inventory = { workspace = true }
 trash = { workspace = true, optional = true }
 bevy_clipboard = { workspace = true }
-bevy_ui = { workspace = true }
-bevy_ui_render = { workspace = true }
-bevy_text = { workspace = true }
-bevy_picking = { workspace = true }
-bevy_input_focus = { workspace = true }
-bevy_ui_widgets = { workspace = true }
+bevy_ui = { workspace = true, optional = true }
+bevy_ui_render = { workspace = true, optional = true }
+bevy_text = { workspace = true, optional = true }
+bevy_picking = { workspace = true, optional = true }
+bevy_input_focus = { workspace = true, optional = true }
+bevy_ui_widgets = { workspace = true, optional = true }
 sys-locale = { workspace = true }
-bevy_flair = { workspace = true }
+bevy_flair = { workspace = true, optional = true }
 smol_str = { workspace = true }
-rustc-hash = { workspace = true }
+rustc-hash = { workspace = true, optional = true }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 # The platform's clipboard where `arboard` reaches one: Android has none it reaches, and a game
 # there keeps what it copies to itself.
 bevy_clipboard = { workspace = true, features = ["system_clipboard"] }
-bevy_text = { workspace = true, features = ["system_clipboard"] }
+bevy_text = { workspace = true, features = ["system_clipboard"], optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows-sys = { workspace = true }
