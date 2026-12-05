@@ -15,16 +15,21 @@ public sealed record BuildSceneRow(string Path, AssetGuid Guid, bool Enabled, in
 }
 
 /// <summary>
-/// File > Build Settings: the scenes in a game's build, of which it opens the first, and Build and
-/// Build And Run, building the game into its own <c>builds/win64</c> (or the editor's platform's
-/// folder) as <see cref="GameBuilder"/> does.
+/// File > Build Settings: the game's Build Profiles, the scenes in its build, of which it opens the
+/// first, and Build and Build And Run, building the profile shown into its own folder,
+/// <c>builds/win64</c>, as <see cref="GameBuilder"/> does.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The list is <c>settings/build.json</c>, read when the window opens and written on every change, as
-/// a material file is written while edited. The game's name and window, which the file held before
-/// Player did, are kept until Player has its own file. Each scene is shown and written at its current
-/// path, with its identity, so a moved scene stays the same entry.
+/// a material file is written while edited. Each scene is shown and written at its current path, with
+/// its identity, so a moved scene stays the same entry.
+/// </para>
+/// <para>
+/// The profiles are the game's own once it changes them - adds one, copies or deletes one, renames
+/// one, gives one symbols or another option - and one for each platform until then
+/// (<see cref="BuildProfiles"/>). One is shown, which Build builds; one is picked on this computer
+/// (<see cref="Active"/>), whose symbols the editor compiles the game with.
 /// </para>
 /// <para>
 /// Scenes are added by dropping them from the Project panel where they should go, or with the scenes
@@ -41,6 +46,12 @@ public sealed class BuildSettingsViewModel
     private readonly GameBuilder _builder;
     private readonly PackBuilder _pack;
     private BuildSettings _settings = new();
+    private List<BuildProfile> _profiles = BuildProfiles.Defaults();
+    private BuildProfile _shown;
+    private BuildProfile _active;
+
+    /// <summary>The game whose picked profile was last kept: one opened since is compiled as it opens, not again for its profile.</summary>
+    private string _keptFor = string.Empty;
     private bool _andRun;
     private GameBuilt? _ended;
     private bool? _webSupport;
@@ -70,6 +81,199 @@ public sealed class BuildSettingsViewModel
         _builder = builder;
         _pack = pack;
         _builder.Built += Ended;
+        _active = BuildProfiles.Picked(_profiles, null)!;
+        _shown = _active;
+    }
+
+    /// <summary>The game's Build Profiles, in Build Settings' order: its own once it changed them, else one for each platform.</summary>
+    public IReadOnlyList<BuildProfile> Profiles => _profiles;
+
+    /// <summary>The profile the window shows, which Build builds: the one picked on this computer until another is shown.</summary>
+    public BuildProfile Shown => _shown;
+
+    /// <summary>
+    /// The profile picked on this computer, from the toolbar: the editor compiles the game with its
+    /// symbols, and it is what the window shows as it opens. Kept in the project's cache.
+    /// </summary>
+    public BuildProfile Active => _active;
+
+    /// <summary>Raised when the profile picked or its symbols changed, with it: the game is compiled again with them.</summary>
+    public event Action<BuildProfile>? ActiveChanged;
+
+    /// <summary>Shows a profile of <see cref="Profiles"/>, which Build then builds.</summary>
+    public void Show(BuildProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+
+        if (_profiles.Contains(profile))
+        {
+            _shown = profile;
+        }
+    }
+
+    /// <summary>Picks a profile of <see cref="Profiles"/> on this computer: kept, and the game compiled again with its symbols where they differ.</summary>
+    public void Activate(BuildProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+
+        if (!_profiles.Contains(profile) || profile == _active)
+        {
+            return;
+        }
+
+        bool recompile = !profile.Defines.SequenceEqual(_active.Defines);
+        _active = profile;
+        KeepActive(recompile);
+    }
+
+    /// <summary>Adds a profile for <paramref name="platform"/>, after its others, and shows it: its id and name the platform's, numbered where taken.</summary>
+    public BuildProfile AddProfile(GamePlatform platform)
+    {
+        ArgumentNullException.ThrowIfNull(platform);
+
+        var added = new BuildProfile(BuildProfiles.FreeId(_profiles, platform.Folder), BuildProfiles.FreeName(_profiles, platform.Name), platform.Name);
+        int last = _profiles.FindLastIndex(profile => BuildProfiles.PlatformOf(profile) == platform);
+        _profiles.Insert(last < 0 ? _profiles.Count : last + 1, added);
+        _shown = added;
+        Save(profiles: true);
+        return added;
+    }
+
+    /// <summary>Copies the profile shown, with everything it says, under the next free id and name, after it, and shows the copy.</summary>
+    public BuildProfile Duplicate()
+    {
+        BuildProfile copy = _shown.Copy(BuildProfiles.FreeId(_profiles, _shown.Id), BuildProfiles.FreeName(_profiles, _shown.Name));
+        _profiles.Insert(_profiles.IndexOf(_shown) + 1, copy);
+        _shown = copy;
+        Save(profiles: true);
+        return copy;
+    }
+
+    /// <summary>Whether the profile shown can be deleted: not the last one, as a game with none builds nothing.</summary>
+    public bool CanDelete => _profiles.Count > 1;
+
+    /// <summary>Deletes the profile shown and shows the one after it, or before; where it was the one picked, the editor picks another.</summary>
+    public void Delete()
+    {
+        if (!CanDelete)
+        {
+            return;
+        }
+
+        int at = _profiles.IndexOf(_shown);
+        BuildProfile deleted = _shown;
+        _profiles.RemoveAt(at);
+        _shown = _profiles[Math.Min(at, _profiles.Count - 1)];
+        Save(profiles: true);
+        if (deleted == _active)
+        {
+            bool recompile = !deleted.Defines.SequenceEqual(BuildProfiles.Picked(_profiles, null)!.Defines);
+            _active = BuildProfiles.Picked(_profiles, null)!;
+            KeepActive(recompile);
+        }
+    }
+
+    /// <summary>Renames the profile shown, the name trimmed; why it cannot be, where it cannot, and nothing changed.</summary>
+    public string? Rename(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        if (BuildProfiles.WhyNotName(_profiles, _shown, name) is { } refused)
+        {
+            return refused;
+        }
+
+        if (_shown.Name != name.Trim())
+        {
+            _shown.Name = name.Trim();
+            Save(profiles: true);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Gives the profile shown another id, which its builds' folder and the command line then know it by;
+    /// why it cannot be, where it cannot, and nothing changed.
+    /// </summary>
+    public string? ChangeId(string id)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+
+        if (BuildProfiles.WhyNotId(_profiles, _shown, id) is { } refused)
+        {
+            return refused;
+        }
+
+        if (_shown.Id != id)
+        {
+            _shown.Id = id;
+            Save(profiles: true);
+            if (_shown == _active)
+            {
+                KeepActive(recompile: false);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Adds a symbol a profile compiles the game with: <paramref name="to"/>, one of <see cref="Profiles"/>, or the
+    /// one shown; why it cannot be, where it cannot.
+    /// </summary>
+    public string? AddDefine(string symbol, BuildProfile? to = null)
+    {
+        ArgumentNullException.ThrowIfNull(symbol);
+
+        BuildProfile profile = to is not null && _profiles.Contains(to) ? to : _shown;
+        string trimmed = symbol.Trim();
+        if (!BuildProfile.IsDefine(trimmed))
+        {
+            return "A symbol is a letter or an underscore, then letters, digits and underscores";
+        }
+
+        if (profile.Defines.Contains(trimmed))
+        {
+            return $"{profile.Name} has {trimmed} already";
+        }
+
+        profile.Defines.Add(trimmed);
+        DefinesChanged(profile);
+        return null;
+    }
+
+    /// <summary>Takes a symbol out of the profile shown.</summary>
+    public void RemoveDefine(string symbol)
+    {
+        if (_shown.Defines.Remove(symbol))
+        {
+            DefinesChanged(_shown);
+        }
+    }
+
+    /// <summary>A profile has other symbols: written, and the game compiled again where it is the one picked.</summary>
+    private void DefinesChanged(BuildProfile profile)
+    {
+        Save(profiles: true);
+        if (profile == _active)
+        {
+            KeepActive(recompile: true);
+        }
+    }
+
+    /// <summary>Keeps the profile picked in the project's cache, and says so where the game is to be compiled again.</summary>
+    private void KeepActive(bool recompile)
+    {
+        if (_project.Home.Length > 0 && BuildProfiles.Keep(_project.Home, _active) is { } problem)
+        {
+            Log.Write(LogSeverity.Warning, Source, problem);
+        }
+
+        if (recompile)
+        {
+            ActiveChanged?.Invoke(_active);
+        }
     }
 
     /// <summary>The scenes in the build, in its order.</summary>
@@ -95,7 +299,15 @@ public sealed class BuildSettingsViewModel
     /// platform shown one the editor builds for - the builder's, or another this system builds, the
     /// web on Windows and Linux - with what it needs installed.
     /// </summary>
-    public bool CanBuild => HasGame && !_builder.Busy && !_pack.Busy && (Platform == _builder.Platform || Platform.Builds) && !NeedsWebBuildSupport && AndroidMissing.Count == 0 && IOSMissing.Count == 0 && Unsettled() is null;
+    public bool CanBuild => HasGame && !_builder.Busy && !_pack.Busy && WhyNot is null && !NeedsWebBuildSupport && AndroidMissing.Count == 0 && IOSMissing.Count == 0 && Unsettled() is null;
+
+    /// <summary>
+    /// Why this editor cannot build the profile shown - <c>Building for macOS needs the editor running on a
+    /// Mac</c>, or a platform it does not know - or null where it can.
+    /// </summary>
+    public string? WhyNot => BuildProfiles.PlatformOf(_shown) is { } platform
+        ? platform.WhyNot
+        : $"This editor builds for no platform called {_shown.Platform}";
 
     /// <summary>What problems in Project Settings keep Build waiting, as one line, which the window shows; null for none. The editor's to set.</summary>
     public Func<string?> Unsettled { get; set; } = static () => null;
@@ -183,11 +395,11 @@ public sealed class BuildSettingsViewModel
     /// <summary>Why the last Install Android Build Support did not install it; null while none has failed.</summary>
     public string? AndroidBuildSupportProblem { get; private set; }
 
-    /// <summary>Where a build goes, as the window shows it: <c>builds/win64</c>.</summary>
-    public string Destination => $"{GameBuilder.BuildsFolder}/{Platform.Folder}";
+    /// <summary>Where a build of the profile shown goes, as the window shows it: <c>builds/win64</c>.</summary>
+    public string Destination => $"{GameBuilder.BuildsFolder}/{_shown.Id}";
 
-    /// <summary>The platform the window shows, which Build builds for where the editor can; the editor's own until another is picked.</summary>
-    public GamePlatform Platform { get; set; } = GamePlatform.Host;
+    /// <summary>The platform of the profile shown; the editor's own for one of a platform it does not know, which it does not build (<see cref="WhyNot"/>).</summary>
+    public GamePlatform Platform => BuildProfiles.PlatformOf(_shown) ?? GamePlatform.Host;
 
     /// <summary>
     /// What the build under way is doing - <c>Building pack 9 of 14 · scenes/orbit.scene</c>, then
@@ -268,21 +480,34 @@ public sealed class BuildSettingsViewModel
         _iosMissing = null;
         _reachStale = true;
 
+        string shown = _shown.Id;
+        BuildProfile before = _active;
         if (_project.Home.Length == 0)
         {
             _settings = new BuildSettings();
-            Rows();
-            return;
+        }
+        else
+        {
+            try
+            {
+                _settings = BuildSettings.Read(_project.Home);
+            }
+            catch (Exception unread) when (unread is FormatException or IOException)
+            {
+                Problem = $"{BuildSettings.PathName} could not be read, so it is left as it is: {unread.Message}";
+                _settings = new BuildSettings();
+            }
         }
 
-        try
+        // The profile picked is the one kept, read again as the game's list may have changed under it, as a
+        // teammate's change pulled does; the game is compiled again where its symbols are not those it had.
+        _profiles = BuildProfiles.Of(_settings);
+        _active = BuildProfiles.Picked(_profiles, _project.Home.Length > 0 ? BuildProfiles.KeptIn(_project.Home) : null)!;
+        _shown = _profiles.Find(profile => profile.Id == shown) ?? _active;
+        if (_project.Home.Length > 0)
         {
-            _settings = BuildSettings.Read(_project.Home);
-        }
-        catch (Exception unread) when (unread is FormatException or IOException)
-        {
-            Problem = $"{BuildSettings.PathName} could not be read, so it is left as it is: {unread.Message}";
-            _settings = new BuildSettings();
+            KeepActive(recompile: _keptFor == _project.Home && !_active.Defines.SequenceEqual(before.Defines));
+            _keptFor = _project.Home;
         }
 
         Rows();
@@ -294,13 +519,13 @@ public sealed class BuildSettingsViewModel
     /// </summary>
     public bool AndroidAppBundle
     {
-        get => _settings.AndroidAppBundle;
+        get => _shown.AndroidAppBundle;
         set
         {
-            if (_settings.AndroidAppBundle != value)
+            if (_shown.AndroidAppBundle != value)
             {
-                _settings.AndroidAppBundle = value;
-                Save();
+                _shown.AndroidAppBundle = value;
+                Save(profiles: true);
             }
         }
     }
@@ -311,13 +536,13 @@ public sealed class BuildSettingsViewModel
     /// </summary>
     public bool AndroidUpload
     {
-        get => _settings.AndroidUpload;
+        get => _shown.AndroidUpload;
         set
         {
-            if (_settings.AndroidUpload != value)
+            if (_shown.AndroidUpload != value)
             {
-                _settings.AndroidUpload = value;
-                Save();
+                _shown.AndroidUpload = value;
+                Save(profiles: true);
             }
         }
     }
@@ -334,13 +559,13 @@ public sealed class BuildSettingsViewModel
     /// <summary>The Google Play track an upload goes to, one of <see cref="BuildSettings.AndroidTracks"/>. Written at once.</summary>
     public string AndroidTrack
     {
-        get => _settings.AndroidTrack;
+        get => _shown.AndroidTrack;
         set
         {
-            if (_settings.AndroidTrack != value && BuildSettings.AndroidTracks.Contains(value))
+            if (_shown.AndroidTrack != value && BuildSettings.AndroidTracks.Contains(value))
             {
-                _settings.AndroidTrack = value;
-                Save();
+                _shown.AndroidTrack = value;
+                Save(profiles: true);
             }
         }
     }
@@ -351,13 +576,13 @@ public sealed class BuildSettingsViewModel
     /// </summary>
     public bool IOSDevice
     {
-        get => _settings.IOSDevice;
+        get => _shown.IOSDevice;
         set
         {
-            if (_settings.IOSDevice != value)
+            if (_shown.IOSDevice != value)
             {
-                _settings.IOSDevice = value;
-                Save();
+                _shown.IOSDevice = value;
+                Save(profiles: true);
             }
         }
     }
@@ -368,13 +593,13 @@ public sealed class BuildSettingsViewModel
     /// </summary>
     public bool IOSAppStore
     {
-        get => _settings.IOSAppStore;
+        get => _shown.IOSAppStore;
         set
         {
-            if (_settings.IOSAppStore != value)
+            if (_shown.IOSAppStore != value)
             {
-                _settings.IOSAppStore = value;
-                Save();
+                _shown.IOSAppStore = value;
+                Save(profiles: true);
             }
         }
     }
@@ -382,13 +607,13 @@ public sealed class BuildSettingsViewModel
     /// <summary>Whether a build for App Store Connect is sent there once it is made, Player's build number raised after; only with <see cref="IOSAppStore"/>. Written at once.</summary>
     public bool IOSUpload
     {
-        get => _settings.IOSUpload;
+        get => _shown.IOSUpload;
         set
         {
-            if (_settings.IOSUpload != value)
+            if (_shown.IOSUpload != value)
             {
-                _settings.IOSUpload = value;
-                Save();
+                _shown.IOSUpload = value;
+                Save(profiles: true);
             }
         }
     }
@@ -471,7 +696,7 @@ public sealed class BuildSettingsViewModel
         return added;
     }
 
-    /// <summary>Starts building the game for the platform shown, into <c>builds/win64</c>; and, with <paramref name="andRun"/>, starts it once it is built.</summary>
+    /// <summary>Starts building the profile shown, into its folder, <c>builds/win64</c>; and, with <paramref name="andRun"/>, starts it once it is built.</summary>
     public void Build(bool andRun)
     {
         if (!CanBuild)
@@ -482,7 +707,7 @@ public sealed class BuildSettingsViewModel
         _andRun = andRun;
         _ended = null;
         Log.Write(LogSeverity.Info, Source, andRun ? $"Build And Run, into {Destination}" : $"Build, into {Destination}");
-        _builder.Platform = Platform;
+        _builder.Profile = _shown.Copy(_shown.Id, _shown.Name);
         _builder.ForRunning = andRun;
         _builder.StartDefault();
     }
@@ -635,7 +860,7 @@ public sealed class BuildSettingsViewModel
             return;
         }
 
-        string folder = GameBuilder.FolderFor(_project.Home, Platform.Folder);
+        string folder = GameBuilder.FolderFor(_project.Home, _shown.Id);
         bool here = _ended is { Executable: { } built } && Path.GetDirectoryName(built) is { } within && Path.GetFullPath(within) == Path.GetFullPath(folder);
         RevealRequested?.Invoke(here && (File.Exists(_ended!.Executable) || Directory.Exists(_ended.Executable)) ? _ended.Executable! : folder);
     }
@@ -670,13 +895,21 @@ public sealed class BuildSettingsViewModel
         _andRun = false;
     }
 
-    /// <summary>Writes the list, each scene where it is now, and shows it again.</summary>
-    private void Save()
+    /// <summary>
+    /// Writes the list, each scene where it is now, and shows it again; with <paramref name="profiles"/>,
+    /// the profiles too, which a game that changed one has as its own from then on.
+    /// </summary>
+    private void Save(bool profiles = false)
     {
         if (Problem is not null || _project.Home.Length == 0)
         {
             Rows();
             return;
+        }
+
+        if (profiles)
+        {
+            _settings.Profiles = _profiles;
         }
 
         _settings = _settings.Resolved(_project.Database);

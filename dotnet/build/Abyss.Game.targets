@@ -18,6 +18,18 @@
     beside it. See rust/crates/abyss-player/src/lib.rs. For the web, Abyss.Web.targets.
   -->
 
+  <!--
+    The symbols of the Build Profile a build is of, or of the one picked in the editor on this computer,
+    which the game and its packages are compiled with: AbyssDefines, a semicolon between each. A build
+    of a profile gives its own on the command line (escaped, %3B), to every project it builds; else they
+    are the picked profile's, which the editor keeps in the game's cache folder, so its own build and a
+    code editor compile with them alike (see BuildProfiles.cs).
+  -->
+  <Import Project="$(MSBuildProjectDirectory)/cache/build-profile.props" Condition="Exists('$(MSBuildProjectDirectory)/cache/build-profile.props')" />
+  <PropertyGroup Condition="'$(AbyssDefines)' != ''">
+    <DefineConstants>$(DefineConstants);$(AbyssDefines)</DefineConstants>
+  </PropertyGroup>
+
   <!-- Where cargo is and the engine's Rust, for a game no Directory.Build.props of the engine's is above. -->
   <Import Project="Abyss.Cargo.props" Condition="'$(AbyssRustRoot)' == ''" />
 

@@ -22,12 +22,25 @@ A build compiles your C# ahead of time with .NET's NativeAOT, so players don't n
 1. Choose **File ▸ Build Settings…** (Ctrl+Shift+B).
 2. Drag scenes from the **Project** panel into **Scenes In Build**, or click **Add Open Scenes**.
 3. Tick the scenes to build and drag them into order. The game opens with the first ticked scene.
-4. Pick a platform on the left.
+4. Pick a profile on the left.
 5. Click **Build**, or **Build And Run** to start the game once it's built.
 
 Under the list, grayed, are the other scenes the build packs: each scene a `SceneRef` field names, with the file that names it, and each addressable scene, with its group if it isn't the default. An unticked scene in the list that's packed anyway shows why on its row.
 
 If a build fails, the **Logs** panel says why.
+
+### Build Profiles
+
+The left side of Build Settings lists your game's **Build Profiles**. A new project has one for each platform. Add more to build one platform in several ways, such as one profile for each store you sell in.
+
+- **+** adds a profile for a platform. The buttons beside it duplicate and delete the profile shown. Right-click a profile for the same.
+- **Name** is what Build Settings and the toolbar show.
+- **ID** names the build's folder, `builds/<id>`, and is what `--profile` takes. It uses lowercase letters, digits and hyphens.
+- **Symbols** are compiled into your C# and your packages' C# in the profile's builds, for code such as `#if STEAM`.
+
+The menu beside **Play** picks a profile on this computer. The editor compiles your game with that profile's symbols, and code editors see them too. Each teammate picks their own, as the pick isn't saved in the project.
+
+Once you change a profile, the list is saved in `settings/build.json`.
 
 ## What a build writes
 
@@ -192,14 +205,14 @@ Start the editor with `--build` to build a game and quit:
 ```shell
 AbyssEditor --project path/to/SpaceRace --build
 AbyssEditor --project path/to/SpaceRace --build path/to/out
-AbyssEditor --project path/to/SpaceRace --build --platform web
+AbyssEditor --project path/to/SpaceRace --build --profile web
 ```
 
 | Option | Description |
 | --- | --- |
 | `--project` | The game's folder. |
 | `--build` | Builds into the folder you give, or into the game's `builds` folder. |
-| `--platform` | `web`, `android`, `ios`, or the desktop the editor runs on. |
+| `--profile` | The ID of the [Build Profile](#build-profiles) to build. Without it, the profile picked on this computer, or the only one for the editor's platform. |
 | `--version`, `--android-version-code`, `--ios-build-number` | The Version, the Android version code and the iOS build number. |
 | `--ios-upload` | Builds iOS for App Store Connect and uploads it. |
 | `--google-play-upload` | Builds an App Bundle and uploads it to internal testing, or to the track named after it: `alpha`, `beta` or `production`. |

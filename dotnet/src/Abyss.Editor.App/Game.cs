@@ -52,6 +52,24 @@ internal sealed class GameProject : IPlayerPublisher
     /// <summary>The game's C# project file.</summary>
     public string ProjectFile { get; }
 
+    /// <summary>The symbols the build under way compiles the game with, its Build Profile's.</summary>
+    private IReadOnlyList<string> _publishing = [];
+
+    /// <inheritdoc/>
+    public void Building(BuildProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        _publishing = [.. profile.Defines];
+    }
+
+    /// <summary>
+    /// What tells MSBuild the symbols a build compiles with, <c>-p:AbyssDefines=STEAM%3BDEMO</c>: escaped, as a
+    /// command line's <c>-p:</c> takes a bare semicolon for the start of another property. Given for a
+    /// profile with none too, as it wins over those of the profile picked in the editor, which the game's
+    /// project reads from the cache (<see cref="BuildProfiles.Keep"/>).
+    /// </summary>
+    internal static string DefinesArgument(IReadOnlyList<string> defines) => $"-p:AbyssDefines={string.Join("%3B", defines)}";
+
     /// <summary>The folder it is in, which is the game's.</summary>
     public string Folder { get; }
 
@@ -442,7 +460,7 @@ internal sealed class GameProject : IPlayerPublisher
         foreach (string argument in (string[])[
             .. command ?? ["publish", ProjectFile, "-c", "Release"], "-nologo", "-nodeReuse:false",
             "-p:AbyssPlayer=true", $"-p:AbyssPlayerOutput={Path.TrimEndingDirectorySeparator(folder)}{Path.DirectorySeparatorChar}",
-            $"-p:AbyssPlayerName={name}", .. options])
+            $"-p:AbyssPlayerName={name}", DefinesArgument(_publishing), .. options])
         {
             start.ArgumentList.Add(argument);
         }

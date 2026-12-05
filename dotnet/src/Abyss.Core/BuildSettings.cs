@@ -13,8 +13,8 @@ public sealed record BuildScene(string Path, AssetGuid Guid, bool Enabled = true
 }
 
 /// <summary>
-/// What a build makes of a game: its scenes, the first of which it opens, and how each platform
-/// packages it, in <c>settings/build.json</c> in the game's folder beside its assets. The game's name
+/// What a build makes of a game: its scenes, the first of which it opens, and the ways it is built
+/// (<see cref="BuildProfile"/>), in <c>settings/build.json</c> in the game's folder beside its assets. The game's name
 /// and window are Player's (<see cref="PlayerSettings"/>).
 /// </summary>
 /// <remarks>
@@ -38,13 +38,6 @@ public sealed class BuildSettings
     /// <summary>The version this build writes and reads.</summary>
     public const int CurrentVersion = 1;
 
-    /// <summary>
-    /// Whether a build for Android makes an App Bundle, <c>.aab</c>, the file Google Play takes and
-    /// makes each phone's app from, rather than an APK a phone installs. Build And Run always makes an
-    /// APK, to install.
-    /// </summary>
-    public bool AndroidAppBundle { get; set; }
-
     /// <summary>The Google Play track an upload goes to unless a game says: internal testing.</summary>
     public const string DefaultAndroidTrack = "internal";
 
@@ -55,32 +48,11 @@ public sealed class BuildSettings
     public static IReadOnlyList<string> AndroidTracks { get; } = [DefaultAndroidTrack, "alpha", "beta", "production"];
 
     /// <summary>
-    /// Whether an App Bundle is uploaded to Google Play once it is made, to <see cref="AndroidTrack"/>, with Player's
-    /// Google Play key; only with <see cref="AndroidAppBundle"/>.
+    /// The ways the game is built, as Build Settings lists them; null where the game has never changed
+    /// them, and the editor lists one for each platform it knows, so a platform it comes to know later
+    /// reaches the game too. Written once they change.
     /// </summary>
-    public bool AndroidUpload { get; set; }
-
-    /// <summary>The Google Play track an upload goes to, one of <see cref="AndroidTracks"/>.</summary>
-    public string AndroidTrack { get; set; } = DefaultAndroidTrack;
-
-    /// <summary>
-    /// Whether a build for iOS is for an iPhone or an iPad, signed for the developer's team, rather
-    /// than for the Simulator on this Mac, which needs no team; the Simulator unless a game says.
-    /// </summary>
-    public bool IOSDevice { get; set; }
-
-    /// <summary>
-    /// Whether a build for iOS makes an <c>.ipa</c> for App Store Connect, signed for the App Store
-    /// with the team's Apple Distribution certificate, rather than an app to install. Build And Run
-    /// always makes an app, for the Simulator or the device as <see cref="IOSDevice"/> says.
-    /// </summary>
-    public bool IOSAppStore { get; set; }
-
-    /// <summary>
-    /// Whether a build for App Store Connect is sent there once it is made, with the Apple Account
-    /// signed in to Xcode, rather than left as an <c>.ipa</c> to send; only with <see cref="IOSAppStore"/>.
-    /// </summary>
-    public bool IOSUpload { get; set; }
+    public List<BuildProfile>? Profiles { get; set; }
 
     /// <summary>The scenes in the build, in its order: the first ticked is the one the game opens.</summary>
     public List<BuildScene> Scenes { get; } = [];
@@ -127,21 +99,19 @@ public sealed class BuildSettings
             }
 
             var settings = new BuildSettings();
-            if (root.TryGetProperty("android", out JsonElement android))
+            if (root.TryGetProperty("profiles", out JsonElement profiles))
             {
-                settings.AndroidAppBundle = android.TryGetProperty("appBundle", out JsonElement bundle) && bundle.ValueKind == JsonValueKind.True;
-                settings.AndroidUpload = android.TryGetProperty("upload", out JsonElement upload) && upload.ValueKind == JsonValueKind.True;
+                settings.Profiles = [];
+                foreach (JsonElement entry in profiles.EnumerateArray())
+                {
+                    BuildProfile profile = BuildProfile.Parse(entry);
+                    if (settings.Profiles.Exists(each => each.Id == profile.Id))
+                    {
+                        throw new FormatException($"two profiles in it have the id '{profile.Id}'");
+                    }
 
-                // A track Google Play does not name is internal testing, the one no player sees.
-                string? track = JsonFiles.StringOrNull(android, "track");
-                settings.AndroidTrack = track is not null && AndroidTracks.Contains(track) ? track : DefaultAndroidTrack;
-            }
-
-            if (root.TryGetProperty("ios", out JsonElement ios))
-            {
-                settings.IOSDevice = ios.TryGetProperty("device", out JsonElement device) && device.ValueKind == JsonValueKind.True;
-                settings.IOSAppStore = ios.TryGetProperty("appStore", out JsonElement store) && store.ValueKind == JsonValueKind.True;
-                settings.IOSUpload = ios.TryGetProperty("upload", out JsonElement upload) && upload.ValueKind == JsonValueKind.True;
+                    settings.Profiles.Add(profile);
+                }
             }
 
             if (root.TryGetProperty("scenes", out JsonElement scenes))
@@ -168,53 +138,22 @@ public sealed class BuildSettings
         }
     }
 
-    /// <summary>The settings as their file holds them: only what differs from what a build assumes, and every scene.</summary>
+    /// <summary>The settings as their file holds them: the profiles once they changed, and every scene.</summary>
     public string ToJson()
     {
         return JsonFiles.FileText(writer =>
         {
             writer.WriteStartObject();
             writer.WriteNumber("abyssBuild", CurrentVersion);
-            if (AndroidAppBundle || AndroidUpload || AndroidTrack != DefaultAndroidTrack)
+            if (Profiles is not null)
             {
-                writer.WriteStartObject("android");
-                if (AndroidAppBundle)
+                writer.WriteStartArray("profiles");
+                foreach (BuildProfile profile in Profiles)
                 {
-                    writer.WriteBoolean("appBundle", true);
+                    profile.Write(writer);
                 }
 
-                if (AndroidUpload)
-                {
-                    writer.WriteBoolean("upload", true);
-                }
-
-                if (AndroidTrack != DefaultAndroidTrack)
-                {
-                    writer.WriteString("track", AndroidTrack);
-                }
-
-                writer.WriteEndObject();
-            }
-
-            if (IOSDevice || IOSAppStore || IOSUpload)
-            {
-                writer.WriteStartObject("ios");
-                if (IOSDevice)
-                {
-                    writer.WriteBoolean("device", true);
-                }
-
-                if (IOSAppStore)
-                {
-                    writer.WriteBoolean("appStore", true);
-                }
-
-                if (IOSUpload)
-                {
-                    writer.WriteBoolean("upload", true);
-                }
-
-                writer.WriteEndObject();
+                writer.WriteEndArray();
             }
 
             writer.WriteStartArray("scenes");
@@ -253,14 +192,15 @@ public sealed class BuildSettings
 
     /// <summary>
     /// The settings with each scene named by the path it is at now - found by its identity where it
-    /// was moved - as a build packs them; one that is nowhere keeps the path it had.
+    /// was moved - as a build packs them; one that is nowhere keeps the path it had. The profiles are the
+    /// same ones.
     /// </summary>
     /// <param name="database">The game's assets.</param>
     public BuildSettings Resolved(AssetDatabase database)
     {
         ArgumentNullException.ThrowIfNull(database);
 
-        var resolved = new BuildSettings { AndroidAppBundle = AndroidAppBundle, AndroidUpload = AndroidUpload, AndroidTrack = AndroidTrack, IOSDevice = IOSDevice, IOSAppStore = IOSAppStore, IOSUpload = IOSUpload };
+        var resolved = new BuildSettings { Profiles = Profiles };
         foreach (BuildScene scene in Scenes)
         {
             string path = database.Resolve(scene.Guid, scene.Path) ?? scene.Path;

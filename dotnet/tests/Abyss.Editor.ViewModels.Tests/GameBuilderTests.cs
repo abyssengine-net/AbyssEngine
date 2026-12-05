@@ -60,7 +60,7 @@ public sealed class GameBuilderTests : IDisposable
 
         // Built for Windows, whatever the tests run on, but where a test says another platform; told
         // nothing by the environment the tests run in.
-        editor.Build.Platform = GamePlatform.Windows;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Windows);
         editor.Build.Environment = static _ => null;
         return editor;
     }
@@ -438,7 +438,7 @@ public sealed class GameBuilderTests : IDisposable
     public void ForLinuxTheExecutableIsTheGamesNameAlone()
     {
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.Linux;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Linux);
         var publisher = new Publisher { Platform = GamePlatform.Linux };
         editor.Build.Publisher = publisher;
         editor.Build.StartDefault();
@@ -465,7 +465,7 @@ public sealed class GameBuilderTests : IDisposable
         }
 
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.Web;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Web);
         ThirdPartyNotice[] carried = [new ThirdPartyNotice("wasm-bindgen", "0.2.128", "MIT OR Apache-2.0", null, ["wasm-bindgen's MIT license"])];
         var publisher = new Publisher { Platform = GamePlatform.Web, Carried = carried };
         editor.Build.Publisher = publisher;
@@ -500,7 +500,7 @@ public sealed class GameBuilderTests : IDisposable
         File.Copy(Logo(64), Path.Combine(Assets, "logo.png"));
         new PlayerSettings { Product = "Orbit", Icon = new SettingsImage("logo.png", AssetGuid.None), WebPage = WebPage.Framed, WebBackground = "#f6eefb", WebAccent = "#e0457b", WebBadge = false }.Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.Web;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Web);
         var publisher = new Publisher { Platform = GamePlatform.Web };
         editor.Build.Publisher = publisher;
         editor.Build.StartDefault();
@@ -531,7 +531,7 @@ public sealed class GameBuilderTests : IDisposable
         File.Copy(Logo(256), Path.Combine(Assets, "logo.png"));
         new PlayerSettings { Icon = new SettingsImage("logo.png", AssetGuid.None) }.Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.Linux;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Linux);
         var publisher = new Publisher { Platform = GamePlatform.Linux };
         editor.Build.Publisher = publisher;
         editor.Build.StartDefault();
@@ -568,7 +568,7 @@ public sealed class GameBuilderTests : IDisposable
         File.Copy(Logo(256), Path.Combine(Assets, "logo.png"));
         new PlayerSettings { Company = "Abyss Samples", Product = "Orbit", Version = "2.0.1", Icon = new SettingsImage("logo.png", AssetGuid.None), MacBundleIdentifier = "net.abyss-samples.orbit" }.Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.Mac;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Mac);
         var publisher = new Publisher { Platform = GamePlatform.Mac, Carried = [new ThirdPartyNotice("Bevy", "0.19", "MIT", "https://bevy.org", [])] };
         editor.Build.Publisher = publisher;
         editor.Build.StartDefault();
@@ -607,7 +607,7 @@ public sealed class GameBuilderTests : IDisposable
     {
         new PlayerSettings { Company = "Abyss Samples", Product = "Orbit" }.Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.Mac;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Mac);
         var publisher = new Publisher { Platform = GamePlatform.Mac };
         editor.Build.Publisher = publisher;
         editor.Build.StartDefault();
@@ -632,7 +632,7 @@ public sealed class GameBuilderTests : IDisposable
     {
         new PlayerSettings { Product = "Orbit", Identifier = "net.abyss-samples.orbit" }.Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.Mac;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Mac);
         var publisher = new Publisher { Platform = GamePlatform.Mac };
         editor.Build.Publisher = publisher;
         editor.Build.StartDefault();
@@ -655,7 +655,7 @@ public sealed class GameBuilderTests : IDisposable
         File.Copy(Logo(256), Path.Combine(Assets, "logo.png"));
         new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSOrientation = ScreenOrientation.Portrait, Icon = new SettingsImage("logo.png", AssetGuid.None) }.Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.IOS;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.IOS);
         var xcode = new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
         editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
         {
@@ -718,7 +718,7 @@ public sealed class GameBuilderTests : IDisposable
     {
         new PlayerSettings { Product = "Orbit" }.Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.IOS;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.IOS);
         editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
         {
             missing = ["Xcode, from the App Store, with its iOS platform (Xcode > Settings > Components)"];
@@ -757,11 +757,10 @@ public sealed class GameBuilderTests : IDisposable
     public void ForAnIPhoneTheAppIsSignedForThePlayersTeam()
     {
         new PlayerSettings { Product = "Orbit", IOSBundleIdentifier = "net.abyssengine.orbit" }.Write(_game);
-        BuildSettings builds = BuildSettings.Read(_game);
+        BuildProfile builds = BuildProfiles.For(GamePlatform.IOS);
         builds.IOSDevice = true;
-        builds.Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.IOS;
+        editor.Build.Profile = builds;
         var xcode = new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
         editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
         {
@@ -821,11 +820,10 @@ public sealed class GameBuilderTests : IDisposable
         File.WriteAllText(Path.Combine(package, "ios", IOSPackagePlists.InfoPlist), Plist("<key>GADApplicationIdentifier</key><string>ca-app-pub-3940256099942544~1458002511</string>"));
         File.WriteAllText(Path.Combine(package, "ios", IOSPackagePlists.Entitlements), Plist("<key>aps-environment</key><string>development</string>"));
         new PlayerSettings { Product = "Orbit", IOSBundleIdentifier = "net.abyssengine.orbit", IOSTeam = "5KP73JJQPH", IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
-        BuildSettings builds = BuildSettings.Read(_game);
+        BuildProfile builds = BuildProfiles.For(GamePlatform.IOS);
         builds.IOSDevice = true;
-        builds.Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.IOS;
+        editor.Build.Profile = builds;
         editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
         {
             missing = [];
@@ -857,7 +855,6 @@ public sealed class GameBuilderTests : IDisposable
 
         // For App Store Connect: signed ad hoc with what the package asks, which Xcode keeps as it exports it.
         builds.IOSAppStore = true;
-        builds.Write(_game);
         editor.Build.StartDefault();
         GameBuilt exported = Built(editor);
         Assert.True(exported.Succeeded, string.Join("; ", exported.Errors));
@@ -886,11 +883,10 @@ public sealed class GameBuilderTests : IDisposable
     public void ForAppStoreConnectTheAppIsArchivedAndExportedAsAnIpa()
     {
         new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSBuildNumber = 7 }.Write(_game);
-        BuildSettings builds = BuildSettings.Read(_game);
+        BuildProfile builds = BuildProfiles.For(GamePlatform.IOS);
         builds.IOSAppStore = true;
-        builds.Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.IOS;
+        editor.Build.Profile = builds;
         var xcode = new IOSTools("/Applications/Xcode.app/Contents/Developer", "26.1");
         editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
         {
@@ -979,12 +975,11 @@ public sealed class GameBuilderTests : IDisposable
     public void ForAppStoreConnectTheIpaIsSentAndPlayersBuildNumberRaised()
     {
         new PlayerSettings { Product = "Orbit", Version = "2.0.1", IOSBundleIdentifier = "net.abyssengine.orbit", IOSBuildNumber = 7, IOSTeam = "5KP73JJQPH", IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
-        BuildSettings builds = BuildSettings.Read(_game);
+        BuildProfile builds = BuildProfiles.For(GamePlatform.IOS);
         builds.IOSAppStore = true;
         builds.IOSUpload = true;
-        builds.Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.IOS;
+        editor.Build.Profile = builds;
         editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
         {
             missing = [];
@@ -1051,7 +1046,7 @@ public sealed class GameBuilderTests : IDisposable
         };
         Player("2X9R4HXF34").Write(_game);
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.IOS;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.IOS);
         editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
         {
             missing = [];
@@ -1104,7 +1099,7 @@ public sealed class GameBuilderTests : IDisposable
         new PlayerSettings { Product = "Orbit", Version = "2.0.1", AndroidPackage = "net.abyssengine.orbit", AndroidOrientation = ScreenOrientation.Portrait }.Write(_game);
         EditorViewModel editor = Editor();
         var tools = new AndroidTools("sdk", "ndk", "java", "gradle");
-        editor.Build.Platform = GamePlatform.Android;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Android);
         editor.Build.FindAndroidTools = (out IReadOnlyList<string> missing) =>
         {
             missing = [];
@@ -1148,7 +1143,7 @@ public sealed class GameBuilderTests : IDisposable
         new PlayerSettings { Product = "Orbit", Version = "1.2.3", AndroidPackage = "net.abyssengine.orbit" }.Write(_game);
         string written = File.ReadAllText(PlayerSettings.FileIn(_game));
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.Android;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Android);
         editor.Build.FindAndroidTools = (out IReadOnlyList<string> missing) =>
         {
             missing = [];
@@ -1206,9 +1201,8 @@ public sealed class GameBuilderTests : IDisposable
         string keystore = Path.Combine(_game, "orbit.keystore");
         File.WriteAllText(keystore, "a keystore");
         new PlayerSettings { Product = "Orbit", Version = "1.0.0", AndroidPackage = "net.abyssengine.orbit", AndroidReleaseKey = true, AndroidKeystore = "orbit.keystore", AndroidKeyAlias = "orbit" }.Write(_game);
-        new BuildSettings { AndroidAppBundle = true }.Write(_game);
-        EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.Android;
+                EditorViewModel editor = Editor();
+        editor.Build.Profile = new BuildProfile("android", "Android", "Android") { AndroidAppBundle = true };
         editor.Build.FindAndroidTools = (out IReadOnlyList<string> missing) =>
         {
             missing = [];
@@ -1275,9 +1269,8 @@ public sealed class GameBuilderTests : IDisposable
             AndroidGooglePlayKey = play,
         }.Write(_game);
         Player(release: true, play: null);
-        new BuildSettings { AndroidAppBundle = true, AndroidUpload = true, AndroidTrack = "beta" }.Write(_game);
-        EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.Android;
+                EditorViewModel editor = Editor();
+        editor.Build.Profile = new BuildProfile("android", "Android", "Android") { AndroidAppBundle = true, AndroidUpload = true, AndroidTrack = "beta" };
         editor.Build.FindAndroidTools = (out IReadOnlyList<string> missing) =>
         {
             missing = [];
@@ -1415,7 +1408,7 @@ public sealed class GameBuilderTests : IDisposable
     public void ForAndroidAGameIsNotBuiltWithoutAPackageNameOrTheTools()
     {
         EditorViewModel editor = Editor();
-        editor.Build.Platform = GamePlatform.Android;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Android);
         editor.Build.FindAndroidTools = (out IReadOnlyList<string> missing) =>
         {
             missing = ["the Android NDK 27 or newer, which Android Studio's SDK Manager installs", "Gradle"];

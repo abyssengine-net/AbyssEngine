@@ -25,7 +25,7 @@ public sealed partial class PanelsTests
         using var going = new ManualResetEventSlim();
         var editor = new EditorViewModel(new Immediately(world));
         editor.Project.Scan(folder.Root);
-        editor.Build.Platform = GamePlatform.Windows;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Windows);
         editor.Build.Publisher = new HeldPublisher(going);
         var panels = new Panels(editor);
         Settle(gui, panels);
@@ -68,8 +68,8 @@ public sealed partial class PanelsTests
         var editor = new EditorViewModel(new Immediately(world));
         editor.Project.Scan(folder.Root);
         // The computer's own, which is the only desktop an editor builds.
-        editor.Build.Platform = GamePlatform.Host;
-        editor.BuildSettings.Platform = GamePlatform.Host;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Host);
+        editor.BuildSettings.Show(editor.BuildSettings.Profiles.First(profile => profile.Platform == GamePlatform.Host.Name));
         editor.Build.Publisher = new HeldPublisher(going);
         var panels = new Panels(editor);
         Settle(gui, panels);

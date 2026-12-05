@@ -21,6 +21,14 @@ public sealed record PlayerPublished(string? Executable, IReadOnlyList<string> E
 /// <summary>Builds the executable a game is played from, with the platform's tools; see <see cref="GameBuilder"/>.</summary>
 public interface IPlayerPublisher
 {
+    /// <summary>
+    /// Says which Build Profile the builds that follow are of, before the first: the symbols the game and
+    /// its packages are compiled with. Nothing, unless a publisher says.
+    /// </summary>
+    void Building(BuildProfile profile)
+    {
+    }
+
     /// <summary>Builds the game's executable into a folder, under a name, and says where it is or what went wrong.</summary>
     /// <remarks>Called off the interface thread, and takes as long as compiling the game takes.</remarks>
     /// <param name="folder">Where the executable goes, its whole path.</param>
@@ -250,8 +258,15 @@ public sealed class GameBuilder
     /// <summary>What builds the game's executable; null with no game open, which builds nothing.</summary>
     public IPlayerPublisher? Publisher { get; set; }
 
-    /// <summary>The platform it builds for: the one the editor runs on, unless a test says otherwise.</summary>
-    public GamePlatform Platform { get; set; } = GamePlatform.Host;
+    /// <summary>
+    /// The Build Profile it builds: its platform, the folder under <c>builds</c> its id names, the symbols
+    /// the game is compiled with, and what Android and iOS make. The default profile of the platform the
+    /// editor runs on, unless told another.
+    /// </summary>
+    public BuildProfile Profile { get; set; } = BuildProfiles.For(GamePlatform.Host);
+
+    /// <summary>The platform it builds for, the profile's; the one the editor runs on for a profile of a platform it does not know, which Build Settings and the command line never build.</summary>
+    public GamePlatform Platform => BuildProfiles.PlatformOf(Profile) ?? GamePlatform.Host;
 
     /// <summary>
     /// What a build is told on the editor's command line past what Player says - its Version, its
@@ -386,12 +401,12 @@ public sealed class GameBuilder
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
         {
-            _folder = Path.GetFullPath(FolderFor(home, Platform.Folder));
+            _folder = Path.GetFullPath(FolderFor(home, Profile.Id));
             Land(new GameBuilt(_folder, null, null, [$"the builds folder could not be made: {refused.Message}"]));
             return;
         }
 
-        Start(FolderFor(home, Platform.Folder));
+        Start(FolderFor(home, Profile.Id));
     }
 
     /// <summary>Whether a game is being built.</summary>
@@ -600,7 +615,7 @@ public sealed class GameBuilder
         }
 
         _playKey = null;
-        if (GooglePlayTrackWanted(_project.Home) is null)
+        if (GooglePlayTrackWanted() is null)
         {
             return null;
         }
@@ -621,31 +636,11 @@ public sealed class GameBuilder
         "Google Play takes an App Bundle signed with the release key alone: turn on Release Key in Project Settings > Player > Android's Publishing";
 
     /// <summary>
-    /// The Google Play track a build for Android uploads to: the command line's, else Build Settings' where they ask
+    /// The Google Play track a build for Android uploads to: the command line's, else the profile's where it asks
     /// for an App Bundle uploaded; null for none, and for Build And Run, which makes an APK to install.
     /// </summary>
-    private string? GooglePlayTrackWanted(string home)
-    {
-        if (ForRunning)
-        {
-            return null;
-        }
-
-        if (CommandLine.GooglePlayTrack is { } track)
-        {
-            return track;
-        }
-
-        try
-        {
-            BuildSettings settings = home.Length > 0 && File.Exists(BuildSettings.FileIn(home)) ? BuildSettings.Read(home) : new BuildSettings();
-            return settings.AndroidAppBundle && settings.AndroidUpload ? settings.AndroidTrack : null;
-        }
-        catch (Exception unread) when (unread is FormatException or IOException)
-        {
-            return null;
-        }
-    }
+    private string? GooglePlayTrackWanted() =>
+        ForRunning ? null : CommandLine.GooglePlayTrack ?? (Profile.AndroidAppBundle && Profile.AndroidUpload ? Profile.AndroidTrack : null);
 
     /// <summary>What stops an iOS build before it starts: no bundle identifier, or one Apple refuses, or no Xcode that builds for iOS; null for nothing.</summary>
     private string? IOSRefused()
@@ -656,8 +651,8 @@ public sealed class GameBuilder
             return refused;
         }
 
-        bool appStore = !ForRunning && (CommandLine.IOSUpload || IOSAppStoreWanted(_project.Home));
-        if ((IOSDeviceWanted(_project.Home) || appStore) && !PlayerSettings.IsAppleTeam(player.IOSTeam))
+        bool appStore = !ForRunning && (CommandLine.IOSUpload || Profile.IOSAppStore);
+        if ((Profile.IOSDevice || appStore) && !PlayerSettings.IsAppleTeam(player.IOSTeam))
         {
             return NoIOSTeam;
         }
@@ -797,9 +792,10 @@ public sealed class GameBuilder
             : Platform == GamePlatform.Android
                 ? $"building {_name} for Android into {_folder}: compiling the game ahead of time for Android, linking it with the engine, and making the app"
                 : Platform == GamePlatform.IOS
-                ? $"building {_name} for {(!ForRunning && (CommandLine.IOSUpload || IOSAppStoreWanted(_project.Home)) ? "App Store Connect" : IOSDeviceWanted(_project.Home) ? "an iPhone or an iPad" : "the iOS Simulator")} into {_folder}: compiling the game ahead of time for iOS, linking it with the engine, and making the app"
+                ? $"building {_name} for {(!ForRunning && (CommandLine.IOSUpload || Profile.IOSAppStore) ? "App Store Connect" : Profile.IOSDevice ? "an iPhone or an iPad" : "the iOS Simulator")} into {_folder}: compiling the game ahead of time for iOS, linking it with the engine, and making the app"
                 : $"building {_name}'s player into {_folder}: compiling the game ahead of time and linking it with the engine");
         IPlayerPublisher publisher = Publisher!;
+        publisher.Building(Profile);
         string folder = _folder;
         string name = _name!;
         string home = _project.Home;
@@ -809,15 +805,15 @@ public sealed class GameBuilder
         IOSToolsFinder findIOS = FindIOSTools;
         Func<IOSTools, string, string, XElement, string, CancellationToken, IOSSigned> signForIOS = SignForIOS;
         Func<IOSTools, bool, XcodeToolchain?> toolchainOf = ToolchainOf;
-        bool iosAppStore = platform == GamePlatform.IOS && !ForRunning && (CommandLine.IOSUpload || IOSAppStoreWanted(home));
-        bool iosUpload = iosAppStore && (CommandLine.IOSUpload || IOSUploadWanted(home));
-        bool iosDevice = platform == GamePlatform.IOS && (iosAppStore || IOSDeviceWanted(home));
+        bool iosAppStore = platform == GamePlatform.IOS && !ForRunning && (CommandLine.IOSUpload || Profile.IOSAppStore);
+        bool iosUpload = iosAppStore && (CommandLine.IOSUpload || Profile.IOSUpload);
+        bool iosDevice = platform == GamePlatform.IOS && (iosAppStore || Profile.IOSDevice);
         BuildOverrides overrides = Overrides;
         AndroidKey? signedWith = _key;
-        string? playTrack = platform == GamePlatform.Android ? GooglePlayTrackWanted(home) : null;
+        string? playTrack = platform == GamePlatform.Android ? GooglePlayTrackWanted() : null;
         GooglePlayKey? playKey = _playKey;
         Func<GooglePlayKey, string, string, string, CancellationToken, Task<int>> uploadToPlay = UploadToGooglePlay;
-        bool appBundle = !ForRunning && (AppBundleWanted(home) || playTrack is not null);
+        bool appBundle = !ForRunning && (Profile.AndroidAppBundle || playTrack is not null);
         _stopping = new CancellationTokenSource();
         CancellationToken stop = _stopping.Token;
         _publishing = Task.Run(() =>
@@ -1106,19 +1102,6 @@ public sealed class GameBuilder
     /// <param name="game">The game's folder.</param>
     public static string LinuxIconIn(string game) => Path.Combine(game, TextureCache.FolderName, "build", "icon.png");
 
-    /// <summary>Whether a game's Build Settings ask for an App Bundle on Android; none where they cannot be read, which the pack says.</summary>
-    private static bool AppBundleWanted(string home)
-    {
-        try
-        {
-            return home.Length > 0 && File.Exists(BuildSettings.FileIn(home)) && BuildSettings.Read(home).AndroidAppBundle;
-        }
-        catch (Exception unread) when (unread is FormatException or IOException)
-        {
-            return false;
-        }
-    }
-
     /// <summary>What an Android build says where its tools went between its start and its compiling.</summary>
     private const string AndroidRefusedLater = "Android's tools are no longer all on this computer";
 
@@ -1325,45 +1308,6 @@ public sealed class GameBuilder
         catch (GooglePlayException refused)
         {
             return new PlayerPublished(null, [$"{Path.GetFileName(bundle)} was made but Google Play did not take it: {refused.Message}"], made.Took) { Notes = made.Notes };
-        }
-    }
-
-    /// <summary>Whether a game's Build Settings ask for a build for App Store Connect to be sent there; not where they cannot be read.</summary>
-    private static bool IOSUploadWanted(string home)
-    {
-        try
-        {
-            return home.Length > 0 && File.Exists(BuildSettings.FileIn(home)) && BuildSettings.Read(home).IOSUpload;
-        }
-        catch (Exception unread) when (unread is FormatException or IOException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>Whether a game's Build Settings ask for an iOS build for App Store Connect; not where they cannot be read, which the pack says.</summary>
-    private static bool IOSAppStoreWanted(string home)
-    {
-        try
-        {
-            return home.Length > 0 && File.Exists(BuildSettings.FileIn(home)) && BuildSettings.Read(home).IOSAppStore;
-        }
-        catch (Exception unread) when (unread is FormatException or IOException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>Whether a game's Build Settings ask for an iOS build for a device rather than the Simulator; the Simulator where they cannot be read, which the pack says.</summary>
-    private static bool IOSDeviceWanted(string home)
-    {
-        try
-        {
-            return home.Length > 0 && File.Exists(BuildSettings.FileIn(home)) && BuildSettings.Read(home).IOSDevice;
-        }
-        catch (Exception unread) when (unread is FormatException or IOException)
-        {
-            return false;
         }
     }
 

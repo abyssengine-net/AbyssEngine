@@ -1722,6 +1722,48 @@ internal sealed partial class Panels
         {
             play.Step.Execute();
         }
+
+        ImGui.SameLine(0f, gap * 3f);
+        ProfileMenu(play.IsPlaying);
+    }
+
+    /// <summary>
+    /// The Build Profile picked on this computer, beside Play: its platform's icon and its name, and under it
+    /// every profile to pick another, which compiles the game with its symbols, and Build Settings. Not while
+    /// the game plays, which a compile would end.
+    /// </summary>
+    private void ProfileMenu(bool playing)
+    {
+        BuildSettingsViewModel build = _editor.BuildSettings;
+        BuildProfile active = build.Active;
+        ImGui.BeginDisabled(playing);
+        bool open = Buttons.BeginMenu($"{PlatformIcon(BuildProfiles.PlatformOf(active))} {active.Name} {Icons.CaretDown}##build-profile");
+        Placed(_menuItems, "BuildProfile");
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled) && !open)
+        {
+            Tooltips.Show(playing ? "Another profile is picked once the game stops" : "The Build Profile picked on this computer: the editor compiles the game with its symbols");
+        }
+
+        if (open)
+        {
+            foreach (BuildProfile profile in build.Profiles)
+            {
+                if (Buttons.MenuItem($"{PlatformIcon(BuildProfiles.PlatformOf(profile))}  {profile.Name}##pick:{profile.Id}", null, profile == active))
+                {
+                    _later += () => build.Activate(profile);
+                }
+            }
+
+            ImGui.Separator();
+            if (Buttons.MenuItem($"{Icons.Hammer}  Build Settings..."))
+            {
+                OpenBuildSettings();
+            }
+
+            ImGui.EndMenu();
+        }
+
+        ImGui.EndDisabled();
     }
 
     /// <summary>One of the Play controls: a button that is an icon.</summary>

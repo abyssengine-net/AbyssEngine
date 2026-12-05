@@ -78,7 +78,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
         CloudBuildViewModel cloud = Cloud();
         Assert.Null(cloud.WhyNot(GamePlatform.Linux));
 
-        cloud.Start(GamePlatform.Linux);
+        cloud.Start(BuildProfiles.For(GamePlatform.Linux));
         Assert.Equal("Packing the game's files", cloud.Working);
         Until(cloud, () => cloud.Working is null && cloud.Builds.Count == 1);
 
@@ -100,7 +100,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
     {
         _website.Unreadable = true;
         CloudBuildViewModel cloud = Cloud();
-        cloud.Start(GamePlatform.Linux);
+        cloud.Start(BuildProfiles.For(GamePlatform.Linux));
         Until(cloud, () => cloud.Working is null);
         Assert.EndsWith("answered with what the editor cannot read.", cloud.Problem, StringComparison.Ordinal);
     }
@@ -144,7 +144,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
     public void ABuildAskedForHereIsDownloadedOnceBuilt()
     {
         CloudBuildViewModel cloud = Cloud();
-        cloud.Start(GamePlatform.Linux);
+        cloud.Start(BuildProfiles.For(GamePlatform.Linux));
         Until(cloud, () => cloud.Working is null && cloud.Builds.Count == 1);
         Assert.Equal(CloudBuildState.Queued, cloud.Builds[0].State);
 
@@ -164,7 +164,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
     public void ARemovedBuildLeavesTheListHereAlone()
     {
         CloudBuildViewModel cloud = Cloud();
-        cloud.Start(GamePlatform.Linux);
+        cloud.Start(BuildProfiles.For(GamePlatform.Linux));
         Until(cloud, () => cloud.Working is null && cloud.Builds.Count == 1);
 
         cloud.Remove(cloud.Builds[0]);
@@ -196,7 +196,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
     {
         _website.HoldUpload = true;
         CloudBuildViewModel cloud = Cloud();
-        cloud.Start(GamePlatform.Linux);
+        cloud.Start(BuildProfiles.For(GamePlatform.Linux));
         Until(cloud, () => _website.Steps.Contains("PUT held"));
         Assert.StartsWith("Sending the game's files", cloud.Working, StringComparison.Ordinal);
 
@@ -229,13 +229,13 @@ public sealed class CloudBuildViewModelTests : IDisposable
     public void WhatThePlayerLacksIsSaidBeforeAnythingIsSent()
     {
         CloudBuildViewModel cloud = Cloud();
-        cloud.Start(GamePlatform.Android);
+        cloud.Start(BuildProfiles.For(GamePlatform.Android));
         Assert.Null(cloud.Working);
         Assert.StartsWith("The app needs a package name, which Android and Google Play know it by", cloud.Problem, StringComparison.Ordinal);
         Assert.EndsWith(".", cloud.Problem, StringComparison.Ordinal);
 
         File.WriteAllText(Path.Combine(_game, "settings", "player.json"), """{ "abyssPlayer": 1, "identifier": "net.example.spacerace", "android": { "releaseKey": true } }""");
-        cloud.Start(GamePlatform.Android);
+        cloud.Start(BuildProfiles.For(GamePlatform.Android));
         Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
         Assert.Equal(CloudBuildViewModel.KeyNeededFor(GamePlatform.Android), cloud.KeyNeeded);
         Assert.Equal(GamePlatform.Android, cloud.KeyNeeded!.Platform);
@@ -244,18 +244,18 @@ public sealed class CloudBuildViewModelTests : IDisposable
         cloud.DismissKeyNeeded();
         Assert.Null(cloud.KeyNeeded);
 
-        cloud.Start(GamePlatform.Linux);
+        cloud.Start(BuildProfiles.For(GamePlatform.Linux));
         Until(cloud, () => cloud.Working is null && cloud.Builds.Count == 1);
         Assert.Null(cloud.Problem);
         Assert.Equal(["POST create", "PUT upload", "POST queue"], _website.Steps);
 
         // A part missing is no key; the whole of it is built with.
         _website.Secrets = [AndroidSigning.KeystoreVariable, AndroidSigning.KeystorePasswordVariable, AndroidSigning.KeyAliasVariable];
-        cloud.Start(GamePlatform.Android);
+        cloud.Start(BuildProfiles.For(GamePlatform.Android));
         Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
         cloud.DismissKeyNeeded();
         _website.Secrets = CloudKey.NamesOf(GamePlatform.Android);
-        cloud.Start(GamePlatform.Android);
+        cloud.Start(BuildProfiles.For(GamePlatform.Android));
         Until(cloud, () => cloud.Working is null && _website.Steps.Count == 6);
         Assert.Null(cloud.KeyNeeded);
         Assert.Equal("Android", _website.AskedPlatform);
@@ -272,21 +272,21 @@ public sealed class CloudBuildViewModelTests : IDisposable
         CloudBuildViewModel cloud = Cloud();
         var sent = new List<(GamePlatform, int)>();
         cloud.StoreNumberSent += (platform, number) => sent.Add((platform, number));
-        cloud.Start(GamePlatform.IOS);
+        cloud.Start(BuildProfiles.For(GamePlatform.IOS));
         Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
         Assert.Equal(GamePlatform.IOS, cloud.KeyNeeded!.Platform);
         Assert.Empty(_website.Steps);
         Assert.Empty(sent);
 
         _website.Secrets = CloudKey.NamesOf(GamePlatform.IOS);
-        cloud.Start(GamePlatform.IOS);
+        cloud.Start(BuildProfiles.For(GamePlatform.IOS));
         Until(cloud, () => cloud.Working is null && cloud.Builds.Count == 1);
         Assert.Equal(["POST create", "PUT upload", "POST queue"], _website.Steps);
         Assert.Equal([(GamePlatform.IOS, 7)], sent);
     }
 
     /// <summary>
-    /// An Android build Build Settings upload to Google Play needs the Google Play key on the website beside the release
+    /// An Android build whose Build Profile uploads to Google Play needs the Google Play key on the website beside the release
     /// key, and asks for both first; sent, it takes Player's version code, raised past at once. One they do not upload
     /// takes nothing.
     /// </summary>
@@ -294,28 +294,27 @@ public sealed class CloudBuildViewModelTests : IDisposable
     public void AnAndroidBuildUploadedToGooglePlayNeedsItsKey_AndTakesPlayersVersionCode()
     {
         File.WriteAllText(Path.Combine(_game, "settings", "player.json"), """{ "abyssPlayer": 1, "identifier": "net.example.spacerace", "version": "1.2.3" }""");
-        new BuildSettings { AndroidAppBundle = true, AndroidUpload = true }.Write(_game);
+        var played = new BuildProfile("android", "Android", "Android") { AndroidAppBundle = true, AndroidUpload = true };
         CloudBuildViewModel cloud = Cloud();
         var sent = new List<(GamePlatform, int)>();
         cloud.StoreNumberSent += (platform, number) => sent.Add((platform, number));
 
         _website.Secrets = CloudKey.NamesOf(GamePlatform.Android);
-        cloud.Start(GamePlatform.Android);
+        cloud.Start(played);
         Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
         Assert.Equal(CloudBuildViewModel.KeyNeededFor(GamePlatform.Android, googlePlay: true), cloud.KeyNeeded);
         Assert.Empty(_website.Steps);
         cloud.DismissKeyNeeded();
 
         _website.Secrets = [.. CloudKey.NamesOf(GamePlatform.Android), GooglePlayKey.Variable];
-        cloud.Start(GamePlatform.Android);
+        cloud.Start(played);
         Until(cloud, () => cloud.Working is null && cloud.Builds.Count == 1);
         Assert.Equal(["POST create", "PUT upload", "POST queue"], _website.Steps);
         Assert.Equal([(GamePlatform.Android, 10203)], sent);
 
         // Not uploaded: no key asked for, and no number taken.
-        new BuildSettings { AndroidAppBundle = true }.Write(_game);
         _website.Secrets = [];
-        cloud.Start(GamePlatform.Android);
+        cloud.Start(new BuildProfile("android", "Android", "Android") { AndroidAppBundle = true });
         Until(cloud, () => cloud.Working is null && _website.Steps.Count == 6);
         Assert.Null(cloud.KeyNeeded);
         Assert.Single(sent);
@@ -329,7 +328,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
         _website.Secrets = CloudKey.NamesOf(GamePlatform.IOS);
         File.WriteAllText(Path.Combine(_game, "settings", "player.json"), """{ "abyssPlayer": 1, "identifier": "net.example.spacerace" }""");
         CloudBuildViewModel cloud = Cloud();
-        cloud.Start(GamePlatform.IOS);
+        cloud.Start(BuildProfiles.For(GamePlatform.IOS));
         Until(cloud, () => cloud.Working is null && cloud.Problem is not null);
         Assert.Equal("Cloud builds for IOS are not offered yet.", cloud.Problem);
         Assert.Empty(cloud.Builds);
@@ -344,7 +343,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
     {
         _website.PlanRefusal = "mac-needs-pro";
         CloudBuildViewModel cloud = Cloud();
-        cloud.Start(GamePlatform.Linux);
+        cloud.Start(BuildProfiles.For(GamePlatform.Linux));
         Until(cloud, () => cloud.Working is null && cloud.Limit is not null);
         Assert.Equal(new CloudPlanLimit("Pro needed", "macOS and iOS cloud builds need Pro. Your plan is Free.", Minutes: false), cloud.Limit);
         Assert.Null(cloud.Problem);
@@ -355,7 +354,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
         Assert.Equal(new Uri("https://abyss.test/pricing"), Assert.Single(_browsed));
 
         _website.PlanRefusal = "minutes-used-up";
-        cloud.Start(GamePlatform.Linux);
+        cloud.Start(BuildProfiles.For(GamePlatform.Linux));
         Until(cloud, () => cloud.Working is null && cloud.Limit is not null);
         Assert.Equal(("Out of build minutes", true), (cloud.Limit!.Title, cloud.Limit.Minutes));
         cloud.SeePlans(minutes: true);
@@ -366,7 +365,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
         Assert.Null(CloudBuildViewModel.LimitOf(new SiteException("Cloud builds for IOS are not offered yet.")));
 
         _website.PlanRefusal = null;
-        cloud.Start(GamePlatform.Linux);
+        cloud.Start(BuildProfiles.For(GamePlatform.Linux));
         Until(cloud, () => cloud.Working is null && cloud.Builds.Count == 1);
         Assert.Null(cloud.Limit);
     }
@@ -381,7 +380,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
         (ProjectStamp.Now with { Game = new AssetGuid(Guid.NewGuid()) }).Write(_game);
         CloudBuildViewModel unlinked = Cloud();
         Assert.StartsWith("Link the game to an online project", unlinked.WhyNot(GamePlatform.Linux), StringComparison.Ordinal);
-        unlinked.Start(GamePlatform.Linux);
+        unlinked.Start(BuildProfiles.For(GamePlatform.Linux));
         Assert.Null(unlinked.Working);
         Assert.Empty(_website.Steps);
     }

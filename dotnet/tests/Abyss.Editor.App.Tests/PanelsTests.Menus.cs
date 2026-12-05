@@ -92,11 +92,13 @@ public sealed partial class PanelsTests
         ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
         float bar = ImGui.GetFrameHeight();
 
-        // No S in the menu bar: nothing of it is called Scene, nor Save, which is under File. Sign In, at its
-        // right end, is the account's.
+        // No S in the menus: none is called Scene, nor Save, which is under File. Sign In, at the bar's right end,
+        // is the account's, and the Build Profile picked, beside Play, is called as the game calls it: macOS on a Mac.
         (Vector2 Min, Vector2 Max) account = Assert.NotNull(panels.PlaceOfMenuItem("Account"));
+        (Vector2 Min, Vector2 Max) profile = Assert.NotNull(panels.PlaceOfMenuItem("BuildProfile"));
         Assert.True(account.Max.X > ImGui.GetMainViewport().Size.X - 40f, "the account is at the right end of the bar");
-        Assert.DoesNotContain(AtlasGlyph.Of(face, 'S')!.Value.Places(), place => place.TopLeft.Y < bar && place.TopLeft.X < account.Min.X);
+        Assert.True(profile.Max.X < account.Min.X, "the profile is before the account");
+        Assert.DoesNotContain(AtlasGlyph.Of(face, 'S')!.Value.Places(), place => place.TopLeft.Y < bar && place.TopLeft.X < profile.Min.X);
 
         (char Letter, string[] Icons)[] menus =
         [

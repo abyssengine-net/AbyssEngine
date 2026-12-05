@@ -35,7 +35,7 @@ internal static partial class Program
 
     /// <summary>Builds the game <paramref name="launch"/> names into <paramref name="into"/>, its own builds folder for an empty one, and says whether it was built.</summary>
     /// <param name="launch">What the editor was started with.</param>
-    /// <param name="into">The folder to build into; empty for the game's own <c>builds/&lt;platform&gt;</c>.</param>
+    /// <param name="into">The folder to build into; empty for the game's own <c>builds/&lt;profile&gt;</c>.</param>
     /// <param name="said">What was said before there was a log to say it in.</param>
     /// <returns>The process's exit code: 0 for built, 1 for not.</returns>
     internal static int BuildWithoutWindow(Launch launch, string into, List<(LogSeverity Severity, string Text)> said)
@@ -65,18 +65,6 @@ internal static partial class Program
             return 1;
         }
 
-        GamePlatform platform = GamePlatform.Host;
-        if (launch.Platform is { } named)
-        {
-            if (GamePlatform.Named(named) is not { Builds: true } wanted)
-            {
-                Console.Error.WriteLine($"this editor builds for no platform called {named}: it builds for {string.Join(", ", GamePlatform.All.Where(each => each.Builds).Select(each => each.Folder))}");
-                return 1;
-            }
-
-            platform = wanted;
-        }
-
         GameProject game;
         try
         {
@@ -85,6 +73,12 @@ internal static partial class Program
         catch (GameProjectException missing)
         {
             Console.Error.WriteLine(missing.Message);
+            return 1;
+        }
+
+        if (ProfileToBuild(game.Folder, launch.Profile, out string? refused) is not { } profile)
+        {
+            Console.Error.WriteLine(refused);
             return 1;
         }
 
@@ -136,7 +130,7 @@ internal static partial class Program
         int? exit = null;
         editor.Build.Built += result => exit = result.Succeeded ? 0 : 1;
         editor.Build.CommandLine = launch.Overrides;
-        editor.Build.Platform = platform;
+        editor.Build.Profile = profile;
 
         // What the game's code declares - the settings a build packs, the kinds of data asset, the
         // bakers - is told by a capture of the world, as the editor's first frame has it; then the build.
@@ -171,5 +165,68 @@ internal static partial class Program
 
         editor.Variants.Finish();
         return exit.Value;
+    }
+
+    /// <summary>
+    /// The Build Profile a build with no window builds: the one <paramref name="named"/> names by its id; else
+    /// the one picked on this computer, where the editor kept one; else the one for the platform the editor
+    /// runs on, refused where it has several, which are listed. Null with why, for one it cannot build.
+    /// </summary>
+    /// <param name="home">The game's folder.</param>
+    /// <param name="named">What <c>--profile</c> named; null for none.</param>
+    /// <param name="refused">Why there is none to build, as the terminal says it; null where there is.</param>
+    internal static BuildProfile? ProfileToBuild(string home, string? named, out string? refused)
+    {
+        refused = null;
+        BuildSettings settings;
+        try
+        {
+            settings = BuildSettings.Read(home);
+        }
+        catch (Exception unread) when (unread is FormatException or IOException)
+        {
+            refused = $"{BuildSettings.PathName} could not be read: {unread.Message}";
+            return null;
+        }
+
+        List<BuildProfile> profiles = BuildProfiles.Of(settings);
+        string listed = string.Join(", ", profiles.Select(each => each.Id));
+        BuildProfile? profile;
+        if (named is not null)
+        {
+            profile = profiles.Find(each => each.Id == named);
+            if (profile is null)
+            {
+                refused = $"the game has no Build Profile with the id {named}: it has {listed}";
+                return null;
+            }
+        }
+        else if (BuildProfiles.KeptIn(home) is { } kept && profiles.Find(each => each.Id == kept) is { } picked)
+        {
+            profile = picked;
+        }
+        else
+        {
+            List<BuildProfile> here = profiles.FindAll(each => BuildProfiles.PlatformOf(each) == GamePlatform.Host);
+            if (here.Count != 1)
+            {
+                refused = here.Count == 0
+                    ? $"the game has no Build Profile for {GamePlatform.Host.Name}: name one with --profile <its id>, of {listed}"
+                    : $"the game has {here.Count} Build Profiles for {GamePlatform.Host.Name}: name one with --profile <its id>, of {string.Join(", ", here.Select(each => each.Id))}";
+                return null;
+            }
+
+            profile = here[0];
+        }
+
+        if (BuildProfiles.PlatformOf(profile) is not { Builds: true })
+        {
+            refused = BuildProfiles.PlatformOf(profile) is { } platform
+                ? $"{platform.WhyNot}, so {profile.Id} is not built here"
+                : $"this editor builds for no platform called {profile.Platform}, which {profile.Id} is for";
+            return null;
+        }
+
+        return profile;
     }
 }

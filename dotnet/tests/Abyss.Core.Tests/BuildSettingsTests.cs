@@ -68,46 +68,118 @@ public sealed class BuildSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// A build for iOS is for the Simulator until a game says a device, and an app to install until
-    /// it says App Store Connect, nothing written of either till then; each said is written alone,
-    /// read back and kept through resolving.
+    /// A game that never changed its profiles writes none, and lists none, which the editor reads as one
+    /// for each platform; once written, each is read back with its id, name, platform and symbols, and of
+    /// what Android and iOS make only what differs from a build's own - App Bundle, upload and track, a
+    /// device, App Store Connect - and they are the same ones once resolved.
     /// </summary>
     [Fact]
-    public void AnIOSBuildIsForTheSimulatorUntilADeviceIsChosen()
+    public void AProfileIsWrittenWithWhatItSaysAndReadBack()
     {
-        Assert.False(new BuildSettings().IOSDevice);
-        Assert.False(new BuildSettings().IOSAppStore);
-        Assert.DoesNotContain("\"ios\"", new BuildSettings().ToJson(), StringComparison.Ordinal);
+        Assert.Null(new BuildSettings().Profiles);
+        Assert.DoesNotContain("\"profiles\"", new BuildSettings().ToJson(), StringComparison.Ordinal);
+        Assert.Null(BuildSettings.Parse("""{ "abyssBuild": 1 }""").Profiles);
 
-        var device = new BuildSettings { IOSDevice = true };
-        Assert.True(BuildSettings.Parse(device.ToJson()).IOSDevice);
-        Assert.False(BuildSettings.Parse(device.ToJson()).IOSAppStore);
+        var steam = new BuildProfile("windows-steam", "Steam", "Windows") { Defines = { "STEAM", "DEMO_BUILD" } };
+        var play = new BuildProfile("android", "Google Play", "Android") { AndroidAppBundle = true, AndroidUpload = true, AndroidTrack = "beta" };
+        var phone = new BuildProfile("ios", "iOS", "iOS") { IOSDevice = true, IOSAppStore = true, IOSUpload = true };
+        var settings = new BuildSettings { Profiles = [steam, play, phone] };
+        settings.Scenes.Add(new BuildScene("scenes/level.scene", AssetGuid.None));
+        Assert.Equal(
+            """
+            {
+              "abyssBuild": 1,
+              "profiles": [
+                {
+                  "id": "windows-steam",
+                  "name": "Steam",
+                  "platform": "Windows",
+                  "defines": [
+                    "STEAM",
+                    "DEMO_BUILD"
+                  ]
+                },
+                {
+                  "id": "android",
+                  "name": "Google Play",
+                  "platform": "Android",
+                  "android": {
+                    "appBundle": true,
+                    "upload": true,
+                    "track": "beta"
+                  }
+                },
+                {
+                  "id": "ios",
+                  "name": "iOS",
+                  "platform": "iOS",
+                  "ios": {
+                    "device": true,
+                    "appStore": true,
+                    "upload": true
+                  }
+                }
+              ],
+              "scenes": [
+                {
+                  "path": "scenes/level.scene"
+                }
+              ]
+            }
+
+            """.Replace("\r\n", "\n", StringComparison.Ordinal),
+            settings.ToJson());
+
+        List<BuildProfile> read = BuildSettings.Parse(settings.ToJson()).Profiles!;
+        Assert.Equal(["windows-steam", "android", "ios"], read.Select(profile => profile.Id));
+        Assert.Equal(("Steam", "Windows"), (read[0].Name, read[0].Platform));
+        Assert.Equal(["STEAM", "DEMO_BUILD"], read[0].Defines);
+        Assert.Equal((true, true, "beta", false), (read[1].AndroidAppBundle, read[1].AndroidUpload, read[1].AndroidTrack, read[1].IOSDevice));
+        Assert.Equal((true, true, true, false), (read[2].IOSDevice, read[2].IOSAppStore, read[2].IOSUpload, read[2].AndroidAppBundle));
+
+        // Nothing said is what a build does: internal testing for a track Google Play does not name, a name its id.
+        BuildProfile plain = Assert.Single(BuildSettings.Parse("""{ "abyssBuild": 1, "profiles": [ { "id": "web", "platform": "Web", "android": { "upload": true, "track": "nightly" } } ] }""").Profiles!);
+        Assert.Equal(("web", "internal", false), (plain.Name, plain.AndroidTrack, plain.IOSDevice));
+        Assert.Equal(["internal", "alpha", "beta", "production"], BuildSettings.AndroidTracks);
+
         string assets = Path.Combine(_root, "assets");
         Directory.CreateDirectory(assets);
-        Assert.True(device.Resolved(AssetDatabase.Open(assets)).IOSDevice);
+        Assert.Same(settings.Profiles, settings.Resolved(AssetDatabase.Open(assets)).Profiles);
+    }
 
-        var store = new BuildSettings { IOSAppStore = true };
-        Assert.Contains("\"appStore\": true", store.ToJson(), StringComparison.Ordinal);
-        Assert.DoesNotContain("\"device\"", store.ToJson(), StringComparison.Ordinal);
-        Assert.True(BuildSettings.Parse(store.ToJson()).IOSAppStore);
-        Assert.True(store.Resolved(AssetDatabase.Open(assets)).IOSAppStore);
+    /// <summary>
+    /// A profile's copy says all it does under another id and name, for the same platform, and is a profile of
+    /// its own: what changes in one does not change the other.
+    /// </summary>
+    [Fact]
+    public void ACopyOfAProfileSaysWhatItDoes()
+    {
+        var play = new BuildProfile("android", "Google Play", "Android") { AndroidAppBundle = true, AndroidTrack = "alpha", Defines = { "GOOGLE_PLAY" } };
 
-        var sent = new BuildSettings { IOSAppStore = true, IOSUpload = true };
-        Assert.Contains("\"upload\": true", sent.ToJson(), StringComparison.Ordinal);
-        Assert.True(BuildSettings.Parse(sent.ToJson()).IOSUpload);
-        Assert.False(BuildSettings.Parse(store.ToJson()).IOSUpload);
-        Assert.True(sent.Resolved(AssetDatabase.Open(assets)).IOSUpload);
+        BuildProfile copy = play.Copy("android-rustore", "RuStore");
+        copy.Defines[0] = "RUSTORE";
 
-        // Google Play: no upload and internal testing until a game says; a track Google Play does not name is internal.
-        Assert.Equal((false, "internal"), (new BuildSettings().AndroidUpload, new BuildSettings().AndroidTrack));
-        Assert.DoesNotContain("\"android\"", new BuildSettings().ToJson(), StringComparison.Ordinal);
-        var played = new BuildSettings { AndroidAppBundle = true, AndroidUpload = true, AndroidTrack = "beta" };
-        BuildSettings read = BuildSettings.Parse(played.ToJson());
-        Assert.Equal((true, true, "beta"), (read.AndroidAppBundle, read.AndroidUpload, read.AndroidTrack));
-        BuildSettings resolved = played.Resolved(AssetDatabase.Open(assets));
-        Assert.Equal((true, "beta"), (resolved.AndroidUpload, resolved.AndroidTrack));
-        Assert.Equal("internal", BuildSettings.Parse("""{ "abyssBuild": 1, "android": { "upload": true, "track": "nightly" } }""").AndroidTrack);
-        Assert.Equal(["internal", "alpha", "beta", "production"], BuildSettings.AndroidTracks);
+        Assert.Equal(("android-rustore", "RuStore", "Android"), (copy.Id, copy.Name, copy.Platform));
+        Assert.Equal((true, "alpha"), (copy.AndroidAppBundle, copy.AndroidTrack));
+        Assert.Equal(["GOOGLE_PLAY"], play.Defines);
+    }
+
+    /// <summary>
+    /// An id is lowercase letters, digits and hyphens starting with a letter, as a folder's name and a command
+    /// line take it anywhere, and a symbol is one C# compiles with; neither is taken otherwise.
+    /// </summary>
+    [Fact]
+    public void AnIdAndASymbolAreWhatAFolderAndCSharpTake()
+    {
+        Assert.All((string[])["win64", "android-play", "a", "steam-2", new string('a', BuildProfile.IdLength)], id => Assert.True(BuildProfile.IsId(id), id));
+        Assert.All((string?[])[null, "", "Steam", "2d", "-web", "steam_win", "steam/win", "steam win", "stéam", new string('a', BuildProfile.IdLength + 1)], id => Assert.False(BuildProfile.IsId(id), id));
+
+        Assert.All((string[])["STEAM", "_DEMO", "Build2", "a_b"], symbol => Assert.True(BuildProfile.IsDefine(symbol), symbol));
+        Assert.All((string?[])[null, "", "2D", "STEAM;DEMO", "DEMO BUILD", "A-B", "É"], symbol => Assert.False(BuildProfile.IsDefine(symbol), symbol));
+
+        Assert.Throws<ArgumentException>(() => new BuildProfile("Steam", "Steam", "Windows"));
+        Assert.Throws<ArgumentException>(() => new BuildProfile("steam", " ", "Windows"));
+        Assert.Throws<ArgumentException>(() => new BuildProfile("steam", "Steam", "Windows") { Id = "steam/win" });
     }
 
     /// <summary>A game with no settings builds nothing in particular: no scene.</summary>
@@ -120,12 +192,20 @@ public sealed class BuildSettingsTests : IDisposable
         Assert.Null(read.FirstScene);
     }
 
-    /// <summary>What is not a build's settings is refused, saying why: no version, a later one, a scene with no path, not JSON.</summary>
+    /// <summary>
+    /// What is not a build's settings is refused, saying why: no version, a later one, a scene with no path, not JSON,
+    /// a profile with no id or one no folder takes, or no platform, a symbol C# does not take, two profiles of one id.
+    /// </summary>
     [Theory]
     [InlineData("""{ "scenes": [] }""", "abyssBuild")]
     [InlineData("""{ "abyssBuild": 2 }""", "version 2")]
     [InlineData("""{ "abyssBuild": 1, "scenes": [ { "guid": "0f1e2d3c4b5a69788796a5b4c3d2e1f0" } ] }""", "no path")]
     [InlineData("not json", "not a build's settings")]
+    [InlineData("""{ "abyssBuild": 1, "profiles": [ { "platform": "Windows" } ] }""", "a profile in it has no id")]
+    [InlineData("""{ "abyssBuild": 1, "profiles": [ { "id": "Steam", "platform": "Windows" } ] }""", "'Steam' is not lowercase letters")]
+    [InlineData("""{ "abyssBuild": 1, "profiles": [ { "id": "steam" } ] }""", "'steam' names no platform")]
+    [InlineData("""{ "abyssBuild": 1, "profiles": [ { "id": "steam", "platform": "Windows", "defines": [ "A;B" ] } ] }""", "symbol 'A;B'")]
+    [InlineData("""{ "abyssBuild": 1, "profiles": [ { "id": "web", "platform": "Web" }, { "id": "web", "platform": "Web" } ] }""", "two profiles in it have the id 'web'")]
     public void WhatIsNotABuildsSettingsIsRefused(string json, string said)
     {
         FormatException refused = Assert.Throws<FormatException>(() => BuildSettings.Parse(json));

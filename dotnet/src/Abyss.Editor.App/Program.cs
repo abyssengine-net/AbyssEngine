@@ -120,6 +120,9 @@ internal static partial class Program
         using Splash? splash = Splash.Show("Opening…", null, stopping.Cancel);
 
         // On a Mac the build is run off the main thread, which the splash's window is run on meanwhile.
+        // The game is compiled with the symbols of the Build Profile picked on this computer, kept in its
+        // cache for its project to read before the first build.
+        BuildProfiles.KeepPicked(game.Folder);
         (GameBuild? built, string? library) = Splash.Meanwhile(splash, () => OpenGame(game, said, splash, stopping.Token));
         if (stopping.IsCancellationRequested)
         {
@@ -1101,6 +1104,14 @@ internal static partial class Program
         // A package installed, made, updated, put back or removed there changes the game's code with
         // the editor in front, so it is built at once rather than when the editor is next come back to.
         editor.Packages.Changed += () => packagesChanged = System.Diagnostics.Stopwatch.GetTimestamp();
+
+        // Another Build Profile picked, or the picked one's symbols changed: the game is compiled with
+        // them, which the cache now gives its project (BuildProfiles.Keep), so it is built again at once.
+        editor.BuildSettings.ActiveChanged += profile =>
+        {
+            buildAgain = !scripts.Refresh();
+            notice.Say($"{profile.Name} is picked; building {scripts.Name}'s scripts with its symbols...");
+        };
 
         // And makes a component's script, whose name typed renames it; see RenameWithFile.
         // And a shader, lit or not, in its shaders; see ShaderTemplates.

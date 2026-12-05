@@ -161,10 +161,10 @@ public sealed class CloudBuildViewModel
 
     /// <summary>
     /// The secrets a build for <paramref name="platform"/> needs on the website: Android's release key where Player signs
-    /// with it, and with it the Google Play key where Build Settings upload the App Bundle; and iOS's App Store Connect
+    /// with it, and with it the Google Play key where its Build Profile uploads the App Bundle; and iOS's App Store Connect
     /// API key, as every iOS cloud build is sent to TestFlight. None for others.
     /// </summary>
-    public static IReadOnlyList<string> KeyFor(GamePlatform platform, PlayerSettings player, BuildSettings? builds = null)
+    public static IReadOnlyList<string> KeyFor(GamePlatform platform, PlayerSettings player, BuildProfile? profile = null)
     {
         ArgumentNullException.ThrowIfNull(platform);
         ArgumentNullException.ThrowIfNull(player);
@@ -173,7 +173,7 @@ public sealed class CloudBuildViewModel
             return CloudKey.NamesOf(platform);
         }
 
-        bool play = platform == GamePlatform.Android && builds is { AndroidAppBundle: true, AndroidUpload: true };
+        bool play = platform == GamePlatform.Android && profile is { AndroidAppBundle: true, AndroidUpload: true };
         return platform == GamePlatform.Android && (player.AndroidReleaseKey || play)
             ? [.. CloudKey.NamesOf(platform), .. play ? (string[])[GooglePlayKey.Variable] : []]
             : [];
@@ -327,14 +327,19 @@ public sealed class CloudBuildViewModel
     }
 
     /// <summary>
-    /// Makes a build for <paramref name="platform"/>, packs the game's files, uploads them and queues it; nothing where
+    /// Makes a build of <paramref name="profile"/>, packs the game's files, uploads them and queues it; nothing where
     /// <see cref="WhyNot"/> says it cannot, and only <see cref="Problem"/> where <see cref="Refused"/> says the game's
     /// Player stops it. The build is asked for first, so a plan that refuses it does so before anything is packed, and
     /// says so in <see cref="Limit"/>.
     /// </summary>
-    public void Start(GamePlatform platform)
+    public void Start(BuildProfile profile)
     {
-        ArgumentNullException.ThrowIfNull(platform);
+        ArgumentNullException.ThrowIfNull(profile);
+        if (BuildProfiles.PlatformOf(profile) is not { } platform)
+        {
+            return;
+        }
+
         if (WhyNot(platform) is not null || _account().Token is not { } token || Project is not { } project)
         {
             return;
@@ -353,8 +358,7 @@ public sealed class CloudBuildViewModel
         string version = EngineVersion.Current;
         string name = AbyssSite.CloudPlatformOf(platform);
         PlayerSettings player = PlayerSettings.Read(home);
-        BuildSettings builds = File.Exists(BuildSettings.FileIn(home)) ? BuildSettings.Read(home) : new BuildSettings();
-        IReadOnlyList<string> key = KeyFor(platform, player, builds);
+        IReadOnlyList<string> key = KeyFor(platform, player, profile);
         bool googlePlay = key.Contains(GooglePlayKey.Variable);
 
         // The number the store takes once only: every iOS cloud build is uploaded, and an Android one where it says so.

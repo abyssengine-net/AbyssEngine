@@ -505,10 +505,10 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
         ProjectSettingsViewModel settings = editor.ProjectSettings;
         Assert.Equal(["Windows", "Linux", "macOS", "Web", "Android", "iOS"], ProjectSettingsViewModel.PlayerPlatforms.Select(platform => platform.Name));
 
-        editor.BuildSettings.Platform = GamePlatform.Web;
+        editor.BuildSettings.Show(editor.BuildSettings.Profiles.First(profile => profile.Platform == GamePlatform.Web.Name));
         Assert.Equal(GamePlatform.Web, settings.PlayerPlatform);
         settings.PlayerPlatform = GamePlatform.Linux;
-        editor.BuildSettings.Platform = GamePlatform.Android;
+        editor.BuildSettings.Show(editor.BuildSettings.Profiles.First(profile => profile.Platform == GamePlatform.Android.Name));
         Assert.Equal(GamePlatform.Linux, settings.PlayerPlatform);
 
         settings.Search = "keystore";

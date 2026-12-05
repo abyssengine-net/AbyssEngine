@@ -82,7 +82,7 @@ public sealed class GameProjectTests
         Assert.Equal("@games/orbit", Launch.Read(["--project", "@games/orbit"]).Project);
         Assert.Contains("'--help'", Assert.Single(Launch.Read(["--help"]).Problems), StringComparison.Ordinal);
         Assert.Equal("--version needs a version after it.", Assert.Single(Launch.Read(["--version"]).Problems));
-        Assert.Equal("--platform needs a platform after it.", Assert.Single(Launch.Read(["--build", "--platform"]).Problems));
+        Assert.Equal("--profile needs a Build Profile's id after it.", Assert.Single(Launch.Read(["--build", "--profile"]).Problems));
     }
 
     /// <summary>
@@ -94,13 +94,13 @@ public sealed class GameProjectTests
     [Fact]
     public void TheCommandLineTellsABuildItsVersionAndVersionCode()
     {
-        Launch told = Launch.Read(["--project", "games/orbit", "--build", "--platform", "android", "--version", "1.4.0", "--android-version-code", "57"]);
+        Launch told = Launch.Read(["--project", "games/orbit", "--build", "--profile", "android", "--version", "1.4.0", "--android-version-code", "57"]);
         Assert.Empty(told.Problems);
         Assert.Equal(new BuildOverrides("1.4.0", "--version", 57, "--android-version-code"), told.Overrides);
 
         Assert.True(Launch.Read(["--build"]).Overrides.SaysNothing);
 
-        Launch numbered = Launch.Read(["--build", "--platform", "ios", "--ios-build-number", "57"]);
+        Launch numbered = Launch.Read(["--build", "--profile", "ios", "--ios-build-number", "57"]);
         Assert.Empty(numbered.Problems);
         Assert.Equal(new BuildOverrides(null, null, null, null, 57, "--ios-build-number"), numbered.Overrides);
         Assert.Contains("--ios-build-number gives the build number '0'", Launch.Read(["--ios-build-number", "0"]).Problems[0], StringComparison.Ordinal);
@@ -120,14 +120,14 @@ public sealed class GameProjectTests
     [Fact]
     public void TheCommandLineSendsAnIOSBuildToAppStoreConnect()
     {
-        Launch upload = Launch.Read(["--build", "--platform", "ios", "--ios-upload", "--ios-build-number", "57"]);
+        Launch upload = Launch.Read(["--build", "--profile", "ios", "--ios-upload", "--ios-build-number", "57"]);
         Assert.Empty(upload.Problems);
         Assert.Equal((true, 57, false), (upload.Overrides.IOSUpload, upload.Overrides.IOSBuildNumber, upload.Overrides.SaysNothing));
         Assert.True(upload.Overrides.Over(BuildOverrides.None).IOSUpload);
         Assert.True(BuildOverrides.None.Over(upload.Overrides).IOSUpload);
         Assert.EndsWith(", an iOS app sent to App Store Connect from --ios-upload", upload.Overrides.Said(), StringComparison.Ordinal);
 
-        Assert.False(Launch.Read(["--build", "--platform", "ios"]).Overrides.IOSUpload);
+        Assert.False(Launch.Read(["--build", "--profile", "ios"]).Overrides.IOSUpload);
         Assert.Equal("--ios-upload takes nothing after it.", Assert.Single(Launch.Read(["--build", "--ios-upload", "yes"]).Problems));
     }
 
@@ -138,13 +138,13 @@ public sealed class GameProjectTests
     [Fact]
     public void TheCommandLineUploadsAnAndroidBuildToGooglePlay()
     {
-        Launch internalTesting = Launch.Read(["--build", "--platform", "android", "--google-play-upload"]);
+        Launch internalTesting = Launch.Read(["--build", "--profile", "android", "--google-play-upload"]);
         Assert.Empty(internalTesting.Problems);
         Assert.Equal(("internal", false), (internalTesting.Overrides.GooglePlayTrack, internalTesting.Overrides.SaysNothing));
         Assert.Equal("beta", Launch.Read(["--build", "--google-play-upload", "beta"]).Overrides.GooglePlayTrack);
         Assert.Equal("production", BuildOverrides.None.Over(Launch.Read(["--build", "--google-play-upload", "production"]).Overrides).GooglePlayTrack);
         Assert.EndsWith("an App Bundle uploaded to Google Play's beta track from --google-play-upload", Launch.Read(["--build", "--google-play-upload", "beta"]).Overrides.Said(), StringComparison.Ordinal);
-        Assert.Null(Launch.Read(["--build", "--platform", "android"]).Overrides.GooglePlayTrack);
+        Assert.Null(Launch.Read(["--build", "--profile", "android"]).Overrides.GooglePlayTrack);
 
         Launch nightly = Launch.Read(["--build", "--google-play-upload", "nightly"]);
         Assert.Equal("--google-play-upload takes a track of internal, alpha, beta, production, not 'nightly'.", Assert.Single(nightly.Problems));

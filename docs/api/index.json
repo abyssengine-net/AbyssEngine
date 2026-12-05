@@ -412,6 +412,12 @@
           "summary": "What a built game's executable is compiled for: the engine's Rust, which most of it is; the game's C# is compiled as it is either way."
         },
         {
+          "page": "abyss.core.buildprofile",
+          "title": "BuildProfile",
+          "kind": "Class",
+          "summary": "One way a game is built, as Build Settings lists them: a platform, an id its builds' folder and the command line know it by, a name shown, the symbols its C# is compiled with, and, for Android and iOS, what a build makes."
+        },
+        {
           "page": "abyss.core.buildscene",
           "title": "BuildScene",
           "kind": "Record",
@@ -421,7 +427,7 @@
           "page": "abyss.core.buildsettings",
           "title": "BuildSettings",
           "kind": "Class",
-          "summary": "What a build makes of a game: its scenes, the first of which it opens, and how each platform packages it, in settings/build.json in the game's folder beside its assets."
+          "summary": "What a build makes of a game: its scenes, the first of which it opens, and the ways it is built (BuildProfile), in settings/build.json in the game's folder beside its assets."
         },
         {
           "page": "abyss.core.buseffect",

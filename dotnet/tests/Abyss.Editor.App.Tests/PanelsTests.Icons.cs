@@ -108,8 +108,8 @@ public sealed partial class PanelsTests
     /// which has none, starts its name where the panels' names start.
     /// </summary>
     /// <remarks>
-    /// Opened with a click on its name in the menu bar, found by its W, which nothing else in the
-    /// bar has. Each icon is then drawn twice, on its tab and in the menu - but those of the panels
+    /// Opened with a click on its name in the menu bar, found by its W, the first in the bar: the
+    /// Build Profile picked, beside Play further along, may have one too. Each icon is then drawn twice, on its tab and in the menu - but those of the panels
     /// that start closed and have no tab; the menu's is the one
     /// in the top half of the window nearest the menu's own name, since the tabs in the top half
     /// are all further along. A name's first letter is placed by where the pen was, as
@@ -126,7 +126,7 @@ public sealed partial class PanelsTests
 
         ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
         float bar = ImGui.GetFrameHeight();
-        (Vector2 w, Vector2 wEnd) = Assert.Single(AtlasGlyph.Of(face, 'W')!.Value.Places(), place => place.TopLeft.Y < bar);
+        (Vector2 w, Vector2 wEnd) = AtlasGlyph.Of(face, 'W')!.Value.Places().Where(place => place.TopLeft.Y < bar).MinBy(place => place.TopLeft.X);
 
         Click(gui, panels, (w.X + wEnd.X) / 2f, (w.Y + wEnd.Y) / 2f);
         Settle(gui, panels);

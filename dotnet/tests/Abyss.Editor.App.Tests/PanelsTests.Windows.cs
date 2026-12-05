@@ -70,7 +70,7 @@ public sealed partial class PanelsTests
 
         var editor = new EditorViewModel(new Nowhere());
         editor.Project.Scan(folder.Root);
-        editor.BuildSettings.Platform = GamePlatform.Host;
+        editor.BuildSettings.Show(editor.BuildSettings.Profiles.First(profile => profile.Platform == GamePlatform.Host.Name));
         var panels = new Panels(editor);
         Settle(gui, panels);
         Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.B);
@@ -118,6 +118,46 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
+    /// A symbol typed into a profile's Symbols box is added as it is ended - by a space, or a comma or a
+    /// semicolon among several pasted - Enter adding the last; what is left as the box is let go of, by a
+    /// click on another profile, is added to the profile it was typed for.
+    /// </summary>
+    [Fact]
+    public void ASymbolIsAddedAsItIsEnded()
+    {
+        using var folder = new Folders("scenes/orbit.scene");
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        var editor = new EditorViewModel(new Nowhere());
+        editor.Project.Scan(folder.Root);
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+        Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.B);
+        BuildProfile shown = editor.BuildSettings.Shown;
+        BuildProfile other = editor.BuildSettings.Profiles.First(profile => profile != shown);
+
+        Click(gui, panels, Middle(panels.BuildPlaces["profile-symbol"]));
+        Settle(gui, panels);
+        Type(gui, panels, "STEAM ");
+        Assert.Equal(["STEAM"], shown.Defines);
+
+        Type(gui, panels, "DEMO, BETA;GAMMA");
+        Assert.Equal(["STEAM", "DEMO", "BETA"], shown.Defines);
+        Press(gui, panels, Key.Enter);
+        Assert.Equal(["STEAM", "DEMO", "BETA", "GAMMA"], shown.Defines);
+
+        Click(gui, panels, Middle(panels.BuildPlaces["profile-symbol"]));
+        Settle(gui, panels);
+        Type(gui, panels, "LAST");
+        Click(gui, panels, Middle(panels.BuildPlaces["profile:" + other.Id]));
+        Settle(gui, panels);
+        Assert.Equal(["STEAM", "DEMO", "BETA", "GAMMA", "LAST"], shown.Defines);
+        Assert.Empty(other.Defines);
+        Assert.Same(other, editor.BuildSettings.Shown);
+    }
+
+    /// <summary>
     /// Build Settings lists the web after the desktops and before Android and iOS, and picking it
     /// shows the web's build, with Install Web Build Support where it is not installed.
     /// </summary>
@@ -135,11 +175,18 @@ public sealed partial class PanelsTests
         Settle(gui, panels);
 
         Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.B);
-        float[] rows = [.. ((string[])["Windows", "Linux", "macOS", "Web", "Android", "iOS"]).Select(name => panels.BuildPlaces["platform:" + name].Min.Y)];
+        float[] rows = [.. ((string[])["win64", "linux64", "macos", "web", "android", "ios"]).Select(id => panels.BuildPlaces["profile:" + id].Min.Y)];
         Assert.Equal(rows.Order(), rows);
+
+        // The profile picked on this computer is ticked within its row, clear of the pane's edge.
+        (Vector2 Min, Vector2 Max) picked = panels.BuildPlaces["profile-picked"];
+        (Vector2 Min, Vector2 Max) row = panels.BuildPlaces["profile:" + editor.BuildSettings.Active.Id];
+        Assert.True(picked.Min.Y >= row.Min.Y && picked.Max.Y <= row.Max.Y, "the tick is within its row");
+        Assert.True(row.Max.X - picked.Max.X >= ImGui.GetFontSize() * 0.6f, "the tick is clear of the pane's edge");
+        Assert.True(picked.Max.X - picked.Min.X < ImGui.GetFontSize(), "the tick is smaller than the letters");
         Assert.DoesNotContain("install-web", panels.BuildPlaces.Keys);
 
-        Click(gui, panels, Middle(panels.BuildPlaces["platform:Web"]));
+        Click(gui, panels, Middle(panels.BuildPlaces["profile:web"]));
         Settle(gui, panels);
         Assert.Equal(GamePlatform.Web, editor.BuildSettings.Platform);
 
@@ -164,7 +211,7 @@ public sealed partial class PanelsTests
 
         var editor = new EditorViewModel(new Nowhere());
         editor.Project.Scan(folder.Root);
-        editor.BuildSettings.Platform = GamePlatform.Windows;
+        editor.BuildSettings.Show(editor.BuildSettings.Profiles.First(profile => profile.Platform == GamePlatform.Windows.Name));
         List<uint> uploads = [];
         var panels = new Panels(editor)
         {
@@ -186,7 +233,7 @@ public sealed partial class PanelsTests
         // Closed, and opened again from Build Settings on the tab of the platform picked there; a
         // tab clicked is the one shown.
         Keys(gui, panels, GuiInputProbe.Shortcut, Key.ShiftLeft, Key.B);
-        editor.BuildSettings.Platform = GamePlatform.Android;
+        editor.BuildSettings.Show(editor.BuildSettings.Profiles.First(profile => profile.Platform == GamePlatform.Android.Name));
         Click(gui, panels, Middle(panels.BuildPlaces["player"]));
         Settle(gui, panels);
         Assert.True(panels.SettingsShown);

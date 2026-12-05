@@ -1,0 +1,178 @@
+# BuildProfile
+
+Class in `Abyss.Core`, from `Abyss.Core`.
+
+One way a game is built, as Build Settings lists them: a platform, an id its builds' folder and the command line know it by, a name shown, the symbols its C\# is compiled with, and, for Android and iOS, what a build makes. In `settings/build.json` ([`BuildSettings.Profiles`](abyss.core.buildsettings.md#profiles)).
+
+```csharp
+public sealed class BuildProfile
+```
+
+## Remarks
+
+A platform can have several, one for each store a game is sold in, and none: a game built for no store on Linux need not list Linux. The platform is fixed once a profile is made; the id and the name can change.
+
+## Constructors
+
+### BuildProfile
+
+```csharp
+public BuildProfile(string id, string name, string platform)
+```
+
+A profile with nothing of its own: no symbols, and what each platform makes unless told.
+
+**Parameters**
+
+- `id`: What it is known by, as [`BuildProfile.IsId`](abyss.core.buildprofile.md#isid) takes: `android-play`.
+- `name`: What Build Settings and the toolbar call it: `Google Play`.
+- `platform`: What it builds for, as the editor names the platform: `Android`.
+
+**Exceptions**
+
+- `ArgumentException`: The id is not one [`BuildProfile.IsId`](abyss.core.buildprofile.md#isid) takes, or the name or the platform is empty.
+
+## Properties
+
+### Id
+
+```csharp
+public string Id { get; set; }
+```
+
+What it is known by: the folder its builds go in under `builds`, what `--profile` names, and what the game's package choices and cloud builds say. Lowercase letters, digits and hyphens.
+
+**Exceptions**
+
+- `ArgumentException`: Set to one [`BuildProfile.IsId`](abyss.core.buildprofile.md#isid) does not take.
+
+### Name
+
+```csharp
+public string Name { get; set; }
+```
+
+What Build Settings and the toolbar call it, any text: `Windows`, `Steam`.
+
+**Exceptions**
+
+- `ArgumentException`: Set to nothing.
+
+### Platform
+
+```csharp
+public string Platform { get; }
+```
+
+The platform it builds for, as the editor names it: `Windows`, `Android`, `iOS`.
+
+### Defines
+
+```csharp
+public List<string> Defines { get; }
+```
+
+The symbols the game's C\# and its packages' are compiled with in a build of it, and in the editor while it is the one picked, each as [`BuildProfile.IsDefine`](abyss.core.buildprofile.md#isdefine) takes: `STEAM`.
+
+### AndroidAppBundle
+
+```csharp
+public bool AndroidAppBundle { get; set; }
+```
+
+Whether a build for Android makes an App Bundle, `.aab`, the file Google Play takes and makes each phone's app from, rather than an APK a phone installs. Build And Run always makes an APK, to install.
+
+### AndroidUpload
+
+```csharp
+public bool AndroidUpload { get; set; }
+```
+
+Whether an App Bundle is uploaded to Google Play once it is made, to [`BuildProfile.AndroidTrack`](abyss.core.buildprofile.md#androidtrack), with Player's Google Play key; only with [`BuildProfile.AndroidAppBundle`](abyss.core.buildprofile.md#androidappbundle).
+
+### AndroidTrack
+
+```csharp
+public string AndroidTrack { get; set; }
+```
+
+The Google Play track an upload goes to, one of [`BuildSettings.AndroidTracks`](abyss.core.buildsettings.md#androidtracks).
+
+### IOSDevice
+
+```csharp
+public bool IOSDevice { get; set; }
+```
+
+Whether a build for iOS is for an iPhone or an iPad, signed for the developer's team, rather than for the Simulator on this Mac, which needs no team; the Simulator unless a game says.
+
+### IOSAppStore
+
+```csharp
+public bool IOSAppStore { get; set; }
+```
+
+Whether a build for iOS makes an `.ipa` for App Store Connect, signed for the App Store with the team's Apple Distribution certificate, rather than an app to install. Build And Run always makes an app, for the Simulator or the device as [`BuildProfile.IOSDevice`](abyss.core.buildprofile.md#iosdevice) says.
+
+### IOSUpload
+
+```csharp
+public bool IOSUpload { get; set; }
+```
+
+Whether a build for App Store Connect is sent there once it is made, with the Apple Account signed in to Xcode, rather than left as an `.ipa` to send; only with [`BuildProfile.IOSAppStore`](abyss.core.buildprofile.md#iosappstore).
+
+## Methods
+
+### IsId
+
+```csharp
+public static bool IsId(string? id)
+```
+
+Whether `id` can be a profile's: a lowercase letter, then lowercase letters, digits and hyphens, at most [`BuildProfile.IdLength`](abyss.core.buildprofile.md#idlength) of them - `win64`, `android-play` - as a folder's name and a command line take it on every system.
+
+**Parameters**
+
+- `id`
+
+### IsDefine
+
+```csharp
+public static bool IsDefine(string? symbol)
+```
+
+Whether `symbol` can be a symbol C\# is compiled with: a letter or an underscore, then letters, digits and underscores - `STEAM`, `DEMO_BUILD`.
+
+**Parameters**
+
+- `symbol`
+
+### Copy
+
+```csharp
+public BuildProfile Copy(string id, string name)
+```
+
+A copy of it under another id and name, for the same platform, with everything else it says.
+
+**Parameters**
+
+- `id`: The copy's id.
+- `name`: The copy's name.
+
+### ToString
+
+```csharp
+public override string ToString()
+```
+
+## Constants
+
+### IdLength
+
+```csharp
+public const int IdLength = 64
+```
+
+How long an id may be.

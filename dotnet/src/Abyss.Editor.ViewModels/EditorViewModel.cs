@@ -550,6 +550,7 @@ public sealed class EditorViewModel
                 AddOnSettings.Open(Project.Home);
                 Layers.Open(Project.Home);
                 SettingsPages.Open(Project.Home);
+                BuildSettings.Reload();
                 Localization.Open(Project.Home);
                 Input.Open(Project.Home);
                 Scene.Snapping.Open(Project.Home);

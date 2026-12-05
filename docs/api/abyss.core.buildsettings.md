@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-What a build makes of a game: its scenes, the first of which it opens, and how each platform packages it, in `settings/build.json` in the game's folder beside its assets. The game's name and window are Player's ([`PlayerSettings`](abyss.core.playersettings.md)).
+What a build makes of a game: its scenes, the first of which it opens, and the ways it is built ([`BuildProfile`](abyss.core.buildprofile.md)), in `settings/build.json` in the game's folder beside its assets. The game's name and window are Player's ([`PlayerSettings`](abyss.core.playersettings.md)).
 
 ```csharp
 public sealed class BuildSettings
@@ -14,14 +14,6 @@ It sits beside the assets, not among them: the Project panel does not list it an
 
 ## Properties
 
-### AndroidAppBundle
-
-```csharp
-public bool AndroidAppBundle { get; set; }
-```
-
-Whether a build for Android makes an App Bundle, `.aab`, the file Google Play takes and makes each phone's app from, rather than an APK a phone installs. Build And Run always makes an APK, to install.
-
 ### AndroidTracks
 
 ```csharp
@@ -30,45 +22,13 @@ public static IReadOnlyList<string> AndroidTracks { get; }
 
 The Google Play tracks an upload may go to, as Google Play's API names them: `internal` (internal testing), `alpha` (closed testing), `beta` (open testing) and `production`.
 
-### AndroidUpload
+### Profiles
 
 ```csharp
-public bool AndroidUpload { get; set; }
+public List<BuildProfile>? Profiles { get; set; }
 ```
 
-Whether an App Bundle is uploaded to Google Play once it is made, to [`BuildSettings.AndroidTrack`](abyss.core.buildsettings.md#androidtrack), with Player's Google Play key; only with [`BuildSettings.AndroidAppBundle`](abyss.core.buildsettings.md#androidappbundle).
-
-### AndroidTrack
-
-```csharp
-public string AndroidTrack { get; set; }
-```
-
-The Google Play track an upload goes to, one of [`BuildSettings.AndroidTracks`](abyss.core.buildsettings.md#androidtracks).
-
-### IOSDevice
-
-```csharp
-public bool IOSDevice { get; set; }
-```
-
-Whether a build for iOS is for an iPhone or an iPad, signed for the developer's team, rather than for the Simulator on this Mac, which needs no team; the Simulator unless a game says.
-
-### IOSAppStore
-
-```csharp
-public bool IOSAppStore { get; set; }
-```
-
-Whether a build for iOS makes an `.ipa` for App Store Connect, signed for the App Store with the team's Apple Distribution certificate, rather than an app to install. Build And Run always makes an app, for the Simulator or the device as [`BuildSettings.IOSDevice`](abyss.core.buildsettings.md#iosdevice) says.
-
-### IOSUpload
-
-```csharp
-public bool IOSUpload { get; set; }
-```
-
-Whether a build for App Store Connect is sent there once it is made, with the Apple Account signed in to Xcode, rather than left as an `.ipa` to send; only with [`BuildSettings.IOSAppStore`](abyss.core.buildsettings.md#iosappstore).
+The ways the game is built, as Build Settings lists them; null where the game has never changed them, and the editor lists one for each platform it knows, so a platform it comes to know later reaches the game too. Written once they change.
 
 ### Scenes
 
@@ -139,7 +99,7 @@ Settings from their text.
 public string ToJson()
 ```
 
-The settings as their file holds them: only what differs from what a build assumes, and every scene.
+The settings as their file holds them: the profiles once they changed, and every scene.
 
 ### Write
 
@@ -159,7 +119,7 @@ Writes the settings into a game's folder, making its settings folder if it has n
 public BuildSettings Resolved(AssetDatabase database)
 ```
 
-The settings with each scene named by the path it is at now - found by its identity where it was moved - as a build packs them; one that is nowhere keeps the path it had.
+The settings with each scene named by the path it is at now - found by its identity where it was moved - as a build packs them; one that is nowhere keeps the path it had. The profiles are the same ones.
 
 **Parameters**
 

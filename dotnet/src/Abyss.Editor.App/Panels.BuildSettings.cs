@@ -18,27 +18,73 @@ internal sealed partial class Panels
     /// <summary>A scene in the build's list, dragged to another place in it.</summary>
     private const string BuildScenePayload = "abyss-build-scene";
 
-    /// <summary>
-    /// The platforms the window lists, each picked to show it: the one the editor runs on and those it
-    /// builds for besides, and the others saying where they are built.
-    /// </summary>
-    private static readonly (string Icon, string Name, GamePlatform Platform)[] Platforms =
-    [
-        (Icons.WindowsLogo, "Windows", GamePlatform.Windows),
-        (Icons.LinuxLogo, "Linux", GamePlatform.Linux),
-        (Icons.AppleLogo, "macOS", GamePlatform.Mac),
-        (Icons.Globe, "Web", GamePlatform.Web),
-        (Icons.AndroidLogo, "Android", GamePlatform.Android),
-        (Icons.DeviceMobile, "iOS", GamePlatform.IOS),
-    ];
+    /// <summary>The Delete Profile question over Build Settings, as Dear ImGui knows it.</summary>
+    private const string DeleteProfileTitle = "Delete Profile##delete-profile";
+
+    /// <summary>How many characters a profile's name may have as it is typed.</summary>
+    private const int ProfileNameLimit = 64;
 
     /// <summary>Where each of the Build Settings window's controls was drawn this frame, for a test to find.</summary>
     private readonly Dictionary<string, (Vector2 Min, Vector2 Max)> _buildPlaces = new(StringComparer.Ordinal);
+
+    /// <summary>What is typed into the profile's Name and ID boxes, by the box, until it is left.</summary>
+    private readonly Draft<string, string> _profileDraft = new();
 
     private bool _buildOpen;
     private bool _buildFocus;
     private int? _buildDragged;
     private Action? _buildLater;
+
+    /// <summary>Why the last Name, ID or symbol typed for the profile shown was not taken; null once one is, or another profile is shown.</summary>
+    private string? _profileRefused;
+
+    /// <summary>The profile the Delete Profile question is about; null while it is not asked.</summary>
+    private BuildProfile? _deleting;
+
+    /// <summary>What is typed into the profile's Symbols box and not yet ended by a space, a comma, a semicolon or Enter.</summary>
+    private string _symbolTyped = string.Empty;
+
+    /// <summary>What ends a symbol typed or pasted into the Symbols box.</summary>
+    private static readonly char[] SymbolSeparators = [' ', ',', ';'];
+
+    /// <summary>The symbols the Symbols box saw ended as it was typed in this frame, for it to add.</summary>
+    private static readonly List<string> _symbolsEnded = [];
+
+    /// <summary>What the Symbols box and its label say of it.</summary>
+    private const string SymbolsTip =
+        "Compiled with in its builds, and in the editor while it is picked: #if STEAM in the game's C# and its packages'. " +
+        "Each is added as it is ended by Enter, a space or a comma, so STEAM, DEMO adds two";
+
+    /// <summary>
+    /// The Symbols box as it is typed in: what is ended by a space, a comma or a semicolon - one typed, or
+    /// several pasted - is taken out of it into <see cref="_symbolsEnded"/>, and what follows the last stays.
+    /// </summary>
+    private static readonly unsafe ImGuiInputTextCallback SymbolTyped = data =>
+    {
+        string text = System.Text.Encoding.UTF8.GetString(data->Buf, data->BufTextLen);
+        int end = text.LastIndexOfAny(SymbolSeparators);
+        if (end < 0)
+        {
+            return 0;
+        }
+
+        _symbolsEnded.AddRange(text[..end].Split(SymbolSeparators, StringSplitOptions.RemoveEmptyEntries));
+        new ImGuiInputTextCallbackDataPtr(data).DeleteChars(0, System.Text.Encoding.UTF8.GetByteCount(text[..(end + 1)]));
+        return 0;
+    };
+
+    /// <summary>
+    /// A platform's icon, as Build Settings, the toolbar and Add Profile show it beside a profile's name; a
+    /// question mark for a platform the editor does not know.
+    /// </summary>
+    internal static string PlatformIcon(GamePlatform? platform) =>
+        platform == GamePlatform.Windows ? Icons.WindowsLogo
+        : platform == GamePlatform.Linux ? Icons.LinuxLogo
+        : platform == GamePlatform.Mac ? Icons.AppleLogo
+        : platform == GamePlatform.Web ? Icons.Globe
+        : platform == GamePlatform.Android ? Icons.AndroidLogo
+        : platform == GamePlatform.IOS ? Icons.DeviceMobile
+        : Icons.Question;
 
     /// <summary>Whether the Build Settings window was drawn this frame.</summary>
     internal bool BuildShown { get; private set; }
@@ -119,21 +165,7 @@ internal sealed partial class Panels
         ImGuiStylePtr style = ImGui.GetStyle();
         float footer = ImGui.GetFrameHeight() + (style.ItemSpacing.Y * 2f) + 1f;
 
-        ImGui.BeginChild("##platforms", new Vector2(em * 10f, -footer));
-        BuildHeader(null, "Platform", null);
-        // Every platform reads the same: one this editor cannot build for is still built in the cloud, and its Build
-        // button says why not here.
-        foreach ((string icon, string name, GamePlatform platform) in Platforms)
-        {
-            if (Buttons.PaneRow($"{icon}  {name}", platform == build.Platform))
-            {
-                build.Platform = platform;
-            }
-
-            BuildPlaced($"platform:{name}");
-        }
-
-        ImGui.EndChild();
+        DrawBuildProfiles(build, em, footer);
         ImGui.SameLine();
 
         ImGui.BeginChild("##build", new Vector2(0f, -footer));
@@ -161,8 +193,10 @@ internal sealed partial class Panels
         ImGui.Spacing();
 
         GamePlatform shown = build.Platform;
-        BuildHeader(Platforms.First(each => each.Platform == shown).Icon, shown.Name, shown.Architecture);
-        if (shown.WhyNot is { } why)
+        BuildProfile profile = build.Shown;
+        BuildHeader(PlatformIcon(BuildProfiles.PlatformOf(profile)), profile.Name, BuildProfiles.PlatformOf(profile) is { } known ? $"{known.Name} · {known.Architecture}" : profile.Platform);
+        DrawProfileFields(build, em);
+        if (build.WhyNot is { } why)
         {
             // A game's C# is compiled for the system the editor runs on: built for another there alone.
             SaidWrapped(why, WarningColor);
@@ -306,6 +340,262 @@ internal sealed partial class Panels
         ImGui.Separator();
         DrawBuildFooter(build, em);
         DrawAndroidLicense(build);
+    }
+
+    /// <summary>
+    /// The game's Build Profiles down the window's left, each with its platform's icon and the one picked
+    /// on this computer ticked: clicked to show it, right-clicked to pick, copy or delete it. Under them,
+    /// Add Profile for a platform, Duplicate and Delete, of the one shown.
+    /// </summary>
+    private void DrawBuildProfiles(BuildSettingsViewModel build, float em, float footer)
+    {
+        ImGuiStylePtr style = ImGui.GetStyle();
+        ImGui.BeginChild("##profiles", new Vector2(em * 12f, -footer));
+        BuildHeader(null, "Profiles", null);
+        ImGui.BeginChild("##profile-list", new Vector2(0f, -(ImGui.GetFrameHeight() + style.ItemSpacing.Y)));
+
+        // Where the list's room ends: a row reaches past it, widened by half the spacing.
+        float right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+        foreach (BuildProfile profile in build.Profiles)
+        {
+            if (Buttons.PaneRow($"{PlatformIcon(BuildProfiles.PlatformOf(profile))}  {profile.Name}##profile:{profile.Id}", profile == build.Shown))
+            {
+                _buildLater += () =>
+                {
+                    build.Show(profile);
+                    _profileRefused = null;
+                };
+            }
+
+            BuildPlaced($"profile:{profile.Id}");
+            if (profile == build.Active)
+            {
+                // A checkbox's tick in its green, as the scenes' are drawn, smaller than the letters, well in
+                // from the end of the list's room.
+                Vector2 min = ImGui.GetItemRectMin();
+                Vector2 max = ImGui.GetItemRectMax();
+                float tick = MathF.Round(em * 0.6f);
+                var corner = new Vector2(MathF.Round(right - (em * 0.75f) - tick), MathF.Round(min.Y + ((max.Y - min.Y - tick) / 2f)));
+                ImGuiInternal.RenderCheckMark(ImGui.GetWindowDrawList(), corner, ImGui.GetColorU32(ImGuiCol.CheckMark), tick);
+                _buildPlaces["profile-picked"] = (corner, corner + new Vector2(tick));
+                Tooltips.ForItem("Picked on this computer: the editor compiles the game with its symbols");
+            }
+
+            if (ImGui.BeginPopupContextItem($"##profile-menu:{profile.Id}"))
+            {
+                if (Buttons.MenuItem("Pick On This Computer", null, profile == build.Active))
+                {
+                    _buildLater += () => build.Activate(profile);
+                }
+
+                if (Buttons.MenuItem("Duplicate"))
+                {
+                    _buildLater += () =>
+                    {
+                        build.Show(profile);
+                        build.Duplicate();
+                    };
+                }
+
+                if (Buttons.MenuItem("Delete", null, false, build.CanDelete))
+                {
+                    _deleting = profile;
+                }
+
+                ImGui.EndPopup();
+            }
+        }
+
+        ImGui.EndChild();
+
+        if (Buttons.Icon("add-profile", Icons.Plus, new Vector2(ImGui.GetFrameHeight())))
+        {
+            ImGui.OpenPopup("##add-profile");
+        }
+
+        BuildPlaced("add-profile");
+        Tooltips.ForItem("Add a profile for a platform");
+        if (ImGui.BeginPopup("##add-profile"))
+        {
+            foreach (GamePlatform platform in BuildProfiles.Listed)
+            {
+                if (Buttons.MenuItem($"{PlatformIcon(platform)}  {platform.Name}"))
+                {
+                    _buildLater += () =>
+                    {
+                        build.AddProfile(platform);
+                        _profileRefused = null;
+                    };
+                }
+            }
+
+            ImGui.EndPopup();
+        }
+
+        ImGui.SameLine();
+        if (Buttons.Icon("duplicate-profile", Icons.Copy, new Vector2(ImGui.GetFrameHeight())))
+        {
+            _buildLater += () => build.Duplicate();
+        }
+
+        BuildPlaced("duplicate-profile");
+        Tooltips.ForItem($"Duplicate {build.Shown.Name}");
+
+        ImGui.SameLine();
+        ImGui.BeginDisabled(!build.CanDelete);
+        if (Buttons.Icon("delete-profile", Icons.Trash, new Vector2(ImGui.GetFrameHeight())))
+        {
+            _deleting = build.Shown;
+        }
+
+        ImGui.EndDisabled();
+        BuildPlaced("delete-profile");
+        Tooltips.ForItem(build.CanDelete ? $"Delete {build.Shown.Name}" : "A game keeps one profile at least");
+        ImGui.EndChild();
+        DrawDeleteProfile(build);
+    }
+
+    /// <summary>The profile shown's Name and ID, typed and taken as the box is left, and the symbols the game is compiled with in its builds.</summary>
+    private void DrawProfileFields(BuildSettingsViewModel build, float em)
+    {
+        BuildProfile profile = build.Shown;
+        float label = em * 5f;
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Name");
+        ImGui.SameLine(label);
+        ImGui.SetNextItemWidth(em * 12f);
+        string nameKey = "name:" + profile.Id;
+        string name = _profileDraft.Shown(nameKey, profile.Name);
+        if (ImGui.InputText("##profile-name", ref name, ProfileNameLimit))
+        {
+            _profileDraft.Type(nameKey, name);
+        }
+
+        if (_profileDraft.Finished(nameKey, out string? named))
+        {
+            _buildLater += () => _profileRefused = build.Rename(named);
+        }
+
+        BuildPlaced("profile-name");
+        Tooltips.ForItem("What Build Settings and the toolbar call it");
+
+        ImGui.SameLine();
+        ImGui.TextUnformatted("ID");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(em * 10f);
+        string idKey = "id:" + profile.Id;
+        string id = _profileDraft.Shown(idKey, profile.Id);
+        if (ImGui.InputText("##profile-id", ref id, BuildProfile.IdLength))
+        {
+            _profileDraft.Type(idKey, id);
+        }
+
+        if (_profileDraft.Finished(idKey, out string? typed))
+        {
+            _buildLater += () => _profileRefused = build.ChangeId(typed.Trim());
+        }
+
+        BuildPlaced("profile-id");
+        Tooltips.ForItem("What its builds' folder, --profile and the game's package choices know it by: lowercase letters, digits and hyphens");
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Symbols");
+        Tooltips.ForItem(SymbolsTip);
+        ImGui.SameLine(label);
+        foreach (string symbol in profile.Defines)
+        {
+            if (Buttons.Small($"{symbol} {Icons.X}##symbol:{symbol}"))
+            {
+                _buildLater += () => build.RemoveDefine(symbol);
+            }
+
+            BuildPlaced($"symbol:{symbol}");
+            Tooltips.ForItem($"Take {symbol} out");
+            ImGui.SameLine();
+        }
+
+        // Each added as it is ended - by a space, a comma or a semicolon, which the box takes out as they
+        // are typed or pasted (SymbolTyped), or by Enter - and what is left in it as the box is let go of,
+        // to the profile it was typed for, whichever is shown by then.
+        ImGui.SetNextItemWidth(em * 8f);
+        string adding = _symbolTyped;
+        bool entered = ImGui.InputTextWithHint("##profile-symbol", "Add", ref adding, ProfileNameLimit, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.CallbackAlways, SymbolTyped);
+        List<string> ended = [.. _symbolsEnded];
+        _symbolsEnded.Clear();
+        if (entered || ImGui.IsItemDeactivated())
+        {
+            ended.AddRange(adding.Split(SymbolSeparators, StringSplitOptions.RemoveEmptyEntries));
+            adding = string.Empty;
+        }
+
+        _symbolTyped = adding;
+        if (ended.Count > 0)
+        {
+            BuildProfile into = profile;
+            _buildLater += () =>
+            {
+                string? refused = null;
+                foreach (string symbol in ended)
+                {
+                    refused ??= build.AddDefine(symbol, into);
+                }
+
+                _profileRefused = refused;
+            };
+        }
+
+        BuildPlaced("profile-symbol");
+        Tooltips.ForItem(SymbolsTip);
+
+        if (_profileRefused is { } refused)
+        {
+            SaidWrapped(refused, WarningColor);
+            BuildPlaced("profile-refused");
+        }
+
+        ImGui.Spacing();
+    }
+
+    /// <summary>Delete Profile, asked over Build Settings once Delete is pressed: the profile named, then Delete or Cancel.</summary>
+    private void DrawDeleteProfile(BuildSettingsViewModel build)
+    {
+        if (_deleting is not null && !ImGui.IsPopupOpen(DeleteProfileTitle))
+        {
+            ImGui.OpenPopup(DeleteProfileTitle);
+        }
+
+        if (!ImGui.BeginPopupModal(DeleteProfileTitle, ImGuiWindowFlags.AlwaysAutoResize))
+        {
+            return;
+        }
+
+        BuildProfile? deleting = _deleting;
+        ImGui.TextUnformatted(deleting is null ? string.Empty : $"Delete {deleting.Name} ({deleting.Id})?");
+        if (Buttons.Text("Delete"))
+        {
+            _buildLater += () =>
+            {
+                if (deleting is not null)
+                {
+                    build.Show(deleting);
+                    build.Delete();
+                    _profileRefused = null;
+                }
+            };
+            _deleting = null;
+            ImGui.CloseCurrentPopup();
+        }
+
+        BuildPlaced("delete-profile-yes");
+        ImGui.SameLine();
+        if (Buttons.Text("Cancel") || Popups.Escaped())
+        {
+            _deleting = null;
+            ImGui.CloseCurrentPopup();
+        }
+
+        ImGui.EndPopup();
     }
 
     /// <summary>
@@ -696,7 +986,7 @@ internal sealed partial class Panels
             BuildPlaced("stop");
             return;
         }
-        string? why = build.Platform.WhyNot
+        string? why = build.WhyNot
             ?? (build.CanBuild ? null
             : !build.HasGame ? "No game is open: the editor's own scene has nothing to build"
             : build.NeedsWebBuildSupport ? "Building for the web needs Web Build Support: install it first"
@@ -709,8 +999,8 @@ internal sealed partial class Panels
         ImGui.BeginDisabled(notInCloud is not null);
         if (Buttons.Text(cloudLabel))
         {
-            GamePlatform platform = build.Platform;
-            _buildLater += cloudWorking ? _editor.CloudBuilds.Stop : () => _editor.CloudBuilds.Start(platform);
+            BuildProfile profile = build.Shown;
+            _buildLater += cloudWorking ? _editor.CloudBuilds.Stop : () => _editor.CloudBuilds.Start(profile);
         }
 
         ImGui.EndDisabled();

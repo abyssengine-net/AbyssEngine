@@ -10,19 +10,20 @@ namespace Abyss.Editor.App;
 /// <param name="Scene">A scene to open after it, relative to the game's assets or not.</param>
 /// <param name="Problems">What could not be understood, to report once there is a log.</param>
 /// <param name="Build">
-/// A folder to build the game into and then quit; empty for its own <c>builds/&lt;platform&gt;</c>; null to
+/// A folder to build the game into and then quit; empty for its own <c>builds/&lt;profile&gt;</c>; null to
 /// open it for editing.
 /// </param>
 /// <param name="Document">A UI document to open on its own after the editor opens, relative to the game's assets.</param>
-/// <param name="Platform">What <c>--build</c> builds for: <c>web</c>, or a desktop's folder or name; null for the editor's own.</param>
+/// <param name="Profile">The id of the Build Profile <c>--build</c> builds: <c>android-play</c>; null for the one the editor would pick.</param>
 /// <remarks>
 /// <para>
 /// <c>--project</c> is the game's folder, <c>--scene</c> a scene to open at startup, and <c>--document</c>
 /// a UI document to open on its own over it: what the Hub, a shortcut or a script starts an editor
 /// with. <c>--build</c> is a folder to build the game into (pack and executable), after which the
 /// editor quits with an exit code saying whether it worked: for scripts and build machines. Alone it
-/// builds into the game's <c>builds/&lt;platform&gt;</c>, as Build Settings does, and <c>--platform</c>
-/// names the target as Build Settings does (<c>web</c> for a browser page).
+/// builds into the game's <c>builds/&lt;profile&gt;</c>, as Build Settings does, and <c>--profile</c>
+/// names the Build Profile by its id (<c>web</c> for a browser page, while the game has the profiles of
+/// one that never changed them).
 /// </para>
 /// <para>
 /// It is parsed by System.CommandLine, each switch declared once with its argument, so
@@ -33,7 +34,7 @@ namespace Abyss.Editor.App;
 /// panel later.
 /// </para>
 /// </remarks>
-internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<string> Problems, string? Build = null, string? Document = null, string? Platform = null)
+internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<string> Problems, string? Build = null, string? Document = null, string? Profile = null)
 {
     /// <summary>What a build is told past what the game's Player says, on the command line: <c>--version</c>, <c>--android-version-code</c> and <c>--ios-build-number</c>.</summary>
     public BuildOverrides Overrides { get; init; } = BuildOverrides.None;
@@ -49,7 +50,7 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
         var project = Switch("--project", "a path");
         var scene = Switch("--scene", "a path");
         var document = Switch("--document", "a path");
-        var platform = Switch("--platform", "a platform");
+        var profile = Switch("--profile", "a Build Profile's id");
         var version = Switch(BuildOverrides.VersionSwitch, "a version");
         var versionCode = Switch(BuildOverrides.AndroidVersionCodeSwitch, "a version code");
         var buildNumber = Switch(BuildOverrides.IOSBuildNumberSwitch, "a build number");
@@ -61,7 +62,7 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
         var root = new RootCommand { TreatUnmatchedTokensAsErrors = false };
         root.Options.Clear();
         root.Directives.Clear();
-        foreach (Option option in (Option[])[project, scene, document, build, platform, version, versionCode, buildNumber, upload, play])
+        foreach (Option option in (Option[])[project, scene, document, build, profile, version, versionCode, buildNumber, upload, play])
         {
             root.Options.Add(option);
         }
@@ -69,7 +70,7 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
         ParseResult read = root.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null, EnablePosixBundling = false });
 
         List<string> problems = [];
-        foreach (Option<string> needing in (Option<string>[])[project, scene, document, platform, version, versionCode, buildNumber])
+        foreach (Option<string> needing in (Option<string>[])[project, scene, document, profile, version, versionCode, buildNumber])
         {
             if (read.GetResult(needing) is { Tokens.Count: 0 })
             {
@@ -96,7 +97,7 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
         {
             problems.Add(
                 $"'{unknown}' is not an argument the editor knows; " +
-                "it takes --project <a game's folder>, --scene <a scene in it>, --document <a UI document in it>, --build [a folder to build it into], --platform <what to build it for>, " +
+                "it takes --project <a game's folder>, --scene <a scene in it>, --document <a UI document in it>, --build [a folder to build it into], --profile <the Build Profile to build>, " +
                 "--version <the build's version>, --android-version-code <the build's version code>, --ios-build-number <the build's build number>, --ios-upload and --google-play-upload [a track].");
         }
 
@@ -107,7 +108,7 @@ internal sealed record Launch(string? Project, string? Scene, IReadOnlyList<stri
         }
 
         string? folder = read.GetResult(build) is { } asked ? asked.Tokens is [{ } given] ? given.Value : string.Empty : null;
-        return new Launch(read.GetValue(project), read.GetValue(scene), problems, folder, read.GetValue(document), read.GetValue(platform))
+        return new Launch(read.GetValue(project), read.GetValue(scene), problems, folder, read.GetValue(document), read.GetValue(profile))
         {
             Overrides = overrides with { IOSUpload = read.GetResult(upload) is not null, GooglePlayTrack = track },
         };

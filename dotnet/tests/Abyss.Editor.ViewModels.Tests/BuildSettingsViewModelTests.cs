@@ -27,10 +27,13 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         Scene("scenes/extra.scene");
         File.WriteAllText(Path.Combine(Assets, "notes.txt"), "not a scene");
 
-        // The moons were put in the build before they were moved into levels; the gone one is nowhere.
+        // The moons were put in the build before they were moved into levels; the gone one is nowhere. Its
+        // profiles are its own, Android's uploading to open testing.
+        List<BuildProfile> profiles = BuildProfiles.Defaults();
+        profiles.Single(profile => profile.Id == "android").AndroidTrack = "beta";
         new BuildSettings
         {
-            AndroidTrack = "beta",
+            Profiles = profiles,
             Scenes =
             {
                 new BuildScene("scenes/orbit.scene", AssetGuid.None),
@@ -75,8 +78,8 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         }
 
         // Built for Windows, and shown so, whatever the tests run on.
-        editor.Build.Platform = GamePlatform.Windows;
-        editor.BuildSettings.Platform = GamePlatform.Windows;
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Windows);
+        editor.BuildSettings.Show(editor.BuildSettings.Profiles.First(profile => profile.Platform == GamePlatform.Windows.Name));
         editor.BuildSettings.Reload();
         return editor;
     }
@@ -127,7 +130,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         build.Remove(1);
         BuildSettings written = Written;
         Assert.Equal(["scenes/orbit.scene", "levels/moons.scene"], written.Scenes.Select(scene => scene.Path));
-        Assert.Equal("beta", written.AndroidTrack);
+        Assert.Equal("beta", written.Profiles!.Single(profile => profile.Id == "android").AndroidTrack);
         Assert.True(written.Scenes.TrueForAll(scene => scene.Guid.Known));
 
         // What names nothing in the list does nothing.
@@ -249,7 +252,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         BuildSettingsViewModel build = editor.BuildSettings;
         Assert.True(build.CanBuild);
 
-        build.Platform = GamePlatform.Desktop.First(platform => platform != editor.Build.Platform && !platform.Builds);
+        build.Show(build.Profiles.First(profile => profile.Platform == (GamePlatform.Desktop.First(platform => platform != editor.Build.Platform && !platform.Builds)).Name));
         Assert.False(build.CanBuild);
         build.Build(andRun: false);
         Assert.False(editor.Build.Busy);
@@ -292,7 +295,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         Assert.Empty(build.IOSMissing);
         Assert.Equal(0, asked);
 
-        build.Platform = ios;
+        build.Show(build.Profiles.First(profile => profile.Platform == ios.Name));
         Assert.Equal(ios.Builds ? 1 : 0, build.IOSMissing.Count);
         Assert.False(build.CanBuild);
         build.Build(andRun: false);
@@ -303,7 +306,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         build.IOSDevice = true;
         build.IOSAppStore = true;
         build.IOSUpload = true;
-        BuildSettings written = BuildSettings.Read(editor.Project.Home);
+        BuildProfile written = BuildSettings.Read(editor.Project.Home).Profiles!.Single(profile => profile.Id == "ios");
         Assert.Equal((true, true, true), (written.IOSDevice, written.IOSAppStore, written.IOSUpload));
     }
 
@@ -333,7 +336,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
             installed = true;
         }, stop);
 
-        build.Platform = GamePlatform.Web;
+        build.Show(build.Profiles.First(profile => profile.Platform == GamePlatform.Web.Name));
         Assert.True(build.NeedsWebBuildSupport);
         Assert.False(build.CanBuild);
         build.Build(andRun: false);
@@ -356,7 +359,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         Assert.Equal(Path.Combine(_game, "builds", "web", "index.html"), editor.Build.Last?.Executable);
 
         // The executable as this test's publisher names it, in the folder of the system the editor runs on.
-        build.Platform = GamePlatform.Host;
+        build.Show(build.Profiles.First(profile => profile.Platform == GamePlatform.Host.Name));
         build.Build(andRun: false);
         Finish(editor);
         Assert.Equal(Path.Combine(_game, "builds", GamePlatform.Host.Folder, "Orbit.exe"), editor.Build.Last?.Executable);
@@ -386,7 +389,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
             installs.Add(accepted);
             return Task.CompletedTask;
         };
-        build.Platform = GamePlatform.Android;
+        build.Show(build.Profiles.First(profile => profile.Platform == GamePlatform.Android.Name));
         Assert.True(build.NeedsAndroidBuildSupport);
 
         build.InstallAndroidBuildSupport();
@@ -418,7 +421,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
             again.Add(accepted);
             return Task.CompletedTask;
         };
-        there.Platform = GamePlatform.Android;
+        there.Show(there.Profiles.First(profile => profile.Platform == GamePlatform.Android.Name));
         there.InstallAndroidBuildSupport();
         Assert.False(there.AndroidLicenseShown);
         there.Finish();
@@ -433,7 +436,7 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         BuildSettingsViewModel build = editor.BuildSettings;
         build.WebBuildSupportInstalled = () => false;
         build.WebBuildSupportInstaller = (_, _) => Task.FromException(new InvalidDataException("the WASI SDK downloaded is not the archive released"));
-        build.Platform = GamePlatform.Web;
+        build.Show(build.Profiles.First(profile => profile.Platform == GamePlatform.Web.Name));
 
         build.InstallWebBuildSupport();
         build.Finish();
@@ -473,6 +476,101 @@ public sealed class BuildSettingsViewModelTests : IDisposable
     }
 
     /// <summary>What a game's project would do, without compiling anything: writes the executable, or refuses.</summary>
+    /// <summary>
+    /// A game that never changed its profiles lists one for each platform, in the window's order, the one for
+    /// the platform the editor runs on picked, and a scene ticked writes none; a profile added, copied, renamed,
+    /// given another id or deleted writes them all, each id and name the game's alone, and one is kept at least.
+    /// </summary>
+    [Fact]
+    public void TheProfilesAreOnePerPlatformUntilTheGameChangesThem()
+    {
+        new BuildSettings { Scenes = { new BuildScene("scenes/orbit.scene", AssetGuid.None) } }.Write(_game);
+        BuildSettingsViewModel build = Editor().BuildSettings;
+
+        Assert.Equal(["win64", "linux64", "macos", "web", "android", "ios"], build.Profiles.Select(profile => profile.Id));
+        Assert.Equal(["Windows", "Linux", "macOS", "Web", "Android", "iOS"], build.Profiles.Select(profile => profile.Name));
+        Assert.Equal(GamePlatform.Host, BuildProfiles.PlatformOf(build.Active));
+        build.Toggle(0);
+        Assert.Null(Written.Profiles);
+
+        BuildProfile steam = build.AddProfile(GamePlatform.Windows);
+        Assert.Equal(("win64-2", "Windows 2", "Windows"), (steam.Id, steam.Name, steam.Platform));
+        Assert.Equal(["win64", "win64-2", "linux64"], build.Profiles.Take(3).Select(profile => profile.Id));
+        Assert.Same(steam, build.Shown);
+        Assert.Equal(7, Written.Profiles!.Count);
+
+        Assert.Equal("Another profile is called windows", build.Rename("windows"));
+        Assert.Null(build.Rename("  Steam "));
+        Assert.Equal("An id is lowercase letters, digits and hyphens, starting with a letter, at most 64", build.ChangeId("Steam/Win"));
+        Assert.Equal("Another profile has the id linux64", build.ChangeId("linux64"));
+        Assert.Null(build.ChangeId("windows-steam"));
+        Assert.Equal($"{GameBuilder.BuildsFolder}/windows-steam", build.Destination);
+        Assert.Equal("Steam", Written.Profiles!.Single(profile => profile.Id == "windows-steam").Name);
+
+        BuildProfile copy = build.Duplicate();
+        Assert.Equal(("windows-steam-2", "Steam 2"), (copy.Id, copy.Name));
+        Assert.Equal(["win64", "windows-steam", "windows-steam-2", "linux64"], build.Profiles.Take(4).Select(profile => profile.Id));
+        build.Delete();
+        Assert.Equal("linux64", build.Shown.Id);
+        Assert.DoesNotContain(Written.Profiles!, profile => profile.Id == "windows-steam-2");
+
+        while (build.CanDelete)
+        {
+            build.Delete();
+        }
+
+        build.Delete();
+        Assert.Single(build.Profiles);
+        Assert.Single(Written.Profiles!);
+    }
+
+    /// <summary>
+    /// The profile picked is this computer's: kept in the game's cache with its symbols for MSBuild, read again as
+    /// the window opens, the game compiled again as another is picked whose symbols differ, or a symbol is added to
+    /// it or taken out; and where it is deleted, the editor picks the one for its platform.
+    /// </summary>
+    [Fact]
+    public void ThePickedProfileIsThisComputersAndItsSymbolsAreCompiledWith()
+    {
+        BuildSettingsViewModel build = Editor().BuildSettings;
+        List<string> compiled = [];
+        build.ActiveChanged += profile => compiled.Add($"{profile.Id}:{string.Join(';', profile.Defines)}");
+        string props = Path.Combine(_game, TextureCache.FolderName, BuildProfiles.DefinesFile);
+
+        BuildProfile steam = build.AddProfile(GamePlatform.Windows);
+        Assert.Null(build.ChangeId("windows-steam"));
+        Assert.Null(build.AddDefine(" STEAM "));
+        Assert.Equal("A symbol is a letter or an underscore, then letters, digits and underscores", build.AddDefine("2D"));
+        Assert.Equal("Windows 2 has STEAM already", build.AddDefine("STEAM"));
+        Assert.Empty(compiled);
+
+        build.Activate(steam);
+        Assert.Equal(["windows-steam:STEAM"], compiled);
+        Assert.Equal("windows-steam", BuildProfiles.KeptIn(_game));
+        Assert.Contains(">STEAM</AbyssDefines>", File.ReadAllText(props), StringComparison.Ordinal);
+
+        build.AddDefine("DEMO");
+        build.RemoveDefine("STEAM");
+        Assert.Equal(["windows-steam:STEAM", "windows-steam:STEAM;DEMO", "windows-steam:DEMO"], compiled);
+        Assert.Contains(">DEMO</AbyssDefines>", File.ReadAllText(props), StringComparison.Ordinal);
+
+        // Read again as the window opens, the same one is picked, and nothing is compiled again for it.
+        build.Reload();
+        Assert.Equal("windows-steam", build.Active.Id);
+        Assert.Equal(3, compiled.Count);
+
+        // Another with the same symbols as the one before compiles nothing again: none, then none.
+        build.Activate(build.Profiles.Single(profile => profile.Id == "linux64"));
+        build.Activate(build.Profiles.Single(profile => profile.Id == "macos"));
+        Assert.Equal(["windows-steam:STEAM", "windows-steam:STEAM;DEMO", "windows-steam:DEMO", "linux64:"], compiled);
+        Assert.DoesNotContain("AbyssDefines>", File.ReadAllText(props), StringComparison.Ordinal);
+
+        build.Show(build.Active);
+        build.Delete();
+        Assert.Equal(GamePlatform.Host, BuildProfiles.PlatformOf(build.Active));
+        Assert.Equal(build.Active.Id, BuildProfiles.KeptIn(_game));
+    }
+
     private sealed class Publisher : IPlayerPublisher
     {
         public string? Refusal { get; init; }
