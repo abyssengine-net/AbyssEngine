@@ -416,7 +416,8 @@ internal sealed class GameProject : IPlayerPublisher
 
         string[] made = ["-p:RuntimeIdentifier=" + GamePlatform.Android.Runtime, .. options.Skip(2)];
         PlayerPublished finished = Published(folder, name, made, built, stop, tools.NdkBin, GradleWentWrong, signing, ["msbuild", ProjectFile, "-t:AbyssAndroidApp", "-p:Configuration=Release"]);
-        return finished with { Took = compiled.Took + finished.Took, Notes = [.. compiled.Notes, .. finished.Notes] };
+        // The modules the first step linked the library with, which the app's step only packs.
+        return finished with { Took = compiled.Took + finished.Took, Notes = [.. compiled.Notes, .. finished.Notes], Modules = compiled.Modules ?? finished.Modules };
     }
 
     /// <summary>Builds the game's executable for iOS into a folder, under a name, and says where it is or what went wrong.</summary>
@@ -526,8 +527,13 @@ internal sealed class GameProject : IPlayerPublisher
 
         if (publish.ExitCode == 0 && File.Exists(built))
         {
-            // What NativeAOT warned of a NuGet package it cannot vouch for, which the build went on past.
-            return new PlayerPublished(built, [], clock.Elapsed) { Notes = NuGetAssets.Warned(publish.Output + "\n" + publish.Errors, NuGetPackages()) };
+            // What NativeAOT warned of a NuGet package it cannot vouch for, which the build went on past;
+            // and the engine's modules the executable was built with, as the build said.
+            return new PlayerPublished(built, [], clock.Elapsed)
+            {
+                Notes = NuGetAssets.Warned(publish.Output + "\n" + publish.Errors, NuGetPackages()),
+                Modules = EngineModules.Said(publish.Output),
+            };
         }
 
         IReadOnlyList<string> failed = GameBuild.Read(publish.ExitCode == 0 ? 1 : publish.ExitCode, publish.Output, publish.Errors, clock.Elapsed).Errors;

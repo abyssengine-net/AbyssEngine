@@ -22,6 +22,48 @@ public static class EngineModules
     /// <summary>3D: Bevy's renderer of meshes, lit by 3D lights, with the engine's sky, skybox, fog and 3D particles.</summary>
     public const string ThreeD = "3d";
 
+    /// <summary>Every module, in the build's order (<c>AbyssEngineModulesAll</c> in <c>dotnet/build/Abyss.Game.targets</c>).</summary>
+    public static IReadOnlyList<string> All { get; } = [Audio, Gamepads, Ui, ThreeD];
+
+    /// <summary>What the build says before the modules it builds a game's executable with.</summary>
+    private const string Building = "abyss: the engine's modules in this build: ";
+
+    /// <summary>
+    /// The modules a build said it built a game's executable with, from what it wrote; none for
+    /// <c>none</c>, and null where it said nothing of them.
+    /// </summary>
+    public static IReadOnlyList<string>? Said(string output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        string? line = output.Split('\n').LastOrDefault(each => each.Contains(Building, StringComparison.Ordinal));
+        if (line is null)
+        {
+            return null;
+        }
+
+        string list = line[(line.IndexOf(Building, StringComparison.Ordinal) + Building.Length)..].Trim();
+        return list == "none" ? [] : [.. list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+    }
+
+    /// <summary>
+    /// What a build says of a game's executable built with <paramref name="modules"/>: which of the
+    /// engine's modules it has, and which it was built without, as nothing in it uses them.
+    /// </summary>
+    public static string Told(string? game, IReadOnlyList<string> modules)
+    {
+        ArgumentNullException.ThrowIfNull(modules);
+        static string Listed(IEnumerable<string> names) => names.ToList() switch
+        {
+            [] => "none",
+            [var one] => one,
+            var many => $"{string.Join(", ", many[..^1])} and {many[^1]}",
+        };
+
+        string[] without = [.. All.Where(module => !modules.Contains(module))];
+        string with = $"{game ?? "the game"}'s executable has the engine's modules {Listed(modules)}";
+        return without.Length == 0 ? with : $"{with}, and is built without {Listed(without)}, as nothing in it uses them";
+    }
+
     /// <summary>
     /// What a scene holds that only 3D draws, by the name a scene writes a component under: a 3D camera,
     /// Bevy's lights and what they cast, the sky, the skybox and fog. A mesh and its material are an

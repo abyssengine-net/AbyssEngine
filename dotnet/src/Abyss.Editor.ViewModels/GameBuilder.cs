@@ -14,6 +14,9 @@ public sealed record PlayerPublished(string? Executable, IReadOnlyList<string> E
     /// <summary>What went wrong beside it that did not stop it: notices that could not be written.</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
 
+    /// <summary>The engine's modules the executable was built with, as its build said (<see cref="EngineModules.Said"/>); null where it said none.</summary>
+    public IReadOnlyList<string>? Modules { get; init; }
+
     /// <summary>The build number App Store Connect took of it, where it was sent there with Player's own; null otherwise.</summary>
     public int? Uploaded { get; init; }
 }
@@ -181,6 +184,9 @@ public sealed record GameBuilt(string Folder, string? Executable, PackBuilt? Pac
 
     /// <summary>What went wrong beside it that did not stop it: notices that could not be written.</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
+
+    /// <summary>The engine's modules its executable was built with, as its build said; null where it said none.</summary>
+    public IReadOnlyList<string>? Modules { get; init; }
 
     /// <summary>
     /// The number the store took, where the build sent it there with the one Player keeps, which is raised past it:
@@ -706,7 +712,7 @@ public sealed class GameBuilder
                 ? publishing.Result
                 : new PlayerPublished(null, [publishing.Exception?.InnerException?.Message ?? Stopped], TimeSpan.Zero);
 
-        Land(new GameBuilt(_folder!, published.Executable, _packed, published.Errors) { Notes = published.Notes, Uploaded = published.Uploaded, Platform = Platform });
+        Land(new GameBuilt(_folder!, published.Executable, _packed, published.Errors) { Notes = published.Notes, Modules = published.Modules, Uploaded = published.Uploaded, Platform = Platform });
     }
 
     /// <summary>
@@ -1533,6 +1539,10 @@ public sealed class GameBuilder
             // A desktop's packs are beside its executable; an app's and a package's, inside them.
             bool beside = built.Executable is { } executable && File.Exists(Path.Combine(Path.GetDirectoryName(executable)!, Pack.Main));
             Log.Write(LogSeverity.Info, Source, beside ? $"built {built.Executable}, and its pack beside it" : $"built {built.Executable}, its pack inside it");
+            if (built.Modules is { } modules)
+            {
+                Log.Write(LogSeverity.Info, Source, EngineModules.Told(_name, modules));
+            }
         }
         else if (built.Errors is [Stopped])
         {

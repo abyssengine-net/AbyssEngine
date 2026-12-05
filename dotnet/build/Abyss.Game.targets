@@ -291,7 +291,8 @@
       <AbyssEngineModulesToml>@(_AbyssEngineModule->'"%(Identity)"', ', ')</AbyssEngineModulesToml>
     </PropertyGroup>
 
-    <Message Importance="high" Text="abyss: the engine's modules in this build: @(_AbyssEngineModule, ', ')" />
+    <Message Importance="high" Condition="'@(_AbyssEngineModule)' != ''" Text="abyss: the engine's modules in this build: @(_AbyssEngineModule, ', ')" />
+    <Message Importance="high" Condition="'@(_AbyssEngineModule)' == ''" Text="abyss: the engine's modules in this build: none" />
   </Target>
 
   <Target Name="AbyssPlayer" AfterTargets="Publish" DependsOnTargets="AbyssNuGetNatives;AbyssEngineModules" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' != 'true' AND '$(AbyssPlayerAndroid)' != 'true'">

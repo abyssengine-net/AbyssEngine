@@ -85,7 +85,7 @@ public sealed class GameBuilderTests : IDisposable
     {
         LogReader reader = LogReader.FromNow();
         EditorViewModel editor = Editor();
-        var publisher = new Publisher();
+        var publisher = new Publisher { BuiltWith = [EngineModules.Gamepads, EngineModules.Ui] };
         editor.Build.Publisher = publisher;
         GameBuilt? told = null;
         editor.Build.Built += built => told = built;
@@ -111,6 +111,10 @@ public sealed class GameBuilderTests : IDisposable
         List<LogEntry> said = [];
         reader.Read(said);
         Assert.Contains(said, entry => entry.Source == "build" && entry.Message == $"built {built.Executable}, and its pack beside it");
+
+        // And which of the engine's modules its build says it has, and which it was built without.
+        Assert.Equal([EngineModules.Gamepads, EngineModules.Ui], built.Modules);
+        Assert.Contains(said, entry => entry.Source == "build" && entry.Message == "Orbit the game's executable has the engine's modules gamepads and ui, and is built without audio and 3d, as nothing in it uses them");
     }
 
     /// <summary>
@@ -1590,6 +1594,9 @@ public sealed class GameBuilderTests : IDisposable
         /// <summary>The engine's modules the build was told it found in what the game packs; null before one was.</summary>
         public IReadOnlyList<string>? Modules { get; private set; }
 
+        /// <summary>The engine's modules its build says it built the executable with; none said unless a test says.</summary>
+        public IReadOnlyList<string>? BuiltWith { get; init; }
+
         public void Building(BuildProfile profile, IReadOnlyList<string> leftOut, IReadOnlyList<string> modules)
         {
             Defines = [.. profile.Defines];
@@ -1621,7 +1628,7 @@ public sealed class GameBuilderTests : IDisposable
                 File.WriteAllText(Path.Combine(folder, "libbox2d.dylib"), "a library");
             }
 
-            return new PlayerPublished(executable, [], TimeSpan.FromSeconds(1)) { Notes = Said };
+            return new PlayerPublished(executable, [], TimeSpan.FromSeconds(1)) { Notes = Said, Modules = BuiltWith };
         }
 
         /// <summary>Whether, asked to build for the web, the game's pack was in the folder already.</summary>

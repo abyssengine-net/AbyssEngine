@@ -53,6 +53,27 @@ public sealed class EngineModulesTests
         Assert.Equal([EngineModules.Gamepads], EngineModules.Found(Built(Pack(false, "scenes/main.scene", "textures/hero.png"))));
     }
 
+    /// <summary>
+    /// What the build wrote of the modules it built the executable with is read back, the last such
+    /// line, and said in the log with what was left out.
+    /// </summary>
+    [Fact]
+    public void TheModulesABuildSaysItBuiltWithAreReadAndSaid()
+    {
+        const string Output = "  Restored\n  abyss: the engine's modules in this build: gamepads, ui\r\n  abyss: built game.exe\n";
+        Assert.Equal([EngineModules.Gamepads, EngineModules.Ui], EngineModules.Said(Output));
+        Assert.Equal([], EngineModules.Said("abyss: the engine's modules in this build: none\n"));
+        Assert.Null(EngineModules.Said("  Restored\n  abyss: built game.exe\n"));
+
+        Assert.Equal(
+            "Orbit's executable has the engine's modules gamepads and ui, and is built without audio and 3d, as nothing in it uses them",
+            EngineModules.Told("Orbit", [EngineModules.Gamepads, EngineModules.Ui]));
+        Assert.Equal("Orbit's executable has the engine's modules audio, gamepads, ui and 3d", EngineModules.Told("Orbit", EngineModules.All));
+        Assert.Equal(
+            "Orbit's executable has the engine's modules none, and is built without audio, gamepads, ui and 3d, as nothing in it uses them",
+            EngineModules.Told("Orbit", []));
+    }
+
     [Fact]
     public void AScene3DDrawsIsOneWithAMeshA3DComponentOrSomethingNotFlat()
     {

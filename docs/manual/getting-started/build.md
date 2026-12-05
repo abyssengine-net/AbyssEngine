@@ -52,7 +52,7 @@ An asset that nothing uses and that isn't addressable is left out (see [Assets, 
 
 A built game can't import models, compress textures, encode sounds, or decode JPEG, BMP or TGA images. Those calls throw an `AbyssException` with `AbyssStatus.NotInBuiltGame`. Started from a terminal, a built game writes its log there.
 
-The executable holds only the parts of the engine your game uses, so a smaller game makes a smaller file. Sound is left out when no pack holds a sound clip and your code plays none. The interface is left out when no pack holds a UI document, a style sheet or a font and your code shows none. 3D is left out when no pack holds a model, and no scene or prefab holds a mesh, a 3D camera, a 3D light, a sky, fog, or a particle emitter, trail, line or UI panel that isn't **Flat**. A call into a part that was left out throws an `AbyssException` with `AbyssStatus.LeftOutOfBuild`.
+The executable holds only the parts of the engine your game uses, so a smaller game makes a smaller file. Sound is left out when no pack holds a sound clip and your code plays none. The interface is left out when no pack holds a UI document, a style sheet or a font and your code shows none. 3D is left out when no pack holds a model, and no scene or prefab holds a mesh, a 3D camera, a 3D light, a sky, fog, or a particle emitter, trail, line or UI panel that isn't **Flat**. A call into a part that was left out throws an `AbyssException` with `AbyssStatus.LeftOutOfBuild`. The **Logs** panel says, after each build, which parts the executable has and which it was built without.
 
 ## Player settings
 
