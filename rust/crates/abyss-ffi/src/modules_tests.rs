@@ -38,7 +38,8 @@ fn marked() -> BTreeSet<(String, String)> {
     found
 }
 
-/// Each `(module, entry point)` the build's table lists.
+/// Each `(module, entry point)` the build's table lists; not the names it lists in quotes, which
+/// are what a game's C# writes as a string rather than an entry point.
 fn listed() -> BTreeSet<(String, String)> {
     let table =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../dotnet/build/engine-modules.txt");
@@ -51,6 +52,7 @@ fn listed() -> BTreeSet<(String, String)> {
             let (module, entry) = line.split_once(' ').expect("a module and an entry point");
             (module.to_owned(), entry.trim().to_owned())
         })
+        .filter(|(_, entry)| !entry.starts_with('"'))
         .collect()
 }
 

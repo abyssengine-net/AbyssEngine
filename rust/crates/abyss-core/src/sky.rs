@@ -41,6 +41,13 @@
 //! which would make its sky one color, so it gets the sky a 90-degree perspective camera would see
 //! there instead.
 
+// What draws the sky is installed only in a game built with 3D (`crate::render`); without it, that
+// half of this file is unused, and not linked.
+#![cfg_attr(
+    not(feature = "3d"),
+    allow(dead_code, unused_imports, reason = "a sky is drawn only by a 3D camera")
+)]
+
 use bevy_app::{App, Plugin};
 use bevy_asset::{Assets, Handle};
 use bevy_camera::visibility::{RenderLayers, ViewVisibility};

@@ -19,10 +19,11 @@ doctest = false
 [features]
 # The engine's modules a game is built with: every one unless its build says which (see
 # `abyss-core`'s features).
-default = ["audio", "gamepads", "ui"]
+default = ["audio", "gamepads", "ui", "3d"]
 audio = ["abyss-ffi/audio"]
 gamepads = ["abyss-ffi/gamepads"]
 ui = ["abyss-ffi/ui"]
+3d = ["abyss-ffi/3d"]
 webgl2 = ["abyss-ffi/webgl2"]
 webgpu = ["abyss-ffi/webgpu"]
 

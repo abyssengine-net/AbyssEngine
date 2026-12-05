@@ -141,6 +141,14 @@ Invoke-Step 'cargo clippy (player)' {
     try { cargo clippy -p abyss-player -- -D warnings } finally { Pop-Location }
 }
 
+# A game built with none of the engine's modules (see abyss-core's features): what a module alone
+# needs is behind its feature, or a game that leaves it out fails to build. In a target folder of
+# its own, the one build of that set, rather than another copy of every crate beside the rest.
+Invoke-Step 'cargo clippy (player, no modules)' {
+    Push-Location $rustRoot
+    try { cargo clippy -p abyss-player --no-default-features --target-dir (Join-Path $rustRoot 'target/modules') -- -D warnings } finally { Pop-Location }
+}
+
 # A doc link to something renamed or gone stops the build. A public item's docs linking a private
 # one is how the engine's docs are read, in its source, so that alone is allowed.
 Invoke-Step 'cargo doc' {

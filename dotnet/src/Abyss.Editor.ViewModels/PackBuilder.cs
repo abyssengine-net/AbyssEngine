@@ -16,6 +16,12 @@ public sealed record PackMade(string File, string Group, PackWritten Written, in
     /// <summary>What it holds, by path under the asset root.</summary>
     public IReadOnlySet<string> Held { get; init; } = new HashSet<string>();
 
+    /// <summary>
+    /// The engine's modules what its scenes and prefabs hold needs, every instance in them included
+    /// (<see cref="EngineModules.OfScene"/>).
+    /// </summary>
+    public IReadOnlySet<string> Modules { get; init; } = new HashSet<string>();
+
     /// <summary>Whether it is an add-on: built into the add-ons' folder, and not shipped with the game.</summary>
     public bool AddOn { get; init; }
 
@@ -1611,6 +1617,7 @@ public sealed partial class PackBuilder
     {
         string part = file + ".part";
         var held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var modules = new HashSet<string>(StringComparer.Ordinal);
         int scenes = 0;
 
         PackWritten written;
@@ -1700,7 +1707,11 @@ public sealed partial class PackBuilder
                             byte[] image = await OnEngine(world =>
                             {
                                 using var output = new MemoryStream();
-                                SceneImage.Write(world, document, PrefabSource.None, output, packed => Packing(packed, plan.Database, layout.Imported, said));
+                                SceneImage.Write(world, document, PrefabSource.None, output, packed =>
+                                {
+                                    modules.UnionWith(EngineModules.OfScene(packed));
+                                    Packing(packed, plan.Database, layout.Imported, said);
+                                });
                                 return output.ToArray();
                             }).ConfigureAwait(false);
 
@@ -1963,7 +1974,12 @@ public sealed partial class PackBuilder
                         (byte[] image, SceneImageWritten made) = await OnEngine(world =>
                         {
                             using var output = new MemoryStream();
-                            SceneImageWritten written = SceneImage.Write(world, document, prefabs, output, packed => Packing(packed, plan.Database, layout.Imported, said));
+                            // What the scene needs of the engine as it is written out, every instance in it.
+                            SceneImageWritten written = SceneImage.Write(world, document, prefabs, output, packed =>
+                            {
+                                modules.UnionWith(EngineModules.OfScene(packed));
+                                Packing(packed, plan.Database, layout.Imported, said);
+                            });
                             return (output.ToArray(), written);
                         }).ConfigureAwait(false);
 
@@ -2029,7 +2045,7 @@ public sealed partial class PackBuilder
         }
 
         File.Move(part, file, overwrite: true);
-        return new PackMade(Path.GetFullPath(file), pack.Group, written, held.Count, scenes) { Held = held, Id = stamp };
+        return new PackMade(Path.GetFullPath(file), pack.Group, written, held.Count, scenes) { Held = held, Modules = modules, Id = stamp };
     }
 
     /// <summary>One language's strings of an add-on group's string tables, packed as the engine reads them, and the tables they are of.</summary>

@@ -128,10 +128,10 @@ pub(crate) fn draw_nothing_while_moved(app: &mut App) {
         // After the lights' views are made for every camera, as ever, and before a window's image
         // is fetched for any (bevy_pbr 0.20.1, `src/lib.rs:389-391`; bevy_render 0.20.1,
         // `src/view/window/mod.rs:61` and `src/lib.rs:332-347`).
-        render.add_systems(
-            Render,
-            draw_nothing.in_set(RenderSystems::CreateViews).after(bevy_pbr::prepare_lights),
-        );
+        let draw = draw_nothing.in_set(RenderSystems::CreateViews);
+        #[cfg(feature = "3d")]
+        let draw = draw.after(bevy_pbr::prepare_lights);
+        render.add_systems(Render, draw);
     }
 }
 

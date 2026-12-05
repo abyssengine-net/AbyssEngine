@@ -1,8 +1,11 @@
 # The engine's modules, each a cargo feature of rust/crates/abyss-core and abyss-ffi that a game's
-# executable is built without where it uses nothing of it, and the entry points of each that only a
-# game using the module calls: one of them named by the game's compiled C# puts the module into the
-# build (AbyssEngineModulesOf in Abyss.Game.targets). One a line, the module then the entry point.
-# Kept equal to the entry points marked #[module(...)] in abyss-ffi by its test `modules_tests`.
+# executable is built without where it uses nothing of it, and what of each only a game using the
+# module has in its compiled C#: one of them puts the module into the build (AbyssEngineModulesOf in
+# Abyss.Game.targets). One a line, the module then what it is:
+# - an entry point only such a game calls, kept equal to those marked #[module(...)] in abyss-ffi by
+#   its test `modules_tests`;
+# - in quotes, a string such a game's code writes: the name of a component it adds by name
+#   (World.ComponentByName), which no game without the module holds, the engine's own C# included.
 audio abyss_audio_bus_levels
 audio abyss_audio_change_bus
 audio abyss_audio_change_bus_effect
@@ -55,3 +58,28 @@ ui abyss_ui_text
 ui abyss_ui_touch
 ui abyss_ui_unlocalize
 ui abyss_ui_value
+3d "AmbientLight"
+3d "Camera3d"
+3d "DirectionalLight"
+3d "DistanceFog"
+3d "EnvironmentMapLight"
+3d "FogVolume"
+3d "NotShadowCaster"
+3d "PointLight"
+3d "Skybox"
+3d "SpotLight"
+3d "VolumetricFog"
+3d abyss_camera_ambient
+3d abyss_camera_fog
+3d abyss_camera_set_ambient
+3d abyss_camera_set_fog
+3d abyss_camera_set_sky
+3d abyss_camera_set_skybox
+3d abyss_camera_set_volumetric_fog
+3d abyss_camera_sky
+3d abyss_camera_skybox
+3d abyss_camera_volumetric_fog
+3d abyss_fog_volume
+3d abyss_fog_volume_set
+3d abyss_light
+3d abyss_light_set

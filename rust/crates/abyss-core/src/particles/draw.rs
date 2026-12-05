@@ -126,6 +126,7 @@ const SOFT_DOT_SIZE: u32 = 64;
 pub const PLACING_SHADER: Handle<Shader> =
     bevy_asset::uuid_handle!("4b9e2f61-7c3d-4a85-b1e0-9d2c6f3a8e17");
 
+#[cfg(feature = "3d")]
 const PLACING_SHADER_SOURCE: &str = "import bevy_pbr::render::mesh_view_bindings::view;
 
 // Where a particle's corner is in the world, and the way its square faces; and whether it is a
@@ -276,6 +277,7 @@ fn blended(color: vec4<f32>, blending: vec4<f32>) -> vec4<f32> {
 pub const PARTICLE_SHADER: Handle<Shader> =
     bevy_asset::uuid_handle!("c2d4e6f8-1a3b-4c5d-8e9f-0a1b2c3d4e5f");
 
+#[cfg(feature = "3d")]
 const PARTICLE_SHADER_SOURCE: &str = "import bevy_pbr::render::{
     mesh_functions,
     view_transformations::position_world_to_clip,
@@ -330,6 +332,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 pub const LIT_PARTICLE_SHADER: Handle<Shader> =
     bevy_asset::uuid_handle!("9a3c5e7f-2d41-4b68-8c0e-6f1d3b5a7c92");
 
+#[cfg(feature = "3d")]
 const LIT_PARTICLE_SHADER_SOURCE: &str = "import bevy_pbr::render::{
     mesh_functions,
     forward_io::VertexOutput,
@@ -636,9 +639,13 @@ struct ParticleSurfaces {
 /// Gives a drawn world what draws particles: their materials, their shaders and picture, and the
 /// frame's making of their meshes.
 pub(crate) fn install(app: &mut App) {
+    // In 3D, on Bevy's renderer of meshes, which a game built without 3D has none of; flat, its
+    // particles among sprites are drawn as ever.
+    #[cfg(feature = "3d")]
     if !app.is_plugin_added::<bevy_pbr::MaterialPlugin<ParticleMaterial>>() {
         app.add_plugins(bevy_pbr::MaterialPlugin::<ParticleMaterial>::default());
     }
+    #[cfg(feature = "3d")]
     if !app.is_plugin_added::<bevy_pbr::MaterialPlugin<StandardParticleMaterial>>() {
         app.add_plugins(bevy_pbr::MaterialPlugin::<StandardParticleMaterial>::default());
     }
@@ -676,6 +683,8 @@ impl bevy_app::Plugin for ParticleShaders {
     fn finish(&self, app: &mut App) {
         let world = app.world_mut();
         if let Some(mut shaders) = world.get_resource_mut::<Assets<Shader>>() {
+            // The 3D ones import Bevy's renderer of meshes, there only with 3D.
+            #[cfg(feature = "3d")]
             shaders
                 .insert(
                     PLACING_SHADER.id(),
@@ -691,6 +700,7 @@ impl bevy_app::Plugin for ParticleShaders {
                     ),
                 )
                 .ok();
+            #[cfg(feature = "3d")]
             shaders
                 .insert(
                     LIT_PARTICLE_SHADER.id(),
@@ -700,6 +710,7 @@ impl bevy_app::Plugin for ParticleShaders {
                     ),
                 )
                 .ok();
+            #[cfg(feature = "3d")]
             shaders
                 .insert(
                     PARTICLE_SHADER.id(),

@@ -1,11 +1,14 @@
+using Abyss.Core;
+using Abyss.Core.Scenes;
 using Abyss.Tooling;
 
 namespace Abyss.Editor.ViewModels.Tests;
 
 /// <summary>
 /// The engine's modules a build finds a game uses in what it packs: audio where any of its packs holds
-/// a sound clip - an add-on's too, as it plays once downloaded - gamepads in every build, and the
-/// interface where any holds a UI document, a style sheet or a font.
+/// a sound clip - an add-on's too, as it plays once downloaded - gamepads in every build, the
+/// interface where any holds a UI document, a style sheet or a font, and 3D where any holds a model or
+/// a scene that draws in 3D.
 /// </summary>
 public sealed class EngineModulesTests
 {
@@ -39,5 +42,45 @@ public sealed class EngineModulesTests
             [EngineModules.Audio, EngineModules.Gamepads, EngineModules.Ui],
             EngineModules.Found(Built(Pack(false, "audio/click.wav", "fonts/body.ttf"))));
         Assert.Equal([EngineModules.Gamepads], EngineModules.Found(Built(Pack(false, "scenes/ui.scene", "textures/ui.png"))));
+    }
+
+    [Fact]
+    public void AGameUses3DWhereAPackHoldsAModelOrAScene3DDraws()
+    {
+        Assert.Equal([EngineModules.Gamepads, EngineModules.ThreeD], EngineModules.Found(Built(Pack(false, "scenes/main.scene", "models/fox.GLB"))));
+        PackMade drawn = Pack(true, "scenes/level2.scene") with { Modules = new HashSet<string> { EngineModules.ThreeD } };
+        Assert.Equal([EngineModules.Gamepads, EngineModules.ThreeD], EngineModules.Found(Built(Pack(false, "scenes/main.scene"), drawn)));
+        Assert.Equal([EngineModules.Gamepads], EngineModules.Found(Built(Pack(false, "scenes/main.scene", "textures/hero.png"))));
+    }
+
+    [Fact]
+    public void AScene3DDrawsIsOneWithAMeshA3DComponentOrSomethingNotFlat()
+    {
+        static SceneComponent Component(string name, params SceneField[] fields) => new() { Name = name, Fields = [.. fields] };
+        static SceneDocument Holding(params SceneEntity[] entities)
+        {
+            var document = new SceneDocument();
+            document.Entities.AddRange(entities);
+            return document;
+        }
+
+        SceneField flat = new("flat", [FieldValue.Whole(1L)]);
+        SceneField notFlat = new("flat", [FieldValue.Whole(0L)]);
+
+        // A 2D scene: a 2D camera, a sprite, and what draws flat among sprites.
+        SceneDocument twoD = Holding(
+            new SceneEntity { Components = [Component("Camera2d"), Component("Transform")] },
+            new SceneEntity { Components = [Component("Sprite"), Component("ParticleEmitter", flat), Component("Line", flat)] });
+        Assert.Empty(EngineModules.OfScene(twoD));
+
+        Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Mesh = "Cube" })));
+        Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Material = "materials/stone.mat" })));
+        Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("Camera3d")] })));
+        Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("PointLight")] })));
+
+        // Drawn in 3D unless flat, by default too.
+        Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("ParticleEmitter", notFlat)] })));
+        Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("Trail")] })));
+        Assert.Equal([EngineModules.ThreeD], EngineModules.OfScene(Holding(new SceneEntity { Components = [Component("UiPanel")] })));
     }
 }

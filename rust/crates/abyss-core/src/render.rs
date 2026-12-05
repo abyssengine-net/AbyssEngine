@@ -341,8 +341,12 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // `LightPlugin` is not part of `PbrPlugin` and is not optional with it: PBR's own
     // `extract_lights` reads `PointLightShadowMap`, which only this installs, so a scene with no
     // light at all still panics on its first frame without it. Bevy's `DefaultPlugins` adds the
-    // two separately, which is why it is easy to miss when assembling a subset by hand.
+    // two separately, which is why it is easy to miss when assembling a subset by hand. A game
+    // built without 3D has neither, nor what draws on them below: only these name their systems,
+    // render passes and shaders, so what is not installed is not linked either.
+    #[cfg(feature = "3d")]
     app.add_plugins(bevy_light::LightPlugin);
+    #[cfg(feature = "3d")]
     app.add_plugins(bevy_pbr::PbrPlugin::default());
     // Nothing drawn for the frames the game runs while the platform moves a window by its title
     // bar; see `crate::window::moving`. After the lights, whose views it leaves made.
@@ -353,6 +357,7 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     crate::active::install_rendering(app);
     // What draws a game's own shaders: one material type, whose shader is a field. See
     // `crate::shading`.
+    #[cfg(feature = "3d")]
     app.add_plugins(bevy_pbr::MaterialPlugin::<crate::shading::ShaderMaterial>::default());
     // What draws sprites, through a 2D camera; see `crate::sprite`.
     crate::sprite::install_rendering(app);
@@ -386,10 +391,13 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     crate::post::install_rendering(app);
     // Volumetric fog drawn with the engine's shader, and taken off in a build for WebGL2, which
     // Bevy draws none in; see `crate::volumetric`.
+    #[cfg(feature = "3d")]
     crate::volumetric::install_rendering(app);
     // A camera's sky, behind everything it sees; see `crate::sky`.
+    #[cfg(feature = "3d")]
     crate::sky::install_rendering(app);
     // A sky's light in place of the world's flat ambient light; see `crate::skybox`.
+    #[cfg(feature = "3d")]
     crate::skybox::install_rendering(app);
     // The Scene panel lit by the editor's lights while its own are switched off; see
     // `crate::scene_lighting`.

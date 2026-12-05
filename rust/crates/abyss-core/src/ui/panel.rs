@@ -725,6 +725,9 @@ pub(crate) fn install(app: &mut bevy_app::App) {
 /// Installs what draws a panel: its materials, its camera carried to the render world, and its
 /// picture's mipmaps made in its camera's turn.
 pub(crate) fn install_rendering(app: &mut bevy_app::App) {
+    // A panel in 3D is drawn on Bevy's renderer of meshes, which a game built without 3D has none
+    // of; a flat one among sprites is drawn as ever.
+    #[cfg(feature = "3d")]
     if !app.is_plugin_added::<bevy_pbr::MaterialPlugin<PanelMaterial>>() {
         app.add_plugins(bevy_pbr::MaterialPlugin::<PanelMaterial>::default());
     }

@@ -119,6 +119,41 @@ public sealed class PlayerBuildTests : IDisposable
     }
 
     /// <summary>The player's properties as the game's project gives them, built for an executable, nothing built.</summary>
+    /// <summary>
+    /// A game's executable is built with the engine's modules its packs need, which the editor finds,
+    /// and those its compiled C# names: an entry point only such a game calls, or a component's name it
+    /// writes as a string. Every module where nothing is known, and those the command line names over
+    /// both. Each its own feature, however many the build finds.
+    /// </summary>
+    [Fact]
+    public void AGamesExecutableHasTheEngineModulesItsPacksAndItsCodeUse()
+    {
+        // What NativeAOT makes of a game's C#, as far as the build reads it: an entry point named, and a
+        // string written, its length first and a zero after.
+        string library = Path.Combine(_game, "game.lib");
+        using (var bytes = new MemoryStream())
+        {
+            bytes.Write("\0abyss_audio_play\0"u8);
+            bytes.Write(BitConverter.GetBytes("PointLight".Length));
+            bytes.Write(System.Text.Encoding.Unicode.GetBytes("PointLight\0"));
+            File.WriteAllBytes(library, bytes.ToArray());
+        }
+
+        // Two asked for, so MSBuild says them as JSON, as it says one bare.
+        string Features(params string[] more) =>
+            Evaluated(["AbyssEngineModulesToml", "AbyssEngineModulesAll"], ["-t:AbyssEngineModules", "-p:AbyssPlayer=true", $"-p:NativeBinary={library}", .. more])["AbyssEngineModulesToml"];
+
+        Assert.Equal("\"audio\", \"gamepads\", \"3d\"", Features("-p:AbyssEngineModulesFound=gamepads"));
+        Assert.Equal("\"audio\", \"gamepads\", \"ui\", \"3d\"", Features("-p:AbyssEngineModulesFound=gamepads%3Bui"));
+        Assert.Equal("\"audio\", \"3d\"", Features("-p:AbyssEngineModulesFound=none"));
+        Assert.Equal("\"audio\", \"gamepads\", \"ui\", \"3d\"", Features());
+        Assert.Equal("\"ui\"", Features("-p:AbyssEngineModules=ui"));
+
+        // A word inside a longer string is not the component's name.
+        File.WriteAllBytes(library, [.. BitConverter.GetBytes("PointLights".Length), .. System.Text.Encoding.Unicode.GetBytes("PointLights\0")]);
+        Assert.Equal("\"gamepads\"", Features("-p:AbyssEngineModulesFound=gamepads"));
+    }
+
     private Dictionary<string, string> Player(params string[] more) =>
         Evaluated(["AbyssPlayerOptimize", "AbyssPlayerOptLevel", "AbyssPlayerTargetDir", "AbyssPlayerRustFlags", "AbyssCargoHome", "AbyssRustRoot", "AbyssPlayerCultureData", "InvariantGlobalization", "AbyssPlayerPreinitialize"], ["-p:AbyssPlayer=true", .. more]);
 

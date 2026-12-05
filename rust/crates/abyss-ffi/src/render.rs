@@ -209,6 +209,7 @@ pub unsafe extern "C" fn abyss_camera_set_projection(
 ///
 /// See [`abyss_world_create`]; `fog` must be null or valid for reading an
 /// `abyss_core::render::CameraFog`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_camera_set_fog(
     world: *mut AbyssWorldHandle,
@@ -232,6 +233,7 @@ pub unsafe extern "C" fn abyss_camera_set_fog(
 ///
 /// See [`abyss_world_create`]; `light` must be valid for reading an
 /// `abyss_core::lighting::SceneLight`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_light_set(
     world: *mut AbyssWorldHandle,
@@ -255,6 +257,7 @@ pub unsafe extern "C" fn abyss_light_set(
 ///
 /// See [`abyss_world_create`]; `out_light` must be valid for writing an
 /// `abyss_core::lighting::SceneLight`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_light(
     world: *mut AbyssWorldHandle,
@@ -278,6 +281,7 @@ pub unsafe extern "C" fn abyss_light(
 ///
 /// See [`abyss_world_create`]; `ambient` must be null or valid for reading an
 /// `abyss_core::lighting::AmbientLighting`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_camera_set_ambient(
     world: *mut AbyssWorldHandle,
@@ -302,6 +306,7 @@ pub unsafe extern "C" fn abyss_camera_set_ambient(
 ///
 /// See [`abyss_world_create`]; `out_ambient` must be valid for writing an
 /// `abyss_core::lighting::AmbientLighting`, and `out_own` a `u32`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_camera_ambient(
     world: *mut AbyssWorldHandle,
@@ -329,6 +334,7 @@ pub unsafe extern "C" fn abyss_camera_ambient(
 ///
 /// See [`abyss_world_create`]; `out_fog` must be valid for writing an
 /// `abyss_core::render::CameraFog`, and `out_fogged` a `u32`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_camera_fog(
     world: *mut AbyssWorldHandle,
@@ -356,6 +362,7 @@ pub unsafe extern "C" fn abyss_camera_fog(
 ///
 /// See [`abyss_world_create`]; `fog` must be null or valid for reading an
 /// `abyss_core::volumetric::CameraVolumetricFog`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_camera_set_volumetric_fog(
     world: *mut AbyssWorldHandle,
@@ -379,6 +386,7 @@ pub unsafe extern "C" fn abyss_camera_set_volumetric_fog(
 ///
 /// See [`abyss_world_create`]; `out_fog` must be valid for writing an
 /// `abyss_core::volumetric::CameraVolumetricFog`, and `out_fogged` a `u32`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_camera_volumetric_fog(
     world: *mut AbyssWorldHandle,
@@ -406,6 +414,7 @@ pub unsafe extern "C" fn abyss_camera_volumetric_fog(
 ///
 /// See [`abyss_world_create`]; `volume` must be null or valid for reading an
 /// `abyss_core::volumetric::FogVolumeSettings`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_fog_volume_set(
     world: *mut AbyssWorldHandle,
@@ -429,6 +438,7 @@ pub unsafe extern "C" fn abyss_fog_volume_set(
 ///
 /// See [`abyss_world_create`]; `out_volume` must be valid for writing an
 /// `abyss_core::volumetric::FogVolumeSettings`, and `out_is` a `u32`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_fog_volume(
     world: *mut AbyssWorldHandle,
@@ -456,6 +466,7 @@ pub unsafe extern "C" fn abyss_fog_volume(
 ///
 /// See [`abyss_world_create`]; `sky` must be null or valid for reading an
 /// `abyss_core::sky::CameraSky`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_camera_set_sky(
     world: *mut AbyssWorldHandle,
@@ -479,6 +490,7 @@ pub unsafe extern "C" fn abyss_camera_set_sky(
 ///
 /// See [`abyss_world_create`]; `out_sky` must be valid for writing an `abyss_core::sky::CameraSky`,
 /// and `out_has` a `u32`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_camera_sky(
     world: *mut AbyssWorldHandle,
@@ -507,6 +519,7 @@ pub unsafe extern "C" fn abyss_camera_sky(
 ///
 /// See [`abyss_world_create`]; `sky` must be null or valid for reading an
 /// `abyss_core::skybox::CameraSkybox`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_camera_set_skybox(
     world: *mut AbyssWorldHandle,
@@ -530,6 +543,7 @@ pub unsafe extern "C" fn abyss_camera_set_skybox(
 ///
 /// See [`abyss_world_create`]; `out_sky` must be valid for writing an
 /// `abyss_core::skybox::CameraSkybox`, and `out_has` a `u32`.
+#[module("3d")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_camera_skybox(
     world: *mut AbyssWorldHandle,

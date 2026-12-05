@@ -62,6 +62,7 @@ pub const FOG_SHADER: &str = "bevy_pbr/volumetric_fog/volumetric_fog.wesl";
 /// Puts the engine's fog shader where Bevy's plugin put its own, and leaves volumetric fog out of a
 /// build for WebGL2; see the module's notes. After `bevy_pbr`'s plugin is built, and before the
 /// renderer starts.
+#[cfg(feature = "3d")]
 pub(crate) fn install_rendering(app: &mut bevy_app::App) {
     if let Some(embedded) =
         app.world().get_resource::<bevy_asset::io::embedded::EmbeddedAssetRegistry>()

@@ -40,7 +40,7 @@
       <Table ParameterType="System.String" Required="true" />
       <All ParameterType="System.String" Required="true" />
       <Found ParameterType="System.String" />
-      <Modules ParameterType="System.String" Output="true" />
+      <Modules ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
     </ParameterGroup>
     <Task>
       <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssEngineModulesOf.cs" />
@@ -199,7 +199,7 @@
       "none") and what its compiled C# calls (AbyssEngineModulesOf); a build told neither, as `dotnet
       publish` alone is, has every module, and one told AbyssEngineModules has those alone.
     -->
-    <AbyssEngineModulesAll>audio;gamepads;ui</AbyssEngineModulesAll>
+    <AbyssEngineModulesAll>audio;gamepads;ui;3d</AbyssEngineModulesAll>
     <AbyssPlayerOptLevel>3</AbyssPlayerOptLevel>
     <AbyssPlayerOptLevel Condition="'$(AbyssPlayerOptimize)' == 'size'">"s"</AbyssPlayerOptLevel>
     <AbyssPlayerTargetDir Condition="'$(AbyssPlayerOptimize)' == 'size'">$([MSBuild]::NormalizeDirectory('$(AbyssTargetRoot)', 'player-size'))</AbyssPlayerTargetDir>
@@ -278,13 +278,14 @@
       <_AbyssEngineModules Condition="'$(_AbyssEngineModules)' == '' AND '$(AbyssEngineModulesFound)' == ''">$(AbyssEngineModulesAll)</_AbyssEngineModules>
     </PropertyGroup>
 
-    <AbyssEngineModulesOf Condition="'$(_AbyssEngineModules)' == ''" Library="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(NativeBinary)'))" Table="$(MSBuildThisFileDirectory)engine-modules.txt" All="$(AbyssEngineModulesAll)" Found="$(AbyssEngineModulesFound)">
-      <Output TaskParameter="Modules" PropertyName="_AbyssEngineModules" />
-    </AbyssEngineModulesOf>
-
-    <ItemGroup>
+    <ItemGroup Condition="'$(_AbyssEngineModules)' != ''">
       <_AbyssEngineModule Include="$(_AbyssEngineModules)" />
     </ItemGroup>
+
+    <!-- As items, a module each: a list in one property would keep its semicolons escaped, one module's name. -->
+    <AbyssEngineModulesOf Condition="'$(_AbyssEngineModules)' == ''" Library="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(NativeBinary)'))" Table="$(MSBuildThisFileDirectory)engine-modules.txt" All="$(AbyssEngineModulesAll)" Found="$(AbyssEngineModulesFound)">
+      <Output TaskParameter="Modules" ItemName="_AbyssEngineModule" />
+    </AbyssEngineModulesOf>
 
     <PropertyGroup>
       <AbyssEngineModulesToml>@(_AbyssEngineModule->'"%(Identity)"', ', ')</AbyssEngineModulesToml>

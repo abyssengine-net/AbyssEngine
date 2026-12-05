@@ -352,6 +352,40 @@ public sealed class PackBuilderTests : IDisposable
     /// the model's instance written out, and every pyramid drawn with the pack's mesh - the one
     /// with the model's own material too, which the pack made the scene's own.
     /// </summary>
+    /// <summary>
+    /// A pack says the engine's modules its scenes need as it writes them, every instance in them
+    /// written out: the level's meshes and its model placed whole are 3D, which a scene of a 2D camera
+    /// and an emitter drawn flat among sprites is not.
+    /// </summary>
+    [Fact]
+    public void APackSaysWhetherItsScenesDrawIn3D()
+    {
+        PackMade Packing()
+        {
+            EditorViewModel editor = Editor(Ready(Assets), Assets);
+            editor.Pack.Start(Packed);
+            Built(editor);
+            return Assert.Single(Assert.IsType<PackBuilt>(editor.Pack.Last).Packs);
+        }
+
+        Assert.Equal([EngineModules.ThreeD], Packing().Modules);
+
+        File.WriteAllText(
+            Path.Combine(Assets, "scenes", "level.scene"),
+            """
+            {
+              "abyssScene": 1,
+              "entities": [
+                { "id": 1, "name": "Camera", "transform": {}, "components": { "Camera2d": {} } },
+                { "id": 2, "name": "Sparks", "transform": {}, "components": { "ParticleEmitter": { "flat": true } } }
+              ]
+            }
+            """);
+        PackMade flat = Packing();
+        Assert.Empty(flat.Modules);
+        Assert.DoesNotContain(EngineModules.ThreeD, EngineModules.Found(new PackBuilt(Packed, null, []) { Packs = [flat] }));
+    }
+
     [Fact]
     public void AWorldWithNothingButThePackPlaysTheScene()
     {

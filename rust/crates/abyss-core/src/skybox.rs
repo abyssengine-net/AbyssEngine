@@ -50,7 +50,9 @@
 //! otherwise add to every surface, mirrors included, as a gray wash ([`extract_ambient`]). An
 //! Ambient Light someone put on the camera itself is still added.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+#[cfg(feature = "3d")]
+use std::collections::HashSet;
 
 use bevy_app::{App, PostUpdate};
 use bevy_asset::{AssetId, Assets, Handle};
@@ -62,8 +64,9 @@ use bevy_image::Image;
 use bevy_math::Quat;
 use bevy_reflect::Reflect;
 use bevy_reflect::std_traits::ReflectDefault;
-use bevy_render::sync_world::RenderEntity;
-use bevy_render::{Extract, ExtractSchedule, RenderApp};
+// What gives a camera the sky's light in the render world, there only with 3D.
+#[cfg(feature = "3d")]
+use bevy_render::{Extract, ExtractSchedule, RenderApp, sync_world::RenderEntity};
 
 use crate::asset::AssetRegistry;
 use crate::error::{AbyssError, AbyssResult};
@@ -156,6 +159,7 @@ pub fn install(app: &mut App) {
 
 /// Gives the render world what keeps the sky's light from being added to the world's flat ambient
 /// light: [`extract_ambient`].
+#[cfg(feature = "3d")]
 pub(crate) fn install_rendering(app: &mut App) {
     if let Some(render_app) = app.get_sub_app_mut(RenderApp) {
         render_app.add_systems(ExtractSchedule, extract_ambient);
@@ -164,6 +168,7 @@ pub(crate) fn install_rendering(app: &mut App) {
 
 /// A camera in the main world as [`extract_ambient`] reads it: where it is drawn, its environment
 /// map light and whether it has an Ambient Light of its own.
+#[cfg(feature = "3d")]
 type Lit<'a> =
     (RenderEntity, Option<&'a bevy_light::EnvironmentMapLight>, Has<bevy_light::AmbientLight>);
 
@@ -173,6 +178,7 @@ type Lit<'a> =
 /// light, not one more on top of the world's flat one, which Bevy would add to every surface, a
 /// mirror's too (`src/render/pbr_functions.wesl:741-755`). Only in the render world, so nothing the
 /// Inspector shows or a scene keeps changes; taken away again once the sky's light is.
+#[cfg(feature = "3d")]
 fn extract_ambient(
     mut commands: Commands,
     lights: Extract<Option<Res<SkyLights>>>,
