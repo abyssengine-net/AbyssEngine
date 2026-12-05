@@ -82,12 +82,22 @@ public sealed class InspectionTests
         (World world, _, ulong entity) = WithOneEntity();
         using (world)
         {
-            var page = new EntityRow[64];
-            int written = world.Entities(0, page, out int total);
+            // A page smaller than the engine's own entities, which a bare world has dozens of: the one
+            // spawned comes on a later page, each page beginning where the last ended.
+            var page = new EntityRow[16];
+            var rows = new List<EntityRow>();
+            int total;
+            do
+            {
+                int written = world.Entities(rows.Count, page, out total);
+                Assert.True(written >= 1);
+                rows.AddRange(page[..written].ToArray());
+            }
+            while (rows.Count < total);
 
-            Assert.True(total >= 1);
-            Assert.True(written >= 1);
-            Assert.Contains(page[..written].ToArray(), row => row.Id == entity);
+            Assert.Equal(total, rows.Count);
+            Assert.Equal(total, rows.Select(row => row.Id).Distinct().Count());
+            Assert.Contains(rows, row => row.Id == entity);
 
             // Asking with an empty buffer is how a caller sizes its own.
             Assert.Equal(0, world.Entities(0, [], out int again));
