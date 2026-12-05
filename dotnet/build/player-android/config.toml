@@ -1,13 +1,18 @@
 # The NDK's compilers and linker for Android on arm64 and on x86-64, from @ABYSS_NDK_BIN@, for the
 # engine's Rust and the C and C++ some of its crates compile; and where the build ran left out of what
 # it makes, as Abyss.Game.targets writes it. Written to .cargo/config.toml beside the crate.
+#
+# Its relocations packed as Android's own loader reads them from Android 6 (API 23), below the
+# game's least of 26: an address each the loader fixes as it loads the library, about a tenth of the
+# library unpacked (lld's --pack-dyn-relocs). Android's RELR, smaller still, is read only from
+# Android 11 (API 30).
 [target.aarch64-linux-android]
 linker = '@ABYSS_NDK_BIN@aarch64-linux-android@ABYSS_API@-clang@ABYSS_SCRIPT@'
-rustflags = [@ABYSS_RUSTFLAGS@]
+rustflags = ['-C', 'link-arg=-Wl,--pack-dyn-relocs=android', @ABYSS_RUSTFLAGS@]
 
 [target.x86_64-linux-android]
 linker = '@ABYSS_NDK_BIN@x86_64-linux-android@ABYSS_API@-clang@ABYSS_SCRIPT@'
-rustflags = [@ABYSS_RUSTFLAGS@]
+rustflags = ['-C', 'link-arg=-Wl,--pack-dyn-relocs=android', @ABYSS_RUSTFLAGS@]
 
 [env]
 CC_aarch64_linux_android = '@ABYSS_NDK_BIN@aarch64-linux-android@ABYSS_API@-clang@ABYSS_SCRIPT@'
