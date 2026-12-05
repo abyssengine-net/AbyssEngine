@@ -48,9 +48,12 @@ internal static class GuiStyle
         style.WindowTitleAlign = new Vector2(0.0f, 0.5f);
 
         // A folded row's arrow a filled triangle, as a hierarchy draws one, rather than the outlined
-        // chevron the library draws since 1.93.1: a triangle's own size and no stroke
-        // (imgui.h:2489-2490 at v1.93.1-docking, the values its changelog gives for the old arrow).
-        style.SymbolArrowSizeFactor = new Vector2(0.60f, 0.70f);
+        // chevron the library draws since 1.93.1, and shaped as the old one was (imgui.h:2489-2490 at
+        // v1.93.1-docking): 0.60 of the font size along where it points and 0.69 across, an equilateral
+        // triangle. RenderArrowEx takes x as the width across and y as the length along
+        // (imgui_draw.cpp:7591-7596); the (0.60, 0.70) its comment gives for the old arrow is the other
+        // way round, and stretches every arrow along where it points.
+        style.SymbolArrowSizeFactor = new Vector2(0.69f, 0.60f);
         style.SymbolArrowThicknessFactor = 0f;
 
         // A tab bar's tabs, a dock's among them, shrink to fit it however narrow, their names cut short,

@@ -86,6 +86,24 @@ public sealed partial class PanelsTests
         AtlasGlyph.Of(ImGui.GetIO().Fonts.Fonts[0], icon[0])!.Value.Places();
 
     /// <summary>
+    /// A folded row's arrow - a collapsing header's, a tree's - is the filled equilateral triangle Dear ImGui
+    /// drew before 1.93: across where it points 2 / sqrt(3) times as wide as it is long along it, 0.60 of the
+    /// font size, as RenderArrowEx reads the style's x as the width across and y as the length along
+    /// (imgui_draw.cpp:7591-7596), so it is not stretched along where it points.
+    /// </summary>
+    [Fact]
+    public void AFoldedRowsArrowIsAnEquilateralTriangle()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world);
+
+        Vector2 arrow = ImGui.GetStyle().SymbolArrowSizeFactor;
+        Assert.InRange(arrow.X / arrow.Y, 1.13f, 1.18f);
+        Assert.Equal(0.60f, arrow.Y, 0.01f);
+        Assert.Equal(0f, ImGui.GetStyle().SymbolArrowThicknessFactor);
+    }
+
+    /// <summary>
     /// The Window menu shows each panel's icon in a column before the names, and Reset Layout,
     /// which has none, starts its name where the panels' names start.
     /// </summary>
