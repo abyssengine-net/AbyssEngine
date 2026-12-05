@@ -5,7 +5,7 @@ The MSBuild SDK for games made with [Abyss Engine](https://abyssengine.net), a g
 A game's project file names it with a version:
 
 ```xml
-<Project Sdk="AbyssEngine.Sdk/0.14.0" />
+<Project Sdk="AbyssEngine.Sdk/0.15.0" />
 ```
 
 That one line gives the game the engine's C# API, its source generators and analyzers, and the engine's native library for the machine it builds on, from `AbyssEngine.Sdk.Native.<runtime>`. Games build for Windows, macOS, Linux, the web, Android and iOS.
