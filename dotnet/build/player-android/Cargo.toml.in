@@ -14,7 +14,8 @@ path = "lib.rs"
 crate-type = ["cdylib"]
 
 [dependencies]
-abyss-player = { path = '@ABYSS_PLAYER@' }
+# With the engine's modules the game uses, and none of the rest: see abyss-core's features.
+abyss-player = { path = '@ABYSS_PLAYER@', default-features = false, features = [@ABYSS_MODULES@] }
 
 # wgpu-hal with wgpu's fix of the Vulkan descriptor pools Mali's and Adreno's drivers refuse, at which
 # wgpu 30.0.2 ends the game as it draws; until a release of wgpu carries it (see rust/patches/README.md).

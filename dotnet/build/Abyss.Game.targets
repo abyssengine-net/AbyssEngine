@@ -34,6 +34,19 @@
   <!-- Where cargo is and the engine's Rust, for a game no Directory.Build.props of the engine's is above. -->
   <Import Project="Abyss.Cargo.props" Condition="'$(AbyssRustRoot)' == ''" />
 
+  <UsingTask TaskName="AbyssEngineModulesOf" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Library ParameterType="System.String" Required="true" />
+      <Table ParameterType="System.String" Required="true" />
+      <All ParameterType="System.String" Required="true" />
+      <Found ParameterType="System.String" />
+      <Modules ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)AbyssEngineModulesOf.cs" />
+    </Task>
+  </UsingTask>
+
   <UsingTask TaskName="AbyssWriteAddresses" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <File ParameterType="System.String" Required="true" />
@@ -178,6 +191,15 @@
     <AbyssPlayerSettings>$(MSBuildProjectDirectory)\settings\player.json</AbyssPlayerSettings>
     <AbyssPlayerOptimize Condition="'$(AbyssPlayerOptimize)' == '' AND Exists('$(AbyssPlayerSettings)') AND $([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('$(AbyssPlayerSettings)')), '&quot;optimize&quot;\s*:\s*&quot;size&quot;'))">size</AbyssPlayerOptimize>
     <AbyssPlayerOptimize Condition="'$(AbyssPlayerOptimize)' == ''">speed</AbyssPlayerOptimize>
+    <!--
+      The engine's modules, each a cargo feature of abyss-player (see rust/crates/abyss-core/Cargo.toml):
+      a game's executable is built with those it uses, and a module left out is not in it at all, its
+      crates and its systems with it; what it would do fails, saying the game was built without it. Which
+      it uses is what the editor found in what it packs (AbyssEngineModulesFound, "audio;gamepads", or
+      "none") and what its compiled C# calls (AbyssEngineModulesOf); a build told neither, as `dotnet
+      publish` alone is, has every module, and one told AbyssEngineModules has those alone.
+    -->
+    <AbyssEngineModulesAll>audio;gamepads</AbyssEngineModulesAll>
     <AbyssPlayerOptLevel>3</AbyssPlayerOptLevel>
     <AbyssPlayerOptLevel Condition="'$(AbyssPlayerOptimize)' == 'size'">"s"</AbyssPlayerOptLevel>
     <AbyssPlayerTargetDir Condition="'$(AbyssPlayerOptimize)' == 'size'">$([MSBuild]::NormalizeDirectory('$(AbyssTargetRoot)', 'player-size'))</AbyssPlayerTargetDir>
@@ -249,14 +271,36 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="AbyssPlayer" AfterTargets="Publish" DependsOnTargets="AbyssNuGetNatives" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' != 'true' AND '$(AbyssPlayerAndroid)' != 'true'">
+  <!-- The engine's modules of the build, as the player's manifest lists them (AbyssEngineModulesToml). -->
+  <Target Name="AbyssEngineModules">
+    <PropertyGroup>
+      <_AbyssEngineModules>$(AbyssEngineModules)</_AbyssEngineModules>
+      <_AbyssEngineModules Condition="'$(_AbyssEngineModules)' == '' AND '$(AbyssEngineModulesFound)' == ''">$(AbyssEngineModulesAll)</_AbyssEngineModules>
+    </PropertyGroup>
+
+    <AbyssEngineModulesOf Condition="'$(_AbyssEngineModules)' == ''" Library="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(NativeBinary)'))" Table="$(MSBuildThisFileDirectory)engine-modules.txt" All="$(AbyssEngineModulesAll)" Found="$(AbyssEngineModulesFound)">
+      <Output TaskParameter="Modules" PropertyName="_AbyssEngineModules" />
+    </AbyssEngineModulesOf>
+
+    <ItemGroup>
+      <_AbyssEngineModule Include="$(_AbyssEngineModules)" />
+    </ItemGroup>
+
+    <PropertyGroup>
+      <AbyssEngineModulesToml>@(_AbyssEngineModule->'"%(Identity)"', ', ')</AbyssEngineModulesToml>
+    </PropertyGroup>
+
+    <Message Importance="high" Text="abyss: the engine's modules in this build: @(_AbyssEngineModule, ', ')" />
+  </Target>
+
+  <Target Name="AbyssPlayer" AfterTargets="Publish" DependsOnTargets="AbyssNuGetNatives;AbyssEngineModules" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' != 'true' AND '$(AbyssPlayerAndroid)' != 'true'">
     <PropertyGroup>
       <AbyssPlayerOutput Condition="'$(AbyssPlayerOutput)' == ''">$(PublishDir)player\</AbyssPlayerOutput>
       <AbyssPlayerOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(AbyssPlayerOutput)'))</AbyssPlayerOutput>
       <AbyssPlayerEngine>$([MSBuild]::NormalizePath('$(AbyssRustRoot)', 'crates', 'abyss-player'))</AbyssPlayerEngine>
       <AbyssPlayerLibrary>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(NativeBinary)'))</AbyssPlayerLibrary>
       <AbyssPlayerManifest>$(AbyssPlayerCrate)Cargo.toml</AbyssPlayerManifest>
-      <AbyssPlayerManifestText>$([System.IO.File]::ReadAllText('$(AbyssPlayerTemplates)Cargo.toml.in').Replace('@ABYSS_PLAYER@', '$(AbyssPlayerEngine)').Replace('@ABYSS_OPT_LEVEL@', '$(AbyssPlayerOptLevel)'))</AbyssPlayerManifestText>
+      <AbyssPlayerManifestText>$([System.IO.File]::ReadAllText('$(AbyssPlayerTemplates)Cargo.toml.in').Replace('@ABYSS_PLAYER@', '$(AbyssPlayerEngine)').Replace('@ABYSS_OPT_LEVEL@', '$(AbyssPlayerOptLevel)').Replace('@ABYSS_MODULES@', '$(AbyssEngineModulesToml)'))</AbyssPlayerManifestText>
       <AbyssPlayerConfigText>$([System.IO.File]::ReadAllText('$(AbyssPlayerTemplates)config.toml').Replace('@ABYSS_RUSTFLAGS@', '$(AbyssPlayerRustFlags)'))</AbyssPlayerConfigText>
       <AbyssPlayerFeatures Condition="'$(AbyssGameRust)' == 'true'">--features game</AbyssPlayerFeatures>
       <AbyssPlayerTargetPath>$(AbyssPlayerTargetDir.TrimEnd('\').TrimEnd('/'))</AbyssPlayerTargetPath>

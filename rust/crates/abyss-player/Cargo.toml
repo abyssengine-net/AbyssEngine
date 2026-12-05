@@ -17,6 +17,11 @@ doctest = false
 
 # In a browser, the API Bevy's renderer draws through, one of the two; see `abyss-core`.
 [features]
+# The engine's modules a game is built with: every one unless its build says which (see
+# `abyss-core`'s features).
+default = ["audio", "gamepads"]
+audio = ["abyss-ffi/audio"]
+gamepads = ["abyss-ffi/gamepads"]
 webgl2 = ["abyss-ffi/webgl2"]
 webgpu = ["abyss-ffi/webgpu"]
 

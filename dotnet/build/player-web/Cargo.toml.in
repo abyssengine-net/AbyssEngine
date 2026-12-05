@@ -13,7 +13,8 @@ path = "lib.rs"
 crate-type = ["cdylib"]
 
 [dependencies]
-abyss-player = { path = '@ABYSS_PLAYER@' }
+# With the engine's modules the game uses, and none of the rest: see abyss-core's features.
+abyss-player = { path = '@ABYSS_PLAYER@', default-features = false, features = [@ABYSS_MODULES@] }
 
 # The graphics API the engine draws through, one a build: a module is built for each the game is
 # played on, and the page plays the one the browser has.

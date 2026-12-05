@@ -12,7 +12,8 @@ name = "game"
 path = "main.rs"
 
 [dependencies]
-abyss-player = { path = '@ABYSS_PLAYER@' }
+# With the engine's modules the game uses, and none of the rest: see abyss-core's features.
+abyss-player = { path = '@ABYSS_PLAYER@', default-features = false, features = [@ABYSS_MODULES@] }
 
 # As the engine is built for release, or for size where the game's Player says (opt-level "s"). A
 # panic ends the game, as on the web and Android, its message, place and stack written to the game's

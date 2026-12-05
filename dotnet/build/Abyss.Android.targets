@@ -159,13 +159,13 @@
     by Cargo with the game's C# for it. Each publish's own, the first's for 64-bit ARM and, with
     AbyssAndroidX64, the second's for x86-64, each with its own list of what to link.
   -->
-  <Target Name="_AbyssAndroidLibrary" DependsOnTargets="_AbyssAndroidOutput">
+  <Target Name="_AbyssAndroidLibrary" DependsOnTargets="_AbyssAndroidOutput;AbyssEngineModules">
     <PropertyGroup>
       <AbyssPlayerEngine>$([MSBuild]::NormalizePath('$(AbyssRustRoot)', 'crates', 'abyss-player'))</AbyssPlayerEngine>
       <AbyssPlayerLibrary>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(NativeBinary)'))</AbyssPlayerLibrary>
       <_AbyssAndroidManifest>$(AbyssAndroidCrate)Cargo.toml</_AbyssAndroidManifest>
       <!-- Each file's text escaped, so a semicolon in it is not taken for the end of a line. -->
-      <_AbyssAndroidManifestText>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(AbyssAndroidTemplates)Cargo.toml.in').Replace('@ABYSS_PLAYER@', '$(AbyssPlayerEngine)').Replace('@ABYSS_OPT_LEVEL@', '$(AbyssPlayerOptLevel)'))))</_AbyssAndroidManifestText>
+      <_AbyssAndroidManifestText>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(AbyssAndroidTemplates)Cargo.toml.in').Replace('@ABYSS_PLAYER@', '$(AbyssPlayerEngine)').Replace('@ABYSS_OPT_LEVEL@', '$(AbyssPlayerOptLevel)').Replace('@ABYSS_MODULES@', '$(AbyssEngineModulesToml)'))))</_AbyssAndroidManifestText>
       <_AbyssAndroidConfigText>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(AbyssAndroidTemplates)config.toml').Replace('@ABYSS_NDK_BIN@', '$(AbyssNdkBin.Replace('\', '/'))').Replace('@ABYSS_API@', '$(AbyssAndroidApi)').Replace('@ABYSS_SCRIPT@', '$(_AbyssNdkScript)').Replace('@ABYSS_EXE@', '$(_AbyssNdkExe)').Replace('@ABYSS_RUSTFLAGS@', '$(AbyssPlayerRemaps)'))))</_AbyssAndroidConfigText>
       <_AbyssAndroidFeatures Condition="'$(AbyssGameRust)' == 'true'">--features game</_AbyssAndroidFeatures>
       <_AbyssAndroidBuilt>$(AbyssAndroidTargetDir)$(_AbyssAndroidRust)\release\libmain.so</_AbyssAndroidBuilt>

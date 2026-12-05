@@ -1263,7 +1263,7 @@ public sealed class GameProjectTests
     /// engine's crates with the repository's licenses; Bevy's with their own; and not the player's
     /// crate, the game's two, a procedural macro, what only another platform links, or what only the
     /// editor does - the importers' readers and encoders, the trash - which the player is built
-    /// without.
+    /// without; nor the crates of an engine module the player is built without.
     /// </summary>
     [Fact]
     public void AGameCarriesWhatCargoLinksIntoItsPlayer()
@@ -1281,15 +1281,17 @@ public sealed class GameProjectTests
             GameBuild sample = GameProject.Find(Sample()).Build();
             Assert.True(sample.Built, string.Join(Environment.NewLine, sample.Errors));
             string library = Path.Combine(Sample(), "obj", "abyss", "rust").Replace(Path.DirectorySeparatorChar, '/');
-            string manifest = File.ReadAllText(Path.Combine(templates, "Cargo.toml.in"))
-                .Replace("@ABYSS_PLAYER@", player, StringComparison.Ordinal)
-                .Replace("@ABYSS_OPT_LEVEL@", "3", StringComparison.Ordinal)
-                .Replace(
-                    $"abyss-player = {{ path = '{player}' }}",
-                    $"abyss-player = {{ path = '{player}' }}\ngame = {{ path = '{library}', package = \"abyss-game-abyss-orbit\", optional = true }}",
-                    StringComparison.Ordinal)
-                + "\n[features]\ngame = [\"dep:game\"]\n";
-            File.WriteAllText(Path.Combine(crate, "Cargo.toml"), manifest);
+            void Write(string modules) => File.WriteAllText(
+                Path.Combine(crate, "Cargo.toml"),
+                File.ReadAllText(Path.Combine(templates, "Cargo.toml.in"))
+                    .Replace("@ABYSS_PLAYER@", player, StringComparison.Ordinal)
+                    .Replace("@ABYSS_OPT_LEVEL@", "3", StringComparison.Ordinal)
+                    .Replace(
+                        "features = [@ABYSS_MODULES@] }",
+                        $"features = [{modules}] }}\ngame = {{ path = '{library}', package = \"abyss-game-abyss-orbit\", optional = true }}",
+                        StringComparison.Ordinal)
+                + "\n[features]\ngame = [\"dep:game\"]\n");
+            Write("\"audio\", \"gamepads\"");
             File.Copy(Path.Combine(templates, "main.rs"), Path.Combine(crate, "main.rs"));
             File.Copy(Path.Combine(repository, "rust", "Cargo.lock"), Path.Combine(crate, "Cargo.lock"));
 
@@ -1311,6 +1313,11 @@ public sealed class GameProjectTests
             Assert.DoesNotContain(notices, notice => notice.Name is "abyss-macros" or "ufbx" or "gltf" or "intel_tex_2" or "vorbis_rs" or "rubato" or "trash" or "zune-jpeg");
             Assert.Contains(notices, notice => notice.Name == "png");
             Assert.True(notices.Count > 100, $"{notices.Count} crates");
+            Assert.Contains(notices, notice => notice.Name is "kira" or "symphonia");
+
+            // A player built without the engine's sound carries none of what plays it.
+            Write("\"gamepads\"");
+            Assert.DoesNotContain(GameProject.Find(scratch).Notices(), notice => notice.Name is "kira" or "symphonia");
         }
         finally
         {

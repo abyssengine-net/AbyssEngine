@@ -23,10 +23,11 @@ public interface IPlayerPublisher
 {
     /// <summary>
     /// Says which Build Profile the builds that follow are of, before the first: the symbols the game and
-    /// its packages are compiled with, and the ids of the packages left out of it (<see cref="BuildPackages"/>).
-    /// Nothing, unless a publisher says.
+    /// its packages are compiled with, the ids of the packages left out of it (<see cref="BuildPackages"/>),
+    /// and the engine's modules found in what it packs (<see cref="EngineModules"/>). Nothing, unless a
+    /// publisher says.
     /// </summary>
-    void Building(BuildProfile profile, IReadOnlyList<string> leftOut)
+    void Building(BuildProfile profile, IReadOnlyList<string> leftOut, IReadOnlyList<string> modules)
     {
     }
 
@@ -812,7 +813,7 @@ public sealed class GameBuilder
                 ? $"building {_name} for {(!ForRunning && (CommandLine.IOSUpload || Profile.IOSAppStore) ? "App Store Connect" : Profile.IOSDevice ? "an iPhone or an iPad" : "the iOS Simulator")} into {_folder}: compiling the game ahead of time for iOS, linking it with the engine, and making the app"
                 : $"building {_name}'s player into {_folder}: compiling the game ahead of time and linking it with the engine");
         IPlayerPublisher publisher = Publisher!;
-        publisher.Building(Profile, _leftOut);
+        publisher.Building(Profile, _leftOut, EngineModules.Found(built));
         IReadOnlyList<string> leftOut = _leftOut;
         string folder = _folder;
         string name = _name!;

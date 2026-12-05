@@ -34,16 +34,26 @@
 //! before its fader; the editor's meters show that times the fader's gain, which is what leaves
 //! it.
 
+#[cfg(feature = "audio")]
 use std::sync::Arc;
+#[cfg(feature = "audio")]
 use std::sync::atomic::{AtomicU32, Ordering};
 
+#[cfg(feature = "audio")]
 use kira::effect::{Effect, EffectBuilder};
+#[cfg(feature = "audio")]
 use kira::info::Info;
+#[cfg(feature = "audio")]
 use kira::track::{TrackBuilder, TrackHandle};
+#[cfg(feature = "audio")]
 use kira::{Decibels, Frame, Tween};
 use serde::Deserialize;
 
-use super::effect::{BusEffect, EffectHandle, EffectKind, EffectValue};
+#[cfg(feature = "audio")]
+use super::effect::EffectHandle;
+#[cfg(feature = "audio")]
+use super::effect::EffectKind;
+use super::effect::{BusEffect, EffectValue};
 use crate::error::{AbyssError, AbyssResult};
 
 #[cfg(test)]
@@ -66,6 +76,7 @@ pub fn linear_to_decibels(linear: f32) -> f32 {
 }
 
 /// A tween of `seconds`, at once for zero or less.
+#[cfg(feature = "audio")]
 fn over(seconds: f32) -> Tween {
     Tween { duration: std::time::Duration::from_secs_f32(seconds.max(0.0)), ..Tween::default() }
 }
@@ -353,8 +364,10 @@ impl BusLayout {
 /// The loudest sample of each channel through a track since it was last read, as the bits of an
 /// `f32`, which for numbers no smaller than zero order as the numbers do.
 #[derive(Debug, Default)]
+#[cfg(feature = "audio")]
 pub struct Peaks([AtomicU32; 2]);
 
+#[cfg(feature = "audio")]
 impl Peaks {
     /// The loudest of each channel since this was last asked, from zero; it starts again at
     /// zero.
@@ -369,10 +382,13 @@ impl Peaks {
 }
 
 /// What measures a track: an effect that changes nothing, and keeps the loudest of what passes.
+#[cfg(feature = "audio")]
 pub struct Meter(pub Arc<Peaks>);
 
+#[cfg(feature = "audio")]
 struct Metering(Arc<Peaks>);
 
+#[cfg(feature = "audio")]
 impl EffectBuilder for Meter {
     type Handle = ();
 
@@ -381,6 +397,7 @@ impl EffectBuilder for Meter {
     }
 }
 
+#[cfg(feature = "audio")]
 impl Effect for Metering {
     fn process(&mut self, input: &mut [Frame], _dt: f64, _info: &Info) {
         let (left, right) = input.iter().fold((0.0_f32, 0.0_f32), |(left, right), frame| {
@@ -421,6 +438,7 @@ pub enum BusChange {
 
 /// The mix as it plays: a track of Kira's for each bus, in the layout's order, Master's under the
 /// game's track and each other's under the bus it sends to.
+#[cfg(feature = "audio")]
 pub(crate) struct Mix {
     /// What the project says.
     project: BusLayout,
@@ -431,6 +449,7 @@ pub(crate) struct Mix {
     unknown: Vec<u64>,
 }
 
+#[cfg(feature = "audio")]
 struct BusTrack {
     id: u64,
     track: TrackHandle,
@@ -439,6 +458,7 @@ struct BusTrack {
     effects: Vec<EffectHandle>,
 }
 
+#[cfg(feature = "audio")]
 impl Mix {
     /// The mix of `layout`, its tracks made under `game`.
     pub(crate) fn new(game: &mut TrackHandle, layout: BusLayout) -> AbyssResult<Self> {

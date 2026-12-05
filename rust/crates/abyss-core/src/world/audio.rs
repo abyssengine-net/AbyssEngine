@@ -192,6 +192,9 @@ impl AbyssWorld {
     /// Each bus's loudest sample of each channel since this was last asked, as it leaves its fader:
     /// what the editor's meters show. None in a world with no sound.
     pub fn audio_bus_levels(&mut self) -> Vec<(u64, [f32; 2])> {
+        #[cfg(not(feature = "audio"))]
+        return Vec::new();
+        #[cfg(feature = "audio")]
         self.try_bevy_world_mut()
             .ok()
             .and_then(|world| world.get_non_send::<crate::audio::AudioOutput>())
@@ -209,6 +212,9 @@ impl AbyssWorld {
         ) {
             return 0.0;
         }
+        #[cfg(not(feature = "audio"))]
+        return 0.0;
+        #[cfg(feature = "audio")]
         self.try_bevy_world_mut()
             .ok()
             .and_then(|world| world.get_non_send::<crate::audio::AudioOutput>())

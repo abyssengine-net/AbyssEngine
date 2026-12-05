@@ -194,13 +194,13 @@
     <Message Importance="high" Text="abyss: built $(AbyssPlayerOutput)index.html" />
   </Target>
 
-  <Target Name="_AbyssWebCrate">
+  <Target Name="_AbyssWebCrate" DependsOnTargets="AbyssEngineModules">
     <PropertyGroup>
       <AbyssPlayerOutput Condition="'$(AbyssPlayerOutput)' == ''">$(PublishDir)player\</AbyssPlayerOutput>
       <AbyssPlayerOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(AbyssPlayerOutput)'))</AbyssPlayerOutput>
       <AbyssPlayerEngine>$([MSBuild]::NormalizePath('$(AbyssRustRoot)', 'crates', 'abyss-player'))</AbyssPlayerEngine>
       <AbyssWebManifest>$(AbyssWebCrate)Cargo.toml</AbyssWebManifest>
-      <AbyssWebManifestText>$([System.IO.File]::ReadAllText('$(AbyssWebTemplates)Cargo.toml.in').Replace('@ABYSS_PLAYER@', '$(AbyssPlayerEngine)'))</AbyssWebManifestText>
+      <AbyssWebManifestText>$([System.IO.File]::ReadAllText('$(AbyssWebTemplates)Cargo.toml.in').Replace('@ABYSS_PLAYER@', '$(AbyssPlayerEngine)').Replace('@ABYSS_MODULES@', '$(AbyssEngineModulesToml)'))</AbyssWebManifestText>
       <AbyssWebFeatures Condition="'$(AbyssGameRust)' == 'true'">--features game</AbyssWebFeatures>
       <AbyssWebBuilt>$(AbyssWebTargetDir)wasm32-unknown-unknown\release\abyss_web_game.wasm</AbyssWebBuilt>
       <AbyssWebBound>$(AbyssWebCrate)bound\</AbyssWebBound>

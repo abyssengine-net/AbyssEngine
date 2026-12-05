@@ -116,7 +116,7 @@ public sealed class GameBuilderTests : IDisposable
     /// <summary>
     /// A build takes its profile's packages: two of one exclusive kind stop it before anything is compiled,
     /// naming both; put into the builds of profiles of their own, it goes on, the game's project told which it
-    /// leaves out and the symbols it compiles with.
+    /// leaves out, the symbols it compiles with, and the engine's modules found in what it packs.
     /// </summary>
     [Fact]
     public void ABuildTakesItsProfilesPackages()
@@ -147,6 +147,9 @@ public sealed class GameBuilderTests : IDisposable
         Assert.True(built.Succeeded, string.Join("; ", built.Errors));
         Assert.Equal(["acme.itch"], publisher.LeftOut);
         Assert.Equal(["STEAM"], publisher.Defines);
+
+        // And the engine's modules found in what it packs: no sound here, so no audio but what its C# calls.
+        Assert.Equal([EngineModules.Gamepads], publisher.Modules);
     }
 
     /// <summary>
@@ -1584,10 +1587,14 @@ public sealed class GameBuilderTests : IDisposable
         /// <summary>The symbols the build was told it compiles with; null before one was.</summary>
         public IReadOnlyList<string>? Defines { get; private set; }
 
-        public void Building(BuildProfile profile, IReadOnlyList<string> leftOut)
+        /// <summary>The engine's modules the build was told it found in what the game packs; null before one was.</summary>
+        public IReadOnlyList<string>? Modules { get; private set; }
+
+        public void Building(BuildProfile profile, IReadOnlyList<string> leftOut, IReadOnlyList<string> modules)
         {
             Defines = [.. profile.Defines];
             LeftOut = leftOut;
+            Modules = modules;
         }
 
         public PlayerPublished Publish(string folder, string name, string? resources, CancellationToken stop)

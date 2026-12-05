@@ -93,11 +93,12 @@ pub fn open_window(app: &mut App, spec: &WindowSpec) {
     }
     // Gamepads, read through `gilrs` by Bevy's own plugin, which keeps its rumble by the clock
     // (bevy_gilrs 0.20.1, `src/rumble.rs:131-132`) and so needs it to be there. Not on Android or
-    // iOS, where gilrs reads none and says so in the log as it starts, as an error.
+    // iOS, where gilrs reads none and says so in the log as it starts, as an error. Nor in a game
+    // built without gamepads (the `gamepads` feature), which reads none.
     if !app.is_plugin_added::<bevy_time::TimePlugin>() {
         app.add_plugins(bevy_time::TimePlugin);
     }
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    #[cfg(all(feature = "gamepads", not(any(target_os = "android", target_os = "ios"))))]
     app.add_plugins(bevy_gilrs::GilrsPlugin);
     app.add_plugins(bevy_a11y::AccessibilityPlugin);
 

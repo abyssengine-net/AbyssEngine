@@ -63,50 +63,69 @@
 //! In the editor, a game's sounds pause and resume with its play, and all of them stop when play
 //! stops, as everything else it changed is restored.
 
+#[cfg(feature = "audio")]
 use std::io::Cursor;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
 use std::io::{Read, Seek, SeekFrom};
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
 use std::sync::Arc;
 use std::sync::{Mutex, MutexGuard, PoisonError};
+#[cfg(feature = "audio")]
 use std::time::Duration;
 
 use bevy_app::{App, PostUpdate};
-use bevy_asset::{Asset, AssetApp, AssetId, Assets, Handle};
+#[cfg(feature = "audio")]
+use bevy_asset::Assets;
+use bevy_asset::{Asset, AssetApp, AssetId, Handle};
+#[cfg(feature = "audio")]
 use bevy_camera::Camera;
 use bevy_ecs::prelude::*;
 use bevy_ecs::system::SystemParam;
-use bevy_math::{Quat, Vec3};
+#[cfg(feature = "audio")]
+use bevy_math::Quat;
+use bevy_math::Vec3;
 use bevy_platform::collections::{HashMap, HashSet};
 use bevy_reflect::prelude::ReflectDefault;
 use bevy_reflect::{Reflect, TypePath};
+#[cfg(feature = "audio")]
 use bevy_time::{Real, Time, Virtual};
+#[cfg(feature = "audio")]
 use bevy_transform::TransformSystems;
+#[cfg(feature = "audio")]
 use bevy_transform::components::GlobalTransform;
-#[cfg(not(all(feature = "editor", not(target_arch = "wasm32"))))]
+#[cfg(all(feature = "audio", not(all(feature = "editor", not(target_arch = "wasm32")))))]
 use kira::backend::cpal::CpalBackend;
+#[cfg(feature = "audio")]
 use kira::backend::mock::{MockBackend, MockBackendSettings};
+#[cfg(feature = "audio")]
 use kira::listener::{ListenerHandle, ListenerId};
+#[cfg(feature = "audio")]
 use kira::sound::static_sound::{StaticSoundData, StaticSoundHandle};
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
 use kira::sound::streaming::{StreamingSoundData, StreamingSoundHandle};
+#[cfg(feature = "audio")]
 use kira::sound::{FromFileError, PlaybackState};
+#[cfg(feature = "audio")]
 use kira::track::{SpatialTrackBuilder, SpatialTrackHandle, TrackBuilder, TrackHandle};
+#[cfg(feature = "audio")]
 use kira::{
     AudioManager, AudioManagerSettings, Capacities, Decibels, Panning, PlaybackRate, Tween,
 };
 
+#[cfg(feature = "audio")]
 use crate::engine::EngineOwned;
 use crate::error::{AbyssError, AbyssResult};
+#[cfg(feature = "audio")]
 use crate::game::{GameMode, GamePlay};
 use crate::hint::{AssetRef, AudioBusRef, Range, Tooltip};
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
 use crate::pack::Pack;
 
 pub mod bus;
 pub mod effect;
+#[cfg(feature = "audio")]
 pub mod import;
 #[cfg(all(feature = "editor", not(target_arch = "wasm32")))]
 mod output;
@@ -120,7 +139,7 @@ mod tests;
 /// records can step ([`output`]); in a game, and in a browser, Kira's cpal backend.
 #[cfg(all(feature = "editor", not(target_arch = "wasm32")))]
 type DeviceBackend = output::DeviceOutput;
-#[cfg(not(all(feature = "editor", not(target_arch = "wasm32"))))]
+#[cfg(all(feature = "audio", not(all(feature = "editor", not(target_arch = "wasm32")))))]
 type DeviceBackend = CpalBackend;
 
 /// How a clip is kept once it is loaded: what its import settings call its Load Type.
@@ -188,15 +207,16 @@ pub struct AudioClip {
 #[derive(Clone)]
 enum ClipData {
     /// Decoded whole.
+    #[cfg(feature = "audio")]
     Decoded(Box<StaticSoundData>),
     /// The file's bytes, decoded as it plays.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
     Encoded(Arc<[u8]>),
     /// Read from its file as it plays.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
     File(PathBuf),
     /// Read from its entry in a pack as it plays.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
     Packed(PackWindow),
     /// Nothing: the clip could not be read, which was said when it was tried.
     Missing,
@@ -205,12 +225,13 @@ enum ClipData {
 impl std::fmt::Debug for AudioClip {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let kept = match &self.data {
+            #[cfg(feature = "audio")]
             ClipData::Decoded(_) => "decoded",
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
             ClipData::Encoded(_) => "encoded",
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
             ClipData::File(_) => "a file",
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
             ClipData::Packed(_) => "a pack",
             ClipData::Missing => "missing",
         };
@@ -226,6 +247,7 @@ impl AudioClip {
     /// # Errors
     ///
     /// [`AbyssError::InvalidAudio`] for bytes Kira cannot decode, naming `name`.
+    #[cfg(feature = "audio")]
     pub fn from_bytes(name: &str, bytes: Vec<u8>, load_type: AudioLoadType) -> AbyssResult<Self> {
         #[cfg(target_arch = "wasm32")]
         let load_type = {
@@ -274,7 +296,7 @@ impl AudioClip {
     /// # Errors
     ///
     /// [`AbyssError::InvalidAudio`] for a file that cannot be opened or decoded.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
     pub fn streamed(path: PathBuf) -> AbyssResult<Self> {
         let probe = StreamingSoundData::from_file(&path)
             .map_err(|error| unreadable(&path.display().to_string(), &error))?;
@@ -286,7 +308,7 @@ impl AudioClip {
     /// # Errors
     ///
     /// [`AbyssError::InvalidAudio`] for bytes Kira cannot decode, naming `name`.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
     pub(crate) fn packed(
         name: &str,
         pack: Arc<Pack>,
@@ -297,6 +319,48 @@ impl AudioClip {
         let probe = StreamingSoundData::from_media_source(window.clone())
             .map_err(|error| unreadable(name, &error))?;
         Ok(Self { duration: probe.duration().as_secs_f64(), data: ClipData::Packed(window) })
+    }
+
+    /// A clip of a file's bytes, in a game built without sound: nothing, as nothing plays it.
+    ///
+    /// # Errors
+    ///
+    /// None: it has the signature of the one that decodes, for what loads a clip either way.
+    #[cfg(not(feature = "audio"))]
+    #[allow(clippy::unnecessary_wraps, reason = "the signature of the build with sound")]
+    pub fn from_bytes(
+        _name: &str,
+        _bytes: Vec<u8>,
+        _load_type: AudioLoadType,
+    ) -> AbyssResult<Self> {
+        Ok(Self::missing())
+    }
+
+    /// A clip of a file, in a game built without sound: nothing, as nothing plays it.
+    ///
+    /// # Errors
+    ///
+    /// None, as [`AudioClip::from_bytes`] in such a game.
+    #[cfg(all(not(feature = "audio"), not(target_arch = "wasm32")))]
+    #[allow(clippy::unnecessary_wraps, reason = "the signature of the build with sound")]
+    pub fn streamed(_path: PathBuf) -> AbyssResult<Self> {
+        Ok(Self::missing())
+    }
+
+    /// A clip of a pack's entry, in a game built without sound: nothing, as nothing plays it.
+    ///
+    /// # Errors
+    ///
+    /// None, as [`AudioClip::from_bytes`] in such a game.
+    #[cfg(all(not(feature = "audio"), not(target_arch = "wasm32")))]
+    #[allow(clippy::unnecessary_wraps, reason = "the signature of the build with sound")]
+    pub(crate) fn packed(
+        _name: &str,
+        _pack: std::sync::Arc<crate::pack::Pack>,
+        _offset: u64,
+        _stored: u64,
+    ) -> AbyssResult<Self> {
+        Ok(Self::missing())
     }
 
     /// The clip of a file that could not be read: a sound of it plays nothing.
@@ -317,22 +381,24 @@ impl AudioClip {
     /// How it is kept, as a load type.
     pub fn kept(&self) -> Option<AudioLoadType> {
         match self.data {
+            #[cfg(feature = "audio")]
             ClipData::Decoded(_) => Some(AudioLoadType::DecompressOnLoad),
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
             ClipData::Encoded(_) => Some(AudioLoadType::CompressedInMemory),
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
             ClipData::File(_) | ClipData::Packed(_) => Some(AudioLoadType::Streaming),
             ClipData::Missing => None,
         }
     }
 }
 
+#[cfg(feature = "audio")]
 fn unreadable(name: &str, error: &FromFileError) -> AbyssError {
     AbyssError::InvalidAudio(format!("{name} could not be read as sound: {error}"))
 }
 
 /// A clip's bytes in a pack, read where they are: what Symphonia streams a packed clip from.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
 #[derive(Clone)]
 struct PackWindow {
     pack: Arc<Pack>,
@@ -341,7 +407,7 @@ struct PackWindow {
     at: u64,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
 impl Read for PackWindow {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
         let left = self.length.saturating_sub(self.at);
@@ -355,7 +421,7 @@ impl Read for PackWindow {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
 impl Seek for PackWindow {
     fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
         let at = match to {
@@ -371,7 +437,7 @@ impl Seek for PackWindow {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
 impl symphonia::core::io::MediaSource for PackWindow {
     fn is_seekable(&self) -> bool {
         true
@@ -505,6 +571,7 @@ pub enum ClipRef {
 }
 
 /// Where the clip a sound plays is, as far as is known.
+#[cfg(feature = "audio")]
 enum Found {
     /// Asked for, and known as this asset, which is there once it has landed.
     Asked(AssetId<AudioClip>),
@@ -645,6 +712,10 @@ pub enum Control {
 }
 
 #[derive(Debug, Clone)]
+#[cfg_attr(
+    not(feature = "audio"),
+    allow(dead_code, reason = "what is asked is let go of unread in a game built without sound")
+)]
 enum Request {
     Play { sound: Sound, clip: ClipRef, place: Place, options: PlayOptions },
     Control { sound: Sound, control: Control },
@@ -739,6 +810,7 @@ impl AudioRequests {
     }
 
     /// The mix said since the last frame, taken.
+    #[cfg(feature = "audio")]
     fn take_mix(&self) -> Option<bus::BusLayout> {
         self.lock().new_mix.take()
     }
@@ -815,6 +887,7 @@ impl AudioRequests {
         std::mem::take(&mut self.lock().asked)
     }
 
+    #[cfg(feature = "audio")]
     fn put_back(&self, waiting: Vec<Request>) {
         let mut requested = self.lock();
         let later = std::mem::take(&mut requested.asked);
@@ -833,6 +906,7 @@ impl AudioRequests {
 
     /// The clip a sound plays, where it is asked for; a path or an identity that is not is asked
     /// for again.
+    #[cfg(feature = "audio")]
     fn clip(&self, clip: &ClipRef) -> Found {
         match clip {
             ClipRef::Handle(handle) => Found::Asked(handle.id()),
@@ -863,11 +937,13 @@ impl AudioRequests {
     }
 
     /// Says the source on `entity` plays `sound` now.
+    #[cfg(feature = "audio")]
     fn set_source(&self, entity: Entity, sound: Sound) {
         self.lock().sources.insert(entity, sound);
     }
 
     /// Forgets every sound asked for and every clip asked for by its path: play stopped.
+    #[cfg(feature = "audio")]
     fn forget(&self) {
         let mut requested = self.lock();
         requested.asked.clear();
@@ -888,17 +964,21 @@ impl AudioRequests {
 pub struct AudioListener;
 
 /// Where sound goes: the platform's output, or Kira's mock backend, which plays nothing.
+#[cfg(feature = "audio")]
 enum Output {
     Device(Box<AudioManager<DeviceBackend>>),
     Silent(Box<AudioManager<MockBackend>>),
 }
 
 /// How many frames a pass of Kira's renderer makes; Kira's default.
+#[cfg(feature = "audio")]
 const BUFFER_FRAMES: usize = 128;
 
 /// The rate the mock backend plays at.
+#[cfg(feature = "audio")]
 const SILENT_RATE: u32 = 48_000;
 
+#[cfg(feature = "audio")]
 macro_rules! with_manager {
     ($output:expr, $manager:ident => $body:expr) => {
         match $output {
@@ -909,6 +989,7 @@ macro_rules! with_manager {
 }
 
 /// A sound playing, or paused.
+#[cfg(feature = "audio")]
 struct Playing {
     handle: Played,
     place: Place,
@@ -925,12 +1006,14 @@ struct Playing {
     gain: f32,
 }
 
+#[cfg(feature = "audio")]
 enum Played {
     Decoded(StaticSoundHandle),
     #[cfg(not(target_arch = "wasm32"))]
     Streamed(StreamingSoundHandle<FromFileError>),
 }
 
+#[cfg(feature = "audio")]
 impl Played {
     fn state(&self) -> PlaybackState {
         match self {
@@ -1011,6 +1094,7 @@ impl Played {
 }
 
 /// A volume from zero to one as decibels, zero silence.
+#[cfg(feature = "audio")]
 pub fn decibels(volume: f32) -> Decibels {
     if volume <= 0.0 {
         Decibels::SILENCE
@@ -1022,16 +1106,19 @@ pub fn decibels(volume: f32) -> Decibels {
 /// A tween over so many seconds, straight; none for zero or less.
 /// The rate a sound of `pitch` plays at, at a time scale of `scale`: never quite zero, which a
 /// sound held by its time scale is instead.
+#[cfg(feature = "audio")]
 fn rate(pitch: f32, scale: f64) -> PlaybackRate {
     PlaybackRate((f64::from(pitch) * scale).max(0.01))
 }
 
+#[cfg(feature = "audio")]
 fn over(seconds: f32) -> Tween {
     Tween { duration: Duration::from_secs_f32(seconds.max(0.0)), ..Tween::default() }
 }
 
 /// The engine's sound: its output, the track a game's sounds play on, the listener, and every sound
 /// playing. Kept on the engine's thread.
+#[cfg(feature = "audio")]
 pub struct AudioOutput {
     output: Output,
     /// The game's track, under which its mix plays, which Mute Audio turns down.
@@ -1057,6 +1144,7 @@ pub struct AudioOutput {
     stepped: bool,
 }
 
+#[cfg(feature = "audio")]
 impl AudioOutput {
     /// Opens the platform's output where `device`, and the mock backend otherwise or where there is
     /// none, saying why in the log.
@@ -1701,10 +1789,12 @@ pub fn heard(options: &PlayOptions, distance: f32) -> f32 {
     1.0 - blend + blend * gain
 }
 
+#[cfg(feature = "audio")]
 fn vector(at: Vec3) -> mint::Vector3<f32> {
     mint::Vector3 { x: at.x, y: at.y, z: at.z }
 }
 
+#[cfg(feature = "audio")]
 fn quaternion(rotation: Quat) -> mint::Quaternion<f32> {
     mint::Quaternion {
         v: mint::Vector3 { x: rotation.x, y: rotation.y, z: rotation.z },
@@ -1714,6 +1804,7 @@ fn quaternion(rotation: Quat) -> mint::Quaternion<f32> {
 
 /// The cameras sound may be heard from where a game has no listener: the game's own, but one that
 /// draws into a render texture or waits for one, which is no player's view.
+#[cfg(feature = "audio")]
 type HeardFrom = (
     Without<EngineOwned>,
     Without<crate::render_texture::DrawsInto>,
@@ -1722,6 +1813,7 @@ type HeardFrom = (
 
 /// Plays what was asked of sound and moves every sound on; see [`AudioOutput::frame`]. After the
 /// transforms are worked out, so a sound in the world is where its entity is drawn.
+#[cfg(feature = "audio")]
 #[allow(clippy::needless_pass_by_value, clippy::too_many_arguments)]
 fn play_sound(
     mut output: NonSendMut<AudioOutput>,
@@ -1775,6 +1867,7 @@ pub fn install(app: &mut App, device: bool) {
     app.register_type::<AudioListener>();
     app.register_type::<AudioSource>();
     app.init_resource::<AudioRequests>();
+    #[cfg(feature = "audio")]
     match AudioOutput::open(device) {
         Ok(output) => {
             app.insert_non_send(output);
@@ -1782,6 +1875,27 @@ pub fn install(app: &mut App, device: bool) {
         }
         Err(error) => bevy_log::warn!("No sound is played: {error}"),
     }
+
+    #[cfg(not(feature = "audio"))]
+    {
+        let _ = device;
+        app.add_systems(PostUpdate, let_sound_go);
+    }
+}
+
+/// What is asked of sound, let go of each frame in a game built without sound: each sound asked for
+/// is over at once, and a clip asked for by its path is not looked for.
+#[cfg(not(feature = "audio"))]
+#[allow(clippy::needless_pass_by_value, reason = "a system's resource")]
+fn let_sound_go(requests: Res<AudioRequests>) {
+    for request in requests.take() {
+        if let Request::Play { sound, .. } | Request::PlaySource { sound, .. } = request {
+            requests.set(sound, SoundState::Stopped);
+        }
+    }
+
+    requests.take_unloaded();
+    requests.take_wanted();
 }
 
 /// Sound, for a game's Rust systems: a clip played by its path, and what it is asked to do after;

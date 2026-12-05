@@ -20,6 +20,14 @@
 //! A refusing function's pointers point to `c_void` instead of the written types: those types
 //! are the editor's and not in the build either, and a function that reads nothing it is given
 //! is called the same whatever its pointers point to.
+//!
+//! # A module a game uses nothing of
+//!
+//! `#[module("audio")]` does the same for an entry point of one of the engine's modules - audio,
+//! UI, 3D and the rest - each a cargo feature of `abyss-core` and `abyss-ffi` of the same name.
+//! A game's executable is built with only the modules it uses, which keeps out the crates and the
+//! systems of the rest; an entry point of one it was built without is there to link against, and
+//! fails, naming the module.
 
 use proc_macro::TokenStream;
 use quote::quote;
@@ -39,7 +47,8 @@ pub fn editor_only(attribute: TokenStream, item: TokenStream) -> TokenStream {
     }
 
     let written = parse_macro_input!(item as ItemFn);
-    match refusing(&written) {
+    let name = written.sig.ident.to_string();
+    match refusing(&written, parse_quote!({ crate::refused_in_a_built_game(#name) })) {
         Ok(refusing) => quote! {
             #[cfg(feature = "editor")]
             #written
@@ -52,9 +61,36 @@ pub fn editor_only(attribute: TokenStream, item: TokenStream) -> TokenStream {
     }
 }
 
-/// `written` as a built game has it: its arguments unnamed, its pointers to nothing in particular,
-/// and its body the refusal.
-fn refusing(written: &ItemFn) -> syn::Result<ItemFn> {
+/// Marks an `abyss_*` entry point as one of the engine module named, `#[module("audio")]`; see the
+/// crate's notes. Built without the module - the feature of its name - it fails as
+/// `AbyssError::LeftOutOfBuild` says, from `abyss_ffi::left_out_of_the_build`.
+#[proc_macro_attribute]
+pub fn module(attribute: TokenStream, item: TokenStream) -> TokenStream {
+    let named = parse_macro_input!(attribute as syn::LitStr);
+    let written = parse_macro_input!(item as ItemFn);
+    match of_module(&named.value(), &written) {
+        Ok(both) => both.into(),
+        Err(why) => why.to_compile_error().into(),
+    }
+}
+
+/// An entry point of `module` as both builds have it: as written with the module, refusing without.
+fn of_module(module: &str, written: &ItemFn) -> syn::Result<proc_macro2::TokenStream> {
+    let name = written.sig.ident.to_string();
+    let refusing =
+        refusing(written, parse_quote!({ crate::left_out_of_the_build(#name, #module) }))?;
+    Ok(quote! {
+        #[cfg(feature = #module)]
+        #written
+
+        #[cfg(not(feature = #module))]
+        #refusing
+    })
+}
+
+/// `written` as a build without what it does has it: its arguments unnamed, its pointers to nothing
+/// in particular, and its body `refusal`.
+fn refusing(written: &ItemFn, refusal: syn::Block) -> syn::Result<ItemFn> {
     let returns_status = matches!(
         &written.sig.output,
         ReturnType::Type(_, returned) if matches!(&**returned, Type::Path(path) if path.path.is_ident("i32"))
@@ -62,7 +98,7 @@ fn refusing(written: &ItemFn) -> syn::Result<ItemFn> {
     if !returns_status {
         return Err(syn::Error::new(
             written.sig.span(),
-            "`#[editor_only]` is for an entry point that returns an `i32` status, which its refusal is said in",
+            "an entry point left out of a build returns an `i32` status, which its refusal is said in",
         ));
     }
 
@@ -75,8 +111,7 @@ fn refusing(written: &ItemFn) -> syn::Result<ItemFn> {
         untyped(&mut typed.ty);
     }
 
-    let name = written.sig.ident.to_string();
-    *refusing.block = parse_quote!({ crate::refused_in_a_built_game(#name) });
+    *refusing.block = refusal;
     Ok(refusing)
 }
 
@@ -125,8 +160,40 @@ mod tests {
             }
         };
 
-        let refused = refusing(&written).expect("an entry point refuses");
+        let refused = refusing(
+            &written,
+            parse_quote!({ crate::refused_in_a_built_game("abyss_texture_import") }),
+        )
+        .expect("an entry point refuses");
         assert_eq!(refused.to_token_stream().to_string(), expected.to_token_stream().to_string());
+    }
+
+    /// An entry point of a module is as written where its feature is on, and otherwise refuses,
+    /// naming itself and the module.
+    #[test]
+    fn a_modules_entry_point_refuses_without_it() {
+        let written: ItemFn = parse_quote! {
+            #[unsafe(no_mangle)]
+            pub unsafe extern "C" fn abyss_audio_play(world: *mut AbyssWorldHandle, volume: f32) -> i32 {
+                play(world, volume)
+            }
+        };
+        let expected = quote! {
+            #[cfg(feature = "audio")]
+            #[unsafe(no_mangle)]
+            pub unsafe extern "C" fn abyss_audio_play(world: *mut AbyssWorldHandle, volume: f32) -> i32 {
+                play(world, volume)
+            }
+
+            #[cfg(not(feature = "audio"))]
+            #[unsafe(no_mangle)]
+            pub unsafe extern "C" fn abyss_audio_play(_: *mut ::core::ffi::c_void, _: f32) -> i32 {
+                crate::left_out_of_the_build("abyss_audio_play", "audio")
+            }
+        };
+
+        let both = of_module("audio", &written).expect("an entry point of a module");
+        assert_eq!(both.to_string(), expected.to_string());
     }
 
     /// One returning anything but a status has nothing to say its refusal in, and is not taken.
@@ -136,7 +203,7 @@ mod tests {
             parse_quote! { pub extern "C" fn abyss_version() -> u32 { 1 } },
             parse_quote! { pub extern "C" fn abyss_forget(world: *mut c_void) {} },
         ] {
-            let Err(why) = refusing(&written) else {
+            let Err(why) = refusing(&written, parse_quote!({ 0 })) else {
                 panic!("{} is taken", written.sig.ident);
             };
             assert!(why.to_string().contains("`i32` status"), "{why}");

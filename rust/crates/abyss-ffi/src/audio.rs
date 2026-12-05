@@ -166,6 +166,7 @@ pub const ABYSS_BUS_BYPASS: u32 = 2;
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("audio")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_audio_change_bus(
     world: *mut AbyssWorldHandle,
@@ -199,6 +200,7 @@ pub const ABYSS_EFFECT_ON: u32 = u32::MAX;
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("audio")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_audio_change_bus_effect(
     world: *mut AbyssWorldHandle,
@@ -266,6 +268,7 @@ pub struct AbyssBusLevel {
 ///
 /// See [`abyss_world_create`]; `out_levels` must be valid for writing `capacity` levels, and
 /// `out_count` for a `u32`.
+#[module("audio")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_audio_bus_levels(
     world: *mut AbyssWorldHandle,
@@ -297,6 +300,7 @@ pub unsafe extern "C" fn abyss_audio_bus_levels(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_seconds` must be valid for writing an `f64`.
+#[module("audio")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_audio_position(
     world: *mut AbyssWorldHandle,
@@ -362,6 +366,7 @@ pub unsafe extern "C" fn abyss_audio_peaks(
 /// # Safety
 ///
 /// `out_version` must be valid for writing a `u32`.
+#[module("audio")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_audio_importer_version(out_version: *mut u32) -> i32 {
     // SAFETY: forwarded to the caller's obligation on `out_version`.
@@ -416,6 +421,9 @@ pub unsafe extern "C" fn abyss_audio_import(
 ///
 /// See [`abyss_world_create`]; `path` must be a null-terminated UTF-8 string, and `artifact` null
 /// or one.
+///
+/// In every build, with or without the engine's sound: what starts every game names it as it
+/// reads the project's imports (`Abyss.Core/Player.cs`), and a game with no clips calls it for none.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_audio_use_imported(
     world: *mut AbyssWorldHandle,
@@ -444,6 +452,7 @@ pub unsafe extern "C" fn abyss_audio_use_imported(
 /// See [`abyss_world_create`]; `position` must be null or valid for reading three `f32`s, and must
 /// be for `ABYSS_AUDIO_AT`; `options` null or valid for reading an [`AbyssPlayOptions`]; and
 /// `out_sound` valid for writing a `u64`.
+#[module("audio")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_audio_play(
     world: *mut AbyssWorldHandle,
@@ -502,6 +511,7 @@ pub unsafe extern "C" fn abyss_audio_play(
 /// # Safety
 ///
 /// See [`abyss_world_create`].
+#[module("audio")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_audio_control(
     world: *mut AbyssWorldHandle,
@@ -574,6 +584,7 @@ pub unsafe extern "C" fn abyss_audio_clip_info(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_sound` must be valid for writing a `u64`.
+#[module("audio")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_audio_play_source(
     world: *mut AbyssWorldHandle,
@@ -594,6 +605,7 @@ pub unsafe extern "C" fn abyss_audio_play_source(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_sound` must be valid for writing a `u64`.
+#[module("audio")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_audio_sound_of(
     world: *mut AbyssWorldHandle,
@@ -650,6 +662,7 @@ pub unsafe extern "C" fn abyss_audio_muted(
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `out_state` must be valid for writing a `u32`.
+#[module("audio")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_audio_sound_state(
     world: *mut AbyssWorldHandle,

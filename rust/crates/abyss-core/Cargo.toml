@@ -16,7 +16,16 @@ rust-version.workspace = true
 # does, and its videos, encoded by the platform's own encoders (Media Foundation on Windows,
 # AVFoundation on macOS). On by default, for this crate's own tests; `abyss-ffi` asks for it for the
 # library the editor loads. See `src/lib.rs`.
-default = ["editor"]
+default = ["editor", "audio", "gamepads"]
+# The engine's modules, each left out of a game's executable that uses nothing of it, and with it
+# the crates and systems it is made of: a game is built with only what it uses, so a small game is a
+# small executable. Their data - components, settings, the pack's entries - is in every build, so a
+# scene or a pack reads the same either way; what a module left out would do says so where it is
+# asked (`AbyssError::LeftOutOfBuild`), and is skipped where it is incidental. The editor has every
+# one. Sound: Kira, and Symphonia's decoders, which play it; see `src/audio.rs`.
+audio = ["dep:kira", "dep:symphonia", "dep:mint"]
+# Gamepads, read through gilrs; see `src/window.rs`.
+gamepads = ["dep:bevy_gilrs"]
 # In a browser, the API Bevy's renderer draws through: chosen as the engine is compiled, as Bevy
 # chooses it (bevy_render 0.19.1, `src/settings.rs:71-82`), so a game for the web is built once for
 # each and its page loads the one the browser has. WebGL2, through wgpu's WebGL backend, each crate
@@ -40,6 +49,8 @@ webgpu = [
     "bevy_post_process/webgpu",
 ]
 editor = [
+    "audio",
+    "gamepads",
     "dep:gltf",
     "dep:bevy_gltf",
     "bevy_mesh/bevy_mikktspace",
@@ -113,19 +124,19 @@ wgpu-naga-bridge = { workspace = true }
 wesl = { workspace = true }
 blake3 = { workspace = true }
 lz4_flex = { workspace = true }
-kira = { workspace = true }
-symphonia = { workspace = true }
+kira = { workspace = true, optional = true }
+symphonia = { workspace = true, optional = true }
 vorbis_rs = { workspace = true, optional = true }
 rubato = { workspace = true, optional = true }
 rtrb = { workspace = true, optional = true }
-mint = { workspace = true }
+mint = { workspace = true, optional = true }
 bevy_light = { workspace = true }
 bevy_gizmos = { workspace = true }
 bevy_platform = { workspace = true }
 bevy_core_pipeline = { workspace = true }
 bevy_post_process = { workspace = true }
 bevy_input = { workspace = true }
-bevy_gilrs = { workspace = true }
+bevy_gilrs = { workspace = true, optional = true }
 bevy_render = { workspace = true }
 bevy_extract = { workspace = true }
 bevy_window = { workspace = true }

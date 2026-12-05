@@ -234,6 +234,12 @@ public static class AbyssStatus
     /// <summary>What a call into Java threw, or why it could not be made - its class or its method not there; the message is Java's.</summary>
     public const int JavaException = -103;
 
+    /// <summary>
+    /// An entry point of an engine module - audio, UI, 3D and so on - called in a game's executable built without
+    /// it, as nothing in the game used it when it was built; the message names the entry point and the module.
+    /// </summary>
+    public const int LeftOutOfBuild = -104;
+
     /// <summary>Vertex data could not describe a mesh; the message says how.</summary>
     public const int InvalidMesh = -34;
 

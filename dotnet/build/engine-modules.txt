@@ -1,0 +1,15 @@
+# The engine's modules, each a cargo feature of rust/crates/abyss-core and abyss-ffi that a game's
+# executable is built without where it uses nothing of it, and the entry points of each that only a
+# game using the module calls: one of them named by the game's compiled C# puts the module into the
+# build (AbyssEngineModulesOf in Abyss.Game.targets). One a line, the module then the entry point.
+# Kept equal to the entry points marked #[module(...)] in abyss-ffi by its test `modules_tests`.
+audio abyss_audio_bus_levels
+audio abyss_audio_change_bus
+audio abyss_audio_change_bus_effect
+audio abyss_audio_control
+audio abyss_audio_importer_version
+audio abyss_audio_play
+audio abyss_audio_play_source
+audio abyss_audio_position
+audio abyss_audio_sound_of
+audio abyss_audio_sound_state

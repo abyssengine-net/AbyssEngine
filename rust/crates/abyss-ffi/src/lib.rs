@@ -65,7 +65,7 @@ use abyss_core::{
     AbyssError, AbyssResult, AbyssWorld, Chunk, CommandHeader, CommandOutcome, ComponentSpec,
     FieldKind, Query, QueryFilter, QueryTerm, ResourceTerm, SystemSpec,
 };
-use abyss_macros::editor_only;
+use abyss_macros::{editor_only, module};
 
 pub use abyss_core::error::ABYSS_OK;
 
@@ -296,6 +296,14 @@ where
 #[cfg(not(feature = "editor"))]
 fn refused_in_a_built_game(entry: &'static str) -> i32 {
     guard(|| Err(AbyssError::NotInBuiltGame(entry)))
+}
+
+/// What an entry point of an engine module a game's executable was built without does, `entry` naming
+/// it and `module` the module: fails, as [`AbyssError::LeftOutOfBuild`] says, writing nothing. See
+/// `abyss-macros`.
+#[allow(dead_code, reason = "called only by the entry points of a module left out of the build")]
+fn left_out_of_the_build(entry: &'static str, module: &'static str) -> i32 {
+    guard(|| Err(AbyssError::LeftOutOfBuild(entry, module)))
 }
 
 /// Copies the current thread's last error message into `buffer` as UTF-8.
@@ -656,6 +664,9 @@ pub use profile::*;
 
 #[cfg(all(test, not(feature = "editor")))]
 mod built_game_tests;
+
+#[cfg(test)]
+mod modules_tests;
 
 #[cfg(all(test, feature = "editor"))]
 #[allow(

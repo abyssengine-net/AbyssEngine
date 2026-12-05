@@ -58,16 +58,21 @@ internal sealed class GameProject : IPlayerPublisher
     /// <summary>The ids of the packages the build under way leaves out, as its Build Profile says.</summary>
     private IReadOnlyList<string> _leftOut = [];
 
+    /// <summary>The engine's modules the build under way found in what the game packs.</summary>
+    private IReadOnlyList<string> _modules = [];
+
     /// <summary>The id of the Build Profile the build under way is of.</summary>
     private string _profile = string.Empty;
 
     /// <inheritdoc/>
-    public void Building(BuildProfile profile, IReadOnlyList<string> leftOut)
+    public void Building(BuildProfile profile, IReadOnlyList<string> leftOut, IReadOnlyList<string> modules)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(leftOut);
+        ArgumentNullException.ThrowIfNull(modules);
         _publishing = [.. profile.Defines];
         _leftOut = [.. leftOut];
+        _modules = [.. modules];
         _profile = profile.Id;
     }
 
@@ -76,6 +81,12 @@ internal sealed class GameProject : IPlayerPublisher
     /// escaped as <see cref="DefinesArgument"/> is; given empty too, for a build that leaves none out.
     /// </summary>
     internal static string LeftOutArgument(IReadOnlyList<string> leftOut) => $"-p:AbyssPackagesLeftOut={string.Join("%3B", leftOut)}";
+
+    /// <summary>
+    /// What tells MSBuild the engine's modules found in what the game packs, <c>-p:AbyssEngineModulesFound=audio%3Bgamepads</c>,
+    /// or <c>none</c>: the build adds those its compiled C# calls (dotnet/build/AbyssEngineModulesOf.cs).
+    /// </summary>
+    internal static string ModulesArgument(IReadOnlyList<string> modules) => $"-p:AbyssEngineModulesFound={(modules.Count == 0 ? "none" : string.Join("%3B", modules))}";
 
     /// <summary>
     /// What tells MSBuild the symbols a build compiles with, <c>-p:AbyssDefines=STEAM%3BDEMO</c>: escaped, as a
@@ -479,7 +490,7 @@ internal sealed class GameProject : IPlayerPublisher
         foreach (string argument in (string[])[
             .. command ?? ["publish", ProjectFile, "-c", "Release"], "-nologo", "-nodeReuse:false",
             "-p:AbyssPlayer=true", $"-p:AbyssPlayerOutput={Path.TrimEndingDirectorySeparator(folder)}{Path.DirectorySeparatorChar}",
-            $"-p:AbyssPlayerName={name}", $"-p:AbyssBuildProfile={_profile}", DefinesArgument(_publishing), LeftOutArgument(_leftOut), .. options])
+            $"-p:AbyssPlayerName={name}", $"-p:AbyssBuildProfile={_profile}", DefinesArgument(_publishing), LeftOutArgument(_leftOut), ModulesArgument(_modules), .. options])
         {
             start.ArgumentList.Add(argument);
         }

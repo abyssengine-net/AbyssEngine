@@ -21,15 +21,24 @@
 //! Three of Kira's single-band filters: a low shelf, a bell and a high shelf, each with its gain
 //! and frequency, and the bell its width.
 
+#[cfg(feature = "audio")]
 use std::time::Duration;
 
+#[cfg(feature = "audio")]
 use kira::effect::compressor::{CompressorBuilder, CompressorHandle};
+#[cfg(feature = "audio")]
 use kira::effect::delay::{DelayBuilder, DelayHandle};
+#[cfg(feature = "audio")]
 use kira::effect::distortion::{DistortionBuilder, DistortionHandle, DistortionKind};
+#[cfg(feature = "audio")]
 use kira::effect::eq_filter::{EqFilterBuilder, EqFilterHandle, EqFilterKind};
+#[cfg(feature = "audio")]
 use kira::effect::filter::{FilterBuilder, FilterHandle, FilterMode};
+#[cfg(feature = "audio")]
 use kira::effect::reverb::{ReverbBuilder, ReverbHandle};
+#[cfg(feature = "audio")]
 use kira::track::TrackBuilder;
+#[cfg(feature = "audio")]
 use kira::{Decibels, Mix, Tween};
 
 #[cfg(test)]
@@ -428,6 +437,7 @@ impl BusEffect {
 
     /// Adds it to `track` at its settings, for its handles; whether it is on, and its bus
     /// bypassed, is the handles' to say, which the mix tunes as soon as it has made its tracks.
+    #[cfg(feature = "audio")]
     pub(crate) fn build(&self, track: &mut TrackBuilder) -> EffectHandle {
         let value = |value: EffectValue| f64::from(self.get(value).unwrap_or(0.0));
         let mix = |start: f64| Mix(start as f32);
@@ -521,13 +531,16 @@ impl BusEffect {
 }
 
 /// How wide an EQ's shelves turn.
+#[cfg(feature = "audio")]
 const SHELF_Q: f64 = std::f64::consts::FRAC_1_SQRT_2;
 
+#[cfg(feature = "audio")]
 fn clip(value: f64) -> DistortionKind {
     if value >= 0.5 { DistortionKind::SoftClip } else { DistortionKind::HardClip }
 }
 
 /// What an effect on a track is changed through, by its kind.
+#[cfg(feature = "audio")]
 pub(crate) enum EffectHandle {
     Reverb(ReverbHandle),
     Filter(FilterHandle),
@@ -537,6 +550,7 @@ pub(crate) enum EffectHandle {
     Distortion(DistortionHandle),
 }
 
+#[cfg(feature = "audio")]
 impl EffectHandle {
     /// Turns the effect to `effect`'s settings over `tween`, dry when `dry`: every setting Kira
     /// changes as it plays, which is all of them but a delay's time.
