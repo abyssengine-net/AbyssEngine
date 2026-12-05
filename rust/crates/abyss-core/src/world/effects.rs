@@ -323,10 +323,15 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::tilemap::tile_at`] refuses.
-    pub fn tile_at(&self, entity: u64, x: i32, y: i32) -> AbyssResult<crate::tilemap::TileCell> {
+    pub fn tile_at(
+        &mut self,
+        entity: u64,
+        x: i32,
+        y: i32,
+    ) -> AbyssResult<crate::tilemap::TileCell> {
         let target = entity_of(entity)?;
         let cell = bevy_math::IVec2::new(x, y);
-        let tile = crate::tilemap::tile_at(self.try_bevy_world()?, target, cell)?;
+        let tile = crate::tilemap::tile_at(self.try_bevy_world_mut()?, target, cell)?;
         Ok(crate::tilemap::TileCell::of(cell, tile))
     }
 
@@ -336,9 +341,9 @@ impl AbyssWorld {
     ///
     /// [`AbyssError::MalformedEntityId`] for bits that pack no entity, and what
     /// [`crate::tilemap::tiles_of`] refuses.
-    pub fn tiles(&self, entity: u64) -> AbyssResult<Vec<crate::tilemap::TileCell>> {
+    pub fn tiles(&mut self, entity: u64) -> AbyssResult<Vec<crate::tilemap::TileCell>> {
         let target = entity_of(entity)?;
-        let tiles = crate::tilemap::tiles_of(self.try_bevy_world()?, target)?;
+        let tiles = crate::tilemap::tiles_of(self.try_bevy_world_mut()?, target)?;
         Ok(tiles
             .into_iter()
             .map(|(cell, tile)| crate::tilemap::TileCell::of(cell, Some(tile)))

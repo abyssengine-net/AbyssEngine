@@ -15,6 +15,7 @@ version = "0.15.0"
 dependencies = [
  "abyss-core",
  "bevy_ecs",
+ "bevy_math",
  "bevy_reflect",
 ]
 

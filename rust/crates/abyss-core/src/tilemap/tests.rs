@@ -550,6 +550,125 @@ fn a_fill_takes_what_is_joined_and_no_more() {
     let _ = std::fs::remove_dir_all(root);
 }
 
+/// A change of a few cells writes only their squares of the text, and the text is always what
+/// writing the tiles whole writes: squares changed, emptied and filled for the first time, on both
+/// sides of the origin. A slice first held, or one no longer held, has the whole written again.
+#[test]
+fn a_change_writes_its_squares_and_the_text_is_the_whole_texts() {
+    // A fixed run of changes, each a few cells in the twelve squares round the origin.
+    let mut seed: u32 = 0x9e37_79b9;
+    let mut next = |below: u32| {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed % below
+    };
+    let slices = [GRASS, DIRT, STONE];
+    let mut tiles = Tiles::default();
+    let mut text = String::new();
+    let mut written = None;
+    let (mut squares, mut wholes) = (0, 0);
+    for _ in 0..2000 {
+        let mut changed = BTreeSet::new();
+        for _ in 0..=next(3) {
+            let at = cell(next(64) as i32 - 32, next(48) as i32 - 24);
+            let tile = (next(4) > 0).then(|| Tile {
+                slice: slices[next(3) as usize],
+                flip_x: next(2) == 0,
+                flip_y: false,
+            });
+            changed.extend(tiles.set(at, tile));
+        }
+        if changed.is_empty() {
+            continue;
+        }
+        let rewrite = tiles.rewrite(&text, &mut written, &changed);
+        match rewrite {
+            Rewrite::Whole(_) => wholes += 1,
+            Rewrite::Squares(_) => squares += 1,
+        }
+        rewrite.apply(&mut text);
+        assert_eq!(text, tiles.write());
+        assert_eq!(written, Some(Written::of(&tiles)));
+    }
+    assert!(squares > wholes * 20, "{squares} written by their squares, {wholes} whole");
+
+    // A square emptied is taken out of the text, and one filled for the first time put in.
+    let mut write = |tiles: &Tiles, changed: BTreeSet<(i32, i32)>| {
+        let rewrite = tiles.rewrite(&text, &mut written, &changed);
+        rewrite.apply(&mut text);
+        assert_eq!(text, tiles.write());
+        matches!(rewrite, Rewrite::Squares(_))
+    };
+    for x in 0..CHUNK {
+        for y in 0..CHUNK {
+            tiles.set(cell(x, y), None);
+        }
+    }
+    assert!(write(&tiles, [(0, 0)].into()), "the square emptied alone");
+    let far = tiles.set(cell(100, -100), Some(Tile::of(GRASS))).unwrap();
+    assert!(write(&tiles, [far].into()), "the square filled alone");
+    let new = tiles.set(cell(101, -100), Some(Tile::of(0x42))).unwrap();
+    assert!(!write(&tiles, [new].into()), "a slice first held: the whole");
+}
+
+/// What the engine keeps of a Tilemap's tiles follows whatever else changes it: its text written
+/// over at the same tick a tile was set, as an undo puts it back, is read again at the next ask,
+/// and the next tile set is set on it; a change to another of its fields keeps the tiles read and
+/// the outline made of them; and text the drawing could not read is refused, as before it drew.
+#[test]
+fn the_kept_tiles_follow_a_tilemap_changed_elsewhere() {
+    let (mut world, root) = project("followed");
+    let entity = tilemap(&mut world);
+    let bits = entity.to_bits();
+    let mut undone = Tiles::default();
+    undone.set(cell(0, 0), Some(Tile::of(DIRT)));
+    let undone = undone.write();
+
+    world.set_tiles(bits, &[TileCell::of(cell(0, 0), Some(Tile::of(GRASS)))]).unwrap();
+    world.bevy_world_mut().get_mut::<Tilemap>(entity).unwrap().tiles.clone_from(&undone);
+    assert_eq!(world.tile_at(bits, 0, 0).unwrap().slice, DIRT, "read again at the same tick");
+
+    world.set_tiles(bits, &[TileCell::of(cell(20, 0), Some(Tile::of(STONE)))]).unwrap();
+    let text = world.bevy_world().get::<Tilemap>(entity).unwrap().tiles.clone();
+    let read = Tiles::parse(&text).unwrap();
+    assert_eq!(read.get(cell(0, 0)), Some(Tile::of(DIRT)), "set on what was put back");
+    assert_eq!(read.get(cell(20, 0)), Some(Tile::of(STONE)));
+    assert_eq!(text, read.write());
+
+    let (version, _) = world.tilemap_outlines(bits).unwrap();
+    world.bevy_world_mut().get_mut::<Tilemap>(entity).unwrap().color = Color::BLACK;
+    assert_eq!(world.tilemap_outline_version(bits).unwrap(), version, "its tiles not read again");
+
+    frame(&mut world);
+    world.bevy_world_mut().get_mut::<Tilemap>(entity).unwrap().tiles.clear();
+    frame(&mut world);
+    assert_eq!(world.tile_at(bits, 0, 0).unwrap().slice, 0);
+    assert!(drawn(&mut world).is_empty());
+
+    world.bevy_world_mut().get_mut::<Tilemap>(entity).unwrap().tiles = "9|".to_owned();
+    frame(&mut world);
+    assert!(matches!(world.tile_at(bits, 0, 0), Err(AbyssError::InvalidTiles(_))));
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// A world that draws nothing, given no Tilemaps by an install at all, keeps a Tilemap's tiles as a
+/// drawn one does: read once, not again at every ask.
+#[test]
+fn a_world_that_draws_nothing_keeps_the_tiles_too() {
+    let mut world = AbyssWorld::new();
+    let entity = world.bevy_world_mut().spawn(Tilemap::default()).id();
+    let bits = entity.to_bits();
+    world.set_tiles(bits, &[TileCell::of(cell(3, 4), Some(Tile::of(GRASS)))]).unwrap();
+    let kept =
+        |world: &AbyssWorld| world.bevy_world().resource::<DrawnTilemaps>().0[&entity].generation;
+    let first = kept(&world);
+
+    assert_eq!(world.tile_at(bits, 3, 4).unwrap().slice, GRASS);
+    assert_eq!(world.tiles(bits).unwrap().len(), 1);
+    assert_eq!(kept(&world), first, "not read again");
+}
+
 /// Tiles of the slices `solid` holds at each cell `cells` names, in rows from the top.
 fn laid(rows: &[&str]) -> Tiles {
     let mut tiles = Tiles::default();

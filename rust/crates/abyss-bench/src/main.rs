@@ -64,6 +64,116 @@ fn main() {
     bench_bevy_frame();
     bench_scene_shown();
     bench_scene_unloaded();
+    bench_tiles();
+}
+
+/// What a Tilemap's tiles cost to keep as the text a scene saves: read whole, written whole, and
+/// compared whole, beside reading one cell of tiles already read. A game's tile call pays one or
+/// more of the whole-map costs on every call that keeps the text and the tiles as one.
+fn bench_tiles() {
+    use abyss_core::tilemap::{Tile, Tiles};
+    use bevy_math::IVec2;
+
+    println!("\nA Tilemap's tiles, every cell holding one of 8 slices");
+    println!("{}", "-".repeat(68));
+    println!(
+        "{:<10} {:>10} {:>10} {:>10} {:>10} {:>10}",
+        "cells", "text KB", "parse us", "write us", "equal us", "get ns"
+    );
+
+    for side in [64, 256, 1024] {
+        let mut tiles = Tiles::default();
+        for x in 0..side {
+            for y in 0..side {
+                let slice = 1 + ((x * 7 + y * 3) % 8) as u64;
+                tiles.set(IVec2::new(x, y), Some(Tile::of(slice)));
+            }
+        }
+        let text = tiles.write();
+        let copy = text.clone();
+
+        let runs = (4_000_000 / (side * side)).max(3) as u32;
+        let each = |work: &mut dyn FnMut()| {
+            let start = Instant::now();
+            for _ in 0..runs {
+                work();
+            }
+            start.elapsed().as_secs_f64() * 1e6 / f64::from(runs)
+        };
+        let parse = each(&mut || {
+            std::hint::black_box(Tiles::parse(std::hint::black_box(&text)).unwrap());
+        });
+        let write = each(&mut || {
+            std::hint::black_box(std::hint::black_box(&tiles).write());
+        });
+        let equal = each(&mut || {
+            std::hint::black_box(std::hint::black_box(&text) == std::hint::black_box(&copy));
+        });
+
+        const GETS: i32 = 1_000_000;
+        let start = Instant::now();
+        for at in 0..GETS {
+            let cell = IVec2::new(at % side, (at / side) % side);
+            std::hint::black_box(tiles.get(std::hint::black_box(cell)));
+        }
+        let get = start.elapsed().as_secs_f64() * 1e9 / f64::from(GETS);
+
+        let kb = text.len() as f64 / 1024.0;
+        let cells = format!("{side}x{side}");
+        println!("{cells:<10} {kb:>10.1} {parse:>10.1} {write:>10.1} {equal:>10.2} {get:>10.1}");
+    }
+
+    bench_tile_calls();
+}
+
+/// What a game's calls cost on the same Tilemaps, through the world: one cell read, and one cell
+/// set to the other of two slices it already holds, each a call of its own.
+fn bench_tile_calls() {
+    use abyss_core::tilemap::{Tile, TileCell, Tilemap, Tiles};
+    use bevy_math::IVec2;
+
+    println!("\nA game's calls on those Tilemaps, through the world");
+    println!("{}", "-".repeat(68));
+    println!("{:<10} {:>16} {:>16}", "cells", "tile_at us", "set_tiles us");
+
+    for side in [64, 256, 1024] {
+        let mut tiles = Tiles::default();
+        for x in 0..side {
+            for y in 0..side {
+                let slice = 1 + ((x * 7 + y * 3) % 8) as u64;
+                tiles.set(IVec2::new(x, y), Some(Tile::of(slice)));
+            }
+        }
+        let mut world = AbyssWorld::new();
+        let entity = world
+            .bevy_world_mut()
+            .spawn(Tilemap { tiles: tiles.write(), ..Tilemap::default() })
+            .id()
+            .to_bits();
+
+        // The first of each reads the tiles from their text, and the first set writes it whole, as
+        // a game's first calls on a Tilemap do; what follows is what each call after them costs.
+        world.tile_at(entity, 0, 0).unwrap();
+        world.set_tiles(entity, &[TileCell::of(IVec2::ZERO, Some(Tile::of(1)))]).unwrap();
+
+        let calls = 10_000;
+        let start = Instant::now();
+        for at in 0..calls {
+            std::hint::black_box(world.tile_at(entity, at % side, (at * 7) % side).unwrap());
+        }
+        let read = start.elapsed().as_secs_f64() * 1e6 / f64::from(calls);
+
+        let start = Instant::now();
+        for at in 0..calls {
+            let cell = IVec2::new((at * 5) % side, (at * 3) % side);
+            let tile = Tile::of(if at % 2 == 0 { 1 } else { 2 });
+            world.set_tiles(entity, &[TileCell::of(cell, Some(tile))]).unwrap();
+        }
+        let set = start.elapsed().as_secs_f64() * 1e6 / f64::from(calls);
+
+        let cells = format!("{side}x{side}");
+        println!("{cells:<10} {read:>16.3} {set:>16.3}");
+    }
 }
 
 /// Timing statistics over the measured frames.

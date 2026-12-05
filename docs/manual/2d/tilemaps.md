@@ -93,6 +93,8 @@ tilemaps.SetTile(map, 2, 0, Tile.None);          // empties the cell
 
 `TileAt` returns a cell's tile, and `CellAt` the cell under a point in the world. `SetTiles` sets many tiles at once, `Fill` fills like the Fill tool, and `Clear` removes every tile. `Tiles`, `TileSize` and `Tileset` return the filled cells, the cell size and the tile set, and `SetTileset` sets it.
 
+Reading or setting a tile takes about as long on a large map as on a small one. The first call on a Tilemap reads all its tiles, and so does the next call after something else changes them, such as an undo.
+
 In Rust, a system takes `GameTilemaps` from `abyss_ffi` as a parameter. Its `set_tile` takes a cell as an `IVec2`, and `Some(abyss_ffi::Tile::of(slice))` or `None`.
 
 ## In the Scripting API

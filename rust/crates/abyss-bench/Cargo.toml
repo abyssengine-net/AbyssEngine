@@ -10,4 +10,5 @@ publish = false
 [dependencies]
 abyss-core = { workspace = true }
 bevy_ecs = { workspace = true }
+bevy_math = { workspace = true }
 bevy_reflect = { workspace = true }

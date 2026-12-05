@@ -18,6 +18,10 @@
 //! it; the editor paints it, and game code sets and reads tiles by position ([`set_tiles`],
 //! [`tile_at`], [`GameTilemaps`]).
 //!
+//! The engine keeps each Tilemap's tiles as read, in step with its text whatever else changes it
+//! (`TilemapDrawn`), so a tile is read without reading the text, and a change writes only the
+//! squares it changed (`Tiles::rewrite`): a call costs the same on a large map as on a small one.
+//!
 //! # Drawn a square at a time
 //!
 //! Each square of cells holding tiles is one mesh, on an engine entity ([`TileChunk`]), drawn as a
@@ -47,9 +51,14 @@ use bevy_asset::{Asset, AssetServer, Assets, Handle, RenderAssetUsages};
 use bevy_camera::primitives::MeshAabb;
 use bevy_camera::visibility::{InheritedVisibility, RenderLayers, Visibility};
 use bevy_color::{Color, ColorToComponents};
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use bevy_ecs::change_detection::{CheckChangeTicks, Tick};
 use bevy_ecs::component::ComponentId;
 use bevy_ecs::prelude::*;
-use bevy_ecs::system::SystemParam;
+use bevy_ecs::system::{SystemChangeTick, SystemParam};
 use bevy_image::Image;
 use bevy_math::{IVec2, URect, UVec2, Vec2, Vec4};
 use bevy_mesh::{Indices, Mesh, Mesh2d, PrimitiveTopology};
@@ -280,41 +289,101 @@ impl Tiles {
     /// The text these tiles are kept as: the slices still held, in the order first held, and the
     /// squares holding any.
     pub fn write(&self) -> String {
-        let mut used: Vec<u64> = Vec::new();
-        let mut renumbered: HashMap<u16, u16> = HashMap::default();
-        let mut squares: Vec<((i32, i32), Vec<u8>)> = Vec::new();
-        for (&place, square) in &self.chunks {
-            if square.iter().all(|&cell| cell & INDEX == 0) {
-                continue;
-            }
+        self.text(&Written::of(self))
+    }
 
-            let mut bytes = Vec::with_capacity(CELLS * 2);
-            for &cell in square.iter() {
-                let index = cell & INDEX;
-                let written = if index == 0 {
-                    0
-                } else {
-                    let new = *renumbered.entry(index).or_insert_with(|| {
-                        used.push(self.slices[usize::from(index) - 1]);
-                        used.len() as u16
-                    });
-                    (cell & !INDEX) | new
-                };
-                bytes.extend_from_slice(&written.to_le_bytes());
-            }
-            squares.push((place, bytes));
-        }
-
-        if squares.is_empty() {
+    /// The text these tiles are as `written` says: the slices it names, and each square it holds.
+    fn text(&self, written: &Written) -> String {
+        if written.squares.is_empty() {
             return String::new();
         }
 
-        let ids: Vec<String> = used.iter().map(|&id| crate::sprite::sheet::id_text(id)).collect();
+        let numbers = written.numbers(self.slices.len());
+        let ids: Vec<String> = written
+            .named
+            .iter()
+            .map(|&index| crate::sprite::sheet::id_text(self.slices[usize::from(index) - 1]))
+            .collect();
         let mut text = format!("1|{}", ids.join(","));
-        for ((x, y), bytes) in squares {
-            text.push_str(&format!("|{x},{y}:{}", base64_encode(&bytes)));
+        for &place in written.squares.keys() {
+            self.push_square(&mut text, place, &numbers);
         }
         text
+    }
+
+    /// Writes the square at `place` onto `text`, its slices by the numbers `numbers` gives them.
+    fn push_square(&self, text: &mut String, place: (i32, i32), numbers: &[u16]) {
+        let mut bytes = Vec::with_capacity(CELLS * 2);
+        for &cell in self.chunks[&place].iter() {
+            let index = cell & INDEX;
+            let written =
+                if index == 0 { 0 } else { (cell & !INDEX) | numbers[usize::from(index)] };
+            bytes.extend_from_slice(&written.to_le_bytes());
+        }
+        let (x, y) = place;
+        text.push_str(&format!("|{x},{y}:{}", base64_encode(&bytes)));
+    }
+
+    /// What makes `text` - which [`Tiles::write`] wrote as `written` says before the squares at
+    /// `changed` changed - what it writes now: those squares alone, where the slices the text names
+    /// are still the same, and the whole of it otherwise, or where `written` is not known.
+    /// `written` is made what the text is then.
+    fn rewrite(
+        &self,
+        text: &str,
+        written: &mut Option<Written>,
+        changed: &BTreeSet<(i32, i32)>,
+    ) -> Rewrite {
+        let Some(was) = written.as_mut() else {
+            let now = Written::of(self);
+            let whole = self.text(&now);
+            *written = Some(now);
+            return Rewrite::Whole(whole);
+        };
+
+        // Where each changed square is in the text as it is, or would go, and how long it is
+        // there: a square is `|x,y:` and its cells, every square's the same length.
+        let named_end = text.get(2..).and_then(|rest| rest.find('|')).map(|at| at + 2);
+        let mut found = Vec::with_capacity(changed.len());
+        let mut next = changed.iter().copied().peekable();
+        let mut at = named_end.unwrap_or(text.len());
+        for &place in was.squares.keys() {
+            while let Some(before) = next.next_if(|&changed| changed < place) {
+                found.push((before, at..at));
+            }
+            let length = square_len(place);
+            if next.next_if_eq(&place).is_some() {
+                found.push((place, at..at + length));
+            }
+            at += length;
+        }
+        found.extend(next.map(|after| (after, at..at)));
+
+        for &place in changed {
+            match self.chunks.get(&place).map(|square| held_in(square)) {
+                Some(held) if !held.is_empty() => was.squares.insert(place, held),
+                _ => was.squares.remove(&place),
+            };
+        }
+        let named = named_by(&was.squares);
+        if named != was.named || was.squares.is_empty() || named_end.is_none() {
+            was.named = named;
+            return Rewrite::Whole(self.text(was));
+        }
+
+        let numbers = was.numbers(self.slices.len());
+        let squares = found
+            .into_iter()
+            .rev()
+            .map(|(place, range)| {
+                let mut square = String::new();
+                if was.squares.contains_key(&place) {
+                    self.push_square(&mut square, place, &numbers);
+                }
+                (range, square)
+            })
+            .collect();
+        Rewrite::Squares(squares)
     }
 
     /// What the cell at `cell` holds.
@@ -390,6 +459,89 @@ fn split(cell: IVec2) -> ((i32, i32), usize) {
     let place = (cell.x.div_euclid(CHUNK), cell.y.div_euclid(CHUNK));
     let at = cell.y.rem_euclid(CHUNK) * CHUNK + cell.x.rem_euclid(CHUNK);
     (place, at as usize)
+}
+
+/// How tiles are written as text ([`Tiles::write`]), kept so that a change writes again only the
+/// squares it changed: each square written, with the slices it holds in the order they first
+/// appear in it, and the slices the text names, in the order they first appear in the text - each
+/// slice by its place among [`Tiles`]' own, from one.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Written {
+    squares: BTreeMap<(i32, i32), Vec<u16>>,
+    named: Vec<u16>,
+}
+
+impl Written {
+    /// How `tiles` are written.
+    fn of(tiles: &Tiles) -> Self {
+        let squares: BTreeMap<(i32, i32), Vec<u16>> = tiles
+            .chunks
+            .iter()
+            .map(|(&place, square)| (place, held_in(square)))
+            .filter(|(_, held)| !held.is_empty())
+            .collect();
+        let named = named_by(&squares);
+        Self { squares, named }
+    }
+
+    /// Each slice's number in the text, from one, by its place among the tiles' `slices`: zero
+    /// for one the text does not name.
+    fn numbers(&self, slices: usize) -> Vec<u16> {
+        let mut numbers = vec![0; slices + 1];
+        for (number, &index) in self.named.iter().enumerate() {
+            numbers[usize::from(index)] = number as u16 + 1;
+        }
+        numbers
+    }
+}
+
+/// The slices a square holds, by their places among its tiles' slices, in the order they first
+/// appear in it.
+fn held_in(square: &[u16; CELLS]) -> Vec<u16> {
+    let mut held = Vec::new();
+    for &cell in square {
+        let index = cell & INDEX;
+        if index != 0 && !held.contains(&index) {
+            held.push(index);
+        }
+    }
+    held
+}
+
+/// The slices text holding `squares` names, in the order they first appear in it.
+fn named_by(squares: &BTreeMap<(i32, i32), Vec<u16>>) -> Vec<u16> {
+    let mut seen: HashSet<u16> = HashSet::default();
+    squares.values().flatten().copied().filter(|&index| seen.insert(index)).collect()
+}
+
+/// How long the square at `place` is written: `|x,y:` and its cells in base64.
+fn square_len(place: (i32, i32)) -> usize {
+    let digits = |number: i32| number.unsigned_abs().checked_ilog10().map_or(1, |log| log + 1);
+    let sign = |number: i32| u32::from(number < 0);
+    let place = 3 + digits(place.0) + sign(place.0) + digits(place.1) + sign(place.1);
+    place as usize + (CELLS * 2).div_ceil(3) * 4
+}
+
+/// What a change to tiles makes of their text: the whole of it written again, or squares of it,
+/// each a range of the text and what goes there in its place, from the last.
+#[derive(Debug, PartialEq)]
+enum Rewrite {
+    Whole(String),
+    Squares(Vec<(Range<usize>, String)>),
+}
+
+impl Rewrite {
+    /// Makes `text` what it says.
+    fn apply(&self, text: &mut String) {
+        match self {
+            Self::Whole(whole) => text.clone_from(whole),
+            Self::Squares(squares) => {
+                for (range, square) in squares {
+                    text.replace_range(range.clone(), square);
+                }
+            }
+        }
+    }
 }
 
 const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -532,20 +684,34 @@ impl bevy_app::Plugin for TileShaders {
     }
 }
 
-/// What the engine keeps of each Tilemap it draws, by its entity: beside the entities rather than
-/// on them, so a Tilemap carries nothing the person did not give it - nothing the inspector cannot
-/// describe, and no move to another table as it is first drawn.
+/// What the engine keeps of each Tilemap, by its entity: its tiles as read, so that a tile is read
+/// and set without reading or writing its whole text, and what it draws of one. Beside the entities
+/// rather than on them, so a Tilemap carries nothing the person did not give it - nothing the
+/// inspector cannot describe, and no move to another table as it is first drawn.
 #[derive(Resource, Default)]
 pub(crate) struct DrawnTilemaps(HashMap<Entity, TilemapDrawn>);
 
-/// What the engine keeps of a Tilemap as it draws it: the tiles last read and the text they were
-/// read from, the squares to make again, those drawn and the material they share, and what they
-/// were made with.
+/// What the engine keeps of a Tilemap: its tiles and the text they are, in step with its own -
+/// whatever else changes it, a change to the Tilemap after `synced` has the texts compared, and the
+/// tiles read again where they differ - and as it draws it, the squares to make again, those drawn
+/// and the material they share, and what they were made with.
 #[derive(Default)]
 pub(crate) struct TilemapDrawn {
-    /// The text the tiles were read from: read again once the Tilemap's is another.
+    /// The text the tiles were read from or written as.
     source: String,
     tiles: Tiles,
+    /// Why `source` cannot be read, where it cannot: the tiles are then those read before it.
+    unreadable: Option<String>,
+    /// The Tilemap's change tick once `source` was last its text. Any change after it has a tick
+    /// newer: one made in a system is the system's own tick, and after a change made outside one,
+    /// the world's tick is moved on ([`with_kept`]).
+    synced: Tick,
+    /// How `source` is written, once the engine has written it, so that a change to the tiles
+    /// writes only the squares it changed.
+    written: Option<Written>,
+    /// Which tiles these are: another number each time they change, never one the engine gave
+    /// before, which what is made of them is kept by ([`KeptOutline`]).
+    generation: u64,
     /// The squares made again at the next frame drawn.
     stale: HashSet<(i32, i32)>,
     /// Each square drawn, by where it is: its entity and its mesh.
@@ -558,31 +724,124 @@ pub(crate) struct TilemapDrawn {
     made_for: Option<(Vec2, bevy_asset::AssetId<Image>)>,
 }
 
+/// The next of the numbers [`TilemapDrawn::generation`] is: one count for every world, so that no
+/// two tiles the engine keeps are numbered alike.
+static GENERATIONS: AtomicU64 = AtomicU64::new(1);
+
 impl TilemapDrawn {
-    /// Reads `text` as the tiles, every square of the old and the new made again; the tiles kept as
-    /// they were for text that cannot be read, which the log says.
-    fn read(&mut self, entity: Entity, text: &str) {
-        match Tiles::parse(text) {
+    /// What the engine keeps of a Tilemap whose text is `text`, last changed at `changed`.
+    fn of(text: &str, changed: Tick) -> Self {
+        let mut kept = Self::default();
+        kept.read(text);
+        kept.synced = changed;
+        kept
+    }
+
+    /// Reads `text` as the tiles, every square of the old and the new made again: whether it could
+    /// be, the tiles kept as they were where it could not.
+    fn read(&mut self, text: &str) -> bool {
+        let read = match Tiles::parse(text) {
             Ok(tiles) => {
                 self.stale.extend(self.tiles.squares());
                 self.stale.extend(tiles.squares());
                 self.tiles = tiles;
+                self.unreadable = None;
+                true
             }
-            Err(why) => {
-                bevy_log::warn!("entity {} keeps the tiles it had: {why}", entity.to_bits());
+            Err(AbyssError::InvalidTiles(why)) => {
+                self.unreadable = Some(why);
+                false
             }
-        }
+            Err(other) => {
+                self.unreadable = Some(other.to_string());
+                false
+            }
+        };
         text.clone_into(&mut self.source);
+        self.written = None;
+        self.generation = GENERATIONS.fetch_add(1, Ordering::Relaxed);
+        read
+    }
+
+    /// Brought in step with the Tilemap's text, `text`, which a change at `changed` made last, as of
+    /// `now`: read again where something changed it, and it is not the text the tiles are. Whether
+    /// it was read again and could not be.
+    fn follow(&mut self, text: &str, changed: Tick, now: Tick) -> bool {
+        if !changed.is_newer_than(self.synced, now) {
+            return false;
+        }
+        let unread = self.source != text && !self.read(text);
+        self.synced = changed;
+        unread
+    }
+
+    /// Why its text cannot be read, as an error: its tiles are not that text's.
+    fn readable(&self) -> AbyssResult<()> {
+        match &self.unreadable {
+            Some(why) => Err(AbyssError::InvalidTiles(why.clone())),
+            None => Ok(()),
+        }
     }
 }
 
+/// What the engine keeps of the Tilemap on `entity` in `kept`, in step with it as of `now`, made
+/// where there is none: refused where its text cannot be read.
+fn kept_in_step<'a>(
+    kept: &'a mut HashMap<Entity, TilemapDrawn>,
+    entity: Entity,
+    tilemap: &Tilemap,
+    changed: Tick,
+    now: Tick,
+) -> AbyssResult<&'a mut TilemapDrawn> {
+    let kept = kept
+        .entry(entity)
+        .and_modify(|kept| {
+            kept.follow(&tilemap.tiles, changed, now);
+        })
+        .or_insert_with(|| TilemapDrawn::of(&tilemap.tiles, changed));
+    kept.readable()?;
+    Ok(kept)
+}
+
 /// Gives a world Tilemaps: the component, which a world with no renderer holds and saves as a drawn
-/// one does, and what keeps the outline Physics 2D meets each by.
+/// one does, what the engine keeps of each, and what keeps the outline Physics 2D meets each by.
 pub fn install(app: &mut App) {
     app.register_type::<Tilemap>();
-    // Made here rather than as it is first asked for: a resource is an entity, and the first ask
+    // Made here rather than as they are first asked for: a resource is an entity, and the first ask
     // comes from a game's system, in the middle of its chunks.
     app.init_resource::<KeptOutlines>();
+    app.init_resource::<DrawnTilemaps>();
+    app.add_systems(PostUpdate, (forget_tilemaps, read_tiles).chain().in_set(TilesRead));
+    // Where drawing them reads them: after what places and animates every entity, whose systems
+    // reach every component.
+    app.configure_sets(
+        PostUpdate,
+        TilesRead
+            .after(bevy_transform::TransformSystems::Propagate)
+            .after(crate::parallax::ParallaxShift)
+            .before(bevy_asset::AssetEventSystems),
+    );
+    app.add_observer(keep_ticks);
+}
+
+/// Where each Tilemap's tiles are read again, as their text changed, before they are drawn.
+#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct TilesRead;
+
+/// Lets go of what the engine kept of each Tilemap it no longer finds: gone, its Tilemap taken off,
+/// or left out of the world's queries as it is turned off or its scene unloads.
+fn forget_tilemaps(tilemaps: Query<(), With<Tilemap>>, mut kept: ResMut<DrawnTilemaps>) {
+    kept.0.retain(|entity, _| tilemaps.contains(*entity));
+}
+
+/// Keeps each Tilemap's tick from growing so old that it would read as newer than a change, as
+/// Bevy keeps those of components (bevy_ecs 0.20.1, `src/change_detection/tick.rs:80`).
+fn keep_ticks(check: On<CheckChangeTicks>, kept: Option<ResMut<DrawnTilemaps>>) {
+    if let Some(mut kept) = kept {
+        for drawn in kept.0.values_mut() {
+            drawn.synced.check_tick(*check);
+        }
+    }
 }
 
 /// Gives a drawn world what draws its Tilemaps: their material and its shader, and [`drawing`].
@@ -598,28 +857,26 @@ pub(crate) fn install_rendering(app: &mut App) {
 /// Tilemap is this frame, and before it says which meshes changed, so the renderer takes each mesh
 /// the frame it is made (as `crate::particles::draw` says).
 fn drawing(app: &mut App) {
-    app.init_resource::<DrawnTilemaps>();
     app.add_systems(
         PostUpdate,
-        (forget_chunks, read_tiles, draw_tiles)
+        (forget_chunks, draw_tiles)
             .chain()
+            .after(TilesRead)
             .after(bevy_transform::TransformSystems::Propagate)
             .after(crate::parallax::ParallaxShift)
             .before(bevy_asset::AssetEventSystems),
     );
 }
 
-/// Lets go of what the engine kept of each Tilemap it no longer finds - gone, its Tilemap taken
-/// off, or left out of the world's queries as it is turned off or its scene unloads - and takes
-/// away each square no Tilemap keeps.
+/// Takes away each square no Tilemap keeps, its Tilemap's kept tiles let go of
+/// ([`forget_tilemaps`]), and the outlines of Tilemaps gone.
 fn forget_chunks(
     mut commands: Commands,
     chunks: Query<(Entity, &TileChunk)>,
     tilemaps: Query<(), With<Tilemap>>,
-    mut drawn: ResMut<DrawnTilemaps>,
+    drawn: Res<DrawnTilemaps>,
     outlines: Option<ResMut<KeptOutlines>>,
 ) {
-    drawn.0.retain(|entity, _| tilemaps.contains(*entity));
     if let Some(mut outlines) = outlines
         && outlines.kept.keys().any(|entity| !tilemaps.contains(*entity))
     {
@@ -636,20 +893,24 @@ fn forget_chunks(
 }
 
 /// Reads each Tilemap's tiles again where its text changed, and those of a Tilemap new to the
-/// engine.
-fn read_tiles(tilemaps: Query<(Entity, Ref<Tilemap>)>, mut drawn: ResMut<DrawnTilemaps>) {
+/// engine; one whose text cannot be read keeps the tiles it had, which the log says.
+fn read_tiles(
+    tilemaps: Query<(Entity, Ref<Tilemap>)>,
+    mut drawn: ResMut<DrawnTilemaps>,
+    ticks: SystemChangeTick,
+) {
     for (entity, tilemap) in &tilemaps {
-        match drawn.0.get_mut(&entity) {
-            Some(kept) => {
-                if tilemap.is_changed() && kept.source != tilemap.tiles {
-                    kept.read(entity, &tilemap.tiles);
-                }
-            }
+        let unread = match drawn.0.get_mut(&entity) {
+            Some(kept) => kept.follow(&tilemap.tiles, tilemap.last_changed(), ticks.this_run()),
             None => {
-                let mut kept = TilemapDrawn::default();
-                kept.read(entity, &tilemap.tiles);
+                let kept = TilemapDrawn::of(&tilemap.tiles, tilemap.last_changed());
+                let unread = kept.unreadable.is_some();
                 drawn.0.insert(entity, kept);
+                unread
             }
+        };
+        if unread && let Some(Err(why)) = drawn.0.get(&entity).map(TilemapDrawn::readable) {
+            bevy_log::warn!("entity {} keeps the tiles it had: {why}", entity.to_bits());
         }
     }
 }
@@ -1017,9 +1278,10 @@ pub(crate) struct KeptOutlines {
     kept: HashMap<Entity, KeptOutline>,
 }
 
-/// One Tilemap's outline, and what it was made of.
+/// One Tilemap's outline, and what it was made of: its tiles by their
+/// [`TilemapDrawn::generation`].
 struct KeptOutline {
-    source: String,
+    generation: u64,
     slices: Option<MetSlices>,
     tile_size: Vec2,
     version: u64,
@@ -1139,10 +1401,9 @@ fn kept_outline<T>(
     if !world.contains_resource::<KeptOutlines>() {
         world.init_resource::<KeptOutlines>();
     }
+    let generation = with_kept(world, entity, |_, kept| Ok(kept.generation))?;
     let fresh = world.resource::<KeptOutlines>().kept.get(&entity).is_some_and(|kept| {
-        kept.tile_size == tile_size
-            && kept.slices == slices
-            && world.get::<Tilemap>(entity).is_some_and(|tilemap| tilemap.tiles == kept.source)
+        kept.tile_size == tile_size && kept.slices == slices && kept.generation == generation
     });
 
     if fresh {
@@ -1151,37 +1412,28 @@ fn kept_outline<T>(
             kept.slices = slices;
         }
     } else {
-        let tilemap = tilemap_ref(world, entity)?;
-        let drawn = world.get_resource::<DrawnTilemaps>().and_then(|drawn| drawn.0.get(&entity));
-        let parsed;
-        let tiles = match drawn.filter(|drawn| drawn.source == tilemap.tiles) {
-            Some(drawn) => &drawn.tiles,
-            None => {
-                parsed = Tiles::parse(&tilemap.tiles)?;
-                &parsed
-            }
-        };
         let shapes = slices.as_ref().map(MetSlices::shapes).unwrap_or_default();
-        let made = shaped_outline_of(
-            tiles,
-            |slice| match &slices {
-                Some(known) => known
-                    .slices
-                    .iter()
-                    .find(|(id, ..)| *id == slice)
-                    .map_or((TileCollision::None, None), |(_, collision, ..)| {
-                        (*collision, shapes.get(&slice))
-                    }),
-                None => (TileCollision::Solid, None),
-            },
-            tile_size,
-        );
-        let source = tilemap.tiles.clone();
+        let made = with_kept(world, entity, |_, kept| {
+            Ok(shaped_outline_of(
+                &kept.tiles,
+                |slice| match &slices {
+                    Some(known) => known
+                        .slices
+                        .iter()
+                        .find(|(id, ..)| *id == slice)
+                        .map_or((TileCollision::None, None), |(_, collision, ..)| {
+                            (*collision, shapes.get(&slice))
+                        }),
+                    None => (TileCollision::Solid, None),
+                },
+                tile_size,
+            ))
+        })?;
         let mut kept = world.resource_mut::<KeptOutlines>();
         kept.next += 1;
         let version = kept.next;
         kept.kept
-            .insert(entity, KeptOutline { source, slices, tile_size, version, outlines: made });
+            .insert(entity, KeptOutline { generation, slices, tile_size, version, outlines: made });
     }
 
     let kept = &world.resource::<KeptOutlines>().kept[&entity];
@@ -1323,7 +1575,10 @@ pub fn set_tiles(
     entity: Entity,
     cells: &[(IVec2, Option<Tile>)],
 ) -> AbyssResult<()> {
-    with_drawn(world, entity, |tilemap, drawn| put(tilemap, drawn, cells))
+    with_kept(world, entity, |tilemap, kept| {
+        put(tilemap, kept, cells);
+        Ok(())
+    })
 }
 
 /// Fills the cells of the Tilemap on `entity` joined to `cell` by their sides, holding what it
@@ -1341,23 +1596,39 @@ pub fn fill_tiles(
     cell: IVec2,
     tile: Option<Tile>,
 ) -> AbyssResult<u32> {
-    with_drawn(world, entity, |tilemap, drawn| fill(tilemap, drawn, cell, tile))
+    with_kept(world, entity, |tilemap, kept| Ok(fill(tilemap, kept, cell, tile)))
 }
 
-/// Does `work` with the Tilemap on `entity`, to change, and what the world keeps of it as it draws
-/// it, where it has drawn it; a world that draws no Tilemap keeps nothing of one.
-fn with_drawn<T>(
+/// Does `work` with the Tilemap on `entity`, to change, and what the world keeps of it, brought in
+/// step with its text first: refused for text that cannot be read.
+fn with_kept<T>(
     world: &mut World,
     entity: Entity,
-    work: impl FnOnce(&mut Mut<Tilemap>, Option<&mut TilemapDrawn>) -> AbyssResult<T>,
+    work: impl FnOnce(&mut Mut<Tilemap>, &mut TilemapDrawn) -> AbyssResult<T>,
 ) -> AbyssResult<T> {
-    tilemap_mut(world, entity)?;
+    tilemap_ref(world, entity)?;
+    // In a world no install gave one: what a test's bare world is.
     if !world.contains_resource::<DrawnTilemaps>() {
-        return work(&mut tilemap_mut(world, entity)?, None);
+        world.init_resource::<DrawnTilemaps>();
     }
-    world.resource_scope(|world, mut drawn: Mut<DrawnTilemaps>| {
-        work(&mut tilemap_mut(world, entity)?, drawn.0.get_mut(&entity))
-    })
+    let (done, synced) = world.resource_scope(|world, mut drawn: Mut<DrawnTilemaps>| {
+        let now = world.change_tick();
+        let mut tilemap = tilemap_mut(world, entity)?;
+        let changed = tilemap.last_changed();
+        let kept = kept_in_step(&mut drawn.0, entity, &tilemap, changed, now);
+        let done = kept.and_then(|kept| {
+            let done = work(&mut tilemap, kept);
+            kept.synced = tilemap.last_changed();
+            done
+        });
+        AbyssResult::Ok((done, tilemap.last_changed()))
+    })?;
+    // A change made after this one at the same tick - outside a system, before anything moves the
+    // world's tick on - would read as no newer than what the kept tiles are in step with.
+    if synced == world.change_tick() {
+        world.increment_change_tick();
+    }
+    done
 }
 
 /// Takes every tile off the Tilemap on `entity`.
@@ -1380,10 +1651,8 @@ pub fn clear_tiles(world: &mut World, entity: Entity) -> AbyssResult<()> {
 ///
 /// [`AbyssError::EntityNotFound`] for an entity that is gone, [`AbyssError::ComponentNotPresent`]
 /// for one with no Tilemap, and [`AbyssError::InvalidTiles`] for one whose tiles cannot be read.
-pub fn tile_at(world: &World, entity: Entity, cell: IVec2) -> AbyssResult<Option<Tile>> {
-    let tilemap = tilemap_ref(world, entity)?;
-    let drawn = world.get_resource::<DrawnTilemaps>().and_then(|drawn| drawn.0.get(&entity));
-    read(tilemap, drawn, cell)
+pub fn tile_at(world: &mut World, entity: Entity, cell: IVec2) -> AbyssResult<Option<Tile>> {
+    with_kept(world, entity, |_, kept| Ok(kept.tiles.get(cell)))
 }
 
 /// Every cell of the Tilemap on `entity` holding a tile, and its tile, a square of cells at a time.
@@ -1391,13 +1660,8 @@ pub fn tile_at(world: &World, entity: Entity, cell: IVec2) -> AbyssResult<Option
 /// # Errors
 ///
 /// As [`tile_at`] says.
-pub fn tiles_of(world: &World, entity: Entity) -> AbyssResult<Vec<(IVec2, Tile)>> {
-    let tilemap = tilemap_ref(world, entity)?;
-    let drawn = world.get_resource::<DrawnTilemaps>().and_then(|drawn| drawn.0.get(&entity));
-    Ok(match drawn {
-        Some(drawn) if drawn.source == tilemap.tiles => drawn.tiles.iter().collect(),
-        _ => Tiles::parse(&tilemap.tiles)?.iter().collect(),
-    })
+pub fn tiles_of(world: &mut World, entity: Entity) -> AbyssResult<Vec<(IVec2, Tile)>> {
+    with_kept(world, entity, |_, kept| Ok(kept.tiles.iter().collect()))
 }
 
 /// The cell of the Tilemap on `entity` the point `point` of the world is over, along its plane.
@@ -1445,82 +1709,42 @@ pub fn slice_named(
     crate::sprite::sheet::slice_named(world, path, name)
 }
 
-/// What the cell at `cell` of `tilemap` holds: read from what the world drew it from where that
-/// is its text, and from its text otherwise.
-fn read(tilemap: &Tilemap, drawn: Option<&TilemapDrawn>, cell: IVec2) -> AbyssResult<Option<Tile>> {
-    match drawn {
-        Some(drawn) if drawn.source == tilemap.tiles => Ok(drawn.tiles.get(cell)),
-        _ => Ok(Tiles::parse(&tilemap.tiles)?.get(cell)),
-    }
-}
-
-/// Puts each tile of `cells` in its cell of `tilemap`, writing its text once if any changed: in
-/// the tiles the world drew it from, the squares changed marked to be made again, where that is its
-/// text, and in its text read again otherwise.
-fn put(
-    tilemap: &mut Mut<Tilemap>,
-    drawn: Option<&mut TilemapDrawn>,
-    cells: &[(IVec2, Option<Tile>)],
-) -> AbyssResult<()> {
-    match drawn {
-        Some(drawn) if drawn.source == tilemap.tiles => {
-            let mut changed = false;
-            for &(cell, tile) in cells {
-                if let Some(place) = drawn.tiles.set(cell, tile) {
-                    drawn.stale.insert(place);
-                    changed = true;
-                }
-            }
-            if changed {
-                let text = drawn.tiles.write();
-                drawn.source.clone_from(&text);
-                tilemap.tiles = text;
-            }
-        }
-        _ => {
-            let mut tiles = Tiles::parse(&tilemap.tiles)?;
-            let mut changed = false;
-            for &(cell, tile) in cells {
-                changed |= tiles.set(cell, tile).is_some();
-            }
-            if changed {
-                tilemap.tiles = tiles.write();
-            }
+/// Puts each tile of `cells` in its cell of `tilemap`, kept in step as `kept`, the squares changed
+/// marked to be made again; and where any changed, writes those squares of its text, or the whole
+/// of it where the slices it names are no longer the same ([`Tiles::rewrite`]).
+fn put(tilemap: &mut Mut<Tilemap>, kept: &mut TilemapDrawn, cells: &[(IVec2, Option<Tile>)]) {
+    let mut changed = BTreeSet::new();
+    for &(cell, tile) in cells {
+        if let Some(place) = kept.tiles.set(cell, tile) {
+            kept.stale.insert(place);
+            changed.insert(place);
         }
     }
-    Ok(())
+    if changed.is_empty() {
+        return;
+    }
+
+    let rewrite = kept.tiles.rewrite(&kept.source, &mut kept.written, &changed);
+    rewrite.apply(&mut kept.source);
+    rewrite.apply(&mut tilemap.tiles);
+    kept.generation = GENERATIONS.fetch_add(1, Ordering::Relaxed);
 }
 
-/// Fills the cells of `tilemap` joined to `cell` holding what it holds with `tile`, as
-/// [`fill_tiles`] says: how many changed.
+/// Fills the cells of `tilemap`, kept in step as `kept`, joined to `cell` holding what it holds
+/// with `tile`, as [`fill_tiles`] says: how many changed.
 fn fill(
     tilemap: &mut Mut<Tilemap>,
-    drawn: Option<&mut TilemapDrawn>,
+    kept: &mut TilemapDrawn,
     cell: IVec2,
     tile: Option<Tile>,
-) -> AbyssResult<u32> {
-    let joined = {
-        let read = drawn
-            .as_deref()
-            .filter(|drawn| drawn.source == tilemap.tiles)
-            .map(|drawn| &drawn.tiles);
-        let parsed;
-        let tiles = match read {
-            Some(tiles) => tiles,
-            None => {
-                parsed = Tiles::parse(&tilemap.tiles)?;
-                &parsed
-            }
-        };
-        if tiles.get(cell) == tile {
-            return Ok(0);
-        }
-        joined(tiles, cell)
-    };
-
-    let cells: Vec<(IVec2, Option<Tile>)> = joined.iter().map(|&at| (at, tile)).collect();
-    put(tilemap, drawn, &cells)?;
-    Ok(cells.len() as u32)
+) -> u32 {
+    if kept.tiles.get(cell) == tile {
+        return 0;
+    }
+    let cells: Vec<(IVec2, Option<Tile>)> =
+        joined(&kept.tiles, cell).into_iter().map(|at| (at, tile)).collect();
+    put(tilemap, kept, &cells);
+    cells.len() as u32
 }
 
 /// The cells joined to `cell` by their sides that hold what it holds, itself among them: none of
@@ -1563,16 +1787,15 @@ fn joined(tiles: &Tiles, cell: IVec2) -> Vec<IVec2> {
 #[derive(SystemParam)]
 pub struct GameTilemaps<'w, 's> {
     tilemaps: Query<'w, 's, &'static mut Tilemap>,
-    drawn: Option<ResMut<'w, DrawnTilemaps>>,
+    kept: Option<ResMut<'w, DrawnTilemaps>>,
+    ticks: SystemChangeTick,
 }
 
 impl GameTilemaps<'_, '_> {
     /// What the cell at `cell` of the Tilemap on `entity` holds; none for an entity with no
     /// Tilemap, or one whose tiles cannot be read.
-    pub fn tile(&self, entity: Entity, cell: IVec2) -> Option<Tile> {
-        let tilemap = self.tilemaps.get(entity).ok()?;
-        let drawn = self.drawn.as_ref().and_then(|drawn| drawn.0.get(&entity));
-        read(tilemap, drawn, cell).ok().flatten()
+    pub fn tile(&mut self, entity: Entity, cell: IVec2) -> Option<Tile> {
+        self.with_kept(entity, |_, kept| kept.tiles.get(cell)).flatten()
     }
 
     /// Puts `tile` in the cell at `cell` of the Tilemap on `entity`, or nothing there; nothing for
@@ -1585,20 +1808,32 @@ impl GameTilemaps<'_, '_> {
     /// its tiles' text once; nothing for an entity with no Tilemap, or one whose tiles cannot be
     /// read.
     pub fn set_tiles(&mut self, entity: Entity, cells: &[(IVec2, Option<Tile>)]) {
-        if let Ok(mut tilemap) = self.tilemaps.get_mut(entity) {
-            let drawn = self.drawn.as_mut().and_then(|drawn| drawn.0.get_mut(&entity));
-            put(&mut tilemap, drawn, cells).ok();
-        }
+        self.with_kept(entity, |tilemap, kept| put(tilemap, kept, cells));
     }
 
     /// Fills the cells of the Tilemap on `entity` joined to `cell` holding what it holds with
     /// `tile`, or empties them, as [`fill_tiles`] says: how many changed; none for an entity with
     /// no Tilemap, or one whose tiles cannot be read.
     pub fn fill(&mut self, entity: Entity, cell: IVec2, tile: Option<Tile>) -> u32 {
-        let Ok(mut tilemap) = self.tilemaps.get_mut(entity) else {
-            return 0;
-        };
-        let drawn = self.drawn.as_mut().and_then(|drawn| drawn.0.get_mut(&entity));
-        fill(&mut tilemap, drawn, cell, tile).unwrap_or(0)
+        self.with_kept(entity, |tilemap, kept| fill(tilemap, kept, cell, tile)).unwrap_or(0)
+    }
+
+    /// Does `work` with the Tilemap on `entity` and what the world keeps of it, in step with it -
+    /// kept for this system alone in a world no install gave any: none for an entity with no
+    /// Tilemap, or one whose tiles cannot be read.
+    fn with_kept<T>(
+        &mut self,
+        entity: Entity,
+        work: impl FnOnce(&mut Mut<Tilemap>, &mut TilemapDrawn) -> T,
+    ) -> Option<T> {
+        let mut tilemap = self.tilemaps.get_mut(entity).ok()?;
+        let mut alone = HashMap::default();
+        let kept = self.kept.as_deref_mut().map_or(&mut alone, |kept| &mut kept.0);
+        let changed = tilemap.last_changed();
+        let kept = kept_in_step(kept, entity, &tilemap, changed, self.ticks.this_run()).ok()?;
+        let done = work(&mut tilemap, kept);
+        // The system's own tick, which every change after this system is newer than.
+        kept.synced = tilemap.last_changed();
+        Some(done)
     }
 }
