@@ -50,6 +50,19 @@ Every system runs on the game's time. It stops while the game is paused, and you
 
 Mark a system `[AbyssSystem(Parallel = true)]` to split its chunks across cores. The result is the same as on one thread as long as each entity's row is written only from that row. A parallel system can't record commands, draw gizmos or write resources. Do that in a separate system after it.
 
+## Another entity's components
+
+A system reads its own entities through its chunks. To read one other entity, such as the target an `EntityRef` field names, use `context.TryRead`. It returns `false` when the entity is gone, doesn't carry the component, or is no entity at all, as an empty `EntityRef` is:
+
+```csharp
+if (context.TryRead(turret.Target.Entity, out GlobalTransform target))
+{
+    Vector3 toward = target.Translation.AsVector3() - here;
+}
+```
+
+`context.Write(entity, value)` writes another entity's component at once, and later systems see it as changed. It returns `false` when there's nothing to write to. Both work with your own components and with `Transform`. `GlobalTransform` can be read but not usefully written, since Bevy works it out from transforms each frame. Each is one call into the engine, about ten nanoseconds (see [Performance](../scripting/performance.md#one-call-into-the-engine)). Neither works inside a parallel system's slices, so read what a slice needs before them. Between frames, such as in a flow, use `world.TryRead` and `world.Write`.
+
 ## Changing the world
 
 A system can't create or remove entities while it runs. It records **commands** instead, and the engine applies them after every system has run. A system declares what it may change with `structural:`, and recording a change it didn't declare is refused.

@@ -375,6 +375,30 @@ public static unsafe partial class AbyssFfi
         byte* bytes,
         uint length);
 
+    /// <summary>Copies one entity's component into a buffer, saying whether the entity is there and carries it.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_entity_component_get(
+        nint world,
+        ulong entity,
+        uint component,
+        byte* outBytes,
+        uint capacity,
+        uint* outFound);
+
+    /// <summary>Writes one whole value of a component onto an entity, saying whether it was there to write.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_entity_component_set(
+        nint world,
+        ulong entity,
+        uint component,
+        byte* bytes,
+        uint length,
+        uint* outFound);
+
     /// <summary>Registers a plain-data component type by name and memory layout.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

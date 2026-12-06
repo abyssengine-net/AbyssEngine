@@ -139,6 +139,44 @@ The events of type `T` clips fired on the last frame, in order, each its struct 
 
 - `T`: The event's struct, marked [`AnimationEventAttribute`](abyss.core.animationeventattribute.md).
 
+### TryRead\<T\>
+
+```csharp
+public bool TryRead<T>(ulong entity, out T value) where T : unmanaged
+```
+
+Another entity's component `T`, read at once: `false` where the entity is gone or carries none ([`World.TryRead`](abyss.core.world.md#tryreadt)). Not inside [`SystemContext.ForEachChunkParallel`](abyss.core.systemcontext.md#foreachchunkparallel).
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `entity`
+- `value`
+
+```csharp
+if (context.TryRead(turret.Target.Entity, out GlobalTransform target)) { ... }
+```
+
+### Write\<T\>
+
+```csharp
+public bool Write<T>(ulong entity, in T value) where T : unmanaged
+```
+
+Writes another entity's component `T` at once, which later systems see as changed: `false` where the entity is gone or carries none ([`World.Write`](abyss.core.world.md#writet)). Not inside [`SystemContext.ForEachChunkParallel`](abyss.core.systemcontext.md#foreachchunkparallel).
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `entity`
+- `value`
+
 ### Text
 
 ```csharp

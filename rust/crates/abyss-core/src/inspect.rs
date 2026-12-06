@@ -464,6 +464,106 @@ pub fn write_component(
     Ok(())
 }
 
+/// Copies one entity's component into `out`, which is at least its size: whether the entity is
+/// there and carries it, `out` left as it was where not. What a game's code reads another entity
+/// with, which asks often and of entities that may be gone, so neither is an error.
+///
+/// # Errors
+///
+/// [`AbyssError::ComponentNotRegistered`] for an id that names nothing, and
+/// [`AbyssError::InvalidLayout`] for `out` smaller than the component.
+pub fn get_component(
+    world: &World,
+    entity: Option<Entity>,
+    component: u32,
+    out: &mut [u8],
+) -> AbyssResult<bool> {
+    let size =
+        component_size(world, component).ok_or(AbyssError::ComponentNotRegistered(component))?;
+    if out.len() < size as usize {
+        return Err(AbyssError::InvalidLayout { size: out.len() as u32, align: size });
+    }
+
+    let Some(value) = entity
+        .and_then(|entity| world.get_entity(entity).ok())
+        .and_then(|found| found.get_by_id(ComponentId::new(component as usize)).ok())
+    else {
+        return Ok(false);
+    };
+
+    // SAFETY: `value` points at one whole component of this id, `size` bytes as its
+    // `ComponentInfo` says; `out` was checked to be at least that long, and the two cannot overlap
+    // because `out` is the caller's buffer and this is Bevy's storage.
+    unsafe {
+        core::ptr::copy_nonoverlapping(value.as_ptr(), out.as_mut_ptr(), size as usize);
+    }
+    Ok(true)
+}
+
+/// What of a component a whole value is written into, as [`set_component`] writes one: all of it,
+/// for one plain data; each field an engine's table describes, for one every bit pattern of
+/// whose fields is valid; nothing for any other.
+pub enum Settable<'a> {
+    /// Every byte, as a component declared from C# is.
+    Whole,
+    /// These fields alone, the padding between them left as it is.
+    Fields(&'a [crate::layout::FieldDescriptor]),
+}
+
+/// Writes `bytes`, one whole value of a component, onto an entity, as [`Settable`] says it may be,
+/// published through Bevy's change detection as a system's write is: whether the entity is there
+/// and carries it, nothing written where not.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidLayout`] for bytes that are not the component's size.
+pub fn set_component(
+    world: &mut World,
+    entity: Option<Entity>,
+    component: u32,
+    settable: Settable,
+    bytes: &[u8],
+) -> AbyssResult<bool> {
+    let size =
+        component_size(world, component).ok_or(AbyssError::ComponentNotRegistered(component))?;
+    if bytes.len() != size as usize {
+        return Err(AbyssError::InvalidLayout { size: bytes.len() as u32, align: size });
+    }
+
+    let Some(value) = entity
+        .and_then(|entity| world.get_entity_mut(entity).ok())
+        .and_then(|found| found.into_mut_by_id(ComponentId::new(component as usize)).ok())
+    else {
+        return Ok(false);
+    };
+
+    // `into_inner` marks it changed, as `write_component` says why.
+    let target = value.into_inner();
+    match settable {
+        // SAFETY: `target` points at one whole component, `size` bytes, as `bytes` is, and the
+        // caller vouched that any bytes are a valid value of it; the caller's buffer cannot
+        // overlap Bevy's storage.
+        Settable::Whole => unsafe {
+            core::ptr::copy_nonoverlapping(bytes.as_ptr(), target.as_ptr(), bytes.len());
+        },
+        Settable::Fields(fields) => {
+            for field in fields {
+                let (start, length) = (field.offset as usize, field.size() as usize);
+                // SAFETY: the caller vouched that each field lies inside the component, which
+                // `bytes` is the size of, and that every bit pattern is valid for it.
+                unsafe {
+                    core::ptr::copy_nonoverlapping(
+                        bytes.as_ptr().add(start),
+                        target.as_ptr().add(start),
+                        length,
+                    );
+                }
+            }
+        }
+    }
+    Ok(true)
+}
+
 /// Writes `bytes` into a copy of one entity's component that cannot be changed in place, and puts
 /// the copy in its place; see [`write_component`].
 fn replace_component(

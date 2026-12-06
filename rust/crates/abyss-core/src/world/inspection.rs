@@ -1168,4 +1168,54 @@ impl AbyssWorld {
             bytes,
         )
     }
+
+    /// [`crate::inspect::get_component`] for an entity by its bits, bits that pack none being no
+    /// entity there: what a game's code reads another entity's component with.
+    ///
+    /// # Errors
+    ///
+    /// As [`crate::inspect::get_component`].
+    pub fn get_component(&self, entity: u64, component: u32, out: &mut [u8]) -> AbyssResult<bool> {
+        let entity = Entity::try_from_bits(entity);
+        crate::inspect::get_component(self.try_bevy_world()?, entity, component, out)
+    }
+
+    /// Writes one whole value of a component onto an entity by its bits, as
+    /// [`crate::inspect::set_component`] does: whether it was there to write. A component declared
+    /// from C# is written whole; one of the engine's, field by field, where every field its table
+    /// describes is a number, for which any bits are a value.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::ComponentNotWritable`] for one that is neither, or that Bevy keeps immutable,
+    /// and as [`crate::inspect::set_component`].
+    pub fn set_component(
+        &mut self,
+        entity: u64,
+        component: u32,
+        bytes: &[u8],
+    ) -> AbyssResult<bool> {
+        use crate::layout::FieldKind;
+
+        let settable = if self.is_plain_data_component(component) {
+            crate::inspect::Settable::Whole
+        } else {
+            let numbers =
+                |kind| !matches!(kind, FieldKind::Bool | FieldKind::Entity | FieldKind::Text);
+            let fields = self
+                .engine_component_by_id(component)
+                .map(|found| found.fields)
+                .filter(|fields| fields.iter().all(|field| numbers(field.kind)))
+                .ok_or(AbyssError::ComponentNotWritable(component))?;
+            crate::inspect::Settable::Fields(fields)
+        };
+
+        let world = self.try_bevy_world_mut()?;
+        let id = ComponentId::new(component as usize);
+        if world.components().get_info(id).is_some_and(|info| !info.mutable()) {
+            return Err(AbyssError::ComponentNotWritable(component));
+        }
+        let entity = Entity::try_from_bits(entity);
+        crate::inspect::set_component(world, entity, component, settable, bytes)
+    }
 }

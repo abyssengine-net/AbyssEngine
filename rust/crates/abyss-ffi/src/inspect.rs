@@ -534,6 +534,72 @@ pub unsafe extern "C" fn abyss_entity_component_write(
     })
 }
 
+/// Copies one entity's component into `out_bytes`, which is at least its size, and writes to
+/// `out_found` whether the entity is there and carries it: neither is an error, as a game's code
+/// asks it of entities that may be gone, a `0` among them. What `TryRead` is in C#.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_bytes` must be valid for writing `capacity` bytes and
+/// `out_found` a `u32`.
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_entity_component_get(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    component: u32,
+    out_bytes: *mut u8,
+    capacity: u32,
+    out_found: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        if out_bytes.is_null() {
+            return Err(AbyssError::NullArgument("out_bytes"));
+        }
+
+        // SAFETY: forwarded to the caller's obligation on `out_bytes`.
+        let buffer = unsafe { slice::from_raw_parts_mut(out_bytes, capacity as usize) };
+        let found = handle.world.get_component(entity, component, buffer)?;
+
+        // SAFETY: forwarded to the caller's obligation on `out_found`.
+        unsafe { write_out(out_found, u32::from(found), "out_found") }
+    })
+}
+
+/// Writes `len` bytes, one whole value of a component, onto an entity, and writes to `out_found`
+/// whether it was there to write: published through Bevy's change detection, as a system's write
+/// is. Refused, as [`abyss_entity_component_write`] is, unless the engine can vouch for the bytes:
+/// a component declared from C#, or one of the engine's whose every field is a number, written
+/// field by field. What `Write` is in C#.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `bytes` must be valid for reading `len` bytes and `out_found` for
+/// writing a `u32`.
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_entity_component_set(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    component: u32,
+    bytes: *const u8,
+    len: u32,
+    out_found: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: forwarded to the caller's obligation on `bytes`.
+        let payload = unsafe { slice_from(bytes, len, "bytes") }?;
+        let found = handle.world.set_component(entity, component, payload)?;
+
+        // SAFETY: forwarded to the caller's obligation on `out_found`.
+        unsafe { write_out(out_found, u32::from(found), "out_found") }
+    })
+}
+
 /// The host's per-frame callback, invoked once per Bevy frame while [`abyss_app_run`] is running;
 /// and its fixed-step callback, once per step of the fixed clock.
 ///

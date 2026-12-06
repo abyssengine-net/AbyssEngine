@@ -1137,6 +1137,65 @@ fn a_plain_component_starts_as_adding_one_would_give_it() {
     ));
 }
 
+/// A whole value written onto an entity, as a game's code writes another entity's component: one
+/// declared from C# whole, one of the engine's whose fields are all numbers field by field with
+/// its padding left as it was, and one of Bevy's the engine cannot vouch for refused. A value
+/// written is changed as a system's write is. An entity gone, one without the component, and bits
+/// packing no entity are no error, read or written, and nothing is written to them.
+#[test]
+fn a_whole_component_is_set_where_the_engine_can_vouch_for_it() {
+    let mut world = AbyssWorld::new();
+    let position = world.register_component(&ComponentSpec::new("Position", 12, 4)).unwrap();
+    let probe = world.engine_component("LayoutProbe").unwrap();
+    let placed = world.spawn_batch(&[position], 2).unwrap();
+    let (entity, other) = (placed[0], placed[1]);
+    let bits = entity.to_bits();
+    assert!(world.add_component(bits, probe.id).unwrap());
+
+    world.bevy_world_mut().increment_change_tick();
+    let value: Vec<u8> = (1..=12).collect();
+    assert!(world.set_component(bits, position, &value).unwrap());
+    let mut read = [0_u8; 12];
+    assert!(world.get_component(bits, position, &mut read).unwrap());
+    assert_eq!(read.to_vec(), value);
+    let bevy = world.bevy_world();
+    let ticks =
+        bevy.entity(entity).get_change_ticks_by_id(ComponentId::new(position as usize)).unwrap();
+    assert_eq!(ticks.changed, bevy.read_change_tick(), "changed as a system's write is");
+
+    // The probe's fields written, the padding between them as it was: zero.
+    let size = probe.size as usize;
+    assert!(world.set_component(bits, probe.id, &vec![0x11; size]).unwrap());
+    let mut held = vec![0xAA_u8; size];
+    assert!(world.get_component(bits, probe.id, &mut held).unwrap());
+    let in_field = |at: u32| {
+        probe.fields.iter().any(|field| at >= field.offset && at < field.offset + field.size())
+    };
+    for (at, byte) in held.iter().enumerate() {
+        assert_eq!(*byte, if in_field(at as u32) { 0x11 } else { 0 }, "byte {at}");
+    }
+    assert!(held.contains(&0), "the probe has padding to leave");
+
+    let (reflected, ..) = world.component_lookup("ReflectProbe").unwrap();
+    assert!(matches!(
+        world.set_component(bits, reflected, &[0; 64]),
+        Err(AbyssError::ComponentNotWritable(id)) if id == reflected,
+    ));
+    assert!(matches!(
+        world.set_component(bits, position, &[0; 4]),
+        Err(AbyssError::InvalidLayout { .. })
+    ));
+
+    // None there: no error, nothing written, `out` as it was.
+    assert!(!world.set_component(other.to_bits(), probe.id, &vec![0x22; size]).unwrap());
+    assert!(!world.set_component(0, position, &value).unwrap());
+    assert!(!world.get_component(0, position, &mut read).unwrap());
+    world.bevy_world_mut().despawn(other);
+    let mut untouched = [0xAA_u8; 12];
+    assert!(!world.get_component(other.to_bits(), position, &mut untouched).unwrap());
+    assert_eq!(untouched, [0xAA; 12]);
+}
+
 /// A component declared from C# given a start - its field initializers, as bytes - starts as it
 /// says wherever a new one is made: asked for, added, and spawned; all zero is a start of zero
 /// again. The engine's own components, and bytes that are not one value, are refused.

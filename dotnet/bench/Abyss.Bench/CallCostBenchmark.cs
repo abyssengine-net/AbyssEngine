@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Abyss.Core;
 using Abyss.Native;
 
 namespace Abyss.Bench;
@@ -41,6 +42,32 @@ internal static unsafe partial class CallCostBenchmark
         {
             AbyssFfi.abyss_world_destroy(world);
         }
+
+        // What a game's code calls: another entity's component read through the world, its type's
+        // id found once and kept.
+        using World game = World.Create();
+        ComponentType<Position> position = game.RegisterComponent<Position>();
+        game.Spawn(1, position);
+        using Query query = game.CreateQuery(position.Read());
+        ulong entity;
+        using (ChunkCollection chunks = query.Resolve())
+        {
+            entity = chunks[0].Entities[0];
+        }
+
+        Report("world.TryRead<Position>", Best(_ => TryRead(game, entity)));
+    }
+
+    private static ulong TryRead(World world, ulong entity)
+    {
+        ulong sum = 0;
+        for (int i = 0; i < Calls; i++)
+        {
+            world.TryRead(entity, out Position at);
+            sum += (ulong)at.X;
+        }
+
+        return sum;
     }
 
     private static void Report(string what, double nanoseconds) =>

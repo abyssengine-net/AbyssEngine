@@ -2366,6 +2366,57 @@ A window's state struct, described: its fields, how to show them and what it sta
 
 - `component`
 
+### TryRead\<T\>
+
+```csharp
+public bool TryRead<T>(ulong entity, out T value) where T : unmanaged
+```
+
+Copies `entity`'s component `T` into `value`, in one call into the engine: `false`, and the default, where the entity is gone or carries no `T`, or is no entity at all, such as an empty [`EntityRef`](abyss.core.entityref.md)'s.
+
+**Type parameters**
+
+- `T`: A component declared from C\#, or the engine's [`Transform`](abyss.core.transform.md) or [`GlobalTransform`](abyss.core.globaltransform.md).
+
+**Parameters**
+
+- `entity`
+- `value`
+
+**Exceptions**
+
+- `InvalidOperationException`: `T` is no component of this world's.
+
+```csharp
+if (world.TryRead(turret.Target.Entity, out GlobalTransform target))
+{
+    Vector3 toward = target.Translation.AsVector3() - here;
+}
+```
+
+### Write\<T\>
+
+```csharp
+public bool Write<T>(ulong entity, in T value) where T : unmanaged
+```
+
+Writes `value` as `entity`'s component `T`, at once, in one call into the engine, which systems after this one see as changed: `false`, and nothing written, where the entity is gone or carries no `T`.
+
+**Type parameters**
+
+- `T`: A component declared from C\#, or the engine's [`Transform`](abyss.core.transform.md) or [`GlobalTransform`](abyss.core.globaltransform.md).
+
+**Parameters**
+
+- `entity`
+- `value`
+
+**Exceptions**
+
+- `InvalidOperationException`: `T` is no component of this world's.
+
+A component declared from C\# is written whole. Of the engine's, a [`Transform`](abyss.core.transform.md) is written field by field; a [`GlobalTransform`](abyss.core.globaltransform.md) is Bevy's to work out from transforms, so one written is replaced at the next frame.
+
 ### Repoint
 
 ```csharp

@@ -130,6 +130,26 @@ public readonly unsafe ref struct SystemContext
         where T : unmanaged => WorldFor("context.Events").FiredEvents<T>();
 
     /// <summary>
+    /// Another entity's component <typeparamref name="T"/>, read at once: <c>false</c> where the entity is gone
+    /// or carries none (<see cref="World.TryRead{T}"/>). Not inside <see cref="ForEachChunkParallel"/>.
+    /// </summary>
+    /// <remarks>
+    /// <code>
+    /// if (context.TryRead(turret.Target.Entity, out GlobalTransform target)) { ... }
+    /// </code>
+    /// </remarks>
+    public bool TryRead<T>(ulong entity, out T value)
+        where T : unmanaged => WorldFor("context.TryRead").TryRead(entity, out value);
+
+    /// <summary>
+    /// Writes another entity's component <typeparamref name="T"/> at once, which later systems see as changed:
+    /// <c>false</c> where the entity is gone or carries none (<see cref="World.Write{T}"/>). Not inside
+    /// <see cref="ForEachChunkParallel"/>.
+    /// </summary>
+    public bool Write<T>(ulong entity, in T value)
+        where T : unmanaged => WorldFor("context.Write").Write(entity, in value);
+
+    /// <summary>
     /// A text holding <paramref name="text"/>, for a <see cref="SharedText"/> field:
     /// <c>label.Caption = context.Text($"Score {score}")</c> (<see cref="World.Text"/>). Safe in parallel, under
     /// the text store's lock; not inside <see cref="ForEachChunkParallel"/>.
