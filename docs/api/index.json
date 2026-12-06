@@ -415,7 +415,7 @@
           "page": "abyss.core.buildprofile",
           "title": "BuildProfile",
           "kind": "Class",
-          "summary": "One way a game is built, as Build Settings lists them: a platform, an id its builds' folder and the command line know it by, a name shown, the symbols its C# is compiled with, and, for Android and iOS, what a build makes and the keys it is signed and published with."
+          "summary": "One way a game is built, as Build Settings lists them: a platform, an id its builds' folder and the command line know it by, a name shown, the symbols its C# is compiled with, for Android and iOS what a build makes and the keys it is signed and published with, and where it says them, scenes of its own and the fields of Player its builds make otherwise."
         },
         {
           "page": "abyss.core.buildscene",
@@ -1159,7 +1159,7 @@
           "page": "abyss.core.gameapplication",
           "title": "GameApplication",
           "kind": "Class",
-          "summary": "The game as an application: its name, maker and version from its Player settings; whether it is running in the editor; quitting from its code (a main menu's Exit) and whether quitting is possible; and opening a web page (an About screen's link)."
+          "summary": "The game as an application: its name, maker and version from its Player settings, and the build profile it was built with; whether it is running in the editor; quitting from its code (a main menu's Exit) and whether quitting is possible; and opening a web page (an About screen's link)."
         },
         {
           "page": "abyss.core.gamecode",
@@ -2228,6 +2228,12 @@
           "title": "PlayerInput",
           "kind": "Class",
           "summary": "One player's input actions, queried each frame: context.Input.Pressed(Actions.Player.Jump), context.Input.Vector(\"Move\")."
+        },
+        {
+          "page": "abyss.core.playeroverrides",
+          "title": "PlayerOverrides",
+          "kind": "Class",
+          "summary": "What a build profile builds of Player otherwise (BuildProfile.Player): only the fields it sets, each by its place in settings/player.json - product, android.package, window.width - and valued as that file writes it."
         },
         {
           "page": "abyss.core.playersettings",

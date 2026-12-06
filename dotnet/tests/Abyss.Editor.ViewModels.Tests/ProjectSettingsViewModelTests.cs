@@ -678,6 +678,83 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
         Assert.Equal(("Orbit 2", 1920), (Written.Product, Written.Width));
     }
 
+    /// <summary>The game's profile of <paramref name="id"/>, as <c>build.json</c> says it now.</summary>
+    private BuildProfile WrittenProfile(string id) => BuildSettings.Read(_game).Profiles!.Single(profile => profile.Id == id);
+
+    /// <summary>
+    /// Shown for a profile, Player is its file with the profile's fields over it, and the profile's platform's tab: a
+    /// change saved is the profile's own, written with Build Settings' and marked, Player's file left as it is; a
+    /// change of Player's own reaches the profile where it sets nothing of its own; reverted, a field is Player's again.
+    /// </summary>
+    [Fact]
+    public void AProfilesChangesAreItsOwnAndRevertToPlayers()
+    {
+        EditorViewModel editor = Editor();
+        editor.BuildSettings.Reload();
+        ProjectSettingsViewModel settings = editor.ProjectSettings;
+        string player = File.ReadAllText(PlayerSettings.FileIn(_game));
+        BuildProfile android = editor.BuildSettings.Profiles.First(profile => profile.Platform == GamePlatform.Android.Name);
+
+        settings.PlayerProfile = android.Id;
+        Assert.Same(android, settings.ShownProfile);
+        Assert.Equal(GamePlatform.Android, settings.PlayerPlatform);
+        Assert.False(settings.Overrides(PlayerField.Product));
+
+        settings.Product = "Orbit Demo";
+        settings.SetAndroidPackage("net.nullsoftware.orbit.demo");
+        settings.Save();
+
+        Assert.Equal(player, File.ReadAllText(PlayerSettings.FileIn(_game)));
+        Assert.True(settings.Overrides(PlayerField.Product));
+        Assert.True(settings.Overrides(PlayerField.Width, PlayerField.AndroidPackage));
+        Assert.False(settings.Overrides(PlayerField.Width, PlayerField.Height));
+        Assert.Equal([PlayerField.AndroidPackage, PlayerField.Product], WrittenProfile(android.Id).Player.Fields);
+        Assert.Equal(("Orbit Demo", 1920), (Written.For(WrittenProfile(android.Id)).Product, Written.For(WrittenProfile(android.Id)).Width));
+
+        settings.PlayerProfile = null;
+        Assert.Equal(("Orbit", string.Empty), (settings.Product, settings.AndroidPackage));
+        Assert.False(settings.Overrides(PlayerField.Product));
+        settings.Width = 1280;
+        settings.Save();
+
+        settings.PlayerProfile = android.Id;
+        Assert.Equal(("Orbit Demo", 1280), (settings.Product, settings.Width));
+
+        settings.Revert(PlayerField.Product);
+        Assert.Equal("Orbit", settings.Product);
+        Assert.False(settings.Overrides(PlayerField.Product));
+        Assert.Equal([PlayerField.AndroidPackage], WrittenProfile(android.Id).Player.Fields);
+        Assert.Equal(("Orbit", 1280), (Written.Product, Written.Width));
+    }
+
+    /// <summary>
+    /// A store's number a build took is raised where the build took it from: its profile's own where it sets one,
+    /// Player's otherwise; Player is shown after as it was.
+    /// </summary>
+    [Fact]
+    public void AStoresNumberIsRaisedWhereTheBuildTookIt()
+    {
+        EditorViewModel editor = Editor();
+        editor.BuildSettings.Reload();
+        ProjectSettingsViewModel settings = editor.ProjectSettings;
+        BuildProfile android = editor.BuildSettings.Profiles.First(profile => profile.Platform == GamePlatform.Android.Name);
+        BuildProfile ios = editor.BuildSettings.Profiles.First(profile => profile.Platform == GamePlatform.IOS.Name);
+        settings.PlayerProfile = android.Id;
+        settings.SetAndroidVersionCode("40");
+        settings.Save();
+        settings.PlayerProfile = null;
+
+        settings.RaiseAndroidVersionCode(40, android.Copy(android.Id, android.Name));
+        settings.RaiseIOSBuildNumber(3, ios.Copy(ios.Id, ios.Name));
+
+        Assert.Equal(41, Written.For(WrittenProfile(android.Id)).AndroidVersionCode);
+        Assert.Null(Written.AndroidVersionCode);
+        Assert.Equal(4, Written.IOSBuildNumber);
+        Assert.Equal(0, WrittenProfile(ios.Id).Player.Count);
+        Assert.Null(settings.PlayerProfile);
+        Assert.Null(settings.ShownProfile);
+    }
+
     /// <summary>An engine thread that is this one: posted work runs at once, on the world given.</summary>
     private sealed class Immediately(World world) : IEngineGateway
     {

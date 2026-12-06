@@ -485,6 +485,8 @@ public sealed class EditorViewModel
         {
             Declared = () => SettingsPages.Pages.Select(page => new DeclaredPage(page.Type.File, page.Title, page.Type.Parent, page.FieldNames)),
             BuildPlatform = () => BuildSettings.Platform,
+            Profiles = () => BuildSettings.Profiles,
+            ProfileChanged = BuildSettings.ProfileChanged,
         };
         BuildSettings.Publishing.Signing = () => Build.Signing;
 
@@ -497,21 +499,22 @@ public sealed class EditorViewModel
         // A build App Store Connect took with Player's build number, which it takes once only.
         Build.Built += built =>
         {
-            if (built.Uploaded is { } number && built.Platform is { } platform)
+            if (built.Uploaded is { } number && built.Platform is not null)
             {
-                Raise(platform, number);
+                Raise(Build.Profile, number);
             }
         };
 
-        void Raise(GamePlatform platform, int number)
+        // Raised where the build took it from: the profile's own number, or Player's.
+        void Raise(BuildProfile profile, int number)
         {
-            if (platform == GamePlatform.Android)
+            if (BuildProfiles.PlatformOf(profile) == GamePlatform.Android)
             {
-                ProjectSettings.RaiseAndroidVersionCode(number);
+                ProjectSettings.RaiseAndroidVersionCode(number, profile);
             }
             else
             {
-                ProjectSettings.RaiseIOSBuildNumber(number);
+                ProjectSettings.RaiseIOSBuildNumber(number, profile);
             }
         }
 

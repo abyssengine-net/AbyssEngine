@@ -178,6 +178,18 @@ internal sealed partial class Panels
             SaidWrapped(problem, WarningColor);
         }
 
+        // Before the list it says which list is: the game's, or the profile's own.
+        bool own = build.OverrideScenes;
+        if (ImGui.Checkbox("Override Scenes", ref own))
+        {
+            bool overriding = own;
+            _buildLater += () => build.OverrideScenes = overriding;
+        }
+
+        BuildPlaced("override-scenes");
+        Tooltips.ForItem(own
+            ? $"{build.Shown.Name} builds the list below, its own. Untick it to build the game's again, as the other profiles do"
+            : $"{build.Shown.Name} builds the game's list, as the other profiles do. Tick it for a list of its own, starting as this one");
         DrawBuildScenes(build, em);
 
         float end = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
@@ -548,6 +560,23 @@ internal sealed partial class Panels
 
         BuildPlaced("profile-symbol");
         Tooltips.ForItem(SymbolsTip);
+
+        // Player as this profile builds it: the fields it sets of its own, opened on Player's page.
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Player");
+        ImGui.SameLine(label);
+        string shownId = profile.Id;
+        if (Buttons.Text($"{Icons.SlidersHorizontal} Overrides ({profile.Player.Count})...##player-overrides"))
+        {
+            _buildLater += () =>
+            {
+                OpenProjectSettings(ProjectSettingsViewModel.PlayerCategory);
+                _editor.ProjectSettings.PlayerProfile = shownId;
+            };
+        }
+
+        BuildPlaced("player-overrides");
+        Tooltips.ForItem($"Player's fields {profile.Name} builds with values of its own");
 
         if (_profileRefused is { } refused)
         {
@@ -920,6 +949,7 @@ internal sealed partial class Panels
             _buildLater += () =>
             {
                 OpenProjectSettings(ProjectSettingsViewModel.PlayerCategory);
+                _editor.ProjectSettings.PlayerProfile = null;
                 _editor.ProjectSettings.PlayerPlatform = build.Platform;
             };
         }

@@ -228,7 +228,7 @@ public sealed partial class PackBuilder
             _overrides = _overridesWaiting;
             bool clean = _clean;
             string addOns = _addOnsWaiting;
-            Plan plan = Gather();
+            Plan plan = Gather(_overrides);
             _total = plan.Pieces;
             Volatile.Write(ref _done, 0);
             Volatile.Write(ref _stop, 0);
@@ -341,8 +341,8 @@ public sealed partial class PackBuilder
     /// </summary>
     public Func<IReadOnlyList<DataAssetType>> DataAssetTypes { get; set; } = static () => [];
 
-    /// <summary>What a build packs, read on the interface thread, where the project and its imports are kept.</summary>
-    private Plan Gather()
+    /// <summary>What a build packs, read on the interface thread, where the project and its imports are kept: its profile's scenes, and Player as it makes it.</summary>
+    private Plan Gather(BuildOverrides overrides)
     {
         AssetDatabase database = _project.Database;
         AssetDatabase shaders = _project.ShaderDatabase;
@@ -525,8 +525,8 @@ public sealed partial class PackBuilder
         {
             try
             {
-                settings = File.Exists(BuildSettings.FileIn(home)) ? BuildSettings.Read(home).Resolved(database) : null;
-                player = _overrides.Applied(PlayerSettings.Read(home).Resolved(database));
+                settings = File.Exists(BuildSettings.FileIn(home)) ? BuildSettings.Read(home).For(overrides.Profile).Resolved(database) : null;
+                player = overrides.PlayerOf(home, database);
             }
             catch (Exception refused) when (refused is FormatException or IOException)
             {
@@ -1066,9 +1066,10 @@ public sealed partial class PackBuilder
     /// names it, or the group that holds it - as a build lays its packs: the plan read now, on the
     /// interface thread, and walked on another. The game's own pack's first, each pack's by path.
     /// </summary>
-    public Task<IReadOnlyList<ReachedScene>> ScenesReached()
+    /// <param name="profile">The profile built, whose own scenes it packs where it has them; none for the game's.</param>
+    public Task<IReadOnlyList<ReachedScene>> ScenesReached(BuildProfile? profile = null)
     {
-        Plan plan = Gather();
+        Plan plan = Gather(BuildOverrides.None with { Profile = profile });
         return Task.Run(() =>
         {
             var reached = new Dictionary<string, ReachedScene>(StringComparer.OrdinalIgnoreCase);

@@ -553,6 +553,46 @@ public string ToJson()
 
 The settings as their file holds them: only what differs from what a game starts with.
 
+### Fields
+
+```csharp
+public IReadOnlyDictionary<string, JsonNode?> Fields()
+```
+
+Every field, by its place in `player.json` - `product`, `android.package` - valued as the file writes it, null for none: what a profile's overrides are made of ([`PlayerOverrides`](abyss.core.playeroverrides.md)).
+
+### For
+
+```csharp
+public PlayerSettings For(BuildProfile? profile)
+```
+
+Player as a build of `profile` is made with: these settings, the fields it overrides set as it says; a copy of these for none.
+
+**Parameters**
+
+- `profile`
+
+**Exceptions**
+
+- `FormatException`: The profile sets a field to what Player does not read there.
+
+### With
+
+```csharp
+public PlayerSettings With(PlayerOverrides overrides)
+```
+
+These settings with `overrides`' fields set as they say: a copy, these left as they are.
+
+**Parameters**
+
+- `overrides`
+
+**Exceptions**
+
+- `FormatException`: They set a field to what Player does not read there.
+
 ### Write
 
 ```csharp

@@ -676,10 +676,11 @@ internal static partial class Program
                 Log.Write(LogSeverity.Info, GameSource, $"{scripts.Name}'s scripts loaded again in {System.Diagnostics.Stopwatch.GetElapsedTime(loading).TotalMilliseconds:F0} ms");
             }
 
-            // What the game is as its code asks, from Player as it is now; its display kept as it is
-            // set, and not applied to the editor's window, which the game's is not.
-            PlayerSettings player = ReadPlayer(editor.Project.Home);
-            world.Application.Start(player, player.ProductOr(game.Name), inEditor: true);
+            // What the game is as its code asks, from Player as it is now and the profile picked makes it;
+            // its display kept as it is set, and not applied to the editor's window, which the game's is not.
+            BuildProfile picked = editor.BuildSettings.Active;
+            PlayerSettings player = ReadPlayer(editor.Project.Home, picked);
+            world.Application.Start(player, player.ProductOr(game.Name), inEditor: true, picked.Id);
             world.Display.Start(player.Fullscreen, vsync: true, applies: false);
 
             // The cursor free and shown, as a game on its own starts.

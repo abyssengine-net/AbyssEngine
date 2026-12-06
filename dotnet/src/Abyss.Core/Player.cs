@@ -262,7 +262,7 @@ public static class Player
         // What the game is, as its code asks; and its display as the window opens, applied as it is
         // changed. Its window's close is the game's to answer, as a quit from its code is: its plugins
         // told while the world is there, so what they save is saved.
-        world.Application.Start(player, title, inEditor: false);
+        world.Application.Start(player, title, inEditor: false, settings.PackedFor ?? string.Empty);
         world.Display.Start(window.Fullscreen, window.VSync, applies: true);
         world.HoldWindowClose(true);
 

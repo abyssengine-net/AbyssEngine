@@ -223,6 +223,56 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         Assert.Equal("# What the editor builds, made again by building.\n*\n", File.ReadAllText(Path.Combine(_game, "builds", ".gitignore")));
     }
 
+    /// <summary>
+    /// Override Scenes gives the profile shown a list of its own, starting as the game's: what changes then is its
+    /// own, written into the profile, the game's list left as it is and shown for the other profiles. A build of it
+    /// packs its own scenes and its own Product, its pack saying which profile it is. Unticked, its list is dropped.
+    /// </summary>
+    [Fact]
+    public void AProfileBuildsScenesAndPlayerOfItsOwn()
+    {
+        EditorViewModel editor = Editor();
+        BuildSettingsViewModel build = editor.BuildSettings;
+        BuildProfile windows = build.Shown;
+        Assert.False(build.OverrideScenes);
+
+        build.OverrideScenes = true;
+        build.Remove(0);
+
+        BuildSettings written = Written;
+        Assert.Equal(["scenes/orbit.scene", "levels/moons.scene", "scenes/gone.scene"], written.Scenes.Select(scene => scene.Path));
+        Assert.Equal(["levels/moons.scene", "scenes/gone.scene"], written.Profiles!.Single(profile => profile.Id == windows.Id).Scenes!.Select(scene => scene.Path));
+        Assert.Equal(["levels/moons.scene", "scenes/gone.scene"], build.Scenes.Select(row => row.Path));
+
+        build.Show(build.Profiles.First(profile => profile.Id == "linux64"));
+        Assert.False(build.OverrideScenes);
+        Assert.Equal(3, build.Scenes.Count);
+        build.Show(windows);
+        Assert.True(build.OverrideScenes);
+
+        editor.ProjectSettings.PlayerProfile = windows.Id;
+        editor.ProjectSettings.Product = "Orbit Demo";
+        editor.ProjectSettings.Save();
+        build.Build(andRun: false);
+        Finish(editor);
+
+        Assert.True(build.Succeeded);
+        Assert.Matches(@"^Built builds/win64/Orbit Demo\.exe in", build.Outcome);
+        using (Pack pack = Pack.Open(Path.Combine(_game, "builds", "win64", Pack.Main)))
+        {
+            BuildSettings packed = BuildSettings.Parse(System.Text.Encoding.UTF8.GetString(pack.Read(BuildSettings.PathName)!));
+            Assert.Equal((windows.Id, null), (packed.PackedFor, packed.Profiles));
+            Assert.Equal(["levels/moons.scene", "scenes/gone.scene"], packed.Scenes.Select(scene => scene.Path));
+            Assert.Equal("Orbit Demo", PlayerSettings.Parse(System.Text.Encoding.UTF8.GetString(pack.Read(PlayerSettings.PathName)!)).Product);
+        }
+
+        Assert.Equal("Orbit", PlayerSettings.Read(_game).Product);
+
+        build.OverrideScenes = false;
+        Assert.Null(Written.Profiles!.Single(profile => profile.Id == windows.Id).Scenes);
+        Assert.Equal(3, build.Scenes.Count);
+    }
+
     /// <summary>Build And Run starts the game once it is built, and only then; a build that fails says why, and starts nothing.</summary>
     [Fact]
     public void BuildAndRunStartsTheGameOnceItIsBuilt()

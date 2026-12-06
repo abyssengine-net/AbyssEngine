@@ -1237,6 +1237,47 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
+    /// A build of a profile takes the fields of Player it sets over Player's file - an Android package name and version
+    /// code - and the command line's over those; what Android refuses of the profile's is refused before compiling, as
+    /// Player's own is.
+    /// </summary>
+    [Fact]
+    public void AProfilesPlayerIsBuiltUnderTheCommandLine()
+    {
+        new PlayerSettings { Product = "Orbit", Version = "1.2.3", AndroidPackage = "net.abyssengine.orbit" }.Write(_game);
+        EditorViewModel editor = Editor();
+        BuildProfile google = BuildProfiles.For(GamePlatform.Android);
+        google.Player.Set(PlayerField.AndroidPackage, "net.abyssengine.orbit.google");
+        google.Player.Set(PlayerField.AndroidVersionCode, 77);
+        editor.Build.Profile = google;
+        editor.Build.FindAndroidTools = (out IReadOnlyList<string> missing) =>
+        {
+            missing = [];
+            return new AndroidTools("sdk", "ndk", "java", "gradle");
+        };
+        var publisher = new Publisher { Platform = GamePlatform.Android };
+        editor.Build.Publisher = publisher;
+        GameBuilt Build()
+        {
+            editor.Build.StartDefault();
+            return Built(editor);
+        }
+
+        Assert.True(Build().Succeeded);
+        Assert.Equal(("net.abyssengine.orbit.google", 77), (publisher.Android?.Package, publisher.Android?.VersionCode));
+        Assert.Equal("net.abyssengine.orbit.google", Packed(editor).AndroidPackage);
+
+        editor.Build.CommandLine = new BuildOverrides(null, null, 1000, BuildOverrides.AndroidVersionCodeSwitch);
+        Assert.True(Build().Succeeded);
+        Assert.Equal(("net.abyssengine.orbit.google", 1000), (publisher.Android?.Package, publisher.Android?.VersionCode));
+
+        editor.Build.CommandLine = BuildOverrides.None;
+        google.Player.Set(PlayerField.AndroidPackage, "not a package");
+        Assert.Contains("Android takes no package name not a package", Assert.Single(Build().Errors), StringComparison.Ordinal);
+        Assert.Equal("net.abyssengine.orbit", PlayerSettings.Read(_game).AndroidPackage);
+    }
+
+    /// <summary>
     /// For Android, Build makes an App Bundle where Build Settings ask for one and Build And Run an APK
     /// all the same; the app is signed with its Build Profile's release key once its keystore opens with its
     /// password and holds the key, and with the debug key with the release key off; a keystore that

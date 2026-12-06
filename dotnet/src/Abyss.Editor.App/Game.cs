@@ -64,6 +64,9 @@ internal sealed class GameProject : IPlayerPublisher
     /// <summary>The id of the Build Profile the build under way is of.</summary>
     private string _profile = string.Empty;
 
+    /// <summary>What the build under way's profile makes of Player that the build reads from its file itself.</summary>
+    private IReadOnlyList<string> _player = [];
+
     /// <inheritdoc/>
     public void Building(BuildProfile profile, IReadOnlyList<string> leftOut, IReadOnlyList<string> modules)
     {
@@ -74,6 +77,29 @@ internal sealed class GameProject : IPlayerPublisher
         _leftOut = [.. leftOut];
         _modules = [.. modules];
         _profile = profile.Id;
+        _player = PlayerArguments(profile);
+    }
+
+    /// <summary>
+    /// What tells MSBuild what a profile makes of Player that the build reads from <c>settings/player.json</c> itself -
+    /// Optimize For, <c>-p:AbyssPlayerOptimize=size</c>, and Culture Data, <c>-p:AbyssPlayerCultureData=true</c>
+    /// (dotnet/build/Abyss.Game.targets) - each where the profile sets it, as the file's would win otherwise.
+    /// </summary>
+    internal static IReadOnlyList<string> PlayerArguments(BuildProfile profile)
+    {
+        PlayerSettings player = new PlayerSettings().With(profile.Player);
+        List<string> arguments = [];
+        if (profile.Player.Has(PlayerField.Optimize))
+        {
+            arguments.Add($"-p:AbyssPlayerOptimize={(player.Optimize == BuildOptimization.Size ? "size" : "speed")}");
+        }
+
+        if (profile.Player.Has(PlayerField.CultureData))
+        {
+            arguments.Add($"-p:AbyssPlayerCultureData={(player.CultureData ? "true" : "false")}");
+        }
+
+        return arguments;
     }
 
     /// <summary>
@@ -491,7 +517,7 @@ internal sealed class GameProject : IPlayerPublisher
         foreach (string argument in (string[])[
             .. command ?? ["publish", ProjectFile, "-c", "Release"], "-nologo", "-nodeReuse:false",
             "-p:AbyssPlayer=true", $"-p:AbyssPlayerOutput={Path.TrimEndingDirectorySeparator(folder)}{Path.DirectorySeparatorChar}",
-            $"-p:AbyssPlayerName={name}", $"-p:AbyssBuildProfile={_profile}", DefinesArgument(_publishing), LeftOutArgument(_leftOut), ModulesArgument(_modules), .. options])
+            $"-p:AbyssPlayerName={name}", $"-p:AbyssBuildProfile={_profile}", DefinesArgument(_publishing), LeftOutArgument(_leftOut), ModulesArgument(_modules), .. _player, .. options])
         {
             start.ArgumentList.Add(argument);
         }

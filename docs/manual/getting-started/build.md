@@ -37,12 +37,16 @@ The left side of Build Settings lists your game's **Build Profiles**. A new proj
 - **Name** is what Build Settings and the toolbar show.
 - **ID** names the build's folder, `builds/<id>`, and is what `--profile` takes. It uses lowercase letters, digits and hyphens.
 - **Symbols** are compiled into your C# and your packages' C# in the profile's builds, for code such as `#if STEAM`.
+- **Player ▸ Overrides** opens Player settings for the profile (see [A profile's Player settings](#a-profiles-player-settings)).
+- **Override Scenes**, above the scene list, gives the profile a scene list of its own in place of the game's, such as a demo's few levels. It starts as a copy of the game's list. Untick it to build the game's list again.
 
 A profile's builds take the packages made for its platform. The Package Manager can put a package into only some profiles (see [Which builds a package goes into](../packages/using.md#which-builds-a-package-goes-into)).
 
 The menu beside **Play** picks a profile on this computer. The editor compiles your game with that profile's symbols, and code editors see them too. Each teammate picks their own, as the pick isn't saved in the project.
 
-Once you change a profile, the list is saved in `settings/build.json`.
+Once you change a profile, the list is saved in `settings/build.json`, with each profile's own scenes and Player values.
+
+Your code reads the profile it was built with from `world.Application.Profile`, such as `"android-google"`. In the editor it's the profile picked beside **Play**.
 
 ## What a build writes
 
@@ -56,7 +60,7 @@ The executable holds only the parts of the engine your game uses, so a smaller g
 
 ## Player settings
 
-Open **Edit ▸ Project Settings… ▸ Player**, or click **Player Settings…** in Build Settings. Each platform has a tab for its own settings.
+Open **Edit ▸ Project Settings… ▸ Player**, or click **Player Settings…** in Build Settings. Each platform has a tab for its own settings. To give one profile values of its own, see [A profile's Player settings](#a-profiles-player-settings).
 
 | Property | Description |
 | --- | --- |
@@ -81,6 +85,12 @@ These platforms cut an icon to their own shape, so each tab has an **Icon** of l
 | **Background** | An image that fills the shape, or a color. |
 | **Foreground** | An image drawn over the background. Leave a margin so it fits every shape. |
 | **Monochrome** | The layer a themed launcher tints, on Android 13 and later. Only its alpha is used. |
+
+### A profile's Player settings
+
+The **Build Profile** menu at the top of Player settings picks what you edit. **All Profiles** edits what every profile builds. With a profile picked, a value you change is that profile's own, such as a demo's **Product Name** or a store's **Package Name**, and a dot after the field's name marks it. Click the dot to revert the field to the value all profiles share. Only the profile's platform has a tab.
+
+A build takes the profile's values over Player's, and `--version`, `--android-version-code` and `--ios-build-number` over both. Play in the editor takes the values of the profile picked beside **Play**. After an upload, the editor raises the version code or the build number where the build took it from: the profile's own, if it has one.
 
 ## Build for the web
 

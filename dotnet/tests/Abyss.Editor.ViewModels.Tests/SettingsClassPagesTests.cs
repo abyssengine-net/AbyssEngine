@@ -224,7 +224,7 @@ public sealed class SettingsClassPagesTests : IDisposable
         Assert.Equal(Waiting, editor.SettingsPages.Unsettled);
         Assert.Equal(Waiting, editor.BuildSettings.Unsettled());
         Assert.False(editor.BuildSettings.CanBuild);
-        Assert.Equal(Waiting, editor.CloudBuilds.Refused(editor.BuildSettings.Platform));
+        Assert.Equal(Waiting, editor.CloudBuilds.Refused(editor.BuildSettings.Shown));
 
         page.Set("Title", JsonValue.Create("Shop"), "Title");
         editor.Refresh();

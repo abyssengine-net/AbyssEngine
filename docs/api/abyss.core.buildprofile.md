@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-One way a game is built, as Build Settings lists them: a platform, an id its builds' folder and the command line know it by, a name shown, the symbols its C\# is compiled with, and, for Android and iOS, what a build makes and the keys it is signed and published with. In `settings/build.json` ([`BuildSettings.Profiles`](abyss.core.buildsettings.md#profiles)).
+One way a game is built, as Build Settings lists them: a platform, an id its builds' folder and the command line know it by, a name shown, the symbols its C\# is compiled with, for Android and iOS what a build makes and the keys it is signed and published with, and where it says them, scenes of its own and the fields of Player its builds make otherwise. In `settings/build.json` ([`BuildSettings.Profiles`](abyss.core.buildsettings.md#profiles)).
 
 ```csharp
 public sealed class BuildProfile
@@ -185,6 +185,22 @@ public bool IOSUpload { get; set; }
 ```
 
 Whether a build for App Store Connect is sent there once it is made, with the Apple Account signed in to Xcode, rather than left as an `.ipa` to send; only with [`BuildProfile.IOSAppStore`](abyss.core.buildprofile.md#iosappstore).
+
+### Scenes
+
+```csharp
+public List<BuildScene>? Scenes { get; set; }
+```
+
+Its own scenes, in their order, the first ticked the one its game opens, in place of the game's ([`BuildSettings.Scenes`](abyss.core.buildsettings.md#scenes)); null for the game's. A list of its own is whole: nothing of the game's is laid under it.
+
+### Player
+
+```csharp
+public PlayerOverrides Player { get; private set; }
+```
+
+What its builds make of Player otherwise: only the fields it sets, the rest Player's ([`PlayerSettings.For`](abyss.core.playersettings.md#for)).
 
 ## Methods
 

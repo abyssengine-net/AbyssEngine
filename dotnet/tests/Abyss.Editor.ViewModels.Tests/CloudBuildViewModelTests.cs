@@ -274,7 +274,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
         File.WriteAllText(Path.Combine(_game, "settings", "player.json"), """{ "abyssPlayer": 1, "identifier": "net.example.spacerace", "ios": { "buildNumber": 7 } }""");
         CloudBuildViewModel cloud = Cloud();
         var sent = new List<(GamePlatform, int)>();
-        cloud.StoreNumberSent += (platform, number) => sent.Add((platform, number));
+        cloud.StoreNumberSent += (profile, number) => sent.Add((BuildProfiles.PlatformOf(profile)!, number));
         cloud.Start(BuildProfiles.For(GamePlatform.IOS));
         Until(cloud, () => cloud.Working is null && cloud.KeyNeeded is not null);
         Assert.Equal(GamePlatform.IOS, cloud.KeyNeeded!.Platform);
@@ -300,7 +300,7 @@ public sealed class CloudBuildViewModelTests : IDisposable
         var played = new BuildProfile("android", "Android", "Android") { AndroidAppBundle = true, AndroidUpload = true };
         CloudBuildViewModel cloud = Cloud();
         var sent = new List<(GamePlatform, int)>();
-        cloud.StoreNumberSent += (platform, number) => sent.Add((platform, number));
+        cloud.StoreNumberSent += (profile, number) => sent.Add((BuildProfiles.PlatformOf(profile)!, number));
 
         _website.Secrets = CloudKey.NamesOf(GamePlatform.Android);
         cloud.Start(played);

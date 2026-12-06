@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Text;
+using System.Text.Json.Nodes;
 using Abyss.Tooling;
 
 namespace Abyss.Core.Tests;
@@ -281,6 +282,10 @@ public sealed class BuildSettingsTests : IDisposable
     [InlineData("""{ "abyssBuild": 1, "profiles": [ { "id": "steam" } ] }""", "'steam' names no platform")]
     [InlineData("""{ "abyssBuild": 1, "profiles": [ { "id": "steam", "platform": "Windows", "defines": [ "A;B" ] } ] }""", "symbol 'A;B'")]
     [InlineData("""{ "abyssBuild": 1, "profiles": [ { "id": "web", "platform": "Web" }, { "id": "web", "platform": "Web" } ] }""", "two profiles in it have the id 'web'")]
+    [InlineData("""{ "abyssBuild": 1, "profiles": [ { "id": "demo", "platform": "Web", "scenes": [ { "enabled": false } ] } ] }""", "no path")]
+    [InlineData("""{ "abyssBuild": 1, "profiles": [ { "id": "demo", "platform": "Web", "player": 3 } ] }""", "the profile 'demo' has a player that is not an object")]
+    [InlineData("""{ "abyssBuild": 1, "profiles": [ { "id": "demo", "platform": "Web", "player": { "prodcut": "Demo" } } ] }""", "the profile 'demo' overrides 'prodcut', which is no field of Player's")]
+    [InlineData("""{ "abyssBuild": 1, "profiles": [ { "id": "demo", "platform": "Web", "player": { "window": { "width": "wide" } } } ] }""", "the profile 'demo' gives Player's fields what Player does not read there")]
     public void WhatIsNotABuildsSettingsIsRefused(string json, string said)
     {
         FormatException refused = Assert.Throws<FormatException>(() => BuildSettings.Parse(json));
@@ -306,6 +311,8 @@ public sealed class BuildSettingsTests : IDisposable
         settings.Scenes.Add(new BuildScene("scenes/level.scene", Level));
         settings.Scenes.Add(new BuildScene("levels/second.scene", AssetGuid.None));
         settings.Scenes.Add(new BuildScene("scenes/gone.scene", AssetGuid.None, Enabled: false));
+        var demo = new BuildProfile("win64-demo", "Demo", "Windows") { Scenes = [new BuildScene("scenes/level.scene", Level, Enabled: false)] };
+        settings.Profiles = [demo];
 
         BuildSettings resolved = settings.Resolved(database);
 
@@ -313,6 +320,76 @@ public sealed class BuildSettingsTests : IDisposable
         Assert.Equal(new BuildScene("levels/second.scene", database.IdOf("levels/second.scene")), resolved.Scenes[1]);
         Assert.True(resolved.Scenes[1].Guid.Known);
         Assert.Equal(new BuildScene("scenes/gone.scene", AssetGuid.None, Enabled: false), resolved.Scenes[2]);
+
+        // A profile's own are named so too, in place, as the profiles are the same ones.
+        Assert.Same(demo, Assert.Single(resolved.Profiles!));
+        Assert.Equal([new BuildScene("levels/first.scene", Level, Enabled: false)], demo.Scenes);
+    }
+
+    /// <summary>
+    /// A profile's own scenes and the fields of Player it sets are written with it, nested as <c>player.json</c>
+    /// nests them, read back and copied apart; a profile with neither writes neither.
+    /// </summary>
+    [Fact]
+    public void AProfilesOwnScenesAndPlayerAreWrittenReadBackAndCopied()
+    {
+        var demo = new BuildProfile("win64-demo", "Windows Demo", "Windows")
+        {
+            Scenes = [new BuildScene("scenes/menu.scene", AssetGuid.None), new BuildScene("scenes/level.scene", Level, Enabled: false)],
+        };
+        demo.Player.Set("product", "Orbit Demo");
+        demo.Player.Set("window.width", 800);
+        demo.Player.Set("icon", JsonNode.Parse("""{ "path": "textures/demo.png" }"""));
+        BuildSettings settings = Orbit();
+        settings.Profiles = [new BuildProfile("win64", "Windows", "Windows"), demo];
+
+        string json = settings.ToJson();
+        BuildSettings read = BuildSettings.Parse(json);
+
+        Assert.Equal(json, read.ToJson());
+        Assert.Contains("\"player\": {", json, StringComparison.Ordinal);
+        Assert.Contains("\"window\": {", json, StringComparison.Ordinal);
+        Assert.Null(read.Profiles![0].Scenes);
+        Assert.Equal(0, read.Profiles[0].Player.Count);
+        Assert.Equal(demo.Scenes, read.Profiles[1].Scenes);
+        Assert.Equal(["icon", "product", "window.width"], read.Profiles[1].Player.Fields);
+        Assert.Equal(1, json.Split("\"player\"").Length - 1);
+
+        BuildProfile copy = read.Profiles[1].Copy("win64-demo-2", "Windows Demo 2");
+        copy.Scenes!.Clear();
+        copy.Player.Remove("product");
+        Assert.Equal(2, read.Profiles[1].Scenes!.Count);
+        Assert.True(read.Profiles[1].Player.Has("product"));
+    }
+
+    /// <summary>
+    /// A build of a profile holds its own scenes where it has them, the game's otherwise; what it packs says which
+    /// profile it is, which the game plays as, and lists no profiles, as the game is one of them.
+    /// </summary>
+    [Fact]
+    public void ABuildOfAProfileHoldsItsScenesAndSaysWhichItIs()
+    {
+        BuildSettings settings = Orbit();
+        var full = new BuildProfile("win64", "Windows", "Windows");
+        var demo = new BuildProfile("win64-demo", "Windows Demo", "Windows") { Scenes = [new BuildScene("scenes/demo.scene", AssetGuid.None)] };
+        settings.Profiles = [full, demo];
+
+        Assert.Same(settings.Scenes, settings.ScenesOf(full));
+        Assert.Equal("scenes/level.scene", settings.FirstSceneOf(full)?.Path);
+        Assert.Equal("scenes/level.scene", settings.FirstSceneOf(null)?.Path);
+        Assert.Equal("scenes/demo.scene", settings.FirstSceneOf(demo)?.Path);
+        Assert.DoesNotContain("packedFor", settings.ToJson(), StringComparison.Ordinal);
+
+        BuildSettings packed = BuildSettings.Parse(settings.For(demo).ToJson());
+        Assert.Equal(("win64-demo", null), (packed.PackedFor, packed.Profiles));
+        Assert.Equal(demo.Scenes, packed.Scenes);
+        Assert.Equal(settings.Scenes, settings.For(full).Scenes);
+        Assert.Null(settings.For(null).PackedFor);
+
+        string home = Path.Combine(_root, "demo");
+        Directory.CreateDirectory(home);
+        Packed(Path.Combine(home, Pack.Main), settings.For(demo));
+        Assert.Equal("win64-demo", Player.Plan(home, []).Settings.PackedFor);
     }
 
     /// <summary>

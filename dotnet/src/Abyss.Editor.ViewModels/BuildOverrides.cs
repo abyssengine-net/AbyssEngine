@@ -60,7 +60,13 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
     /// </summary>
     public string? GooglePlayTrack { get; init; }
 
-    /// <summary>Whether it tells a build nothing.</summary>
+    /// <summary>
+    /// The profile the build is of, whose own fields of Player go over Player's, under what the command line says, and
+    /// whose scenes it packs; null for Player's alone and the game's scenes.
+    /// </summary>
+    public BuildProfile? Profile { get; init; }
+
+    /// <summary>Whether it tells a build nothing past its profile: no Version, number or upload of the command line's or the environment's.</summary>
     public bool SaysNothing => Version is null && AndroidVersionCode is null && IOSBuildNumber is null && !IOSUpload && GooglePlayTrack is null;
 
     /// <summary>
@@ -147,10 +153,26 @@ public sealed record BuildOverrides(string? Version, string? VersionFrom, int? A
         {
             IOSUpload = IOSUpload || under.IOSUpload,
             GooglePlayTrack = GooglePlayTrack ?? under.GooglePlayTrack,
+            Profile = Profile ?? under.Profile,
         };
     }
 
-    /// <summary>A game's Player as this build is made with: its Version, its Android version code and its iOS build number as these say, where they say them.</summary>
+    /// <summary>
+    /// A game's Player as this build is made with: its file, the profile's fields over it, each image found where it is
+    /// now where <paramref name="database"/> is given, and what these say over that.
+    /// </summary>
+    /// <param name="game">The game's folder.</param>
+    /// <param name="database">The game's assets, which find an image moved; null to take each where Player names it.</param>
+    /// <exception cref="FormatException">Player's file is not settings this build reads.</exception>
+    /// <exception cref="IOException">Player's file cannot be read.</exception>
+    public PlayerSettings PlayerOf(string game, AssetDatabase? database = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(game);
+        PlayerSettings player = PlayerSettings.Read(game).For(Profile);
+        return Applied(database is null ? player : player.Resolved(database));
+    }
+
+    /// <summary>A game's Player with what these say over it: its Version, its Android version code and its iOS build number, where they say them.</summary>
     /// <param name="player">The Player read for this build, which is changed and given back; never written.</param>
     public PlayerSettings Applied(PlayerSettings player)
     {

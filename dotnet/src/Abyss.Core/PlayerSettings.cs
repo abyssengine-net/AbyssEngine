@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Abyss.Core;
 
@@ -86,6 +87,9 @@ public sealed class PlayerSettings
 
     /// <summary>What it is called in a game's folder and in its pack: <c>settings/player.json</c>.</summary>
     public const string PathName = BuildSettings.FolderName + "/" + FileName;
+
+    /// <summary>What the file says its version with.</summary>
+    private const string VersionMarker = "abyssPlayer";
 
     /// <summary>The version of the file this build writes and reads.</summary>
     public const int CurrentVersion = 1;
@@ -385,7 +389,7 @@ public sealed class PlayerSettings
         {
             using JsonDocument document = JsonDocument.Parse(json);
             JsonElement root = document.RootElement;
-            int number = JsonFiles.VersionOf(root, "abyssPlayer", "Player settings", CurrentVersion);
+            int number = JsonFiles.VersionOf(root, VersionMarker, "Player settings", CurrentVersion);
 
             var settings = new PlayerSettings
             {
@@ -440,7 +444,7 @@ public sealed class PlayerSettings
             if (root.TryGetProperty("android", out JsonElement android))
             {
                 settings.AndroidPackage = JsonFiles.StringOrNull(android, "package");
-                settings.AndroidVersionCode = android.TryGetProperty("versionCode", out JsonElement code) && code.TryGetInt32(out int typed) ? typed : null;
+                settings.AndroidVersionCode = Number(android, "versionCode");
                 settings.AndroidIcon = Layers(android);
                 string? orientation = JsonFiles.StringOrNull(android, "orientation");
                 settings.AndroidOrientation = Enum.GetValues<ScreenOrientation>().FirstOrDefault(each => NameOf(each) == orientation, ScreenOrientation.Landscape);
@@ -455,7 +459,7 @@ public sealed class PlayerSettings
                 string? orientation = JsonFiles.StringOrNull(ios, "orientation");
                 settings.IOSOrientation = Enum.GetValues<ScreenOrientation>().FirstOrDefault(each => NameOf(each) == orientation, ScreenOrientation.Landscape);
                 settings.IOSStatusBarHidden = !ios.TryGetProperty("statusBarHidden", out JsonElement hidden) || hidden.GetBoolean();
-                settings.IOSBuildNumber = ios.TryGetProperty("buildNumber", out JsonElement build) && build.TryGetInt32(out int built) && IsIOSBuildNumber(built) ? built : null;
+                settings.IOSBuildNumber = Number(ios, "buildNumber") is { } built && IsIOSBuildNumber(built) ? built : null;
                 settings.IOSIcon = Layers(ios);
             }
 
@@ -478,152 +482,154 @@ public sealed class PlayerSettings
     }
 
     /// <summary>The settings as their file holds them: only what differs from what a game starts with.</summary>
-    public string ToJson()
+    public string ToJson() => JsonFiles.FileText(writer => Write(writer, every: false), JsonFiles.Options);
+
+    /// <summary>
+    /// Every field, by its place in <c>player.json</c> - <c>product</c>, <c>android.package</c> - valued as the file
+    /// writes it, null for none: what a profile's overrides are made of (<see cref="PlayerOverrides"/>).
+    /// </summary>
+    public IReadOnlyDictionary<string, JsonNode?> Fields()
     {
-        return JsonFiles.FileText(writer =>
+        var fields = new SortedDictionary<string, JsonNode?>(StringComparer.Ordinal);
+        PlayerOverrides.Flatten(JsonNode.Parse(JsonFiles.Text(writer => Write(writer, every: true))), string.Empty, fields);
+        fields.Remove(VersionMarker);
+        return fields;
+    }
+
+    /// <summary>Player as a build of <paramref name="profile"/> is made with: these settings, the fields it overrides set as it says; a copy of these for none.</summary>
+    /// <exception cref="FormatException">The profile sets a field to what Player does not read there.</exception>
+    public PlayerSettings For(BuildProfile? profile) => profile is null ? Copy() : With(profile.Player);
+
+    /// <summary>These settings with <paramref name="overrides"/>' fields set as they say: a copy, these left as they are.</summary>
+    /// <exception cref="FormatException">They set a field to what Player does not read there.</exception>
+    public PlayerSettings With(PlayerOverrides overrides)
+    {
+        ArgumentNullException.ThrowIfNull(overrides);
+        if (overrides.Count == 0)
         {
-            writer.WriteStartObject();
-            writer.WriteNumber("abyssPlayer", CurrentVersion);
-            WriteText(writer, "company", Company);
-            WriteText(writer, "product", Product);
-            writer.WriteString("version", Version);
-            WriteImage(writer, "icon", Icon);
+            return Copy();
+        }
 
-            if (Description is not null)
-            {
-                writer.WriteString("description", Description);
-            }
+        JsonObject tree = JsonNode.Parse(ToJson())!.AsObject();
+        overrides.Over(tree);
+        return Parse(tree.ToJsonString());
+    }
 
-            if (Copyright is not null)
-            {
-                writer.WriteString("copyright", Copyright);
-            }
+    /// <summary>
+    /// Writes the settings: only what differs from what a game starts with, as the file holds them; or, with
+    /// <paramref name="every"/>, every field, null for none, each section whole.
+    /// </summary>
+    private void Write(Utf8JsonWriter writer, bool every)
+    {
+        writer.WriteStartObject();
+        writer.WriteNumber(VersionMarker, CurrentVersion);
+        WriteText(writer, "company", Company, every);
+        WriteText(writer, "product", Product, every);
+        writer.WriteString("version", Version);
+        WriteImage(writer, "icon", Icon, every);
+        WriteNamed(writer, "description", Description, every);
+        WriteNamed(writer, "copyright", Copyright, every);
+        WriteNamed(writer, "identifier", Identifier, every);
 
-            if (Identifier is not null)
-            {
-                writer.WriteString("identifier", Identifier);
-            }
+        // Only when it is off: a game says nothing of what every game does.
+        if (every || !ThirdPartyNotices)
+        {
+            writer.WriteBoolean("thirdPartyNotices", ThirdPartyNotices);
+        }
 
-            // Only when it is off: a game says nothing of what every game does.
-            if (!ThirdPartyNotices)
-            {
-                writer.WriteBoolean("thirdPartyNotices", false);
-            }
+        // And only when it is Size, as written here: the build reads it from the file so, as
+        // `dotnet publish` alone does too (see dotnet/build/Abyss.Game.targets).
+        if (every || Optimize == BuildOptimization.Size)
+        {
+            writer.WriteString("optimize", Optimize == BuildOptimization.Size ? "size" : "speed");
+        }
 
-            // And only when it is Size, as written here: the build reads it from the file so, as
-            // `dotnet publish` alone does too (see dotnet/build/Abyss.Game.targets).
-            if (Optimize == BuildOptimization.Size)
-            {
-                writer.WriteString("optimize", "size");
-            }
+        // Likewise only when it is on, read from the file by the build.
+        if (every || CultureData)
+        {
+            writer.WriteBoolean("cultureData", CultureData);
+        }
 
-            // Likewise only when it is on, read from the file by the build.
-            if (CultureData)
-            {
-                writer.WriteBoolean("cultureData", true);
-            }
-
-            // The page for the web, where a game says anything of it but what every game has.
-            if (WebPage != WebPage.Branded || WebBackground != DefaultWebBackground || WebAccent != DefaultWebAccent || !WebBadge)
-            {
-                writer.WriteStartObject("web");
-                writer.WriteString("page", NameOf(WebPage));
-                writer.WriteString("background", WebBackground);
-                writer.WriteString("accent", WebAccent);
-                writer.WriteBoolean("badge", WebBadge);
-                writer.WriteEndObject();
-            }
-
-            writer.WriteStartObject("window");
-            writer.WriteString("fullscreen", Fullscreen switch
-            {
-                FullscreenMode.Borderless => "borderless",
-                FullscreenMode.Exclusive => "exclusive",
-                _ => "windowed",
-            });
-            writer.WriteNumber("width", Width);
-            writer.WriteNumber("height", Height);
-            writer.WriteBoolean("resizable", Resizable);
+        // The page for the web, where a game says anything of it but what every game has.
+        if (every || WebPage != WebPage.Branded || WebBackground != DefaultWebBackground || WebAccent != DefaultWebAccent || !WebBadge)
+        {
+            writer.WriteStartObject("web");
+            writer.WriteString("page", NameOf(WebPage));
+            writer.WriteString("background", WebBackground);
+            writer.WriteString("accent", WebAccent);
+            writer.WriteBoolean("badge", WebBadge);
             writer.WriteEndObject();
+        }
 
-            if (OverrideWindowsIcons || WindowsIcons.Count > 0)
+        writer.WriteStartObject("window");
+        writer.WriteString("fullscreen", Fullscreen switch
+        {
+            FullscreenMode.Borderless => "borderless",
+            FullscreenMode.Exclusive => "exclusive",
+            _ => "windowed",
+        });
+        writer.WriteNumber("width", Width);
+        writer.WriteNumber("height", Height);
+        writer.WriteBoolean("resizable", Resizable);
+        writer.WriteEndObject();
+
+        if (every || OverrideWindowsIcons || WindowsIcons.Count > 0)
+        {
+            writer.WriteStartObject("windows");
+            writer.WriteBoolean("overrideIcons", OverrideWindowsIcons);
+            writer.WriteStartObject("icons");
+            foreach (int size in WindowsIconSizes)
             {
-                writer.WriteStartObject("windows");
-                writer.WriteBoolean("overrideIcons", OverrideWindowsIcons);
-                writer.WriteStartObject("icons");
-                foreach (int size in WindowsIconSizes.Where(WindowsIcons.ContainsKey))
-                {
-                    WriteImage(writer, size.ToString(CultureInfo.InvariantCulture), WindowsIcons[size]);
-                }
-
-                writer.WriteEndObject();
-                writer.WriteEndObject();
-            }
-
-            if (MacBundleIdentifier is not null || !MacIcon.SaysNothing)
-            {
-                writer.WriteStartObject("mac");
-                if (MacBundleIdentifier is not null)
-                {
-                    writer.WriteString("bundleIdentifier", MacBundleIdentifier);
-                }
-
-                WriteLayers(writer, MacIcon);
-                writer.WriteEndObject();
-            }
-
-            if (AndroidPackage is not null || AndroidVersionCode is not null || AndroidOrientation != ScreenOrientation.Landscape || !AndroidFullscreen || AndroidMsaa != 1
-                || AndroidX64 || !AndroidIcon.SaysNothing)
-            {
-                writer.WriteStartObject("android");
-                if (AndroidPackage is not null)
-                {
-                    writer.WriteString("package", AndroidPackage);
-                }
-
-                if (AndroidVersionCode is { } code)
-                {
-                    writer.WriteNumber("versionCode", code);
-                }
-
-                WriteLayers(writer, AndroidIcon);
-
-                writer.WriteString("orientation", NameOf(AndroidOrientation));
-                writer.WriteBoolean("fullscreen", AndroidFullscreen);
-                if (AndroidMsaa != 1)
-                {
-                    writer.WriteNumber("msaa", AndroidMsaa);
-                }
-
-                if (AndroidX64)
-                {
-                    writer.WriteBoolean("x64", true);
-                }
-
-                writer.WriteEndObject();
-            }
-
-            if (IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden || IOSBuildNumber is not null || !IOSIcon.SaysNothing)
-            {
-                writer.WriteStartObject("ios");
-                if (IOSBundleIdentifier is not null)
-                {
-                    writer.WriteString("bundleIdentifier", IOSBundleIdentifier);
-                }
-
-                writer.WriteString("orientation", NameOf(IOSOrientation));
-                writer.WriteBoolean("statusBarHidden", IOSStatusBarHidden);
-                if (IOSBuildNumber is { } number)
-                {
-                    writer.WriteNumber("buildNumber", number);
-                }
-
-                WriteLayers(writer, IOSIcon);
-                writer.WriteEndObject();
+                WriteImage(writer, size.ToString(CultureInfo.InvariantCulture), WindowsIcons.GetValueOrDefault(size), every);
             }
 
             writer.WriteEndObject();
-        }, JsonFiles.Options);
+            writer.WriteEndObject();
+        }
+
+        if (every || MacBundleIdentifier is not null || !MacIcon.SaysNothing)
+        {
+            writer.WriteStartObject("mac");
+            WriteNamed(writer, "bundleIdentifier", MacBundleIdentifier, every);
+            WriteLayers(writer, MacIcon, every);
+            writer.WriteEndObject();
+        }
+
+        if (every || AndroidPackage is not null || AndroidVersionCode is not null || AndroidOrientation != ScreenOrientation.Landscape || !AndroidFullscreen || AndroidMsaa != 1
+            || AndroidX64 || !AndroidIcon.SaysNothing)
+        {
+            writer.WriteStartObject("android");
+            WriteNamed(writer, "package", AndroidPackage, every);
+            WriteNumber(writer, "versionCode", AndroidVersionCode, every);
+            WriteLayers(writer, AndroidIcon, every);
+
+            writer.WriteString("orientation", NameOf(AndroidOrientation));
+            writer.WriteBoolean("fullscreen", AndroidFullscreen);
+            if (every || AndroidMsaa != 1)
+            {
+                writer.WriteNumber("msaa", AndroidMsaa);
+            }
+
+            if (every || AndroidX64)
+            {
+                writer.WriteBoolean("x64", AndroidX64);
+            }
+
+            writer.WriteEndObject();
+        }
+
+        if (every || IOSBundleIdentifier is not null || IOSOrientation != ScreenOrientation.Landscape || !IOSStatusBarHidden || IOSBuildNumber is not null || !IOSIcon.SaysNothing)
+        {
+            writer.WriteStartObject("ios");
+            WriteNamed(writer, "bundleIdentifier", IOSBundleIdentifier, every);
+            writer.WriteString("orientation", NameOf(IOSOrientation));
+            writer.WriteBoolean("statusBarHidden", IOSStatusBarHidden);
+            WriteNumber(writer, "buildNumber", IOSBuildNumber, every);
+            WriteLayers(writer, IOSIcon, every);
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndObject();
     }
 
     /// <summary>Writes Player into a game's folder, making its settings folder if it has none.</summary>
@@ -733,38 +739,21 @@ public sealed class PlayerSettings
             Image(icon, "monochrome"));
     }
 
-    /// <summary>A platform's icon layers into its section, as <c>icon</c>; nothing where none is set.</summary>
-    private static void WriteLayers(Utf8JsonWriter writer, IconLayers layers)
+    /// <summary>A platform's icon layers into its section, as <c>icon</c>; nothing where none is set, unless <paramref name="every"/> asks for each layer, null for none.</summary>
+    private static void WriteLayers(Utf8JsonWriter writer, IconLayers layers, bool every)
     {
-        if (layers.SaysNothing)
+        if (!every && layers.SaysNothing)
         {
             return;
         }
 
         writer.WriteStartObject("icon");
-        if (layers.Background is { } background)
-        {
-            WriteImage(writer, "background", background);
-        }
-
-        if (layers.BackgroundColor is { } color)
-        {
-            writer.WriteString("backgroundColor", color);
-        }
-
-        if (layers.Foreground is { } foreground)
-        {
-            WriteImage(writer, "foreground", foreground);
-        }
-
-        if (layers.Monochrome is { } monochrome)
-        {
-            WriteImage(writer, "monochrome", monochrome);
-        }
-
+        WriteImage(writer, "background", layers.Background, every);
+        WriteNamed(writer, "backgroundColor", layers.BackgroundColor, every);
+        WriteImage(writer, "foreground", layers.Foreground, every);
+        WriteImage(writer, "monochrome", layers.Monochrome, every);
         writer.WriteEndObject();
     }
-
 
     private static SettingsImage? Image(JsonElement element, string name) =>
         element.TryGetProperty(name, out JsonElement value) ? Image(value) : null;
@@ -777,18 +766,51 @@ public sealed class PlayerSettings
     private static int Size(JsonElement window, string name, int fallback) =>
         window.TryGetProperty(name, out JsonElement value) && value.TryGetInt32(out int size) && size > 0 ? size : fallback;
 
-    private static void WriteText(Utf8JsonWriter writer, string name, string value)
+    /// <summary>A whole number of a section's; null for none, written as null or not at all.</summary>
+    private static int? Number(JsonElement section, string name) =>
+        section.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number) ? number : null;
+
+    private static void WriteText(Utf8JsonWriter writer, string name, string value, bool every)
     {
-        if (value.Length > 0)
+        if (every || value.Length > 0)
         {
             writer.WriteString(name, value);
         }
     }
 
-    private static void WriteImage(Utf8JsonWriter writer, string name, SettingsImage? image)
+    private static void WriteNamed(Utf8JsonWriter writer, string name, string? value, bool every)
+    {
+        if (value is not null)
+        {
+            writer.WriteString(name, value);
+        }
+        else if (every)
+        {
+            writer.WriteNull(name);
+        }
+    }
+
+    private static void WriteNumber(Utf8JsonWriter writer, string name, int? value, bool every)
+    {
+        if (value is { } number)
+        {
+            writer.WriteNumber(name, number);
+        }
+        else if (every)
+        {
+            writer.WriteNull(name);
+        }
+    }
+
+    private static void WriteImage(Utf8JsonWriter writer, string name, SettingsImage? image, bool every = false)
     {
         if (image is null)
         {
+            if (every)
+            {
+                writer.WriteNull(name);
+            }
+
             return;
         }
 

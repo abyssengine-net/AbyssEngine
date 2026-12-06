@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-The game as an application: its name, maker and version from its Player settings; whether it is running in the editor; quitting from its code (a main menu's Exit) and whether quitting is possible; and opening a web page (an About screen's link). [`World.Application`](abyss.core.world.md#application).
+The game as an application: its name, maker and version from its Player settings, and the build profile it was built with; whether it is running in the editor; quitting from its code (a main menu's Exit) and whether quitting is possible; and opening a web page (an About screen's link). [`World.Application`](abyss.core.world.md#application).
 
 ```csharp
 public sealed class GameApplication
@@ -41,6 +41,14 @@ public string Version { get; private set; }
 ```
 
 Its version, as Player says: `major.minor.patch`.
+
+### Profile
+
+```csharp
+public string Profile { get; private set; }
+```
+
+The build profile it was built with, by its id - `android-google`, `win64-demo` - as Build Settings lists it; in the editor, the one picked. Empty where none is known: a game played from its folder.
 
 ### InEditor
 
@@ -136,16 +144,17 @@ Opens a web page: in the system's browser, or in a new tab where the game plays 
 ### Start
 
 ```csharp
-public void Start(PlayerSettings player, string product, bool inEditor)
+public void Start(PlayerSettings player, string product, bool inEditor, string profile = "")
 ```
 
 Says what the game is, from its Player settings, as it starts: in the editor where `inEditor`. The player's and the editor's to call, as a game starts or is played.
 
 **Parameters**
 
-- `player`
-- `product`
-- `inEditor`
+- `player`: Its Player, as the profile built or picked makes it.
+- `product`: What it is called.
+- `inEditor`: Whether it is played in the editor.
+- `profile`: The build profile it is, by its id; empty for none known.
 
 ### TakeQuit
 

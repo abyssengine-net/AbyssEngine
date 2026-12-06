@@ -121,8 +121,8 @@ internal static partial class Program
         return scripts;
     }
 
-    /// <summary>A game's Player as its file says now; the defaults for no game, or a file that cannot be read.</summary>
-    internal static PlayerSettings ReadPlayer(string home)
+    /// <summary>A game's Player as its file says now, and <paramref name="profile"/> makes it; the defaults for no game, or a file that cannot be read.</summary>
+    internal static PlayerSettings ReadPlayer(string home, BuildProfile? profile = null)
     {
         if (home.Length == 0)
         {
@@ -131,7 +131,7 @@ internal static partial class Program
 
         try
         {
-            return PlayerSettings.Read(home);
+            return PlayerSettings.Read(home).For(profile);
         }
         catch (Exception unread) when (unread is FormatException or IOException)
         {

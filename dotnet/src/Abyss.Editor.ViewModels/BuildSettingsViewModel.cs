@@ -34,7 +34,8 @@ public sealed record BuildSceneRow(string Path, AssetGuid Guid, bool Enabled, in
 /// <para>
 /// Scenes are added by dropping them from the Project panel where they should go, or with the scenes
 /// open in the hierarchy, at the end; only <c>.scene</c> files, each once. They can be ticked and
-/// unticked, dragged to another place and removed.
+/// unticked, dragged to another place and removed. The list is the game's, which every profile builds,
+/// unless the profile shown overrides it with its own (<see cref="OverrideScenes"/>).
 /// </para>
 /// <para>Interface thread.</para>
 /// </remarks>
@@ -109,11 +110,42 @@ public sealed class BuildSettingsViewModel
     {
         ArgumentNullException.ThrowIfNull(profile);
 
-        if (_profiles.Contains(profile))
+        if (_profiles.Contains(profile) && profile != _shown)
         {
             _shown = profile;
+
+            // Its scenes may be its own: another list, packing others.
+            Picked = null;
+            _reachStale = true;
+            Rows();
         }
     }
+
+    /// <summary>
+    /// Whether the profile shown builds scenes of its own, the list shown, in place of the game's: Override Scenes.
+    /// Turned on, its list starts as the game's; turned off, its own is dropped. Written at once.
+    /// </summary>
+    public bool OverrideScenes
+    {
+        get => _shown.Scenes is not null;
+        set
+        {
+            if (value == OverrideScenes)
+            {
+                return;
+            }
+
+            _shown.Scenes = value ? [.. _settings.Scenes] : null;
+            Picked = null;
+            Save(profiles: true);
+        }
+    }
+
+    /// <summary>Writes the profiles, one of which changed elsewhere - its fields of Player, on Player's page - and shows them again.</summary>
+    public void ProfileChanged() => Save(profiles: true);
+
+    /// <summary>The scenes the list shows and changes: the profile shown's own, or the game's.</summary>
+    private List<BuildScene> Listed => _shown.Scenes ?? _settings.Scenes;
 
     /// <summary>Picks a profile of <see cref="Profiles"/> on this computer: kept, and the game compiled again with its symbols where they differ.</summary>
     public void Activate(BuildProfile profile)
@@ -304,7 +336,7 @@ public sealed class BuildSettingsViewModel
         }
     }
 
-    /// <summary>The scenes in the build, in its order.</summary>
+    /// <summary>The scenes in a build of the profile shown, in its order: its own where it overrides them, else the game's.</summary>
     public IReadOnlyList<BuildSceneRow> Scenes { get; private set; } = [];
 
     /// <summary>
@@ -650,42 +682,42 @@ public sealed class BuildSettingsViewModel
     /// <summary>Ticks a scene into the build, or takes it out, keeping its place in the list.</summary>
     public void Toggle(int at)
     {
-        if (at < 0 || at >= _settings.Scenes.Count)
+        if (at < 0 || at >= Listed.Count)
         {
             return;
         }
 
-        BuildScene scene = _settings.Scenes[at];
-        _settings.Scenes[at] = scene with { Enabled = !scene.Enabled };
-        Save();
+        BuildScene scene = Listed[at];
+        Listed[at] = scene with { Enabled = !scene.Enabled };
+        Save(profiles: OverrideScenes);
     }
 
     /// <summary>Moves a scene to another place: before the one at <paramref name="to"/>, or last for the count.</summary>
     public void Move(int from, int to)
     {
-        if (from < 0 || from >= _settings.Scenes.Count || to < 0 || to > _settings.Scenes.Count || to == from || to == from + 1)
+        if (from < 0 || from >= Listed.Count || to < 0 || to > Listed.Count || to == from || to == from + 1)
         {
             return;
         }
 
-        BuildScene scene = _settings.Scenes[from];
-        _settings.Scenes.RemoveAt(from);
-        _settings.Scenes.Insert(to > from ? to - 1 : to, scene);
+        BuildScene scene = Listed[from];
+        Listed.RemoveAt(from);
+        Listed.Insert(to > from ? to - 1 : to, scene);
         Picked = to > from ? to - 1 : to;
-        Save();
+        Save(profiles: OverrideScenes);
     }
 
     /// <summary>Takes a scene out of the list.</summary>
     public void Remove(int at)
     {
-        if (at < 0 || at >= _settings.Scenes.Count)
+        if (at < 0 || at >= Listed.Count)
         {
             return;
         }
 
-        _settings.Scenes.RemoveAt(at);
+        Listed.RemoveAt(at);
         Picked = null;
-        Save();
+        Save(profiles: OverrideScenes);
     }
 
     /// <summary>
@@ -697,7 +729,7 @@ public sealed class BuildSettingsViewModel
     {
         ArgumentNullException.ThrowIfNull(paths);
 
-        int place = Math.Clamp(at ?? _settings.Scenes.Count, 0, _settings.Scenes.Count);
+        int place = Math.Clamp(at ?? Listed.Count, 0, Listed.Count);
         int added = 0;
 
         foreach (string given in paths)
@@ -708,18 +740,18 @@ public sealed class BuildSettingsViewModel
             }
 
             AssetGuid id = _project.Database.IdOf(path);
-            if (_settings.Scenes.Exists(scene => string.Equals(scene.Path, path, StringComparison.OrdinalIgnoreCase) || (id.Known && scene.Guid == id)))
+            if (Listed.Exists(scene => string.Equals(scene.Path, path, StringComparison.OrdinalIgnoreCase) || (id.Known && scene.Guid == id)))
             {
                 continue;
             }
 
-            _settings.Scenes.Insert(place + added, new BuildScene(path, id));
+            Listed.Insert(place + added, new BuildScene(path, id));
             added++;
         }
 
         if (added > 0)
         {
-            Save();
+            Save(profiles: OverrideScenes);
         }
 
         return added;
@@ -970,12 +1002,12 @@ public sealed class BuildSettingsViewModel
     /// </summary>
     private void Rows()
     {
-        var rows = new List<BuildSceneRow>(_settings.Scenes.Count);
+        var rows = new List<BuildSceneRow>(Listed.Count);
         int index = 0;
         string root = _project.Root;
         var packed = _reached.ToDictionary(scene => scene.Path, StringComparer.OrdinalIgnoreCase);
 
-        foreach (BuildScene scene in _settings.Scenes)
+        foreach (BuildScene scene in Listed)
         {
             string path = root.Length > 0 ? _project.Database.Resolve(scene.Guid, scene.Path) ?? scene.Path : scene.Path;
             bool missing = root.Length > 0 && !File.Exists(Path.Combine(root, path));
@@ -1010,7 +1042,7 @@ public sealed class BuildSettingsViewModel
         if (_reaching is null && _reachStale && _project.Home.Length > 0)
         {
             _reachStale = false;
-            _reaching = _pack.ScenesReached();
+            _reaching = _pack.ScenesReached(_shown);
         }
     }
 

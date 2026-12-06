@@ -233,10 +233,12 @@ internal sealed partial class Panels
 
         ImGui.BeginDisabled(settings.Problem is not null);
         float column = em * 11f;
+        DrawPlayerProfile(settings, column, em);
+        ImGui.Spacing();
 
         if (SettingsSection("identity", null, "Identity", "the game, as a player sees it"))
         {
-            SettingsLabel(settings, "Company Name", column);
+            SettingsLabel(settings, "Company Name", column, PlayerField.Company);
             string company = settings.Company;
             if (ImGui.InputText("##company", ref company, NameLimit))
             {
@@ -245,7 +247,7 @@ internal sealed partial class Panels
 
             SettingsFinished("company");
 
-            SettingsLabel(settings, "Product Name", column);
+            SettingsLabel(settings, "Product Name", column, PlayerField.Product);
             string product = settings.Product;
             if (ImGui.InputTextWithHint("##product", settings.ProductHint, ref product, NameLimit))
             {
@@ -256,7 +258,7 @@ internal sealed partial class Panels
             Tooltips.ForItem(settings.Product.Length == 0 ? "Empty: the game is called what its folder is" : null);
 
             // What macOS's and Android's sections follow until they are given their own.
-            SettingsLabel(settings, "Identifier", column);
+            SettingsLabel(settings, "Identifier", column, PlayerField.Identifier);
             string identifier = settings.Identifier;
             if (ImGui.InputText("##identifier", ref identifier, NameLimit))
             {
@@ -267,7 +269,7 @@ internal sealed partial class Panels
             Tooltips.ForItem("What macOS and Android know the app by, unless their own sections give it another: a domain you own reversed and the game, as net.example.game");
             Warned(settings.IdentifierProblem);
 
-            SettingsLabel(settings, "Version", column);
+            SettingsLabel(settings, "Version", column, PlayerField.Version);
             ImGui.SetNextItemWidth(em * 7f);
             string version = settings.Version;
             if (ImGui.InputText("##version", ref version, NameLimit))
@@ -280,7 +282,7 @@ internal sealed partial class Panels
             Said($"major.minor.patch · the file version is {settings.FileVersion}");
 
             // Every platform's that says one: Windows' file properties, and a Mac app's About box.
-            SettingsLabel(settings, "Copyright", column);
+            SettingsLabel(settings, "Copyright", column, PlayerField.Copyright);
             FollowingText(
                 "copyright",
                 settings.Copyright,
@@ -291,13 +293,13 @@ internal sealed partial class Panels
 
         if (SettingsSection("icon", null, "Icon", "an image from the assets"))
         {
-            SettingsLabel(settings, "Default Icon", column);
+            SettingsLabel(settings, "Default Icon", column, PlayerField.Icon);
             DrawIconSlot(settings);
         }
 
         if (SettingsSection("licenses", null, "Licenses", "what goes beside the game"))
         {
-            SettingsLabel(settings, "Third-Party Notices", column);
+            SettingsLabel(settings, "Third-Party Notices", column, PlayerField.ThirdPartyNotices);
             bool notices = settings.ThirdPartyNotices;
             if (ImGui.Checkbox("##notices", ref notices))
             {
@@ -313,7 +315,7 @@ internal sealed partial class Panels
 
         if (SettingsSection("compiled", null, "Executable", "what it is compiled for"))
         {
-            SettingsLabel(settings, "Optimize For", column);
+            SettingsLabel(settings, "Optimize For", column, PlayerField.Optimize);
             foreach (BuildOptimization choice in (ReadOnlySpan<BuildOptimization>)[BuildOptimization.Speed, BuildOptimization.Size])
             {
                 if (choice != BuildOptimization.Speed)
@@ -334,7 +336,7 @@ internal sealed partial class Panels
             ImGui.SameLine();
             Said(settings.Optimize == BuildOptimization.Size ? OptimizeSize : OptimizeSpeed);
 
-            SettingsLabel(settings, "Culture Data", column);
+            SettingsLabel(settings, "Culture Data", column, PlayerField.CultureData);
             bool culture = settings.CultureData;
             if (ImGui.Checkbox("##culture", ref culture))
             {
@@ -351,6 +353,7 @@ internal sealed partial class Panels
         ImGui.Spacing();
         DrawPlayerTabs(settings, column, em);
         ImGui.EndDisabled();
+        DrawPlayerRevert(settings);
 
         // The page has no padding of its own: scrolled to its end, the last row's frame would be cut by its edge.
         ImGui.Dummy(new Vector2(0f, em));
@@ -388,8 +391,15 @@ internal sealed partial class Panels
         // A tab asked for is selected a frame later; until then the one shown is not the one chosen.
         GamePlatform wanted = settings.PlayerPlatform;
         bool asking = wanted != _playerTabShown;
+        BuildProfile? profile = settings.ShownProfile;
         foreach ((GamePlatform platform, string icon) in PlayerTabs)
         {
+            // Shown for a profile, its own platform's alone: another's fields are not built by it.
+            if (profile is not null && BuildProfiles.PlatformOf(profile) != platform)
+            {
+                continue;
+            }
+
             bool found = settings.Found(platform);
             if (found)
             {
@@ -459,7 +469,7 @@ internal sealed partial class Panels
     {
         if (SettingsSection("resolution", null, "Resolution", "the same on Windows, Linux and macOS"))
         {
-            SettingsLabel(settings, "Fullscreen Mode", column);
+            SettingsLabel(settings, "Fullscreen Mode", column, PlayerField.Fullscreen);
             int mode = (int)settings.Fullscreen;
             if (ImGui.Combo("##fullscreen", ref mode, "Windowed\0Borderless Fullscreen\0Exclusive Fullscreen\0"))
             {
@@ -473,7 +483,7 @@ internal sealed partial class Panels
             bool windowed = settings.Fullscreen == FullscreenMode.Windowed;
             string? why = windowed ? null : "Fullscreen is the size of the screen it is on";
             ImGui.BeginDisabled(!windowed);
-            SettingsLabel(settings, "Default Window Size", column);
+            SettingsLabel(settings, "Default Window Size", column, PlayerField.Width, PlayerField.Height);
             ImGui.SetNextItemWidth(em * 5f);
             int width = settings.Width;
             if (ImGui.InputInt("##width", ref width, 0, 0))
@@ -496,7 +506,7 @@ internal sealed partial class Panels
             SettingsFinished("height");
             Tooltips.ForItem(why);
 
-            SettingsLabel(settings, "Resizable Window", column);
+            SettingsLabel(settings, "Resizable Window", column, PlayerField.Resizable);
             bool resizable = settings.Resizable;
             if (ImGui.Checkbox("##resizable", ref resizable))
             {
@@ -513,7 +523,7 @@ internal sealed partial class Panels
     /// <summary>Player's Windows tab: the executable's details and icons, and what Windows will show of it.</summary>
     private void DrawWindowsPlayer(ProjectSettingsViewModel settings, float column, float em)
     {
-        SettingsLabel(settings, "File Description", column);
+        SettingsLabel(settings, "File Description", column, PlayerField.Description);
         FollowingText(
             "description",
             settings.Description,
@@ -521,7 +531,7 @@ internal sealed partial class Panels
             settings.SetDescription,
             "The Product Name until you type one of your own; empty it to follow again");
 
-        SettingsLabel(settings, "Override for Windows", column);
+        SettingsLabel(settings, "Override for Windows", column, PlayerField.OverrideWindowsIcons, PlayerField.WindowsIcons);
         bool overriding = settings.OverrideWindowsIcons;
         if (ImGui.Checkbox("##override", ref overriding))
         {
@@ -545,7 +555,7 @@ internal sealed partial class Panels
     /// <summary>Player's macOS tab: what the app is known by, and its icon.</summary>
     private void DrawMacPlayer(ProjectSettingsViewModel settings, float column)
     {
-        SettingsLabel(settings, "Bundle Identifier", column);
+        SettingsLabel(settings, "Bundle Identifier", column, PlayerField.MacBundleIdentifier);
         FollowingText(
             "bundle",
             settings.BundleIdentifier,
@@ -560,7 +570,7 @@ internal sealed partial class Panels
     /// <summary>Player's iOS tab: what the app is known by, how it is held, its build number, and its icon.</summary>
     private void DrawIOSPlayer(ProjectSettingsViewModel settings, float column)
     {
-        SettingsLabel(settings, "Bundle Identifier", column);
+        SettingsLabel(settings, "Bundle Identifier", column, PlayerField.IOSBundleIdentifier);
         FollowingText(
             "ios-bundle",
             settings.IOSBundleIdentifier,
@@ -570,7 +580,7 @@ internal sealed partial class Panels
             "What iOS and the App Store know the app by: a domain you own reversed and the game, as net.example.game. The App Store never lets it change. An iOS build asks for one.");
         Warned(settings.IOSBundleIdentifierProblem);
 
-        SettingsLabel(settings, "Orientation", column);
+        SettingsLabel(settings, "Orientation", column, PlayerField.IOSOrientation);
         int orientation = (int)settings.IOSOrientation;
         if (ImGui.Combo("##ios-orientation", ref orientation, "Landscape\0Portrait\0Auto Rotation\0"))
         {
@@ -586,7 +596,7 @@ internal sealed partial class Panels
             _ => "Any way, turned as the device is unless its owner has locked it",
         });
 
-        SettingsLabel(settings, "Hide Status Bar", column);
+        SettingsLabel(settings, "Hide Status Bar", column, PlayerField.IOSStatusBarHidden);
         bool hidden = settings.IOSStatusBarHidden;
         if (ImGui.Checkbox("##ios-status-bar", ref hidden))
         {
@@ -597,7 +607,7 @@ internal sealed partial class Panels
         SettingsPlaced("ios-status-bar");
         Tooltips.ForItem("The time, the signal and the battery hidden over the game");
 
-        SettingsLabel(settings, "Build Number", column);
+        SettingsLabel(settings, "Build Number", column, PlayerField.IOSBuildNumber);
         FollowingText(
             "ios-build-number",
             settings.IOSBuildNumber,
@@ -612,7 +622,7 @@ internal sealed partial class Panels
     /// <summary>Player's Web tab: the page the game plays on.</summary>
     private void DrawWebPlayer(ProjectSettingsViewModel settings, float column)
     {
-        SettingsLabel(settings, "Web Page", column);
+        SettingsLabel(settings, "Web Page", column, PlayerField.WebPage);
         bool own = settings.HasOwnWebPage;
         foreach ((WebPage page, string name, string tip) in WebPages)
         {
@@ -639,15 +649,15 @@ internal sealed partial class Panels
             Tooltips.ForItem(missing ? "The game's own page, web/index.html, once the game has one: it calls play() from abyss-web.js, as the engine's pages do" : tip);
         }
 
-        SettingsLabel(settings, "Background Color", column);
+        SettingsLabel(settings, "Background Color", column, PlayerField.WebBackground);
         WebColor("web-background", settings.WebBackground, color => settings.WebBackground = color);
         Tooltips.ForItem("Behind the game's icon and name as it loads, and round its box on the Framed page");
 
-        SettingsLabel(settings, "Accent Color", column);
+        SettingsLabel(settings, "Accent Color", column, PlayerField.WebAccent);
         WebColor("web-accent", settings.WebAccent, color => settings.WebAccent = color);
         Tooltips.ForItem("The page's bar and its buttons: Fullscreen, Play");
 
-        SettingsLabel(settings, "Engine Badge", column);
+        SettingsLabel(settings, "Engine Badge", column, PlayerField.WebBadge);
         bool badge = settings.WebBadge;
         if (ImGui.Checkbox("##web-badge", ref badge))
         {
@@ -664,7 +674,7 @@ internal sealed partial class Panels
     /// <summary>Player's Android tab: what the app is known by and how it is held, and its icon.</summary>
     private void DrawAndroidPlayer(ProjectSettingsViewModel settings, float column)
     {
-        SettingsLabel(settings, "Package Name", column);
+        SettingsLabel(settings, "Package Name", column, PlayerField.AndroidPackage);
         FollowingText(
             "android-package",
             settings.AndroidPackage,
@@ -674,7 +684,7 @@ internal sealed partial class Panels
             "What Android and Google Play know the app by: a domain you own reversed and the game, as net.example.game. Google Play never lets it change. An Android build asks for one.");
         Warned(settings.AndroidPackageProblem);
 
-        SettingsLabel(settings, "Version Code", column);
+        SettingsLabel(settings, "Version Code", column, PlayerField.AndroidVersionCode);
         FollowingText(
             "android-version-code",
             settings.AndroidVersionCode,
@@ -684,7 +694,7 @@ internal sealed partial class Panels
             $"The number Google Play tells one upload from another by, each larger than the last; players see the Version. A build server gives its own with {BuildOverrides.AndroidVersionCodeSwitch} or {BuildOverrides.AndroidVersionCodeVariable}.");
         Warned(settings.AndroidVersionCodeProblem);
 
-        SettingsLabel(settings, "Orientation", column);
+        SettingsLabel(settings, "Orientation", column, PlayerField.AndroidOrientation);
         int orientation = (int)settings.AndroidOrientation;
         if (ImGui.Combo("##android-orientation", ref orientation, "Landscape\0Portrait\0Auto Rotation\0"))
         {
@@ -700,7 +710,7 @@ internal sealed partial class Panels
             _ => "Any way, turned as the device is unless its owner has locked it",
         });
 
-        SettingsLabel(settings, "Hide System Bars", column);
+        SettingsLabel(settings, "Hide System Bars", column, PlayerField.AndroidFullscreen);
         bool fullscreen = settings.AndroidFullscreen;
         if (ImGui.Checkbox("##android-fullscreen", ref fullscreen))
         {
@@ -711,7 +721,7 @@ internal sealed partial class Panels
         SettingsPlaced("android-fullscreen");
         Tooltips.ForItem("The status bar and the navigation bar hidden, the game on the whole screen; a swipe from an edge shows them for a moment");
 
-        SettingsLabel(settings, "Anti-Aliasing", column);
+        SettingsLabel(settings, "Anti-Aliasing", column, PlayerField.AndroidMsaa);
         int[] samples = [1, 2, 4, 8];
         int msaa = Math.Max(0, Array.IndexOf(samples, settings.AndroidMsaa));
         if (ImGui.Combo("##android-msaa", ref msaa, "Off\02x MSAA\04x MSAA\08x MSAA\0"))
@@ -724,7 +734,7 @@ internal sealed partial class Panels
         Tooltips.ForItem("The MSAA a camera draws with on Android where it says none of its own in the Inspector. Off unless you choose: a phone's GPU pays for MSAA in every pass a picture is drawn in");
 
         // 64-bit ARM always, which Google Play asks of every app; x86-64 as well where it is ticked.
-        SettingsLabel(settings, "Target Architectures", column);
+        SettingsLabel(settings, "Target Architectures", column, PlayerField.AndroidX64);
         ImGui.BeginDisabled();
         bool arm = true;
         ImGui.Checkbox("ARM64##android-arm64", ref arm);
@@ -1917,8 +1927,12 @@ internal sealed partial class Panels
         _ => Icons.GameController,
     };
 
-    /// <summary>A field's label, lit when the search finds it, and the field after it at <paramref name="column"/>, as wide as there is room.</summary>
-    private static void SettingsLabel(ProjectSettingsViewModel settings, string label, float column)
+    /// <summary>
+    /// A field's label, lit when the search finds it, and the field after it at <paramref name="column"/>, as wide as
+    /// there is room. Where Player is shown for a profile that sets one of <paramref name="fields"/> of its own, a dot
+    /// after the label marks it, as a prefab instance's change is marked, and a click on it offers Revert.
+    /// </summary>
+    private void SettingsLabel(ProjectSettingsViewModel settings, string label, float column, params string[] fields)
     {
         ImGui.AlignTextToFramePadding();
         if (settings.Found(label))
@@ -1930,8 +1944,97 @@ internal sealed partial class Panels
             ImGui.TextUnformatted(label);
         }
 
+        if (fields.Length > 0 && settings.Overrides(fields))
+        {
+            const float Dot = 3f;
+            ImGui.SameLine(0f, Dot);
+            Vector2 at = ImGui.GetCursorScreenPos();
+            float height = ImGui.GetFrameHeight();
+            ImGui.Dummy(new Vector2(4f * Dot, height));
+            ImGui.GetWindowDrawList().AddCircleFilled(new Vector2(at.X + (2f * Dot), at.Y + (height / 2f)), Dot, ImGui.ColorConvertFloat4ToU32(PrefabColor));
+            SettingsPlaced($"overridden:{fields[0]}");
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            }
+
+            Tooltips.ForItem($"{settings.ShownProfile?.Name}'s own: Player says otherwise. Click to revert it to Player's");
+            if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
+            {
+                _playerOverrideClicked = fields;
+            }
+        }
+
         ImGui.SameLine(column);
         ImGui.SetNextItemWidth(-1f);
+    }
+
+    /// <summary>The fields of the overridden row whose mark was clicked this frame, for Revert to be offered over the page.</summary>
+    private string[]? _playerOverrideClicked;
+
+    /// <summary>The fields Revert is offered for while its menu is open.</summary>
+    private string[]? _playerReverting;
+
+    /// <summary>The menu a click on an overridden row's mark opens: Revert, back to Player's.</summary>
+    private void DrawPlayerRevert(ProjectSettingsViewModel settings)
+    {
+        if (_playerOverrideClicked is { } clicked)
+        {
+            _playerReverting = clicked;
+            _playerOverrideClicked = null;
+            ImGui.OpenPopup("##player-overridden");
+        }
+
+        if (_playerReverting is { } reverting && ImGui.BeginPopup("##player-overridden"))
+        {
+            if (Buttons.MenuItem("Revert to Player's"))
+            {
+                _settingsLater += () => settings.Revert(reverting);
+            }
+
+            SettingsPlaced("overridden:revert");
+            ImGui.EndPopup();
+        }
+    }
+
+    /// <summary>
+    /// Which profile Player is shown for: All Profiles, Player's own file, or one of Build Settings' profiles, whose
+    /// changes are then its own, with how many it has.
+    /// </summary>
+    private void DrawPlayerProfile(ProjectSettingsViewModel settings, float column, float em)
+    {
+        const string All = "All Profiles";
+        BuildProfile? shown = settings.ShownProfile;
+        SettingsLabel(settings, "Build Profile", column);
+        ImGui.SetNextItemWidth(em * 14f);
+        if (ImGui.BeginCombo("##player-profile", shown is null ? All : $"{PlatformIcon(BuildProfiles.PlatformOf(shown))} {shown.Name}"))
+        {
+            if (Buttons.Selectable(All, shown is null))
+            {
+                _settingsLater += () => settings.PlayerProfile = null;
+            }
+
+            foreach (BuildProfile profile in settings.Profiles())
+            {
+                string id = profile.Id;
+                if (Buttons.Selectable($"{PlatformIcon(BuildProfiles.PlatformOf(profile))} {profile.Name}##{id}", profile == shown))
+                {
+                    _settingsLater += () => settings.PlayerProfile = id;
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        SettingsPlaced("player-profile");
+        Tooltips.ForItem(shown is null
+            ? "What every profile builds. Pick a profile to give it values of its own"
+            : $"What {shown.Name} builds: a value changed is its own, marked by a dot, the rest Player's");
+        if (shown is not null)
+        {
+            ImGui.SameLine();
+            Said(shown.Player.Count == 1 ? "1 field its own" : $"{shown.Player.Count} fields its own");
+        }
     }
 
     /// <summary>Saves Player once the field just drawn is let go of after an edit, and keeps where it was.</summary>
@@ -1979,7 +2082,7 @@ internal sealed partial class Panels
             Said(layers.SaysNothing && settings.Icon is null ? "None: give the game a Default Icon, or set its layers" : "Not shown");
         }
 
-        SettingsLabel(settings, "Background", column);
+        SettingsLabel(settings, "Background", column, PlayerField.IconLayer(platform, IconLayer.Background), PlayerField.IconBackgroundColor(platform));
         int kind = settings.BackgroundIsColor(platform) ? 1 : 0;
         ImGui.SetNextItemWidth(ImGui.GetFontSize() * 5.5f);
         if (ImGui.Combo($"##{key}-background-kind", ref kind, "Image\0Color\0"))
@@ -2008,12 +2111,12 @@ internal sealed partial class Panels
             DrawLayerSlot(settings, platform, IconLayer.Background, key, first + 1, layers.Background, layers.SaysNothing ? "Default Icon" : "None");
         }
 
-        SettingsLabel(settings, "Foreground", column);
+        SettingsLabel(settings, "Foreground", column, PlayerField.IconLayer(platform, IconLayer.Foreground));
         DrawLayerSlot(settings, platform, IconLayer.Foreground, key, first + 2, layers.Foreground, "None");
 
         if (platform == LayeredPlatform.Android)
         {
-            SettingsLabel(settings, "Monochrome", column);
+            SettingsLabel(settings, "Monochrome", column, PlayerField.IconLayer(platform, IconLayer.Monochrome));
             DrawLayerSlot(settings, platform, IconLayer.Monochrome, key, first + 3, layers.Monochrome, "None");
         }
     }

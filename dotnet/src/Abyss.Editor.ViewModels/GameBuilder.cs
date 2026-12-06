@@ -479,7 +479,7 @@ public sealed class GameBuilder
 
         _folder = Path.GetFullPath(folder);
         _clock.Restart();
-        _name = NameOf(_project.Home);
+        _name = NameOf(_project.Home, Profile);
         _packed = null;
 
         if (Publisher is null)
@@ -496,7 +496,13 @@ public sealed class GameBuilder
             return;
         }
 
-        Overrides = CommandLine.Over(environment);
+        Overrides = CommandLine.Over(environment) with { Profile = Profile };
+        if (Profile.Scenes is not null || Profile.Player.Count > 0)
+        {
+            string?[] own = [Profile.Scenes is null ? null : "scenes", Profile.Player.Count == 0 ? null : $"Player's {string.Join(", ", Profile.Player.Fields)}"];
+            Log.Write(LogSeverity.Info, Source, $"{Profile.Name} builds {_name} with its own {string.Join(" and ", own.OfType<string>())}");
+        }
+
         if (!Overrides.SaysNothing)
         {
             Log.Write(LogSeverity.Info, Source, $"building {_name} with {Overrides.Said()}, past what Player says");
@@ -600,12 +606,12 @@ public sealed class GameBuilder
     }
 
     /// <summary>What stops a Mac app's build before it starts: no bundle identifier, or one Apple refuses; null for nothing.</summary>
-    private string? MacRefused() => PlayerRefused(Platform, PlayerSettings.Read(_project.Home));
+    private string? MacRefused() => PlayerRefused(Platform, Overrides.PlayerOf(_project.Home));
 
     /// <summary>What stops an Android build before it starts: no package name, or one Android refuses, or tools not on this computer; null for nothing.</summary>
     private string? AndroidRefused()
     {
-        PlayerSettings player = Overrides.Applied(PlayerSettings.Read(_project.Home));
+        PlayerSettings player = Overrides.PlayerOf(_project.Home);
         if (PlayerRefused(GamePlatform.Android, player) is { } refused)
         {
             return refused;
@@ -669,7 +675,7 @@ public sealed class GameBuilder
     /// <summary>What stops an iOS build before it starts: no bundle identifier, or one Apple refuses, or no Xcode that builds for iOS; null for nothing.</summary>
     private string? IOSRefused()
     {
-        PlayerSettings player = PlayerSettings.Read(_project.Home);
+        PlayerSettings player = Overrides.PlayerOf(_project.Home);
         if (PlayerRefused(GamePlatform.IOS, player) is { } refused)
         {
             return refused;
@@ -756,12 +762,13 @@ public sealed class GameBuilder
 
     /// <summary>What a game's executable is called: what its Player calls it, or its folder's name, as a file can be named.</summary>
     /// <param name="game">The game's folder.</param>
-    public static string NameOf(string game)
+    /// <param name="profile">The profile built, whose Product is the game's where it sets one; none for Player's.</param>
+    public static string NameOf(string game, BuildProfile? profile = null)
     {
         string named;
         try
         {
-            named = game.Length > 0 ? PlayerSettings.Read(game).Product : string.Empty;
+            named = game.Length > 0 ? PlayerSettings.Read(game).For(profile).Product : string.Empty;
         }
         catch (Exception unread) when (unread is FormatException or IOException)
         {
@@ -850,7 +857,7 @@ public sealed class GameBuilder
                 WebPageChoice page;
                 try
                 {
-                    page = WebPageOf(home, database);
+                    page = WebPageOf(home, database, overrides);
                 }
                 catch (Exception unread) when (unread is FormatException or IOException)
                 {
@@ -858,7 +865,7 @@ public sealed class GameBuilder
                 }
 
                 PlayerPublished built = publisher.PublishForWeb(folder, name, page, stop);
-                return built.Executable is null ? built : built with { Notes = [.. built.Notes, .. Notice(publisher, database, home, folder, name, GamePlatform.Web)] };
+                return built.Executable is null ? built : built with { Notes = [.. built.Notes, .. Notice(publisher, database, home, folder, name, GamePlatform.Web, overrides)] };
             }
 
             // For iOS, an executable, then an app of it with the packs and the notices inside, signed.
@@ -881,7 +888,7 @@ public sealed class GameBuilder
                 try
                 {
                     ios = IOSOf(home, profile, findIOS(out _) ?? throw new IOException(IOSRefusedLater), overrides, iosDevice, iosAppStore);
-                    player = overrides.Applied(PlayerSettings.Read(home));
+                    player = overrides.PlayerOf(home);
                     ios = ios with { Toolchain = toolchainOf(ios.Tools, ios.Simulator) };
                     if (iosAppStore && ios.Toolchain is null)
                     {
@@ -906,7 +913,7 @@ public sealed class GameBuilder
                     return compiled;
                 }
 
-                IReadOnlyList<string> noted = [.. compiled.Notes, .. Notice(publisher, database, home, folder, name, GamePlatform.IOS)];
+                IReadOnlyList<string> noted = [.. compiled.Notes, .. Notice(publisher, database, home, folder, name, GamePlatform.IOS, overrides)];
                 string made;
                 string? entitlements = null;
                 try
@@ -918,7 +925,7 @@ public sealed class GameBuilder
                         return new PlayerPublished(null, [.. unmerged.Select(why => $"the app could not be made: {why}")], compiled.Took) { Notes = noted };
                     }
 
-                    IReadOnlyList<string> unmade = IconFor(publisher, made, ios, home, database);
+                    IReadOnlyList<string> unmade = IconFor(publisher, made, ios, home, database, overrides);
                     if (iosAppStore && unmade.Count > 0)
                     {
                         return new PlayerPublished(null, [.. unmade.Select(why => $"App Store Connect takes no app without an icon, and {why}")], compiled.Took) { Notes = noted };
@@ -973,7 +980,7 @@ public sealed class GameBuilder
                 AndroidChoice android;
                 try
                 {
-                    android = AndroidOf(home, findAndroid(out _) ?? throw new IOException(AndroidRefusedLater), overrides) with { AppBundle = appBundle, Key = signedWith, Icons = AndroidIcons(home, database) };
+                    android = AndroidOf(home, findAndroid(out _) ?? throw new IOException(AndroidRefusedLater), overrides) with { AppBundle = appBundle, Key = signedWith, Icons = AndroidIcons(home, database, overrides) };
                 }
                 catch (Exception unread) when (unread is FormatException or IOException or Native.AbyssException)
                 {
@@ -986,7 +993,7 @@ public sealed class GameBuilder
                 {
                     try
                     {
-                        if (!PlayerSettings.Read(home).ThirdPartyNotices)
+                        if (!overrides.PlayerOf(home).ThirdPartyNotices)
                         {
                             return null;
                         }
@@ -1015,7 +1022,7 @@ public sealed class GameBuilder
             try
             {
                 resources = platform == GamePlatform.Windows ? Resources(home, database, name, overrides)
-                    : platform == GamePlatform.Linux ? LinuxIcon(home, database)
+                    : platform == GamePlatform.Linux ? LinuxIcon(home, database, overrides)
                     : null;
             }
             catch (Exception refused) when (refused is FormatException or IOException or Native.AbyssException)
@@ -1029,7 +1036,7 @@ public sealed class GameBuilder
                 return published;
             }
 
-            IReadOnlyList<string> notes = [.. published.Notes, .. Notice(publisher, database, home, folder, name)];
+            IReadOnlyList<string> notes = [.. published.Notes, .. Notice(publisher, database, home, folder, name, overrides: overrides)];
             if (!platform.Bundled)
             {
                 return published with { Notes = notes };
@@ -1056,12 +1063,12 @@ public sealed class GameBuilder
     /// or, where its Player says not to, takes away one an earlier build wrote there.
     /// </summary>
     /// <returns>What went wrong, which does not stop the build; empty where nothing did.</returns>
-    internal static IReadOnlyList<string> Notice(IPlayerPublisher publisher, AssetDatabase database, string home, string folder, string name, GamePlatform? platform = null)
+    internal static IReadOnlyList<string> Notice(IPlayerPublisher publisher, AssetDatabase database, string home, string folder, string name, GamePlatform? platform = null, BuildOverrides? overrides = null)
     {
         string file = Path.Combine(folder, ThirdPartyNotices.FileName);
         try
         {
-            if (!PlayerSettings.Read(home).ThirdPartyNotices)
+            if (!(overrides ?? BuildOverrides.None).PlayerOf(home).ThirdPartyNotices)
             {
                 File.Delete(file);
                 return [];
@@ -1102,7 +1109,7 @@ public sealed class GameBuilder
             return null;
         }
 
-        PlayerSettings player = (overrides ?? BuildOverrides.None).Applied(PlayerSettings.Read(game).Resolved(database));
+        PlayerSettings player = (overrides ?? BuildOverrides.None).PlayerOf(game, database);
         var icons = new List<(int Size, byte[] Png)>();
         foreach (int size in PlayerSettings.WindowsIconSizes)
         {
@@ -1153,7 +1160,7 @@ public sealed class GameBuilder
         ArgumentNullException.ThrowIfNull(tools);
 
         device |= appStore;
-        PlayerSettings player = (overrides ?? BuildOverrides.None).Applied(PlayerSettings.Read(game));
+        PlayerSettings player = (overrides ?? BuildOverrides.None).PlayerOf(game);
         string identifier = player.EffectiveIOSBundleIdentifier is { Length: > 0 } named ? named : throw new IOException(NoIOSBundleIdentifier);
         string? team = device ? (BuildProfile.IsAppleTeam(profile.IOSTeam) ? profile.IOSTeam : throw new IOException(NoIOSTeam)) : null;
         string build = player.EffectiveIOSBuildNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -1219,14 +1226,15 @@ public sealed class GameBuilder
     /// </summary>
     /// <param name="game">The game's folder.</param>
     /// <param name="database">Its assets, which the layers are under.</param>
+    /// <param name="overrides">What the build makes of Player otherwise, its profile's fields; none unless given.</param>
     /// <exception cref="Native.AbyssException">A layer's image cannot be read.</exception>
     /// <exception cref="FormatException">Player could not be read.</exception>
     /// <exception cref="IOException">Player could not be read.</exception>
-    public static byte[]? IOSIcon(string game, AssetDatabase database)
+    public static byte[]? IOSIcon(string game, AssetDatabase database, BuildOverrides? overrides = null)
     {
         ArgumentNullException.ThrowIfNull(database);
 
-        PlayerSettings player = PlayerSettings.Read(game).Resolved(database);
+        PlayerSettings player = (overrides ?? BuildOverrides.None).PlayerOf(game, database);
         if (player.IOSIcon.For(player.Icon, out _) is not { } layers)
         {
             return null;
@@ -1242,11 +1250,11 @@ public sealed class GameBuilder
     /// <c>Info.plist</c> added; and says what went wrong, which leaves the app iOS's blank icon, each
     /// as the end of a sentence.
     /// </summary>
-    private static IReadOnlyList<string> IconFor(IPlayerPublisher publisher, string app, IOSChoice ios, string home, AssetDatabase database)
+    private static IReadOnlyList<string> IconFor(IPlayerPublisher publisher, string app, IOSChoice ios, string home, AssetDatabase database, BuildOverrides? overrides)
     {
         try
         {
-            if (IOSIcon(home, database) is not { } icon)
+            if (IOSIcon(home, database, overrides) is not { } icon)
             {
                 return [];
             }
@@ -1349,7 +1357,7 @@ public sealed class GameBuilder
     /// <param name="overrides">What the build is told past Player; none unless given.</param>
     public static AndroidChoice AndroidOf(string game, AndroidTools tools, BuildOverrides? overrides = null)
     {
-        PlayerSettings player = (overrides ?? BuildOverrides.None).Applied(PlayerSettings.Read(game));
+        PlayerSettings player = (overrides ?? BuildOverrides.None).PlayerOf(game);
         int code = player.EffectiveAndroidVersionCode ?? 1;
         Log.Write(
             LogSeverity.Info,
@@ -1364,7 +1372,8 @@ public sealed class GameBuilder
     /// </summary>
     /// <param name="game">The game's folder.</param>
     /// <param name="database">Its assets, which the icon is under.</param>
-    public static WebPageChoice WebPageOf(string game, AssetDatabase database)
+    /// <param name="overrides">What the build makes of Player otherwise, its profile's fields; none unless given.</param>
+    public static WebPageChoice WebPageOf(string game, AssetDatabase database, BuildOverrides? overrides = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         if (game.Length == 0)
@@ -1372,7 +1381,7 @@ public sealed class GameBuilder
             return WebPageChoice.Default;
         }
 
-        PlayerSettings player = PlayerSettings.Read(game).Resolved(database);
+        PlayerSettings player = (overrides ?? BuildOverrides.None).PlayerOf(game, database);
         string? icon = player.Icon is { } image ? Path.Combine(database.Root, image.Path) : null;
         return new WebPageChoice(
             PlayerSettings.NameOf(player.WebPage),
@@ -1389,7 +1398,8 @@ public sealed class GameBuilder
     /// </summary>
     /// <param name="game">The game's folder.</param>
     /// <param name="database">Its assets, which the icon is under.</param>
-    public static string? LinuxIcon(string game, AssetDatabase database)
+    /// <param name="overrides">What the build makes of Player otherwise, its profile's fields; none unless given.</param>
+    public static string? LinuxIcon(string game, AssetDatabase database, BuildOverrides? overrides = null)
     {
         ArgumentNullException.ThrowIfNull(database);
 
@@ -1398,7 +1408,7 @@ public sealed class GameBuilder
             return null;
         }
 
-        PlayerSettings player = PlayerSettings.Read(game).Resolved(database);
+        PlayerSettings player = (overrides ?? BuildOverrides.None).PlayerOf(game, database);
         if (player.Icon is not { } icon)
         {
             return null;
@@ -1430,7 +1440,7 @@ public sealed class GameBuilder
     {
         ArgumentNullException.ThrowIfNull(database);
 
-        PlayerSettings player = (overrides ?? BuildOverrides.None).Applied(PlayerSettings.Read(game).Resolved(database));
+        PlayerSettings player = (overrides ?? BuildOverrides.None).PlayerOf(game, database);
 
         // Its layers on Apple's plate, the Default Icon filling it until any is set.
         var icons = new Dictionary<int, byte[]>();
@@ -1454,13 +1464,14 @@ public sealed class GameBuilder
     /// </summary>
     /// <param name="game">The game's folder.</param>
     /// <param name="database">Its assets, which the layers are under.</param>
+    /// <param name="overrides">What the build makes of Player otherwise, its profile's fields; none unless given.</param>
     /// <exception cref="Native.AbyssException">A layer's image cannot be read.</exception>
     /// <exception cref="IOException">A resource cannot be written.</exception>
-    public static string? AndroidIcons(string game, AssetDatabase database)
+    public static string? AndroidIcons(string game, AssetDatabase database, BuildOverrides? overrides = null)
     {
         ArgumentNullException.ThrowIfNull(database);
 
-        PlayerSettings player = PlayerSettings.Read(game).Resolved(database);
+        PlayerSettings player = (overrides ?? BuildOverrides.None).PlayerOf(game, database);
         if (player.AndroidIcon.For(player.Icon, out bool inset) is not { } layers)
         {
             return null;

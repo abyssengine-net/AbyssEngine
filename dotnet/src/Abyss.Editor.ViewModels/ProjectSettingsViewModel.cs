@@ -167,7 +167,15 @@ public sealed class ProjectSettingsViewModel
 
     private readonly ProjectViewModel _project;
     private readonly Dictionary<(string Path, int Size), (DateTime Written, IconPicture Picture)> _pictures = [];
+
+    /// <summary>Player as it is shown and changed: its file, or the profile shown's fields over it.</summary>
     private PlayerSettings _player = new();
+
+    /// <summary>Player's file, as read; what the profile shown's fields are laid over.</summary>
+    private PlayerSettings _file = new();
+
+    /// <summary>What was shown as it was last read or saved: what a change to a profile's Player is told from.</summary>
+    private PlayerSettings _was = new();
     private int _pictured;
 
     /// <param name="project">The game whose settings they are.</param>
@@ -204,14 +212,85 @@ public sealed class ProjectSettingsViewModel
     /// <summary>The platform Build Settings has picked, which Player's tabs open on until one is chosen.</summary>
     public Func<GamePlatform> BuildPlatform { get; set; } = static () => GamePlatform.Host;
 
-    /// <summary>Player's platform tab shown: Build Settings' platform until one is chosen, then the one chosen while the editor runs.</summary>
+    /// <summary>
+    /// Player's platform tab shown: Build Settings' platform until one is chosen, then the one chosen while the editor
+    /// runs; the profile's own while Player is shown for one (<see cref="ShownProfile"/>).
+    /// </summary>
     public GamePlatform PlayerPlatform
     {
-        get => _playerPlatform ?? BuildPlatform();
+        get => ShownProfile is { } profile && BuildProfiles.PlatformOf(profile) is { } platform ? platform : _playerPlatform ?? BuildPlatform();
         set => _playerPlatform = value;
     }
 
     private GamePlatform? _playerPlatform;
+
+    /// <summary>The game's Build Profiles, which Player can be shown for: Build Settings'. None unless the editor says.</summary>
+    public Func<IReadOnlyList<BuildProfile>> Profiles { get; set; } = static () => [];
+
+    /// <summary>Writes the profiles once one's fields of Player changed: Build Settings', which keeps <c>settings/build.json</c>. The editor's to set.</summary>
+    public Action ProfileChanged { get; set; } = static () => { };
+
+    /// <summary>
+    /// The profile Player is shown for, by its id: what is changed is then its own, the rest Player's; null for Player
+    /// itself, which every profile builds. Shown again as it is set.
+    /// </summary>
+    public string? PlayerProfile
+    {
+        get => _playerProfile;
+        set
+        {
+            if (value != _playerProfile)
+            {
+                _playerProfile = value;
+                Reload();
+            }
+        }
+    }
+
+    private string? _playerProfile;
+
+    /// <summary>The profile Player is shown for; null for Player itself, or for one no longer listed.</summary>
+    public BuildProfile? ShownProfile => _playerProfile is { } id ? Profiles().FirstOrDefault(profile => profile.Id == id) : null;
+
+    /// <summary>Whether the profile shown sets one of <paramref name="fields"/> of its own (<see cref="PlayerField"/>), or a field in a section one names; false for Player itself.</summary>
+    public bool Overrides(params ReadOnlySpan<string> fields)
+    {
+        if (ShownProfile is not { } profile)
+        {
+            return false;
+        }
+
+        foreach (string field in fields)
+        {
+            if (profile.Player.Has(field))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Takes <paramref name="fields"/> of the profile shown's own away, leaving Player's, and shows them so; nothing for Player itself.</summary>
+    public void Revert(params ReadOnlySpan<string> fields)
+    {
+        if (Problem is not null || ShownProfile is not { } profile)
+        {
+            return;
+        }
+
+        int taken = 0;
+        foreach (string field in fields)
+        {
+            taken += profile.Player.Remove(field);
+        }
+
+        if (taken > 0)
+        {
+            ProfileChanged();
+            Shown();
+        }
+    }
 
     /// <summary>Whether the search finds a platform's tab: its name, or what any of its fields is called; false while nothing is searched for.</summary>
     public bool Found(GamePlatform platform) =>
@@ -510,14 +589,35 @@ public sealed class ProjectSettingsViewModel
     /// takes once only, and saves; Player read again first, as the build read it from its file, and nothing done where
     /// the code is past it already. The code is typed from then on, no longer worked out of the Version.
     /// </summary>
-    public void RaiseAndroidVersionCode(int uploaded)
+    /// <param name="uploaded">The code Google Play took.</param>
+    /// <param name="built">The profile built, whose own code is raised where it sets one; none for Player's.</param>
+    public void RaiseAndroidVersionCode(int uploaded, BuildProfile? built = null) => RaiseIn(built, PlayerField.AndroidVersionCode, player =>
     {
-        Reload();
-        if (Problem is null && (_player.EffectiveAndroidVersionCode ?? 0) <= uploaded && uploaded < PlayerSettings.MaxAndroidVersionCode)
+        if ((player.EffectiveAndroidVersionCode ?? 0) > uploaded || uploaded >= PlayerSettings.MaxAndroidVersionCode)
         {
-            _player.AndroidVersionCode = uploaded + 1;
+            return false;
+        }
+
+        player.AndroidVersionCode = uploaded + 1;
+        return true;
+    });
+
+    /// <summary>
+    /// Raises a store's number in the profile built where it sets that number of its own, in Player otherwise: read
+    /// again first, as the build read it, and saved where <paramref name="raise"/> changed it; then Player is shown as it was.
+    /// </summary>
+    private void RaiseIn(BuildProfile? built, string field, Func<PlayerSettings, bool> raise)
+    {
+        string? shown = _playerProfile;
+        _playerProfile = built is not null && Profiles().FirstOrDefault(profile => profile.Id == built.Id) is { } listed && listed.Player.Has(field) ? listed.Id : null;
+        Reload();
+        if (Problem is null && raise(_player))
+        {
             Save();
         }
+
+        _playerProfile = shown;
+        Reload();
     }
 
     /// <summary>
@@ -525,15 +625,18 @@ public sealed class ProjectSettingsViewModel
     /// just taken, which it takes once only, and saves; Player read again first, as the build read it
     /// from its file, and nothing done where the number is past it already.
     /// </summary>
-    public void RaiseIOSBuildNumber(int uploaded)
+    /// <param name="uploaded">The number App Store Connect took.</param>
+    /// <param name="built">The profile built, whose own number is raised where it sets one; none for Player's.</param>
+    public void RaiseIOSBuildNumber(int uploaded, BuildProfile? built = null) => RaiseIn(built, PlayerField.IOSBuildNumber, player =>
     {
-        Reload();
-        if (Problem is null && _player.EffectiveIOSBuildNumber <= uploaded && uploaded < int.MaxValue)
+        if (player.EffectiveIOSBuildNumber > uploaded || uploaded >= int.MaxValue)
         {
-            _player.IOSBuildNumber = uploaded + 1;
-            Save();
+            return false;
         }
-    }
+
+        player.IOSBuildNumber = uploaded + 1;
+        return true;
+    });
 
     /// <summary>Types the iOS app's build number, digits alone; empty for 1 again.</summary>
     public void SetIOSBuildNumber(string text)
@@ -685,7 +788,7 @@ public sealed class ProjectSettingsViewModel
     /// <summary>The image the build makes one of the Windows executable's sizes from: its own where Override for Windows gives it one, the icon otherwise.</summary>
     public SettingsImage? IconFor(int size) => _player.WindowsIconFor(size);
 
-    /// <summary>Reads the game's Player again, as the window opens.</summary>
+    /// <summary>Reads the game's Player again, as the window opens, and shows it as the profile shown makes it.</summary>
     public void Reload()
     {
         Problem = null;
@@ -693,23 +796,39 @@ public sealed class ProjectSettingsViewModel
 
         if (_project.Home.Length == 0)
         {
-            _player = new PlayerSettings();
+            _file = new PlayerSettings();
+            Shown();
             return;
         }
 
         try
         {
-            _player = PlayerSettings.Read(_project.Home);
+            _file = PlayerSettings.Read(_project.Home);
             if (_project.Root.Length > 0)
             {
-                _player = _player.Resolved(_project.Database);
+                _file = _file.Resolved(_project.Database);
             }
+
+            Shown();
         }
         catch (Exception unread) when (unread is FormatException or IOException)
         {
             Problem = $"{PlayerSettings.PathName} could not be read, so it is left as it is: {unread.Message}";
-            _player = new PlayerSettings();
+            _file = new PlayerSettings();
+            Shown();
         }
+    }
+
+    /// <summary>Shows Player's file, or the profile shown's fields over it, each image where it is now; and keeps it as it was shown.</summary>
+    private void Shown()
+    {
+        _player = ShownProfile is { } profile ? _file.With(profile.Player) : _file.Copy();
+        if (ShownProfile is not null && _project.Root.Length > 0)
+        {
+            _player = _player.Resolved(_project.Database);
+        }
+
+        _was = _player.Copy();
     }
 
     /// <summary>Types the executable's description; empty goes back to following the product's name.</summary>
@@ -911,11 +1030,25 @@ public sealed class ProjectSettingsViewModel
         return picture;
     }
 
-    /// <summary>Writes Player, as it is now, unless it could not be read; what cannot be written is said in the log.</summary>
+    /// <summary>
+    /// Writes Player, as it is now, unless it could not be read; what cannot be written is said in the log. Shown for
+    /// a profile, what changed since is the profile's own from then on, written with Build Settings'.
+    /// </summary>
     public void Save()
     {
         if (Problem is not null || _project.Home.Length == 0)
         {
+            return;
+        }
+
+        if (ShownProfile is { } profile)
+        {
+            if (profile.Player.Take(_was, _player).Count > 0)
+            {
+                ProfileChanged();
+            }
+
+            Shown();
             return;
         }
 
@@ -932,6 +1065,9 @@ public sealed class ProjectSettingsViewModel
         {
             Log.Write(LogSeverity.Error, Source, $"{PlayerSettings.PathName} could not be written: {refused.Message}");
         }
+
+        _file = _player.Copy();
+        _was = _player.Copy();
     }
 
     /// <summary>An icon's image from a path dropped or picked: an image under the assets, or none for null or empty.</summary>

@@ -111,11 +111,11 @@ public sealed class CloudBuildViewModel
     public string? Downloaded { get; private set; }
 
     /// <summary>
-    /// A build was sent to be uploaded to its store with Player's number, which the store takes once only: iOS's build
+    /// A build of a profile was sent to be uploaded to its store with Player's number, which the store takes once only: iOS's build
     /// number, or Android's version code. Raised past it at once, so the next build, here or in the cloud, takes
     /// another; a number is left unused where this one fails.
     /// </summary>
-    public event Action<GamePlatform, int>? StoreNumberSent;
+    public event Action<BuildProfile, int>? StoreNumberSent;
 
     /// <summary>The online project the builds are of; null where the game is linked to none.</summary>
     public Guid? Project => _online.Linked;
@@ -138,18 +138,23 @@ public sealed class CloudBuildViewModel
     public Func<string?> Unsettled { get; set; } = static () => null;
 
     /// <summary>
-    /// What in the game's Project Settings or Player stops a build for <paramref name="platform"/>, asked before its files are packed or sent,
-    /// as the editor's own build asks before it compiles; null for nothing.
+    /// What in the game's Project Settings or Player, as <paramref name="profile"/> makes it, stops a build of it, asked
+    /// before its files are packed or sent, as the editor's own build asks before it compiles; null for nothing.
     /// </summary>
-    public string? Refused(GamePlatform platform)
+    public string? Refused(BuildProfile profile)
     {
-        ArgumentNullException.ThrowIfNull(platform);
+        ArgumentNullException.ThrowIfNull(profile);
+        if (BuildProfiles.PlatformOf(profile) is not { } platform)
+        {
+            return null;
+        }
+
         if (Unsettled() is { } unsettled)
         {
             return unsettled;
         }
 
-        PlayerSettings player = PlayerSettings.Read(Home);
+        PlayerSettings player = PlayerSettings.Read(Home).For(profile);
         if (GameBuilder.PlayerRefused(platform, player) is { Length: > 0 } refused)
         {
             // The build's own words go after "Build failed:"; standing alone, they are a sentence.
@@ -350,7 +355,7 @@ public sealed class CloudBuildViewModel
         }
 
         // Said before anything is sent, rather than by the machine minutes later.
-        if (Refused(platform) is { } refused)
+        if (Refused(profile) is { } refused)
         {
             Problem = refused;
             Note = null;
@@ -362,7 +367,7 @@ public sealed class CloudBuildViewModel
         string version = EngineVersion.Current;
         string name = AbyssSite.CloudPlatformOf(platform);
         BuildProfile sent = profile.Copy(profile.Id, profile.Name);
-        PlayerSettings player = PlayerSettings.Read(home);
+        PlayerSettings player = PlayerSettings.Read(home).For(profile);
         IReadOnlyList<string> key = KeyFor(profile);
         bool googlePlay = key.Contains(GooglePlayKey.Variable);
 
@@ -417,7 +422,7 @@ public sealed class CloudBuildViewModel
                     Fraction = null;
                     if (storeNumber is { } number && opened == Interlocked.Read(ref _opened))
                     {
-                        StoreNumberSent?.Invoke(platform, number);
+                        StoreNumberSent?.Invoke(sent, number);
                     }
 
                     Look();

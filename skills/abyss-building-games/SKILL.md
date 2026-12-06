@@ -1,6 +1,6 @@
 ---
 name: abyss-building-games
-description: Builds, exports and ships a game made with AbyssEngine (C# on Bevy). Covers the game project's layout and its .csproj naming AbyssEngine.Sdk, which settings/*.json file holds what, building and running the code with the .NET SDK (dotnet build, dotnet run, dotnet publish), Build Settings and settings/build.json (scenes in the build, Build Profiles and their symbols), Player settings in settings/player.json (product name, version, icon, identifier, window, web page, Android options), the platforms the editor builds for (Windows, Linux, macOS, web with WebGPU and WebGL2, Android APK and App Bundle) and what each needs installed, command-line builds with AbyssEditor --project --build --profile --version --android-version-code for scripts, CI and build servers, what a build outputs (game.abypack, executable, index.html, .apk), the shader variants a build compiles, and why a build fails. Use when asked to build, export, publish, package or release an AbyssEngine game, set up a build machine, or fix a failed build.
+description: Builds, exports and ships a game made with AbyssEngine (C# on Bevy). Covers the game project's layout and its .csproj naming AbyssEngine.Sdk, which settings/*.json file holds what, building and running the code with the .NET SDK (dotnet build, run, publish), Build Settings and settings/build.json (scenes in the build, Build Profiles: their symbols, own scenes and Player values), Player settings in settings/player.json (name, version, icon, identifier, window, web page, Android), the platforms the editor builds for (Windows, Linux, macOS, web with WebGPU and WebGL2, Android APK and App Bundle) and what each needs installed, command-line builds with AbyssEditor --project --build --profile --version --android-version-code for CI and build servers, what a build outputs (game.abypack, executable, index.html, .apk), the shader variants a build compiles, and why a build fails. Use when asked to build, export, publish, package or release an AbyssEngine game, set up a build machine, or fix a failed build.
 license: MIT OR Apache-2.0
 ---
 
@@ -26,7 +26,7 @@ MyGame/
 | File | Holds |
 | --- | --- |
 | `project.json` | The engine version that last opened the project, the game's identity (`game`, stamped into every pack), `versionControl`. Leave it alone. |
-| `build.json` | The scenes in the build; `android.appBundle` |
+| `build.json` | The scenes in the build; the Build Profiles, each with its own scenes and Player values where it has them |
 | `player.json` | Player: name, version, icon, identifier, window, per-platform options |
 | `packages.json` | The packages every build puts back, with their versions |
 | `shader-variants.json` | The shader variants a build compiles |
@@ -69,10 +69,13 @@ dotnet run      # plays the game from its folders (scripts/Program.cs calls Abys
   - `id`: lowercase letters, digits and hyphens. It names the build's folder, `builds/<id>`, and is what `--profile` takes. `name` is only shown. `platform` (`Windows`, `Linux`, `macOS`, `Web`, `Android`, `iOS`) is fixed once the profile is made.
   - `defines`: symbols compiled into the game's and its packages' C# in the profile's builds, such as `["STEAM"]` for `#if STEAM`.
   - Android: `"android": { "appBundle": true, "upload": true, "track": "internal" }` writes an `.aab` and uploads it to Google Play (`internal`, `alpha`, `beta`, `production`). iOS: `"ios": { "device": true, "appStore": true, "upload": true }`.
+  - `scenes`: the profile's own list, the same shape as the top-level one, built in place of it (not merged with it). Leave it out to build the game's list. In the editor: Override Scenes.
+  - `player`: the Player fields the profile builds with values of its own, with `player.json`'s keys and nesting, only those that differ: `"player": { "product": "Orbit Demo", "android": { "package": "net.example.orbit.demo" } }`. An image (`icon`, an icon layer) is set whole, `{ "path": ..., "guid": ... }`; `null` is none. A key `player.json` does not have fails the parse. A build takes these over `player.json`, and the command line over both. In the editor: Player's Build Profile menu.
   - Example: `{ "id": "windows-steam", "name": "Steam", "platform": "Windows", "defines": ["STEAM"] }`. Several profiles may share a platform, one per store.
+- A built game reads its profile's `id` from `world.Application.Profile` (`"windows-steam"`); in Play, the profile picked on this computer. Prefer `#if` symbols for code that differs per store; use `Profile` for data such as analytics tags.
 - The profile picked on this computer (the menu beside Play) is kept in `cache/`, not in the project. The editor compiles the game with its symbols. Each teammate picks their own.
 - A profile's builds take only the packages made for its platform. `settings/packages.json` can put a package into only some profiles' builds: `"profiles": ["android-play"]` on its entry. Code using a package the picked profile leaves out is error ABYSS069.
-- `build.json` holds no `product` or `window`: Player does, in `player.json`.
+- `build.json` holds no `product` or `window` of its own: Player does, in `player.json`, and a profile only what it builds otherwise, under its `player`.
 - A build packs the enabled scenes and everything they reach, the addressable assets and every UI document. An asset that code loads only by path or address must be addressable, or the build leaves it out: it works in Play and is missing from the build.
 
 ## Player: settings/player.json
@@ -131,7 +134,7 @@ if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
 - The executable is `AbyssEditor.exe` on Windows and `AbyssEditor` elsewhere. It writes its log to the terminal and exits with 0 when the game built, 1 when it did not. It needs no window, GPU or screen. A fresh clone without `cache/` builds too, importing everything first.
 - `--project` is the game folder, or its `.csproj` when the folder holds more than one. `--profile` takes a Build Profile's `id`. Without it, the build is of the profile picked on this computer, or else of the only profile for the editor's own platform. Where that platform has several, the build stops and lists them. There is no `--platform`.
-- `--version` takes whole numbers between dots (`1.4.0`). `--android-version-code` takes 1 to 2100000000. Both apply to that build only and are never written back. The command line wins over `ABYSS_VERSION` and `ABYSS_ANDROID_VERSION_CODE`, which win over `player.json`.
+- `--version` takes whole numbers between dots (`1.4.0`). `--android-version-code` takes 1 to 2100000000. Both apply to that build only and are never written back. The command line wins over `ABYSS_VERSION` and `ABYSS_ANDROID_VERSION_CODE`, which win over the profile's `player` in `build.json`, which wins over `player.json`.
 - A command line the editor does not wholly understand builds nothing and exits 1: a `--version` with anything but digits and dots, such as `1.4.0-beta` or `v1.4`, a version code out of range, an unknown switch or one with no value. A bad `ABYSS_VERSION` stops the build too.
 - Use the editor whose version matches the `.csproj`. A command-line build in another version's editor warns, then rewrites `settings/project.json` and the `.csproj` to its own version.
 - A command-line build installs nothing: Web or Android Build Support must already be on that machine. It lists what is missing.

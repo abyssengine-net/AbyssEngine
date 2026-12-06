@@ -10,7 +10,7 @@ public sealed class BuildSettings
 
 ## Remarks
 
-It sits beside the assets, not among them: the Project panel does not list it and nothing loads it as an asset; a build copies it into the game's pack, where the player reads it first. Each scene is stored by identity as well as path, so a moved or renamed scene stays in the build. It is read and written by hand, like a scene file, since reflection does not survive ahead-of-time compilation and the format outlives the class.
+It sits beside the assets, not among them: the Project panel does not list it and nothing loads it as an asset; a build copies it into the game's pack, where the player reads it first, as the profile built makes it ([`BuildSettings.For`](abyss.core.buildsettings.md#for)): its scenes, and which profile it is. Each scene is stored by identity as well as path, so a moved or renamed scene stays in the build. It is read and written by hand, like a scene file, since reflection does not survive ahead-of-time compilation and the format outlives the class.
 
 ## Properties
 
@@ -36,7 +36,7 @@ The ways the game is built, as Build Settings lists them; null where the game ha
 public List<BuildScene> Scenes { get; }
 ```
 
-The scenes in the build, in its order: the first ticked is the one the game opens.
+The scenes in the build, in its order: the first ticked is the one the game opens. A profile can have its own ([`BuildProfile.Scenes`](abyss.core.buildprofile.md#scenes)).
 
 ### FirstScene
 
@@ -46,7 +46,39 @@ public BuildScene? FirstScene { get; }
 
 The scene a built game opens: the first one ticked; null for none.
 
+### PackedFor
+
+```csharp
+public string? PackedFor { get; set; }
+```
+
+The profile a pack's settings were made for, by its id, which a built game reads as its own ([`GameApplication.Profile`](abyss.core.gameapplication.md#profile)); null in a game's folder, where every profile is.
+
 ## Methods
+
+### ScenesOf
+
+```csharp
+public IReadOnlyList<BuildScene> ScenesOf(BuildProfile? profile)
+```
+
+The scenes a build of `profile` holds, in its order: its own, or the game's; the game's for none.
+
+**Parameters**
+
+- `profile`
+
+### FirstSceneOf
+
+```csharp
+public BuildScene? FirstSceneOf(BuildProfile? profile)
+```
+
+The scene a build of `profile` opens: the first of its scenes ticked; null for none.
+
+**Parameters**
+
+- `profile`
 
 ### FileIn
 
@@ -113,13 +145,25 @@ Writes the settings into a game's folder, making its settings folder if it has n
 
 - `game`: The game's folder, the one its assets are in.
 
+### For
+
+```csharp
+public BuildSettings For(BuildProfile? profile)
+```
+
+The settings a build of `profile` packs, which its game reads: its scenes, and its id ([`BuildSettings.PackedFor`](abyss.core.buildsettings.md#packedfor)); no profiles, as the game is one of them. The game's scenes for none.
+
+**Parameters**
+
+- `profile`
+
 ### Resolved
 
 ```csharp
 public BuildSettings Resolved(AssetDatabase database)
 ```
 
-The settings with each scene named by the path it is at now - found by its identity where it was moved - as a build packs them; one that is nowhere keeps the path it had. The profiles are the same ones.
+The settings with each scene named by the path it is at now - found by its identity where it was moved - as a build packs them; one that is nowhere keeps the path it had. The profiles are the same ones, their own scenes named so in place.
 
 **Parameters**
 

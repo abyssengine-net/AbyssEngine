@@ -4,8 +4,9 @@ namespace Abyss.Core;
 
 /// <summary>
 /// One way a game is built, as Build Settings lists them: a platform, an id its builds' folder and the
-/// command line know it by, a name shown, the symbols its C# is compiled with, and, for Android and iOS,
-/// what a build makes and the keys it is signed and published with. In <c>settings/build.json</c>
+/// command line know it by, a name shown, the symbols its C# is compiled with, for Android and iOS
+/// what a build makes and the keys it is signed and published with, and where it says them, scenes of
+/// its own and the fields of Player its builds make otherwise. In <c>settings/build.json</c>
 /// (<see cref="BuildSettings.Profiles"/>).
 /// </summary>
 /// <remarks>
@@ -140,6 +141,16 @@ public sealed class BuildProfile
     public bool IOSUpload { get; set; }
 
     /// <summary>
+    /// Its own scenes, in their order, the first ticked the one its game opens, in place of the game's
+    /// (<see cref="BuildSettings.Scenes"/>); null for the game's. A list of its own is whole: nothing of the game's is
+    /// laid under it.
+    /// </summary>
+    public List<BuildScene>? Scenes { get; set; }
+
+    /// <summary>What its builds make of Player otherwise: only the fields it sets, the rest Player's (<see cref="PlayerSettings.For"/>).</summary>
+    public PlayerOverrides Player { get; private set; } = new();
+
+    /// <summary>
     /// Whether <paramref name="id"/> can be a profile's: a lowercase letter, then lowercase letters,
     /// digits and hyphens, at most <see cref="IdLength"/> of them - <c>win64</c>, <c>android-play</c> -
     /// as a folder's name and a command line take it on every system.
@@ -179,6 +190,8 @@ public sealed class BuildProfile
             IOSApiKey = IOSApiKey,
             IOSApiKeyId = IOSApiKeyId,
             IOSApiIssuer = IOSApiIssuer,
+            Scenes = Scenes is null ? null : [.. Scenes],
+            Player = Player.Copy(),
         };
         copy.Defines.AddRange(Defines);
         return copy;
@@ -247,7 +260,47 @@ public sealed class BuildProfile
             profile.IOSApiIssuer = JsonFiles.StringOrNull(ios, "apiIssuer");
         }
 
+        if (entry.TryGetProperty("scenes", out JsonElement scenes))
+        {
+            profile.Scenes = BuildSettings.ScenesFrom(scenes);
+        }
+
+        if (entry.TryGetProperty("player", out JsonElement player))
+        {
+            if (player.ValueKind != JsonValueKind.Object)
+            {
+                throw new FormatException($"the profile '{id}' has a player that is not an object of Player's fields");
+            }
+
+            profile.Player = PlayerOverrides.Parse(player);
+            if (PlayerProblem(profile.Player) is { } problem)
+            {
+                throw new FormatException($"the profile '{id}' {problem}");
+            }
+        }
+
         return profile;
+    }
+
+    /// <summary>What in <paramref name="overrides"/> Player does not read: a field it has not, or a value it cannot take there; null for nothing.</summary>
+    private static string? PlayerProblem(PlayerOverrides overrides)
+    {
+        var player = new PlayerSettings();
+        IReadOnlyDictionary<string, System.Text.Json.Nodes.JsonNode?> fields = player.Fields();
+        if (overrides.Fields.FirstOrDefault(field => !fields.ContainsKey(field)) is { } unknown)
+        {
+            return $"overrides '{unknown}', which is no field of Player's";
+        }
+
+        try
+        {
+            player.With(overrides);
+            return null;
+        }
+        catch (FormatException refused)
+        {
+            return $"gives Player's fields what Player does not read there: {refused.Message}";
+        }
     }
 
     /// <summary>Writes it as its entry in <c>settings/build.json</c>: only what differs from what a build assumes.</summary>
@@ -321,6 +374,16 @@ public sealed class BuildProfile
             WriteNamed(writer, "apiKeyId", IOSApiKeyId);
             WriteNamed(writer, "apiIssuer", IOSApiIssuer);
             writer.WriteEndObject();
+        }
+
+        if (Scenes is not null)
+        {
+            BuildSettings.WriteScenes(writer, Scenes);
+        }
+
+        if (Player.Count > 0)
+        {
+            Player.Write(writer, "player");
         }
 
         writer.WriteEndObject();

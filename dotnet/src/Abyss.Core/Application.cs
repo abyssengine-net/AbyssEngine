@@ -3,9 +3,9 @@ using Abyss.Native;
 namespace Abyss.Core;
 
 /// <summary>
-/// The game as an application: its name, maker and version from its Player settings; whether it is
-/// running in the editor; quitting from its code (a main menu's Exit) and whether quitting is
-/// possible; and opening a web page (an About screen's link). <see cref="World.Application"/>.
+/// The game as an application: its name, maker and version from its Player settings, and the build
+/// profile it was built with; whether it is running in the editor; quitting from its code (a main
+/// menu's Exit) and whether quitting is possible; and opening a web page (an About screen's link). <see cref="World.Application"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -43,6 +43,12 @@ public sealed class GameApplication
 
     /// <summary>Its version, as Player says: <c>major.minor.patch</c>.</summary>
     public string Version { get; private set; } = PlayerSettings.DefaultVersion;
+
+    /// <summary>
+    /// The build profile it was built with, by its id - <c>android-google</c>, <c>win64-demo</c> - as Build Settings lists
+    /// it; in the editor, the one picked. Empty where none is known: a game played from its folder.
+    /// </summary>
+    public string Profile { get; private set; } = string.Empty;
 
     /// <summary>Whether it is played in the editor, rather than on its own.</summary>
     public bool InEditor { get; private set; }
@@ -129,9 +135,15 @@ public sealed class GameApplication
     }
 
     /// <summary>Says what the game is, from its Player settings, as it starts: in the editor where <paramref name="inEditor"/>. The player's and the editor's to call, as a game starts or is played.</summary>
-    public void Start(PlayerSettings player, string product, bool inEditor)
+    /// <param name="player">Its Player, as the profile built or picked makes it.</param>
+    /// <param name="product">What it is called.</param>
+    /// <param name="inEditor">Whether it is played in the editor.</param>
+    /// <param name="profile">The build profile it is, by its id; empty for none known.</param>
+    public void Start(PlayerSettings player, string product, bool inEditor, string profile = "")
     {
         ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(profile);
+        Profile = profile;
         Product = product;
         Company = player.Company;
         Version = player.Version;
