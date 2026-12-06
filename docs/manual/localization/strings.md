@@ -53,11 +53,20 @@ Import shows what will change before it changes anything. It matches rows by **I
 
 ## Strings in code
 
-The build writes a key for each entry: `Strings`, then the table's file name, then the entry's name. A wrong or deleted key is a build error.
+The build writes code for each entry: `Strings`, then the table's file name, then the entry's name. An entry with arguments is a method that takes each of them. A wrong or deleted entry, or a wrong, missing or extra argument, is a build error.
 
 ```csharp
 Title.Text = world.Localization.Text(Strings.Menu.Play);
-Coins.Text = world.Localization.Format(Strings.Hud.Coins, ("count", coins));
+Coins.Text = world.Localization.Text(Strings.Hud.Coins(coins));            // "Coins: {count}"
+Price.Text = world.Localization.Text(Strings.Shop.Price(item, cost: 9.5)); // "{item} for {cost:0.00}"
+```
+
+The method's parameters are the arguments the default language's text names, in its order: `{count}` is `count`, and `{player name}` is `playerName`. A plural entry also takes the count its forms are picked by. Hover over an entry's name in the Localization window to see its code, or right-click it and choose **Copy Code**.
+
+A translation that names an argument the default language's text doesn't have is a build warning, since your code can't fill it in. An entry with more than eight arguments stays a key. Fill it in with `Format` and each argument's name, as you would a string your game picks while it runs:
+
+```csharp
+Caption.Text = world.Localization.Format(sign.Caption, ("count", coins));
 ```
 
 A system uses `context.Localization`, which several systems can use in parallel. You can call `Text`, `Format` and the `Format...` methods every frame: while the value stays the same, they return the same string and make no garbage. A new value, or a new language, gives a new string at once.
@@ -69,7 +78,8 @@ A system uses `context.Localization`, which several systems can use in parallel.
 | `Default` | The language the game is written in |
 | `Language` | The player's language. Setting it switches every string and keeps the choice for the next start. |
 | `Changed` | Raised when the language changes |
-| `Text(key)`, `Format(key, arguments)` | A string in the player's language |
+| `Text(Strings.Menu.Play)`, `Text(Strings.Hud.Coins(coins))` | A string in the player's language |
+| `Format(key, arguments)` | A string your game picks while it runs, filled in with arguments by name |
 
 For a language menu, bind a dropdown to the language (see [Dropdowns](../ui/binding.md#dropdowns)).
 
@@ -88,7 +98,7 @@ A **String** row under **Text** now names the entry. **Stop Localizing** in the 
 In code, `Localize` does the same for any element, with arguments. Setting `Text`, or calling `Unlocalize()`, stops it.
 
 ```csharp
-Coins.Localize(Strings.Hud.Coins, ("count", coins));
+Coins.Localize(Strings.Hud.Coins(coins));
 ```
 
 Calling it every frame is fine, with no code to check whether the number changed. When the string and its arguments are the ones the element already shows, nothing happens. A new number is shown at once, and the engine fills the text in again when the language changes.
@@ -131,7 +141,8 @@ Until a language's strings are downloaded, they fall back as **Missing strings**
 
 - [Localization](../../api/abyss.core.localization.md): the game's languages and strings.
 - [Language](../../api/abyss.core.language.md) and [PluralCategory](../../api/abyss.core.pluralcategory.md): a language, its names and its plural forms.
-- [StringKey](../../api/abyss.core.stringkey.md) and [LocalizedArgument](../../api/abyss.core.localizedargument.md): a string's key, and an argument.
+- [StringKey](../../api/abyss.core.stringkey.md) and [LocalizedText](../../api/abyss.core.localizedtext.md): a string's key, and a string with its arguments.
+- [LocalizedValue](../../api/abyss.core.localizedvalue.md) and [LocalizedArgument](../../api/abyss.core.localizedargument.md): an argument's value, and an argument by name.
 - [UiElement](../../api/abyss.core.uielement.md): `Localize` and `Unlocalize`.
 - [LocalizedString](../../api/abyss.core.localizedstring.md): a string a component names.
 - [LocalizationSettings](../../api/abyss.core.localizationsettings.md): the project's settings.

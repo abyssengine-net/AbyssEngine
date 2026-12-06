@@ -1792,6 +1792,18 @@
           "summary": "A game string a component refers to: a string table entry, given in the player's language by Localization.Text."
         },
         {
+          "page": "abyss.core.localizedtext",
+          "title": "LocalizedText",
+          "kind": "Struct",
+          "summary": "One of a game's strings with its arguments: what the build writes a method of for each entry whose text has arguments, taking each by name, Strings.Hud.Coins(coins), so a wrong, missing or extra argument is a build error where code gives it."
+        },
+        {
+          "page": "abyss.core.localizedvalue",
+          "title": "LocalizedValue",
+          "kind": "Struct",
+          "summary": "What a string's argument gives - a number, a date, a length of time or a text - made from it as it is: what each parameter of a string the build writes takes, Strings.Hud.Coins(coins), and what an argument holds with its name (LocalizedArgument)."
+        },
+        {
           "page": "abyss.core.log",
           "title": "Log",
           "kind": "Class",

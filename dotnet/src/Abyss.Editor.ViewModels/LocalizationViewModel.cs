@@ -534,8 +534,8 @@ public sealed class LocalizationViewModel
                 || entry.Forms.Values.SelectMany(forms => forms.Values).Any(text => text.Contains(search, StringComparison.OrdinalIgnoreCase)))];
     }
 
-    /// <summary>How code names an entry of the open table: <c>Strings.Menu.Play</c>.</summary>
-    public string CodeOf(StringEntry entry) => StringTable.CodeOf(TableName ?? string.Empty, entry.Key);
+    /// <summary>How code names an entry of the open table: <c>Strings.Menu.Play</c>, or <c>Strings.Hud.Coins(count)</c> for one with arguments.</summary>
+    public string CodeOf(StringEntry entry) => StringTable.CodeOf(TableName ?? string.Empty, entry, Default?.Code);
 
     /// <summary>Whether an entry says nothing in a language: no text, or for a string with a count, no form of those the language has.</summary>
     public static bool IsMissing(StringEntry entry, string language)

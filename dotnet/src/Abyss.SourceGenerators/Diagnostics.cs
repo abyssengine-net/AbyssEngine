@@ -445,6 +445,27 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
+    /// <summary>
+    /// A language's text of a string naming an argument the default language's text does not: code fills
+    /// a string in with the default's arguments, so it has no parameter for it and players see it as written.
+    /// </summary>
+    internal static readonly DiagnosticDescriptor StringArgumentStray = new(
+        id: "ABYSS070",
+        title: "A translation names an argument its string does not have",
+        messageFormat: "{0} in {1} names {{{2}}} in {3}, which its {4} text does not, so code has no parameter for it and players see it as written: name the argument in the {4} text too, or fix its name in {3}",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>A string with more arguments than a method of its own takes: it is a key, filled in with Format.</summary>
+    internal static readonly DiagnosticDescriptor StringArgumentsTooMany = new(
+        id: "ABYSS071",
+        title: "A string has more arguments than code fills in by name",
+        messageFormat: "{0} in {1} has {2} arguments, more than the {3} code fills in by name, so it is a key: fill it in with Localization.Format and each argument's name",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
     /// <summary>A settings struct holding what has no fixed size, which systems could not read: a class holds it instead.</summary>
     internal static readonly DiagnosticDescriptor SettingsStructNotFixed = new(
         id: "ABYSS045",

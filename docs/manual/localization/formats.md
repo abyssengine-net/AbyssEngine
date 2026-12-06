@@ -13,10 +13,10 @@ An argument is formatted by the type of value your code gives it:
 | `int`, `long`, `float`, `double`, `decimal` | A number | 1,234,567.5 · 1.234.567,5 |
 | `DateTime`, `DateTimeOffset` | A date, in the player's time zone | Dec 31, 2026 · 31.12.2026 |
 | `TimeSpan` | A length of time, in its two largest units | 2 hr, 5 min · 2 Std., 5 Min. |
-| `string` | The text as it is, so `("year", "2026")` stays as written | |
+| `string` | The text as it is, so a year given as `"2026"` stays as written | |
 
 ```csharp
-Label.Text = flow.Localization.Format(Strings.Hud.Gold, ("gold", gold), ("left", nextReward - DateTime.Now));
+Label.Text = flow.Localization.Text(Strings.Hud.Gold(gold, left: nextReward - DateTime.Now));
 ```
 
 ## Styles

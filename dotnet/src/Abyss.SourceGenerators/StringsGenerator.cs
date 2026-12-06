@@ -10,9 +10,10 @@ using Microsoft.CodeAnalysis.Text;
 namespace Abyss.SourceGenerators;
 
 /// <summary>
-/// Writes a key for each entry of each of a game's string tables (<c>Strings.Menu.Play</c>) during
-/// builds and while code is typed, so a mistyped or removed string is a build error where it is used,
-/// not a raw name shown during play.
+/// Writes a key for each entry of each of a game's string tables (<c>Strings.Menu.Play</c>), and for an
+/// entry whose text has arguments a method taking each by name (<c>Strings.Hud.Coins(count)</c>), during
+/// builds and while code is typed, so a mistyped or removed string, or a wrong, missing or extra
+/// argument, is a build error where it is used, not a raw name shown during play.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,6 +22,12 @@ namespace Abyss.SourceGenerators;
 /// renamed entry is still the same string, and its name, shown where no language has the string. Its
 /// summary is the entry's text in the game's default language, from its Localization settings, so a
 /// key explains itself as it is typed.
+/// </para>
+/// <para>
+/// An entry's arguments are those its text in the default language names, which a translation keeps
+/// to: one a translation names that the default's text does not is a warning, as code has no
+/// parameter for it. Where the default language has no text of an entry, every language's arguments
+/// are its.
 /// </para>
 /// <para>Naming is <see cref="StringCodeNames"/>'s, shared with the editor.</para>
 /// </remarks>
@@ -31,8 +38,14 @@ public sealed class StringsGenerator : IIncrementalGenerator
 
     private const string Extension = ".strings";
 
-    /// <summary>A table read: its path under the assets, its identity, and its entries' names, identities and default texts.</summary>
-    private sealed record Table(string Path, string Id, List<(string Key, uint Entry, string? Text)> Entries);
+    /// <summary>A table read: its path under the assets, its identity, and its entries.</summary>
+    private sealed record Table(string Path, string Id, List<Entry> Entries);
+
+    /// <summary>
+    /// An entry read: its name, its identity, its text in the default language, the arguments code fills
+    /// it in with, and each argument another language names that the default's text does not.
+    /// </summary>
+    private sealed record Entry(string Key, uint Id, string? Text, List<string> Arguments, List<(string Language, string Argument)> Strays);
 
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -83,13 +96,28 @@ public sealed class StringsGenerator : IIncrementalGenerator
                     continue;
                 }
 
+                string under = normal.Substring(root.Length);
+                Location where = Location.Create(path, default(TextSpan), default(LinePositionSpan));
                 try
                 {
-                    tables.Add(new Table(normal.Substring(root.Length), table, Entries(text, language)));
+                    var read = new Table(under, table, Entries(text, language));
+                    tables.Add(read);
+                    foreach (Entry entry in read.Entries)
+                    {
+                        foreach ((string other, string argument) in entry.Strays)
+                        {
+                            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.StringArgumentStray, where, entry.Key, under, argument, other, language));
+                        }
+
+                        if (entry.Arguments.Count > StringCodeNames.MostArguments)
+                        {
+                            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.StringArgumentsTooMany, where, entry.Key, under, entry.Arguments.Count, StringCodeNames.MostArguments));
+                        }
+                    }
                 }
                 catch (FormatException unread)
                 {
-                    spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.StringTableUnread, Location.Create(path, default(TextSpan), default(LinePositionSpan)), normal.Substring(root.Length), unread.Message));
+                    spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.StringTableUnread, where, under, unread.Message));
                 }
             }
 
@@ -138,16 +166,19 @@ public sealed class StringsGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>A table's entries in its order: each one's name, identity, and text in <paramref name="language"/>, or its first form there.</summary>
+    /// <summary>
+    /// A table's entries in its order: each one's name, identity, text in <paramref name="language"/> or
+    /// its first form there, and arguments.
+    /// </summary>
     /// <exception cref="FormatException">It is not a string table.</exception>
-    private static List<(string Key, uint Entry, string? Text)> Entries(string text, string? language)
+    private static List<Entry> Entries(string text, string? language)
     {
         if (MiniJson.Read(text) is not Dictionary<string, object?> table || !table.ContainsKey("abyssStrings"))
         {
             throw new FormatException("it does not say which version of a string table it is (\"abyssStrings\")");
         }
 
-        var entries = new List<(string Key, uint Entry, string? Text)>();
+        var entries = new List<Entry>();
         if (!table.TryGetValue("entries", out object? listed) || listed is not Dictionary<string, object?> named)
         {
             return entries;
@@ -165,18 +196,59 @@ public sealed class StringsGenerator : IIncrementalGenerator
                 throw new FormatException($"{entry.Key} has no identity (\"id\"), a whole number from 1");
             }
 
-            string? said = null;
-            if (language is not null && held.TryGetValue("text", out object? texts) && texts is Dictionary<string, object?> byLanguage && byLanguage.TryGetValue(language, out object? value))
+            string? plural = null;
+            if (held.TryGetValue("plural", out object? by))
             {
-                said = value switch
-                {
-                    string plain => plain,
-                    Dictionary<string, object?> forms => forms.Values.OfType<string>().FirstOrDefault(),
-                    _ => null,
-                };
+                plural = by is string { Length: > 0 } picked ? picked : StringCodeNames.Count;
             }
 
-            entries.Add((entry.Key, (uint)number, said));
+            var texts = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+            string? said = null;
+            if (held.TryGetValue("text", out object? given) && given is Dictionary<string, object?> byLanguage)
+            {
+                foreach (KeyValuePair<string, object?> written in byLanguage)
+                {
+                    if (written.Value is string plain)
+                    {
+                        texts[written.Key] = [plain];
+                    }
+                    else if (written.Value is Dictionary<string, object?> forms)
+                    {
+                        plural ??= StringCodeNames.Count;
+                        texts[written.Key] = [.. StringCodeNames.Forms.Select(form => forms.TryGetValue(form, out object? value) ? value as string : null).OfType<string>()];
+                    }
+
+                    if (written.Key == language)
+                    {
+                        said = written.Value switch
+                        {
+                            string alone => alone,
+                            Dictionary<string, object?> each => each.Values.OfType<string>().FirstOrDefault(),
+                            _ => null,
+                        };
+                    }
+                }
+            }
+
+            List<string> arguments;
+            var strays = new List<(string Language, string Argument)>();
+            if (language is not null && texts.TryGetValue(language, out List<string>? own) && own.Count > 0)
+            {
+                arguments = StringCodeNames.Arguments(own, plural);
+                foreach (KeyValuePair<string, List<string>> other in texts)
+                {
+                    if (other.Key != language)
+                    {
+                        strays.AddRange(StringCodeNames.Arguments(other.Value, null).Where(argument => !arguments.Contains(argument)).Select(argument => (other.Key, argument)));
+                    }
+                }
+            }
+            else
+            {
+                arguments = StringCodeNames.Arguments(texts.Values.SelectMany(each => each), plural);
+            }
+
+            entries.Add(new Entry(entry.Key, (uint)number, said, arguments, strays));
         }
 
         return entries;
@@ -196,7 +268,7 @@ public sealed class StringsGenerator : IIncrementalGenerator
         }
 
         string whose = access == "public" ? "package" : "game";
-        writer.Line($"/// <summary>The {whose}'s strings, a class for each string table and a key for each entry, written from the tables as the {whose} is built: <c>world.Localization.Text({StringCodeNames.Root}.Menu.Play)</c>.</summary>");
+        writer.Line($"/// <summary>The {whose}'s strings, a class for each string table and a key for each entry, written from the tables as the {whose} is built: <c>world.Localization.Text({StringCodeNames.Root}.Menu.Play)</c>; an entry with arguments a method taking them, <c>{StringCodeNames.Root}.Hud.Coins(coins)</c>.</summary>");
         writer.Line($"{access} static class {StringCodeNames.Root}");
         writer.Open();
         bool first = true;
@@ -212,17 +284,32 @@ public sealed class StringsGenerator : IIncrementalGenerator
             writer.Line($"/// <summary>The strings of {Escape(table.Path)}.</summary>");
             writer.Line($"{access} static class {name}");
             writer.Open();
-            string identity = $"new global::Abyss.Core.AssetGuid(new global::System.Guid(\"{table.Id}\"))";
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach ((string key, uint entry, string? text) in table.Entries)
+            foreach (Entry entry in table.Entries)
             {
-                if (!seen.Add(key))
+                if (!seen.Add(entry.Key))
                 {
                     continue;
                 }
 
-                writer.Line(text is null ? $"/// <summary>{Escape(key)}.</summary>" : $"/// <summary>{Escape(key)}: \"{Escape(OneLine(text))}\".</summary>");
-                writer.Line($"{access} static readonly global::Abyss.Core.StringKey {StringCodeNames.Member(key, name)} = new({identity}, {entry.ToString(CultureInfo.InvariantCulture)}u, {Literal(name + "." + key)});");
+                string member = StringCodeNames.Member(entry.Key, name);
+                string id = entry.Id.ToString(CultureInfo.InvariantCulture) + "u";
+                string named = Literal(name + "." + entry.Key);
+                writer.Line(entry.Text is null ? $"/// <summary>{Escape(entry.Key)}.</summary>" : $"/// <summary>{Escape(entry.Key)}: \"{Escape(OneLine(entry.Text))}\".</summary>");
+                if (StringCodeNames.Typed(entry.Arguments.Count))
+                {
+                    // Its key is made at each call, as a field of its own could take an entry's name; a Guid of
+                    // its parts is made with no parsing. The arguments are a collection expression, which C# 12
+                    // puts on the stack, not params, which takes a span only from C# 13.
+                    string[] parameters = StringCodeNames.Parameters(entry.Arguments);
+                    string taking = string.Join(", ", parameters.Select(parameter => "global::Abyss.Core.LocalizedValue " + parameter));
+                    string giving = string.Join(", ", entry.Arguments.Select((argument, at) => $"new global::Abyss.Core.LocalizedArgument({Literal(argument)}, {parameters[at]})"));
+                    writer.Line($"{access} static global::Abyss.Core.LocalizedText {member}({taking}) => new(new global::Abyss.Core.StringKey({GuidOf(table.Id)}, {id}, {named}), [{giving}]);");
+                }
+                else
+                {
+                    writer.Line($"{access} static readonly global::Abyss.Core.StringKey {member} = new(new global::Abyss.Core.AssetGuid(new global::System.Guid(\"{table.Id}\")), {id}, {named});");
+                }
             }
 
             writer.Close();
@@ -230,6 +317,16 @@ public sealed class StringsGenerator : IIncrementalGenerator
 
         writer.Close();
         return writer.ToString();
+    }
+
+    /// <summary>
+    /// An asset identity of 32 hexadecimal digits as code that makes it from its parts, in the order a
+    /// Guid writes them: <c>0f8a3c2e-7b1d-4e5f-9a6b-8c7d6e5f4a3b</c> is a, b, c, then eight bytes.
+    /// </summary>
+    private static string GuidOf(string hex)
+    {
+        IEnumerable<string> bytes = Enumerable.Range(0, 8).Select(at => "0x" + hex.Substring(16 + (2 * at), 2));
+        return $"new global::Abyss.Core.AssetGuid(new global::System.Guid(0x{hex.Substring(0, 8)}u, 0x{hex.Substring(8, 4)}, 0x{hex.Substring(12, 4)}, {string.Join(", ", bytes)}))";
     }
 
     /// <summary>A text's first line, cut short where it is long, for a summary.</summary>

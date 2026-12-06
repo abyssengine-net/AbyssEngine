@@ -144,6 +144,18 @@ A string in the player's language, its arguments' places left as written; its na
 ### Text
 
 ```csharp
+public string Text(in LocalizedText text)
+```
+
+A string in the player's language filled in with its arguments, as the build writes it with them: `world.Localization.Text(Strings.Hud.Coins(coins))`. Asked every frame, it makes nothing while what it writes stays the same; see [`Format`](abyss.core.localization.md#format-1).
+
+**Parameters**
+
+- `text`
+
+### Text
+
+```csharp
 public string Text(LocalizedString text)
 ```
 
@@ -181,8 +193,10 @@ A string in the player's language filled in with its arguments: `{count}` in it 
 
 Asked every frame, it makes nothing while what it writes stays the same: the string written last for the same key and arguments is given again, until the language, the strings or how numbers are written change. So a game's code fills a label in every frame with nothing kept of its own.
 
+The build writes each string with arguments as a method taking them by name, shown with [`Localization.Text`](abyss.core.localization.md#text-1): `Text(Strings.Hud.Coins(coins))`. Format is for a string the game picks as it runs, such as one a component names, its arguments named here.
+
 ```csharp
-Coins.Text = world.Localization.Format(Strings.Hud.Coins, ("count", coins));
+Caption.Text = world.Localization.Format(sign.Caption, ("count", coins));   // picked in the Inspector
 ```
 
 ### Use

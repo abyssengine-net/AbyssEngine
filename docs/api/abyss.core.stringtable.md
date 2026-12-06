@@ -83,15 +83,16 @@ The class each table's keys are in, by its path under the assets, as the build n
 ### CodeOf
 
 ```csharp
-public static string CodeOf(string tableClass, string key)
+public static string CodeOf(string tableClass, StringEntry entry, string? language)
 ```
 
-How code names an entry of a table's class: `Strings.Menu.Play`.
+How code names an entry of a table's class, as the build writes it: its key, `Strings.Menu.Play`, or for one with arguments its method, `Strings.Hud.Coins(count)`, by its text in `language`, the game's default (see [`StringEntry.Arguments`](abyss.core.stringentry.md#arguments)).
 
 **Parameters**
 
 - `tableClass`
-- `key`
+- `entry`
+- `language`
 
 ### Find
 

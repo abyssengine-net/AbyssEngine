@@ -112,12 +112,12 @@ public sealed class UiElement
     }
 
     /// <summary>
-    /// Makes what it says a string of the game's, in the player's language:
-    /// <c>Title.Localize(Strings.Menu.Play)</c>, <c>Coins.Localize(Strings.Hud.Coins, ("count", coins))</c>.
+    /// Makes what it says a string of the game's, in the player's language: <c>Title.Localize(Strings.Menu.Play)</c>,
+    /// and for a string with arguments, <c>Coins.Localize(Strings.Hud.Coins(coins))</c> (<see cref="Localize(in LocalizedText)"/>).
     /// The engine fills it now, and again as the language changes, with no code of the game's; given
-    /// other arguments, it is filled with them. Text given it after, by <see cref="Text"/> or
-    /// <see cref="SetText(ReadOnlySpan{char})"/>, is its own again; in a game that is not
-    /// localized it keeps what it said. See <see cref="Abyss.Core.Localization"/>.
+    /// other arguments, it is filled with them.
+    /// Text given it after, by <see cref="Text"/> or <see cref="SetText(ReadOnlySpan{char})"/>, is its
+    /// own again; in a game that is not localized it keeps what it said. See <see cref="Abyss.Core.Localization"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">It is not there.</exception>
     public void Localize(StringKey key, params ReadOnlySpan<LocalizedArgument> arguments)
@@ -126,7 +126,15 @@ public sealed class UiElement
         _ui!.World.LocalizeUi(Entity, key, arguments);
     }
 
-    /// <summary>Stops filling it from the game's strings (<see cref="Localize"/>): it says its own words again, what it was written as.</summary>
+    /// <summary>
+    /// Makes what it says a string of the game's with its arguments, as the build writes it with them:
+    /// <c>Coins.Localize(Strings.Hud.Coins(coins))</c>. Asked every frame, it does nothing while the
+    /// string and its arguments are the ones it shows; see <see cref="Localize(StringKey, ReadOnlySpan{LocalizedArgument})"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It is not there.</exception>
+    public void Localize(in LocalizedText text) => Localize(text.Key, text.Arguments);
+
+    /// <summary>Stops filling it from the game's strings (<see cref="Localize(StringKey, ReadOnlySpan{LocalizedArgument})"/>): it says its own words again, what it was written as.</summary>
     /// <exception cref="InvalidOperationException">It is not there.</exception>
     public void Unlocalize()
     {

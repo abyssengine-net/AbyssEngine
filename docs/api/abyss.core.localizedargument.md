@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-An argument a string is filled in with: `{count}` in it gives way to the argument named `count`, written as the language writes its kind of value, and `{price:0.00}` in a style of its kind. Made from a name and a number, a date, a length of time or a text: `("count", coins)`, `("day", DateTime.Now)`, `("left", TimeSpan.FromMinutes(5))`.
+An argument a string is filled in with: `{count}` in it gives way to the argument named `count`, written as the language writes its kind of value, and `{price:0.00}` in a style of its kind. Made from a name and a number, a date, a length of time or a text: `("count", coins)`, `("day", DateTime.Now)`, `("left", TimeSpan.FromMinutes(5))`. A string the build writes takes its arguments by name itself, `Strings.Hud.Coins(coins)`.
 
 ```csharp
 public readonly struct LocalizedArgument
@@ -40,6 +40,19 @@ An argument of a name, a value as text and the kind of value it is.
 - `name`: The name a string writes it as.
 - `value`: A number as C\# writes one with no culture's, `1234.5`; a date as `2026-12-31T15:45:30`; a length of time as its seconds; or a text.
 - `kind`: What kind of value it is.
+
+### LocalizedArgument
+
+```csharp
+public LocalizedArgument(string name, LocalizedValue value)
+```
+
+An argument of a name and what it gives: a number, a date, a length of time or a text.
+
+**Parameters**
+
+- `name`: The name a string writes it as.
+- `value`: What it gives.
 
 ## Properties
 

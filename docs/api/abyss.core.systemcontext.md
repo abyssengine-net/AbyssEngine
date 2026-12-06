@@ -63,7 +63,7 @@ Player zero's input actions this frame: `context.Input.Pressed("Jump")`, `contex
 public Localization Localization { get; }
 ```
 
-The game's strings in the player's language, and its languages: `context.Localization.Format(Strings.Hud.Coins, ("count", coins))` ([`Localization`](abyss.core.localization.md)). Safe in parallel; not inside [`SystemContext.ForEachChunkParallel`](abyss.core.systemcontext.md#foreachchunkparallel): ask before it.
+The game's strings in the player's language, and its languages: `context.Localization.Text(Strings.Hud.Coins(coins))` ([`Localization`](abyss.core.localization.md)). Safe in parallel; not inside [`SystemContext.ForEachChunkParallel`](abyss.core.systemcontext.md#foreachchunkparallel): ask before it.
 
 ### Gizmos
 

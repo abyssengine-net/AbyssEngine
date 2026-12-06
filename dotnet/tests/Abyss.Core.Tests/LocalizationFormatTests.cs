@@ -64,6 +64,37 @@ public sealed class LocalizationFormatTests : IDisposable
         Assert.Equal(ArgumentKind.Text, new LocalizedArgument("name", "Ada").Kind);
         LocalizedArgument fraction = ("price", 0.1f);
         Assert.Equal("0.1", fraction.Value);
+
+        // A value alone is the same kind, as a string the build writes takes it.
+        LocalizedValue[] values = [1234, 9.5, 1.50m, "2026", TimeSpan.FromSeconds(7530.5), local.ToUniversalTime(), 0.1f];
+        Assert.Equal(
+            [(ArgumentKind.Number, "1234"), (ArgumentKind.Number, "9.5"), (ArgumentKind.Number, "1.50"), (ArgumentKind.Text, "2026"), (ArgumentKind.Duration, "7530.5"), (ArgumentKind.Date, "2026-12-31T15:45:30"), (ArgumentKind.Number, "0.1")],
+            values.Select(value => (value.Kind, value.ToString())));
+        var named = new LocalizedArgument("gold", 1234);
+        Assert.Equal(("gold", ArgumentKind.Number, "1234"), (named.Name, named.Kind, named.Value));
+        string? none = null;
+        Assert.Throws<ArgumentNullException>(() => (LocalizedValue)none!);
+    }
+
+    /// <summary>
+    /// A string with its arguments, as the build writes one, is filled in as the same key and arguments
+    /// are; it holds as many arguments as a method of the build's takes, and refuses more.
+    /// </summary>
+    [Fact]
+    public void AStringWithItsArgumentsIsFilledInAsItsKeyIs()
+    {
+        Localization localization = Localized();
+        StringKey gold = new(Hud, 1, "Hud.Gold");
+        var text = new LocalizedText(gold, new("gold", 1234567), new("price", 9.5f), new("done", 0.45));
+
+        Assert.Equal((gold, 3, "Hud.Gold"), (text.Key, text.Arguments.Length, text.ToString()));
+        Assert.Equal("1,234,567 gold, 9.50 each, 45%", localization.Text(text));
+        Assert.Equal(localization.Format(gold, ("gold", 1234567), ("price", 9.5f), ("done", 0.45)), localization.Text(text));
+        Assert.Equal("{gold} gold, {price:0.00} each, {done:percent}", localization.Text(new LocalizedText(gold)));
+
+        LocalizedArgument[] most = [.. Enumerable.Range(0, LocalizedText.MostArguments).Select(at => new LocalizedArgument($"a{at}", at))];
+        Assert.Equal(LocalizedText.MostArguments, new LocalizedText(gold, most).Arguments.Length);
+        Assert.Throws<ArgumentException>(() => new LocalizedText(gold, [.. most, ("one more", 1)]));
     }
 
     /// <summary>
@@ -84,6 +115,7 @@ public sealed class LocalizationFormatTests : IDisposable
         void EveryFrame()
         {
             localization.Format(gold, ("gold", 1234567), ("price", 9.5f), ("done", 0.45));
+            localization.Text(new LocalizedText(gold, new("gold", 7654321), new("price", 9.5f), new("done", 0.45)));
             localization.Format(seen, ("day", day), ("left", TimeSpan.FromSeconds(75)));
             localization.Text(gold);
             localization.FormatNumber(1234567.5, "0.00");

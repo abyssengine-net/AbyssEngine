@@ -71,3 +71,15 @@ Whether it says anything in a language: a text, or a form.
 **Parameters**
 
 - `language`
+
+### Arguments
+
+```csharp
+public IReadOnlyList<string> Arguments(string? language)
+```
+
+The arguments code fills it in with, by name, as the build writes its method, `Strings.Hud.Coins(count)`: those its text in `language`, the game's default, names in braces, in their order, its [`StringEntry.Plural`](abyss.core.stringentry.md#plural) first where no text names it; every language's where that one has no text of it, or none is given.
+
+**Parameters**
+
+- `language`

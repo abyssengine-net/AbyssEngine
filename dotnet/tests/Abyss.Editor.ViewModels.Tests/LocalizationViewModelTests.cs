@@ -157,6 +157,7 @@ public sealed class LocalizationViewModelTests : IDisposable
         Assert.Equal(["Play"], localization.Shown("играть").Select(entry => entry.Key));
         Assert.Equal(["Coins"], localization.Shown("coins").Select(entry => entry.Key));
         Assert.Equal("Strings.Menu.Play", localization.CodeOf(localization.Table!.Find("Play")!));
+        Assert.Equal("Strings.Menu.Coins(count)", localization.CodeOf(localization.Table!.Find("Coins")!));
         Assert.False(LocalizationViewModel.IsMissing(localization.Table!.Find("Play")!, "ru"));
         Assert.True(LocalizationViewModel.IsMissing(localization.Table!.Find("Coins")!, "ru"));
 

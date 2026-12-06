@@ -196,10 +196,14 @@ public sealed class UiDocumentTests : IDisposable
         for (int frame = 0; frame < 50; frame++)
         {
             label.Localize(coins, ("count", count));
+            label.Localize(new LocalizedText(coins, new LocalizedArgument("count", count)));
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.Equal(version, world.Version);
+        label.Localize(new LocalizedText(coins, new LocalizedArgument("count", 4321)));
+        Assert.Equal("Coins: 4,321", label.Text);
+        label.Localize(coins, ("count", count));
 
         label.Localize(coins, ("count", count + 1));
         Assert.Equal("Coins: 1,235", label.Text);

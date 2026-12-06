@@ -212,6 +212,13 @@ public sealed unsafe class Localization
     /// <summary>A string in the player's language, its arguments' places left as written; its name where no language it is looked for in has it.</summary>
     public string Text(StringKey key) => Format(key, []);
 
+    /// <summary>
+    /// A string in the player's language filled in with its arguments, as the build writes it with
+    /// them: <c>world.Localization.Text(Strings.Hud.Coins(coins))</c>. Asked every frame, it makes
+    /// nothing while what it writes stays the same; see <see cref="Format(StringKey, ReadOnlySpan{LocalizedArgument})"/>.
+    /// </summary>
+    public string Text(in LocalizedText text) => Format(text.Key, text.Arguments);
+
     /// <summary>The string a component names in the player's language, its arguments' places left as written; empty for none, or where no language it is looked for in has it.</summary>
     public string Text(LocalizedString text) => text.IsNone ? string.Empty : Text(new StringKey(text.Table, text.Entry, string.Empty));
 
@@ -226,13 +233,20 @@ public sealed unsafe class Localization
     /// in has it.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Asked every frame, it makes nothing while what it writes stays the same: the string written last
     /// for the same key and arguments is given again, until the language, the strings or how numbers are
     /// written change. So a game's code fills a label in every frame with nothing kept of its own.
+    /// </para>
+    /// <para>
+    /// The build writes each string with arguments as a method taking them by name, shown with
+    /// <see cref="Text(in LocalizedText)"/>: <c>Text(Strings.Hud.Coins(coins))</c>. Format is for a
+    /// string the game picks as it runs, such as one a component names, its arguments named here.
+    /// </para>
     /// </remarks>
     /// <example>
     /// <code>
-    /// Coins.Text = world.Localization.Format(Strings.Hud.Coins, ("count", coins));
+    /// Caption.Text = world.Localization.Format(sign.Caption, ("count", coins));   // picked in the Inspector
     /// </code>
     /// </example>
     public string Format(StringKey key, params ReadOnlySpan<LocalizedArgument> arguments)
@@ -568,21 +582,21 @@ public sealed unsafe class Localization
     /// <summary>A number as the language in use writes it, in the game's digits: grouped, as many places as it has, or as <paramref name="style"/> says - <c>0.00</c>, <c>percent</c>, <c>compact</c>.</summary>
     /// <exception cref="ArgumentException">A style a number has not.</exception>
     public string FormatNumber(double value, string? style = null) =>
-        Written(ArgumentKind.Number, (string.Empty, value), style ?? string.Empty);
+        Written(value, style ?? string.Empty);
 
     /// <summary>A number as the language in use writes it; see <see cref="FormatNumber(double, string?)"/>.</summary>
     /// <exception cref="ArgumentException">A style a number has not.</exception>
     public string FormatNumber(long value, string? style = null) =>
-        Written(ArgumentKind.Number, (string.Empty, value), style ?? string.Empty);
+        Written(value, style ?? string.Empty);
 
     /// <summary>A number as the language in use writes it, its places as it has them; see <see cref="FormatNumber(double, string?)"/>.</summary>
     /// <exception cref="ArgumentException">A style a number has not.</exception>
     public string FormatNumber(decimal value, string? style = null) =>
-        Written(ArgumentKind.Number, (string.Empty, value), style ?? string.Empty);
+        Written(value, style ?? string.Empty);
 
     /// <summary>A date as the language in use writes it, in the player's time, at <paramref name="length"/>: <c>12/31/26</c>, <c>Dec 31, 2026</c>, <c>December 31, 2026</c>, <c>Thursday, December 31, 2026</c>.</summary>
     public string FormatDate(DateTime value, DateLength length = DateLength.Medium) =>
-        Written(ArgumentKind.Date, (string.Empty, value), length switch
+        Written(value, length switch
         {
             DateLength.Short => "date short",
             DateLength.Long => "date long",
@@ -592,11 +606,11 @@ public sealed unsafe class Localization
 
     /// <summary>A time of day as the language in use writes it, in the player's time: <c>3:45 PM</c>, <c>15:45</c>, with its seconds where <paramref name="seconds"/>.</summary>
     public string FormatTime(DateTime value, bool seconds = false) =>
-        Written(ArgumentKind.Date, (string.Empty, value), seconds ? "time medium" : "time short");
+        Written(value, seconds ? "time medium" : "time short");
 
     /// <summary>A length of time as the language in use writes it: its two largest units, <c>2 hr, 5 min</c>, or a timer, <c>2:05:30</c>.</summary>
     public string FormatDuration(TimeSpan value, DurationStyle style = DurationStyle.Units) =>
-        Written(ArgumentKind.Duration, (string.Empty, value), style == DurationStyle.Timer ? "timer" : "duration");
+        Written(value, style == DurationStyle.Timer ? "timer" : "duration");
 
     /// <summary>
     /// A length of time from now as the language in use writes it, a negative one before now: in the
@@ -606,7 +620,7 @@ public sealed unsafe class Localization
     /// written again.
     /// </summary>
     public string FormatRelative(TimeSpan fromNow, RelativeStyle style = RelativeStyle.Long) =>
-        Written(ArgumentKind.Duration, (string.Empty, fromNow), style == RelativeStyle.Short ? "relative-short" : "relative");
+        Written(fromNow, style == RelativeStyle.Short ? "relative-short" : "relative");
 
     /// <summary>
     /// A moment as far from now as the language in use writes it, <c>5 minutes ago</c>; see
@@ -621,20 +635,21 @@ public sealed unsafe class Localization
     /// kind, style and value given again (<see cref="Kept"/>), so a timer written every frame makes a string
     /// only as it changes.
     /// </summary>
-    private string Written(ArgumentKind kind, in LocalizedArgument value, string style)
+    private string Written(in LocalizedValue value, string style)
     {
         _world.ThrowIfDisposed();
+        ArgumentKind kind = value.Kind;
 
         // What is asked, as the engine reads it: its tag and kind, then its style and its value, each
         // null-terminated.
-        int most = 4 + Encoding.UTF8.GetMaxByteCount(style.Length) + LocalizedArgument.MostValueBytes;
+        int most = 4 + Encoding.UTF8.GetMaxByteCount(style.Length) + LocalizedValue.MostBytes;
         Span<byte> asked = most <= 256 ? stackalloc byte[256] : new byte[most];
         asked[0] = ValueAsked;
         asked[1] = (byte)kind;
         int at = 2 + Encoding.UTF8.GetBytes(style, asked[2..]);
         asked[at++] = 0;
         int valueAt = at;
-        at += value.WriteValue(asked[at..]);
+        at += value.Write(asked[at..]);
         asked[at++] = 0;
         asked = asked[..at];
 

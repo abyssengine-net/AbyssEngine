@@ -209,12 +209,28 @@ Gives it the text in `text`, from a buffer of the caller's: no string is made.
 public void Localize(StringKey key, params ReadOnlySpan<LocalizedArgument> arguments)
 ```
 
-Makes what it says a string of the game's, in the player's language: `Title.Localize(Strings.Menu.Play)`, `Coins.Localize(Strings.Hud.Coins, ("count", coins))`. The engine fills it now, and again as the language changes, with no code of the game's; given other arguments, it is filled with them. Text given it after, by [`UiElement.Text`](abyss.core.uielement.md#text) or [`SetText`](abyss.core.uielement.md#settext-1), is its own again; in a game that is not localized it keeps what it said. See [`Localization`](abyss.core.localization.md).
+Makes what it says a string of the game's, in the player's language: `Title.Localize(Strings.Menu.Play)`, and for a string with arguments, `Coins.Localize(Strings.Hud.Coins(coins))` ([`UiElement.Localize`](abyss.core.uielement.md#localize-1)). The engine fills it now, and again as the language changes, with no code of the game's; given other arguments, it is filled with them. Text given it after, by [`UiElement.Text`](abyss.core.uielement.md#text) or [`SetText`](abyss.core.uielement.md#settext-1), is its own again; in a game that is not localized it keeps what it said. See [`Localization`](abyss.core.localization.md).
 
 **Parameters**
 
 - `key`
 - `arguments`
+
+**Exceptions**
+
+- `InvalidOperationException`: It is not there.
+
+### Localize
+
+```csharp
+public void Localize(in LocalizedText text)
+```
+
+Makes what it says a string of the game's with its arguments, as the build writes it with them: `Coins.Localize(Strings.Hud.Coins(coins))`. Asked every frame, it does nothing while the string and its arguments are the ones it shows; see [`Localize`](abyss.core.uielement.md#localize).
+
+**Parameters**
+
+- `text`
 
 **Exceptions**
 

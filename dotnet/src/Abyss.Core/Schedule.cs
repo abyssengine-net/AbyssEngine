@@ -96,7 +96,7 @@ public readonly unsafe ref struct SystemContext
 
     /// <summary>
     /// The game's strings in the player's language, and its languages:
-    /// <c>context.Localization.Format(Strings.Hud.Coins, ("count", coins))</c> (<see cref="Abyss.Core.Localization"/>).
+    /// <c>context.Localization.Text(Strings.Hud.Coins(coins))</c> (<see cref="Abyss.Core.Localization"/>).
     /// Safe in parallel; not inside <see cref="ForEachChunkParallel"/>: ask before it.
     /// </summary>
     public Localization Localization => WorldFor("context.Localization").Localization;

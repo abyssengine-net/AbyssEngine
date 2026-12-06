@@ -2,7 +2,7 @@
 
 Struct in `Abyss.Core`, from `Abyss.Core`.
 
-A game string a component refers to: a string table entry, given in the player's language by [`Localization.Text`](abyss.core.localization.md#text-1). Its Inspector slot picks it as Localize does for a UI text, and code assigns a key: `Label = Strings.Menu.Play`.
+A game string a component refers to: a string table entry, given in the player's language by [`Localization.Text`](abyss.core.localization.md#text-2). Its Inspector slot picks it as Localize does for a UI text, and code assigns a key: `Label = Strings.Menu.Play`.
 
 ```csharp
 public readonly struct LocalizedString

@@ -64,6 +64,40 @@ public sealed class LocalizationTests : IDisposable
     private static StringKey Key(AssetGuid table, string name, uint entry) => new(table, entry, name);
 
     /// <summary>
+    /// An entry's arguments are what its text in the default language names in braces, each once, in
+    /// their order - up to a style, not braces written twice - its plural's first where no text names
+    /// it, and every language's, by code, where the default has no text of it; code names it by its
+    /// method, each argument a parameter's word, or by its key where it has none or more than a method takes.
+    /// </summary>
+    [Fact]
+    public void AnEntrysArgumentsAreWhatItsDefaultTextNames()
+    {
+        StringTable table = StringTable.Parse("""
+            { "abyssStrings": 1, "entries": {
+              "Gold": { "id": 1, "text": { "en": "{gold} gold, {price:0.00} each, {{each}}, {gold} {a{b}", "ru": "{cuont}" } },
+              "Left": { "id": 2, "plural": "count", "text": { "en": { "one": "Last one", "other": "{name}: some left" } } },
+              "Hello": { "id": 3, "text": { "ru": "{Player Name}, {HP}", "de": "{XMLFile} {class} {0} {count} {Count}" } },
+              "Play": { "id": 4, "text": { "en": "Play" } },
+              "Many": { "id": 5, "text": { "en": "{a}{b}{c}{d}{e}{f}{g}{h}{i}" } }
+            } }
+            """);
+        StringEntry Entry(string key) => table.Find(key)!;
+
+        Assert.Equal(["gold", "price", "b"], Entry("Gold").Arguments("en"));
+        Assert.Equal(["cuont"], Entry("Gold").Arguments("ru"));
+        Assert.Equal(["gold", "price", "b", "cuont"], Entry("Gold").Arguments(null));
+        Assert.Equal(["count", "name"], Entry("Left").Arguments("en"));
+        Assert.Equal(["XMLFile", "class", "0", "count", "Count", "Player Name", "HP"], Entry("Hello").Arguments("en"));
+        Assert.Empty(Entry("Play").Arguments("en"));
+
+        Assert.Equal("Strings.Shop.Gold(gold, price, b)", StringTable.CodeOf("Shop", Entry("Gold"), "en"));
+        Assert.Equal("Strings.Shop.Left(count, name)", StringTable.CodeOf("Shop", Entry("Left"), "en"));
+        Assert.Equal("Strings.Shop.Hello(xmlFile, @class, _0, count, count2, playerName, hp)", StringTable.CodeOf("Shop", Entry("Hello"), "en"));
+        Assert.Equal("Strings.Shop.Play", StringTable.CodeOf("Shop", Entry("Play"), "en"));
+        Assert.Equal("Strings.Shop.Many", StringTable.CodeOf("Shop", Entry("Many"), "en"));
+    }
+
+    /// <summary>
     /// An entry's note for translators is read and written with its table, none written for none, and
     /// one that is not words refused; a project's notes are off until its settings say, written only on.
     /// </summary>
