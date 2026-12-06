@@ -44,6 +44,10 @@ if [ -n "${ABYSS_PROJECT:-}" ]; then
 else
     cd "$checkout/rust"
     part "rust" cargo test --workspace --features abyss-core/editor
+    # A game built with none of the engine's modules, as build.ps1 builds and plays it: its own target
+    # folder, since the features differ.
+    part "rust (player, no modules)" cargo clippy -p abyss-player --no-default-features --target-dir target/modules -- -D warnings
+    part "rust (built game, no modules)" cargo test -p abyss-ffi --no-default-features --target-dir target/modules
 fi
 
 cd "$checkout"
