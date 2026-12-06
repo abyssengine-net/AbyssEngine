@@ -318,6 +318,71 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
         Assert.Null(PlayerSettings.Read(_game).AndroidVersionCode);
     }
 
+    /// <summary>
+    /// Where the website keeps the app's number for the online project, Version Code and Build Number show the next
+    /// store build's - past the website's last, or Player's where that is above - marked as the website's; a number
+    /// typed is set there as Player is saved, the website's last one below it, lower or higher; what the website
+    /// refuses, a member's change, is said under the field.
+    /// </summary>
+    [Fact]
+    public void TheStoreNumbersAreTheWebsitesWhereItKeepsThem()
+    {
+        var website = new StoreNumbersWebsite();
+        AccountViewModel account = website.SignedIn();
+        ProjectSettingsViewModel settings = Editor().ProjectSettings;
+        settings.StoreNumbers = new StoreNumbersViewModel(() => account, () => StoreNumbersWebsite.Rocket) { AskEvery = TimeSpan.Zero };
+        settings.Version = "1.2.3";
+        settings.SetAndroidPackage("net.acme.rocket");
+        settings.SetIOSBundleIdentifier("net.acme.rocket");
+        Assert.Equal(("10203", true, false), (settings.AndroidVersionCode, settings.AndroidVersionCodeFollows, settings.AndroidVersionCodeOnline));
+
+        website.Keep(BuildStore.GooglePlay, "net.acme.rocket", 20000);
+        website.Keep(BuildStore.AppStore, "net.acme.rocket", 41);
+        Until(settings, () => settings.AndroidVersionCodeOnline && settings.IOSBuildNumberOnline);
+        Assert.Equal(("20001", false), (settings.AndroidVersionCode, settings.AndroidVersionCodeFollows));
+        Assert.Equal(("42", false), (settings.IOSBuildNumber, settings.IOSBuildNumberFollows));
+
+        settings.SetAndroidVersionCode("30000");
+        settings.Save();
+        Assert.Equal("30000", settings.AndroidVersionCode);
+        Until(settings, () => website.LastOf(BuildStore.GooglePlay, "net.acme.rocket") == 29999);
+
+        settings.SetAndroidVersionCode("500");
+        settings.Save();
+        Until(settings, () => website.LastOf(BuildStore.GooglePlay, "net.acme.rocket") == 499);
+        Assert.Equal("500", settings.AndroidVersionCode);
+        Assert.Equal(500, PlayerSettings.Read(_game).AndroidVersionCode);
+
+        website.Refusal = "Only the owners and admins of 'acme' number the builds of its projects.";
+        settings.SetIOSBuildNumber("60");
+        settings.Save();
+        Until(settings, () => settings.StoreNumbersProblem is not null);
+        Assert.Equal(website.Refusal, settings.StoreNumbersProblem);
+        Assert.Equal(41, website.LastOf(BuildStore.AppStore, "net.acme.rocket"));
+
+        // Asked again, the website's 41 stands, and Player's 60, above the 42 after it, is the next.
+        Until(settings, () => settings.StoreNumbers!.LastOf(BuildStore.AppStore, "net.acme.rocket") == 41);
+        Assert.Equal("60", settings.IOSBuildNumber);
+    }
+
+    /// <summary>Watches and pumps the website's store numbers until <paramref name="done"/>.</summary>
+    private static void Until(ProjectSettingsViewModel settings, Func<bool> done)
+    {
+        DateTime until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (true)
+        {
+            settings.WatchStoreNumbers();
+            settings.StoreNumbers?.Pump();
+            if (done())
+            {
+                return;
+            }
+
+            Assert.True(DateTime.UtcNow < until, "what was waited for did not happen");
+            Thread.Sleep(5);
+        }
+    }
+
     /// <summary>A window's size is kept to what a screen can be, from one pixel to 16384; and each setting is saved as it is.</summary>
     [Fact]
     public void TheWindowIsKeptToWhatAScreenCanBe()

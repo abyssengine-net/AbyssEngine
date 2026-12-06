@@ -117,6 +117,7 @@ The editor's page for it is Edit ▸ Project Settings… ▸ Player.
 - **Android:** click Install Android Build Support once (Build Settings ▸ Android). It installs Java, the Android SDK, NDK r28, Gradle and Rust's `aarch64-linux-android` and `x86_64-linux-android` targets. An existing SDK, NDK 27+ and Java 17+ are found through `ANDROID_HOME` or `ANDROID_SDK_ROOT`, `ANDROID_NDK_HOME` or `ANDROID_NDK_ROOT`, and `JAVA_HOME`. Gradle and both Rust targets are always required.
 - The Android package name is `android.package`, or `identifier` when that is not set. It needs two or more parts, each starting with a letter and holding only letters, digits and underscores. An identifier with a hyphen therefore needs its own `android.package`.
 - The Android version code is `versionCode`, or else major×10000 + minor×100 + patch. A minor or patch of 100 or more needs `versionCode` set. Without `releaseKey`, the APK is signed with the computer's debug key: phones install it, Google Play refuses it.
+- With an online project and a signed-in account, an App Bundle or an App Store `.ipa` takes its version code or build number from abyssengine.net: Player's if higher than the last build's, else the next. A cloud build asks with its own token. Player's file is not changed; the build log says which number was used.
 
 ## Build from the command line
 

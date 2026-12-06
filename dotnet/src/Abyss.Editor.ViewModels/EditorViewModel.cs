@@ -470,8 +470,10 @@ public sealed class EditorViewModel
             DataAssetTypes = () => Project.DataAssetTypes,
         };
 
-        // And the game built into a folder: that pack, and the executable that plays it beside it.
+        // And the game built into a folder: that pack, and the executable that plays it beside it; a build for a store
+        // numbered by the website, for the game's online project.
         Build = new GameBuilder(Project, Pack);
+        Build.StoreNumber = new StoreNumbers(() => Account, () => Services.Linked, name => Build.Environment(name)).AskAsync;
 
         // And the window that says what goes into a build, and starts one.
         BuildSettings = new BuildSettingsViewModel(Project, Build, Pack) { Unsettled = () => SettingsPages.Unsettled };
@@ -487,6 +489,7 @@ public sealed class EditorViewModel
             BuildPlatform = () => BuildSettings.Platform,
             Profiles = () => BuildSettings.Profiles,
             ProfileChanged = BuildSettings.ProfileChanged,
+            StoreNumbers = new StoreNumbersViewModel(() => Account, () => Services.Linked),
         };
         BuildSettings.Publishing.Signing = () => Build.Signing;
 
@@ -499,6 +502,8 @@ public sealed class EditorViewModel
         // A build App Store Connect took with Player's build number, which it takes once only.
         Build.Built += built =>
         {
+            // A build for a store took the website's next number: Player shows the one after.
+            ProjectSettings.StoreNumbers?.AskAgain();
             if (built.Uploaded is { } number && built.Platform is not null)
             {
                 Raise(Build.Profile, number);
@@ -1510,6 +1515,7 @@ public sealed class EditorViewModel
         LargeFiles.Pump();
         CloudBuilds.Pump();
         CloudKeys.Pump();
+        ProjectSettings.StoreNumbers?.Pump();
         Pack.Pump();
         Build.Pump();
         BuildSettings.Pump();

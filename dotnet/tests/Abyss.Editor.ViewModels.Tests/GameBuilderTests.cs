@@ -994,6 +994,19 @@ public sealed class GameBuilderTests : IDisposable
         Assert.Equal(written, File.ReadAllText(PlayerSettings.FileIn(_game)));
         editor.Build.CommandLine = BuildOverrides.None;
 
+        // The website's number, where the game keeps one online, asked with Player's.
+        var asked = new List<(BuildStore Store, string App, int Desired)>();
+        editor.Build.StoreNumber = (store, app, desired, stop) =>
+        {
+            asked.Add((store, app, desired));
+            return Task.FromResult<StoreNumber?>(new StoreNumber(desired + 13, "abyss.test"));
+        };
+        Assert.True(Build(run: false).Succeeded);
+        Assert.Equal([(BuildStore.AppStore, "net.abyssengine.orbit", 7)], asked);
+        Assert.Contains("<key>CFBundleVersion</key>\n\t<string>20</string>", File.ReadAllText(Path.Combine(archive, "Products", "Applications", "Orbit.app", "Info.plist")), StringComparison.Ordinal);
+        Assert.Equal(written, File.ReadAllText(PlayerSettings.FileIn(_game)));
+        editor.Build.StoreNumber = null;
+
         publisher.IconProblem = "error: the catalog is damaged";
         Assert.Equal(["App Store Connect takes no app without an icon, and its own could not be compiled: error: the catalog is damaged"], Build(run: false).Errors);
         publisher.IconProblem = null;
@@ -1240,6 +1253,65 @@ public sealed class GameBuilderTests : IDisposable
         new PlayerSettings { Product = "Orbit", Version = "1.100.0", AndroidPackage = "net.abyssengine.orbit", AndroidVersionCode = 42 }.Write(_game);
         Assert.True(Build().Succeeded);
         Assert.Equal(42, publisher.Android?.VersionCode);
+    }
+
+    /// <summary>
+    /// An App Bundle, which goes to Google Play, is made with the version code the website gives, asked with Player's;
+    /// with Player's where the game keeps none online or the website cannot be asked, Player's file left as it was. An
+    /// APK, and Build And Run, ask nothing.
+    /// </summary>
+    [Fact]
+    public void AnAppBundlesVersionCodeIsTheWebsites()
+    {
+        new PlayerSettings { Product = "Orbit", Version = "1.2.3", AndroidPackage = "net.abyssengine.orbit" }.Write(_game);
+        string written = File.ReadAllText(PlayerSettings.FileIn(_game));
+        EditorViewModel editor = Editor();
+        BuildProfile android = BuildProfiles.For(GamePlatform.Android);
+        editor.Build.Profile = android;
+        editor.Build.FindAndroidTools = (out IReadOnlyList<string> missing) =>
+        {
+            missing = [];
+            return new AndroidTools("sdk", "ndk", "java", "gradle");
+        };
+        var publisher = new Publisher { Platform = GamePlatform.Android };
+        editor.Build.Publisher = publisher;
+        var asked = new List<(BuildStore Store, string App, int Desired)>();
+        StoreNumber? answer = new(10250, "abyss.test");
+        SiteException? refusal = null;
+        editor.Build.StoreNumber = (store, app, desired, stop) =>
+        {
+            asked.Add((store, app, desired));
+            return refusal is null ? Task.FromResult<StoreNumber?>(answer) : Task.FromException<StoreNumber?>(refusal);
+        };
+        GameBuilt Build(bool run = false)
+        {
+            editor.Build.ForRunning = run;
+            editor.Build.StartDefault();
+            return Built(editor);
+        }
+
+        Assert.True(Build().Succeeded);
+        Assert.Empty(asked);
+        Assert.Equal(10203, publisher.Android?.VersionCode);
+
+        android.AndroidAppBundle = true;
+        Assert.True(Build().Succeeded);
+        Assert.Equal([(BuildStore.GooglePlay, "net.abyssengine.orbit", 10203)], asked);
+        Assert.Equal(10250, publisher.Android?.VersionCode);
+
+        Assert.True(Build(run: true).Succeeded);
+        Assert.Single(asked);
+        Assert.Equal(10203, publisher.Android?.VersionCode);
+
+        answer = null;
+        Assert.True(Build().Succeeded);
+        Assert.Equal(10203, publisher.Android?.VersionCode);
+
+        refusal = new SiteException("abyss.test cannot be reached");
+        Assert.True(Build().Succeeded);
+        Assert.Equal(10203, publisher.Android?.VersionCode);
+        Assert.Equal(3, asked.Count);
+        Assert.Equal(written, File.ReadAllText(PlayerSettings.FileIn(_game)));
     }
 
     /// <summary>

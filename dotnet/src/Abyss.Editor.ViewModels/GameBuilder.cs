@@ -289,6 +289,13 @@ public sealed class GameBuilder
     /// <summary>Reads an environment variable for a build's overrides: the process's own unless a test says.</summary>
     public Func<string, string?> Environment { get; set; } = System.Environment.GetEnvironmentVariable;
 
+    /// <summary>
+    /// Asks the website the number a build for a store is made with (<see cref="StoreNumbers.AskAsync"/>): an Android App
+    /// Bundle's version code, an iOS app for App Store Connect's build number. Null where nobody is asked, as in a test
+    /// that does not say; the answer null where the game keeps no number online.
+    /// </summary>
+    public Func<BuildStore, string, int, CancellationToken, Task<StoreNumber?>>? StoreNumber { get; set; }
+
     /// <summary>The passwords of a game's Android release key, typed, remembered or given in the environment; see <see cref="AndroidSigning"/>.</summary>
     public AndroidSigning Signing { get; set; } = new(SecretStores.ForThisComputer);
 
@@ -846,10 +853,18 @@ public sealed class GameBuilder
         GooglePlayKey? playKey = _playKey;
         Func<GooglePlayKey, string, string, string, CancellationToken, Task<int>> uploadToPlay = UploadToGooglePlay;
         bool appBundle = !ForRunning && (Profile.AndroidAppBundle || playTrack is not null);
+        Func<BuildStore, string, int, CancellationToken, Task<StoreNumber?>>? storeNumber = StoreNumber;
         _stopping = new CancellationTokenSource();
         CancellationToken stop = _stopping.Token;
         _publishing = Task.Run(() =>
         {
+            // A build for a store is made with the number the website gives, so that one on another computer or in the
+            // cloud never takes it too: Player's where it is above the last any build had, else the one after.
+            if (storeNumber is not null && ((platform == GamePlatform.Android && appBundle) || iosAppStore))
+            {
+                overrides = Numbered(storeNumber, platform, home, overrides, stop);
+            }
+
             // For the web, a page, and beside it what its modules carry of other people's code.
             if (platform.InBrowser)
             {
@@ -1326,6 +1341,59 @@ public sealed class GameBuilder
     }
 
     private static readonly IFormatProvider CultureInfoInvariant = System.Globalization.CultureInfo.InvariantCulture;
+
+    /// <summary>
+    /// A build's overrides with the number the website gives a build of the game's app for its store: Google Play's
+    /// version code for Android, App Store Connect's build number for iOS. As they were where nobody keeps the number
+    /// online, and where the website refuses or cannot be reached, said in the log as Player's number is used.
+    /// </summary>
+    private static BuildOverrides Numbered(Func<BuildStore, string, int, CancellationToken, Task<StoreNumber?>> ask, GamePlatform platform, string home, BuildOverrides overrides, CancellationToken stop)
+    {
+        PlayerSettings player;
+        try
+        {
+            player = overrides.PlayerOf(home);
+        }
+        catch (Exception unread) when (unread is FormatException or IOException)
+        {
+            // Read again as the app is made, and said there.
+            return overrides;
+        }
+
+        bool android = platform == GamePlatform.Android;
+        string? app = android ? player.EffectiveAndroidPackage : player.EffectiveIOSBundleIdentifier;
+        int desired = android ? player.EffectiveAndroidVersionCode ?? 1 : player.EffectiveIOSBuildNumber;
+        if (app is not { Length: > 0 })
+        {
+            return overrides;
+        }
+
+        string number = android ? "Google Play's version code" : "App Store Connect's build number";
+        StoreNumber? given;
+        try
+        {
+            given = ask(android ? BuildStore.GooglePlay : BuildStore.AppStore, app, desired, stop).GetAwaiter().GetResult();
+        }
+        catch (SiteException refused)
+        {
+            Log.Write(LogSeverity.Warning, Source, $"{number} was not given by the website, so it is {desired.ToString(CultureInfoInvariant)}, which a build on another computer may have taken too: {refused.Message}");
+            return overrides;
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            return overrides;
+        }
+
+        if (given is not { } numbered)
+        {
+            return overrides;
+        }
+
+        Log.Write(LogSeverity.Info, Source, $"{number} is {numbered.Number.ToString(CultureInfoInvariant)}, as {numbered.From} gives it{(numbered.Number != desired ? $", past the {desired.ToString(CultureInfoInvariant)} asked for" : string.Empty)}");
+        return android
+            ? overrides with { AndroidVersionCode = numbered.Number, AndroidVersionCodeFrom = numbered.From }
+            : overrides with { IOSBuildNumber = numbered.Number, IOSBuildNumberFrom = numbered.From };
+    }
 
     /// <summary>
     /// Uploads an App Bundle made to a track of Google Play, and says the version code it took where it was Player's

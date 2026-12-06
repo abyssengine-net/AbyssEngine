@@ -549,11 +549,17 @@ public sealed class ProjectSettingsViewModel
             ? "Android takes two parts or more between dots, each a letter and then letters, digits or underscores"
             : null;
 
-    /// <summary>The Android app's version code as it will be built: the one typed, or worked out of the Version; empty where neither gives one.</summary>
-    public string AndroidVersionCode => _player.EffectiveAndroidVersionCode?.ToString(CultureInfo.InvariantCulture) ?? _player.AndroidVersionCode?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+    /// <summary>
+    /// The Android app's version code as it will be built: the website's next for a store build where it keeps one
+    /// (<see cref="AndroidVersionCodeOnline"/>), else the one typed, or worked out of the Version; empty where none gives one.
+    /// </summary>
+    public string AndroidVersionCode => (SiteNext(BuildStore.GooglePlay, _player.EffectiveAndroidVersionCode) ?? _player.EffectiveAndroidVersionCode ?? _player.AndroidVersionCode)?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
 
-    /// <summary>Whether the version code follows the Version, nobody having typed one.</summary>
-    public bool AndroidVersionCodeFollows => _player.AndroidVersionCode is null;
+    /// <summary>Whether the version code follows the Version, nobody having typed one and the website keeping none.</summary>
+    public bool AndroidVersionCodeFollows => _player.AndroidVersionCode is null && !AndroidVersionCodeOnline;
+
+    /// <summary>Whether the website keeps the app's version code for the online project, which the field shows and sets.</summary>
+    public bool AndroidVersionCodeOnline => SiteLast(BuildStore.GooglePlay) is not null;
 
     /// <summary>What is wrong with the version code, for the field to say: one typed Google Play does not take, or a Version none can be worked out of; null for none.</summary>
     public string? AndroidVersionCodeProblem => _player.AndroidVersionCode is { } code
@@ -570,14 +576,68 @@ public sealed class ProjectSettingsViewModel
         else if (long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed))
         {
             _player.AndroidVersionCode = (int)Math.Min(typed, int.MaxValue);
+            Typed(BuildStore.GooglePlay, _player.AndroidVersionCode.Value);
         }
     }
 
-    /// <summary>The iOS app's build number as it will be built: the one Player keeps, or 1.</summary>
-    public string IOSBuildNumber => _player.IOSBuildNumber?.ToString(CultureInfo.InvariantCulture) ?? _player.EffectiveIOSBuildNumber.ToString(CultureInfo.InvariantCulture);
+    /// <summary>
+    /// The iOS app's build number as it will be built: the website's next for an App Store build where it keeps one
+    /// (<see cref="IOSBuildNumberOnline"/>), else the one Player keeps, or 1.
+    /// </summary>
+    public string IOSBuildNumber => (SiteNext(BuildStore.AppStore, _player.EffectiveIOSBuildNumber) ?? _player.IOSBuildNumber ?? _player.EffectiveIOSBuildNumber).ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>Whether the build number is 1 for want of one, nobody having typed one or uploaded.</summary>
-    public bool IOSBuildNumberFollows => _player.IOSBuildNumber is null;
+    /// <summary>Whether the build number is 1 for want of one, nobody having typed one or uploaded and the website keeping none.</summary>
+    public bool IOSBuildNumberFollows => _player.IOSBuildNumber is null && !IOSBuildNumberOnline;
+
+    /// <summary>Whether the website keeps the app's build number for the online project, which the field shows and sets.</summary>
+    public bool IOSBuildNumberOnline => SiteLast(BuildStore.AppStore) is not null;
+
+    /// <summary>
+    /// The online project's store numbers, which Version Code and Build Number show and set where the website keeps one;
+    /// none unless the editor says.
+    /// </summary>
+    public StoreNumbersViewModel? StoreNumbers { get; set; }
+
+    /// <summary>What the website said went wrong with the store numbers, for the fields to say; null for nothing.</summary>
+    public string? StoreNumbersProblem => StoreNumbers?.Problem;
+
+    /// <summary>Keeps the website's store numbers known while a store's tab is shown.</summary>
+    public void WatchStoreNumbers() => StoreNumbers?.Watch();
+
+    /// <summary>The numbers typed for the stores since Player was last saved, to set on the website as it is.</summary>
+    private readonly Dictionary<BuildStore, int> _typedNext = [];
+
+    /// <summary>The app a store numbers: the package name for Google Play, the bundle identifier for the App Store.</summary>
+    private string? AppOf(BuildStore store) => store == BuildStore.GooglePlay ? _player.EffectiveAndroidPackage : _player.EffectiveIOSBundleIdentifier;
+
+    /// <summary>The number the website gave the app's latest build for <paramref name="store"/>; null where it keeps none.</summary>
+    private int? SiteLast(BuildStore store) => StoreNumbers?.LastOf(store, AppOf(store));
+
+    /// <summary>The next store build's number where the website keeps one: past its last, or Player's where that is above.</summary>
+    private int? SiteNext(BuildStore store, int? players) => SiteLast(store) is { } last ? Math.Max(players ?? 0, last + 1) : null;
+
+    /// <summary>Notes a number typed where the website keeps the store's, for <see cref="Save"/> to set there.</summary>
+    private void Typed(BuildStore store, int number)
+    {
+        if (SiteLast(store) is not null)
+        {
+            _typedNext[store] = number;
+        }
+    }
+
+    /// <summary>Sets on the website the numbers typed since the last save.</summary>
+    private void TellStores()
+    {
+        foreach ((BuildStore store, int next) in _typedNext)
+        {
+            if (AppOf(store) is { Length: > 0 } app)
+            {
+                StoreNumbers?.SetNext(store, app, next);
+            }
+        }
+
+        _typedNext.Clear();
+    }
 
     /// <summary>What is wrong with the build number typed, for the field to say; null for none.</summary>
     public string? IOSBuildNumberProblem => _player.IOSBuildNumber is { } number && !PlayerSettings.IsIOSBuildNumber(number)
@@ -648,6 +708,7 @@ public sealed class ProjectSettingsViewModel
         else if (long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed))
         {
             _player.IOSBuildNumber = (int)Math.Min(typed, int.MaxValue);
+            Typed(BuildStore.AppStore, _player.IOSBuildNumber.Value);
         }
     }
 
@@ -1040,6 +1101,8 @@ public sealed class ProjectSettingsViewModel
         {
             return;
         }
+
+        TellStores();
 
         if (ShownProfile is { } profile)
         {

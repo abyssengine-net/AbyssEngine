@@ -570,6 +570,7 @@ internal sealed partial class Panels
     /// <summary>Player's iOS tab: what the app is known by, how it is held, its build number, and its icon.</summary>
     private void DrawIOSPlayer(ProjectSettingsViewModel settings, float column)
     {
+        settings.WatchStoreNumbers();
         SettingsLabel(settings, "Bundle Identifier", column, PlayerField.IOSBundleIdentifier);
         FollowingText(
             "ios-bundle",
@@ -614,8 +615,11 @@ internal sealed partial class Panels
             settings.IOSBuildNumberFollows,
             settings.SetIOSBuildNumber,
             "1 until you type a number of your own or upload; each upload to App Store Connect raises it by one",
-            $"The number App Store Connect tells one upload of a Version from another by, and takes once only; players see the Version. A build server gives its own with {BuildOverrides.IOSBuildNumberSwitch} or {BuildOverrides.IOSBuildNumberVariable}.");
-        Warned(settings.IOSBuildNumberProblem);
+            settings.IOSBuildNumberOnline
+                ? $"The number of the next build for App Store Connect, kept by {settings.StoreNumbers?.Host} for the online project: every build for it, on any computer or in the cloud, is numbered above the last. Type one to number the next build so."
+                : $"The number App Store Connect tells one upload of a Version from another by, and takes once only; players see the Version. A build server gives its own with {BuildOverrides.IOSBuildNumberSwitch} or {BuildOverrides.IOSBuildNumberVariable}.");
+        OnlineMark(settings.IOSBuildNumberOnline);
+        Warned(settings.IOSBuildNumberProblem ?? (settings.IOSBuildNumberOnline ? settings.StoreNumbersProblem : null));
         DrawLayeredIcon(settings, column, LayeredPlatform.IOS);
     }
 
@@ -674,6 +678,7 @@ internal sealed partial class Panels
     /// <summary>Player's Android tab: what the app is known by and how it is held, and its icon.</summary>
     private void DrawAndroidPlayer(ProjectSettingsViewModel settings, float column)
     {
+        settings.WatchStoreNumbers();
         SettingsLabel(settings, "Package Name", column, PlayerField.AndroidPackage);
         FollowingText(
             "android-package",
@@ -691,8 +696,11 @@ internal sealed partial class Panels
             settings.AndroidVersionCodeFollows,
             settings.SetAndroidVersionCode,
             "Worked out of the Version, its major times 10000, its minor times 100 and its patch, until you type a number of your own; empty it to follow again",
-            $"The number Google Play tells one upload from another by, each larger than the last; players see the Version. A build server gives its own with {BuildOverrides.AndroidVersionCodeSwitch} or {BuildOverrides.AndroidVersionCodeVariable}.");
-        Warned(settings.AndroidVersionCodeProblem);
+            settings.AndroidVersionCodeOnline
+                ? $"The version code of the next App Bundle, kept by {settings.StoreNumbers?.Host} for the online project: every build for Google Play, on any computer or in the cloud, is numbered above the last. Type one to number the next build so."
+                : $"The number Google Play tells one upload from another by, each larger than the last; players see the Version. A build server gives its own with {BuildOverrides.AndroidVersionCodeSwitch} or {BuildOverrides.AndroidVersionCodeVariable}.");
+        OnlineMark(settings.AndroidVersionCodeOnline);
+        Warned(settings.AndroidVersionCodeProblem ?? (settings.AndroidVersionCodeOnline ? settings.StoreNumbersProblem : null));
 
         SettingsLabel(settings, "Orientation", column, PlayerField.AndroidOrientation);
         int orientation = (int)settings.AndroidOrientation;
@@ -2210,6 +2218,21 @@ internal sealed partial class Panels
 
         SettingsFinished(key);
         Tooltips.ForItem(follows ? (about is null ? why : $"{about} {why}") : about);
+    }
+
+    /// <summary>A cloud at the right end of the field just drawn, where <paramref name="online"/>: its value is the website's.</summary>
+    private static void OnlineMark(bool online)
+    {
+        if (!online)
+        {
+            return;
+        }
+
+        Vector2 min = ImGui.GetItemRectMin();
+        Vector2 max = ImGui.GetItemRectMax();
+        Vector2 size = ImGui.CalcTextSize(Icons.Cloud);
+        Vector2 at = new(max.X - ImGui.GetStyle().FramePadding.X - size.X, min.Y + ((max.Y - min.Y - size.Y) / 2f));
+        ImGui.GetWindowDrawList().AddText(at, ImGui.GetColorU32(ImGuiCol.TextDisabled), Icons.Cloud);
     }
 
     /// <summary>

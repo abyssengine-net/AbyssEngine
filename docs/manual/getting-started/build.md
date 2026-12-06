@@ -197,6 +197,12 @@ Xcode makes the distribution certificate and profile if your team has none. To s
 2. Download its `.p8` file, which you can download only once. Keep it out of version control.
 3. Under the profile's **Publishing**, choose the file as **API Key**, and type its **Key ID** and the **Issuer ID**.
 
+### Store numbers on abyssengine.net
+
+If your game has an [online project](../editor/online-projects.md) and you're signed in, abyssengine.net keeps the number of each app's latest build for Google Play and the App Store. Every App Bundle, and every `.ipa` for App Store Connect, asks it for a number, on any computer or in the cloud. The build gets Player's number if that's higher than the last one, or else the next one. So two builds never share a number.
+
+**Version Code** and **Build Number** in Player then show the next build's number, with a cloud at the right end of the field. Type a number to make it the next one. Only the project's owner, or its team's owners and admins, can lower it. The project's page on abyssengine.net shows the numbers, and they can be changed there too. The editor no longer raises Player's numbers after an upload.
+
 ## Build in the cloud
 
 **Build in Cloud** in Build Settings builds the profile shown on abyssengine.net's machines, for platforms your computer can't build, such as Linux from Windows. It builds for Windows, macOS, Linux, Android, iOS and the web; macOS and iOS builds need the Pro plan.
