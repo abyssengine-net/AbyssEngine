@@ -8,18 +8,18 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.App.Tests;
 
 /// <summary>
-/// The bar along the top: signing in at its right and the account's menu, and the File and Edit
-/// menus with each item's icon.
+/// The bar along the top, with the Build Profile picked at its right, and the File and Edit menus with
+/// each item's icon; and signing in at the right of the line along the bottom, and the account's menu.
 /// </summary>
 public sealed partial class PanelsTests
 {
     /// <summary>
-    /// Sign In, at the right end of the bar across the top, opens the website's page where the user says yes, or finds
-    /// the computer signed in by the Hub meanwhile; signed in, the account's menu is there instead, and its Sign Out
-    /// signs the computer out.
+    /// Sign In, at the right end of the line along the bottom, opens the website's page where the user says yes, or
+    /// finds the computer signed in by the Hub meanwhile; signed in, the account's menu opens above it instead, and its
+    /// Sign Out signs the computer out.
     /// </summary>
     [Fact]
-    public void SignInAtTheRightOfTheBar_OpensTheWebsitesPage_AndTheAccountsMenuSignsOut()
+    public void SignInAtTheRightOfTheStatusLine_OpensTheWebsitesPage_AndTheAccountsMenuSignsOut()
     {
         using World world = Painting();
         using GuiRuntime gui = Start(world);
@@ -92,12 +92,13 @@ public sealed partial class PanelsTests
         ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
         float bar = ImGui.GetFrameHeight();
 
-        // No S in the menus: none is called Scene, nor Save, which is under File. Sign In, at the bar's right end,
-        // is the account's, and the Build Profile picked, beside Play, is called as the game calls it: macOS on a Mac.
+        // No S in the menus: none is called Scene, nor Save, which is under File. The Build Profile picked, at the
+        // bar's right end, is called as the game calls it: macOS on a Mac. Sign In is the line's along the bottom.
         (Vector2 Min, Vector2 Max) account = Assert.NotNull(panels.PlaceOfMenuItem("Account"));
         (Vector2 Min, Vector2 Max) profile = Assert.NotNull(panels.PlaceOfMenuItem("BuildProfile"));
-        Assert.True(account.Max.X > ImGui.GetMainViewport().Size.X - 40f, "the account is at the right end of the bar");
-        Assert.True(profile.Max.X < account.Min.X, "the profile is before the account");
+        Vector2 screen = ImGui.GetMainViewport().Size;
+        Assert.True(profile.Max.X > screen.X - 40f && profile.Min.Y < bar, "the profile is at the right end of the bar");
+        Assert.True(account.Max.X > screen.X - 40f && account.Min.Y > screen.Y - 40f, "the account is at the right end of the line along the bottom");
         Assert.DoesNotContain(AtlasGlyph.Of(face, 'S')!.Value.Places(), place => place.TopLeft.Y < bar && place.TopLeft.X < profile.Min.X);
 
         (char Letter, string[] Icons)[] menus =

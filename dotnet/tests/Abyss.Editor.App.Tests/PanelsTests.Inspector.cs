@@ -659,7 +659,7 @@ public sealed partial class PanelsTests
         (float left, float right) = InspectorEdges(panels);
 
         IEnumerable<(Vector2 TopLeft, Vector2 BottomRight)> Inspected(char letter) =>
-            AtlasGlyph.Of(face, letter)?.Places().Where(place => place.TopLeft.X > left) ?? [];
+            AtlasGlyph.Of(face, letter)?.Places().Where(place => InInspector(place, left)) ?? [];
 
         Assert.Equal(3, Inspected(Panels.Mixed[0]).Count());
         Assert.Single(Inspected('Z'));
@@ -938,7 +938,7 @@ public sealed partial class PanelsTests
         (float left, float right) = InspectorEdges(panels);
 
         ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
-        (Vector2 q, Vector2 qEnd) = Assert.Single(AtlasGlyph.Of(face, 'Q')!.Value.Places(), place => place.TopLeft.X > left);
+        (Vector2 q, Vector2 qEnd) = Assert.Single(AtlasGlyph.Of(face, 'Q')!.Value.Places(), place => InInspector(place, left));
         Assert.True(q.X < left + 30f, $"the name starts at {q.X}, not at the panel's left-hand edge, {left}");
 
         float y = (q.Y + qEnd.Y) / 2f;
@@ -1276,7 +1276,7 @@ public sealed partial class PanelsTests
 
         int Drawn(char letter) => AtlasGlyph.Of(face, letter)?.Places().Count ?? 0;
         int Inspected(char letter) =>
-            AtlasGlyph.Of(face, letter)?.Places().Count(place => place.TopLeft.X > left) ?? 0;
+            AtlasGlyph.Of(face, letter)?.Places().Count(place => InInspector(place, left)) ?? 0;
 
         Assert.Equal((0, 0, 0), (Inspected('_'), Inspected('('), Inspected(')')));
 
@@ -1358,7 +1358,7 @@ public sealed partial class PanelsTests
         ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
 
         int Inspected(char letter) =>
-            AtlasGlyph.Of(face, letter)?.Places().Count(place => place.TopLeft.X > left) ?? 0;
+            AtlasGlyph.Of(face, letter)?.Places().Count(place => InInspector(place, left)) ?? 0;
 
         // shadow_depth_bias, uv_offset, start_at, end_at, light_color, scaling_mode, fixed_vertical
         // and viewport_height.
@@ -1367,7 +1367,7 @@ public sealed partial class PanelsTests
 
         // The one x is in the variant chosen, fixed_vertical: a click on it opens the list, which
         // adds window_size and fixed_vertical.
-        (Vector2 x, Vector2 xEnd) = Assert.Single(AtlasGlyph.Of(face, 'x')!.Value.Places(), place => place.TopLeft.X > left);
+        (Vector2 x, Vector2 xEnd) = Assert.Single(AtlasGlyph.Of(face, 'x')!.Value.Places(), place => InInspector(place, left));
         Click(gui, panels, (x.X + xEnd.X) / 2f, (x.Y + xEnd.Y) / 2f);
         Settle(gui, panels);
 
@@ -1411,7 +1411,7 @@ public sealed partial class PanelsTests
         (float left, _) = InspectorEdges(panels);
         ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
 
-        Assert.Equal(1, AtlasGlyph.Of(face, 'Q')?.Places().Count(place => place.TopLeft.X > left) ?? 0);
+        Assert.Equal(1, AtlasGlyph.Of(face, 'Q')?.Places().Count(place => InInspector(place, left)) ?? 0);
     }
 
     /// <summary>
@@ -1471,7 +1471,7 @@ public sealed partial class PanelsTests
         ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
 
         IEnumerable<(Vector2 TopLeft, Vector2 BottomRight)> Inspected(char letter) =>
-            AtlasGlyph.Of(face, letter)?.Places().Where(place => place.TopLeft.X > left) ?? [];
+            AtlasGlyph.Of(face, letter)?.Places().Where(place => InInspector(place, left)) ?? [];
 
         ProjectionRow row = Assert.IsType<ProjectionRow>(Assert.Single(editor.Inspector.Sections).Rows?[0]);
         Assert.Equal((1, 0, 1, 2, 1), (Inspected('V').Count(), Inspected('z').Count(), Inspected('N').Count(), Inspected('F').Count(), Inspected('W').Count()));
@@ -1520,7 +1520,7 @@ public sealed partial class PanelsTests
         var panels = new Panels(editor);
         Settle(gui, panels);
         (float left, _) = InspectorEdges(panels);
-        float Lowest(char letter) => AtlasGlyph.Of(face, letter)!.Value.Places().Where(place => place.TopLeft.X > left).Max(place => place.TopLeft.Y);
+        float Lowest(char letter) => AtlasGlyph.Of(face, letter)!.Value.Places().Where(place => InInspector(place, left)).Max(place => place.TopLeft.Y);
 
         // The x of Base Color Texture, the slot; the g of Tiling below it, lower than Roughness's;
         // the s of Offset lower still.
@@ -1562,7 +1562,7 @@ public sealed partial class PanelsTests
         (float left, _) = InspectorEdges(panels);
 
         List<(Vector2 TopLeft, Vector2 BottomRight)> Inspected(char letter) =>
-            [.. AtlasGlyph.Of(face, letter)?.Places().Where(place => place.TopLeft.X > left) ?? []];
+            [.. AtlasGlyph.Of(face, letter)?.Places().Where(place => InInspector(place, left)) ?? []];
 
         // perceptual_roughness is Perceptual Roughness, and the slot Base Color Texture.
         Assert.Empty(Inspected('_'));
@@ -1646,7 +1646,7 @@ public sealed partial class PanelsTests
         }
 
         // The box holding 7 is Start At's, in the Uv Offset struct, opened by its U.
-        (Vector2 u, Vector2 uEnd) = Assert.Single(AtlasGlyph.Of(face, 'U')!.Value.Places(), place => place.TopLeft.X > left);
+        (Vector2 u, Vector2 uEnd) = Assert.Single(AtlasGlyph.Of(face, 'U')!.Value.Places(), place => InInspector(place, left));
         Click(gui, panels, (u.X + uEnd.X) / 2f, (u.Y + uEnd.Y) / 2f);
         Settle(gui, panels);
         int capitals = Drawn('A');
@@ -1701,12 +1701,12 @@ public sealed partial class PanelsTests
         int ls = Drawn('l');
         int rs = Drawn('r');
 
-        (Vector2 p, Vector2 pEnd) = Assert.Single(AtlasGlyph.Of(face, 'P')!.Value.Places(), place => place.TopLeft.X > left);
+        (Vector2 p, Vector2 pEnd) = Assert.Single(AtlasGlyph.Of(face, 'P')!.Value.Places(), place => InInspector(place, left));
         Idle(gui, panels, (p.X + pEnd.X) / 2f, (p.Y + pEnd.Y) / 2f);
         Assert.Equal((ls + 1, rs + 1), (Drawn('l'), Drawn('r')));
 
         // The lowest R in the inspector is Rotation's; the entity's name, Root 1, is above it.
-        (Vector2 r, Vector2 rEnd) = AtlasGlyph.Of(face, 'R')!.Value.Places().Where(place => place.TopLeft.X > left).MaxBy(place => place.TopLeft.Y);
+        (Vector2 r, Vector2 rEnd) = AtlasGlyph.Of(face, 'R')!.Value.Places().Where(place => InInspector(place, left)).MaxBy(place => place.TopLeft.Y);
         Idle(gui, panels, (r.X + rEnd.X) / 2f, (r.Y + rEnd.Y) / 2f);
         Assert.Equal((ls, rs + 1), (Drawn('l'), Drawn('r')));
     }
@@ -1778,6 +1778,13 @@ public sealed partial class PanelsTests
         (_, float x, _, float wide, _) = Assert.IsType<(uint, float, float, float, float)>(panels.Scene);
         return (x + wide, Width);
     }
+
+    /// <summary>
+    /// Whether a glyph is drawn in the Inspector: right of its left edge, under the bar across the top and over the
+    /// line along the bottom, 26 pixels tall, whose right ends hold the Build Profile picked and the account.
+    /// </summary>
+    private static bool InInspector((Vector2 TopLeft, Vector2 BottomRight) place, float left) =>
+        place.TopLeft.X > left && place.TopLeft.Y > ImGui.GetFrameHeight() && place.TopLeft.Y < Height - 26f;
 
     /// <summary>The checkbox at the start of the inspector's header switches the entity off.</summary>
     [Fact]

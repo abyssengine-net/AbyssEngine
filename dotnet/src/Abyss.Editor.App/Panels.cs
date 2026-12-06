@@ -1722,22 +1722,27 @@ internal sealed partial class Panels
         {
             play.Step.Execute();
         }
-
-        ImGui.SameLine(0f, gap * 3f);
-        ProfileMenu(play.IsPlaying);
     }
 
     /// <summary>
-    /// The Build Profile picked on this computer, beside Play: its platform's icon and its name, and under it
-    /// every profile to pick another, which compiles the game with its symbols, and Build Settings. Not while
-    /// the game plays, which a compile would end.
+    /// The Build Profile picked on this computer, at the right end of the bar across the top: its platform's icon
+    /// and its name, and under it every profile to pick another, which compiles the game with its symbols, and
+    /// Build Settings. Not while the game plays, which a compile would end.
     /// </summary>
     private void ProfileMenu(bool playing)
     {
         BuildSettingsViewModel build = _editor.BuildSettings;
         BuildProfile active = build.Active;
+        string label = $"{PlatformIcon(BuildProfiles.PlatformOf(active))} {active.Name} {Icons.CaretDown}";
+
+        // At the right end, unless the menus and the Play controls already reach past it on a narrow window.
+        ImGuiStylePtr style = ImGui.GetStyle();
+        float wide = ImGui.CalcTextSize(label).X + style.ItemSpacing.X;
+        float right = ImGui.GetWindowWidth() - style.WindowPadding.X - wide;
+        ImGui.SetCursorPosX(MathF.Max(right, ImGui.GetCursorPosX() + style.ItemSpacing.X));
+
         ImGui.BeginDisabled(playing);
-        bool open = Buttons.BeginMenu($"{PlatformIcon(BuildProfiles.PlatformOf(active))} {active.Name} {Icons.CaretDown}##build-profile");
+        bool open = Buttons.BeginMenu($"{label}##build-profile");
         Placed(_menuItems, "BuildProfile");
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled) && !open)
         {
@@ -1973,6 +1978,11 @@ internal sealed partial class Panels
         draw.AddLine(corner + new Vector2(0f, 0.5f), corner + across + new Vector2(0f, 0.5f), ImGui.GetColorU32(ImGuiCol.Border), 1f);
         draw.PopClipRect();
 
+        // The account at the right end; what the line says stops short of it.
+        string account = AccountLabel();
+        float accountLeft = ImGui.GetWindowWidth() - ImGui.GetStyle().WindowPadding.X - ImGui.CalcTextSize(account).X;
+        ImGui.PushClipRect(corner, corner + new Vector2(accountLeft - 16f, StatusHeight), true);
+
         // Textures importing come first, turning, with how far along they are: Importing 2 of 5;
         // then models importing, then sound clips; and shaders' variants compiling when nothing
         // imports: Compiling shaders 2 of 6.
@@ -2013,14 +2023,16 @@ internal sealed partial class Panels
         }
 
         ImGui.TextUnformatted(_editor.Status);
+        ImGui.PopClipRect();
+        AccountMenu(account, accountLeft);
 
         // A click on the line opens the Logs panel. What is said here is in the log too, so the
-        // whole of it is a click away.
+        // whole of it is a click away; a click on the account is the account's.
         //
         // No tooltip saying so. One had been here, and it hung below the window, so the library
         // gave it a window of its own each time it appeared - which Bevy logged, opening and
         // closing, with a warning about the closed window's last event, at every hover.
-        if (ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+        if (ImGui.IsWindowHovered() && !ImGui.IsAnyItemHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
         {
             Show(Logs);
         }

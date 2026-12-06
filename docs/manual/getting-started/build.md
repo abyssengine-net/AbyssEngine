@@ -42,11 +42,11 @@ The left side of Build Settings lists your game's **Build Profiles**. A new proj
 
 A profile's builds take the packages made for its platform. The Package Manager can put a package into only some profiles (see [Which builds a package goes into](../packages/using.md#which-builds-a-package-goes-into)).
 
-The menu beside **Play** picks a profile on this computer. The editor compiles your game with that profile's symbols, and code editors see them too. Each teammate picks their own, as the pick isn't saved in the project.
+The menu at the right end of the menu bar picks a profile on this computer. The editor compiles your game with that profile's symbols, and code editors see them too. Each teammate picks their own, as the pick isn't saved in the project.
 
 Once you change a profile, the list is saved in `settings/build.json`, with each profile's own scenes and Player values.
 
-Your code reads the profile it was built with from `world.Application.Profile`, such as `"android-google"`. In the editor it's the profile picked beside **Play**.
+Your code reads the profile it was built with from `world.Application.Profile`, such as `"android-google"`. In the editor it's the profile picked at the right end of the menu bar.
 
 ## What a build writes
 
@@ -90,7 +90,7 @@ These platforms cut an icon to their own shape, so each tab has an **Icon** of l
 
 The **Build Profile** menu at the top of Player settings picks what you edit. **All Profiles** edits what every profile builds. With a profile picked, a value you change is that profile's own, such as a demo's **Product Name** or a store's **Package Name**, and a dot after the field's name marks it. Click the dot to revert the field to the value all profiles share. Only the profile's platform has a tab.
 
-A build takes the profile's values over Player's, and `--version`, `--android-version-code` and `--ios-build-number` over both. Play in the editor takes the values of the profile picked beside **Play**. After an upload, the editor raises the version code or the build number where the build took it from: the profile's own, if it has one.
+A build takes the profile's values over Player's, and `--version`, `--android-version-code` and `--ios-build-number` over both. Play in the editor takes the values of the profile picked at the right end of the menu bar. After an upload, the editor raises the version code or the build number where the build took it from: the profile's own, if it has one.
 
 ## Build for the web
 

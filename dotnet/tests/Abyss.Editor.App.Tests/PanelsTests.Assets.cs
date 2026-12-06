@@ -1077,7 +1077,7 @@ public sealed partial class PanelsTests
         });
         Settle(gui, panels);
         (float left, _) = InspectorEdges(panels);
-        Assert.Equal(2, AtlasGlyph.Of(ImGui.GetIO().Fonts.Fonts[0], 'S')?.Places().Count(place => place.TopLeft.X > left && place.TopLeft.Y > ImGui.GetFrameHeight()));
+        Assert.Equal(2, AtlasGlyph.Of(ImGui.GetIO().Fonts.Fonts[0], 'S')?.Places().Count(place => InInspector(place, left)));
         Centered(panels, "mesh-slot:pick");
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfMaterialItem("switch:NotShadowCaster"))));
         Assert.Equal("Undo add Not Shadow Caster", editor.History.UndoName);
@@ -1155,7 +1155,7 @@ public sealed partial class PanelsTests
         ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
 
         IEnumerable<(Vector2 TopLeft, Vector2 BottomRight)> Inspected(char letter) =>
-            AtlasGlyph.Of(face, letter)?.Places().Where(place => place.TopLeft.X > left) ?? [];
+            AtlasGlyph.Of(face, letter)?.Places().Where(place => InInspector(place, left)) ?? [];
 
         if (!debug)
         {
@@ -1285,7 +1285,7 @@ public sealed partial class PanelsTests
         ImFontPtr face = ImGui.GetIO().Fonts.Fonts[0];
 
         IEnumerable<(Vector2 TopLeft, Vector2 BottomRight)> Inspected(char letter) =>
-            AtlasGlyph.Of(face, letter)?.Places().Where(place => place.TopLeft.X > left) ?? [];
+            AtlasGlyph.Of(face, letter)?.Places().Where(place => InInspector(place, left)) ?? [];
 
         Assert.Empty(Inspected('E'));
         Assert.Empty(Inspected('H'));

@@ -43,7 +43,7 @@ internal sealed partial class Panels
         }
 
         PlayControls();
-        AccountMenu();
+        ProfileMenu(_editor.Play.IsPlaying);
 
         ImGui.EndMainMenuBar();
         return request;
@@ -457,51 +457,57 @@ internal sealed partial class Panels
     /// <summary>Whether the account menu was open last frame, so its opening is seen.</summary>
     private bool _accountOpen;
 
+    /// <summary>What the account's place on the line along the bottom says: the account's name signed in, else Sign In.</summary>
+    private string AccountLabel() => _editor.Account.State switch
+    {
+        AccountState.SignedIn => $"{Icons.UserCircle} {_editor.Account.UserName ?? "Signed In"}",
+        AccountState.SigningIn => $"{Icons.UserCircle} Signing In…",
+        _ => $"{Icons.SignIn} Sign In",
+    };
+
     /// <summary>
-    /// The editor signed in to the website, at the right end of the bar across the top: Sign In while it is not,
-    /// which opens the website's page in the browser; the account's name while it is, a menu of its pages and Sign
-    /// Out. See <see cref="AccountViewModel"/>.
+    /// The editor signed in to the website, at the right end of the line along the bottom, at <paramref name="left"/>:
+    /// Sign In while it is not, which opens the website's page in the browser; the account's name while it is, which
+    /// opens a menu of its pages and Sign Out above it. See <see cref="AccountViewModel"/>.
     /// </summary>
     /// <remarks>
     /// The computer's sign-in is read again as the menu opens, since the Hub or another editor may have signed in or
     /// out meanwhile, and again before Sign In, which then finds the sign-in rather than making another.
     /// </remarks>
-    private void AccountMenu()
+    private void AccountMenu(string label, float left)
     {
         AccountViewModel account = _editor.Account;
-        string label = account.State switch
-        {
-            AccountState.SignedIn => $"{Icons.UserCircle} {account.UserName ?? "Signed In"}",
-            AccountState.SigningIn => $"{Icons.UserCircle} Signing In…",
-            _ => $"{Icons.SignIn} Sign In",
-        };
-
-        // At the right end, unless the menus and the Play controls already reach past it on a narrow window.
-        ImGuiStylePtr style = ImGui.GetStyle();
-        float wide = ImGui.CalcTextSize(label).X + style.ItemSpacing.X;
-        float right = ImGui.GetWindowWidth() - style.WindowPadding.X - wide;
-        ImGui.SetCursorPosX(MathF.Max(right, ImGui.GetCursorPosX() + style.ItemSpacing.X));
+        ImGui.SameLine();
+        ImGui.SetCursorPosX(left);
+        ImGui.BeginDisabled(account.State is AccountState.Unknown);
+        bool clicked = Buttons.Selectable(label + "##account", _accountOpen, ImGuiSelectableFlags.None, ImGui.CalcTextSize(label));
+        ImGui.EndDisabled();
+        Placed(_menuItems, "Account");
 
         if (account.State is AccountState.SignedOut or AccountState.Unknown)
         {
             _accountOpen = false;
-            bool picked = Buttons.MenuItem(label + "##account", enabled: account.State is AccountState.SignedOut);
-            Placed(_menuItems, "Account");
-            if (picked)
-            {
-                account.SignIn.Execute();
-            }
-
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.ForTooltip | ImGuiHoveredFlags.AllowWhenDisabled))
             {
                 Tooltips.Show(account.Problem ?? $"Sign in to {account.Site.Address.Host} in your browser, for the Hub and every editor on this computer");
             }
 
+            if (clicked && account.State is AccountState.SignedOut)
+            {
+                account.SignIn.Execute();
+            }
+
             return;
         }
 
-        bool open = Buttons.BeginMenu(label + "##account");
-        Placed(_menuItems, "Account");
+        if (clicked)
+        {
+            ImGui.OpenPopup("##account-menu");
+        }
+
+        // Opened upward from the line, its right edge at the name's.
+        ImGui.SetNextWindowPos(new Vector2(ImGui.GetItemRectMax().X, ImGui.GetWindowPos().Y), ImGuiCond.Always, new Vector2(1f, 1f));
+        bool open = ImGui.BeginPopup("##account-menu");
         if (open && !_accountOpen)
         {
             account.Recheck();
@@ -547,7 +553,7 @@ internal sealed partial class Panels
             Placed(_menuItems, "Account/Sign Out");
         }
 
-        ImGui.EndMenu();
+        ImGui.EndPopup();
     }
 
     /// <summary>

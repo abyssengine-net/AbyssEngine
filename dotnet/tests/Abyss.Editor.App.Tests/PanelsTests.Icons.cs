@@ -109,7 +109,7 @@ public sealed partial class PanelsTests
     /// </summary>
     /// <remarks>
     /// Opened with a click on its name in the menu bar, found by its W, the first in the bar: the
-    /// Build Profile picked, beside Play further along, may have one too. Each icon is then drawn twice, on its tab and in the menu - but those of the panels
+    /// Build Profile picked, at the bar's right end, may have one too. Each icon is then drawn twice, on its tab and in the menu - but those of the panels
     /// that start closed and have no tab; the menu's is the one
     /// in the top half of the window nearest the menu's own name, since the tabs in the top half
     /// are all further along. A name's first letter is placed by where the pen was, as
