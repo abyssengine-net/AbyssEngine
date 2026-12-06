@@ -45,7 +45,10 @@ public sealed class GameAsyncTests
         Thread.Sleep(20);
         Assert.Null(came);
 
-        for (int frame = 0; frame < 100 && came is null; frame++)
+        // As many frames as it takes, up to ten seconds: the work awaited is the thread pool's, which a
+        // machine running other tests at once can be slow to get to.
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (came is null && waited.Elapsed < TimeSpan.FromSeconds(10))
         {
             Step(world);
             Thread.Sleep(1);
