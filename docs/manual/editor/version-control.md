@@ -33,7 +33,14 @@ The list at the top left shows your branch. Choose another to switch to it. **Ne
 | **Pull** | Brings the remote's commits into your branch. |
 | **Push** | Sends your commits. A new branch is pushed to `origin` and set to track it. |
 
-These need a remote. To add one, run `git remote add origin <address>`.
+These need a remote. To make one on GitHub, click **Publish to GitHub**, which the panel shows while the repository has no remote:
+
+1. Pick the **Owner**: your account, or an organization you're in.
+2. Type the **Name**. It starts as the game's folder name.
+3. Leave **Private** ticked to keep the repository to the people you give it to.
+4. Click **Publish**.
+
+The editor makes the repository on GitHub, adds it as `origin`, and pushes your branch. It signs in to GitHub as `git` on your computer does, so push to a GitHub repository once with Git first if this computer has never signed in. To use a remote somewhere else, run `git remote add origin <address>`.
 
 ## Large files
 

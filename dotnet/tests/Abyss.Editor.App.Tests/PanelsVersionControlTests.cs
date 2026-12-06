@@ -253,4 +253,89 @@ public sealed partial class PanelsTests
         Assert.Equal(Path.Combine(folder.Root, "rock.mat"), revealed[^1]);
         Assert.Equal("rock.mat", Assert.Single(editor.Project.PickedItems).Name);
     }
+
+    /// <summary>
+    /// A repository with no remote has Publish to GitHub, whose dialog offers the accounts GitHub lists and the game's
+    /// folder's name; Publish makes the repository, adds it as the remote and pushes, and Publish to GitHub is gone.
+    /// </summary>
+    [Fact]
+    public void PublishToGitHubMakesTheRemoteAndPushes()
+    {
+        Environment.SetEnvironmentVariable("GIT_AUTHOR_NAME", "Tester");
+        Environment.SetEnvironmentVariable("GIT_AUTHOR_EMAIL", "tester@example.com");
+        Environment.SetEnvironmentVariable("GIT_COMMITTER_NAME", "Tester");
+        Environment.SetEnvironmentVariable("GIT_COMMITTER_EMAIL", "tester@example.com");
+
+        using var folder = new Folders("rock.mat");
+        Git(folder.Home, "init", "--quiet", "--initial-branch=main");
+        Git(folder.Home, "add", "--all");
+        Git(folder.Home, "commit", "--quiet", "--message", "first");
+        string made = Path.Combine(Path.GetDirectoryName(folder.Home)!, $"made-{Guid.NewGuid():N}.git");
+
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(folder.Root) });
+        world.EnablePainting();
+        using GuiRuntime gui = Start(world);
+        var editor = new EditorViewModel(new Immediately(world)) { UsesGit = true };
+        editor.Project.Scan(folder.Root, AssetDatabase.Open(folder.Root), ["scripts"]);
+        var github = new GitHubStandIn(made);
+        editor.VersionControl.GitHub = new GitHubRepositories(_ => Task.FromResult<string?>("gho_signed_in"), github);
+        editor.VersionControl.Finish();
+        editor.Show();
+
+        var panels = new Panels(editor);
+        Settle(gui, panels);
+        panels.Show(Panels.VersionControlPanel);
+        Settle(gui, panels);
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfGitItem("git:publish"))));
+        DateTime until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (panels.PlaceOfGitItem("git:publish-owner") is null)
+        {
+            editor.Show();
+            Settle(gui, panels);
+            Assert.True(DateTime.UtcNow < until, "GitHub's accounts were not offered");
+        }
+
+        Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfGitItem("git:publish-make"))));
+        editor.VersionControl.Finish();
+        editor.Show();
+        Settle(gui, panels);
+        Assert.Null(editor.VersionControl.Problem);
+        Assert.True(editor.VersionControl.HasRemote);
+        Assert.Contains($$"""{"name":"{{editor.VersionControl.RepositoryName}}","private":true,"auto_init":false}""", github.Bodies);
+        Assert.Equal(Git(folder.Home, "rev-parse", "HEAD"), Git(made, "rev-parse", "main"));
+        Assert.Null(panels.PlaceOfGitItem("git:publish"));
+    }
+
+    /// <summary>GitHub as Publish to GitHub asks it: an account, and a repository made as a bare one on disk.</summary>
+    private sealed class GitHubStandIn(string made) : HttpMessageHandler
+    {
+        /// <summary>The bodies sent, in order.</summary>
+        public List<string> Bodies { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            string path = request.RequestUri!.AbsolutePath;
+            if (path == "/user")
+            {
+                return Json("""{"login":"ada"}""");
+            }
+
+            if (path == "/user/orgs")
+            {
+                return Json("[]");
+            }
+
+            string body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            lock (Bodies)
+            {
+                Bodies.Add(body);
+            }
+
+            Git(Path.GetDirectoryName(made)!, "init", "--quiet", "--bare", made);
+            return Json($$"""{"clone_url":"{{new Uri(made).AbsoluteUri}}"}""");
+        }
+
+        private static HttpResponseMessage Json(string json) =>
+            new(System.Net.HttpStatusCode.OK) { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") };
+    }
 }

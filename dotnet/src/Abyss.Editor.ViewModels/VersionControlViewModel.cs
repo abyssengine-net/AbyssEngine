@@ -384,6 +384,132 @@ public sealed partial class VersionControlViewModel
         }
     }
 
+    /// <summary>What Publish to GitHub says while it works.</summary>
+    public const string Publishing = "Publishing to GitHub…";
+
+    /// <summary>GitHub, for Publish to GitHub: signed in with the computer's git sign-in, unless a test says.</summary>
+    public GitHubRepositories? GitHub { get; set; }
+
+    /// <summary>The accounts Publish to GitHub may make the repository for; null until GitHub has said.</summary>
+    public GitHubOwners? GitHubOwners { get; private set; }
+
+    /// <summary>What GitHub said went wrong as it was asked whom a repository may be made for; null for nothing.</summary>
+    public string? GitHubProblem { get; private set; }
+
+    /// <summary>Whether GitHub is being asked whom a repository may be made for.</summary>
+    public bool AskingGitHub { get; private set; }
+
+    /// <summary>The name Publish to GitHub offers: the game's folder's, as GitHub takes it.</summary>
+    public string RepositoryName => GitHubRepositories.NameFor(Home);
+
+    /// <summary>Asks GitHub whom a repository may be made for, for Publish to GitHub to offer; nothing while it is asked.</summary>
+    public void AskGitHub()
+    {
+        if (_git is not { } git || AskingGitHub)
+        {
+            return;
+        }
+
+        GitHubRepositories github = GitHub ??= new GitHubRepositories(stop => SignInAsync(git, stop));
+        AskingGitHub = true;
+        GitHubProblem = null;
+        GitHubOwners = null;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                GitHubOwners owners = await github.OwnersAsync(CancellationToken.None).ConfigureAwait(false);
+                _landed.Enqueue(() =>
+                {
+                    GitHubOwners = owners;
+                    AskingGitHub = false;
+                });
+            }
+            catch (GitHubException refused)
+            {
+                _landed.Enqueue(() =>
+                {
+                    GitHubProblem = refused.Message;
+                    AskingGitHub = false;
+                });
+            }
+        });
+    }
+
+    /// <summary>
+    /// Makes an empty repository on GitHub for <paramref name="owner"/>, adds it as this one's remote <c>origin</c>, and
+    /// pushes the branch to it, its upstream from then on; nothing where the repository has a remote already. What GitHub
+    /// or Git refuses is said in <see cref="Problem"/>.
+    /// </summary>
+    /// <param name="owner">The account it is made for: the one signed in, or one of its organizations (<see cref="GitHubOwners"/>).</param>
+    /// <param name="name">Its name, one <see cref="GitHubRepositories.WhyNotName"/> takes.</param>
+    /// <param name="isPrivate">Whether only those given it see it.</param>
+    public void PublishToGitHub(string owner, string name, bool isPrivate)
+    {
+        if (_git is not { } git || Presence != GitPresence.Repository || HasRemote)
+        {
+            return;
+        }
+
+        GitHubRepositories github = GitHub ??= new GitHubRepositories(stop => SignInAsync(git, stop));
+        bool organization = GitHubOwners is { } owners && !string.Equals(owner, owners.User, StringComparison.Ordinal);
+        Queue(Publishing, async () =>
+        {
+            string? problem = null;
+            try
+            {
+                Uri made = await github.CreateAsync(owner, organization, name, isPrivate, CancellationToken.None).ConfigureAwait(false);
+                string address = made.IsFile ? made.LocalPath : made.AbsoluteUri;
+                GitRun run = await git.RunAsync(["remote", "add", "origin", address]).ConfigureAwait(false);
+                if (!run.Succeeded)
+                {
+                    problem = $"{owner}/{name} was made on GitHub, but not added as this repository's remote: {run.Said}";
+                }
+                else
+                {
+                    run = await git.RunWithProgressAsync(["push", "--progress", "--set-upstream", "origin", "HEAD"], progress => _landed.Enqueue(() =>
+                    {
+                        if (Doing == Publishing)
+                        {
+                            Progress = progress;
+                        }
+                    })).ConfigureAwait(false);
+                    problem = run.Succeeded ? null : $"{owner}/{name} was made on GitHub and added as the remote, but nothing was pushed: {run.Said}";
+                }
+            }
+            catch (GitHubException refused)
+            {
+                problem = refused.Message;
+            }
+
+            Action looked = await Look(git).ConfigureAwait(false);
+            return () =>
+            {
+                looked();
+                Progress = null;
+                Problem = problem;
+            };
+        });
+    }
+
+    /// <summary>
+    /// GitHub's token for this computer's sign-in, as git's credential helper keeps it for github.com, the one a push
+    /// signs in with; null where it keeps none. Read here and given to GitHub alone, never said.
+    /// </summary>
+    internal static async Task<string?> SignInAsync(GitClient git, CancellationToken cancellationToken)
+    {
+        GitRun run = await git.RunAsync(["credential", "fill"], "protocol=https\nhost=github.com\n\n", cancellationToken).ConfigureAwait(false);
+        if (!run.Succeeded)
+        {
+            return null;
+        }
+
+        const string Password = "password=";
+        return run.Output.Split('\n').Select(line => line.TrimEnd('\r')).FirstOrDefault(line => line.StartsWith(Password, StringComparison.Ordinal)) is { } found
+            ? found[Password.Length..]
+            : null;
+    }
+
     /// <summary>Checks out another branch.</summary>
     public void Switch(string branch)
     {

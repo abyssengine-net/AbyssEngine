@@ -476,4 +476,127 @@ public sealed class VersionControlTests : IDisposable
         Assert.DoesNotContain('\r', run.Error);
         Assert.Contains("main -> main", run.Error, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// A repository with no remote is published to GitHub: GitHub lists the accounts the sign-in may make one for, the
+    /// repository is made for the one picked, as private as asked, added as <c>origin</c>, and the branch pushed to it as
+    /// its upstream. A name GitHub refuses is said and adds nothing; with no sign-in, nothing is asked of GitHub.
+    /// </summary>
+    [Fact]
+    public void ARepositoryIsPublishedToGitHub()
+    {
+        string game = Game("Space Race");
+        VersionControlViewModel control = Opened(game);
+        Assert.Equal("Space-Race", control.RepositoryName);
+        var github = new MadeOnGitHub(Path.Combine(_root, "made.git"));
+        control.GitHub = new GitHubRepositories(_ => Task.FromResult<string?>(null), github);
+        control.AskGitHub();
+        Asked(control);
+        Assert.StartsWith("This computer is not signed in to GitHub", control.GitHubProblem, StringComparison.Ordinal);
+        Assert.Empty(github.Asked);
+
+        control.GitHub = new GitHubRepositories(_ => Task.FromResult<string?>("gho_signed_in"), github);
+        control.AskGitHub();
+        Asked(control);
+        Assert.Null(control.GitHubProblem);
+        Assert.Equal(("ada", "acme"), (control.GitHubOwners?.User, Assert.Single(control.GitHubOwners!.Organizations)));
+
+        github.Taken = true;
+        control.PublishToGitHub("acme", "space-race", isPrivate: true);
+        Landed(control);
+        Assert.Equal("GitHub refused it: name already exists on this account", control.Problem);
+        Assert.False(control.HasRemote);
+
+        github.Taken = false;
+        control.PublishToGitHub("acme", "space-race", isPrivate: true);
+        Landed(control);
+        Assert.Null(control.Problem);
+        Assert.True(control.HasRemote);
+        Assert.Equal("origin/main", control.Status?.Upstream);
+        Assert.Equal(("POST", "/orgs/acme/repos", "Bearer gho_signed_in", """{"name":"space-race","private":true,"auto_init":false}"""), github.Asked.Last());
+        Assert.Equal(Git(game, "rev-parse", "HEAD"), Git(github.Made, "rev-parse", "main"));
+
+        // With a remote, there is nothing to publish.
+        control.PublishToGitHub("ada", "another", isPrivate: false);
+        Landed(control);
+        Assert.DoesNotContain(github.Asked, asked => asked.Path == "/user/repos");
+    }
+
+    /// <summary>
+    /// GitHub is signed in to with the token git's credential helper keeps for github.com, as a push signs in; with no
+    /// helper that has one, with none.
+    /// </summary>
+    [Fact]
+    public async Task GitHubIsSignedInToAsGitPushes()
+    {
+        // The computer's own helpers cleared first, an empty one resetting the list, so its real sign-in is never read;
+        // and what is read is never put in a failure's message.
+        string game = Game();
+        Git(game, "config", "credential.helper", string.Empty);
+        Git(game, "config", "--add", "credential.helper", "!f() { test \"$1\" = get && printf 'protocol=https\\nhost=github.com\\nusername=ada\\npassword=gho_from_the_helper\\r\\n'; }; f");
+        string? read = await VersionControlViewModel.SignInAsync(new GitClient(game), CancellationToken.None);
+        Assert.True(read == "gho_from_the_helper", "the helper's token was not the one read");
+
+        Git(game, "config", "--unset-all", "credential.helper");
+        Git(game, "config", "credential.helper", string.Empty);
+        Git(game, "config", "--add", "credential.helper", "!f() { exit 0; }; f");
+        read = await VersionControlViewModel.SignInAsync(new GitClient(game), CancellationToken.None);
+        Assert.True(read is null, "a token was read where no helper has one");
+    }
+
+    /// <summary>Lets what GitHub was asked land.</summary>
+    private static void Asked(VersionControlViewModel control)
+    {
+        DateTime until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (control.AskingGitHub)
+        {
+            control.Pump();
+            Assert.True(DateTime.UtcNow < until, "GitHub's answer did not land");
+            Thread.Sleep(5);
+        }
+    }
+
+    /// <summary>GitHub as Publish to GitHub asks it: an account in one organization, and a repository made as a bare one on disk.</summary>
+    private sealed class MadeOnGitHub(string made) : HttpMessageHandler
+    {
+        /// <summary>Where the repository is made.</summary>
+        public string Made { get; } = made;
+
+        /// <summary>Whether the name is taken, which GitHub refuses.</summary>
+        public bool Taken { get; set; }
+
+        /// <summary>What was asked: the method, the path, the Authorization header and the body.</summary>
+        public List<(string Method, string Path, string? Authorization, string Body)> Asked { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            string body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
+            string path = request.RequestUri!.AbsolutePath;
+            lock (Asked)
+            {
+                Asked.Add((request.Method.Method, path, request.Headers.Authorization?.ToString(), body));
+            }
+
+            if (path == "/user")
+            {
+                return Json(System.Net.HttpStatusCode.OK, """{"login":"ada"}""");
+            }
+
+            if (path == "/user/orgs")
+            {
+                return Json(System.Net.HttpStatusCode.OK, """[{"login":"acme"}]""");
+            }
+
+            if (Taken)
+            {
+                return Json((System.Net.HttpStatusCode)422, """{"message":"Repository creation failed.","errors":[{"resource":"Repository","code":"custom","field":"name","message":"name already exists on this account"}]}""");
+            }
+
+            Git(Path.GetDirectoryName(Made)!, "init", "--quiet", "--bare", Made);
+            return Json(System.Net.HttpStatusCode.Created, $$"""{"clone_url":"{{new Uri(Made).AbsoluteUri}}"}""");
+        }
+
+        private static HttpResponseMessage Json(System.Net.HttpStatusCode status, string json) =>
+            new(status) { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") };
+    }
 }

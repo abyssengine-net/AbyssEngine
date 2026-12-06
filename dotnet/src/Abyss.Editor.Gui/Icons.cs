@@ -273,6 +273,9 @@ public static class Icons
     /// <summary>Phosphor's <c>git-branch</c>: the branch, and the Version Control panel.</summary>
     public const string GitBranch = "\uE278";
 
+    /// <summary>Phosphor's <c>github-logo</c>, for Publish to GitHub in the Version Control panel.</summary>
+    public const string GithubLogo = "\uE576";
+
     /// <summary>Phosphor's <c>gear-six</c>, for Project Settings.</summary>
     public const string GearSix = "\uE272";
 

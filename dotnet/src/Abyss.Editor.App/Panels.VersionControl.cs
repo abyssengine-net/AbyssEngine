@@ -41,6 +41,12 @@ internal sealed partial class Panels
     /// <summary>The title of the dialog a switch with changes not committed asks in.</summary>
     private const string SwitchTitle = "Switch Branch";
 
+    /// <summary>The title of Publish to GitHub's dialog.</summary>
+    private const string PublishTitle = "Publish to GitHub";
+
+    /// <summary>What Publish to GitHub's dialog holds while it is open: the owner picked, the name typed, private; null while it is closed.</summary>
+    private (string? Owner, string Name, bool Private)? _gitPublish;
+
     /// <summary>The files whose changes Discard Changes asks about; null for none.</summary>
     private IReadOnlyList<string>? _gitDiscard;
 
@@ -268,6 +274,25 @@ internal sealed partial class Panels
         GitPlaced("git:branch");
         ImGui.EndDisabled();
 
+        // A repository with no remote is offered one, made on GitHub, where the others stand.
+        if (!git.HasRemote)
+        {
+            ImGui.SameLine();
+            ImGui.BeginDisabled(git.Doing is not null);
+            if (Buttons.Text($"{Icons.GithubLogo} Publish to GitHub"))
+            {
+                Later(() =>
+                {
+                    _gitPublish = (null, git.RepositoryName, true);
+                    git.AskGitHub();
+                });
+            }
+
+            ImGui.EndDisabled();
+            GitPlaced("git:publish");
+            Tooltips.ForItem("Makes a repository on GitHub, signed in as git on this computer is, and pushes the branch to it");
+        }
+
         ImGui.SameLine();
         ImGui.BeginDisabled(git.Doing is not null || !git.HasRemote);
         if (Buttons.Text($"{Icons.ArrowsClockwise} Fetch"))
@@ -333,7 +358,123 @@ internal sealed partial class Panels
             DrawSwitchQuestion(git, to);
         }
 
+        if (_gitPublish is { } publish)
+        {
+            DrawPublishQuestion(git, publish);
+        }
+
         DrawGitDiscardQuestion(VersionControlPanel);
+    }
+
+    /// <summary>
+    /// Publish to GitHub's dialog: the account the repository is made for, as GitHub lists those the sign-in may make one
+    /// for, its name, and whether it is private; then Publish, or Cancel.
+    /// </summary>
+    private void DrawPublishQuestion(VersionControlViewModel git, (string? Owner, string Name, bool Private) publish)
+    {
+        if (!BeginGitDialog(PublishTitle, out bool closed))
+        {
+            if (closed)
+            {
+                Later(() => _gitPublish = null);
+            }
+
+            return;
+        }
+
+        (string? owner, string name, bool isPrivate) = publish;
+        float field = ImGui.GetFontSize() * 16f;
+        float column = ImGui.CalcTextSize("Private").X + (ImGui.GetStyle().ItemSpacing.X * 2f);
+        GitHubOwners? owners = git.GitHubOwners;
+        owner ??= owners?.User;
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Owner");
+        ImGui.SameLine(column);
+        if (git.AskingGitHub)
+        {
+            Dim("Asking GitHub…");
+        }
+        else if (git.GitHubProblem is { } problem)
+        {
+            ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + field);
+            Said(problem, WarningColor);
+            ImGui.PopTextWrapPos();
+        }
+        else if (owners is not null)
+        {
+            ImGui.SetNextItemWidth(field);
+            if (ImGui.BeginCombo("##publish-owner", owner ?? string.Empty))
+            {
+                foreach (string each in (string[])[owners.User, .. owners.Organizations])
+                {
+                    if (Buttons.Selectable(each, each == owner))
+                    {
+                        owner = each;
+                    }
+                }
+
+                ImGui.EndCombo();
+            }
+
+            GitPlaced("git:publish-owner");
+        }
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Name");
+        ImGui.SameLine(column);
+        ImGui.SetNextItemWidth(field);
+        if (ImGui.IsWindowAppearing())
+        {
+            ImGui.SetKeyboardFocusHere();
+        }
+
+        bool entered = ImGui.InputText("##publish-name", ref name, GitHubRepositories.NameLimit, ImGuiInputTextFlags.EnterReturnsTrue);
+        GitPlaced("git:publish-name");
+        string? why = GitHubRepositories.WhyNotName(name);
+        if (why is not null && name.Length > 0)
+        {
+            ImGui.SetCursorPosX(column);
+            Said(why, WarningColor);
+        }
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Private");
+        ImGui.SameLine(column);
+        ImGui.Checkbox("##publish-private", ref isPrivate);
+        GitPlaced("git:publish-private");
+        Tooltips.ForItem("Only those you give it see it");
+        _gitPublish = (owner, name, isPrivate);
+
+        ImGui.Spacing();
+        var button = new Vector2(ImGui.GetFontSize() * 7f, 0f);
+        bool ready = why is null && owner is not null && git.Doing is null;
+        ImGui.BeginDisabled(!ready);
+        bool make = Buttons.Text("Publish", button) || (entered && ready);
+        ImGui.EndDisabled();
+        GitPlaced("git:publish-make");
+
+        ImGui.SameLine();
+        bool cancel = Buttons.Text("Cancel", button) || Popups.Escaped() || closed;
+        GitPlaced("git:publish-cancel");
+
+        if (make || cancel)
+        {
+            ImGui.CloseCurrentPopup();
+            bool sure = make && !cancel;
+            (string? chosen, string named, bool hidden) = (owner, name, isPrivate);
+            Later(() =>
+            {
+                if (sure && chosen is not null)
+                {
+                    git.PublishToGitHub(chosen, named, hidden);
+                }
+
+                _gitPublish = null;
+            });
+        }
+
+        ImGui.EndPopup();
     }
 
     /// <summary>
