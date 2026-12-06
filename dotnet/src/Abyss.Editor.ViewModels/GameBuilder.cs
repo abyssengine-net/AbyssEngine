@@ -424,18 +424,17 @@ public sealed class GameBuilder
     public bool Busy => _folder is not null;
 
     /// <summary>
-    /// What the status bar says while the executable is built - <c>Building Orbit * the player *
-    /// 0:42</c>, how long it has taken so far, and that the first build after the engine changes
-    /// takes minutes - and null otherwise: while the pack is built, the pack says.
+    /// What the status bar says while the executable is built - <c>Building the player * 0:42</c>,
+    /// how long it has taken so far - and null otherwise: while the pack is built, the pack says.
     /// </summary>
     /// <remarks>
-    /// Minutes, since the game is linked with the engine compiled for a player, which is compiled
-    /// again whenever the engine has changed; and there is nothing to count, so how long it has
-    /// taken is the only sign it is going on.
+    /// There is nothing to count, so how long it has taken is the only sign it is going on. Why it
+    /// can take minutes is Build Settings' to say (<see cref="BuildSettingsViewModel.WorkingTooltip"/>),
+    /// not this line's. Nor the game's name, which would move the bar after it from game to game.
     /// </remarks>
     public string? Status => _publishing is null
         ? null
-        : $"Building {_name} · the player · {(int)Elapsed.TotalMinutes}:{Elapsed.Seconds:00} · the first build after the engine changes compiles it too, which takes minutes";
+        : $"Building the player · {(int)Elapsed.TotalMinutes}:{Elapsed.Seconds:00}";
 
     /// <summary>What a build stopped says went wrong.</summary>
     public const string Stopped = "the build was stopped";

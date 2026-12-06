@@ -92,6 +92,9 @@ internal sealed partial class Panels
     /// <summary>Where the Build Settings window's controls were drawn this frame: <c>build</c>, <c>run</c>, <c>add-open</c>, <c>reveal</c>, <c>row:0</c>, <c>check:0</c>...</summary>
     internal IReadOnlyDictionary<string, (Vector2 Min, Vector2 Max)> BuildPlaces => _buildPlaces;
 
+    /// <summary>What the pointer resting on the Build Settings window's progress was told the last frame, or null for nothing.</summary>
+    internal string? BuildProgressTooltip { get; private set; }
+
     /// <summary>Opens File > Build Settings, or brings it forward, with the build's settings read again.</summary>
     internal void OpenBuildSettings()
     {
@@ -972,15 +975,21 @@ internal sealed partial class Panels
         float right = end - buttons;
         float room = MathF.Max(1f, right - ImGui.GetCursorPosX() - style.ItemSpacing.X);
 
+        BuildProgressTooltip = null;
         ImGui.BeginChild("##progress", new Vector2(room, ImGui.GetFrameHeight()), ImGuiChildFlags.None, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
         if (build.Working is { } working)
         {
+            // The bar and its words as one item, so the pointer resting on either is told.
+            ImGui.BeginGroup();
             float fraction = build.Fraction ?? (float)(-ImGui.GetTime());
             ImGui.SetCursorPosY((ImGui.GetFrameHeight() - (em * 0.45f)) * 0.5f);
             ImGui.ProgressBar(fraction, new Vector2(em * 8f, em * 0.45f), string.Empty);
             ImGui.SameLine();
             ImGui.SetCursorPosY(style.FramePadding.Y);
             ImGui.TextUnformatted(working);
+            ImGui.EndGroup();
+            BuildPlaced("progress");
+            Tooltips.ForItem(() => BuildProgressTooltip = build.WorkingTooltip);
         }
         else if (_editor.CloudBuilds.Working is { } sending)
         {

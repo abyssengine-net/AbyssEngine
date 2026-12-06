@@ -464,7 +464,7 @@ public sealed class BuildSettingsViewModel
 
     /// <summary>
     /// What the build under way is doing - <c>Building pack 9 of 14 · scenes/orbit.scene</c>, then
-    /// <c>Building Orbit · the player · 0:42</c> - and null while none is.
+    /// <c>Building the player · 0:42</c> - and null while none is.
     /// </summary>
     public string? Working
     {
@@ -475,15 +475,26 @@ public sealed class BuildSettingsViewModel
                 return null;
             }
 
+            // The executable's build says how long it has taken itself.
             if (_builder.Publishing)
             {
-                TimeSpan took = _builder.Elapsed;
-                return $"{_builder.Status} · {(int)took.TotalMinutes}:{took.Seconds:00}";
+                return _builder.Status;
             }
 
             return _pack.Status ?? "Building pack";
         }
     }
+
+    /// <summary>What the pointer resting on the build's progress is told while the executable is built - <see cref="PlayerTakesMinutes"/> - and null otherwise.</summary>
+    /// <remarks>
+    /// Minutes, since the game is linked with the engine compiled for a player, which is compiled
+    /// again whenever the engine has changed. Apart from <see cref="Working"/>, whose line has room
+    /// for little more than the game's name and the time.
+    /// </remarks>
+    public string? WorkingTooltip => _builder.Publishing ? PlayerTakesMinutes : null;
+
+    /// <summary>What <see cref="WorkingTooltip"/> says while the executable is built.</summary>
+    public const string PlayerTakesMinutes = "The first build after the engine changes compiles it too, which takes minutes";
 
     /// <summary>How far along the pack is, from nothing to all of it; null while the executable is built, which has no count.</summary>
     public float? Fraction => _builder.Publishing ? null : _pack.Progress;

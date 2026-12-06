@@ -2011,7 +2011,13 @@ internal sealed partial class Panels
             ImGui.SameLine();
             float middle = ImGui.GetCursorPosY() + (size * 0.3f);
             ImGui.SetCursorPosY(middle);
+
+            // No frame padding: the bar's tells the line its words sit that much lower (ItemSize's text_baseline_y,
+            // imgui_widgets.cpp ProgressBar), which moved what follows, the account too, below the words before it.
+            // The bar's height is given, so the padding draws nothing.
+            ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(ImGui.GetStyle().FramePadding.X, 0f));
             ImGui.ProgressBar(progress, new Vector2(120f, size * 0.4f), string.Empty);
+            ImGui.PopStyleVar();
             ImGui.SameLine(0f, 16f);
             StatusImporting = importing;
             StatusFraction = progress;

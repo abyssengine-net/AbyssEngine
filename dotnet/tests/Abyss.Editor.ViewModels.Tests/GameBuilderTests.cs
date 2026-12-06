@@ -157,9 +157,10 @@ public sealed class GameBuilderTests : IDisposable
     }
 
     /// <summary>
-    /// While the executable is built, the status bar says how long it has taken and that the first
-    /// build after the engine changes takes minutes; stopped, as closing the editor stops it, the
-    /// game's project is told, and the build lands as stopped.
+    /// While the executable is built, the status bar and Build Settings say how long it has taken, and
+    /// no more; that the first build after the engine changes takes minutes is Build Settings' tooltip,
+    /// there only then. Stopped, as closing the editor stops it, the game's project is told, and the
+    /// build lands as stopped.
     /// </summary>
     [Fact]
     public void AnExecutablesBuildStoppedLandsAsStopped()
@@ -170,15 +171,19 @@ public sealed class GameBuilderTests : IDisposable
         editor.Build.Stop();
 
         editor.Build.Start(Output);
+        Assert.NotNull(editor.BuildSettings.Working);
+        Assert.Null(editor.BuildSettings.WorkingTooltip);
         editor.Textures.Finish();
         editor.Models.Finish();
         editor.Show();
         editor.Pack.Finish();
 
         Assert.True(editor.Build.Publishing);
-        Assert.Matches(
-            "^Building Orbit the game · the player · 0:0[0-9] · the first build after the engine changes compiles it too, which takes minutes$",
-            editor.Build.Status);
+        Assert.Matches("^Building the player · 0:0[0-9]$", editor.Build.Status);
+        Assert.Matches("^Building the player · 0:0[0-9]$", editor.BuildSettings.Working);
+        Assert.Equal(
+            "The first build after the engine changes compiles it too, which takes minutes",
+            editor.BuildSettings.WorkingTooltip);
 
         editor.Build.Stop();
         editor.Build.Finish();
@@ -188,6 +193,7 @@ public sealed class GameBuilderTests : IDisposable
         Assert.Equal([GameBuilder.Stopped], built.Errors);
         Assert.Null(built.Executable);
         Assert.Null(editor.Build.Status);
+        Assert.Null(editor.BuildSettings.WorkingTooltip);
         Assert.False(editor.Build.Busy);
         editor.Build.Stop();
     }
