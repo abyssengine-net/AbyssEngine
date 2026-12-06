@@ -4,14 +4,16 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui;
 
 /// <summary>
-/// A number dragged past an edge of its window: the pointer comes back at the opposite edge, and the number goes on
-/// changing as though it had gone on.
+/// A number dragged to an edge of the screen: the pointer comes back at the opposite edge, and the number goes on
+/// changing as though it had gone on. The screen the drag was pressed on, not the window: the pointer is read from
+/// the desktop, so it is followed past the window to where the screen ends, and a move past that onto another monitor
+/// is sent back as one to its edge.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Dear ImGui changes a dragged number by how far the pointer moved since the last frame (<c>DragBehaviorT</c>, from
 /// <c>io.MouseDelta</c>, imgui_widgets.cpp at <c>v1.93.1-docking</c>), so the jump itself must not reach it: the pointer
-/// it is given is the system's moved back by every jump taken, which goes on past the window's edge as the system's
+/// it is given is the system's moved back by every jump taken, which goes on past the screen's edge as the system's
 /// cannot. A jump is added once the system's pointer is seen nearer where it was sent than where it was: the system
 /// may say where it is a frame or two later than it moved, and a jump added early would drag the number back for
 /// those frames. As the button is let go, the interface is given the system's pointer again.
@@ -35,11 +37,20 @@ public sealed unsafe partial class GuiRuntime
     /// <summary>A jump of the system's pointer asked for and not yet seen, in the interface's coordinates; null for none.</summary>
     private (Vector2 From, Vector2 To)? _jump;
 
+    /// <summary>The screen the drag under way was pressed on, which its pointer is kept on; null for none.</summary>
+    private (Vector2 Min, Vector2 Max)? _screen;
+
     /// <summary>
     /// Moves the system's pointer to a point in the interface's coordinates, saying whether it could: on the desktop,
     /// through the platform, unless a test says. Nothing where the editor's main window is not a real one.
     /// </summary>
     public Func<Vector2, bool> MovePointer { get; set; }
+
+    /// <summary>
+    /// The screen a point in the interface's coordinates is on, as its least and greatest corner: the whole monitor,
+    /// from those the library is told of each frame, the nearest where none holds it; unless a test says.
+    /// </summary>
+    public Func<Vector2, (Vector2 Min, Vector2 Max)> ScreenAt { get; set; }
 
     /// <summary>The pointer the interface is given: the system's, moved back by the jumps of the drag under way.</summary>
     /// <param name="system">Where the system has it, in the interface's coordinates; <see cref="Nowhere"/> for nowhere.</param>
@@ -60,35 +71,64 @@ public sealed unsafe partial class GuiRuntime
     }
 
     /// <summary>
-    /// As the frame ends: where a number is dragged and the pointer has reached an edge of the window the number is
-    /// in, sends it to the opposite edge; with none dragged, gives the interface the system's pointer again.
+    /// As the frame ends: where a number is dragged and the pointer has reached an edge of the screen it was pressed on,
+    /// or gone past one onto another monitor, sends it in from the opposite edge; with none dragged, gives the
+    /// interface the system's pointer again.
     /// </summary>
     private void Wrap()
     {
-        uint? dragged = Drags.Dragged;
-        Drags.Dragged = null;
+        bool dragging = Drags.Dragging;
+        Drags.Dragging = false;
         ImGuiIOPtr io = ImGui.GetIO();
-        if (dragged is not { } id || !_viewports || !ImGui.IsMouseDown(ImGuiMouseButton.Left))
+        if (!dragging || !_viewports || !ImGui.IsMouseDown(ImGuiMouseButton.Left))
         {
             _wrapped = Vector2.Zero;
             _jump = null;
+            _screen = null;
             return;
         }
 
-        ImGuiViewport* viewport = ImGuiNative.igFindViewportByID(id);
-        if (_jump is not null || viewport == null || io.MousePos == Nowhere)
+        if (_jump is not null || io.MousePos == Nowhere)
         {
             return;
         }
 
         Vector2 system = io.MousePos - _wrapped;
-        Vector2 min = viewport->Pos;
-        Vector2 max = viewport->Pos + viewport->Size;
+        // The screen of the press, for the whole drag, not the one the pointer is on: a fast move carries it onto the
+        // next monitor in one frame, which is past this screen's edge as much as anywhere is.
+        _screen ??= ScreenAt(io.MouseClickedPos[0]);
+        (Vector2 min, Vector2 max) = _screen.Value;
+        if (max.X - min.X <= 2f * WrapIn || max.Y - min.Y <= 2f * WrapIn)
+        {
+            return;
+        }
+
         Vector2 to = new(Across(system.X, min.X, max.X), Across(system.Y, min.Y, max.Y));
         if (to != system && MovePointer(to))
         {
             _jump = (system, to);
         }
+    }
+
+    /// <summary>The monitor the library was told of that holds <paramref name="at"/>, or the nearest; with none, nowhere to wrap.</summary>
+    private static (Vector2 Min, Vector2 Max) MonitorAt(Vector2 at)
+    {
+        ImPtrVector<ImGuiPlatformMonitorPtr> monitors = ImGui.GetPlatformIO().Monitors;
+        (Vector2 Min, Vector2 Max) nearest = (Vector2.Zero, Vector2.Zero);
+        float best = float.MaxValue;
+        for (int index = 0; index < monitors.Size; index++)
+        {
+            ImGuiPlatformMonitorPtr monitor = monitors[index];
+            Vector2 min = monitor.MainPos;
+            Vector2 max = monitor.MainPos + monitor.MainSize;
+            float away = Vector2.DistanceSquared(at, Vector2.Clamp(at, min, max));
+            if (away < best)
+            {
+                (nearest, best) = ((min, max), away);
+            }
+        }
+
+        return nearest;
     }
 
     /// <summary>Where a coordinate at or past one edge, from <paramref name="min"/> to <paramref name="max"/>, comes back: in from the other; the same where it is between them.</summary>

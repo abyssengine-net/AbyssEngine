@@ -5,7 +5,7 @@ using Abyss.DearImGui;
 namespace Abyss.Editor.Gui.Tests;
 
 /// <summary>
-/// A number dragged to an edge of its window: the pointer is sent to the opposite edge, and the number goes on
+/// A number dragged to an edge of the screen: the pointer is sent to the opposite edge, and the number goes on
 /// changing from where it was, the jump itself changing nothing.
 /// </summary>
 /// <remarks>
@@ -73,9 +73,9 @@ public sealed class GuiDragWrapTests
     }
 
     /// <summary>
-    /// Dragged to the window's right edge, the pointer is sent in from its left; until the system says it is there the
-    /// number holds, and from there it goes on rising by what the pointer moves. Let go of, the interface has the
-    /// system's pointer again.
+    /// Dragged to the right edge of a screen the window fills, the pointer is sent in from its left; until the system
+    /// says it is there the number holds, and from there it goes on rising by what the pointer moves. Let go of, the
+    /// interface has the system's pointer again.
     /// </summary>
     [Fact]
     public void ANumberDraggedToAnEdgeGoesOnFromTheOtherSide()
@@ -115,6 +115,74 @@ public sealed class GuiDragWrapTests
         window.Frame(GuiInputProbe.At(48f, field.Y));
         Assert.Equal(48f, window.Pointer.X);
         Assert.Equal(atEdge + 40f, window.Value);
+        Assert.Single(sent);
+    }
+
+    /// <summary>
+    /// On a screen wider and taller than the window, the window's edge is passed by: the pointer is sent in from the
+    /// screen's opposite edge once it reaches the screen's own, and the number has gone on rising all the way there.
+    /// </summary>
+    [Fact]
+    public void TheScreensEdgeWrapsAndNotTheWindows()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world, viewports: true);
+        var sent = new List<Vector2>();
+        gui.MovePointer = at =>
+        {
+            sent.Add(at);
+            return true;
+        };
+        gui.ScreenAt = _ => (new Vector2(-100f, -50f), new Vector2(2460f, 1390f));
+        var window = new Window(gui);
+        window.Frame(default);
+        Vector2 field = window.Field;
+
+        window.Press(field);
+        window.Hold(field.X + 100f, field.Y);
+        window.Hold(Width - 1f, field.Y);
+        window.Hold(Width + 300f, Height + 100f);
+        Assert.Empty(sent);
+        float beyond = window.Value;
+        Assert.True(beyond > Width - 1f - field.X, $"dragged past the window, the number is {beyond}");
+
+        window.Hold(2459f, field.Y);
+        Assert.Equal([new Vector2(-92f, field.Y)], sent);
+        window.Hold(field.X, 1389f);
+        Assert.Equal([new Vector2(-92f, field.Y), new Vector2(field.X, -42f)], sent);
+    }
+
+    /// <summary>
+    /// A move fast enough to carry the pointer past the screen's edge onto the monitor beside it, in one frame, sends
+    /// it back in from the opposite edge of the screen the drag was pressed on, and the number goes on by every point
+    /// of the move.
+    /// </summary>
+    [Fact]
+    public void AMovePastTheScreenOntoAnotherMonitorComesBack()
+    {
+        using World world = Painting();
+        using GuiRuntime gui = Start(world, viewports: true);
+        var sent = new List<Vector2>();
+        gui.MovePointer = at =>
+        {
+            sent.Add(at);
+            return true;
+        };
+        gui.ScreenAt = at => at.X < Width ? (Vector2.Zero, new Vector2(Width, Height)) : (new Vector2(Width, 0f), new Vector2(2f * Width, Height));
+        var window = new Window(gui);
+        window.Frame(default);
+        Vector2 field = window.Field;
+
+        window.Press(field);
+        window.Hold(field.X + 100f, field.Y);
+        float before = window.Value;
+        window.Hold(Width + 400f, field.Y);
+        Assert.Equal([new Vector2(8f, field.Y)], sent);
+        float flung = window.Value;
+        Assert.Equal(before + Width + 300f - field.X, flung);
+
+        window.Hold(18f, field.Y);
+        Assert.Equal(flung + 10f, window.Value);
         Assert.Single(sent);
     }
 

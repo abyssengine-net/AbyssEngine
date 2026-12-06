@@ -59,6 +59,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
         _world = world;
         _context = context;
         MovePointer = MoveOnDesktop;
+        ScreenAt = MonitorAt;
     }
 
     /// <summary>How many triangles the last frame put on screen.</summary>
