@@ -13,8 +13,17 @@ namespace Abyss.Physics3D;
 /// body made of its colliders' parts in one call, and what a step left of every body read back in one.
 /// </summary>
 /// <remarks>
+/// <para>
 /// What crosses is laid out here as the shim lays it out. A world is a pointer the shim made; a body,
 /// Jolt's id for it, its index and sequence number in one.
+/// </para>
+/// <para>
+/// A joint's state read back each step, and whether a mesh's shape is worked out yet, are called
+/// without .NET's GC transition (<c>[SuppressGCTransition]</c>): each reads what it was asked of and
+/// returns, taking no lock, making nothing and calling nothing back, as such a call must. Every
+/// body's state is read in one call a step, which a world of many bodies makes long, so it keeps the
+/// transition, as everything that writes does.
+/// </para>
 /// </remarks>
 internal static partial class Jolt
 {
@@ -269,6 +278,7 @@ internal static partial class Jolt
 
     /// <summary>Whether a mesh's triangles' shape (<paramref name="hull"/> 0) or its hull (1) has been worked out yet.</summary>
     [LibraryImport(Library, EntryPoint = "abyss_jolt_mesh_worked_out")]
+    [SuppressGCTransition]
     public static partial int MeshWorkedOut(nint mesh, int hull);
 
     /// <summary>How many meshes are made and not let go of, in every world and none.</summary>
@@ -483,6 +493,7 @@ internal static partial class Jolt
     public static unsafe partial void TuneJoint(nint world, nint joint, JointTuning* tuning);
 
     [LibraryImport(Library, EntryPoint = "abyss_jolt_joint_read")]
+    [SuppressGCTransition]
     public static unsafe partial void JointRead(nint world, nint joint, float step, JointState* state);
 
     /// <summary>The version of Jolt the library was built of, as Jolt says it.</summary>
