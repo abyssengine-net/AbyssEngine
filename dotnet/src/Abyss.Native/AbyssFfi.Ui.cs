@@ -5,10 +5,10 @@ namespace Abyss.Native;
 
 public static unsafe partial class AbyssFfi
 {
-    /// <summary>Makes an element's text a table's entry, the table by the identity a file writes, filled in with its arguments: now, and again as the language changes.</summary>
+    /// <summary>Makes an element's text a table's entry, the table by its identity's sixteen bytes as a <c>Guid</c> writes them, filled in with its arguments: now, and again as the language changes; nothing done where it says that already.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_ui_localize(nint world, ulong entity, string table, uint entry, string name, byte* arguments, ulong argumentsLength);
+    public static partial int abyss_ui_localize(nint world, ulong entity, byte* table, uint entry, string name, byte* arguments, ulong argumentsLength);
 
     /// <summary>Stops filling an element's text from the game's strings: it says what it was written as again.</summary>
     [LibraryImport(Library)]

@@ -41,11 +41,13 @@ pub struct LocalizedText {
 #[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
 pub struct LocalizedArguments(pub Vec<(String, String, Kind)>);
 
-/// What a localized element's text was written as, and what it was last filled with.
+/// What a localized element's text was written as, what it was last filled with, and the
+/// [`Localization::version`] it was filled in.
 #[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct WrittenText {
     pub(crate) written: String,
     pub(crate) shown: String,
+    pub(crate) version: u64,
 }
 
 /// Adds localized texts to a world with an interface.
@@ -106,10 +108,11 @@ pub(crate) fn fill(
         if text.0 != shown {
             text.0.clone_from(&shown);
         }
+        let version = localization.version();
         match kept {
-            Some(mut kept) => *kept = WrittenText { written, shown },
+            Some(mut kept) => *kept = WrittenText { written, shown, version },
             None => {
-                commands.entity(entity).insert(WrittenText { written, shown });
+                commands.entity(entity).insert(WrittenText { written, shown, version });
             }
         }
     }
@@ -169,7 +172,12 @@ fn unfill(world: &mut World, entity: Entity) {
 
 /// Makes an element's text the entry `(table, entry)` of the game's strings, named `name`, filled
 /// with `arguments`: filled now, and again as the language changes. Its words as they are now are
-/// what it was written as, unless it was localized already.
+/// what it was written as, unless it was localized already. Whether the element gained or lost a
+/// component, which moves it to another of Bevy's tables.
+///
+/// Asked again with what it shows already, filled in the language as it is, it does nothing at all,
+/// so a game's code may ask it every frame, with nothing kept of its own: nothing is written, Bevy is
+/// told of no change, and nothing is made. What did change is written in place.
 ///
 /// # Errors
 ///
@@ -177,22 +185,59 @@ fn unfill(world: &mut World, entity: Entity) {
 pub fn localize(
     world: &mut World,
     entity: Entity,
-    table: &str,
+    table: u128,
     entry: u32,
     name: &str,
-    arguments: Vec<(String, String, Kind)>,
-) -> crate::AbyssResult<()> {
-    let localized = LocalizedText { table: table.to_owned(), entry, name: name.to_owned() };
-    let mut found = world
-        .get_entity_mut(entity)
+    arguments: &[Argument],
+) -> crate::AbyssResult<bool> {
+    let version = world.get_resource::<Localization>().map(Localization::version);
+    let found = world
+        .get_entity(entity)
         .map_err(|_| crate::AbyssError::EntityNotFound(entity.to_bits()))?;
-    if found.get::<LocalizedText>() != Some(&localized) {
-        found.insert(localized.clone());
+    let table_text = crate::localization::table_text(table);
+    let same_entry = found.get::<LocalizedText>().is_some_and(|held| {
+        held.entry == entry
+            && held.name == name
+            && held.table.as_bytes().eq_ignore_ascii_case(&table_text)
+    });
+    let same_arguments = match found.get::<LocalizedArguments>() {
+        Some(held) => same(&held.0, arguments),
+        None => arguments.is_empty(),
+    };
+    let filled = match (found.get::<WrittenText>(), found.get::<Text>(), version) {
+        (Some(kept), Some(text), Some(version)) => kept.version == version && kept.shown == text.0,
+        _ => false,
+    };
+    if same_entry && same_arguments && filled {
+        return Ok(false);
     }
-    if arguments.is_empty() {
-        found.remove::<LocalizedArguments>();
-    } else if found.get::<LocalizedArguments>().is_none_or(|given| given.0 != arguments) {
-        found.insert(LocalizedArguments(arguments));
+    let table_was = found.location().archetype_id;
+
+    let mut found = world.entity_mut(entity);
+    if !same_entry {
+        let table = core::str::from_utf8(&table_text).expect("hex digits are text").to_owned();
+        let localized = LocalizedText { table, entry, name: name.to_owned() };
+        match found.get_mut::<LocalizedText>() {
+            Some(mut held) => *held = localized,
+            None => {
+                found.insert(localized);
+            }
+        }
+    }
+    if !same_arguments {
+        let owned = || -> Vec<(String, String, Kind)> {
+            arguments
+                .iter()
+                .map(|&(name, value, kind)| (name.to_owned(), value.to_owned(), kind))
+                .collect()
+        };
+        if arguments.is_empty() {
+            found.remove::<LocalizedArguments>();
+        } else if let Some(mut held) = found.get_mut::<LocalizedArguments>() {
+            held.0 = owned();
+        } else {
+            found.insert(LocalizedArguments(owned()));
+        }
     }
     let text = match found.get::<Text>() {
         Some(text) => text.0.clone(),
@@ -208,17 +253,32 @@ pub fn localize(
 
     // Filled now, so what the element says is read back at once, as code that gave it expects.
     if let Some(localization) = world.get_resource::<Localization>() {
+        let localized = world.get::<LocalizedText>(entity).expect("given above");
         let shown =
-            said(localization, &localized, world.get::<LocalizedArguments>(entity), &written);
+            said(localization, localized, world.get::<LocalizedArguments>(entity), &written);
+        let kept = WrittenText { written, shown, version: localization.version() };
         let mut found = world.entity_mut(entity);
         if let Some(mut text) = found.get_mut::<Text>()
-            && text.0 != shown
+            && text.0 != kept.shown
         {
-            text.0.clone_from(&shown);
+            text.0.clone_from(&kept.shown);
         }
-        found.insert(WrittenText { written, shown });
+        match found.get_mut::<WrittenText>() {
+            Some(mut held) => *held = kept,
+            None => {
+                found.insert(kept);
+            }
+        }
     }
-    Ok(())
+    Ok(world.entity(entity).location().archetype_id != table_was)
+}
+
+/// Whether the arguments an element holds are those given.
+fn same(held: &[(String, String, Kind)], given: &[Argument]) -> bool {
+    held.len() == given.len()
+        && held.iter().zip(given).all(|((name, value, kind), (to_name, to_value, to_kind))| {
+            name == to_name && value == to_value && kind == to_kind
+        })
 }
 
 #[cfg(test)]

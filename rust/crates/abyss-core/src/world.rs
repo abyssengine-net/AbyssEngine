@@ -799,6 +799,19 @@ impl AbyssWorld {
             .into_inner())
     }
 
+    /// What the localization's [`version`](crate::localization::Localization::version) is, read
+    /// without telling Bevy of a change: zero in a world with none.
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world`](Self::try_bevy_world).
+    pub fn localization_version(&self) -> AbyssResult<u64> {
+        Ok(self
+            .try_bevy_world()?
+            .get_resource::<crate::localization::Localization>()
+            .map_or(0, crate::localization::Localization::version))
+    }
+
     /// Where the world keeps its player's data; see [`crate::preferences`].
     pub fn player_folder(&mut self) -> AbyssResult<&mut crate::preferences::PlayerFolder> {
         Ok(self

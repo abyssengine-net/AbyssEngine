@@ -136,21 +136,23 @@ fn arguments(bytes: &[u8]) -> AbyssResult<Vec<(&str, &str, Kind)>> {
     Ok(read)
 }
 
-/// Makes an element's text the entry `entry`, named `name`, of the string table whose identity a
-/// file writes as `table` (thirty-two hex digits), filled in with `arguments` (`arguments_length`
-/// bytes in the form [`arguments`] reads): filled now, and again as the language changes. See
-/// `abyss_core::ui::localized`.
+/// Makes an element's text the entry `entry`, named `name`, of the string table `table` (its
+/// identity's sixteen bytes, as .NET's `Guid` writes them, as [`abyss_localization_format`] takes
+/// one), filled in with `arguments` (`arguments_length` bytes in the form [`arguments`] reads):
+/// filled now, and again as the language changes; nothing done where it says that already, so a
+/// game may ask it every frame. See `abyss_core::ui::localized`.
 ///
 /// # Safety
 ///
-/// See [`abyss_world_create`]; `table` and `name` must be null-terminated UTF-8 strings, and
-/// `arguments` null with `arguments_length` zero or valid for reading that many bytes.
+/// See [`abyss_world_create`]; `table` must be valid for reading sixteen bytes, `name` a
+/// null-terminated UTF-8 string, and `arguments` null with `arguments_length` zero or valid for
+/// reading that many bytes.
 #[module("ui")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_ui_localize(
     world: *mut AbyssWorldHandle,
     entity: u64,
-    table: *const c_char,
+    table: *const [u8; 16],
     entry: u32,
     name: *const c_char,
     arguments_bytes: *const u8,
@@ -159,18 +161,39 @@ pub unsafe extern "C" fn abyss_ui_localize(
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
+        if table.is_null() {
+            return Err(AbyssError::NullArgument("table"));
+        }
         // SAFETY: as above.
-        let table = unsafe { text_arg(table, "table") }?;
+        let table = u128::from_le_bytes(unsafe { table.read() });
         // SAFETY: as above.
         let name = unsafe { text_arg(name, "name") }?;
         // SAFETY: as above.
         let given =
             arguments(unsafe { bytes_arg(arguments_bytes, arguments_length, "arguments") }?)?;
-        let given = given
-            .into_iter()
-            .map(|(name, value, kind)| (name.to_owned(), value.to_owned(), kind))
-            .collect();
-        handle.world.localize_ui(entity, table, entry, name, given)
+        handle.world.localize_ui(entity, table, entry, name, &given)
+    })
+}
+
+/// Writes the localization's version to `out_version`: another number each time the languages,
+/// the language in use, the strings or how numbers are written change, so what was written of them
+/// before is known to be stale; zero in a world with none.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_version` must be valid for writing a `u64`.
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_localization_version(
+    world: *mut AbyssWorldHandle,
+    out_version: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let version = handle.world.localization_version()?;
+        // SAFETY: forwarded to the caller's obligation on `out_version`.
+        unsafe { write_out(out_version, version, "out_version") }
     })
 }
 

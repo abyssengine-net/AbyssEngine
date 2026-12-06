@@ -54,12 +54,39 @@ public sealed unsafe class Localization
     private Language[] _languages = [];
     private Language _language;
     private Language _default;
-    private readonly Dictionary<(AssetGuid, uint), string> _texts = [];
     private bool _pseudoRightToLeft;
     private IReadOnlyList<(AssetGuid Table, StringTable Strings)>? _tables;
     private readonly Lock _lock = new();
 
-    internal Localization(World world) => _world = world;
+    /// <summary>
+    /// What the engine wrote lately, by the bytes of what it was asked (<see cref="Kept"/>), so that asking
+    /// again for one unchanged - every frame, as a game's code asks - makes nothing. Inside the lock.
+    /// </summary>
+    private readonly Dictionary<byte[], string> _written = new(AskedBytes.Comparer);
+
+    /// <summary><see cref="_written"/>, looked up by a span, which is copied only where it is kept.</summary>
+    private readonly Dictionary<byte[], string>.AlternateLookup<ReadOnlySpan<byte>> _writtenBy;
+
+    /// <summary>The localization's version what is in <see cref="_written"/> was written in.</summary>
+    private ulong _writtenIn;
+
+    /// <summary>How many writings are kept before they are let go of and begun again.</summary>
+    private const int WrittenKept = 4096;
+
+    /// <summary>What a <see cref="Format(StringKey, ReadOnlySpan{LocalizedArgument})"/> asked begins with: its tag, its table and its entry.</summary>
+    private const int FormatAhead = 21;
+
+    /// <summary>What begins the bytes of a format asked.</summary>
+    private const byte FormatAsked = 1;
+
+    /// <summary>What begins the bytes of a value asked written (<see cref="Written"/>).</summary>
+    private const byte ValueAsked = 2;
+
+    internal Localization(World world)
+    {
+        _world = world;
+        _writtenBy = _written.GetAlternateLookup<ReadOnlySpan<byte>>();
+    }
 
     /// <summary>Whether the game is localized, with a language to be shown in.</summary>
     public bool Enabled => _languages.Length > 0;
@@ -183,20 +210,7 @@ public sealed unsafe class Localization
     }
 
     /// <summary>A string in the player's language, its arguments' places left as written; its name where no language it is looked for in has it.</summary>
-    public string Text(StringKey key)
-    {
-        lock (_lock)
-        {
-            if (_texts.TryGetValue((key.Table, key.Entry), out string? kept))
-            {
-                return kept;
-            }
-
-            string text = Format(key, []);
-            _texts[(key.Table, key.Entry)] = text;
-            return text;
-        }
-    }
+    public string Text(StringKey key) => Format(key, []);
 
     /// <summary>The string a component names in the player's language, its arguments' places left as written; empty for none, or where no language it is looked for in has it.</summary>
     public string Text(LocalizedString text) => text.IsNone ? string.Empty : Text(new StringKey(text.Table, text.Entry, string.Empty));
@@ -211,6 +225,11 @@ public sealed unsafe class Localization
     /// language takes for the number its argument holds. Its name where no language it is looked for
     /// in has it.
     /// </summary>
+    /// <remarks>
+    /// Asked every frame, it makes nothing while what it writes stays the same: the string written last
+    /// for the same key and arguments is given again, until the language, the strings or how numbers are
+    /// written change. So a game's code fills a label in every frame with nothing kept of its own.
+    /// </remarks>
     /// <example>
     /// <code>
     /// Coins.Text = world.Localization.Format(Strings.Hud.Coins, ("count", coins));
@@ -224,18 +243,61 @@ public sealed unsafe class Localization
         }
 
         _world.ThrowIfDisposed();
-        using var packed = new PackedArguments(arguments, stackalloc byte[PackedArguments.Room]);
+        using var packed = new PackedArguments(arguments, stackalloc byte[PackedArguments.Room], FormatAhead);
+        Span<byte> asked = packed.Whole;
+        asked[0] = FormatAsked;
+        key.Table.Value.TryWriteBytes(asked[1..17]);
+        BinaryPrimitives.WriteUInt32LittleEndian(asked[17..FormatAhead], key.Entry);
         lock (_lock)
         {
-            return Formatted(key, packed.Bytes);
+            if (Kept(asked) is { } kept)
+            {
+                return kept;
+            }
+
+            if (Formatted(asked[1..17], key.Entry, packed.Bytes) is not { } text)
+            {
+                return key.Name ?? string.Empty;
+            }
+
+            Keep(asked, text);
+            return text;
         }
     }
 
-    /// <summary>A string filled in with arguments packed as the engine reads them; its name where no language it is looked for in has it.</summary>
-    private string Formatted(StringKey key, ReadOnlySpan<byte> packed)
+    /// <summary>
+    /// What the engine wrote when asked <paramref name="asked"/>, where it still says what it would now: none
+    /// kept from before the localization's version moved, the language, the strings or how numbers are
+    /// written having changed since. Inside the lock.
+    /// </summary>
+    private string? Kept(ReadOnlySpan<byte> asked)
     {
-        Span<byte> table = stackalloc byte[16];
-        key.Table.Value.TryWriteBytes(table);
+        ulong version;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_localization_version(_world.CheckedHandle, &version));
+        if (version != _writtenIn)
+        {
+            _written.Clear();
+            _writtenIn = version;
+            return null;
+        }
+
+        return _writtenBy.TryGetValue(asked, out string? text) ? text : null;
+    }
+
+    /// <summary>Keeps what the engine wrote when asked <paramref name="asked"/>. Inside the lock.</summary>
+    private void Keep(ReadOnlySpan<byte> asked, string text)
+    {
+        if (_written.Count >= WrittenKept)
+        {
+            _written.Clear();
+        }
+
+        _writtenBy[asked] = text;
+    }
+
+    /// <summary>A string filled in with arguments packed as the engine reads them; null where no language it is looked for in has it.</summary>
+    private string? Formatted(ReadOnlySpan<byte> table, uint entry, ReadOnlySpan<byte> packed)
+    {
         byte[]? rented = null;
         try
         {
@@ -247,12 +309,12 @@ public sealed unsafe class Localization
             fixed (byte* buffer = room)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_localization_format(_world.CheckedHandle, identity, key.Entry, given, (ulong)packed.Length, buffer, (uint)room.Length, &written, &found));
+                    AbyssFfi.abyss_localization_format(_world.CheckedHandle, identity, entry, given, (ulong)packed.Length, buffer, (uint)room.Length, &written, &found));
             }
 
             if (found == 0)
             {
-                return key.Name ?? string.Empty;
+                return null;
             }
 
             if (written <= room.Length)
@@ -266,7 +328,7 @@ public sealed unsafe class Localization
             fixed (byte* buffer = rented)
             {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_localization_format(_world.CheckedHandle, identity, key.Entry, given, (ulong)packed.Length, buffer, (uint)rented.Length, &written, &found));
+                    AbyssFfi.abyss_localization_format(_world.CheckedHandle, identity, entry, given, (ulong)packed.Length, buffer, (uint)rented.Length, &written, &found));
             }
 
             return Encoding.UTF8.GetString(rented, 0, (int)written);
@@ -307,7 +369,7 @@ public sealed unsafe class Localization
             _default = settings.Localized ? Core.Language.Of(settings.Default) : default;
             was = _language;
             _language = now = Enabled ? Core.Language.Of(Current()) : default;
-            _texts.Clear();
+            _written.Clear();
             Tell();
         }
 
@@ -414,7 +476,7 @@ public sealed unsafe class Localization
                     AbyssFfi.abyss_localization_set_strings(_world.CheckedHandle, language, bytes, (ulong)packed.Length));
             }
 
-            _texts.Clear();
+            _written.Clear();
             string? shown = _language.Code;
             return Enabled && shown is not null
                 && (string.Equals(language, shown, StringComparison.OrdinalIgnoreCase)
@@ -497,7 +559,7 @@ public sealed unsafe class Localization
             lock (_lock)
             {
                 _pseudoRightToLeft = value;
-                _texts.Clear();
+                _written.Clear();
                 Tell();
             }
         }
@@ -506,29 +568,35 @@ public sealed unsafe class Localization
     /// <summary>A number as the language in use writes it, in the game's digits: grouped, as many places as it has, or as <paramref name="style"/> says - <c>0.00</c>, <c>percent</c>, <c>compact</c>.</summary>
     /// <exception cref="ArgumentException">A style a number has not.</exception>
     public string FormatNumber(double value, string? style = null) =>
-        Written(ArgumentKind.Number, value.ToString(CultureInfo.InvariantCulture), style ?? string.Empty);
+        Written(ArgumentKind.Number, (string.Empty, value), style ?? string.Empty);
 
     /// <summary>A number as the language in use writes it; see <see cref="FormatNumber(double, string?)"/>.</summary>
     /// <exception cref="ArgumentException">A style a number has not.</exception>
     public string FormatNumber(long value, string? style = null) =>
-        Written(ArgumentKind.Number, value.ToString(CultureInfo.InvariantCulture), style ?? string.Empty);
+        Written(ArgumentKind.Number, (string.Empty, value), style ?? string.Empty);
 
     /// <summary>A number as the language in use writes it, its places as it has them; see <see cref="FormatNumber(double, string?)"/>.</summary>
     /// <exception cref="ArgumentException">A style a number has not.</exception>
     public string FormatNumber(decimal value, string? style = null) =>
-        Written(ArgumentKind.Number, value.ToString(CultureInfo.InvariantCulture), style ?? string.Empty);
+        Written(ArgumentKind.Number, (string.Empty, value), style ?? string.Empty);
 
     /// <summary>A date as the language in use writes it, in the player's time, at <paramref name="length"/>: <c>12/31/26</c>, <c>Dec 31, 2026</c>, <c>December 31, 2026</c>, <c>Thursday, December 31, 2026</c>.</summary>
     public string FormatDate(DateTime value, DateLength length = DateLength.Medium) =>
-        Written(ArgumentKind.Date, LocalizedArgument.DateText(value), "date " + length.ToString().ToLowerInvariant());
+        Written(ArgumentKind.Date, (string.Empty, value), length switch
+        {
+            DateLength.Short => "date short",
+            DateLength.Long => "date long",
+            DateLength.Full => "date full",
+            _ => "date medium",
+        });
 
     /// <summary>A time of day as the language in use writes it, in the player's time: <c>3:45 PM</c>, <c>15:45</c>, with its seconds where <paramref name="seconds"/>.</summary>
     public string FormatTime(DateTime value, bool seconds = false) =>
-        Written(ArgumentKind.Date, LocalizedArgument.DateText(value), seconds ? "time medium" : "time short");
+        Written(ArgumentKind.Date, (string.Empty, value), seconds ? "time medium" : "time short");
 
     /// <summary>A length of time as the language in use writes it: its two largest units, <c>2 hr, 5 min</c>, or a timer, <c>2:05:30</c>.</summary>
     public string FormatDuration(TimeSpan value, DurationStyle style = DurationStyle.Units) =>
-        Written(ArgumentKind.Duration, LocalizedArgument.DurationText(value), style == DurationStyle.Timer ? "timer" : "duration");
+        Written(ArgumentKind.Duration, (string.Empty, value), style == DurationStyle.Timer ? "timer" : "duration");
 
     /// <summary>
     /// A length of time from now as the language in use writes it, a negative one before now: in the
@@ -538,7 +606,7 @@ public sealed unsafe class Localization
     /// written again.
     /// </summary>
     public string FormatRelative(TimeSpan fromNow, RelativeStyle style = RelativeStyle.Long) =>
-        Written(ArgumentKind.Duration, LocalizedArgument.DurationText(fromNow), style == RelativeStyle.Short ? "relative-short" : "relative");
+        Written(ArgumentKind.Duration, (string.Empty, fromNow), style == RelativeStyle.Short ? "relative-short" : "relative");
 
     /// <summary>
     /// A moment as far from now as the language in use writes it, <c>5 minutes ago</c>; see
@@ -548,21 +616,82 @@ public sealed unsafe class Localization
     public string FormatRelative(DateTime moment, RelativeStyle style = RelativeStyle.Long) =>
         FormatRelative(moment - (moment.Kind == DateTimeKind.Utc ? DateTime.UtcNow : DateTime.Now), style);
 
-    /// <summary>A value as the language in use writes it, by its kind and style.</summary>
-    private string Written(ArgumentKind kind, string value, string style)
+    /// <summary>
+    /// A value as the language in use writes it, by its kind and style: the one written last for the same
+    /// kind, style and value given again (<see cref="Kept"/>), so a timer written every frame makes a string
+    /// only as it changes.
+    /// </summary>
+    private string Written(ArgumentKind kind, in LocalizedArgument value, string style)
     {
         _world.ThrowIfDisposed();
+
+        // What is asked, as the engine reads it: its tag and kind, then its style and its value, each
+        // null-terminated.
+        int most = 4 + Encoding.UTF8.GetMaxByteCount(style.Length) + LocalizedArgument.MostValueBytes;
+        Span<byte> asked = most <= 256 ? stackalloc byte[256] : new byte[most];
+        asked[0] = ValueAsked;
+        asked[1] = (byte)kind;
+        int at = 2 + Encoding.UTF8.GetBytes(style, asked[2..]);
+        asked[at++] = 0;
+        int valueAt = at;
+        at += value.WriteValue(asked[at..]);
+        asked[at++] = 0;
+        asked = asked[..at];
+
         lock (_lock)
         {
-            uint found = 0;
-            string written = NativeText.Read((byte* buffer, uint capacity, uint* needed) =>
+            if (Kept(asked) is { } kept)
             {
-                uint here;
+                return kept;
+            }
+
+            string written = ValueWritten(kind, asked[2..], asked[valueAt..])
+                ?? throw new ArgumentException($"A {kind.ToString().ToLowerInvariant()} has no style \"{style}\".", nameof(style));
+            Keep(asked, written);
+            return written;
+        }
+    }
+
+    /// <summary>A value as the engine writes it, its style and itself null-terminated UTF-8; null for a style its kind has not.</summary>
+    private string? ValueWritten(ArgumentKind kind, ReadOnlySpan<byte> style, ReadOnlySpan<byte> value)
+    {
+        Span<byte> room = stackalloc byte[256];
+        uint needed;
+        uint found;
+        fixed (byte* styled = style)
+        fixed (byte* given = value)
+        {
+            fixed (byte* buffer = room)
+            {
                 AbyssFfi.ThrowIfFailed(
-                    AbyssFfi.abyss_localization_value(_world.CheckedHandle, (uint)kind, value, style, buffer, capacity, needed, &here));
-                found = here;
-            });
-            return found != 0 ? written : throw new ArgumentException($"A {kind.ToString().ToLowerInvariant()} has no style \"{style}\".", nameof(style));
+                    AbyssFfi.abyss_localization_value(_world.CheckedHandle, (uint)kind, given, styled, buffer, (uint)room.Length, &needed, &found));
+            }
+
+            if (found == 0)
+            {
+                return null;
+            }
+
+            if (needed <= room.Length)
+            {
+                return Encoding.UTF8.GetString(room[..((int)needed - 1)]);
+            }
+
+            byte[] rented = ArrayPool<byte>.Shared.Rent((int)needed);
+            try
+            {
+                fixed (byte* buffer = rented)
+                {
+                    AbyssFfi.ThrowIfFailed(
+                        AbyssFfi.abyss_localization_value(_world.CheckedHandle, (uint)kind, given, styled, buffer, (uint)rented.Length, &needed, &found));
+                }
+
+                return Encoding.UTF8.GetString(rented, 0, (int)needed - 1);
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(rented);
+            }
         }
     }
 
@@ -580,7 +709,7 @@ public sealed unsafe class Localization
         {
             AbyssFfi.ThrowIfFailed(
                 AbyssFfi.abyss_localization_set_language(_world.CheckedHandle, language.Code));
-            _texts.Clear();
+            _written.Clear();
             if (language == _language)
             {
                 return;

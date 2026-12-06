@@ -67,34 +67,47 @@ public sealed class LocalizationFormatTests : IDisposable
     }
 
     /// <summary>
-    /// Filling a string in makes nothing but the string: a number, a date or a length of time is held
-    /// as it is and written straight into what the engine reads, as a HUD that fills one in every
-    /// frame does.
+    /// Filled in every frame, as a HUD's code fills a label in with nothing kept of its own, a string
+    /// makes nothing while what it says stays the same - the one written last is given again - and so
+    /// does every value written from code; a new value is written at once, and so is every string as
+    /// the language changes.
     /// </summary>
     [Fact]
-    public void FillingAStringInMakesNothingButTheString()
+    public void FillingAStringInEveryFrameMakesNothing()
     {
         Localization localization = Localized();
         StringKey gold = new(Hud, 1, "Hud.Gold");
-        var day = new DateTime(2026, 12, 31, 15, 45, 30, DateTimeKind.Local);
         StringKey seen = new(Hud, 2, "Hud.Seen");
-        string first = localization.Format(gold, ("gold", 1234567), ("price", 9.5f), ("done", 0.45));
-        localization.Format(seen, ("day", day), ("left", TimeSpan.FromSeconds(75)));
+        var day = new DateTime(2026, 12, 31, 15, 45, 30, DateTimeKind.Local);
+        TimeSpan left = TimeSpan.FromSeconds(4321);
 
+        void EveryFrame()
+        {
+            localization.Format(gold, ("gold", 1234567), ("price", 9.5f), ("done", 0.45));
+            localization.Format(seen, ("day", day), ("left", TimeSpan.FromSeconds(75)));
+            localization.Text(gold);
+            localization.FormatNumber(1234567.5, "0.00");
+            localization.FormatDuration(left, DurationStyle.Timer);
+            localization.FormatDate(day, DateLength.Full);
+            localization.FormatTime(day, seconds: true);
+        }
+
+        EveryFrame();
         long before = GC.GetAllocatedBytesForCurrentThread();
-        string again = localization.Format(gold, ("gold", 1234567), ("price", 9.5f), ("done", 0.45));
-        long made = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Equal(first, again);
-        Assert.True(made <= StringBytes(again), $"{made} bytes made for a string of {again.Length} characters");
+        for (int frame = 0; frame < 50; frame++)
+        {
+            EveryFrame();
+        }
 
-        before = GC.GetAllocatedBytesForCurrentThread();
-        string when = localization.Format(seen, ("day", day), ("left", TimeSpan.FromSeconds(75)));
-        made = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.True(made <= StringBytes(when), $"{made} bytes made for a string of {when.Length} characters");
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal("1:12:01", localization.FormatDuration(left, DurationStyle.Timer));
+        Assert.Equal("1:12:02", localization.FormatDuration(left + TimeSpan.FromSeconds(1), DurationStyle.Timer));
+        Assert.Equal("1,234,568 gold, 9.50 each, 45%", localization.Format(gold, ("gold", 1234568), ("price", 9.5f), ("done", 0.45)));
+
+        localization.Preview(Language.Of("ru"));
+        Assert.Equal($"1{Nbsp}234{Nbsp}568 золота, 9,50 за штуку, 45{Nbsp}%", localization.Format(gold, ("gold", 1234568), ("price", 9.5f), ("done", 0.45)));
+        Assert.Equal("1 234 567,50", localization.FormatNumber(1234567.5, "0.00").Replace(Nbsp, ' '));
     }
-
-    /// <summary>What a string of this many characters takes on the heap: its header, its length, its characters and a null, in eights.</summary>
-    private static long StringBytes(string text) => 8 * ((22 + (2 * text.Length) + 7) / 8);
 
     /// <summary>
     /// A string writes each argument as the language it was found in writes its kind, in the style

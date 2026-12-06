@@ -60,7 +60,7 @@ Title.Text = world.Localization.Text(Strings.Menu.Play);
 Coins.Text = world.Localization.Format(Strings.Hud.Coins, ("count", coins));
 ```
 
-A system uses `context.Localization`, which several systems can use in parallel. `Format` makes only the string it returns: numbers, dates and lengths of time are written straight into it, so filling one in every frame makes one string a frame.
+A system uses `context.Localization`, which several systems can use in parallel. You can call `Text`, `Format` and the `Format...` methods every frame: while the value stays the same, they return the same string and make no garbage. A new value, or a new language, gives a new string at once.
 
 | Member of `world.Localization` | Description |
 | --- | --- |
@@ -90,6 +90,8 @@ In code, `Localize` does the same for any element, with arguments. Setting `Text
 ```csharp
 Coins.Localize(Strings.Hud.Coins, ("count", coins));
 ```
+
+Calling it every frame is fine, with no code to check whether the number changed. When the string and its arguments are the ones the element already shows, nothing happens. A new number is shown at once, and the engine fills the text in again when the language changes.
 
 ## Strings in components
 

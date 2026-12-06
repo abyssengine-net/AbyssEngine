@@ -399,9 +399,9 @@ impl AbyssWorld {
         Ok(())
     }
 
-    /// Makes an element's text the entry `entry` of the string table whose identity a file writes
-    /// as `table`, named `name`, filled with `arguments`: filled now, and again as the language
-    /// changes; see [`crate::ui::localized::localize`].
+    /// Makes an element's text the entry `entry` of the string table `table`, named `name`, filled
+    /// with `arguments`: filled now, and again as the language changes; nothing done where it says
+    /// that already. See [`crate::ui::localized::localize`].
     ///
     /// # Errors
     ///
@@ -409,14 +409,18 @@ impl AbyssWorld {
     pub fn localize_ui(
         &mut self,
         entity: u64,
-        table: &str,
+        table: u128,
         entry: u32,
         name: &str,
-        arguments: Vec<(String, String, crate::localization::Kind)>,
+        arguments: &[crate::localization::Argument],
     ) -> AbyssResult<()> {
         let entity = entity_of(entity)?;
-        crate::ui::localized::localize(self.ui_world()?, entity, table, entry, name, arguments)?;
-        self.invalidate();
+        // Asked again as it is, it writes nothing; only an element given or rid of a component
+        // moves, and stales the chunks a system holds.
+        if crate::ui::localized::localize(self.ui_world()?, entity, table, entry, name, arguments)?
+        {
+            self.invalidate();
+        }
         Ok(())
     }
 

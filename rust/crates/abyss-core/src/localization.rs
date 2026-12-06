@@ -67,6 +67,22 @@ pub fn table_of(text: &str) -> Option<u128> {
     Some(u128::from_le_bytes(bytes))
 }
 
+/// A table's identity as a file writes it, thirty-two lowercase hex digits, from a [`Key`]'s: what
+/// [`table_of`] reads back, and what .NET's `Guid.ToString("N")` writes.
+pub fn table_text(table: u128) -> [u8; 32] {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut bytes = table.to_le_bytes();
+    bytes[0..4].reverse();
+    bytes[4..6].reverse();
+    bytes[6..8].reverse();
+    let mut text = [0u8; 32];
+    for (at, byte) in bytes.iter().enumerate() {
+        text[at * 2] = HEX[usize::from(byte >> 4)];
+        text[at * 2 + 1] = HEX[usize::from(byte & 15)];
+    }
+    text
+}
+
 /// The strings of one language.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Strings {

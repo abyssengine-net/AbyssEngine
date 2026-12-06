@@ -157,6 +157,60 @@ public sealed class UiDocumentTests : IDisposable
     }
 
     /// <summary>
+    /// An element localized every frame, as a counter's code does with nothing kept of its own, makes
+    /// nothing and moves nothing while its number stays the same: no garbage, and no chunk a system holds
+    /// made stale. A new number is written at once, in place, and the language changed fills it again.
+    /// </summary>
+    [Fact]
+    public void AnElementLocalizedEveryFrameMakesNothing()
+    {
+        AssetGuid table = new(Guid.Parse("0f8a3c2e7b1d4e5f9a6b8c7d6e5f4a3b"));
+        string menu = UiDocumentFiles.New(MenuPath);
+        File.WriteAllText(Path.Combine(_root, "ui", "main menu.ui"), menu);
+        SceneDocument written = SceneJson.Parse(menu);
+        ulong Id(string name) => written.Entities.Single(entity => entity.Name == name).Id!.Value;
+
+        const string Strings = """
+            { "abyssStrings": 1, "nextId": 2, "entries": {
+              "Coins": { "id": 1, "text": { "en": "Coins: {count}", "ru": "Монеты: {count}" } }
+            } }
+            """;
+        World world = Game();
+        world.Localization.Use(new LocalizationSettings { Enabled = true, Languages = ["en", "ru"], Default = "en" });
+        world.Localization.UseTables([(table, StringTable.Parse(Strings))]);
+        Menu? made = null;
+        world.Ui.Register(world.SceneLoader.Database!.IdOf(MenuPath), () => made = new Menu(Id("Screen")));
+        ShowOn(world, MenuPath);
+        Until(world, () => made is { Root: not 0 } && world.Ui.ShownCount == 1);
+        Frame(world);
+
+        UiElement label = made!.ElementOf(Id("Label"));
+        var coins = new StringKey(table, 1, "Hud.Coins");
+        int count = 1234;
+        label.Localize(coins, ("count", count));
+        Assert.Equal("Coins: 1,234", label.Text);
+        Frame(world);
+
+        ulong version = world.Version;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int frame = 0; frame < 50; frame++)
+        {
+            label.Localize(coins, ("count", count));
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(version, world.Version);
+
+        label.Localize(coins, ("count", count + 1));
+        Assert.Equal("Coins: 1,235", label.Text);
+        Assert.Equal(version, world.Version);
+
+        world.Localization.Preview(Language.Of("ru"));
+        label.Localize(coins, ("count", count + 1));
+        Assert.Equal($"Монеты: 1{(char)0xA0}235", label.Text);
+    }
+
+    /// <summary>
     /// A document whose title names a string of the game's shows it in the player's language, and
     /// again as it changes; code makes an element's text a string, filled with its arguments, and
     /// gives it text of its own again.

@@ -14,16 +14,23 @@ internal ref struct PackedArguments
 
     private byte[]? _rented;
 
-    /// <summary>Packs <paramref name="arguments"/> into <paramref name="room"/>, or a buffer borrowed where they do not fit.</summary>
-    public PackedArguments(ReadOnlySpan<LocalizedArgument> arguments, Span<byte> room)
+    /// <summary>
+    /// Packs <paramref name="arguments"/> into <paramref name="room"/>, or a buffer borrowed where they do not
+    /// fit, <paramref name="ahead"/> bytes in: room for the caller's own bytes before them.
+    /// </summary>
+    public PackedArguments(ReadOnlySpan<LocalizedArgument> arguments, Span<byte> room, int ahead = 0)
     {
-        int most = Localization.PackedLength(arguments);
+        int most = ahead + Localization.PackedLength(arguments);
         Span<byte> into = most <= room.Length ? room : (_rented = ArrayPool<byte>.Shared.Rent(most));
-        Bytes = into[..Localization.Pack(arguments, into)];
+        Whole = into[..(ahead + Localization.Pack(arguments, into[ahead..]))];
+        Bytes = Whole[ahead..];
     }
 
     /// <summary>The arguments, packed.</summary>
     public Span<byte> Bytes { get; }
+
+    /// <summary>The room left ahead of the arguments, and the arguments.</summary>
+    public Span<byte> Whole { get; }
 
     /// <summary>Gives back the buffer borrowed, where one was.</summary>
     public void Dispose()

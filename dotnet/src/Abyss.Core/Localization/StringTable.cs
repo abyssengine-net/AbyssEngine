@@ -163,12 +163,6 @@ public readonly struct LocalizedArgument
     public static implicit operator LocalizedArgument((string Name, string Value) argument) =>
         new(argument.Name, argument.Value);
 
-    /// <summary>A date as the engine reads one: the player's time, to the second.</summary>
-    internal static string DateText(DateTime value) => Local(value).ToString(DateFormat, CultureInfo.InvariantCulture);
-
-    /// <summary>A length of time as the engine reads one: its seconds.</summary>
-    internal static string DurationText(TimeSpan value) => value.TotalSeconds.ToString(CultureInfo.InvariantCulture);
-
     /// <summary>
     /// Writes what it gives into <paramref name="into"/> as UTF-8, at least <see cref="ValueBytes"/> long, as
     /// <see cref="Value"/> says it: how many bytes.

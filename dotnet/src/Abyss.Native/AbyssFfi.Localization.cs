@@ -60,10 +60,16 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_localization_right_to_left(string code, uint* outRightToLeft);
 
-    /// <summary>A value of a kind written as the language in use writes it in a style, as null-terminated UTF-8, and whether the style is one of its kind's.</summary>
-    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    /// <summary>A value of a kind, null-terminated UTF-8, written as the language in use writes it in a style, null-terminated UTF-8 too: as null-terminated UTF-8, and whether the style is one of its kind's.</summary>
+    [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_localization_value(nint world, uint kind, string value, string style, byte* outText, uint capacity, uint* outWritten, uint* outFound);
+    public static partial int abyss_localization_value(nint world, uint kind, byte* value, byte* style, byte* outText, uint capacity, uint* outWritten, uint* outFound);
+
+    /// <summary>The localization's version: another number each time the languages, the language in use, the strings or how numbers are written change; zero in a world with none.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_localization_version(nint world, ulong* outVersion);
 
     /// <summary>The plural categories a language has, a bit for each by its number.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]

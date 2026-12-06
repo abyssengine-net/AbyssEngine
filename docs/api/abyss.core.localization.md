@@ -179,6 +179,8 @@ A string in the player's language filled in with its arguments: `{count}` in it 
 - `key`
 - `arguments`
 
+Asked every frame, it makes nothing while what it writes stays the same: the string written last for the same key and arguments is given again, until the language, the strings or how numbers are written change. So a game's code fills a label in every frame with nothing kept of its own.
+
 ```csharp
 Coins.Text = world.Localization.Format(Strings.Hud.Coins, ("count", coins));
 ```

@@ -123,20 +123,20 @@ fn code_localizes_an_element_with_arguments() {
     localize(
         bevy,
         element,
-        MENU,
+        table_of(MENU).unwrap(),
         2,
         "Menu.Coins",
-        vec![("count".into(), "5".into(), crate::localization::Kind::Text)],
+        &[("count", "5", crate::localization::Kind::Text)],
     )
     .unwrap();
     assert_eq!(bevy.get::<Text>(element).unwrap().0, "5 coins");
     localize(
         bevy,
         element,
-        MENU,
+        table_of(MENU).unwrap(),
         2,
         "Menu.Coins",
-        vec![("count".into(), "7".into(), crate::localization::Kind::Text)],
+        &[("count", "7", crate::localization::Kind::Text)],
     )
     .unwrap();
     assert_eq!(bevy.get::<Text>(element).unwrap().0, "7 coins");
@@ -161,10 +161,18 @@ fn code_localizes_an_element_with_arguments() {
 
     let bevy = world.bevy_world_mut();
     let bare = bevy.spawn(Node::default()).id();
-    localize(bevy, bare, MENU, 1, "Menu.Play", Vec::new()).unwrap();
+    localize(bevy, bare, table_of(MENU).unwrap(), 1, "Menu.Play", &[]).unwrap();
     assert_eq!(bevy.get::<Text>(bare).unwrap().0, "Play");
     assert!(
-        localize(bevy, Entity::from_bits(u64::MAX >> 1), MENU, 1, "Menu.Play", Vec::new()).is_err()
+        localize(
+            bevy,
+            Entity::from_bits(u64::MAX >> 1),
+            table_of(MENU).unwrap(),
+            1,
+            "Menu.Play",
+            &[]
+        )
+        .is_err()
     );
 }
 
@@ -177,10 +185,10 @@ fn arguments_changed_in_the_world_fill_it_again() {
     localize(
         bevy,
         element,
-        MENU,
+        table_of(MENU).unwrap(),
         2,
         "Menu.Coins",
-        vec![("count".into(), "5".into(), crate::localization::Kind::Text)],
+        &[("count", "5", crate::localization::Kind::Text)],
     )
     .unwrap();
     world.update_bevy().unwrap();
@@ -188,4 +196,63 @@ fn arguments_changed_in_the_world_fill_it_again() {
         vec![("count".into(), "9".into(), crate::localization::Kind::Text)];
     world.update_bevy().unwrap();
     assert_eq!(text(&mut world, element), "9 coins");
+}
+
+/// Asked every frame, as a game's code asks it with nothing kept of its own: asked again as it
+/// is, it writes nothing, so Bevy is told of no change and lays nothing out again; a new number is
+/// written in place, moving the element to no other table; and the language changed fills it again
+/// at once.
+#[test]
+fn asked_again_as_it_is_it_writes_nothing() {
+    let mut world = localized();
+    let menu = table_of(MENU).unwrap();
+    let bevy = world.bevy_world_mut();
+    let element = bevy.spawn((Node::default(), Text::new("Gold"))).id();
+    let coins = |count| [("count", count, crate::localization::Kind::Text)];
+    assert!(
+        localize(bevy, element, menu, 2, "Menu.Coins", &coins("5")).unwrap(),
+        "given components"
+    );
+    world.update_bevy().unwrap();
+
+    let ticks = |world: &mut AbyssWorld| {
+        let found = world.bevy_world_mut().entity(element);
+        [
+            found.get_ref::<Text>().unwrap().last_changed(),
+            found.get_ref::<LocalizedText>().unwrap().last_changed(),
+            found.get_ref::<LocalizedArguments>().unwrap().last_changed(),
+            found.get_ref::<WrittenText>().unwrap().last_changed(),
+        ]
+    };
+    let was = ticks(&mut world);
+    for _ in 0..3 {
+        world.bevy_world_mut().increment_change_tick();
+        let bevy = world.bevy_world_mut();
+        assert!(!localize(bevy, element, menu, 2, "Menu.Coins", &coins("5")).unwrap());
+    }
+    assert_eq!(ticks(&mut world), was, "nothing written");
+
+    let bevy = world.bevy_world_mut();
+    assert!(!localize(bevy, element, menu, 2, "Menu.Coins", &coins("6")).unwrap(), "in place");
+    assert_eq!(bevy.get::<Text>(element).unwrap().0, "6 coins");
+
+    world.localization().unwrap().set_language("ru").unwrap();
+    let bevy = world.bevy_world_mut();
+    localize(bevy, element, menu, 1, "Menu.Play", &[]).unwrap();
+    assert_eq!(bevy.get::<Text>(element).unwrap().0, "Играть");
+    world.localization().unwrap().set_language("en").unwrap();
+    let bevy = world.bevy_world_mut();
+    localize(bevy, element, menu, 1, "Menu.Play", &[]).unwrap();
+    assert_eq!(
+        bevy.get::<Text>(element).unwrap().0,
+        "Play",
+        "filled again as the language changed"
+    );
+}
+
+/// A table's identity written back is what a file writes and what is read from it.
+#[test]
+fn a_tables_identity_is_written_as_a_file_writes_it() {
+    let table = table_of(MENU).unwrap();
+    assert_eq!(&crate::localization::table_text(table), MENU.as_bytes());
 }
