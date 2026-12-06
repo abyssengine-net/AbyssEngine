@@ -1749,7 +1749,7 @@ internal sealed partial class Panels
         bool stick = binding.Source is { Kind: SourceKind.Stick or SourceKind.Axis };
         float deadzone = binding.Deadzone ?? (stick ? InputBinding.StickDeadzone : 0f);
         ImGui.SetNextItemWidth(-1f);
-        if (ImGui.DragFloat("##deadzone", ref deadzone, 0.005f, 0f, 0.99f, "%.3f"))
+        if (Drags.Float("##deadzone", ref deadzone, 0.005f, 0f, 0.99f, "%.3f"))
         {
             input.SetDeadzone(deadzone);
         }
@@ -1759,7 +1759,7 @@ internal sealed partial class Panels
         InputLabel("Scale", column);
         float scale = binding.Scale;
         ImGui.SetNextItemWidth(-1f);
-        if (ImGui.DragFloat("##scale", ref scale, 0.01f))
+        if (Drags.Float("##scale", ref scale, 0.01f))
         {
             input.SetScale(scale);
         }

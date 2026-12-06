@@ -297,7 +297,7 @@ internal sealed partial class Panels
         ImGui.SameLine();
         int frame = window.FrameNumber;
         ImGui.SetNextItemWidth(MathF.Round(ImGui.GetFontSize() * 3.5f));
-        if (ImGui.DragInt("##frame", ref frame, 0.2f, 0, 100_000))
+        if (Drags.Int("##frame", ref frame, 0.2f, 0, 100_000))
         {
             window.SeekFrame(frame / window.Samples);
         }
@@ -364,7 +364,7 @@ internal sealed partial class Panels
         float time = key.Time;
         float value = key.Value;
         ImGui.SetNextItemWidth(box);
-        if (ImGui.DragFloat("##key-time", ref time, 0.005f, 0f, timeline.Duration, "%.2f s"))
+        if (Drags.Float("##key-time", ref time, 0.005f, 0f, timeline.Duration, "%.2f s"))
         {
             window.Lanes.MoveKey(c, k, time, value);
         }
@@ -373,7 +373,7 @@ internal sealed partial class Panels
         Tooltips.ForItem("The picked key's time, in seconds from the clip's start");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(box);
-        if (ImGui.DragFloat("##key-value", ref value, 0.01f))
+        if (Drags.Float("##key-value", ref value, 0.01f))
         {
             window.Lanes.MoveKey(c, k, time, value);
         }
@@ -1442,7 +1442,7 @@ internal sealed partial class Panels
         {
             float angle = window.AngleOf(row);
             ImGui.SetNextItemWidth(box);
-            if (ImGui.DragFloat("##value", ref angle, 0.5f, 0f, 0f, "%.2f"))
+            if (Drags.Float("##value", ref angle, 0.5f, 0f, 0f, "%.2f"))
             {
                 window.SetAngle(row, angle);
             }
@@ -1454,7 +1454,7 @@ internal sealed partial class Panels
 
         float number = window.ValueOf(row.Curves[0]);
         ImGui.SetNextItemWidth(box);
-        if (ImGui.DragFloat("##value", ref number, MathF.Max(0.01f, MathF.Abs(number) * 0.01f), 0f, 0f, "%.2f"))
+        if (Drags.Float("##value", ref number, MathF.Max(0.01f, MathF.Abs(number) * 0.01f), 0f, 0f, "%.2f"))
         {
             window.SetValues([(row.Curves[0], number)]);
         }

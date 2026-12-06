@@ -954,7 +954,7 @@ internal sealed partial class Panels
                 ImGui.SetNextItemWidth(MathF.Max(1f, width - units - ImGui.GetStyle().ItemSpacing.X));
                 ImGui.BeginDisabled(unit == "auto");
                 float dragged = _styleNumber is { } held && held.Css == css ? held.Value : number;
-                if (ImGui.DragFloat("##number", ref dragged, 0.5f, 0f, 0f, "%g"))
+                if (Drags.Float("##number", ref dragged, 0.5f, 0f, 0f, "%g"))
                 {
                     _styleNumber = (css, dragged);
                 }
@@ -988,7 +988,7 @@ internal sealed partial class Panels
             {
                 float number = value?.Number ?? (float.TryParse(row.Property.Initial, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float initial) ? initial : 0f);
                 float dragged = _styleNumber is { } held && held.Css == css ? held.Value : number;
-                if (ImGui.DragFloat("##number", ref dragged, 0.05f, 0f, 0f, "%g"))
+                if (Drags.Float("##number", ref dragged, 0.05f, 0f, 0f, "%g"))
                 {
                     _styleNumber = (css, dragged);
                 }

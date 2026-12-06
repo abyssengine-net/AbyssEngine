@@ -161,7 +161,7 @@ internal sealed partial class Panels
             wide = Named("Scale", "What share of the screen it is: 1 the whole of it, 0.5 half across and half down");
             float scale = texture.Scale;
             ImGui.SetNextItemWidth(wide);
-            ImGui.DragFloat("##rt-scale", ref scale, 0.01f, RenderTextureFileViewModel.LeastScale, RenderTextureFileViewModel.MostScale, "%.3g");
+            Drags.Float("##rt-scale", ref scale, 0.01f, RenderTextureFileViewModel.LeastScale, RenderTextureFileViewModel.MostScale, "%.3g");
             if (ImGui.IsItemDeactivatedAfterEdit())
             {
                 file.SetScale(Math.Clamp(scale, RenderTextureFileViewModel.LeastScale, RenderTextureFileViewModel.MostScale));
@@ -1427,13 +1427,13 @@ internal sealed partial class Panels
         int first = row.FirstFrame;
         int last = row.LastFrame;
         ImGui.SetNextItemWidth(half);
-        bool changed = ImGui.DragInt("##first-frame", ref first, 0.2f, 0, row.TakeFrames);
+        bool changed = Drags.Int("##first-frame", ref first, 0.2f, 0, row.TakeFrames);
         Placed(_inspectorPlaces, "clip-first");
         ImGui.SameLine(0f, gap);
         ImGui.TextUnformatted("to");
         ImGui.SameLine(0f, gap);
         ImGui.SetNextItemWidth(half);
-        changed |= ImGui.DragInt("##last-frame", ref last, 0.2f, 0, row.TakeFrames);
+        changed |= Drags.Int("##last-frame", ref last, 0.2f, 0, row.TakeFrames);
         Placed(_inspectorPlaces, "clip-last");
         if (changed)
         {
@@ -1830,7 +1830,7 @@ internal sealed partial class Panels
         SameLineIfFits(box);
         float time = marker.Time;
         ImGui.SetNextItemWidth(box);
-        if (ImGui.DragFloat("##marker-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
+        if (Drags.Float("##marker-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
         {
             lanes.MoveMarker(index, time);
         }
@@ -2146,7 +2146,7 @@ internal sealed partial class Panels
             Said("Key");
             ImGui.SameLine();
             ImGui.SetNextItemWidth(box);
-            if (ImGui.DragFloat("##key-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
+            if (Drags.Float("##key-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
             {
                 lanes.MoveKey(c, k, time, value);
             }
@@ -2155,7 +2155,7 @@ internal sealed partial class Panels
             Tooltips.ForItem("When, in seconds from the clip's start");
             SameLineIfFits(box);
             ImGui.SetNextItemWidth(box);
-            if (ImGui.DragFloat("##key-value", ref value, 0.01f))
+            if (Drags.Float("##key-value", ref value, 0.01f))
             {
                 lanes.MoveKey(c, k, time, value);
             }
@@ -2265,7 +2265,7 @@ internal sealed partial class Panels
         ImGui.SameLine();
         float time = picked.Event.Time;
         ImGui.SetNextItemWidth(MathF.Round(ImGui.GetTextLineHeight() * 5f));
-        if (ImGui.DragFloat("##event-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
+        if (Drags.Float("##event-time", ref time, 0.005f, 0f, clip.Duration, "%.2f s"))
         {
             lanes.MoveEvent(index, time);
         }
@@ -2812,7 +2812,7 @@ internal sealed partial class Panels
             {
                 float value = channel.Value;
                 ImGui.SetNextItemWidth(Named("Value", "What it holds, from 0 to 1"));
-                if (ImGui.DragFloat("##value", ref value, 0.005f, 0f, 1f, "%.3f", ImGuiSliderFlags.AlwaysClamp))
+                if (Drags.Float("##value", ref value, 0.005f, 0f, 1f, "%.3f", ImGuiSliderFlags.AlwaysClamp))
                 {
                     packed.SetValue(index, value);
                 }
@@ -2832,7 +2832,7 @@ internal sealed partial class Panels
         if (fraction)
         {
             float value = (float)now;
-            if (ImGui.DragFloat($"##noise-{label}", ref value, 0.005f, (float)least, (float)most, "%.3f", ImGuiSliderFlags.AlwaysClamp))
+            if (Drags.Float($"##noise-{label}", ref value, 0.005f, (float)least, (float)most, "%.3f", ImGuiSliderFlags.AlwaysClamp))
             {
                 set(value);
             }
@@ -2840,7 +2840,7 @@ internal sealed partial class Panels
         else
         {
             int value = (int)Math.Min(now, int.MaxValue);
-            if (ImGui.DragInt($"##noise-{label}", ref value, 0.2f, (int)least, (int)Math.Min(most, int.MaxValue), "%d", ImGuiSliderFlags.AlwaysClamp))
+            if (Drags.Int($"##noise-{label}", ref value, 0.2f, (int)least, (int)Math.Min(most, int.MaxValue), "%d", ImGuiSliderFlags.AlwaysClamp))
             {
                 set(value);
             }
@@ -3035,7 +3035,7 @@ internal sealed partial class Panels
     {
         int count = (int)now;
         ImGui.SetNextItemWidth(Named(label, tip));
-        if (ImGui.DragInt($"##{label}", ref count, 0.1f, 1, (int)ImportSettings.MostSlicesAcross, mixed ? Mixed : "%d", ImGuiSliderFlags.AlwaysClamp))
+        if (Drags.Int($"##{label}", ref count, 0.1f, 1, (int)ImportSettings.MostSlicesAcross, mixed ? Mixed : "%d", ImGuiSliderFlags.AlwaysClamp))
         {
             set((uint)count);
         }

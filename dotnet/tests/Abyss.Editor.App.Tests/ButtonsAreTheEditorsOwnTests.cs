@@ -6,7 +6,9 @@ namespace Abyss.Editor.App.Tests;
 /// Holds the editor's source to its one way of making a button, so a new button's content is
 /// centered: no library button, no icon-only square selectable, and no icon placed by its advance
 /// instead of its picture. And to its one way of highlighting a row: no library selectable, menu
-/// item, menu or tree node, whose highlight is square, where the editor's has rounded corners.
+/// item, menu or tree node, whose highlight is square, where the editor's has rounded corners. And to
+/// its one way of dragging a number: no library drag, whose pointer stops at the window's edge where
+/// the editor's comes back at the opposite one.
 /// </summary>
 /// <remarks>
 /// It checks the source, not the screen, because a library-drawn button cannot be found on screen to
@@ -37,6 +39,10 @@ public sealed partial class ButtonsAreTheEditorsOwnTests
     /// <summary>Escape heard straight from the library, past a menu or list open on top that it closes first.</summary>
     [GeneratedRegex(@"\bImGui\.IsKey(Pressed|Down|Released)\(ImGuiKey\.Escape\b")]
     private static partial Regex EscapePastPopups();
+
+    /// <summary>A number drag of the library's own, whose pointer stops at the window's edge.</summary>
+    [GeneratedRegex(@"\bImGui\.Drag(Float|Int|Scalar)\w*\(")]
+    private static partial Regex LibraryDrag();
 
     /// <summary>
     /// No source of the editor's makes a button with the library itself, but the one place that is
@@ -81,6 +87,11 @@ public sealed partial class ButtonsAreTheEditorsOwnTests
                     found.Add($"{name}:{at + 1}: Escape read past the popup on top, which it closes first; use Popups.Escaped");
                 }
 
+                if (name != "Drags.cs" && LibraryDrag().IsMatch(line))
+                {
+                    found.Add($"{name}:{at + 1}: a number drag of the library's own, whose pointer stops at the window's edge; use Drags.Float, Drags.Int or Drags.Scalar, which wrap it");
+                }
+
                 if (IconByAdvance().IsMatch(line))
                 {
                     found.Add($"{name}:{at + 1}: an icon centered by its advance; use GuiRuntime.DrawTextIcon, which centers its picture");
@@ -114,6 +125,16 @@ public sealed partial class ButtonsAreTheEditorsOwnTests
             (library, selectable, square, byAdvance),
             (LibraryButton().IsMatch(line), IconSelectable().IsMatch(line), SquareHighlight().IsMatch(line), IconByAdvance().IsMatch(line)));
     }
+
+    /// <summary>The rule for number drags finds the library's, and not the editor's own.</summary>
+    [Theory]
+    [InlineData("if (ImGui.DragFloat(\"##x\", ref x, 0.1f))", true)]
+    [InlineData("changed |= ImGui.DragInt2(\"##size\", ref size[0]);", true)]
+    [InlineData("if (ImGui.DragScalar(id, ImGuiDataType.Double, (IntPtr)(&value)))", true)]
+    [InlineData("if (Drags.Float(\"##x\", ref x, 0.1f))", false)]
+    [InlineData("if (Drags.Scalar(id, ImGuiDataType.Double, (IntPtr)(&value)))", false)]
+    public void TheDragRuleFindsTheLibrarysDrags(string line, bool library) =>
+        Assert.Equal(library, LibraryDrag().IsMatch(line));
 
     /// <summary>Every C# file of the editor's application and of its interface's library.</summary>
     private static IEnumerable<string> Sources()

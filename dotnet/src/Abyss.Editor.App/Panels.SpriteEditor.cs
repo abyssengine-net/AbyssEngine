@@ -339,7 +339,7 @@ internal sealed partial class Panels
         {
             int[] pair = [(int)now.X, (int)now.Y];
             ImGui.SetNextItemWidth(Named(label, null));
-            ImGui.DragInt2($"##{label}", ref pair[0], 0.25f, least, 8192);
+            Drags.Int2($"##{label}", ref pair[0], 0.25f, least, 8192);
             Placed(_sheetPlaces, $"slice:{label}");
             return new Vector2(Math.Max(least, pair[0]), Math.Max(least, pair[1]));
         }
@@ -780,7 +780,7 @@ internal sealed partial class Panels
         {
             float smoothing = slice.Shape.Smoothing;
             Field("Smoothing");
-            bool changed = ImGui.DragFloat("##smoothing", ref smoothing, 0.05f, 0f, 16f, "%.2f px");
+            bool changed = Drags.Float("##smoothing", ref smoothing, 0.05f, 0f, 16f, "%.2f px");
             Placed(_sheetPlaces, "field:smoothing");
             if (ImGui.IsItemActivated())
             {
@@ -1007,15 +1007,15 @@ internal sealed partial class Panels
 
         int[] place = [slice.X, slice.Y];
         Field("Position");
-        Held(ImGui.DragInt2("##position", ref place[0], 0.25f, 0, 16384), "position", () => sheet.Change(slice with { X = place[0], Y = place[1] }));
+        Held(Drags.Int2("##position", ref place[0], 0.25f, 0, 16384), "position", () => sheet.Change(slice with { X = place[0], Y = place[1] }));
 
         int[] size = [slice.Width, slice.Height];
         Field("Size");
-        Held(ImGui.DragInt2("##size", ref size[0], 0.25f, 1, 16384), "size", () => sheet.Change(slice with { Width = size[0], Height = size[1] }));
+        Held(Drags.Int2("##size", ref size[0], 0.25f, 1, 16384), "size", () => sheet.Change(slice with { Width = size[0], Height = size[1] }));
 
         int[] border = [(int)slice.Border.X, (int)slice.Border.Y, (int)slice.Border.Z, (int)slice.Border.W];
         Field("Border");
-        Held(ImGui.DragInt4("##border", ref border[0], 0.25f, 0, 16384), "border", () => sheet.Change(slice with { Border = new Vector4(border[0], border[1], border[2], border[3]) }));
+        Held(Drags.Int4("##border", ref border[0], 0.25f, 0, 16384), "border", () => sheet.Change(slice with { Border = new Vector4(border[0], border[1], border[2], border[3]) }));
         Tooltips.ForItem("How far in from its left, top, right and bottom a Sliced sprite's corners reach, in pixels");
 
         string at = PivotRow.Places.FirstOrDefault(each => new Vector2((float)each.X, (float)each.Y) == slice.Pivot).Name ?? PivotRow.Custom;
@@ -1037,7 +1037,7 @@ internal sealed partial class Panels
 
         Vector2 pivot = slice.Pivot;
         Field(string.Empty);
-        Held(ImGui.DragFloat2("##pivot-xy", ref pivot, 0.005f, -2f, 2f, "%.3f"), "pivot-xy", () => sheet.Change(slice with { Pivot = pivot }));
+        Held(Drags.Float2("##pivot-xy", ref pivot, 0.005f, -2f, 2f, "%.3f"), "pivot-xy", () => sheet.Change(slice with { Pivot = pivot }));
 
         // A row's name, and the box after it as wide as is left.
         void Field(string name)

@@ -709,7 +709,7 @@ internal sealed partial class Panels
     /// a number would move only by each frame's drag.
     /// </summary>
     private float? HeldNumber(string id, string key, float value, float speed, float min, float max, string format, ImGuiSliderFlags flags = ImGuiSliderFlags.None) =>
-        Held(id, key, value, (string each, ref float shown) => ImGui.DragFloat(each, ref shown, speed, min, max, format, flags));
+        Held(id, key, value, (string each, ref float shown) => Drags.Float(each, ref shown, speed, min, max, format, flags));
 
     /// <summary>As <see cref="HeldNumber"/>, a number from <paramref name="min"/> to <paramref name="max"/> on a slider.</summary>
     private float? HeldSlider(string id, string key, float value, float min, float max, string format) =>

@@ -231,7 +231,7 @@ internal sealed partial class Panels
                 {
                     float value = row.Constant;
                     ImGui.SetNextItemWidth(width);
-                    if (ImGui.DragFloat("##constant", ref value, Speed(value), 0f, 0f, row.Format))
+                    if (Drags.Float("##constant", ref value, Speed(value), 0f, 0f, row.Format))
                     {
                         row.SetConstant(value);
                     }
@@ -246,7 +246,7 @@ internal sealed partial class Panels
                     (float least, float most) = row.Range;
                     float half = MathF.Max(1f, (width - gap) / 2f);
                     ImGui.SetNextItemWidth(half);
-                    if (ImGui.DragFloat("##min", ref least, Speed(least), 0f, 0f, row.Format))
+                    if (Drags.Float("##min", ref least, Speed(least), 0f, 0f, row.Format))
                     {
                         row.SetRange(least, most);
                     }
@@ -256,7 +256,7 @@ internal sealed partial class Panels
                     Tooltips.ForItem("The least it is");
                     ImGui.SameLine(0f, gap);
                     ImGui.SetNextItemWidth(half);
-                    if (ImGui.DragFloat("##max", ref most, Speed(most), 0f, 0f, row.Format))
+                    if (Drags.Float("##max", ref most, Speed(most), 0f, 0f, row.Format))
                     {
                         row.SetRange(least, most);
                     }
@@ -374,7 +374,7 @@ internal sealed partial class Panels
 
             float time = burst.Time;
             ImGui.SetNextItemWidth(each);
-            if (ImGui.DragFloat("##time", ref time, 0.01f, 0f, 3600f, "%.2f s"))
+            if (Drags.Float("##time", ref time, 0.01f, 0f, 3600f, "%.2f s"))
             {
                 row.Set(index, burst with { Time = time });
             }
@@ -384,7 +384,7 @@ internal sealed partial class Panels
             ImGui.SameLine(0f, gap);
             int count = burst.Count;
             ImGui.SetNextItemWidth(each);
-            if (ImGui.DragInt("##count", ref count, 0.2f, 0, 100_000))
+            if (Drags.Int("##count", ref count, 0.2f, 0, 100_000))
             {
                 row.Set(index, burst with { Count = count });
             }
@@ -394,7 +394,7 @@ internal sealed partial class Panels
             ImGui.SameLine(0f, gap);
             int cycles = burst.Cycles;
             ImGui.SetNextItemWidth(each);
-            if (ImGui.DragInt("##cycles", ref cycles, 0.05f, 0, 10_000, cycles == 0 ? "∞" : "%d×"))
+            if (Drags.Int("##cycles", ref cycles, 0.05f, 0, 10_000, cycles == 0 ? "∞" : "%d×"))
             {
                 row.Set(index, burst with { Cycles = cycles });
             }
@@ -405,7 +405,7 @@ internal sealed partial class Panels
             float interval = burst.Interval;
             ImGui.BeginDisabled(burst.Cycles == 1);
             ImGui.SetNextItemWidth(each);
-            if (ImGui.DragFloat("##interval", ref interval, 0.01f, 0.001f, 3600f, "%.2f s"))
+            if (Drags.Float("##interval", ref interval, 0.01f, 0.001f, 3600f, "%.2f s"))
             {
                 row.Set(index, burst with { Interval = interval });
             }
@@ -444,7 +444,7 @@ internal sealed partial class Panels
         {
             int whole = (int)MathF.Round(row.Value);
             int least = float.IsFinite(row.Least) ? (int)row.Least : int.MinValue;
-            if (ImGui.DragInt("##value", ref whole, 0.1f, least, int.MaxValue, row.Format, ImGuiSliderFlags.AlwaysClamp))
+            if (Drags.Int("##value", ref whole, 0.1f, least, int.MaxValue, row.Format, ImGuiSliderFlags.AlwaysClamp))
             {
                 row.Set(whole);
             }
@@ -452,7 +452,7 @@ internal sealed partial class Panels
         else
         {
             float value = row.Value;
-            if (ImGui.DragFloat("##value", ref value, Speed(value), float.IsFinite(row.Least) ? row.Least : 0f, 0f, row.Format))
+            if (Drags.Float("##value", ref value, Speed(value), float.IsFinite(row.Least) ? row.Least : 0f, 0f, row.Format))
             {
                 row.Set(value);
             }
@@ -1072,7 +1072,7 @@ internal sealed partial class Panels
         float value = _curveBound is { } held && held.Row == row.Code && held.Top == top ? held.Value : now;
         float height = range.Top - range.Bottom;
         ImGui.SetNextItemWidth(CurveBoundWidth);
-        ImGui.DragFloat(top ? "##top" : "##bottom", ref value, MathF.Max(height * 0.005f, 0.001f), 0f, 0f, $"{(top ? "Top" : "Bottom")} {row.Format}");
+        Drags.Float(top ? "##top" : "##bottom", ref value, MathF.Max(height * 0.005f, 0.001f), 0f, 0f, $"{(top ? "Top" : "Bottom")} {row.Format}");
         string side = top ? "top" : "bottom";
         Placed(_inspectorPlaces, $"particle:{row.Code}.{side}");
         Tooltips.ForItem($"The grid's {side}: the curve keeps its shape on the grid, and its values follow");
@@ -1116,7 +1116,7 @@ internal sealed partial class Panels
 
         float time = picked.Time;
         ImGui.SetNextItemWidth(each);
-        if (ImGui.DragFloat("##time", ref time, 0.005f, 0f, 1f, none ? "Time" : "Time %.3f") && !none)
+        if (Drags.Float("##time", ref time, 0.005f, 0f, 1f, none ? "Time" : "Time %.3f") && !none)
         {
             float earliest = chosen > 0 ? editing[chosen - 1].Time + 0.001f : 0f;
             float latest = chosen < editing.Count - 1 ? editing[chosen + 1].Time - 0.001f : 1f;
@@ -1129,7 +1129,7 @@ internal sealed partial class Panels
 
         float value = picked.Value;
         ImGui.SetNextItemWidth(each);
-        if (ImGui.DragFloat("##value", ref value, MathF.Max((range.Top - range.Bottom) * 0.005f, 0.001f), 0f, 0f, none ? "Value" : $"Value {row.Format}") && !none && float.IsFinite(value))
+        if (Drags.Float("##value", ref value, MathF.Max((range.Top - range.Bottom) * 0.005f, 0.001f), 0f, 0f, none ? "Value" : $"Value {row.Format}") && !none && float.IsFinite(value))
         {
             row.SetCurve([.. editing.Select((key, at) => at == chosen ? picked with { Value = value } : key)], second);
             _curveRanges[row.Code] = (MathF.Min(range.Bottom, value), MathF.Max(range.Top, value));
@@ -1563,7 +1563,7 @@ internal sealed partial class Panels
         ImGui.BeginDisabled(chosen < 0);
         float when = chosen >= 0 ? keys[chosen].Time : 0f;
         ImGui.SetNextItemWidth(half);
-        if (ImGui.DragFloat("##time", ref when, 0.005f, 0f, 1f, chosen >= 0 ? "Time %.3f" : "Time") && chosen >= 0)
+        if (Drags.Float("##time", ref when, 0.005f, 0f, 1f, chosen >= 0 ? "Time %.3f" : "Time") && chosen >= 0)
         {
             float earliest = chosen > 0 ? keys[chosen - 1].Time + 0.001f : 0f;
             float latest = chosen < keys.Count - 1 ? keys[chosen + 1].Time - 0.001f : 1f;

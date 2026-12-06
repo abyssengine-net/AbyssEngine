@@ -53,6 +53,22 @@ internal static unsafe partial class MacDesktop
         return new Vector2((float)at.X, (float)at.Y) * scale;
     }
 
+    /// <summary>Moves the cursor to a point on the desktop, in physical pixels at <paramref name="scale"/>, saying whether it went.</summary>
+    /// <remarks>
+    /// Core Graphics holds back the mouse's events for a quarter of a second after it moves the cursor, unless the
+    /// cursor is joined to the mouse again at once, which is what ends that wait.
+    /// </remarks>
+    public static bool MoveCursor(Vector2 at, float scale)
+    {
+        if (CGWarpMouseCursorPosition(new Point { X = at.X / scale, Y = at.Y / scale }) != 0)
+        {
+            return false;
+        }
+
+        CGAssociateMouseAndMouseCursorPosition(1);
+        return true;
+    }
+
     /// <summary>
     /// The window at a point on the desktop, in physical pixels at <paramref name="scale"/>, whoever's it is - the
     /// frontmost one a click there would reach - as its window number; zero for none.
@@ -190,6 +206,13 @@ internal static unsafe partial class MacDesktop
 
     [LibraryImport(CoreGraphics)]
     private static partial uint CGMainDisplayID();
+
+    /// <summary>A <c>DllImport</c>, as a point is passed by value.</summary>
+    [DllImport(CoreGraphics, ExactSpelling = true)]
+    private static extern int CGWarpMouseCursorPosition(Point at);
+
+    [LibraryImport(CoreGraphics)]
+    private static partial int CGAssociateMouseAndMouseCursorPosition(int connected);
 
     [DllImport(CoreGraphics, ExactSpelling = true)]
     private static extern Rect CGDisplayBounds(uint display);

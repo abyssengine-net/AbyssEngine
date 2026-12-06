@@ -59,7 +59,7 @@ internal sealed partial class Panels
 
                 float value = point[axis];
                 ImGui.SetNextItemWidth(each);
-                if (ImGui.DragFloat($"##{"xyz"[axis]}", ref value, 0.01f, 0f, 0f, $"{"XYZ"[axis]} %.3f"))
+                if (Drags.Float($"##{"xyz"[axis]}", ref value, 0.01f, 0f, 0f, $"{"XYZ"[axis]} %.3f"))
                 {
                     Vector3 moved = point;
                     moved[axis] = value;

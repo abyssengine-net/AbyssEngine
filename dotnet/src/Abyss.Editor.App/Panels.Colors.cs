@@ -347,7 +347,7 @@ internal sealed partial class Panels
             double least = 0;
             double most = picker.Most(channel);
             string format = picker.Sliders == ColorSliders.Rgb1 ? "%.3f" : "%.0f";
-            if (ImGui.DragScalar("##value", ImGuiDataType.Double, (IntPtr)(&value), (float)(most / 255), (IntPtr)(&least), (IntPtr)(&most), format, ImGuiSliderFlags.AlwaysClamp))
+            if (Drags.Scalar("##value", ImGuiDataType.Double, (IntPtr)(&value), (float)(most / 255), (IntPtr)(&least), (IntPtr)(&most), format, ImGuiSliderFlags.AlwaysClamp))
             {
                 picker.SetChannel(channel, value);
             }

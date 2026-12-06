@@ -58,6 +58,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
     {
         _world = world;
         _context = context;
+        MovePointer = MoveOnDesktop;
     }
 
     /// <summary>How many triangles the last frame put on screen.</summary>
@@ -231,7 +232,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
 
         // With panels in windows of their own, the library measures from the desktop's corner and
         // needs to know what those windows are doing before it starts the frame.
-        Vector2? pointer = _viewports ? PrepareViewports(input, io.DisplaySize) : null;
+        Vector2? pointer = _viewports ? Wrapped(PrepareViewports(input, io.DisplaySize)) : null;
 
         // The engine's positions are in logical pixels and so are the interface's, and the one
         // conversion to the screen's happens in the engine. The library reads the framebuffer scale
@@ -276,6 +277,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
 
         // Escape closes the popups on top once all that is drawn has had its chance to hear it.
         Popups.CloseOnEscape();
+        Wrap();
         ImGui.Render();
         ServeTextures();
         Flatten(ImGui.GetDrawData());

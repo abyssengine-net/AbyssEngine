@@ -83,7 +83,7 @@ internal sealed partial class Panels
             ImGui.SetNextItemWidth(Axis(row.Labels[axis], each));
 
             double value = row[axis];
-            if (ImGui.DragScalar("##angle", ImGuiDataType.Double, (IntPtr)(&value), 0.5f, IntPtr.Zero, IntPtr.Zero, row.IsMixed(axis) ? Mixed : "%.2f"))
+            if (Drags.Scalar("##angle", ImGuiDataType.Double, (IntPtr)(&value), 0.5f, IntPtr.Zero, IntPtr.Zero, row.IsMixed(axis) ? Mixed : "%.2f"))
             {
                 row.Set(axis, value);
             }
@@ -121,7 +121,7 @@ internal sealed partial class Panels
         Copies(row);
         ImGui.SetNextItemWidth(width);
         double value = row.Degrees;
-        if (ImGui.DragScalar("##turn", ImGuiDataType.Double, (IntPtr)(&value), 0.5f, IntPtr.Zero, IntPtr.Zero, row.Mixed ? Mixed : "%.2f"))
+        if (Drags.Scalar("##turn", ImGuiDataType.Double, (IntPtr)(&value), 0.5f, IntPtr.Zero, IntPtr.Zero, row.Mixed ? Mixed : "%.2f"))
         {
             row.Set(value);
         }
@@ -832,7 +832,7 @@ internal sealed partial class Panels
             bool typing = _lengthDraft.Holds(id);
             double typed = _lengthDraft.Shown(id, 0d);
             string shown = typing ? "%g" : choice.Mixed ? Mixed : choice.Unit?.Label ?? Mixed;
-            if (ImGui.DragScalar("##none", ImGuiDataType.Double, (IntPtr)(&typed), 0.5f, IntPtr.Zero, IntPtr.Zero, shown))
+            if (Drags.Scalar("##none", ImGuiDataType.Double, (IntPtr)(&typed), 0.5f, IntPtr.Zero, IntPtr.Zero, shown))
             {
                 _lengthDraft.Type(id, typed);
             }
@@ -1509,7 +1509,7 @@ internal sealed partial class Panels
                 float angleWidth = Named(linear ? "Angle" : "Start", linear ? "Which way it runs, in degrees: zero up, turning clockwise" : "Where round its center it starts, in degrees: zero up, turning clockwise", code: linear ? "angle" : "start");
                 ImGui.SetNextItemWidth(angleWidth);
                 double degrees = gradient.Degrees;
-                if (ImGui.DragScalar("##degrees", ImGuiDataType.Double, (IntPtr)(&degrees), 0.5f, IntPtr.Zero, IntPtr.Zero, "%.1f°"))
+                if (Drags.Scalar("##degrees", ImGuiDataType.Double, (IntPtr)(&degrees), 0.5f, IntPtr.Zero, IntPtr.Zero, "%.1f°"))
                 {
                     row.SetDegrees(index, degrees);
                 }
@@ -1546,7 +1546,7 @@ internal sealed partial class Panels
                 double across = gradient.CenterX * 100d;
                 double down = gradient.CenterY * 100d;
                 ImGui.SetNextItemWidth(half);
-                if (ImGui.DragScalar("##across", ImGuiDataType.Double, (IntPtr)(&across), 0.5f, IntPtr.Zero, IntPtr.Zero, "X %.0f%%"))
+                if (Drags.Scalar("##across", ImGuiDataType.Double, (IntPtr)(&across), 0.5f, IntPtr.Zero, IntPtr.Zero, "X %.0f%%"))
                 {
                     row.SetCenter(index, across / 100d, gradient.CenterY);
                 }
@@ -1554,7 +1554,7 @@ internal sealed partial class Panels
                 editing |= ImGui.IsItemActive();
                 ImGui.SameLine(0f, gap);
                 ImGui.SetNextItemWidth(half);
-                if (ImGui.DragScalar("##down", ImGuiDataType.Double, (IntPtr)(&down), 0.5f, IntPtr.Zero, IntPtr.Zero, "Y %.0f%%"))
+                if (Drags.Scalar("##down", ImGuiDataType.Double, (IntPtr)(&down), 0.5f, IntPtr.Zero, IntPtr.Zero, "Y %.0f%%"))
                 {
                     row.SetCenter(index, gradient.CenterX, down / 100d);
                 }
@@ -1815,7 +1815,7 @@ internal sealed partial class Panels
         bool typing = _sidesDraft is { } draft && draft.Id == id;
         double value = typing ? _sidesDraft!.Value.Number : row.Number ?? 0d;
         string shown = typing || row.Number is not null ? "%.7g" : row.Unit is { } unit ? unit.Label : Mixed;
-        if (ImGui.DragScalar("##all", ImGuiDataType.Double, (IntPtr)(&value), (float)DragStep, IntPtr.Zero, IntPtr.Zero, shown))
+        if (Drags.Scalar("##all", ImGuiDataType.Double, (IntPtr)(&value), (float)DragStep, IntPtr.Zero, IntPtr.Zero, shown))
         {
             ImGuiIOPtr io = ImGui.GetIO();
             double landed = io.WantTextInput ? value : OnStep(value, io.KeyAlt ? DragStep / 100 : DragStep);
@@ -2367,7 +2367,7 @@ internal sealed partial class Panels
 
         // Infinity by its name, as a joint's Break Force is until one is typed, where printf says inf.
         string shown = mixed ? Mixed : double.IsPositiveInfinity(dragged) ? "Infinity" : double.IsNegativeInfinity(dragged) ? "-Infinity" : "%.7g";
-        if (!ImGui.DragScalar(id, ImGuiDataType.Double, (IntPtr)(&dragged), (float)DragStep, IntPtr.Zero, IntPtr.Zero, shown))
+        if (!Drags.Scalar(id, ImGuiDataType.Double, (IntPtr)(&dragged), (float)DragStep, IntPtr.Zero, IntPtr.Zero, shown))
         {
             return false;
         }
@@ -2399,7 +2399,7 @@ internal sealed partial class Panels
             ulong large = value.ToUInt64();
             ulong none = ulong.MinValue;
             ulong all = ulong.MaxValue;
-            if (!ImGui.DragScalar(id, ImGuiDataType.U64, (IntPtr)(&large), speed, (IntPtr)(&none), (IntPtr)(&all), mixed ? Mixed : "%llu"))
+            if (!Drags.Scalar(id, ImGuiDataType.U64, (IntPtr)(&large), speed, (IntPtr)(&none), (IntPtr)(&all), mixed ? Mixed : "%llu"))
             {
                 return false;
             }
@@ -2411,7 +2411,7 @@ internal sealed partial class Panels
         long whole = value.ToInt64();
         long least = long.MinValue;
         long most = long.MaxValue;
-        if (!ImGui.DragScalar(id, ImGuiDataType.S64, (IntPtr)(&whole), speed, (IntPtr)(&least), (IntPtr)(&most), mixed ? Mixed : "%lld"))
+        if (!Drags.Scalar(id, ImGuiDataType.S64, (IntPtr)(&whole), speed, (IntPtr)(&least), (IntPtr)(&most), mixed ? Mixed : "%lld"))
         {
             return false;
         }
@@ -2543,7 +2543,7 @@ internal sealed partial class Panels
             double max = range.Max;
             double dragged = *value;
             float speed = (float)Math.Max((max - min) / 300, 1e-6);
-            if (!ImGui.DragScalar(id, ImGuiDataType.Double, (IntPtr)(&dragged), speed, (IntPtr)(&min), (IntPtr)(&max), mixed ? Mixed : "%.7g", flags))
+            if (!Drags.Scalar(id, ImGuiDataType.Double, (IntPtr)(&dragged), speed, (IntPtr)(&min), (IntPtr)(&max), mixed ? Mixed : "%.7g", flags))
             {
                 return false;
             }
@@ -2557,7 +2557,7 @@ internal sealed partial class Panels
         long whole = (long)Math.Clamp(Math.Round(*value), long.MinValue, long.MaxValue);
         float step = (float)Math.Max((high - low) / 300.0, 0.05);
 
-        if (!ImGui.DragScalar(id, ImGuiDataType.S64, (IntPtr)(&whole), step, (IntPtr)(&low), (IntPtr)(&high), mixed ? Mixed : "%lld", flags))
+        if (!Drags.Scalar(id, ImGuiDataType.S64, (IntPtr)(&whole), step, (IntPtr)(&low), (IntPtr)(&high), mixed ? Mixed : "%lld", flags))
         {
             return false;
         }

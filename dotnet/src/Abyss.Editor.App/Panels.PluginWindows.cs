@@ -177,7 +177,7 @@ internal sealed partial class Panels
             ImGui.PushID(label);
             ImGui.SetNextItemWidth(Named(Shown(label), null));
             float speed = (float)Math.Max(1, Math.Sqrt(Math.Abs((double)value)) * 0.03);
-            bool changed = ImGui.DragInt("##number", ref value, speed);
+            bool changed = Drags.Int("##number", ref value, speed);
             ImGui.PopID();
             return changed;
         }

@@ -39,6 +39,10 @@ internal static unsafe partial class Desktop
         return GetCursorPos(&point) != 0 ? new Vector2(point.X, point.Y) : null;
     }
 
+    /// <summary>Moves the cursor to a point on the desktop, in physical pixels, saying whether it went.</summary>
+    public static bool MoveCursor(Vector2 at) =>
+        SetCursorPos((int)MathF.Round(at.X), (int)MathF.Round(at.Y)) != 0;
+
     /// <summary>Makes one top-level window owned by another.</summary>
     public static void Own(ulong owned, ulong owner) =>
         SetWindowLongPtrW((nint)owned, OwnerField, (nint)owner);
@@ -124,6 +128,9 @@ internal static unsafe partial class Desktop
 
     [LibraryImport("user32.dll")]
     private static partial int GetCursorPos(Point* point);
+
+    [LibraryImport("user32.dll")]
+    private static partial int SetCursorPos(int x, int y);
 
     [LibraryImport("user32.dll")]
     private static partial nint SetWindowLongPtrW(nint window, int index, nint value);

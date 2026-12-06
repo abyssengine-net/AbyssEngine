@@ -74,6 +74,21 @@ internal static unsafe partial class X11Desktop
     /// <summary>Where the cursor is on the desktop, in physical pixels, or null if nobody can say.</summary>
     public static Vector2? Cursor() => Pointer() is { } pointer ? pointer.At : null;
 
+    /// <summary>Moves the cursor to a point on the desktop, in physical pixels, saying whether it was asked to.</summary>
+    public static bool MoveCursor(Vector2 at)
+    {
+        nint display = Display();
+        if (display == 0)
+        {
+            return false;
+        }
+
+        // From anywhere (no source window) to a point on the root, sent at once rather than with the next request.
+        XWarpPointer(display, 0, XDefaultRootWindow(display), 0, 0, 0, 0, (int)MathF.Round(at.X), (int)MathF.Round(at.Y));
+        XFlush(display);
+        return true;
+    }
+
     /// <summary>
     /// The top-level window the pointer is in, whoever's it is - the topmost there that takes it, as the server finds
     /// it - or zero for none: what <see cref="TopLevel"/> gives of one of the editor's.
@@ -265,6 +280,9 @@ internal static unsafe partial class X11Desktop
 
     [LibraryImport(X11)]
     private static partial int XQueryPointer(nint display, nuint window, nuint* root, nuint* child, int* rootX, int* rootY, int* windowX, int* windowY, uint* buttons);
+
+    [LibraryImport(X11)]
+    private static partial int XWarpPointer(nint display, nuint source, nuint destination, int sourceX, int sourceY, uint sourceWidth, uint sourceHeight, int x, int y);
 
     [LibraryImport(X11)]
     private static partial int XQueryTree(nint display, nuint window, nuint* root, nuint* parent, nuint** children, uint* count);
