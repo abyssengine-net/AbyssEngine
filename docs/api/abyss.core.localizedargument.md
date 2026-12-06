@@ -8,6 +8,10 @@ An argument a string is filled in with: `{count}` in it gives way to the argumen
 public readonly struct LocalizedArgument
 ```
 
+## Remarks
+
+A number, a date or a length of time is held as it is and written straight into what the engine reads as a string is filled in, so filling one in every frame makes no text of it; [`LocalizedArgument.Value`](abyss.core.localizedargument.md#value) makes that text only when asked.
+
 ## Constructors
 
 ### LocalizedArgument

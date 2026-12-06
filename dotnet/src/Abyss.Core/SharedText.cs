@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 using Abyss.Native;
 
@@ -10,7 +11,7 @@ namespace Abyss.Core;
 /// <remarks>
 /// <para>
 /// A component is plain data copied as bytes, so it cannot hold a <see cref="string"/>; it holds this
-/// instead. <see cref="World.Text"/> makes one, with equal strings sharing a handle, and
+/// instead. <see cref="World.Text(string?)"/> makes one, with equal strings sharing a handle, and
 /// <see cref="World.TextOf"/> reads it. Changing a component's text means making another and storing
 /// it; the old one is released once nothing holds it.
 /// </para>
@@ -117,17 +118,63 @@ public sealed unsafe partial class World
             return SharedText.Empty;
         }
 
-        nint store = TextStore();
-        byte[] bytes = Encoding.UTF8.GetBytes(text);
-        ulong handle;
-        fixed (byte* utf8 = bytes)
-        {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_make(store, utf8, (uint)bytes.Length, &handle));
-        }
-
-        Remember(handle, text);
-        return new SharedText(handle);
+        SharedText made = Made(text);
+        Remember(made.Handle, text);
+        return made;
     }
+
+    /// <summary>
+    /// A text an interpolated string writes, <c>world.Text($"Score {score}")</c>, as <see cref="Text(string?)"/>
+    /// makes one: written from a buffer it borrows, so no string is made, nor anything else.
+    /// </summary>
+    public SharedText Text(ref SharedTextHandler text)
+    {
+        try
+        {
+            return Text(text.Written);
+        }
+        finally
+        {
+            text.Free();
+        }
+    }
+
+    /// <summary>A text holding <paramref name="text"/>, from a buffer of the caller's, as <see cref="Text(string?)"/> makes one: nothing is made in C#.</summary>
+    public SharedText Text(scoped ReadOnlySpan<char> text)
+    {
+        ThrowIfDisposed();
+        return text.IsEmpty ? SharedText.Empty : Made(text);
+    }
+
+    /// <summary>The text holding <paramref name="text"/> in the store, encoded on the stack, or in a buffer borrowed where it is long.</summary>
+    private SharedText Made(scoped ReadOnlySpan<char> text)
+    {
+        nint store = TextStore();
+        int most = Encoding.UTF8.GetMaxByteCount(text.Length);
+        byte[]? rented = null;
+        Span<byte> utf8 = most <= StackText ? stackalloc byte[StackText] : (rented = ArrayPool<byte>.Shared.Rent(most));
+        try
+        {
+            int length = Encoding.UTF8.GetBytes(text, utf8);
+            ulong handle;
+            fixed (byte* bytes = utf8)
+            {
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_text_make(store, bytes, (uint)length, &handle));
+            }
+
+            return new SharedText(handle);
+        }
+        finally
+        {
+            if (rented is not null)
+            {
+                ArrayPool<byte>.Shared.Return(rented);
+            }
+        }
+    }
+
+    /// <summary>How many bytes of the stack a text is encoded on before a buffer is borrowed for it.</summary>
+    private const int StackText = 1024;
 
     /// <summary>The string a text holds: empty for <see cref="SharedText.Empty"/>.</summary>
     /// <exception cref="AbyssException">Its text was let go of, nothing holding it; see <see cref="SharedText"/>.</exception>

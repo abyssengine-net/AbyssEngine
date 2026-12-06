@@ -60,7 +60,7 @@ Title.Text = world.Localization.Text(Strings.Menu.Play);
 Coins.Text = world.Localization.Format(Strings.Hud.Coins, ("count", coins));
 ```
 
-A system uses `context.Localization`, which several systems can use in parallel.
+A system uses `context.Localization`, which several systems can use in parallel. `Format` makes only the string it returns: numbers, dates and lengths of time are written straight into it, so filling one in every frame makes one string a frame.
 
 | Member of `world.Localization` | Description |
 | --- | --- |

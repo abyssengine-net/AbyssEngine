@@ -151,12 +151,21 @@ public readonly unsafe ref struct SystemContext
 
     /// <summary>
     /// A text holding <paramref name="text"/>, for a <see cref="SharedText"/> field:
-    /// <c>label.Caption = context.Text($"Score {score}")</c> (<see cref="World.Text"/>). Safe in parallel, under
+    /// <c>label.Caption = context.Text($"Score {score}")</c> (<see cref="World.Text(string?)"/>). Safe in parallel, under
     /// the text store's lock; not inside <see cref="ForEachChunkParallel"/>.
     /// </summary>
     public SharedText Text(string? text) => WorldFor("context.Text").Text(text);
 
-    /// <summary>The string a text holds; see <see cref="World.TextOf"/>, and <see cref="Text"/> for where it is refused.</summary>
+    /// <summary>
+    /// A text an interpolated string writes, <c>context.Text($"Score {score}")</c>, with no string made, nor
+    /// anything else (<see cref="World.Text(ref SharedTextHandler)"/>); refused where <see cref="Text(string?)"/> is.
+    /// </summary>
+    public SharedText Text(ref SharedTextHandler text) => WorldFor("context.Text").Text(ref text);
+
+    /// <summary>A text holding <paramref name="text"/>, from a buffer of the caller's (<see cref="World.Text(ReadOnlySpan{char})"/>); refused where <see cref="Text(string?)"/> is.</summary>
+    public SharedText Text(scoped ReadOnlySpan<char> text) => WorldFor("context.Text").Text(text);
+
+    /// <summary>The string a text holds; see <see cref="World.TextOf"/>, and <see cref="Text(string?)"/> for where it is refused.</summary>
     public string TextOf(SharedText text) => WorldFor("context.TextOf").TextOf(text);
 
     /// <summary>Seconds since the previous frame.</summary>

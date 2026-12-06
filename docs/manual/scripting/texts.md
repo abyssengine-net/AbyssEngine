@@ -32,6 +32,8 @@ private static void Label(ref Sign sign, in Health health, in SystemContext cont
 
 Texts are immutable. To change what a component says, make a new text and assign it. Equal strings share one copy, so a hundred signs saying `Exit` hold one text. `SharedText.Empty` is the empty string.
 
+An interpolated string such as `$"{health.Points} HP"` is written straight into the text, so making one every frame makes no garbage.
+
 A system with `Parallel = true` can't make or read texts in its slices, and the build reports `context.Text` and `context.TextOf` there (`ABYSS018`). Make the texts in a separate system that runs next.
 
 ## How long a text lives

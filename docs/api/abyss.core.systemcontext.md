@@ -189,6 +189,30 @@ A text holding `text`, for a [`SharedText`](abyss.core.sharedtext.md) field: `la
 
 - `text`
 
+### Text
+
+```csharp
+public SharedText Text(ref SharedTextHandler text)
+```
+
+A text an interpolated string writes, `context.Text($"Score {score}")`, with no string made, nor anything else ([`World.Text`](abyss.core.world.md#text-1)); refused where [`SystemContext.Text`](abyss.core.systemcontext.md#text) is.
+
+**Parameters**
+
+- `text`
+
+### Text
+
+```csharp
+public SharedText Text(scoped ReadOnlySpan<char> text)
+```
+
+A text holding `text`, from a buffer of the caller's ([`Text`](abyss.core.world.md#text-2)); refused where [`SystemContext.Text`](abyss.core.systemcontext.md#text) is.
+
+**Parameters**
+
+- `text`
+
 ### TextOf
 
 ```csharp

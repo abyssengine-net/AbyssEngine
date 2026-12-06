@@ -2788,6 +2788,12 @@
           "summary": "Text a component holds: a handle to an immutable string the engine keeps, so copies share it safely, as copies of a C# string do."
         },
         {
+          "page": "abyss.core.sharedtexthandler",
+          "title": "SharedTextHandler",
+          "kind": "Struct",
+          "summary": "What World.Text is given in place of a string: an interpolated string's pieces, written into a buffer it borrows as the compiler hands them over."
+        },
+        {
           "page": "abyss.core.sheetdeclaration",
           "title": "SheetDeclaration",
           "kind": "Record",

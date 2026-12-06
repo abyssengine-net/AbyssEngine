@@ -224,15 +224,15 @@ public sealed unsafe class Localization
         }
 
         _world.ThrowIfDisposed();
-        byte[] packed = Packed(arguments);
+        using var packed = new PackedArguments(arguments, stackalloc byte[PackedArguments.Room]);
         lock (_lock)
         {
-            return Formatted(key, packed);
+            return Formatted(key, packed.Bytes);
         }
     }
 
     /// <summary>A string filled in with arguments packed as the engine reads them; its name where no language it is looked for in has it.</summary>
-    private string Formatted(StringKey key, byte[] packed)
+    private string Formatted(StringKey key, ReadOnlySpan<byte> packed)
     {
         Span<byte> table = stackalloc byte[16];
         key.Table.Value.TryWriteBytes(table);
@@ -659,30 +659,40 @@ public sealed unsafe class Localization
         }
     }
 
-    /// <summary>The arguments as the engine reads them: how many, then each one's kind as a byte, its name and its value, lengths before UTF-8.</summary>
-    internal static byte[] Packed(ReadOnlySpan<LocalizedArgument> arguments)
+    /// <summary>The most bytes <paramref name="arguments"/> take packed as the engine reads them (<see cref="Pack"/>).</summary>
+    internal static int PackedLength(ReadOnlySpan<LocalizedArgument> arguments)
     {
         int length = 4;
         foreach (LocalizedArgument argument in arguments)
         {
-            length += 9 + Encoding.UTF8.GetByteCount(argument.Name ?? string.Empty) + Encoding.UTF8.GetByteCount(argument.Value ?? string.Empty);
+            length += 9 + Encoding.UTF8.GetByteCount(argument.Name ?? string.Empty) + argument.ValueBytes;
         }
 
-        byte[] packed = new byte[length];
-        BinaryPrimitives.WriteUInt32LittleEndian(packed, (uint)arguments.Length);
+        return length;
+    }
+
+    /// <summary>
+    /// The arguments as the engine reads them, written into <paramref name="into"/>, as long as
+    /// <see cref="PackedLength"/> says: how many, then each one's kind as a byte, its name and its value,
+    /// lengths before UTF-8. How many bytes.
+    /// </summary>
+    internal static int Pack(ReadOnlySpan<LocalizedArgument> arguments, Span<byte> into)
+    {
+        BinaryPrimitives.WriteUInt32LittleEndian(into, (uint)arguments.Length);
         int at = 4;
         foreach (LocalizedArgument argument in arguments)
         {
-            packed[at++] = (byte)argument.Kind;
-            foreach (string part in new[] { argument.Name ?? string.Empty, argument.Value ?? string.Empty })
-            {
-                int written = Encoding.UTF8.GetBytes(part, packed.AsSpan(at + 4));
-                BinaryPrimitives.WriteUInt32LittleEndian(packed.AsSpan(at), (uint)written);
-                at += 4 + written;
-            }
+            into[at++] = (byte)argument.Kind;
+            int named = Encoding.UTF8.GetBytes(argument.Name ?? string.Empty, into[(at + 4)..]);
+            BinaryPrimitives.WriteUInt32LittleEndian(into[at..], (uint)named);
+            at += 4 + named;
+
+            int given = argument.WriteValue(into[(at + 4)..]);
+            BinaryPrimitives.WriteUInt32LittleEndian(into[at..], (uint)given);
+            at += 4 + given;
         }
 
-        return packed;
+        return at;
     }
 
     private static InvalidOperationException NotLocalized() =>

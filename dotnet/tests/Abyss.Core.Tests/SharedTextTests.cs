@@ -123,6 +123,36 @@ public sealed partial class SharedTextTests : IDisposable
     }
 
     /// <summary>
+    /// A text an interpolated string writes, as a score's caption is written every frame, is made with
+    /// no string and nothing else in C#: the same text as from the string, which reads back as
+    /// written, and from a span too.
+    /// </summary>
+    [Fact]
+    public void AnInterpolatedTextMakesNothing()
+    {
+        using var world = World.Create();
+        int score = 7;
+        SharedText seven = world.Text($"Score {score}");
+        Assert.Equal(world.Text("Score 7"), seven);
+        Assert.Equal(seven, world.Text("Score 7".AsSpan()));
+        Assert.Equal("Score 7", world.TextOf(seven));
+        Assert.Equal(SharedText.Empty, world.Text($""));
+
+        for (int frame = 0; frame < 3; frame++)
+        {
+            world.Text($"Score {frame}");
+        }
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int frame = 0; frame < 50; frame++)
+        {
+            world.Text($"Score {frame}");
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    /// <summary>
     /// Made, a text reads as its string; equal strings share a handle and empty is none; a text a
     /// component or a list's item holds lives on, and one nothing holds goes, read as gone.
     /// </summary>

@@ -5837,6 +5837,30 @@ A text holding `text`, to put in a component's [`SharedText`](abyss.core.sharedt
 
 - `text`
 
+### Text
+
+```csharp
+public SharedText Text(ref SharedTextHandler text)
+```
+
+A text an interpolated string writes, `world.Text($"Score {score}")`, as [`World.Text`](abyss.core.world.md#text) makes one: written from a buffer it borrows, so no string is made, nor anything else.
+
+**Parameters**
+
+- `text`
+
+### Text
+
+```csharp
+public SharedText Text(scoped ReadOnlySpan<char> text)
+```
+
+A text holding `text`, from a buffer of the caller's, as [`World.Text`](abyss.core.world.md#text) makes one: nothing is made in C\#.
+
+**Parameters**
+
+- `text`
+
 ### TextOf
 
 ```csharp

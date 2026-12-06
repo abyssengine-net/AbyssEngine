@@ -1234,11 +1234,11 @@ public sealed unsafe partial class World
     internal void LocalizeUi(ulong entity, StringKey key, ReadOnlySpan<LocalizedArgument> arguments)
     {
         ThrowIfDisposed();
-        byte[] packed = Abyss.Core.Localization.Packed(arguments);
-        fixed (byte* given = packed)
+        using var packed = new PackedArguments(arguments, stackalloc byte[PackedArguments.Room]);
+        fixed (byte* given = packed.Bytes)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_ui_localize(_handle, entity, key.Table.ToString(), key.Entry, key.Name ?? string.Empty, given, (ulong)packed.Length));
+                AbyssFfi.abyss_ui_localize(_handle, entity, key.Table.ToString(), key.Entry, key.Name ?? string.Empty, given, (ulong)packed.Bytes.Length));
         }
 
         RefreshVersion();

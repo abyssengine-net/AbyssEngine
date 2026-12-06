@@ -62,7 +62,39 @@ public sealed class LocalizationFormatTests : IDisposable
         Assert.Equal(day.Value, utc.Value);
         Assert.Equal(day.Value, moment.Value);
         Assert.Equal(ArgumentKind.Text, new LocalizedArgument("name", "Ada").Kind);
+        LocalizedArgument fraction = ("price", 0.1f);
+        Assert.Equal("0.1", fraction.Value);
     }
+
+    /// <summary>
+    /// Filling a string in makes nothing but the string: a number, a date or a length of time is held
+    /// as it is and written straight into what the engine reads, as a HUD that fills one in every
+    /// frame does.
+    /// </summary>
+    [Fact]
+    public void FillingAStringInMakesNothingButTheString()
+    {
+        Localization localization = Localized();
+        StringKey gold = new(Hud, 1, "Hud.Gold");
+        var day = new DateTime(2026, 12, 31, 15, 45, 30, DateTimeKind.Local);
+        StringKey seen = new(Hud, 2, "Hud.Seen");
+        string first = localization.Format(gold, ("gold", 1234567), ("price", 9.5f), ("done", 0.45));
+        localization.Format(seen, ("day", day), ("left", TimeSpan.FromSeconds(75)));
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        string again = localization.Format(gold, ("gold", 1234567), ("price", 9.5f), ("done", 0.45));
+        long made = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(first, again);
+        Assert.True(made <= StringBytes(again), $"{made} bytes made for a string of {again.Length} characters");
+
+        before = GC.GetAllocatedBytesForCurrentThread();
+        string when = localization.Format(seen, ("day", day), ("left", TimeSpan.FromSeconds(75)));
+        made = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(made <= StringBytes(when), $"{made} bytes made for a string of {when.Length} characters");
+    }
+
+    /// <summary>What a string of this many characters takes on the heap: its header, its length, its characters and a null, in eights.</summary>
+    private static long StringBytes(string text) => 8 * ((22 + (2 * text.Length) + 7) / 8);
 
     /// <summary>
     /// A string writes each argument as the language it was found in writes its kind, in the style
