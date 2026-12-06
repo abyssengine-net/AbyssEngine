@@ -592,6 +592,8 @@ public sealed class BuildSettingsViewModelTests : IDisposable
         Assert.Equal(["windows-steam:STEAM", "windows-steam:STEAM;DEMO", "windows-steam:DEMO", "linux64:"], compiled);
         Assert.DoesNotContain("AbyssDefines>", File.ReadAllText(props), StringComparison.Ordinal);
 
+        // One of another platform than the editor's picked and deleted, so the editor's has one left on any system.
+        build.Activate(build.Profiles.First(profile => BuildProfiles.PlatformOf(profile) != GamePlatform.Host));
         build.Show(build.Active);
         build.Delete();
         Assert.Equal(GamePlatform.Host, BuildProfiles.PlatformOf(build.Active));

@@ -331,10 +331,11 @@ public sealed class BuildSettingsViewModel
 
     /// <summary>
     /// Why this editor cannot build the profile shown - <c>Building for macOS needs the editor running on a
-    /// Mac</c>, or a platform it does not know - or null where it can.
+    /// Mac</c>, or a platform it does not know - or null where it can: the builder's own platform, or
+    /// another this system builds.
     /// </summary>
     public string? WhyNot => BuildProfiles.PlatformOf(_shown) is { } platform
-        ? platform.WhyNot
+        ? platform == _builder.Platform ? null : platform.WhyNot
         : $"This editor builds for no platform called {_shown.Platform}";
 
     /// <summary>What problems in Project Settings keep Build waiting, as one line, which the window shows; null for none. The editor's to set.</summary>
