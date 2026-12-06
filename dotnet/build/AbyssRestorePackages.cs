@@ -106,7 +106,8 @@ public static class AbyssPackageRestore
 
     private const string FilesName = "package.files.json";
 
-    private static readonly string[] Folders = { "assets", "shaders", "scripts", "rust", "native", "web" };
+    // Abyss.Core's PackagePath.Folders, which this task cannot reference: EveryFolderAPackageCarriesIsPutBack holds them equal.
+    private static readonly string[] Folders = { "assets", "shaders", "scripts", "rust", "native", "web", "android", "ios" };
 
     private static readonly string[] Notes = { "README", "CHANGELOG", "LICENSE", "LICENCE" };
 

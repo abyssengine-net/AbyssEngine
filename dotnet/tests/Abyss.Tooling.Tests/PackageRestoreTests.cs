@@ -151,6 +151,28 @@ public sealed class PackageRestoreTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Package, "package.json")));
     }
 
+    /// <summary>
+    /// A package with a file in every folder a package carries (<see cref="PackagePath.Folders"/>) - its Java for
+    /// Android and its Swift for iOS among them - is put back whole: the build's own list of them is the packer's.
+    /// </summary>
+    [Fact]
+    public void EveryFolderAPackageCarriesIsPutBack()
+    {
+        string made = Path.Combine(_root, "made", "everything");
+        Write(made, "package.json", """{ "abyssPackage": 1, "id": "acme.everything", "version": "0.0.1" }""");
+        foreach (string folder in PackagePath.Folders)
+        {
+            Write(made, $"{folder}/inner/{folder}.txt", folder);
+        }
+
+        Registry.Export(made, "1.0.0");
+        List("acme.everything", "1.0.0");
+
+        AbyssPackageRestore.Outcome outcome = Restore();
+        Assert.Empty(outcome.Errors);
+        Assert.All(PackagePath.Folders, folder => Assert.Equal(folder, File.ReadAllText(Path.Combine(Game, "packages", "acme.everything", folder, "inner", folder + ".txt"))));
+    }
+
     /// <summary>An engine package nobody changed, at another version than listed, is moved to the version listed in place: a file the version has not deleted, one it adds written.</summary>
     [Fact]
     public void AnUnchangedEnginePackageIsMovedToTheListedVersion()
