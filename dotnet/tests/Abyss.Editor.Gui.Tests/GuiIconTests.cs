@@ -240,12 +240,16 @@ public sealed partial class GuiIconTests
         using GuiRuntime gui = Start(world, scale: scale);
         Frame(gui);
 
+        Assert.True(GuiRuntime.Draws("Project Settings ▸ Navigation"));
+
+        // Found once every glyph asked for is loaded: one loaded grows the baked font's glyph list,
+        // which moves its glyphs and leaves a pointer to one found before it pointing at freed memory.
         ImFontBakedPtr text = Face().GetFontBaked(15f);
+        text.FindGlyph('?');
         ImFontGlyphPtr arrow = text.FindGlyphNoFallback(GuiRuntime.PathArrow);
         Assert.True(arrow.NativePtr != null, "no glyph for ▸");
         Assert.True(arrow.AdvanceX > 0f);
         Assert.NotEqual((IntPtr)text.FindGlyph('?').NativePtr, (IntPtr)arrow.NativePtr);
-        Assert.True(GuiRuntime.Draws("Project Settings ▸ Navigation"));
 
         ImTextureDataPtr texture = ImGui.GetIO().Fonts.TexData;
         int x0 = (int)MathF.Round(arrow.U0 * texture.Width), y0 = (int)MathF.Round(arrow.V0 * texture.Height);
