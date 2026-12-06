@@ -3,12 +3,12 @@
   "id": "abyss.purchases",
   "displayName": "Purchases",
   "namespace": "Abyss.Purchases",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "In-app purchases for the engine: the products a game sells, listed in Project Settings, bought and granted one way whichever store sells them, and a Test Store in the editor. A store's own package sells them on its platform.",
   "author": { "name": "Null Software", "url": "https://github.com/abyssengine-net/AbyssEngine" },
   "copyright": "© Null Software LLC, 2026",
   "license": "MIT OR Apache-2.0",
-  "engine": "^0.15.0",
+  "engine": "^0.16.0",
   "category": "Monetization",
   "keywords": ["purchases", "in-app purchases", "iap", "store", "shop", "consumables", "subscriptions"]
 }

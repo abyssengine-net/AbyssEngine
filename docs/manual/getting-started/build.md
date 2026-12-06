@@ -254,7 +254,7 @@ Built this way, the executable holds every part of the engine, as the build can'
 Your project names the engine as an MSBuild SDK, with a version:
 
 ```xml
-<Project Sdk="AbyssEngine.Sdk/0.15.0" />
+<Project Sdk="AbyssEngine.Sdk/0.16.0" />
 ```
 
 When an editor starts, it copies its SDK into `%LOCALAPPDATA%\AbyssEngine\Sdk` on Windows or `~/.local/share/AbyssEngine/Sdk` on Linux, and adds that folder to your NuGet sources. So `dotnet build` finds that version offline.
