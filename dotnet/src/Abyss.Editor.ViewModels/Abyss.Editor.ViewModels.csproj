@@ -66,6 +66,11 @@
     -->
     <EmbeddedResource Include="..\..\..\docs\manual.json" LogicalName="Abyss.Editor.ViewModels.Manual.manual.json" />
     <EmbeddedResource Include="..\..\..\docs\api\index.json" LogicalName="Abyss.Editor.ViewModels.Manual.api.json" />
+    <!--
+      And the engine's skills for AI coding agents, each file by its path in the skills folder, which
+      the editor writes into every game it opens (AgentSkills); the folder's README is for people.
+    -->
+    <EmbeddedResource Include="..\..\..\skills\**\*" Exclude="..\..\..\skills\*.*" LogicalName="Abyss.Editor.ViewModels.Skills/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

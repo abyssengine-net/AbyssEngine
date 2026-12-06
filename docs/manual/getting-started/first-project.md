@@ -34,9 +34,16 @@ For a game called SpaceRace:
 | `settings/` | Project settings, as JSON files. |
 | `packages/` | Installed packages, one folder each. |
 | `.vscode/` | VS Code settings the editor adds to as it opens the project: the engine's own files open as JSON, and VS Code suggests the C# extension, and rust-analyzer for a game with Rust. Your own settings stay. |
+| `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/` | Notes and skills for AI coding agents. See [Work with AI agents](#work-with-ai-agents). |
 | `cache/`, `builds/`, `bin/`, `obj/` | Imported assets, build output and .NET build output. |
 
-Commit `assets/` with its `.abyss` files, `scripts/`, `shaders/`, `settings/`, `.vscode/settings.json`, `.vscode/extensions.json` and your own packages. The project's `.gitignore` files leave out the rest. See [Assets, identities and addresses](../concepts/assets.md).
+Commit `assets/` with its `.abyss` files, `scripts/`, `shaders/`, `settings/`, `.vscode/settings.json`, `.vscode/extensions.json`, the agents' files and your own packages. The project's `.gitignore` files leave out the rest. See [Assets, identities and addresses](../concepts/assets.md).
+
+## Work with AI agents
+
+A new project has an `AGENTS.md` with notes for AI coding agents, such as Claude Code, Codex, Cursor and GitHub Copilot, and a `CLAUDE.md` that points Claude Code to it. Add your game's own rules to `AGENTS.md`.
+
+The editor writes the engine's skills for agents into `.agents/skills/` and `.claude/skills/` as it opens the project. They describe the engine version the project uses, and the editor writes them again when you switch the project to another version. Folders whose names start with `abyss-` are the engine's, so put your own skills in folders with other names. Commit the skills too, so agents in the cloud and teammates without the editor have them.
 
 ## Open a project
 

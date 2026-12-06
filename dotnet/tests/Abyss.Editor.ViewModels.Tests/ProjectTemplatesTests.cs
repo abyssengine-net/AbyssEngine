@@ -52,6 +52,14 @@ public sealed class ProjectTemplatesTests
         Assert.Equal(PackageIgnore.TextOf(engines), File.ReadAllText(PackageIgnore.FileIn(template)));
         Assert.Equal(VersionControlViewModel.GameIgnore, File.ReadAllText(Path.Combine(template, ".gitignore")).ReplaceLineEndings("\n"));
         Assert.Contains("/*.slnx", VersionControlViewModel.GameIgnore, StringComparison.Ordinal);
+        Assert.Contains("\n.claude/settings.local.json\n", VersionControlViewModel.GameIgnore, StringComparison.Ordinal);
+
+        // Notes for its agents, which Claude Code reads through CLAUDE.md, pointing at the folders the
+        // editor writes the engine's skills into (the editor's build carries them in the template too).
+        string notes = File.ReadAllText(Path.Combine(template, "AGENTS.md"));
+        Assert.All(AgentSkills.Folders, folder => Assert.Contains($"`{folder}/`", notes, StringComparison.Ordinal));
+        Assert.Contains($"`{AgentSkills.Prefix}`", notes, StringComparison.Ordinal);
+        Assert.Equal("@AGENTS.md\n", File.ReadAllText(Path.Combine(template, "CLAUDE.md")).ReplaceLineEndings("\n"));
 
         // VS Code's settings as the editor writes them, so a game's first commit has them and opening it changes nothing.
         string written = Path.Combine(Path.GetTempPath(), $"abyss-template-vscode-{Guid.NewGuid():N}");

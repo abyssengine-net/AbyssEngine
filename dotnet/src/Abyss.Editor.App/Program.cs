@@ -1314,10 +1314,11 @@ internal static partial class Program
         editor.Questions.Stamp(ask: true, Quit);
 
         // And VS Code told that the engine's files are JSON, what the engine adds to CSS, and which
-        // extensions the game wants.
+        // extensions the game wants; and the game's agents given this engine's skills.
         if (editor.Project.Home.Length > 0)
         {
             CodeEditorSettings.Write(editor.Project.Home);
+            AgentSkills.Write(editor.Project.Home);
         }
 
         // Until the editor is quit, or a panic in the engine leaves the world nothing can be trusted to.

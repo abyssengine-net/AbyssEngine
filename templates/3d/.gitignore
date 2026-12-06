@@ -20,3 +20,6 @@ obj/
 !.vscode/extensions.json
 !.vscode/abyss.css-data.json
 *.user
+
+# Each person's own settings for Claude Code; the team's are in .claude/settings.json.
+.claude/settings.local.json

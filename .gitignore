@@ -52,3 +52,6 @@ Thumbs.db
 /templates/*/Cargo.lock
 /templates/*/packages/*/
 /templates/*/*.slnx
+# and the engine's skills the editor writes into it, which the editor's build carries from skills/
+/templates/*/.agents/
+/templates/*/.claude/

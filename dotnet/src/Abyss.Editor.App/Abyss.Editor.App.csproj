@@ -134,6 +134,18 @@
   </ItemGroup>
 
   <!--
+    And in each, the engine's skills for AI coding agents where its agents look for them, as the editor
+    writes them into a game it opens (AgentSkills), so a game's first commit has them too; kept in the
+    repository's skills folder alone, its README left out.
+  -->
+  <ItemGroup>
+    <None Include="..\..\..\skills\**\*" Exclude="..\..\..\skills\*.*" Link="templates\3d\.agents\skills\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="..\..\..\skills\**\*" Exclude="..\..\..\skills\*.*" Link="templates\3d\.claude\skills\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="..\..\..\skills\**\*" Exclude="..\..\..\skills\*.*" Link="templates\2d\.agents\skills\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="..\..\..\skills\**\*" Exclude="..\..\..\skills\*.*" Link="templates\2d\.claude\skills\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <!--
     The engine's SDK, packed beside the editor by every Release build,
     sdk\AbyssEngine.Sdk.<version>.nupkg, and the engine's library for this machine,
     sdk\AbyssEngine.Sdk.Native.<runtime>.<version>.nupkg, which the editor offers every game on the

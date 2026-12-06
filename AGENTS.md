@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for AI coding agents working on the AbyssEngine repository itself: the engine, its editor and its packages. People read [CONTRIBUTING.md](CONTRIBUTING.md); everything there applies here too. For making a game with the engine, see the skills at https://github.com/abyssengine-net/AbyssSkills instead.
+Instructions for AI coding agents working on the AbyssEngine repository itself: the engine, its editor and its packages. People read [CONTRIBUTING.md](CONTRIBUTING.md); everything there applies here too. For making a game with the engine, see the skills in [skills/](skills/README.md) instead, which the editor writes into every game.
 
 ## What is where
 
@@ -10,6 +10,7 @@ Instructions for AI coding agents working on the AbyssEngine repository itself: 
 - `packages/` — the engine's own packages (Physics 2D, Physics 3D, Navigation), each with its C# and Rust.
 - `templates/` — the projects the Hub makes new games from.
 - `docs/` — the published manual (`docs/manual`, `docs/tutorials`) and the generated Scripting API reference (`docs/api`).
+- `skills/` — the skills for AI agents making a game, in the Agent Skills format: the editor carries them, writes them into every game it opens and into the templates it carries (`AgentSkills`).
 - `tools/` — `build.ps1` (everything in one command), `test-linux.ps1` (the tests in a Linux container), `inspect-editor.ps1` (drives the real editor and checks it by screenshots).
 
 ## Build and test
@@ -38,4 +39,5 @@ cargo test --manifest-path rust/Cargo.toml -p abyss-core   # one crate
 - **Words.** American English everywhere, from identifiers to commit messages. Do not name other game engines in code, docs or commits; Bevy and the engine's dependencies are named.
 - **Commits** say what changed and why. The title is one short, clean line, at most about 60 characters, such as `Quaternion fields animate as turns`; the details go in the body, after a blank line. No `Co-authored-by` trailers, for people or tools.
 - **The manual.** A change a game developer would notice is described in `docs/manual`.
+- **Skills.** A change that makes a skill in `skills/` wrong, or that an agent making a game should know, updates the skill in the same commit: they ship with the engine they describe. A skill names no engine version, keeps its description under 1024 characters, and links only to manual pages that exist; `AgentSkillsTests` checks it.
 - **Versions.** A large feature raises the engine's minor version, a small fix the last number. A package is published when its version is raised on `main`, so raise it only with a change that should ship.

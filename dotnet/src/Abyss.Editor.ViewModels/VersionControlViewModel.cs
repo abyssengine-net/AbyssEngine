@@ -593,6 +593,9 @@ public sealed partial class VersionControlViewModel
         !.vscode/abyss.css-data.json
         *.user
 
+        # Each person's own settings for Claude Code; the team's are in .claude/settings.json.
+        .claude/settings.local.json
+
         """.ReplaceLineEndings("\n");
 
     /// <summary>A fetch, pull or push: what it says while it runs, what it asks Git, and what it says where it fails; nothing said for one by itself.</summary>

@@ -1,0 +1,170 @@
+---
+name: abyss-components-and-systems
+description: "Write and fix C# game code for an AbyssEngine game (an engine on Bevy's ECS). Covers [AbyssComponent] structs and their field types, [AbyssSystem] methods and hand-written schedule.Add systems (ref/in read and write access, queries, chunks, filters, resources, commands and StructuralAccess, Fixed and Parallel), plugins ([assembly: AbyssPlugin<T>], IPlugin, ExecuteAlways, EditorOnly) and when they run, flows and hooks, the scripts folder and the AbyssEngine.Sdk project file, building and reloading in the editor, Transform and GlobalTransform, FixedList and [AbyssList] lists, FixedText and SharedText, player preferences, layers and LayerMask, GameRandom and Noise, and reading Rust components from the game's rust/ crate. Use when a project's .csproj names AbyssEngine.Sdk, when a build reports ABYSS0xx diagnostics, or when asked to add a component, system, plugin or gameplay behavior to an AbyssEngine game."
+license: MIT OR Apache-2.0
+---
+
+# AbyssEngine game code: components, systems, plugins
+
+A game's state is entities carrying components (plain structs). Behavior is systems that a plugin adds to a schedule. Nothing calls into a component: keep components data only and put every behavior in a system.
+
+## The project
+
+- `<Name>.csproj` is one line, `<Project Sdk="AbyssEngine.Sdk/<version>" />`. Do not add references to the engine or its generators: the SDK brings them, with .NET 10, nullable, unsafe code and implicit usings. `Abyss.Core` is not an implicit using; write `using Abyss.Core;`.
+- C# goes in `scripts/`. Leave `scripts/Program.cs` as the template wrote it: its `Main` must stay `[STAThread]` (`ABYSS028`).
+- Every type must be in the project's root namespace (by default the project's name) or one inside it. A type in the global or another namespace is an error (`ABYSS027`).
+- Check your work with `dotnet build` in the game's folder: the ABYSS diagnostics appear there. It works once an editor has run on the computer.
+- The editor rebuilds and reloads the scripts when its window regains focus after a save, or on **File ▸ Refresh** (Ctrl+R). The scene stays as it was and components keep their values by field name. To rename a field without losing saved values, add `[FormerlySerializedAs("OldName")]`.
+- Every Play loads the C# afresh: statics are back at their initializers and plugin fields start empty. Never carry state between Plays in statics.
+
+## Components
+
+`scripts/Wobble.cs` in a game called `MyGame`. The Project panel's **+ ▸ C# Script** (engine 0.10.1 and later) writes a component of this shape together with `WobbleSystem` (its system `UpdateWobble`) and `WobblePlugin`, and renaming the file renames all of them; Edit ▸ Preferences can make it write the component alone or an empty class instead:
+
+```csharp
+using System.Runtime.InteropServices;
+using Abyss.Core;
+
+namespace MyGame;
+
+[AbyssComponent]
+[StructLayout(LayoutKind.Sequential)]
+public partial struct Wobble
+{
+    [Range(0f, 2f)]
+    [Tooltip("How far up and down it goes, in meters.")]
+    public float Height = 0.5f;          // the initializer is the default for Add Component, spawns and scenes
+
+    [Range(0f, 10f)]
+    public float Speed = 2f;
+
+    [HideInInspector]
+    public float Phase;                  // saved, shown only in the Inspector's Debug view
+}
+```
+
+- `public partial struct` (`ABYSS011`), unmanaged (`ABYSS012`): no `string`, class, array or `List<T>`.
+- Field types: numbers, `bool`, `Vector2/3/4`, enums (`[Flags]` too), nested structs of these, `FixedList8<T>` to `FixedList128<T>`, `FixedText32` to `FixedText256`, `SharedText`, `PrefabRef`, `AssetRef<T>`, `EntityRef`, `FileRef`, `LayerMask`. Others (`char`, `decimal`) are stored but hidden, with warning `ABYSS013`.
+- Text of any length is `SharedText`: make one with `context.Text("...")` or `world.Text(...)`, read it with `TextOf`. Only components and list items may hold one (`ABYSS041`); keep a `string` anywhere else.
+- A list that grows is its own component: `[AbyssList] public partial struct Waypoint { ... }`, taken by a system as `DynamicList<Waypoint>` / `ReadOnlyDynamicList<Waypoint>` and passed `world.List<Waypoint>()`. Prefer a `FixedList` field when there is a maximum.
+- Inspector attributes: `[Range]`, `[Tooltip]`, `[HideInInspector]`, `[ColorUsage]` (a `Vector3`/`Vector4` only), `[FormerlySerializedAs]`, `[SerializeAllFields]` on the struct.
+- A marker component with no fields is a tag: filter on it with `With()`. A component whose fields are all of types the engine cannot describe warns `ABYSS014`.
+- Reach a component with `world.Component<T>()`. The game registers every `[AbyssComponent]` before plugins build. Never call `world.RegisterComponent<T>()` for one: it declares a second component that nothing carries.
+
+## Systems from a method's signature
+
+`scripts/Wobbling.cs`, beside the `Wobble` above:
+
+```csharp
+using System.Runtime.CompilerServices;
+using Abyss.Core;
+using MyGame;                                   // the assembly attribute sits outside the namespace
+
+[assembly: AbyssPlugin<MyGamePlugin>]
+
+namespace MyGame;
+
+public static partial class Wobbling
+{
+    [AbyssSystem]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Bob(ref Transform transform, ref Wobble wobble, in SystemContext context)
+    {
+        wobble.Phase = (wobble.Phase + (wobble.Speed * context.DeltaTime)) % MathF.Tau;
+        transform.TranslationY = wobble.Height * MathF.Sin(wobble.Phase);
+    }
+}
+
+public sealed class MyGamePlugin : IPlugin
+{
+    public void Build(Schedule schedule)
+    {
+        World world = schedule.World;
+        Wobbling.AddBob(schedule, world.Transform(), world.Component<Wobble>());
+    }
+}
+```
+
+- The generator writes `Add<Method>(schedule, <a type per component, then per resource, in parameter order>, filters, markChanged, structural)` and returns a `SystemId`. Pass `world.Transform()`, `world.GlobalTransform()`, `world.Component<T>()`, `world.List<T>()`, `world.Children()`, `world.Name()`, `world.Resource<T>()`.
+- `ref T` writes, `in T` reads, one entity at a time. `Span<T>` / `ReadOnlySpan<T>` take a whole chunk and you write the loop. Never mix the two forms (`ABYSS005`). Other parameters: `Res<T>`, `ResMut<T>`, `ChildrenView`, `NameView`, `in SystemContext`.
+- The method is `static` (`ABYSS001`), returns `void` (`ABYSS009`), is not generic (`ABYSS007`), and its type and every enclosing type are `partial` (`ABYSS002`). Name each component only once in a signature (`ABYSS003`). Take at least one component or resource (`ABYSS008`).
+- Keep `[MethodImpl(MethodImplOptions.AggressiveInlining)]` on every per-entity system. Without it, the system runs 3-5x slower (`ABYSS010`).
+- `[AbyssSystem(Fixed = true)]` runs at the fixed step (physics and anything pushing it). `Name = "..."` sets the name the Logs panel and Profiler show.
+
+## Systems by hand: entity ids, commands, filters
+
+The generated form gives no entity ids. To despawn, spawn or otherwise use ids, write the system with `schedule.Add(name, terms, [filters,] [resources,] body, markChanged, structural)`. Columns are numbered in the order of the terms:
+
+```csharp
+ComponentType<Health> health = world.Component<Health>();
+
+schedule.Add("Remove the dead", [health.Read()], static context =>
+{
+    foreach (Chunk chunk in context.Chunks)
+    {
+        ReadOnlySpan<Health> lives = chunk.GetReadOnlySpan<Health>(0);
+        ReadOnlySpan<ulong> entities = chunk.Entities;
+        for (int row = 0; row < chunk.Count; row++)
+        {
+            if (lives[row].Current <= 0)
+            {
+                context.Commands.Despawn(entities[row]);
+            }
+        }
+    }
+}, structural: StructuralAccess.None.AndDespawn);
+```
+
+- An entity is a `ulong`. `term.Write()` columns come from `chunk.GetSpan<T>(i)` and `term.Read()` columns from `chunk.GetReadOnlySpan<T>(i)`. Asking for a writable span of a read column throws. Declared access is trusted, so declare exactly what the body touches.
+- Change what exists only through `context.Commands`, and declare it in `structural:`: `StructuralAccess.Using(archetype)` (spawn, add or remove those components), `.AndDespawn`, `.AndInstantiate`, `.AndReparent`, `.AndSetName`, `.AndAnimate`. Anything undeclared throws at the call. Make archetypes once in `Build`: `world.CreateArchetype(world.Transform(), world.GlobalTransform(), world.Component<Spark>())`.
+- Commands apply after every system has run, so new entities show up next frame. Spawned components start zeroed or at their initializers. A zeroed `Transform` has zero scale: fill spawn batches with `Transform.Identity`.
+- Never call `world.AddComponent`, `world.SetLayer`, `world.SetActive` and the like inside a system. They move rows and make the chunks stale. Call them from a flow or a hook.
+- Filters narrow without a column: `schedule.Add("Move", [t.Write()], [player.With(), enemy.Without()], body)`, or `filters: [...]` on a generated `Add`. C# has no changed/added filter: mark new things with a component and remove it once handled.
+- Never pass `markChanged: false` to a system that writes `Transform`. It stops moving after the first frame.
+- Systems run in the order they are added. Use `schedule.RunBefore(first, second)` when it matters. Fixed systems are ordered among themselves through `schedule.Fixed`.
+- `Parallel = true` (or `context.ForEachChunkParallel`) splits a loop across cores. It cannot write resources (`ABYSS016`), must touch a component (`ABYSS017`), and cannot use `Commands`, `Gizmos`, `Input`, `Text`, `Assets`, `Services` and the like (`ABYSS018`). It only pays off over thousands of entities.
+- Resources: an unmanaged struct (no `SharedText`, `ABYSS041`). Call `world.RegisterResource<T>()` and `world.InsertResource(type)` in `Build`, read it with `Res<T>` and write it with `ResMut<T>` (`.Value`), or by hand with `score.Write()` in the resource terms and `context.ResourceMut<T>(0)`. A resource-only system runs once a frame.
+- A system cannot `await`. Use a flow (`schedule.AddFlow("Name", static async flow => { await flow.Seconds(2f); ... })`) or the `IPlugin` hooks `BeforeFirstScene`, `Started` and `Stopping`. Code there runs between frames and may change the world directly.
+- Never block on a task with `.Result`, `.Wait()`, `GetAwaiter().GetResult()`, `Task.WaitAll` or `Task.WaitAny` (`ABYSS044`). Code after an `await` resumes on the engine thread, so a task that awaits anything never finishes while that thread waits for it, and the game freezes. `await` the task instead. A lambda passed to `Task.Run` runs on another thread and may block.
+- Load assets by the generated keys (`Addresses.*`), never by a string (`ABYSS026`).
+
+## Plugins and when they run
+
+- A plugin is a class implementing `IPlugin` with a parameterless constructor, named once per assembly with `[assembly: AbyssPlugin<T>]`. Unnamed plugins never run: the engine does not search for them.
+- `Build` runs each time the game starts playing: in the built game, and at every Play in the editor.
+- Unmarked: runs only while playing. `[ExecuteAlways]`: also runs while the scene is edited, and changes it makes there are saved with the scene. Check `world.GameMode == GameMode.Playing` for anything that should happen only in play. `[EditorOnly]`: the editor builds and runs it and a built game never does. Use it for `context.Gizmos` drawn over the Scene panel and `context.Selection`.
+- Packages' plugins build before the game's. Within an assembly `[ExecuteAlways]` plugins come first and the rest have no promised order. If one plugin needs another first, build it with `schedule.AddPlugin(new Other())` and do not also name `Other` in an assembly attribute, or it is built twice.
+
+## Transforms
+
+- `Transform` is Bevy's: `Translation` and `Scale` are `Vector3`, `Rotation` a `Quaternion` (engine 0.10 and later), and `TranslationX`, `RotationX`, `ScaleX` and the rest set one part. `transform.Translation += direction * speed * context.DeltaTime;` works. Its default value is not the identity; `Transform.Identity` is.
+- `GlobalTransform` (world position) is read-only and holds the end of last frame. To see this frame's writes, add `schedule.AddHosted(EngineSystems.ResolveTransforms)` between the systems, which recomputes the whole hierarchy.
+- Parents change only through `context.Commands.SetParent(child, parent)` / `ClearParent` with `.AndReparent`. Between frames, use `world.ReadTransform(e)` / `world.WriteTransform(e, t)`.
+
+## Preferences, layers, random
+
+- Per-player settings: `[Preferences("graphics")] public sealed partial class GraphicsSettings { ... }` with a parameterless constructor (`ABYSS019`) and members of kept types (`ABYSS020` otherwise). Use `world.Preferences.Load<T>()`, `Save(value)`, the shared `Use<T>()` and `SaveUsed()`. They touch the disk, so call them from hooks, flows or UI handlers, never every frame. Project-wide values are `[ProjectSettings]` structs instead.
+- Layers are named in `settings/layers.json`, and the build writes `Layers.Player`-style constants. Use `LayerMask.Of(Layers.Player)`, and `world.SetLayer(e, layer)` / `world.LayerOf(e)` outside systems. There are no tags: use a marker component and `With()`.
+- `GameRandom` is a seeded class (`new GameRandom(seed)`, `Range`, `Chance`, `Pick`). It cannot be a component field. Inside parallel slices use `GameRandom.Shared` or the stateless `GameRandom.Hash(seed, x, y, z)`. `Noise` is a value type for smooth noise.
+
+## Rust components (only when needed)
+
+A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; needs `cargo`), whose plugins are named with `abyss_ffi::plugin!(MyPlugin)`. C# reads its components by name with `world.LayoutOf("Orbit")` and `chunk.GetFieldView<float>(column, layout["radius"])`. Rust cannot see C# components, so declare shared data in Rust. Rust loads only when the editor starts, and Rust statics survive between Plays. Read the Rust page before writing any.
+
+## Manual
+
+- [Entities, components and systems](https://abyssengine.net/docs/manual/concepts/ecs): the model, resources, how a frame runs, commands.
+- [C# in a game](https://abyssengine.net/docs/manual/concepts/csharp): project layout, field types and attributes, the parameter table, plugins, resources, settings, data assets, reloading.
+- [Systems and schedules](https://abyssengine.net/docs/manual/scripting/systems): queries, chunks, filters, ordering, fixed and parallel systems, structural access, spawning, events.
+- [A game's start, flows and services](https://abyssengine.net/docs/manual/scripting/lifecycle): start and stop order, plugin hooks, flows and waits, async rules, services.
+- [Transforms and parents](https://abyssengine.net/docs/manual/scripting/transforms): Transform and GlobalTransform members, ResolveTransforms, parents, children, names.
+- [Lists](https://abyssengine.net/docs/manual/scripting/lists): `[AbyssList]`, `DynamicList<T>` members, lists in spawns and scenes.
+- [Texts](https://abyssengine.net/docs/manual/scripting/texts): `SharedText` vs fixed texts, lifetime, parallel limits.
+- [Player preferences](https://abyssengine.net/docs/manual/scripting/preferences): the folder per platform, kept types, shared copies, raw files.
+- [Layers](https://abyssengine.net/docs/manual/scripting/layers): naming layers, `Layers` constants, `LayerMask`, physics matrices.
+- [Noise and random numbers](https://abyssengine.net/docs/manual/scripting/random): `Noise` settings, `GameRandom` members, hashes.
+- [Performance](https://abyssengine.net/docs/manual/scripting/performance): measured costs of system forms, parallel slices, archetypes, spawning.
+- [Components from Rust and Bevy](https://abyssengine.net/docs/manual/scripting/rust-components): layouts, `FieldView<T>`, enums, adding Bevy components.
+- [Rust in a game](https://abyssengine.net/docs/manual/concepts/rust): the crate, plugins, Rust components, limits.
+- [Your first project](https://abyssengine.net/docs/manual/getting-started/first-project): the project folder and editing code with the editor open.
+- Scripting API: [World](https://abyssengine.net/docs/api/abyss.core.world), [Schedule](https://abyssengine.net/docs/api/abyss.core.schedule), [SystemContext](https://abyssengine.net/docs/api/abyss.core.systemcontext), [Chunk](https://abyssengine.net/docs/api/abyss.core.chunk), [CommandBuffer](https://abyssengine.net/docs/api/abyss.core.commandbuffer), [StructuralAccess](https://abyssengine.net/docs/api/abyss.core.structuralaccess), [IPlugin](https://abyssengine.net/docs/api/abyss.core.iplugin), [AbyssSystemAttribute](https://abyssengine.net/docs/api/abyss.core.abysssystemattribute), [AbyssComponentAttribute](https://abyssengine.net/docs/api/abyss.core.abysscomponentattribute), [Transform](https://abyssengine.net/docs/api/abyss.core.transform).
