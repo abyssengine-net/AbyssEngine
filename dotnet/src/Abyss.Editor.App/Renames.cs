@@ -91,12 +91,23 @@ internal static class ComponentRenames
     /// attribute gives it. As <see cref="GameAssembly.Components"/> finds them in a build.
     /// </remarks>
     /// <param name="text">The file's text.</param>
-    public static IReadOnlyList<DeclaredComponent> Declared(string text)
+    public static IReadOnlyList<DeclaredComponent> Declared(string text) => [.. Marked(text).Select(found => found.Component)];
+
+    /// <summary>
+    /// Every component a C# file's text declares, as <see cref="Declared"/> finds them, each with the
+    /// line its struct's name is on, from 1: where Edit Script opens it.
+    /// </summary>
+    /// <param name="text">The file's text.</param>
+    public static IReadOnlyList<ScriptComponent> Scripted(string text) =>
+        [.. Marked(text).Select(found => new ScriptComponent(found.Component.Type, found.Component.Name, found.Line))];
+
+    /// <summary>The components a text declares, each with the line its struct's name is on, from 1.</summary>
+    private static List<(DeclaredComponent Component, int Line)> Marked(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
 
         SyntaxNode root = CSharpSyntaxTree.ParseText(text, Parsing).GetRoot();
-        List<DeclaredComponent> found = [];
+        List<(DeclaredComponent, int)> found = [];
 
         foreach (StructDeclarationSyntax declared in root.DescendantNodes().OfType<StructDeclarationSyntax>())
         {
@@ -110,7 +121,8 @@ internal static class ComponentRenames
             }
 
             string type = declared.Identifier.ValueText;
-            found.Add(new DeclaredComponent(type, NameIn(mark) ?? FullName(declared)));
+            int line = declared.Identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+            found.Add((new DeclaredComponent(type, NameIn(mark) ?? FullName(declared)), line));
         }
 
         return found;
@@ -131,7 +143,7 @@ internal static class ComponentRenames
 
         return new ScriptReading(
             assembly,
-            text => [.. Declared(text).Select(component => new ScriptComponent(component.Type, component.Name))],
+            Scripted,
             name => world.ComponentByName(name) is not null);
     }
 

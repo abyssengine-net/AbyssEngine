@@ -659,8 +659,9 @@ public sealed class RenameWithFileTests : IDisposable
 
     /// <summary>
     /// What the inspector is told of a game's script: the assembly the last build made, as it is
-    /// asked; each component the text declares, by what a scene calls it, as the rename reads them;
-    /// and whether the world has one, which it has once a build declaring it has loaded.
+    /// asked; each component the text declares, by what a scene calls it, as the rename reads them, with
+    /// the line its struct is on; and whether the world has one, which it has once a build declaring it
+    /// has loaded.
     /// </summary>
     [Fact]
     public void AScriptIsReadAsTheGameIs()
@@ -679,7 +680,7 @@ public sealed class RenameWithFileTests : IDisposable
             [AbyssComponent(Name = "Spinning")] public partial struct Spin { }
             public struct Plain { }
             """;
-        Assert.Equal([new ScriptComponent("Wobble", "Wobble"), new ScriptComponent("Spin", "Spinning")], reading.Declared(text));
+        Assert.Equal([new ScriptComponent("Wobble", "Wobble", 1), new ScriptComponent("Spin", "Spinning", 2)], reading.Declared(text));
 
         Assert.True(reading.Built("Wobble"));
         Assert.False(reading.Built("Spinning"));

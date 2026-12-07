@@ -30,7 +30,7 @@ Click the eye to switch between **Hidden** and **Inherited**. An inherited entit
 Each component has a section. Click its header to fold or unfold it.
 
 - The **?** button opens the component's page in this manual or the Scripting API. Your own components get one when they name a page. See [Declaring a component](../concepts/csharp.md#declaring-a-component).
-- Right-click the header for **Remove Component**. For a component an instance added, the menu also has **Revert** and **Apply**.
+- Right-click the header for its menu. **Edit Script** comes first for a component your scripts or a package's declare, and opens its script in your code editor at the struct. **Revert** and **Apply** follow for a component an instance added, and **Remove Component** is last.
 
 If you delete or rename the script of a component, its values are kept, grayed out, and come back once code declares the component again.
 

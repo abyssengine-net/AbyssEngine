@@ -52,18 +52,26 @@ internal sealed partial class Panels
         PluginItems(groups, "Made", item => make(NewEntity.Filled(item.Name, item.Run)), enabled);
     }
 
-    /// <summary>A component's items from plugins, after the Inspector's own on its section's menu: a line between, then each group.</summary>
-    private void PluginComponentItems(InspectorViewModel inspector, InspectorSection section)
+    /// <summary>
+    /// A component's items from plugins on its section's menu, each group in turn, a line before them
+    /// where <paramref name="below"/> says items are above; whether there were any.
+    /// </summary>
+    private bool PluginComponentItems(InspectorViewModel inspector, InspectorSection section, bool below)
     {
         IReadOnlyList<PluginMenuGroup> groups = _editor.PluginMenus.OfComponent(section.Lead.Id);
         if (groups.Count == 0)
         {
-            return;
+            return false;
         }
 
-        ImGui.Separator();
+        if (below)
+        {
+            ImGui.Separator();
+        }
+
         IReadOnlyList<ulong> entities = inspector.EntitiesWith(section);
         PluginItems(groups, "Component", item => _editor.DoToComponent(entities, item), entities.Count > 0);
+        return true;
     }
 
     /// <summary>

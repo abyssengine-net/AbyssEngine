@@ -2135,9 +2135,10 @@ internal sealed partial class Panels
     }
 
     /// <summary>
-    /// What a right-click on a section's header offers: Remove Component, or why not; and for a
-    /// component the entity's instance added, Revert, which takes it off, and Apply to each prefab
-    /// it can go to, which puts it on the prefab.
+    /// What a right-click on a section's header offers: Edit Script for a component a script
+    /// declares; for a component the entity's instance added, Revert, which takes it off, and Apply to
+    /// each prefab it can go to, which puts it on the prefab; what plugins add; and last, Remove
+    /// Component, or why not. A line goes between groups only where both are there.
     /// </summary>
     /// <remarks>
     /// When something else on the entity depends on it, the item is there and grayed, with what
@@ -2151,16 +2152,16 @@ internal sealed partial class Panels
             return;
         }
 
-        Removal removal = inspector.RemovalOf(section);
-
-        if (Buttons.MenuItem("Remove Component", string.Empty, false, removal.Allowed))
+        bool above = false;
+        if (inspector.ScriptedOf(section) is { } scripted)
         {
-            inspector.Remove(section);
-        }
+            if (Buttons.MenuItem("Edit Script", string.Empty, false, true))
+            {
+                _editor.Project.EditScript(scripted);
+            }
 
-        if (!removal.Allowed)
-        {
-            Dim(removal.Reason);
+            Placed(_inspectorPlaces, "section:edit-script");
+            above = true;
         }
 
         // What the instance added: taken off, or put on the prefab.
@@ -2170,7 +2171,12 @@ internal sealed partial class Panels
             string name = _editor.Hierarchy.RowOf(inspector.Entity)?.Label ?? string.Empty;
             var item = new PrefabOverride(OverrideKind.AddedComponent, inspector.Entity, name, added.Name);
             string title = $"{name}'s {section.Header}";
-            ImGui.Separator();
+            if (above)
+            {
+                ImGui.Separator();
+            }
+
+            above = true;
             if (Menus.Item($"Revert: Remove {section.Header}", Icons.ArrowCounterClockwise))
             {
                 _editor.Prefabs.RevertOverride(instance, item, title);
@@ -2194,7 +2200,23 @@ internal sealed partial class Panels
             }
         }
 
-        PluginComponentItems(inspector, section);
+        if (PluginComponentItems(inspector, section, above) || above)
+        {
+            ImGui.Separator();
+        }
+
+        Removal removal = inspector.RemovalOf(section);
+        if (Buttons.MenuItem("Remove Component", string.Empty, false, removal.Allowed))
+        {
+            inspector.Remove(section);
+        }
+
+        Placed(_inspectorPlaces, "section:remove");
+        if (!removal.Allowed)
+        {
+            Dim(removal.Reason);
+        }
+
         ImGui.EndPopup();
     }
 

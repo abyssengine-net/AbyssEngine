@@ -243,6 +243,30 @@ public sealed class InspectorNormalViewTests
     }
 
     /// <summary>
+    /// Edit Script is offered for a component the game's C# or a package's declares, whatever it is
+    /// named, and for none of the engine's, nor for any where there is no game.
+    /// </summary>
+    [Fact]
+    public void EditScriptIsOfferedForAScriptsComponentAlone()
+    {
+        var inspector = new InspectorViewModel { Declared = name => name is "Abyss.Orbit.KiteLine" or "Spin" };
+        inspector.Apply(Cube(
+            null,
+            Snapshots.Described(11, "Abyss.Orbit.KiteLine", 4, Snapshots.Field("pull", 0, 1)),
+            Snapshots.Described(12, "Bevy.Like", 4, Snapshots.Field("pull", 0, 1))));
+
+        InspectorSection Of(string title) => Assert.Single(inspector.Sections, section => section.Title == title);
+        Assert.Equal("Abyss.Orbit.KiteLine", inspector.ScriptedOf(Of("Abyss.Orbit.KiteLine")));
+        Assert.Equal("Spin", inspector.ScriptedOf(Of("Spin")));
+        Assert.Null(inspector.ScriptedOf(Of("Bevy.Like")));
+        Assert.Null(inspector.ScriptedOf(Of("Transform")));
+
+        var none = new InspectorViewModel();
+        none.Apply(Cube());
+        Assert.Null(none.ScriptedOf(Assert.Single(none.Sections, section => section.Title == "Spin")));
+    }
+
+    /// <summary>
     /// An editor takes on its components under its own title, the one it is for first, and
     /// registering one while an entity is shown regroups it straight away.
     /// </summary>

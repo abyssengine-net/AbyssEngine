@@ -1071,6 +1071,17 @@ public sealed class InspectorViewModel : IComponentHost
     }
 
     /// <summary>
+    /// The component of a section whose script Edit Script opens: the first the game's C# or a
+    /// package's declares (<see cref="Declared"/>); null for a section of the engine's alone, whose
+    /// code no project holds.
+    /// </summary>
+    public string? ScriptedOf(InspectorSection section)
+    {
+        ArgumentNullException.ThrowIfNull(section);
+        return Declared is { } declared ? section.Components.Select(component => component.Name).FirstOrDefault(declared) : null;
+    }
+
+    /// <summary>
     /// What removing a section would do: refuse, naming what depends on it, or remove it with what came
     /// with it that nothing left needs.
     /// </summary>

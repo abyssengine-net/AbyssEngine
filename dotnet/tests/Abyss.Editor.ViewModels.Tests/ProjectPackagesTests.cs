@@ -167,6 +167,43 @@ public sealed class ProjectPackagesTests : IDisposable
     }
 
     /// <summary>
+    /// Edit Script opens the script declaring a component at its struct's line: the game's own before a
+    /// package's of the same name, a package's where the game has none, and nothing for a component no
+    /// script declares, or with no game to read them.
+    /// </summary>
+    [Fact]
+    public void EditScriptOpensTheScriptDeclaringAComponentAtItsStruct()
+    {
+        Make("scripts/Mover.cs", "namespace Made.Game;\n\n[AbyssComponent]\npublic partial struct Mover { }\n");
+        Make("scripts/Shared.cs", "namespace Made;\n[AbyssComponent]\nstruct Same { }\n");
+        Make("packages/acme.demo/scripts/Body.cs", "namespace Acme.Demo;\n\nusing Abyss.Core;\n\n[AbyssComponent]\nstruct Body { }\n");
+        Make("packages/acme.demo/scripts/Same.cs", "namespace Made;\n\n\n[AbyssComponent]\nstruct Same { }\n");
+        ProjectViewModel project = Scanned();
+        var asked = new List<(string File, int Line)>();
+        project.ScriptRequested += (file, line) => asked.Add((file, line));
+
+        Assert.False(project.EditScript("Made.Game.Mover"), "no game to read the scripts with");
+        project.Reading = new ScriptReading(() => "Game.dll", Declared, _ => true);
+
+        Assert.True(project.EditScript("Made.Game.Mover"));
+        Assert.True(project.EditScript("Acme.Demo.Body"));
+        Assert.True(project.EditScript("Made.Same"));
+        Assert.False(project.EditScript("Transform"));
+        Assert.Equal([(In("scripts/Mover.cs"), 4), (In("packages/acme.demo/scripts/Body.cs"), 6), (In("scripts/Shared.cs"), 3)], asked);
+
+        // The parser's part, faked: each line after [AbyssComponent], "struct Name { }", in the text's namespace.
+        static IReadOnlyList<ScriptComponent> Declared(string text)
+        {
+            string[] lines = text.Split('\n');
+            string space = lines[0]["namespace ".Length..].TrimEnd(';');
+            return [.. lines
+                .Select((line, at) => (Words: line.Split(' '), Line: at + 1))
+                .Where(found => found.Line > 1 && lines[found.Line - 2] == "[AbyssComponent]")
+                .Select(found => new ScriptComponent(found.Words[^3], $"{space}.{found.Words[^3]}", found.Line))];
+        }
+    }
+
+    /// <summary>
     /// A script made in a package's <c>scripts</c> is written in the package's namespace - its
     /// manifest's, or its id spelled - and named past the package's own scripts alone; one made in the
     /// game's, in the game's. A package's script names its package's assembly, once the game has built.

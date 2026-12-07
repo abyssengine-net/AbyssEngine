@@ -2,10 +2,11 @@ using System.Text;
 
 namespace Abyss.Editor.ViewModels;
 
-/// <summary>A component a script declares: its struct, and what a scene calls it.</summary>
+/// <summary>A component a script declares: its struct, what a scene calls it, and where the struct is declared.</summary>
 /// <param name="Type">The struct's name.</param>
 /// <param name="Name">What a scene calls it, which is the struct's name unless its attribute gives another.</param>
-public sealed record ScriptComponent(string Type, string Name);
+/// <param name="Line">The line the struct's name is on, from 1; 0 where it is not known.</param>
+public sealed record ScriptComponent(string Type, string Name, int Line = 0);
 
 /// <summary>
 /// What the editor knows of a game's scripts that a file's text alone does not say: which assembly

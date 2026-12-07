@@ -39,6 +39,8 @@ public sealed class CSharpScriptTests
         string text = CSharpScript.Text("Made", "Mover", NewScriptKind.ComponentSystemAndPlugin);
 
         Assert.Equal([new DeclaredComponent("Mover", "Made.Mover")], ComponentRenames.Declared(text));
+        int line = Array.FindIndex(text.Split('\n'), each => each.Contains("struct Mover", StringComparison.Ordinal)) + 1;
+        Assert.Equal([new ScriptComponent("Mover", "Made.Mover", line)], ComponentRenames.Scripted(text));
         foreach (string said in (string[])[
             "[assembly: AbyssPlugin<Made.MoverPlugin>]",
             "public float Speed = 1f;",

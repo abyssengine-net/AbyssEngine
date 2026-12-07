@@ -1839,6 +1839,7 @@ internal static partial class Program
     {
         // A script opens where the platform opens a C# file: in the code editor somebody already uses.
         editor.Project.OpenRequested += path => OpenInEditor(notice, path);
+        editor.Project.ScriptRequested += (file, line) => OpenAtLine(notice, file, line);
 
         // Signed in to the website through its page in the browser, what it says said in the status bar; the
         // computer's sign-in, which the Hub and every editor version share, read at once.

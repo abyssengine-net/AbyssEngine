@@ -191,6 +191,12 @@ public sealed class ProjectViewModel
     /// </remarks>
     public event Action<string>? OpenRequested;
 
+    /// <summary>
+    /// Raised to open a script in the code editor at a line, with its whole path and the line, from 1:
+    /// a component's struct, as <see cref="EditScript"/> asks.
+    /// </summary>
+    public event Action<string, int>? ScriptRequested;
+
     /// <summary>Raised when somebody opens an animator controller, with its path under the asset root: for the Animator panel to show it.</summary>
     public event Action<string>? ControllerOpened;
 
@@ -2564,6 +2570,46 @@ public sealed class ProjectViewModel
 
     /// <summary>Where a path from the project's folder is on the disk, whole.</summary>
     internal string OnDisk(string path) => Path.Combine(_home, path.Replace('/', Path.DirectorySeparatorChar));
+
+    /// <summary>
+    /// Opens the script that declares a component in the code editor, at its struct: the game's own
+    /// scripts are looked in first, then its packages', as the panel lists them, each read as it is on
+    /// disk, built or not. False where none declares it, or there is no game to read them with.
+    /// </summary>
+    /// <remarks>
+    /// Read when asked rather than kept, as a script changes or moves between asks and a stale place
+    /// would open the wrong file; a file that names no component's attribute is passed over unparsed.
+    /// </remarks>
+    /// <param name="component">The component's name, as a scene calls it: <c>Abyss.Orbit.Wobble</c>.</param>
+    public bool EditScript(string component)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        if (Reading is not { } reading)
+        {
+            return false;
+        }
+
+        IEnumerable<AssetEntryViewModel> scripts = _entries
+            .Where(entry => entry.IsScript)
+            .OrderBy(entry => PackageOf(entry.Path) is not null)
+            .ThenBy(entry => entry.Path, StringComparer.Ordinal);
+        foreach (AssetEntryViewModel script in scripts)
+        {
+            if (ReadText(script.Path) is not { } text || !text.Contains("AbyssComponent", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (reading.Declared(text).FirstOrDefault(declared => declared.Name == component) is { } found)
+            {
+                ScriptRequested?.Invoke(OnDisk(script.Path), Math.Max(found.Line, 1));
+                return true;
+            }
+        }
+
+        Log.Write(LogSeverity.Warning, "project", $"no script of the game's or its packages' declares {component}");
+        return false;
+    }
 
     /// <summary>What a file of the project says, by its path in it; null for one that cannot be read.</summary>
     private string? ReadText(string path)

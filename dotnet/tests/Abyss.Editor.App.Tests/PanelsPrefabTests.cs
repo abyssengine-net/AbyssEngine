@@ -381,11 +381,17 @@ public sealed partial class PanelsTests
         Assert.True(Leftmost(Abyss.DearImGui.ImGuiCol.Text, new System.Numerics.Vector2(plus.Min.X, squeaking.Min.Y), squeaking.Max) >= plus.Max.X - 1f, "Squeak's name after the +");
         Assert.Null(panels.PlaceOfInspectorItem("added:Transform"));
 
-        // Applied to the chest from the header's menu, and taken back.
+        // Applied to the chest from the header's menu, and taken back. The menu opens with Edit Script,
+        // as a script declares the squeak, and ends with Remove Component.
+        editor.Inspector.Declared = name => name == "Squeak";
         RightClick(gui, panels, Center(Assert.NotNull(panels.PlaceOfSection("Squeak"))));
-        Assert.NotNull(panels.PlaceOfInspectorItem("section:revert"));
+        var edit = Assert.NotNull(panels.PlaceOfInspectorItem("section:edit-script"));
+        var revert = Assert.NotNull(panels.PlaceOfInspectorItem("section:revert"));
+        var remove = Assert.NotNull(panels.PlaceOfInspectorItem("section:remove"));
+        Assert.True(edit.Max.Y <= revert.Min.Y && revert.Max.Y <= remove.Min.Y, $"Edit Script {edit.Min.Y}, Revert {revert.Min.Y}, Remove Component {remove.Min.Y}");
         Click(gui, panels, Center(Assert.NotNull(panels.PlaceOfInspectorItem("section:apply:chest"))));
         Shown(editor, gui, panels);
+        editor.Inspector.Declared = null;
         Assert.Contains(Written(32).Components, component => component.Name == "Squeak");
         Assert.Equal(1, Written(32).Components.Single(component => component.Name == "Transform").Fields.Single(field => field.Name == "translation.y").Values[0].Number, 3);
         Assert.Equal("Undo apply Lid's Squeak to chest", editor.History.UndoName);
