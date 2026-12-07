@@ -250,7 +250,7 @@ public sealed class GameProjectTests
         string[] scripts = [.. Directory.GetFiles(game.Scripts, "*.cs", SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.Ordinal)!];
         Assert.Equal(
             ["Character3DCheck.cs", "CharacterCheck.cs", "Door.cs", "Fox.cs", "Glow.cs", "InputCheck.cs", "InventoryView.cs", "ItemCardView.cs", "LevelButtonView.cs", "MainMenuView.cs",
-                "Moons.cs", "PauseMenuView.cs", "Program.cs", "Rain.cs", "RippleCheck.cs", "SettingsView.cs", "Shimmer.cs", "SoundCheck.cs", "Swarm.cs", "Wobble.cs"],
+                "Moons.cs", "PauseMenuView.cs", "Program.cs", "Rain.cs", "RippleCheck.cs", "SettingsView.cs", "Shimmer.cs", "SoundCheck.cs", "Swarm.cs", "TweenCheck.cs", "TweensView.cs", "Wobble.cs"],
             scripts);
 
         IEnumerable<string> elsewhere = Directory.GetFiles(game.Folder, "*.cs", SearchOption.AllDirectories)
@@ -567,7 +567,7 @@ public sealed class GameProjectTests
         Assert.True(File.Exists(built.Library), built.Library);
 
         Assembly game = GameAssembly.Read(built.Assembly!);
-        Assert.Equal(["Falling", "Fox", "Glow", "Pilot", "Ripple", "Shimmer", "SwarmSpawner", "Swing", "Swirl", "Wobble"], GameAssembly.Components(game).Select(type => type.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["Falling", "Fox", "Glow", "Hopper", "Pilot", "Ripple", "Shimmer", "Spinner", "SwarmSpawner", "Swing", "Swirl", "Tweened", "Wobble"], GameAssembly.Components(game).Select(type => type.Name).Order(StringComparer.Ordinal));
         Assert.Equal(["Footstep", "Slam"], GameAssembly.AnimationEvents(game).Select(type => type.Name).Order(StringComparer.Ordinal));
 
         // Read into memory, so the game can be rebuilt with the editor open: nothing holds the file.
@@ -579,7 +579,7 @@ public sealed class GameProjectTests
         List<string> notes = [];
 
         Assert.Equal(
-            ["Abyss.Orbit.Falling", "Abyss.Orbit.Fox", "Abyss.Orbit.Glow", "Abyss.Orbit.Pilot", "Abyss.Orbit.Ripple", "Abyss.Orbit.Shimmer", "Abyss.Orbit.SwarmSpawner", "Abyss.Orbit.Swing", "Abyss.Orbit.Swirl", "Abyss.Orbit.Wobble"],
+            ["Abyss.Orbit.Falling", "Abyss.Orbit.Fox", "Abyss.Orbit.Glow", "Abyss.Orbit.Hopper", "Abyss.Orbit.Pilot", "Abyss.Orbit.Ripple", "Abyss.Orbit.Shimmer", "Abyss.Orbit.Spinner", "Abyss.Orbit.SwarmSpawner", "Abyss.Orbit.Swing", "Abyss.Orbit.Swirl", "Abyss.Orbit.Tweened", "Abyss.Orbit.Wobble"],
             GameAssembly.Register(game, world, notes).Select(found => found.Name).Order(StringComparer.Ordinal));
         Assert.Empty(notes);
         Assert.Equal(["Footstep", "Slam"], world.AnimationEvents.Order(StringComparer.Ordinal));
@@ -605,7 +605,7 @@ public sealed class GameProjectTests
         // picked and which a game on its own does not build.
         IReadOnlyList<AbyssPluginAttribute> named = AbyssPluginAttribute.In(game);
         Assert.Equal(
-            ["Character3DCheck", "CharacterCheck", "InputCheck", "OrbitGame", "RippleCheck", "SoundCheck", "SwarmTest", "WobbleGizmos"],
+            ["Character3DCheck", "CharacterCheck", "InputCheck", "OrbitGame", "RippleCheck", "SoundCheck", "SwarmTest", "TweenCheck", "WobbleGizmos"],
             named.Select(plugin => plugin.Plugin.Name));
         Assert.Equal(["WobbleGizmos"], named.Where(plugin => plugin.IsEditorOnly).Select(plugin => plugin.Plugin.Name));
 
@@ -622,7 +622,7 @@ public sealed class GameProjectTests
 
         using var played = new Schedule(world);
         played.AddPlugins(game);
-        Assert.Equal(13, played.Count); // OrbitGame's, Swarm's two, the two jumps, Input check and Ripple check; the rest flows and fixed steps
+        Assert.Equal(14, played.Count); // OrbitGame's, Swarm's two, the two jumps, Input check, Ripple check and Hopper; the rest flows and fixed steps
 
         using var drawing = new Schedule(world);
         drawing.AddPlugin(named.Single(plugin => plugin.IsEditorOnly).Create());
