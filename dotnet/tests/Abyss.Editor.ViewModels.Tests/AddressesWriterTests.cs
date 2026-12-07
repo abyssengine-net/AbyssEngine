@@ -86,7 +86,10 @@ public sealed class AddressesWriterTests : IDisposable
         {
             Sidecar(Path.Combine(Assets, "icons", "coin.png.abyss"), Coin, "icons/gold.png");
             Thread.Sleep(800);
-            Assert.Equal([writer.File], Directory.GetFiles(Path.GetDirectoryName(writer.File)!));
+
+            // Between tries rather than at a moment: each try writes its own file beside the keys and deletes it
+            // once refused, so a moment can fall inside one. One left behind never lets the folder settle.
+            Until(() => Directory.GetFiles(Path.GetDirectoryName(writer.File)!).SequenceEqual([writer.File]));
         }
 
         Until(() => Read(writer.File).Contains($"Gold = new(\"icons/gold.png\", \"{Coin}\");", StringComparison.Ordinal));
