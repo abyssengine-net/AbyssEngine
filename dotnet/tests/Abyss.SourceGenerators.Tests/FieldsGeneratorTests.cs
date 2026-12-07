@@ -76,7 +76,9 @@ public sealed class FieldsGeneratorTests
     [Fact]
     public void GameCodeReachesEitherThroughOneFields()
     {
-        string code = Game[..Game.IndexOf("[AbyssComponent]\npublic partial struct Transform", StringComparison.Ordinal)] + """
+        // Cut before the game's own Transform by its attribute, whatever line ends the checkout gave the source.
+        int transform = Game.IndexOf("public partial struct Transform", StringComparison.Ordinal);
+        string code = Game[..Game.LastIndexOf("[AbyssComponent]", transform, StringComparison.Ordinal)] + """
 
             internal static class Moves
             {
