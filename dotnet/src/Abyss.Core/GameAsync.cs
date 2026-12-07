@@ -20,6 +20,12 @@ namespace Abyss.Core;
 /// against a world that has moved on. Pass the token to whatever accepts one, such as
 /// <see cref="System.Net.Http.HttpClient"/>, so the wait ends too.
 /// </para>
+/// <para>
+/// Its waits are <see cref="ValueTask"/>s, each used again once it is awaited, so a flow that waits every
+/// frame makes no garbage. Await each once: kept and awaited again, it is refused. To wait for two at once,
+/// start both and await one, then the other - <c>var door = flow.Tween(...); await flow.Tween(...); await door;</c>
+/// - or hand them to <c>Task.WhenAll</c> through <c>AsTask()</c>, which makes a task of each.
+/// </para>
 /// </remarks>
 public abstract partial class GameCode
 {
@@ -46,54 +52,63 @@ public abstract partial class GameCode
     /// <summary>The world's packs: one mounted over the others, and taken away again.</summary>
     public PackAccess Packs => new(World);
 
-    /// <summary>Waits for the next frame of the game's: comes back once, before its systems run.</summary>
-    public Task NextFrame()
+    private static readonly Func<GameWait<bool>, bool> s_nextFrame = static wait => wait.Session.Frame > (long)wait.Number;
+    private static readonly Func<GameWait<bool>, bool> s_seconds = static wait => (wait.Left -= wait.Session.Delta) <= 0f;
+    private static readonly Func<GameWait<bool>, bool> s_until = static wait => ((Func<bool>)wait.State!)();
+    private static readonly Func<GameWait<AssetState>, bool> s_prefab = static wait => LoadOver(wait, wait.World.StateOf(new PrefabId(wait.Number)));
+    private static readonly Func<GameWait<AssetState>, bool> s_mesh = static wait => LoadOver(wait, wait.World.StateOf(new MeshId(wait.Number)));
+    private static readonly Func<GameWait<AssetState>, bool> s_material = static wait => LoadOver(wait, wait.World.StateOf(new MaterialId(wait.Number)));
+    private static readonly Func<GameWait<AssetState>, bool> s_image = static wait => LoadOver(wait, wait.World.StateOf(new ImageId(wait.Number)));
+    private static readonly Func<GameWait<AssetState>, bool> s_audioClip = static wait => LoadOver(wait, wait.World.StateOf(new AudioClipId(wait.Number)));
+    private static readonly Func<GameWait<bool>, bool> s_unloaded = static wait => wait.World.SceneLoader.StateOf(new SceneId(wait.Number)) == SceneState.None;
+    private static readonly Func<GameWait<bool>, bool> s_actionEnded = static wait => ActionOver(wait);
+
+    private static readonly Func<GameWait<SceneState>, bool> s_sceneLoaded = static wait =>
     {
-        long frame = _session.Frame;
-        return _session.Until(() => _session.Frame > frame);
-    }
+        SceneState state = wait.World.SceneLoader.StateOf(new SceneId(wait.Number));
+        wait.EndWith(state);
+        return state != SceneState.Loading;
+    };
+
+    /// <summary>
+    /// Waits for the next frame of the game's: comes back once, before its systems run. Await it once, at once,
+    /// as every wait of a flow's; see <see cref="GameCode"/>.
+    /// </summary>
+    public ValueTask NextFrame() => Wait(s_nextFrame, number: (ulong)_session.Frame);
 
     /// <summary>Waits for <paramref name="seconds"/> of the game's time, which does not pass while it is paused.</summary>
-    public Task Seconds(float seconds)
-    {
-        float left = seconds;
-        return _session.Until(() => (left -= _session.Delta) <= 0f);
-    }
+    public ValueTask Seconds(float seconds) => Wait(s_seconds, left: seconds);
 
     /// <summary>Waits until <paramref name="done"/> says so, asking it once a frame.</summary>
-    public Task Until(Func<bool> done)
+    public ValueTask Until(Func<bool> done)
     {
         ArgumentNullException.ThrowIfNull(done);
-        return _session.Until(done);
+        return Wait(s_until, state: done);
     }
 
     /// <summary>Waits for a prefab's load to end, and says how: <see cref="AssetState.Loaded"/> or <see cref="AssetState.Failed"/>.</summary>
-    public Task<AssetState> Loaded(PrefabId prefab) => LoadEnded(() => World.StateOf(prefab));
+    public ValueTask<AssetState> Loaded(PrefabId prefab) => WaitFor(s_prefab, number: prefab.Value);
 
     /// <summary>Waits for a mesh's load to end, and says how.</summary>
-    public Task<AssetState> Loaded(MeshId mesh) => LoadEnded(() => World.StateOf(mesh));
+    public ValueTask<AssetState> Loaded(MeshId mesh) => WaitFor(s_mesh, number: mesh.Value);
 
     /// <summary>Waits for a material's load to end, and says how.</summary>
-    public Task<AssetState> Loaded(MaterialId material) => LoadEnded(() => World.StateOf(material));
+    public ValueTask<AssetState> Loaded(MaterialId material) => WaitFor(s_material, number: material.Value);
 
     /// <summary>Waits for an image's load to end, and says how.</summary>
-    public Task<AssetState> Loaded(ImageId image) => LoadEnded(() => World.StateOf(image));
+    public ValueTask<AssetState> Loaded(ImageId image) => WaitFor(s_image, number: image.Value);
 
     /// <summary>Waits for a sound clip's load to end, and says how.</summary>
-    public Task<AssetState> Loaded(AudioClipId clip) => LoadEnded(() => World.StateOf(clip));
+    public ValueTask<AssetState> Loaded(AudioClipId clip) => WaitFor(s_audioClip, number: clip.Value);
 
     /// <summary>
     /// Waits for a scene's load to end, and says how: <see cref="SceneState.Active"/>,
     /// <see cref="SceneState.Ready"/> for one held, or <see cref="SceneState.None"/> for one that failed.
     /// </summary>
-    public async Task<SceneState> Loaded(SceneId scene)
-    {
-        await _session.Until(() => World.SceneLoader.StateOf(scene) != SceneState.Loading).ConfigureAwait(true);
-        return World.SceneLoader.StateOf(scene);
-    }
+    public ValueTask<SceneState> Loaded(SceneId scene) => WaitFor(s_sceneLoaded, number: scene.Value);
 
     /// <summary>Waits for a scene to be gone, unloaded or never loaded.</summary>
-    public Task Unloaded(SceneId scene) => _session.Until(() => World.SceneLoader.StateOf(scene) == SceneState.None);
+    public ValueTask Unloaded(SceneId scene) => Wait(s_unloaded, number: scene.Value);
 
     /// <summary>
     /// The next event of type <typeparamref name="T"/> a clip fires on <paramref name="animator"/>:
@@ -101,25 +116,9 @@ public abstract partial class GameCode
     /// </summary>
     /// <typeparam name="T">The event's struct, marked <see cref="AnimationEventAttribute"/>.</typeparam>
     /// <param name="animator">The animator: a model's instance's root.</param>
-    public async Task<Fired<T>> AnimationEvent<T>(ulong animator)
-        where T : unmanaged
-    {
-        Fired<T> next = default;
-        await _session.Until(() =>
-        {
-            foreach (Fired<T> fired in World.FiredEvents<T>())
-            {
-                if (fired.Animator == animator)
-                {
-                    next = fired;
-                    return true;
-                }
-            }
-
-            return false;
-        }).ConfigureAwait(true);
-        return next;
-    }
+    public ValueTask<Fired<T>> AnimationEvent<T>(ulong animator)
+        where T : unmanaged =>
+        WaitFor(Events<T>.Next, number: animator);
 
     /// <summary>
     /// Plays a clip on an animator, as <see cref="World.Play"/> does, and waits for it to end: true
@@ -134,7 +133,7 @@ public abstract partial class GameCode
     /// <param name="layer">The controller's layer it plays on, by its name; null for the first.</param>
     /// <param name="priority">How much it matters: one playing on its layer is replaced only by one as high or higher.</param>
     /// <exception cref="AbyssException">The animator is not there, the clip id names none, or the fade is no time.</exception>
-    public Task<bool> Play(ulong animator, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0) =>
+    public ValueTask<bool> Play(ulong animator, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0) =>
         Ended(World.Play(animator, clip, fade, loop, layer, priority));
 
     /// <summary>
@@ -142,29 +141,63 @@ public abstract partial class GameCode
     /// replaced or refused, or its animator is gone.
     /// </summary>
     /// <param name="action">The action, as <see cref="World.Play"/> gave it.</param>
-    public async Task<bool> Ended(AnimationAction action)
+    public ValueTask<bool> Ended(AnimationAction action) => WaitFor(s_actionEnded, number: action.Id, other: action.Animator);
+
+    /// <summary>A wait of this code's session that ends with nothing, over once <paramref name="over"/> says so.</summary>
+    private ValueTask Wait(Func<GameWait<bool>, bool> over, ulong number = 0, float left = 0f, object? state = null)
     {
-        await _session.Until(() => StateOf(action) != ActionState.Playing).ConfigureAwait(true);
-        return StateOf(action) == ActionState.Played;
+        GameWait<bool> wait = _session.Add(GameWait<bool>.Rent(_session, World, over, number, 0, left, state));
+        return new ValueTask(wait, wait.Token);
     }
 
-    /// <summary>How an action is getting on: <see cref="ActionState.Unknown"/> once its animator is gone.</summary>
-    private ActionState StateOf(AnimationAction action)
+    /// <summary>A wait of this code's session that ends with what <paramref name="over"/> says as it says it is over.</summary>
+    private ValueTask<TResult> WaitFor<TResult>(Func<GameWait<TResult>, bool> over, ulong number = 0, ulong other = 0)
     {
+        GameWait<TResult> wait = _session.Add(GameWait<TResult>.Rent(_session, World, over, number, other));
+        return new ValueTask<TResult>(wait, wait.Token);
+    }
+
+    private static bool LoadOver(GameWait<AssetState> wait, AssetState state)
+    {
+        wait.EndWith(state);
+        return state != AssetState.Loading;
+    }
+
+    /// <summary>Whether an action has ended, its animator gone counting as ended short of its end.</summary>
+    private static bool ActionOver(GameWait<bool> wait)
+    {
+        ActionState state;
         try
         {
-            return World.StateOf(action);
+            state = wait.World.StateOf(new AnimationAction(wait.Other, wait.Number));
         }
         catch (AbyssException)
         {
-            return ActionState.Unknown;
+            state = ActionState.Unknown;
         }
+
+        wait.EndWith(state == ActionState.Played);
+        return state != ActionState.Playing;
     }
 
-    private async Task<AssetState> LoadEnded(Func<AssetState> state)
+    /// <summary>The wait for an animator's next event of a type, one function for each type.</summary>
+    private static class Events<T>
+        where T : unmanaged
     {
-        await _session.Until(() => state() != AssetState.Loading).ConfigureAwait(true);
-        return state();
+        public static readonly Func<GameWait<Fired<T>>, bool> Next = static wait =>
+        {
+            IReadOnlyList<Fired<T>> fired = wait.World.FiredEvents<T>();
+            for (int at = 0; at < fired.Count; at++)
+            {
+                if (fired[at].Animator == wait.Number)
+                {
+                    wait.EndWith(fired[at]);
+                    return true;
+                }
+            }
+
+            return false;
+        };
     }
 }
 
@@ -226,8 +259,12 @@ internal sealed class GameSession
 
     private readonly CancellationTokenSource _stopping = new();
     private readonly Context _context;
-    private readonly List<(Func<bool> Done, TaskCompletionSource Waiting)> _waits = [];
     private readonly Lock _gate = new();
+
+    // Two lists that change places each step, so no step copies what is waiting: the step asks one
+    // while the waits its code makes go into the other.
+    private List<IGameWait> _waits = [];
+    private List<IGameWait> _spare = [];
 
     internal GameSession() => _context = new Context(this);
 
@@ -243,22 +280,23 @@ internal sealed class GameSession
     /// <summary>The game's time the frame being stepped took, in seconds; nothing while paused.</summary>
     public float Delta { get; private set; }
 
-    /// <summary>A wait, let go of once <paramref name="done"/> says so, asked once a frame on the engine thread.</summary>
-    public Task Until(Func<bool> done)
+    /// <summary>Asks <paramref name="wait"/> once a frame on the engine thread from the next step, until it is over; one made once the session ended is never over.</summary>
+    public T Add<T>(T wait)
+        where T : IGameWait
     {
-        // Let go of asynchronously, so what follows the await is posted to the context it came from
-        // and run as the rest of a step is, rather than inside the step that let it go.
-        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_gate)
         {
             if (!Ended)
             {
-                _waits.Add((done, waiting));
+                _waits.Add(wait);
             }
         }
 
-        return waiting.Task;
+        return wait;
     }
+
+    /// <summary>Runs what follows a wait's await as this step ends, or at the next step for one let go of between steps.</summary>
+    public void Resume(Action<object?> continuation, object? state, ExecutionContext? flow) => _context.Continue(continuation, state, flow);
 
     /// <summary>Runs <paramref name="code"/> of the game's on the engine thread now, what it awaits coming back to this session.</summary>
     public void Within(Action code)
@@ -320,37 +358,51 @@ internal sealed class GameSession
             Frame++;
         }
 
-        (Func<bool> Done, TaskCompletionSource Waiting)[] waits;
+        List<IGameWait> waits;
         lock (_gate)
         {
-            waits = [.. _waits];
+            (waits, _waits) = (_waits, _spare);
         }
 
         SynchronizationContext? before = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(_context);
         try
         {
-            foreach ((Func<bool> done, TaskCompletionSource waiting) in waits)
+            int kept = 0;
+            try
             {
-                bool over;
-                try
+                // What follows each await is posted, not run here, so the only game code this runs is an
+                // Until's function, which may wait again: into the other list, asked from the next step.
+                for (int at = 0; at < waits.Count; at++)
                 {
-                    over = done();
-                }
-                catch (Exception failed)
-                {
-                    over = true;
-                    waiting.TrySetException(failed);
-                }
-
-                if (over)
-                {
-                    lock (_gate)
+                    IGameWait wait = waits[at];
+                    if (wait.Over())
                     {
-                        _waits.Remove((done, waiting));
+                        wait.Finish();
+                    }
+                    else
+                    {
+                        waits[kept++] = wait;
+                    }
+                }
+            }
+            finally
+            {
+                // Those still waiting first, in the order they were made, then those made during the step.
+                waits.RemoveRange(kept, waits.Count - kept);
+                lock (_gate)
+                {
+                    if (Ended)
+                    {
+                        waits.Clear();
+                    }
+                    else
+                    {
+                        waits.AddRange(_waits);
                     }
 
-                    waiting.TrySetResult();
+                    _waits.Clear();
+                    (_spare, _waits) = (_waits, waits);
                 }
             }
 
@@ -400,13 +452,28 @@ internal sealed class GameSession
     /// <summary>What an await of the session's comes back to: posted here, and run as the session is stepped.</summary>
     private sealed class Context(GameSession session) : SynchronizationContext
     {
-        private readonly ConcurrentQueue<(SendOrPostCallback Callback, object? State)> _posted = new();
+        private static readonly ContextCallback s_continue = static posted =>
+        {
+            var (continuation, state) = ((Action<object?>, object?))posted!;
+            continuation(state);
+        };
+
+        private readonly ConcurrentQueue<Posted> _posted = new();
 
         public override void Post(SendOrPostCallback d, object? state)
         {
             if (!session.Ended)
             {
-                _posted.Enqueue((d, state));
+                _posted.Enqueue(new Posted(d, null, state, null));
+            }
+        }
+
+        /// <summary>Posts what follows a wait's await as it is, where <see cref="Post"/> would need a delegate made for it.</summary>
+        public void Continue(Action<object?> continuation, object? state, ExecutionContext? flow)
+        {
+            if (!session.Ended)
+            {
+                _posted.Enqueue(new Posted(null, continuation, state, flow));
             }
         }
 
@@ -418,11 +485,22 @@ internal sealed class GameSession
         /// <summary>Runs what was posted before it started; what that posts runs at the next step.</summary>
         public void Run()
         {
-            for (int left = _posted.Count; left > 0 && !session.Ended && _posted.TryDequeue(out var posted); left--)
+            for (int left = _posted.Count; left > 0 && !session.Ended && _posted.TryDequeue(out Posted posted); left--)
             {
                 try
                 {
-                    posted.Callback(posted.State);
+                    if (posted.Callback is { } callback)
+                    {
+                        callback(posted.State);
+                    }
+                    else if (posted.Flow is { } flow)
+                    {
+                        ExecutionContext.Run(flow, s_continue, (posted.Continuation!, posted.State));
+                    }
+                    else
+                    {
+                        posted.Continuation!(posted.State);
+                    }
                 }
                 catch (Exception failed)
                 {
@@ -432,6 +510,9 @@ internal sealed class GameSession
         }
 
         public void Drop() => _posted.Clear();
+
+        /// <summary>What was posted: a callback, or a wait's continuation and the context it flows.</summary>
+        private readonly record struct Posted(SendOrPostCallback? Callback, Action<object?>? Continuation, object? State, ExecutionContext? Flow);
     }
 }
 
@@ -439,6 +520,7 @@ internal sealed class GameSession
 internal sealed class GameSessions
 {
     private readonly List<GameSession> _live = [];
+    private readonly List<GameSession> _stepping = [];
     private readonly Lock _gate = new();
 
     public GameSession Begin()
@@ -463,16 +545,20 @@ internal sealed class GameSessions
 
     public void Step(float delta, bool paused)
     {
-        GameSession[] live;
+        // Kept from step to step, so stepping makes no garbage; a session begun or ended meanwhile is
+        // stepped, or let be, from the next.
         lock (_gate)
         {
-            live = [.. _live];
+            _stepping.Clear();
+            _stepping.AddRange(_live);
         }
 
-        foreach (GameSession session in live)
+        foreach (GameSession session in _stepping)
         {
             session.Step(delta, paused);
         }
+
+        _stepping.Clear();
     }
 
     public void EndAll()

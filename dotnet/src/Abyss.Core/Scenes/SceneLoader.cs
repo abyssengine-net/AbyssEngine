@@ -228,7 +228,7 @@ public sealed class SceneLoader
     {
         lock (_gate)
         {
-            if (_unloads.Exists(unload => unload.Scene == scene))
+            if (Unloading(scene))
             {
                 return SceneState.Unloading;
             }
@@ -375,8 +375,35 @@ public sealed class SceneLoader
     }
 
     /// <summary>A load asked for or started, by its scene.</summary>
-    private Loaded? Find(SceneId scene) =>
-        _loads.Find(load => load.Scene == scene) ?? _asked.Find(load => load.Scene == scene);
+    // Loops rather than List.Find and Exists: a lambda that captures the scene would be made at every call,
+    // and StateOf and ProgressOf are asked every frame, by a flow waiting on a scene among others.
+    private Loaded? Find(SceneId scene) => Find(_loads, scene) ?? Find(_asked, scene);
+
+    private static Loaded? Find(List<Loaded> loads, SceneId scene)
+    {
+        foreach (Loaded load in loads)
+        {
+            if (load.Scene == scene)
+            {
+                return load;
+            }
+        }
+
+        return null;
+    }
+
+    private bool Unloading(SceneId scene)
+    {
+        foreach (Unloaded unload in _unloads)
+        {
+            if (unload.Scene == scene)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Makes the scene's entity, loading, and starts reading its file off the frame.</summary>
     private void Begin(Loaded load)

@@ -581,12 +581,12 @@ public sealed class AnimatorControllerTests : IDisposable
         schedule.AddFlow("Swing", async flow =>
         {
             once = await flow.Play(door, open, loop: false, layer: "Over");
-            Task<bool> looping = flow.Play(door, open, loop: true, layer: "Over", priority: 1);
+            ValueTask<bool> looping = flow.Play(door, open, loop: true, layer: "Over", priority: 1);
             await flow.NextFrame();
             flow.World.Play(door, close, layer: "Over", priority: 1);
             replaced = await looping;
 
-            Task<bool> lost = flow.Play(door, open, loop: true, layer: "Over", priority: 2);
+            ValueTask<bool> lost = flow.Play(door, open, loop: true, layer: "Over", priority: 2);
             await flow.NextFrame();
             CommandBuffer commands = flow.World.CreateCommandBuffer();
             commands.Despawn(door);

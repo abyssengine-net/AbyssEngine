@@ -73,8 +73,20 @@ A flow has `World`, `Stopping`, `Assets`, `Scenes`, `Packs` and `Name`, and thes
 | `Ended(action)` | Once an action from `world.Play` has ended. |
 | `Rebind(input, action)` | With what the player pressed, or null if they canceled. See [Rebinding](../input/actions.md#rebinding). |
 | `Prepare(...)` | Once what the game will draw has been drawn out of sight, so it won't hold up a frame later. |
+| `Tween(entity, field, to, seconds)` | Whether the tween got there. See [Tweens](../animation/tweens.md). |
+| `Ended(tween)` | Whether a tween from `world.Tween` got there. |
 
 Between waits, a flow changes the world directly, such as with `flow.World.Instantiate` or `flow.Scenes.Load`. An exception in a flow is logged.
+
+Each wait is a `ValueTask`, which the engine reuses once it is awaited, so a flow that waits every frame makes no garbage. Await each wait once. To wait for two things at once, start both, then await each:
+
+```csharp
+ValueTask<bool> fade = flow.Tween(sign, Fields.Sprite.Color, to: clear, seconds: 0.3f);
+await flow.Tween(sign, Fields.Transform.Scale, to: Vector3.Zero, seconds: 0.3f);
+await fade;
+```
+
+`Task.WhenAll` takes them through `.AsTask()`.
 
 ## Async code on the engine thread
 

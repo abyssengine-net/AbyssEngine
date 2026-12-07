@@ -58,7 +58,7 @@ world.CompleteTween(slide);              // goes to the end at once
 world.StopTweens(door);                  // stops every tween of the entity
 ```
 
-In a flow, `await flow.Tween(...)` returns `true` once the tween gets there, or `false` if it was stopped or replaced, or its entity was removed. Tweens awaited one after another play in turn.
+In a flow, `await flow.Tween(...)` returns `true` once the tween gets there, or `false` if it was stopped or replaced, or its entity was removed. Tweens awaited one after another play in turn. To play two at once, start both, then await each (see [Flows](../scripting/lifecycle.md#flows)).
 
 ```csharp
 await flow.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f);

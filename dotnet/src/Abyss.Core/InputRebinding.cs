@@ -166,7 +166,7 @@ public abstract partial class GameCode
     /// </remarks>
     /// <exception cref="ArgumentException">As <see cref="PlayerInput.Rebind"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">As <see cref="PlayerInput.Rebind"/>.</exception>
-    public async Task<RebindResult?> Rebind(PlayerInput input, ActionName action, int binding = 0, string? part = null, RebindOptions? options = null)
+    public async ValueTask<RebindResult?> Rebind(PlayerInput input, ActionName action, int binding = 0, string? part = null, RebindOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         RebindOptions said = options ?? RebindOptions.Default;

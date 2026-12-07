@@ -74,7 +74,7 @@ public abstract partial class GameCode
     /// <param name="draws">Each mesh, with the material it will be drawn with.</param>
     /// <param name="prefabs">Each prefab that will be instanced.</param>
     /// <param name="instances">The top of each instance the game made and set up as it will be drawn (for example, an emitter given a material); owned by the engine from then on, and despawned when done.</param>
-    public async Task Prepare(
+    public async ValueTask Prepare(
         IEnumerable<(MeshId Mesh, MaterialId Material)>? draws = null,
         IEnumerable<PrefabId>? prefabs = null,
         IEnumerable<ulong>? instances = null)

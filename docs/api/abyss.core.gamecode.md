@@ -14,6 +14,8 @@ Whatever it awaits, it resumes on the engine thread between frames, where it has
 
 It stops with the game: [`GameCode.Stopping`](abyss.core.gamecode.md#stopping) is canceled when the game stops (Stop in the editor, quitting, a script rebuild), and pending awaits never resume, so no line after an `await` runs against a world that has moved on. Pass the token to whatever accepts one, such as `HttpClient`, so the wait ends too.
 
+Its waits are `ValueTask`s, each used again once it is awaited, so a flow that waits every frame makes no garbage. Await each once: kept and awaited again, it is refused. To wait for two at once, start both and await one, then the other - `var door = flow.Tween(...); await flow.Tween(...); await door;` - or hand them to `Task.WhenAll` through `AsTask()`, which makes a task of each.
+
 ## Properties
 
 ### World
@@ -61,15 +63,15 @@ The world's packs: one mounted over the others, and taken away again.
 ### NextFrame
 
 ```csharp
-public Task NextFrame()
+public ValueTask NextFrame()
 ```
 
-Waits for the next frame of the game's: comes back once, before its systems run.
+Waits for the next frame of the game's: comes back once, before its systems run. Await it once, at once, as every wait of a flow's; see [`GameCode`](abyss.core.gamecode.md).
 
 ### Seconds
 
 ```csharp
-public Task Seconds(float seconds)
+public ValueTask Seconds(float seconds)
 ```
 
 Waits for `seconds` of the game's time, which does not pass while it is paused.
@@ -81,7 +83,7 @@ Waits for `seconds` of the game's time, which does not pass while it is paused.
 ### Until
 
 ```csharp
-public Task Until(Func<bool> done)
+public ValueTask Until(Func<bool> done)
 ```
 
 Waits until `done` says so, asking it once a frame.
@@ -93,7 +95,7 @@ Waits until `done` says so, asking it once a frame.
 ### Loaded
 
 ```csharp
-public Task<AssetState> Loaded(PrefabId prefab)
+public ValueTask<AssetState> Loaded(PrefabId prefab)
 ```
 
 Waits for a prefab's load to end, and says how: [`AssetState.Loaded`](abyss.core.assetstate.md) or [`AssetState.Failed`](abyss.core.assetstate.md).
@@ -105,7 +107,7 @@ Waits for a prefab's load to end, and says how: [`AssetState.Loaded`](abyss.core
 ### Loaded
 
 ```csharp
-public Task<AssetState> Loaded(MeshId mesh)
+public ValueTask<AssetState> Loaded(MeshId mesh)
 ```
 
 Waits for a mesh's load to end, and says how.
@@ -117,7 +119,7 @@ Waits for a mesh's load to end, and says how.
 ### Loaded
 
 ```csharp
-public Task<AssetState> Loaded(MaterialId material)
+public ValueTask<AssetState> Loaded(MaterialId material)
 ```
 
 Waits for a material's load to end, and says how.
@@ -129,7 +131,7 @@ Waits for a material's load to end, and says how.
 ### Loaded
 
 ```csharp
-public Task<AssetState> Loaded(ImageId image)
+public ValueTask<AssetState> Loaded(ImageId image)
 ```
 
 Waits for an image's load to end, and says how.
@@ -141,7 +143,7 @@ Waits for an image's load to end, and says how.
 ### Loaded
 
 ```csharp
-public Task<AssetState> Loaded(AudioClipId clip)
+public ValueTask<AssetState> Loaded(AudioClipId clip)
 ```
 
 Waits for a sound clip's load to end, and says how.
@@ -153,7 +155,7 @@ Waits for a sound clip's load to end, and says how.
 ### Loaded
 
 ```csharp
-public Task<SceneState> Loaded(SceneId scene)
+public ValueTask<SceneState> Loaded(SceneId scene)
 ```
 
 Waits for a scene's load to end, and says how: [`SceneState.Active`](abyss.core.scenestate.md), [`SceneState.Ready`](abyss.core.scenestate.md) for one held, or [`SceneState.None`](abyss.core.scenestate.md) for one that failed.
@@ -165,7 +167,7 @@ Waits for a scene's load to end, and says how: [`SceneState.Active`](abyss.core.
 ### Unloaded
 
 ```csharp
-public Task Unloaded(SceneId scene)
+public ValueTask Unloaded(SceneId scene)
 ```
 
 Waits for a scene to be gone, unloaded or never loaded.
@@ -177,7 +179,7 @@ Waits for a scene to be gone, unloaded or never loaded.
 ### AnimationEvent\<T\>
 
 ```csharp
-public Task<Fired<T>> AnimationEvent<T>(ulong animator) where T : unmanaged
+public ValueTask<Fired<T>> AnimationEvent<T>(ulong animator) where T : unmanaged
 ```
 
 The next event of type `T` a clip fires on `animator`: awaited, it is the event, its struct as the clip's timeline set it.
@@ -193,7 +195,7 @@ The next event of type `T` a clip fires on `animator`: awaited, it is the event,
 ### Play
 
 ```csharp
-public Task<bool> Play(ulong animator, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0)
+public ValueTask<bool> Play(ulong animator, ClipId clip, float fade = 0, bool? loop = null, string? layer = null, int priority = 0)
 ```
 
 Plays a clip on an animator, as [`World.Play`](abyss.core.world.md#play) does, and waits for it to end: true once it has played to its end, false once it was stopped, replaced, or refused for one of a higher priority playing on its layer - `if (await Play(fox, attack, layer: "Upper", priority: 5))`. One that loops ends only as it is stopped or replaced.
@@ -214,7 +216,7 @@ Plays a clip on an animator, as [`World.Play`](abyss.core.world.md#play) does, a
 ### Ended
 
 ```csharp
-public Task<bool> Ended(AnimationAction action)
+public ValueTask<bool> Ended(AnimationAction action)
 ```
 
 Waits for an action to end: true once it has played to its end, false once it was stopped, replaced or refused, or its animator is gone.
@@ -226,7 +228,7 @@ Waits for an action to end: true once it has played to its end, false once it wa
 ### Rebind
 
 ```csharp
-public Task<RebindResult?> Rebind(PlayerInput input, ActionName action, int binding = 0, string? part = null, RebindOptions? options = null)
+public ValueTask<RebindResult?> Rebind(PlayerInput input, ActionName action, int binding = 0, string? part = null, RebindOptions? options = null)
 ```
 
 Listens for what the player presses next and binds the `binding`th binding of `action` to it, as [`PlayerInput.Rebind`](abyss.core.playerinput.md#rebind) does; null where it was canceled, by Escape or Start unless `options` say otherwise - `RebindResult? done = await flow.Rebind(input, Actions.Player.Jump);`.
@@ -249,7 +251,7 @@ Heard is what goes down after it begins - not the click that began it - on the d
 ### Prepare
 
 ```csharp
-public Task Prepare(IEnumerable<(MeshId Mesh, MaterialId Material)>? draws = null, IEnumerable<PrefabId>? prefabs = null, IEnumerable<ulong>? instances = null)
+public ValueTask Prepare(IEnumerable<(MeshId Mesh, MaterialId Material)>? draws = null, IEnumerable<PrefabId>? prefabs = null, IEnumerable<ulong>? instances = null)
 ```
 
 Draws once, unseen, what the game will draw (each mesh with its material, an instance of each prefab, each instance the game set up, their particles emitting) and waits until the GPU has compiled what they need: what a game does while loading, so nothing it draws later stalls a frame the first time it is seen. Each is loaded first; one that fails to load is skipped.
@@ -267,10 +269,10 @@ A pipeline depends on how the camera draws, fog included, so prepare once the ca
 ### Tween\<T\>
 
 ```csharp
-public Task<bool> Tween<T>(ulong entity, Field<T> field, T to, float seconds, Ease ease = OutQuad, float delay = 0, int loops = 1, bool pingPong = false, bool unscaled = false, T? from = null) where T : unmanaged
+public ValueTask<bool> Tween<T>(ulong entity, Field<T> field, T to, float seconds, Ease ease = OutQuad, float delay = 0, int loops = 1, bool pingPong = false, bool unscaled = false, T? from = null) where T : unmanaged
 ```
 
-Starts a tween as [`World.Tween`](abyss.core.world.md#tweent) does, and waits for it to end: true once it got where it was going, false once it was stopped, replaced, or its entity went. One after another in a flow, tweens play in turn; started together and waited for with `WhenAll`, at once.
+Starts a tween as [`World.Tween`](abyss.core.world.md#tweent) does, and waits for it to end: true once it got where it was going, false once it was stopped, replaced, or its entity went. Awaited one after another in a flow, tweens play in turn; started first and awaited after, at once.
 
 **Type parameters**
 
@@ -301,12 +303,16 @@ Not from a system, whose frame may be running: there, [`CommandBuffer.Tween`](ab
 ```csharp
 await flow.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f);
 await flow.Tween(lamp, Fields.PointLight.Intensity, to: 800f, seconds: 0.2f);
+
+ValueTask<bool> fade = flow.Tween(sign, Fields.Sprite.Color, to: clear, seconds: 0.3f);
+await flow.Tween(sign, Fields.Transform.Scale, to: Vector3.Zero, seconds: 0.3f);
+await fade;
 ```
 
 ### Ended
 
 ```csharp
-public Task<bool> Ended(TweenId tween)
+public ValueTask<bool> Ended(TweenId tween)
 ```
 
 Waits for a tween to end: true once it got where it was going, false once it was stopped, replaced, or its entity went.

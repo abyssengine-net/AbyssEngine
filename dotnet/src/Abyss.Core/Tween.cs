@@ -378,21 +378,32 @@ public sealed unsafe partial class World
 
 public abstract partial class GameCode
 {
+    private static readonly Func<GameWait<bool>, bool> s_tweenEnded = static wait =>
+    {
+        TweenState state = wait.World.StateOf(new TweenId(wait.Number));
+        wait.EndWith(state == TweenState.Done);
+        return state != TweenState.Running;
+    };
+
     /// <summary>
     /// Starts a tween as <see cref="World.Tween"/> does, and waits for it to end: true once it got where it was
-    /// going, false once it was stopped, replaced, or its entity went. One after another in a flow, tweens play in
-    /// turn; started together and waited for with <see cref="Task.WhenAll(Task[])"/>, at once.
+    /// going, false once it was stopped, replaced, or its entity went. Awaited one after another in a flow, tweens
+    /// play in turn; started first and awaited after, at once.
     /// </summary>
     /// <example>
     /// <code>
     /// await flow.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f);
     /// await flow.Tween(lamp, Fields.PointLight.Intensity, to: 800f, seconds: 0.2f);
+    ///
+    /// ValueTask&lt;bool&gt; fade = flow.Tween(sign, Fields.Sprite.Color, to: clear, seconds: 0.3f);
+    /// await flow.Tween(sign, Fields.Transform.Scale, to: Vector3.Zero, seconds: 0.3f);
+    /// await fade;
     /// </code>
     /// </example>
     /// <inheritdoc cref="World.Tween" path="/param"/>
     /// <exception cref="ArgumentOutOfRangeException">The seconds or the delay are less than 0 or not numbers, or the loops less than 0.</exception>
     /// <exception cref="AbyssException">The entity is gone, does not carry the field's component, or is in a world made without assets.</exception>
-    public Task<bool> Tween<T>(ulong entity, Field<T> field, T to, float seconds, Ease ease = Ease.OutQuad, float delay = 0, int loops = 1, bool pingPong = false, bool unscaled = false, T? from = null)
+    public ValueTask<bool> Tween<T>(ulong entity, Field<T> field, T to, float seconds, Ease ease = Ease.OutQuad, float delay = 0, int loops = 1, bool pingPong = false, bool unscaled = false, T? from = null)
         where T : unmanaged =>
         Ended(World.Tween(entity, field, to, seconds, ease, delay, loops, pingPong, unscaled, from));
 
@@ -401,11 +412,7 @@ public abstract partial class GameCode
     /// entity went.
     /// </summary>
     /// <param name="tween">The tween, as <see cref="World.Tween"/> gave it.</param>
-    public async Task<bool> Ended(TweenId tween)
-    {
-        await _session.Until(() => World.StateOf(tween) != TweenState.Running).ConfigureAwait(true);
-        return World.StateOf(tween) == TweenState.Done;
-    }
+    public ValueTask<bool> Ended(TweenId tween) => WaitFor(s_tweenEnded, number: tween.Value);
 }
 
 public sealed partial class CommandBuffer

@@ -99,6 +99,163 @@ public sealed class GameAsyncTests
         Assert.Equal(3, reached);
     }
 
+    /// <summary>
+    /// Flows waiting every frame make no garbage, whatever they wait for: each wait is used again once it is
+    /// awaited, and a step neither copies what waits nor makes anything to resume it.
+    /// </summary>
+    [Fact]
+    public void FlowsWaitingEveryFrameMakeNoGarbage()
+    {
+        using World world = World.Create();
+        using var schedule = new Schedule(world);
+        Func<bool> always = static () => true;
+        int laps = 0;
+        for (int each = 0; each < 4; each++)
+        {
+            schedule.AddFlow($"Frames {each}", async flow =>
+            {
+                while (true)
+                {
+                    await flow.NextFrame();
+                    laps++;
+                }
+            });
+        }
+
+        schedule.AddFlow("Seconds", static async flow =>
+        {
+            while (true)
+            {
+                await flow.Seconds(0f);
+            }
+        });
+        schedule.AddFlow("Until", async flow =>
+        {
+            while (true)
+            {
+                await flow.Until(always);
+            }
+        });
+        schedule.AddFlow("Unloaded", static async flow =>
+        {
+            while (true)
+            {
+                await flow.Unloaded(new SceneId(12345));
+            }
+        });
+        schedule.Started();
+
+        // Warmed up: every wait made once, and the lists and the queue grown to what they hold.
+        Step(world, 50);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        int lapsBefore = laps;
+        Step(world, 500);
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(4 * 500, laps - lapsBefore);
+    }
+
+    /// <summary>
+    /// A wait is awaited once: started early and awaited later, it is over already and goes straight on; awaited a
+    /// second time, it is refused rather than read as the wait that uses it now.
+    /// </summary>
+    [Fact]
+    public void AWaitIsAwaitedOnce()
+    {
+        using World world = World.Create();
+        using var schedule = new Schedule(world);
+        int frame = 0;
+        int? waitedLate = null;
+        Exception? again = null;
+        bool went = false;
+
+        schedule.AddFlow("Twice", async flow =>
+        {
+            ValueTask early = flow.Seconds(0.15f);
+            await flow.Seconds(0.45f);
+            int at = frame;
+            await early;
+            waitedLate = frame - at;
+
+#pragma warning disable CA2012 // Awaited twice on purpose, to see the second refused.
+            ValueTask next = flow.NextFrame();
+            await next;
+            try
+            {
+                await next;
+            }
+            catch (InvalidOperationException refused)
+            {
+                again = refused;
+            }
+#pragma warning restore CA2012
+
+            await flow.NextFrame();
+            went = true;
+        });
+        schedule.Started();
+
+        for (; frame < 10 && !went; frame++)
+        {
+            Step(world);
+        }
+
+        Assert.Equal(0, waitedLate);
+        Assert.Contains("awaited once", again?.Message, StringComparison.Ordinal);
+        Assert.True(went, "a wait refused leaves the flow's next waits as they were");
+    }
+
+    /// <summary>What an Until's function throws comes out of its await, where the flow can catch it and wait on.</summary>
+    [Fact]
+    public void WhatAnUntilsFunctionThrowsComesOutOfItsAwait()
+    {
+        using World world = World.Create();
+        using var schedule = new Schedule(world);
+        string? caught = null;
+        bool went = false;
+
+        schedule.AddFlow("Ask", async flow =>
+        {
+            try
+            {
+                await flow.Until(static () => throw new InvalidOperationException("No door here."));
+            }
+            catch (InvalidOperationException failed)
+            {
+                caught = failed.Message;
+            }
+
+            await flow.NextFrame();
+            went = true;
+        });
+        schedule.Started();
+
+        Step(world, 3);
+        Assert.Equal("No door here.", caught);
+        Assert.True(went);
+    }
+
+    /// <summary>A flow's wait comes back on the engine thread, as a step runs it, even awaited with ConfigureAwait(false).</summary>
+    [Fact]
+    public void AWaitComesBackOnTheEngineThreadPastConfigureAwait()
+    {
+        using World world = World.Create();
+        using var schedule = new Schedule(world);
+        int engine = Environment.CurrentManagedThreadId;
+        int? came = null;
+
+        schedule.AddFlow("Off", async flow =>
+        {
+            await flow.NextFrame().ConfigureAwait(false);
+            came = Environment.CurrentManagedThreadId;
+        });
+        schedule.Started();
+
+        Assert.Null(came);
+        Step(world);
+        Assert.Equal(engine, came);
+    }
+
     /// <summary>A flow waits for a load to end, and is told how it ended.</summary>
     [Fact]
     public void AFlowWaitsForALoad()
