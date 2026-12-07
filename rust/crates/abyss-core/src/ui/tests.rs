@@ -2875,6 +2875,43 @@ mod controls {
         assert_eq!(world.bevy_world().get::<Node>(thumb).unwrap().left, Val::Percent(25.0));
     }
 
+    /// A slider of no set orientation is placed up it while it is laid out taller than wide, and
+    /// along it once it is laid out wider, as a sheet sizes it after the editor's canvas first laid
+    /// its copy out: its thumb at its value along it, and no longer raised by the side it stood on.
+    #[test]
+    fn a_slider_laid_out_the_other_way_places_its_thumb_again() {
+        let (mut world, _) = menu(false, false);
+        let bevy = world.bevy_world_mut();
+        let root = bevy.spawn(Node::default()).id();
+        let slider = bevy
+            .spawn((sized_node(20.0, 200.0), Slider::default(), SliderValue(0.8), ChildOf(root)))
+            .id();
+        let thumb = bevy
+            .spawn((
+                Node {
+                    position_type: PositionType::Absolute,
+                    width: Val::Px(20.0),
+                    height: Val::Px(20.0),
+                    ..Node::default()
+                },
+                SliderThumb,
+                ChildOf(slider),
+            ))
+            .id();
+        let owner = bevy.spawn(UiDocument { document: [1, 1], ..UiDocument::default() }).id();
+        show(bevy, root, owner).unwrap();
+        frames(&mut world, 4);
+        let sides = |world: &crate::world::AbyssWorld| {
+            let node = world.bevy_world().get::<Node>(thumb).unwrap();
+            (node.left, node.bottom)
+        };
+        assert_eq!(sides(&world), (Val::Auto, Val::Percent(80.0)), "up it, laid out tall");
+
+        world.bevy_world_mut().entity_mut(slider).insert(sized_node(200.0, 20.0));
+        frames(&mut world, 4);
+        assert_eq!(sides(&world), (Val::Percent(80.0), Val::Auto), "along it, laid out wide");
+    }
+
     fn sized_node(width: f32, height: f32) -> Node {
         Node { width: Val::Px(width), height: Val::Px(height), ..Node::default() }
     }

@@ -553,14 +553,7 @@ fn own_values(world: &World, parts: &[Entity]) -> Vec<Vec<(ComponentPropertyId, 
 /// already is no change. An element not readied is passed over: as it is, its values are its own
 /// as it is shown.
 pub(crate) fn hold(world: &mut World, part: Entity, names: &[&str], changed: bool) {
-    let ids: Vec<ComponentPropertyId> = {
-        let (Some(properties), Some(css)) =
-            (world.get_resource::<PropertyRegistry>(), world.get_resource::<CssPropertyRegistry>())
-        else {
-            return;
-        };
-        names.iter().filter_map(|name| css.resolve_property(name, properties).ok()).collect()
-    };
+    let ids = property_ids(world, names);
     let Some(mut base) = world.get_mut::<ElementBase>(part) else {
         return;
     };
@@ -577,6 +570,41 @@ pub(crate) fn hold(world: &mut World, part: Entity, names: &[&str], changed: boo
     if let Some(block) = inline_block(world, part) {
         world.entity_mut(part).insert(RawInlineStyle::new(block));
     }
+}
+
+/// Lets go of what [`hold`] held of the properties `names`, by their CSS names, so the rules that
+/// select the element, or its document's values beneath them, apply to those again. Nothing where
+/// none of them is held.
+pub(crate) fn release(world: &mut World, part: Entity, names: &[&str]) {
+    let ids = property_ids(world, names);
+    let Some(mut base) = world.get_mut::<ElementBase>(part) else {
+        return;
+    };
+    let held = base.held.len();
+    base.held.retain(|id| !ids.contains(id));
+    if base.held.len() == held {
+        return;
+    }
+    // An element holding nothing over its rules any more is given an empty block, not none, so flair
+    // styles it again without what it held.
+    let block = inline_block(world, part).or_else(|| {
+        let empty =
+            StyleBlockBuilder::new().build(world.get_resource::<PropertyRegistry>()?).ok()?;
+        Some(world.resource_mut::<Assets<StyleBlock>>().add(empty))
+    });
+    if let Some(block) = block {
+        world.entity_mut(part).insert(RawInlineStyle::new(block));
+    }
+}
+
+/// The properties flair knows of those named by their CSS names.
+fn property_ids(world: &World, names: &[&str]) -> Vec<ComponentPropertyId> {
+    let (Some(properties), Some(css)) =
+        (world.get_resource::<PropertyRegistry>(), world.get_resource::<CssPropertyRegistry>())
+    else {
+        return Vec::new();
+    };
+    names.iter().filter_map(|name| css.resolve_property(name, properties).ok()).collect()
 }
 
 /// An element's own values of the properties its [`UiInline`] names, as its document gave them and,

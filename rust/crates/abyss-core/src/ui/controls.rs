@@ -337,7 +337,7 @@ pub(crate) fn prepare(world: &mut World, parts: &[Entity]) {
             world.entity_mut(part).insert(TabIndex(0));
         }
         if world.entity(part).contains::<Slider>() {
-            world.entity_mut(part).insert(SliderThumbPlaced);
+            world.entity_mut(part).insert(SliderThumbPlaced::default());
         }
     }
     super::dropdown::prepare(world, parts);
@@ -789,33 +789,64 @@ pub(crate) fn put_text(
 /// the game's code gives an element is (`super::style::hold`): its document's sheet, made after it
 /// was first placed - once the fonts it names are read - would put back the `left` it was made
 /// with, and the thumb would sit at the start whatever the value.
-#[allow(clippy::type_complexity, reason = "a slider, read as it changes or is first shown")]
+///
+/// A slider of no set orientation runs up where it is laid out taller than wide, and is placed again
+/// as it is laid out the other way round, the side it was placed on let go of: the editor's canvas
+/// lays a document's copy out once before its sheet styles it, when a slider its sheet sizes is still
+/// narrower than its rail is tall, and its thumb stood up off the rail from then on.
+#[allow(
+    clippy::type_complexity,
+    reason = "a slider, read as it changes, is laid out or first shown"
+)]
 pub(crate) fn place_thumbs(
     mut commands: Commands,
-    sliders: Query<
-        (Entity, &Slider, &SliderValue, &SliderRange, Option<&bevy_ui::ComputedNode>),
-        Or<(Changed<SliderValue>, Added<SliderThumbPlaced>)>,
+    mut sliders: Query<
+        (
+            Entity,
+            &Slider,
+            Ref<SliderValue>,
+            &SliderRange,
+            Option<&bevy_ui::ComputedNode>,
+            &mut SliderThumbPlaced,
+        ),
+        Or<(Changed<SliderValue>, Added<SliderThumbPlaced>, Changed<bevy_ui::ComputedNode>)>,
     >,
     children: Query<&Children>,
     mut thumbs: Query<&mut Node, With<SliderThumb>>,
 ) {
-    for (slider, held, value, range, computed) in &sliders {
-        let along = Val::Percent(range.thumb_position(value.0) * 100.0);
+    for (slider, held, value, range, computed, mut placed) in &mut sliders {
         let upright = match held.orientation {
             SliderOrientation::Vertical => true,
             SliderOrientation::Horizontal => false,
             SliderOrientation::Auto => computed.is_some_and(|node| node.size().y > node.size().x),
         };
+        let turned = placed.upright.is_some_and(|was| was != upright);
+        if !value.is_changed() && placed.upright.is_some() && !turned {
+            continue;
+        }
+        placed.upright = Some(upright);
+
+        let along = Val::Percent(range.thumb_position(value.0) * 100.0);
         for below in children.iter_descendants(slider) {
             if let Ok(mut thumb) = thumbs.get_mut(below) {
-                let side = if upright {
+                let (side, other) = if upright {
                     thumb.bottom = along;
-                    "bottom"
+                    ("bottom", "left")
                 } else {
                     thumb.left = along;
-                    "left"
+                    ("left", "bottom")
                 };
+                if turned {
+                    if upright {
+                        thumb.left = Val::Auto;
+                    } else {
+                        thumb.bottom = Val::Auto;
+                    }
+                }
                 commands.queue(move |world: &mut World| {
+                    if turned {
+                        super::style::release(world, below, &[other]);
+                    }
                     super::style::hold(world, below, &[side], true);
                 });
             }
@@ -915,6 +946,10 @@ fn one_line_in_the_middle(mut fields: Query<&mut EditableText, TypedInto>) {
     }
 }
 
-/// A slider whose thumb has been placed once, as it is shown: what places it the first time.
+/// A slider whose thumb is placed as it is shown, and which way it was: what places it the first
+/// time, and again where it is laid out the other way round.
 #[derive(Component, Clone, Copy, Debug, Default)]
-pub(crate) struct SliderThumbPlaced;
+pub(crate) struct SliderThumbPlaced {
+    /// Whether its thumb was placed up it rather than along it; none until it is placed.
+    upright: Option<bool>,
+}
