@@ -820,3 +820,81 @@ pub unsafe extern "C" fn abyss_tween_stop_all(
         unsafe { write_out(out_count, u32::try_from(count).unwrap_or(u32::MAX), "out_count") }
     })
 }
+
+/// Starts a tween of `material`'s value `name` - one of the shader's it runs, or of Bevy's own
+/// surface - to the `to_count` numbers at `to`, from as many at `from`, or from what it holds where
+/// that is null; timed as [`abyss_tween_start`] says. The material itself is changed, for
+/// everything drawn with it. Its id to `out_id`, which [`abyss_tween_state`] and
+/// [`abyss_tween_stop`] take as an entity's tween's. See `abyss_core::tween::start_material`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `name` must be a null-terminated UTF-8 string, `to` valid for
+/// reading `to_count` floats, `from` null or valid for reading as many, and `out_id` valid for
+/// writing a `u64`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_material_tween_start(
+    world: *mut AbyssWorldHandle,
+    material: u64,
+    name: *const c_char,
+    to: *const f32,
+    to_count: u32,
+    from: *const f32,
+    seconds: f32,
+    delay: f32,
+    ease: u32,
+    loops: u32,
+    flags: u32,
+    out_id: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let name = unsafe { text_arg(name, "name") }?;
+        // SAFETY: as above.
+        let to = unsafe { slice_from(to, to_count, "to") }?;
+        // Null for none.
+        let from = if from.is_null() {
+            None
+        } else {
+            // SAFETY: as above.
+            Some(unsafe { slice_from(from, to_count, "from") }?)
+        };
+        let ease = abyss_core::tween::Ease::from_number(ease).ok_or_else(|| {
+            AbyssError::InvalidAnimation(format!("{ease} is no ease a tween knows"))
+        })?;
+        let timing = abyss_core::tween::TweenTiming {
+            seconds,
+            delay,
+            ease,
+            loops,
+            ping_pong: flags & 1 != 0,
+            unscaled: flags & 2 != 0,
+        };
+        let id = handle.world.start_material_tween(material, name, to, from, timing)?;
+        // SAFETY: forwarded to the caller's obligations on `out_id`.
+        unsafe { write_out(out_id, id, "out_id") }
+    })
+}
+
+/// Stops every tween of `material`'s values where each is, and writes how many there were to
+/// `out_count`. See `abyss_core::tween::stop_all_material`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_count` must be valid for writing a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_material_tweens_stop(
+    world: *mut AbyssWorldHandle,
+    material: u64,
+    out_count: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let count = handle.world.stop_material_tweens(material)?;
+        // SAFETY: forwarded to the caller's obligations on `out_count`.
+        unsafe { write_out(out_count, u32::try_from(count).unwrap_or(u32::MAX), "out_count") }
+    })
+}

@@ -248,6 +248,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_world_snapshot(nint world, ulong* except, uint exceptCount, nint* outSnapshot);
 
+    /// <summary>Keeps what every entity holds as <see cref="abyss_world_snapshot"/> does, and a copy of every material the world holds besides: what Play keeps.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_world_snapshot_for_play(nint world, ulong* except, uint exceptCount, nint* outSnapshot);
+
     /// <summary>Puts every entity back as a snapshot has it.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

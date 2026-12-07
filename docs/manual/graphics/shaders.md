@@ -142,7 +142,9 @@ Each value's key is typed by what it holds, so a value the shader doesn't take, 
 
 `context.Assets.Get(material, key)` reads a value back. Setting a value makes no garbage, so a system can set one every frame.
 
-A value changes the material for everything drawn with it. To change one entity's alone, give it its own copy first with `context.Assets.CopyMaterial(material)`.
+A value changes the material for everything drawn with it. To change one entity's alone, give it its own copy first with `context.Assets.CopyMaterial(material)`. When you press **Stop** in the editor, every material is put back as it was when you pressed **Play**: a material file is read again, keeping what you changed in the Inspector while the game played.
+
+The Standard material has keys too, under `Shaders.Standard`: `Color`, `Emissive`, `Metallic`, `Roughness`, `Reflectance`, `AlphaCutoff`, `Tiling` and `Offset`, such as `context.Assets.Set(material, Shaders.Standard.Metallic, 1f)`. A tween moves any of these values, a shader's or the Standard material's (see [Tweens](../animation/tweens.md#materials)).
 
 A vector of integers, such as `vec2<i32>`, has no key. Set it by name with `world.SetWords`. The other by-name calls, `SetFloat`, `SetInt`, `SetVector`, `SetColor`, `SetMatrix` and `SetTexture`, are for a shader chosen while the game runs, and `context.Assets.LayoutOf(shader)` lists what it takes. A quoted name that matches a value or texture of one of your shaders is a build warning (ABYSS072) that names the key to use.
 

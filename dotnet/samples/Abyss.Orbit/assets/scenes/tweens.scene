@@ -49,6 +49,13 @@
       "roughness": 0.5
     },
     {
+      "name": "shiner",
+      "kind": "material",
+      "color": [0.35, 0.35, 0.38, 1],
+      "metallic": 0,
+      "roughness": 0.4
+    },
+    {
       "name": "models/pyramid.gltf#Mesh0/Primitive0",
       "kind": "mesh",
       "path": "models/pyramid.gltf#Mesh0/Primitive0",
@@ -226,6 +233,25 @@
           "By.Y": 0.55,
           "By.Z": 1,
           "Seconds": 2
+        }
+      }
+    },
+    {
+      "id": 612035000000011,
+      "name": "Shiner",
+      "mesh": "Cube",
+      "material": "shiner",
+      "transform": {
+        "translation.y": -1,
+        "translation.z": 3.5
+      },
+      "components": {
+        "Abyss.Orbit.Tweened": {
+          "Show": 4,
+          "By.X": 4,
+          "By.Y": 1.6,
+          "By.Z": 0.3,
+          "Seconds": 1
         }
       }
     },

@@ -124,7 +124,7 @@ internal sealed class PlayMode : IDisposable
 
         // The camera is the editor's, moved every frame and pointed at whichever window the Scene
         // panel is in; putting it back would point it at a window the panel may have left.
-        _snapshot = _camera != 0 ? _world.Snapshot([_camera]) : _world.Snapshot();
+        _snapshot = _camera != 0 ? _world.SnapshotForPlay([_camera]) : _world.SnapshotForPlay();
 
         foreach (string component in _snapshot.Unkept)
         {

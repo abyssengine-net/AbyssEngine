@@ -498,6 +498,12 @@ public enum CommandKind : uint
     /// to, as many it starts from where flag 4 says, and the fields' names in UTF-8, one to a line.
     /// </summary>
     Tween = 14,
+
+    /// <summary>
+    /// Start a tween of one material's value: laid out as <see cref="Tween"/> is, the material's id where the
+    /// entity's is, the unit unused, and the value's name where the fields' names are.
+    /// </summary>
+    MaterialTween = 15,
 }
 
 /// <summary>
@@ -991,7 +997,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 213;
+    public const uint ExpectedAbiVersion = 214;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]

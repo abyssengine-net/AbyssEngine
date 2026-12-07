@@ -55,6 +55,16 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_tween_stop_all(nint world, ulong entity, uint* outCount);
 
+    /// <summary>Starts a tween of a material's value, by its name, to the numbers given, from those given or what it holds; its id.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_material_tween_start(nint world, ulong material, string name, float* to, uint toCount, float* from, float seconds, float delay, uint ease, uint loops, uint flags, ulong* outId);
+
+    /// <summary>Stops every tween of a material's values where each is; how many there were.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_material_tweens_stop(nint world, ulong material, uint* outCount);
+
     /// <summary>What a curve writing a field would start from on an entity, as it is shown: its number, the unit of a length, and whether the entity carries it.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

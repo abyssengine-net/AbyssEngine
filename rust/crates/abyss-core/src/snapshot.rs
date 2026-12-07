@@ -104,6 +104,9 @@ pub struct Snapshot {
     changed: Option<String>,
     /// Which asset ids the world held, kept beside the entities by the world that took it.
     assets: Option<crate::asset::AssetHolds>,
+    /// What every material the world held was, kept for Play alone; see
+    /// [`AbyssWorld::snapshot_for_play`](crate::world::AbyssWorld::snapshot_for_play).
+    materials: Option<crate::asset::MaterialCopies>,
 }
 
 /// One of the game's resources, as it was.
@@ -210,6 +213,7 @@ impl Snapshot {
             restored: Restored::default(),
             changed: None,
             assets: None,
+            materials: None,
         }
     }
 
@@ -993,6 +997,20 @@ impl crate::world::AbyssWorld {
         Ok(snapshot)
     }
 
+    /// [`snapshot`](Self::snapshot), and a copy of every material the world holds besides: what an
+    /// editor keeps as a game begins to play, so that what the game did to a material is put back
+    /// when it stops; see `crate::asset::played`. An undo's snapshot keeps none, as no command
+    /// changes a material's values.
+    ///
+    /// # Errors
+    ///
+    /// As [`snapshot`](Self::snapshot).
+    pub fn snapshot_for_play(&self, except: &[u64]) -> AbyssResult<Snapshot> {
+        let mut snapshot = self.snapshot(except)?;
+        snapshot.materials = Some(self.assets().material_copies(self.try_bevy_world()?));
+        Ok(snapshot)
+    }
+
     /// Puts every entity back as a snapshot of this world has it, and holds the asset ids it held;
     /// see [`Snapshot::restore`] and the module's *What assets the world keeps*.
     ///
@@ -1008,6 +1026,12 @@ impl crate::world::AbyssWorld {
             }
             // A material file that became another material since is drawn as it is now.
             registry.follow_replaced(world);
+            // And what the game did to a material as it played is undone, its tweens of them
+            // stopped first, which would go on moving the material put back.
+            if let Some(copies) = &snapshot.materials {
+                crate::tween::stop_every_material(world);
+                registry.put_back_materials(world, copies);
+            }
             Ok(())
         })?;
 

@@ -3977,6 +3977,58 @@ Has what was read from the material file at `path`, or every one in a folder the
 
 - `AbyssException`: The world has been disposed of.
 
+### Tween\<T\>
+
+```csharp
+public TweenId Tween<T>(MaterialId material, ShaderParameter<T> value, T to, float seconds, Ease ease = OutQuad, float delay = 0, int loops = 1, bool pingPong = false, bool unscaled = false, T? from = null) where T : unmanaged
+```
+
+Starts a tween of a material's value: from what it holds once `delay` is over, or from `from`, to `to`, over `seconds`, by `ease`.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `material`: The material whose value it moves.
+- `value`: The value, by its key.
+- `to`: Where it goes.
+- `seconds`: How long one way takes; 0 goes there at once.
+- `ease`: How it eases.
+- `delay`: How long it waits before it starts, in seconds.
+- `loops`: How many times it goes, each way of a ping-pong one; [`Loops.Forever`](abyss.core.loops.md#forever) on and on.
+- `pingPong`: Whether every other time it goes back, from where it went to where it came from.
+- `unscaled`: Whether it moves by the real clock, on while the game is paused or slowed.
+- `from`: Where it starts; null for what the material holds once its delay is over.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: The seconds or the delay are less than 0 or not numbers, or the loops less than 0.
+- `NotSupportedException`: The value is a matrix, which a tween does not move.
+- `AbyssException`: The material is gone, or has no such value: a key of another shader's.
+
+The material itself changes, for everything drawn with it: to tween one entity's alone, give it a copy first with [`World.CopyMaterial`](abyss.core.world.md#copymaterial). A value of a game's shader is named by the key the build writes for it, `Shaders.Glow.Speed`; one of Bevy's own surface by `Shaders.Standard`'s. A whole number moves through the numbers between and is rounded.
+
+A new tween of the same value of the same material takes the place of the one running; the same tween asked for again goes on as it was. Played in the editor, Stop puts the material back as it was: see [`SnapshotForPlay`](abyss.core.world.md#snapshotforplay). From a system, [`CommandBuffer.Tween`](abyss.core.commandbuffer.md#tweent).
+
+```csharp
+world.Tween(glow, Shaders.Glow.Speed, to: 6f, seconds: 0.5f);
+world.Tween(coin, Shaders.Standard.Color, to: new Vector4(1, 0.8f, 0, 0), seconds: 0.3f);
+```
+
+### StopTweens
+
+```csharp
+public int StopTweens(MaterialId material)
+```
+
+Stops every tween of a material's values where each is; how many there were.
+
+**Parameters**
+
+- `material`: The material.
+
 ### UseImportedModel
 
 ```csharp
@@ -4279,6 +4331,24 @@ Keeps what every entity holds, to be put back with [`WorldSnapshot.Restore`](aby
 **Exceptions**
 
 - `AbyssException`: An id in `except` is not one.
+
+### SnapshotForPlay
+
+```csharp
+public WorldSnapshot SnapshotForPlay(ReadOnlySpan<ulong> except = null)
+```
+
+Keeps what every entity holds as [`Snapshot`](abyss.core.world.md#snapshot) does, and every material the world holds besides: what an editor keeps as a game begins to play, so that [`WorldSnapshot.Restore`](abyss.core.worldsnapshot.md#restore) also puts back what the game did to a material - a value set, a tween - stopping its tweens of materials first.
+
+**Parameters**
+
+- `except`
+
+**Exceptions**
+
+- `AbyssException`: An id in `except` is not one.
+
+A material file's is read again from its file, which keeps what the Inspector saved to it as the game played; any other material is put back as it was. Only what changed is put back.
 
 ### UseInputActions
 
@@ -6283,7 +6353,7 @@ Starts a tween of `field` on `entity`: from where it is once `delay` is over, or
 
 A tween is data on the entity, which goes with it; it moves after the clips, and after a UI document's style sheets, so it holds the field while it runs, and what it wrote stays once it ends. A new tween of the same field takes the place of the one running, from where that one left it; the same tween asked for again, as a game asking every frame does, goes on as it was, so asking again changes nothing and makes nothing.
 
-Not from a system, whose frame may be running: there, [`CommandBuffer.Tween`](abyss.core.commandbuffer.md#tweent). A flow waits for one with [`GameCode.Tween`](abyss.core.gamecode.md#tweent).
+Not from a system, whose frame may be running: there, [`CommandBuffer.Tween`](abyss.core.commandbuffer.md#tweent-1). A flow waits for one with [`GameCode.Tween`](abyss.core.gamecode.md#tweent-1).
 
 ```csharp
 world.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f, ease: Ease.OutCubic);
@@ -6300,7 +6370,7 @@ How a tween is getting on, or how it ended.
 
 **Parameters**
 
-- `tween`: The tween, as [`World.Tween`](abyss.core.world.md#tweent) gave it.
+- `tween`: The tween, as [`World.Tween`](abyss.core.world.md#tweent-1) gave it.
 
 ### StopTween
 
@@ -6312,7 +6382,7 @@ Stops a tween where it is, which it leaves its field at; whether it was running.
 
 **Parameters**
 
-- `tween`: The tween, as [`World.Tween`](abyss.core.world.md#tweent) gave it.
+- `tween`: The tween, as [`World.Tween`](abyss.core.world.md#tweent-1) gave it.
 
 ### CompleteTween
 
@@ -6324,7 +6394,7 @@ Ends a tween at once where it goes, its field put there; whether it was running.
 
 **Parameters**
 
-- `tween`: The tween, as [`World.Tween`](abyss.core.world.md#tweent) gave it.
+- `tween`: The tween, as [`World.Tween`](abyss.core.world.md#tweent-1) gave it.
 
 ### StopTweens
 

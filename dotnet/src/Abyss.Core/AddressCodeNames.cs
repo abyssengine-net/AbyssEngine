@@ -34,6 +34,26 @@ internal static class AddressCodeNames
     /// <summary>The class the shaders' keys are under: <c>Shaders.Glow</c>.</summary>
     internal const string Shaders = "Shaders";
 
+    /// <summary>What the keys of Bevy's own surface are under in <see cref="Shaders"/>: <c>Shaders.Standard.Color</c>.</summary>
+    internal const string Standard = "Standard";
+
+    /// <summary>
+    /// Each key of Bevy's own surface, by its name and the type it holds, as the engine's
+    /// <c>Abyss.Core.Shaders.Standard</c> declares it: what a game's or a package's <c>Shaders.Standard</c> forwards.
+    /// A test holds the two the same.
+    /// </summary>
+    internal static readonly (string Name, string Type)[] StandardValues =
+    [
+        ("Color", "global::System.Numerics.Vector4"),
+        ("Emissive", "global::System.Numerics.Vector4"),
+        ("Metallic", "float"),
+        ("Roughness", "float"),
+        ("Reflectance", "float"),
+        ("AlphaCutoff", "float"),
+        ("Tiling", "global::System.Numerics.Vector2"),
+        ("Offset", "global::System.Numerics.Vector2"),
+    ];
+
     /// <summary>What a model's or a shader's own type is named for it with after: <c>FoxAddress</c>, <c>GlowAddress</c>.</summary>
     internal const string ModelType = "Address";
 
@@ -171,6 +191,12 @@ internal static class AddressCodeNames
     internal static AddressClass Layout(System.Collections.Generic.IEnumerable<AddressEntry> entries, string root = Root)
     {
         var top = new AddressClass(root);
+        if (root == Shaders)
+        {
+            // The keys of Bevy's own surface are under it too, so no shader of the game's takes their name.
+            top.Reserve(Standard);
+        }
+
         var seen = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
         var sorted = new System.Collections.Generic.List<AddressEntry>(entries);
         sorted.Sort((a, b) =>
@@ -614,6 +640,9 @@ internal sealed class AddressClass
 
     /// <summary>Its keys, in order of their addresses.</summary>
     internal System.Collections.Generic.List<AddressKey> Keys { get; } = [];
+
+    /// <summary>Keeps <paramref name="name"/> from every key and folder in it, for what is written beside them.</summary>
+    internal void Reserve(string name) => _taken.Add(name);
 
     /// <summary>The class of the folder <paramref name="folder"/> inside it, made the first time.</summary>
     internal AddressClass Folder(string folder)

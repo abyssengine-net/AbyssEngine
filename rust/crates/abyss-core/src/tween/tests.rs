@@ -426,3 +426,95 @@ fn a_command_starts_a_tween() {
     // SAFETY: the buffer is shorter than its head says; refused before anything is read past it.
     assert!(unsafe { apply(&mut world, &one, cut.as_ptr(), cut.len()) }.is_err());
 }
+
+/// A value of a material's is tweened to where it goes and stays there, the material itself
+/// changed; asked again, the same tween goes on, and another of the same value takes its place.
+#[test]
+fn a_materials_value_is_tweened_and_stays() {
+    let mut world = world();
+    let material = world.create_material(&crate::asset::MaterialSpec::default()).unwrap();
+    let metallic =
+        |world: &AbyssWorld| f32::from_bits(world.get_value(material, "metallic").unwrap()[0]);
+    world.set_value(material, "metallic", &[0.0f32.to_bits()]).unwrap();
+
+    let linear = timing(0.4, Ease::Linear);
+    let first = world.start_material_tween(material, "metallic", &[1.0], None, linear).unwrap();
+    frames(&mut world, 2);
+    assert!(close(metallic(&world), 0.5), "half way: {}", metallic(&world));
+    assert_eq!(
+        world.start_material_tween(material, "metallic", &[1.0], None, linear).unwrap(),
+        first
+    );
+
+    let back = world.start_material_tween(material, "metallic", &[0.0], None, linear).unwrap();
+    assert_eq!(state(world.bevy_world(), first), TweenState::Replaced);
+    frames(&mut world, 5);
+    assert!(close(metallic(&world), 0.0));
+    assert_eq!(state(world.bevy_world(), back), TweenState::Done);
+
+    let color = world
+        .start_material_tween(
+            material,
+            "color",
+            &[1.0, 0.0, 0.0, 0.5],
+            Some(&[0.0, 0.0, 1.0, 1.0]),
+            linear,
+        )
+        .unwrap();
+    frames(&mut world, 5);
+    let words = world.get_value(material, "color").unwrap();
+    let held: Vec<f32> = words.into_iter().map(f32::from_bits).collect();
+    assert!(close(held[0], 1.0) && close(held[2], 0.0) && close(held[3], 0.5), "{held:?}");
+    assert_eq!(state(world.bevy_world(), color), TweenState::Done);
+}
+
+/// A material's tween is stopped where it is or completed, as an entity's is, and every tween of
+/// a material is stopped at once.
+#[test]
+fn a_materials_tween_is_stopped_or_completed() {
+    let mut world = world();
+    let material = world.create_material(&crate::asset::MaterialSpec::default()).unwrap();
+    world.set_value(material, "roughness", &[0.0f32.to_bits()]).unwrap();
+    let roughness =
+        |world: &AbyssWorld| f32::from_bits(world.get_value(material, "roughness").unwrap()[0]);
+
+    let slow = timing(10.0, Ease::Linear);
+    let rough = world.start_material_tween(material, "roughness", &[1.0], None, slow).unwrap();
+    frames(&mut world, 1);
+    assert!(world.stop_tween(rough, true).unwrap());
+    assert!(close(roughness(&world), 1.0), "completed: where it goes");
+    assert_eq!(state(world.bevy_world(), rough), TweenState::Done);
+
+    world.start_material_tween(material, "roughness", &[0.0], None, slow).unwrap();
+    world.start_material_tween(material, "metallic", &[1.0], None, slow).unwrap();
+    frames(&mut world, 1);
+    assert_eq!(world.stop_material_tweens(material).unwrap(), 2);
+    let stopped_at = roughness(&world);
+    frames(&mut world, 3);
+    assert!(close(roughness(&world), stopped_at), "stopped where it was");
+}
+
+/// A tween of a material let go of ends as gone once the material is, and a name the material has
+/// no value of, or numbers that do not fit it, are refused.
+#[test]
+fn a_materials_tween_ends_with_its_material() {
+    let mut world = world();
+    let material = world.create_material(&crate::asset::MaterialSpec::default()).unwrap();
+    let id = world
+        .start_material_tween(material, "metallic", &[1.0], None, timing(10.0, Ease::Linear))
+        .unwrap();
+    frames(&mut world, 1);
+    world.release_asset(material).unwrap();
+    frames(&mut world, 4);
+    assert_eq!(state(world.bevy_world(), id), TweenState::Gone);
+
+    let other = world.create_material(&crate::asset::MaterialSpec::default()).unwrap();
+    assert!(matches!(
+        world.start_material_tween(other, "speed", &[1.0], None, timing(1.0, Ease::Linear)),
+        Err(crate::error::AbyssError::InvalidMaterial(_))
+    ));
+    assert!(matches!(
+        world.start_material_tween(other, "color", &[1.0], None, timing(1.0, Ease::Linear)),
+        Err(crate::error::AbyssError::InvalidAnimation(_))
+    ));
+}

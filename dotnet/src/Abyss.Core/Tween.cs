@@ -135,7 +135,7 @@ public enum TweenState
 }
 
 /// <summary>
-/// A tween started, as <see cref="World.Tween"/> gives it: what <see cref="World.StateOf(TweenId)"/> says how it is
+/// A tween started, as <see cref="World.Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/> gives it: what <see cref="World.StateOf(TweenId)"/> says how it is
 /// getting on by, and <see cref="World.StopTween(TweenId)"/> and <see cref="World.CompleteTween(TweenId)"/> take.
 /// </summary>
 /// <param name="Value">Its id, the world's: never 0.</param>
@@ -276,8 +276,8 @@ public sealed unsafe partial class World
     /// a game asking every frame does, goes on as it was, so asking again changes nothing and makes nothing.
     /// </para>
     /// <para>
-    /// Not from a system, whose frame may be running: there, <see cref="CommandBuffer.Tween"/>. A flow waits for
-    /// one with <see cref="GameCode.Tween"/>.
+    /// Not from a system, whose frame may be running: there, <see cref="CommandBuffer.Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/>. A flow waits for
+    /// one with <see cref="GameCode.Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/>.
     /// </para>
     /// </remarks>
     /// <example>
@@ -336,7 +336,7 @@ public sealed unsafe partial class World
     }
 
     /// <summary>How a tween is getting on, or how it ended.</summary>
-    /// <param name="tween">The tween, as <see cref="Tween"/> gave it.</param>
+    /// <param name="tween">The tween, as <see cref="Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/> gave it.</param>
     public TweenState StateOf(TweenId tween)
     {
         ThrowIfDisposed();
@@ -346,7 +346,7 @@ public sealed unsafe partial class World
     }
 
     /// <summary>Stops a tween where it is, which it leaves its field at; whether it was running.</summary>
-    /// <param name="tween">The tween, as <see cref="Tween"/> gave it.</param>
+    /// <param name="tween">The tween, as <see cref="Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/> gave it.</param>
     public bool StopTween(TweenId tween)
     {
         ThrowIfDisposed();
@@ -356,7 +356,7 @@ public sealed unsafe partial class World
     }
 
     /// <summary>Ends a tween at once where it goes, its field put there; whether it was running.</summary>
-    /// <param name="tween">The tween, as <see cref="Tween"/> gave it.</param>
+    /// <param name="tween">The tween, as <see cref="Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/> gave it.</param>
     public bool CompleteTween(TweenId tween)
     {
         ThrowIfDisposed();
@@ -386,7 +386,7 @@ public abstract partial class GameCode
     };
 
     /// <summary>
-    /// Starts a tween as <see cref="World.Tween"/> does, and waits for it to end: true once it got where it was
+    /// Starts a tween as <see cref="World.Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/> does, and waits for it to end: true once it got where it was
     /// going, false once it was stopped, replaced, or its entity went. Awaited one after another in a flow, tweens
     /// play in turn; started first and awaited after, at once.
     /// </summary>
@@ -400,7 +400,7 @@ public abstract partial class GameCode
     /// await fade;
     /// </code>
     /// </example>
-    /// <inheritdoc cref="World.Tween" path="/param"/>
+    /// <inheritdoc cref="World.Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)" path="/param"/>
     /// <exception cref="ArgumentOutOfRangeException">The seconds or the delay are less than 0 or not numbers, or the loops less than 0.</exception>
     /// <exception cref="AbyssException">The entity is gone, does not carry the field's component, or is in a world made without assets.</exception>
     public ValueTask<bool> Tween<T>(ulong entity, Field<T> field, T to, float seconds, Ease ease = Ease.OutQuad, float delay = 0, int loops = 1, bool pingPong = false, bool unscaled = false, T? from = null)
@@ -411,18 +411,18 @@ public abstract partial class GameCode
     /// Waits for a tween to end: true once it got where it was going, false once it was stopped, replaced, or its
     /// entity went.
     /// </summary>
-    /// <param name="tween">The tween, as <see cref="World.Tween"/> gave it.</param>
+    /// <param name="tween">The tween, as <see cref="World.Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/> gave it.</param>
     public ValueTask<bool> Ended(TweenId tween) => WaitFor(s_tweenEnded, number: tween.Value);
 }
 
 public sealed partial class CommandBuffer
 {
     /// <summary>
-    /// Records starting a tween as <see cref="World.Tween"/> does, once the buffer is applied: what a system starts one
+    /// Records starting a tween as <see cref="World.Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/> does, once the buffer is applied: what a system starts one
     /// with. An entity gone by then is skipped, and a tween the engine refuses, a field the entity does not carry, is
     /// said in the log. Needs <see cref="StructuralAccess.AndAnimate"/>.
     /// </summary>
-    /// <inheritdoc cref="World.Tween" path="/param"/>
+    /// <inheritdoc cref="World.Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)" path="/param"/>
     /// <exception cref="ArgumentOutOfRangeException">The seconds or the delay are less than 0 or not numbers, or the loops less than 0.</exception>
     public void Tween<T>(ulong entity, Field<T> field, T to, float seconds, Ease ease = Ease.OutQuad, float delay = 0, int loops = 1, bool pingPong = false, bool unscaled = false, T? from = null)
         where T : unmanaged

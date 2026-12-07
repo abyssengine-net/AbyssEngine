@@ -385,6 +385,48 @@ public sealed class AddressGeneratorTests
     }
 
     /// <summary>
+    /// A game's <c>Shaders</c> holds the keys of Bevy's own surface under <c>Standard</c>, the engine's each, as the
+    /// engine declares them; a shader of the game's named <c>standard</c> takes another name.
+    /// </summary>
+    [Fact]
+    public void ShadersHoldsTheStandardSurfacesKeys()
+    {
+        const string Shaders = @"C:\Game\shaders";
+        (string Path, string Text)[] files =
+        [
+            ($@"{Shaders}\standard.wesl.abyss", """{ "version": 1, "guid": "dab96d3d57fc4bf3838c33b700ef6274" }"""),
+        ];
+        const string code = """
+            using System.Numerics;
+            using Abyss.Core;
+
+            namespace Space.Game;
+
+            public static class Probe
+            {
+                public static void Shine(World world, MaterialId coin)
+                {
+                    world.Tween(coin, Shaders.Standard.Color, to: Vector4.Zero, seconds: 0.3f);
+                    world.Set(coin, Shaders.Standard.Metallic, 1f);
+                    ShaderAddress own = Shaders.StandardShader;
+                }
+            }
+            """;
+
+        (Compilation output, string generated, _) = Run(code, [.. Project, .. files], shaders: Shaders);
+
+        Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+        Assert.Contains("internal static class Standard", generated, StringComparison.Ordinal);
+        string[] forwarded = [.. System.Text.RegularExpressions.Regex.Matches(generated, @"ShaderParameter<(?<type>[^>]+)> (?<name>\w+) => global::Abyss\.Core\.Shaders\.Standard\.\k<name>;")
+            .Select(found => $"{found.Groups["name"].Value}:{found.Groups["type"].Value.Replace("global::System.Numerics.", string.Empty, StringComparison.Ordinal)}")];
+        string[] declared = [.. typeof(global::Abyss.Core.Shaders.Standard).GetProperties()
+            .Select(property => $"{property.Name}:{Short(property.PropertyType.GetGenericArguments()[0])}")];
+        Assert.Equal(declared, forwarded);
+
+        static string Short(Type type) => type == typeof(float) ? "float" : type.Name;
+    }
+
+    /// <summary>
     /// A model's blend shapes have keys under <c>BlendShapes</c> on its own, each by its name, a
     /// <c>BlendShapeKey</c> carrying the shape's name, its place on its mesh (-1 where its meshes
     /// differ) and the model's identity; a name made the same word twice, or one a key inherits,

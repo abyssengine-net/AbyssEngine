@@ -2908,6 +2908,18 @@
           "summary": "One value a shader takes, as its WGSL declares it."
         },
         {
+          "page": "abyss.core.shaders",
+          "title": "Shaders",
+          "kind": "Class",
+          "summary": "The engine's own shader keys: Shaders.Standard, the values of Bevy's own surface."
+        },
+        {
+          "page": "abyss.core.shaders.standard",
+          "title": "Shaders.Standard",
+          "kind": "Class",
+          "summary": "The values of Bevy's own surface, the standard material: set, read and tweened by these keys as a game's shader's are - world.Tween(coin, Shaders.Standard.Color, to: clear, seconds: 0.3f)."
+        },
+        {
           "page": "abyss.core.sharedtext",
           "title": "SharedText",
           "kind": "Record struct",

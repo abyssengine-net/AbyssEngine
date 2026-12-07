@@ -974,10 +974,10 @@ fn a_material_s_values_are_set_and_read_by_name() {
     ));
 }
 
-/// Bevy's own surface is described by numbers and a shader's material by names; each refuses the
-/// other's calls, saying why.
+/// Bevy's own surface is described by a spec and a shader's material by its shader's names: a shader's has no
+/// spec, and Bevy's takes only its own names, those of `Shaders.Standard`, refusing a shader's.
 #[test]
-fn a_shader_s_material_has_no_spec_and_bevy_s_has_no_names() {
+fn a_shader_s_material_has_no_spec_and_bevy_s_has_only_its_own_names() {
     let (mut world, _root) = project("kinds", &[("glow.wgsl", GLOW)]);
     let shader = world.load_shader("glow.wgsl").unwrap();
     let shaded = world.create_shader_material(shader).unwrap();
@@ -992,9 +992,10 @@ fn a_shader_s_material_has_no_spec_and_bevy_s_has_no_names() {
         Err(AbyssError::InvalidMaterial(_))
     ));
     assert!(matches!(
-        world.set_value(standard, "color", &[0; 4]),
+        world.set_value(standard, "speed", &[0]),
         Err(AbyssError::InvalidMaterial(_))
     ));
+    world.set_value(standard, "color", &[0; 4]).unwrap();
     assert_eq!(world.shader_of(standard).unwrap(), None);
     assert!(matches!(world.create_shader_material(standard), Err(AbyssError::AssetNotFound(_))));
 }

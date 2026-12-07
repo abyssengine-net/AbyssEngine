@@ -42,6 +42,34 @@ A rotation turns the shorter way round. A color is in sRGB from 0 to 1, alpha la
 
 Your game's build adds your own components to `Fields`: `Fields.Wobble.Offset` for a `Vector3` field `Offset` of a component `Wobble`. A tween moves a component's number fields, its `Vector2`, `Vector3`, `Vector4` and `Quaternion` fields, and a struct's X, Y, Z and W numbers as a vector. A whole number moves through the numbers between and rounds.
 
+## Materials
+
+A tween also moves a material's values. Give it the material and the value's key: one of your shader's, such as `Shaders.Glow.Speed` (see [Shaders](../graphics/shaders.md#from-code)), or one of the Standard material's under `Shaders.Standard`.
+
+```csharp
+world.Tween(coinMaterial, Shaders.Standard.Color, to: new Vector4(1, 0.8f, 0, 0), seconds: 0.3f);
+await flow.Tween(glow, Shaders.Glow.Speed, to: 6f, seconds: 0.5f);
+context.Commands.Tween(lamp, Shaders.Standard.Emissive, to: bright, seconds: 0.2f);
+```
+
+| Standard key | Type |
+| --- | --- |
+| `Color`, `Emissive` | `Vector4`, a linear color |
+| `Metallic`, `Roughness`, `Reflectance` | `float`, from 0 to 1 |
+| `AlphaCutoff` | `float`: where a material whose **Transparency** is **Mask** cuts |
+| `Tiling`, `Offset` | `Vector2` |
+
+The tween changes the material itself, so everything drawn with it changes. To tween one entity alone, give it a copy of its own first:
+
+```csharp
+MaterialId own = context.Assets.CopyMaterial(context.Assets.MaterialOf(coin)!.Value);
+context.Commands.SetMaterial(coin, own);   // the system declares AndSetMaterial and AndAnimate
+context.Commands.Tween(own, Shaders.Standard.Color, to: clear, seconds: 0.3f);
+context.Assets.Release(own);               // the coin keeps it
+```
+
+A whole number moves through the numbers between and rounds. A matrix isn't tweened. `world.StopTweens(material)` stops every tween of a material. When you press **Stop** in the editor, every material is put back as it was when you pressed **Play**.
+
 ## One tween per value
 
 A tween replaces the one already moving its value. Asking for the same tween again carries it on, so a system can ask for the tween it wants every frame. While a tween moves a value, it wins over a clip that animates it.
@@ -87,6 +115,7 @@ An ease sets how a tween speeds up and slows down on its way. `In` eases start s
 - [GameCode](../../api/abyss.core.gamecode.md): tweens awaited in a flow.
 - [CommandBuffer](../../api/abyss.core.commandbuffer.md): tweens started from a system.
 - [Fields](../../api/abyss.core.fields.md) and [Field\<T\>](../../api/abyss.core.field-1.md): the values a tween moves.
+- [ShaderParameter\<T\>](../../api/abyss.core.shaderparameter-1.md) and [Shaders.Standard](../../api/abyss.core.shaders.standard.md): the values of a material a tween moves.
 - [Ease](../../api/abyss.core.ease.md), [TweenId](../../api/abyss.core.tweenid.md), [TweenState](../../api/abyss.core.tweenstate.md), [UiLength](../../api/abyss.core.uilength.md) and [Loops](../../api/abyss.core.loops.md).
 
 ## See also

@@ -114,6 +114,31 @@ public sealed unsafe partial class World
 
         return new WorldSnapshot(this, snapshot);
     }
+
+    /// <summary>
+    /// Keeps what every entity holds as <see cref="Snapshot"/> does, and every material the world holds besides:
+    /// what an editor keeps as a game begins to play, so that <see cref="WorldSnapshot.Restore"/> also puts back what
+    /// the game did to a material - a value set, a tween - stopping its tweens of materials first.
+    /// </summary>
+    /// <remarks>
+    /// A material file's is read again from its file, which keeps what the Inspector saved to it as the game played;
+    /// any other material is put back as it was. Only what changed is put back.
+    /// </remarks>
+    /// <inheritdoc cref="Snapshot" path="/param"/>
+    /// <exception cref="AbyssException">An id in <paramref name="except"/> is not one.</exception>
+    public WorldSnapshot SnapshotForPlay(ReadOnlySpan<ulong> except = default)
+    {
+        ThrowIfDisposed();
+
+        nint snapshot;
+        fixed (ulong* ids = except)
+        {
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_world_snapshot_for_play(_handle, ids, (uint)except.Length, &snapshot));
+        }
+
+        return new WorldSnapshot(this, snapshot);
+    }
 }
 
 /// <summary>What a world's entities held at one moment, to restore onto the same entities.</summary>

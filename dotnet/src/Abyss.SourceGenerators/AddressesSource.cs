@@ -71,8 +71,36 @@ public static class AddressesSource
         writer.Line($"{access} static class {AddressCodeNames.Shaders}");
         writer.Open();
         Body(writer, shaders, access);
+        if (shaders.Keys.Count + shaders.Classes.Count > 0)
+        {
+            writer.Blank();
+        }
+
+        Standard(writer, access);
         writer.Close();
         return writer.ToString();
+    }
+
+    /// <summary>The keys of Bevy's own surface, the engine's, under <c>Shaders.Standard</c> with the shaders' own.</summary>
+    private static void Standard(IndentedWriter writer, string access)
+    {
+        writer.Line($"/// <summary>The values of Bevy's own surface, the standard material, set, read and tweened as a shader's are: <c>context.Assets.Set(material, {AddressCodeNames.Shaders}.{AddressCodeNames.Standard}.Metallic, 1f)</c>.</summary>");
+        writer.Line($"{access} static class {AddressCodeNames.Standard}");
+        writer.Open();
+        bool first = true;
+        foreach ((string name, string type) in AddressCodeNames.StandardValues)
+        {
+            if (!first)
+            {
+                writer.Blank();
+            }
+
+            first = false;
+            writer.Line($"/// <summary>The surface's {name}, as the engine's <c>Abyss.Core.Shaders.Standard.{name}</c> says.</summary>");
+            writer.Line($"{access} static global::Abyss.Core.ShaderParameter<{type}> {name} => global::Abyss.Core.Shaders.Standard.{name};");
+        }
+
+        writer.Close();
     }
 
     /// <summary>A class's keys, its models' types and its folders' classes.</summary>

@@ -498,4 +498,43 @@ impl AbyssWorld {
         let target = entity_of(entity)?;
         Ok(crate::tween::stop_all(self.try_bevy_world_mut()?, target))
     }
+
+    /// Starts a tween of `material`'s value `name` - a value of the shader it runs, or of Bevy's own
+    /// surface - to `to`, as `timing` says; from `from`, or from what it holds once its delay is
+    /// over. See [`crate::tween::start_material`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidMaterial`] for a name the material has no value of;
+    /// [`AbyssError::AssetNotFound`] or [`AbyssError::AssetReleased`] for an id naming no material;
+    /// and as [`crate::tween::start_material`].
+    pub fn start_material_tween(
+        &mut self,
+        material: u64,
+        name: &str,
+        to: &[f32],
+        from: Option<&[f32]>,
+        timing: crate::tween::TweenTiming,
+    ) -> AbyssResult<u64> {
+        let value = self.asset_registry.material_value(material, name)?;
+        crate::tween::start_material(
+            self.try_bevy_world_mut()?,
+            material,
+            name,
+            value,
+            to,
+            from,
+            timing,
+        )
+    }
+
+    /// Stops every tween of `material`'s values where each is; how many there were. See
+    /// [`crate::tween::stop_all_material`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AssetsNotEnabled`] in a world with no Bevy world.
+    pub fn stop_material_tweens(&mut self, material: u64) -> AbyssResult<usize> {
+        Ok(crate::tween::stop_all_material(self.try_bevy_world_mut()?, material))
+    }
 }

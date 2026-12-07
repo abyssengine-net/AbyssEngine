@@ -253,6 +253,34 @@ pub unsafe extern "C" fn abyss_world_snapshot(
     })
 }
 
+/// [`abyss_world_snapshot`], keeping a copy of every material the world holds besides: what an
+/// editor keeps as a game begins to play, so that restoring it puts back what the game did to a
+/// material. See `abyss_core::world::AbyssWorld::snapshot_for_play`.
+///
+/// # Safety
+///
+/// As [`abyss_world_snapshot`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_world_snapshot_for_play(
+    world: *mut AbyssWorldHandle,
+    except: *const u64,
+    except_count: u32,
+    out_snapshot: *mut *mut AbyssSnapshotHandle,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let except = unsafe { slice_from(except, except_count, "except") }?;
+
+        let snapshot = handle.world.snapshot_for_play(except)?;
+        let boxed = Box::new(AbyssSnapshotHandle { snapshot });
+
+        // SAFETY: forwarded to the caller's obligation on `out_snapshot`.
+        unsafe { write_out(out_snapshot, Box::into_raw(boxed), "out_snapshot") }
+    })
+}
+
 /// Puts every entity back as `snapshot` has it. What the restore did is then in
 /// [`abyss_snapshot_report`].
 ///

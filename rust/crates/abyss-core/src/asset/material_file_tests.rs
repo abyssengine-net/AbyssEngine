@@ -779,6 +779,71 @@ fn stop_puts_back_a_files_material_as_the_file_is_now() {
     assert_eq!(world.asset_path(standard).unwrap(), "materials/red.mat");
 }
 
+/// What a game does to a material as it plays is put back as it stops: a material file's read again
+/// from its file, which keeps what the Inspector saved to it meanwhile, and a material of no file's
+/// as it was when play began; a tween of one still running is stopped, not left to move it on. An
+/// undo's snapshot keeps no materials, and puts none back.
+#[test]
+fn stop_puts_back_what_the_game_did_to_a_material() {
+    let (mut world, root) = project("played-values");
+    let hot_file = |color: [f32; 4]| json!({ "abyssMaterial": 1, "shader": "shaders/glow.wgsl", "values": { "speed": 2, "color": color } });
+    write(&root, "hot.mat", hot_file([1.0, 0.5, 0.0, 1.0]));
+    write(
+        &root,
+        "red.mat",
+        json!({ "abyssMaterial": 1, "values": { "base_color": [1, 0, 0, 1], "metallic": 0 } }),
+    );
+    let hot = world.load_material("materials/hot.mat").unwrap();
+    let red = world.load_material("materials/red.mat").unwrap();
+    let made = world.create_material(&MaterialSpec::default()).unwrap();
+    world.set_value(made, "roughness", &[0.25f32.to_bits()]).unwrap();
+    let bits = |numbers: &[f32]| numbers.iter().map(|number| number.to_bits()).collect::<Vec<_>>();
+    let mut played = world.snapshot_for_play(&[]).unwrap();
+
+    // The game sets values and tweens one as it plays...
+    world.set_value(hot, "speed", &bits(&[9.0])).unwrap();
+    world.set_value(red, "metallic", &bits(&[1.0])).unwrap();
+    world.set_value(made, "roughness", &bits(&[1.0])).unwrap();
+    let slow = crate::tween::TweenTiming {
+        seconds: 100.0,
+        delay: 0.0,
+        ease: crate::tween::Ease::Linear,
+        loops: 1,
+        ping_pong: false,
+        unscaled: true,
+    };
+    let tween = world.start_material_tween(red, "reflectance", &[1.0], Some(&[0.9]), slow).unwrap();
+    world.update_bevy().unwrap();
+    // ...and the Inspector saves a change of the file's color, which it gives the material too.
+    write(&root, "hot.mat", hot_file([0.0, 1.0, 0.0, 1.0]));
+    world.set_value(hot, "color", &bits(&[0.0, 1.0, 0.0, 1.0])).unwrap();
+    assert!(floats(&world, red, "reflectance")[0] > 0.85, "the tween moved it");
+
+    world.restore(&mut played).unwrap();
+    assert_eq!(floats(&world, hot, "speed"), [2.0], "the file's");
+    assert_eq!(
+        floats(&world, hot, "color"),
+        [0.0, 1.0, 0.0, 1.0],
+        "what the Inspector saved stays"
+    );
+    assert_eq!(floats(&world, red, "metallic"), [0.0]);
+    assert_eq!(floats(&world, made, "roughness"), [0.25], "a material of no file as it was");
+    assert_eq!(crate::tween::state(world.bevy_world(), tween), crate::tween::TweenState::Stopped);
+    world.update_bevy().unwrap();
+    assert_eq!(
+        floats(&world, red, "reflectance"),
+        [0.5],
+        "put back: Bevy's as the file does not say"
+    );
+    world.update_bevy().unwrap();
+    assert_eq!(floats(&world, red, "reflectance"), [0.5], "and not moved on");
+
+    let mut undo = world.snapshot(&[]).unwrap();
+    world.set_value(made, "roughness", &bits(&[0.5])).unwrap();
+    world.restore(&mut undo).unwrap();
+    assert_eq!(floats(&world, made, "roughness"), [0.5], "an undo's keeps no materials");
+}
+
 /// A material file renamed, and then its folder moved, is known by where it is now: the same id,
 /// named by its new path, found by it, and changed by an edit of the file there; a shader named
 /// like it in the shaders' folder is not moved with it, nor with the folder.

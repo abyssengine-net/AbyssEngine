@@ -1,6 +1,7 @@
 //! Shaders: loaded by path, compiled variants, and the materials that run a game's shader.
 
 use super::*;
+use crate::material_values::{MaterialValue, StandardValue};
 
 /// A game's shaders and the materials that run them; see [`crate::shading`].
 impl AssetRegistry {
@@ -518,21 +519,35 @@ impl AssetRegistry {
         name: &str,
         words: &[u32],
     ) -> AbyssResult<()> {
-        let (handle, param) = self.value(material, name)?;
+        let value = self.material_value(material, name)?;
 
-        if words.len() != param.count as usize {
+        if words.len() != value.count() {
             return Err(AbyssError::InvalidMaterial(format!(
                 "`{name}` holds {} numbers, and {} were given",
-                param.count,
+                value.count(),
                 words.len()
             )));
         }
 
-        let mut materials = world
-            .get_resource_mut::<Assets<ShaderMaterial>>()
-            .ok_or(AbyssError::AssetsNotEnabled)?;
-        let mut running = materials.get_mut(&handle).ok_or(AbyssError::AssetNotFound(material))?;
-        running.write(&param, words);
+        match &value {
+            MaterialValue::Shaded { material: asset, param } => {
+                let mut materials = world
+                    .get_resource_mut::<Assets<ShaderMaterial>>()
+                    .ok_or(AbyssError::AssetsNotEnabled)?;
+                let mut running =
+                    materials.get_mut(*asset).ok_or(AbyssError::AssetNotFound(material))?;
+                running.write(param, words);
+            }
+            MaterialValue::Standard { .. } => {
+                let numbers: Vec<f32> = words.iter().map(|&word| f32::from_bits(word)).collect();
+                if !world.contains_resource::<Assets<StandardMaterial>>() {
+                    return Err(AbyssError::AssetsNotEnabled);
+                }
+                if !value.write(world, &numbers) {
+                    return Err(AbyssError::AssetNotFound(material));
+                }
+            }
+        }
         Ok(())
     }
 
@@ -542,12 +557,45 @@ impl AssetRegistry {
     ///
     /// As [`set_value`](Self::set_value).
     pub fn get_value(&self, world: &World, material: u64, name: &str) -> AbyssResult<Vec<u32>> {
-        let (handle, param) = self.value(material, name)?;
+        match self.material_value(material, name)? {
+            MaterialValue::Shaded { material: asset, param } => {
+                let materials = world
+                    .get_resource::<Assets<ShaderMaterial>>()
+                    .ok_or(AbyssError::AssetsNotEnabled)?;
+                let running = materials.get(asset).ok_or(AbyssError::AssetNotFound(material))?;
+                Ok(running.read(&param))
+            }
+            standard @ MaterialValue::Standard { .. } => {
+                let numbers = standard.read(world).ok_or(AbyssError::AssetNotFound(material))?;
+                Ok(numbers.into_iter().map(f32::to_bits).collect())
+            }
+        }
+    }
 
-        let materials =
-            world.get_resource::<Assets<ShaderMaterial>>().ok_or(AbyssError::AssetsNotEnabled)?;
-        let running = materials.get(&handle).ok_or(AbyssError::AssetNotFound(material))?;
-        Ok(running.read(&param))
+    /// The value `name` of the material `material`, which code sets by its key and a tween moves:
+    /// one of the shader's it runs, or one of Bevy's own surface by a [`StandardValue`]'s name.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidMaterial`] for a name the material has no value of;
+    /// [`AbyssError::AssetNotFound`] or [`AbyssError::AssetReleased`] for an id naming no material.
+    pub fn material_value(&self, material: u64, name: &str) -> AbyssResult<MaterialValue> {
+        if AssetKind::of(material) == Some(AssetKind::ShaderMaterial)
+            && self.shaded.contains(material)
+        {
+            let (handle, param) = self.value(material, name)?;
+            return Ok(MaterialValue::Shaded { material: handle.id(), param });
+        }
+
+        let handle = self.material(material)?;
+        let value = StandardValue::named(name).ok_or_else(|| {
+            AbyssError::InvalidMaterial(format!(
+                "{} is Bevy's own surface, which has no value called `{name}`; it has {}",
+                named(material),
+                listed(StandardValue::ALL.iter().map(|value| value.name()))
+            ))
+        })?;
+        Ok(MaterialValue::Standard { material: handle.id(), value })
     }
 
     /// Says how a material running a shader is drawn over what is behind it, for everything drawn

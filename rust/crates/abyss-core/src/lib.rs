@@ -95,6 +95,7 @@ pub mod localization;
 pub mod log;
 #[cfg(target_os = "android")]
 pub mod logcat;
+pub mod material_values;
 pub mod model;
 pub mod native;
 pub mod order;

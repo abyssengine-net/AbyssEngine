@@ -88,6 +88,9 @@ partial class TweensView
                 case TweenShow.Bob:
                     _tweens.Add(World.Tween(entity, Fields.Wobble.Height, to: show.By.X, seconds: show.Seconds, ease: Ease.InOutSine, loops: Loops.Forever, pingPong: true, from: 0f));
                     break;
+                case TweenShow.Shine when World.MaterialOf(entity) is { } material:
+                    _tweens.Add(World.Tween(material, Shaders.Standard.Emissive, to: new Vector4(show.By, 1f), seconds: show.Seconds, ease: Ease.InOutSine, loops: Loops.Forever, pingPong: true, from: Vector4.Zero));
+                    break;
             }
         }
     }

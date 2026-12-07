@@ -31,12 +31,14 @@ pub mod material_binary;
 pub mod material_file;
 mod meshes;
 mod models;
+mod played;
 mod rebind;
 mod render_textures;
 mod shaders;
 pub(crate) mod unread;
 
 pub use attach::{attach_material, attach_mesh, attach_meshes};
+pub use played::MaterialCopies;
 pub(crate) use rebind::rebind_users;
 use rebind::{repoint, repoint_from};
 use shaders::default_prepass;

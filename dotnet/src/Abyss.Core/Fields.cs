@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Abyss.Core;
 
 /// <summary>
-/// The engine's components' fields a tween moves (<see cref="World.Tween"/>), each typed by what it holds. A game's
+/// The engine's components' fields a tween moves (<see cref="World.Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/>), each typed by what it holds. A game's
 /// build writes the game's own <c>Fields</c>, with these and the game's components' fields beside them:
 /// <c>Fields.Transform.Translation</c>, <c>Fields.Wobble.Offset</c>.
 /// </summary>

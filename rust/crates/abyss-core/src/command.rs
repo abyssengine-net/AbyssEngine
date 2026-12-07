@@ -135,6 +135,11 @@ pub enum CommandKind {
     /// where its flags say, each an `f32`, and the names, UTF-8, one to a line. An entity that has
     /// gone is skipped, and a tween refused is said in the log. See [`crate::tween::start`].
     Tween = 14,
+    /// Start a tween of one material's value: laid out as [`Tween`](Self::Tween) is, with the
+    /// material's id where the entity's is, the unit unused, and the value's name where the fields'
+    /// are. A material that has gone is skipped, and a tween refused is said in the log. See
+    /// [`crate::tween::start_material`].
+    MaterialTween = 15,
 }
 
 impl CommandKind {
@@ -156,6 +161,7 @@ impl CommandKind {
             12 => Some(Self::SetList),
             13 => Some(Self::SetName),
             14 => Some(Self::Tween),
+            15 => Some(Self::MaterialTween),
             _ => None,
         }
     }
@@ -438,6 +444,10 @@ pub unsafe fn apply(
                 // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
                 outcome.added += unsafe { apply_tween(world, header, data, ids) };
             }
+            CommandKind::MaterialTween => {
+                // SAFETY: as above.
+                outcome.added += unsafe { apply_material_tween(world, header, data, ids) };
+            }
             CommandKind::Despawn => {
                 outcome.despawned += apply_despawn(world, ids)?;
             }
@@ -562,8 +572,9 @@ unsafe fn check(
             core::str::from_utf8(bytes).map_err(|_| AbyssError::InvalidUtf8)?;
             required
         }
-        // The entity and eight numbers, then what it goes to and from, then the names, UTF-8.
-        CommandKind::Tween => {
+        // The entity, or the material, and eight numbers, then what it goes to and from, then the
+        // names, UTF-8.
+        CommandKind::Tween | CommandKind::MaterialTween => {
             if count != 1 || offset.checked_add(TWEEN_HEAD).is_none_or(|end| end > data_len) {
                 return Err(AbyssError::CommandOutOfBounds { offset: header.data_offset });
             }
@@ -710,50 +721,113 @@ unsafe fn apply_tween(
     ids: &[u64],
 ) -> u32 {
     // SAFETY: as the function's safety says.
-    let base = unsafe { data.add(header.data_offset as usize) };
-    // SAFETY: as above; the head holds the eight numbers after the entity.
-    let word = |at: usize| unsafe { base.add(8 + at * 4).cast::<u32>().read_unaligned() };
-    let (flags, numbers, names) = (word(4), word(6) as usize, word(7) as usize);
-    let floats = |at: usize| -> Vec<f32> {
-        (0..numbers)
-            .map(|i| {
-                // SAFETY: as above; `f32`s read unaligned.
-                unsafe { base.add(at + i * 4).cast::<f32>().read_unaligned() }
-            })
-            .collect()
-    };
-    let to = floats(TWEEN_HEAD);
-    let from = (flags & 4 != 0).then(|| floats(TWEEN_HEAD + numbers * 4));
-    let sets = if flags & 4 != 0 { 2 } else { 1 };
-    // SAFETY: as above; pass 1 proved the names UTF-8.
-    let fields = unsafe {
-        core::str::from_utf8_unchecked(core::slice::from_raw_parts(
-            base.add(TWEEN_HEAD + numbers * 4 * sets),
-            names,
-        ))
-    };
-    let Some(ease) = crate::tween::Ease::from_number(word(2)) else {
-        bevy_log::warn!("A tween was not started: {} is no ease a tween knows", word(2));
+    let Some(asked) = (unsafe { TweenAsked::read(header, data) }) else {
         return 0;
     };
-    let timing = crate::tween::TweenTiming {
-        seconds: f32::from_bits(word(0)),
-        delay: f32::from_bits(word(1)),
-        ease,
-        loops: word(3),
-        ping_pong: flags & 1 != 0,
-        unscaled: flags & 2 != 0,
-    };
-    let unit =
-        crate::model::animation::LengthUnit::ALL.get(word(5) as usize).copied().unwrap_or_default();
-    let fields: Vec<&str> = fields.split('\n').collect();
-    match world.start_tween(ids[0], &fields, &to, from.as_deref(), unit, timing) {
+    let unit = crate::model::animation::LengthUnit::ALL
+        .get(asked.unit as usize)
+        .copied()
+        .unwrap_or_default();
+    let fields: Vec<&str> = asked.names.split('\n').collect();
+    match world.start_tween(ids[0], &fields, &asked.to, asked.from.as_deref(), unit, asked.timing) {
         Ok(_) => 1,
         Err(AbyssError::EntityNotFound(_) | AbyssError::MalformedEntityId(_)) => 0,
         Err(refused) => {
             bevy_log::warn!("A tween of {} was not started: {refused}", fields.join(", "));
             0
         }
+    }
+}
+
+/// Applies [`CommandKind::MaterialTween`] to the material `ids` names: 1 where it started the
+/// tween, 0 where the material has gone or the tween was refused, which is said in the log.
+///
+/// # Safety
+///
+/// As [`apply_tween`].
+unsafe fn apply_material_tween(
+    world: &mut AbyssWorld,
+    header: &CommandHeader,
+    data: *const u8,
+    ids: &[u64],
+) -> u32 {
+    // SAFETY: as the function's safety says.
+    let Some(asked) = (unsafe { TweenAsked::read(header, data) }) else {
+        return 0;
+    };
+    match world.start_material_tween(
+        ids[0],
+        asked.names,
+        &asked.to,
+        asked.from.as_deref(),
+        asked.timing,
+    ) {
+        Ok(_) => 1,
+        Err(AbyssError::AssetNotFound(_) | AbyssError::AssetReleased(_)) => 0,
+        Err(refused) => {
+            bevy_log::warn!("A tween of a material's {} was not started: {refused}", asked.names);
+            0
+        }
+    }
+}
+
+/// What a [`CommandKind::Tween`] or [`CommandKind::MaterialTween`] asks for, read from its payload.
+struct TweenAsked<'a> {
+    timing: crate::tween::TweenTiming,
+    /// The unit a UI length goes in, as [`crate::model::animation::LengthUnit::ALL`] numbers it.
+    unit: u32,
+    to: Vec<f32>,
+    from: Option<Vec<f32>>,
+    /// The fields' names, one to a line, or the material's value's.
+    names: &'a str,
+}
+
+impl TweenAsked<'_> {
+    /// Reads the payload; none for an ease no tween knows, which is said in the log.
+    ///
+    /// # Safety
+    ///
+    /// As [`apply_tween`].
+    unsafe fn read(header: &CommandHeader, data: *const u8) -> Option<Self> {
+        // SAFETY: as the function's safety says.
+        let base = unsafe { data.add(header.data_offset as usize) };
+        // SAFETY: as above; the head holds the eight numbers after the id.
+        let word = |at: usize| unsafe { base.add(8 + at * 4).cast::<u32>().read_unaligned() };
+        let (flags, numbers, names) = (word(4), word(6) as usize, word(7) as usize);
+        let floats = |at: usize| -> Vec<f32> {
+            (0..numbers)
+                .map(|i| {
+                    // SAFETY: as above; `f32`s read unaligned.
+                    unsafe { base.add(at + i * 4).cast::<f32>().read_unaligned() }
+                })
+                .collect()
+        };
+        let sets = if flags & 4 != 0 { 2 } else { 1 };
+        // SAFETY: as above; pass 1 proved the names UTF-8.
+        let names = unsafe {
+            core::str::from_utf8_unchecked(core::slice::from_raw_parts(
+                base.add(TWEEN_HEAD + numbers * 4 * sets),
+                names,
+            ))
+        };
+        let Some(ease) = crate::tween::Ease::from_number(word(2)) else {
+            bevy_log::warn!("A tween was not started: {} is no ease a tween knows", word(2));
+            return None;
+        };
+        Some(Self {
+            timing: crate::tween::TweenTiming {
+                seconds: f32::from_bits(word(0)),
+                delay: f32::from_bits(word(1)),
+                ease,
+                loops: word(3),
+                ping_pong: flags & 1 != 0,
+                unscaled: flags & 2 != 0,
+            },
+            unit: word(5),
+            to: floats(TWEEN_HEAD),
+            from: (flags & 4 != 0).then(|| floats(TWEEN_HEAD + numbers * 4)),
+            names,
+        })
     }
 }
 
@@ -1450,10 +1524,10 @@ mod tests {
         let result = unsafe { apply(&mut f.world, &unknown_archetype, data.as_ptr(), data.len()) };
         assert!(matches!(result, Err(AbyssError::ArchetypeNotRegistered(99)),));
 
-        let unknown_kind = [CommandHeader { kind: 15, archetype: 0, count: 1, data_offset: 0 }];
+        let unknown_kind = [CommandHeader { kind: 16, archetype: 0, count: 1, data_offset: 0 }];
         // SAFETY: as above.
         let result = unsafe { apply(&mut f.world, &unknown_kind, data.as_ptr(), data.len()) };
-        assert!(matches!(result, Err(AbyssError::UnknownCommand(15)),));
+        assert!(matches!(result, Err(AbyssError::UnknownCommand(16)),));
     }
 
     #[test]

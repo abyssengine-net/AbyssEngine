@@ -21,6 +21,12 @@ public enum TweenShow
 
     /// <summary>Its <see cref="Wobble"/>'s height, to <see cref="Tweened.By"/>'s X and back: a game's own field.</summary>
     Bob,
+
+    /// <summary>
+    /// The light its material gives, to <see cref="Tweened.By"/> (red, green, blue) and back: a material's value, the
+    /// material itself changed, which is this entity's alone in the scene.
+    /// </summary>
+    Shine,
 }
 
 /// <summary>

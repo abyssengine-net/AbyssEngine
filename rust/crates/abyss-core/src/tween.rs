@@ -47,6 +47,7 @@ use crate::animation::values::{self, Held, Leaf, Place};
 use crate::animation::{CurveTargets, game_turn, put_game_turn, write_field};
 use crate::computed::ReflectComputed;
 use crate::error::{AbyssError, AbyssResult};
+use crate::material_values::MaterialValue;
 use crate::model::animation::LengthUnit;
 
 /// How many ended tweens are remembered, for game code to ask how each ended.
@@ -296,13 +297,44 @@ enum Channel {
     Turn { place: Place, from: Quat, to: Quat },
 }
 
-/// Every running tween's entity, by its id, and how each ended tween ended.
+/// Every running tween's entity, or material, by its id, and how each ended tween ended.
 #[derive(Resource, Default)]
 pub struct TweenStates {
     next: u64,
-    running: HashMap<u64, Entity>,
+    running: HashMap<u64, Moving>,
     ended: HashMap<u64, TweenState>,
     order: VecDeque<u64>,
+}
+
+/// What a running tween moves a value of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Moving {
+    /// An entity, its tween in the entity's [`Tweens`].
+    Entity(Entity),
+    /// A material, by the id game code knows it by, its tween in [`MaterialTweens`].
+    Material(u64),
+}
+
+/// The tweens moving materials' values: a material is an asset, not an entity, so they are kept
+/// here rather than on anything, and [`advance_materials`] moves them on.
+#[derive(Resource, Default)]
+pub struct MaterialTweens(Vec<MaterialTween>);
+
+/// One tween of a material's value: what it moves, and how far it is.
+struct MaterialTween {
+    id: u64,
+    /// The material, by the id game code knows it by.
+    material: u64,
+    /// What it moves, by its name: what a new tween of the same value takes the place of.
+    name: String,
+    value: MaterialValue,
+    to: Vec<f32>,
+    from: Option<Vec<f32>>,
+    /// Where it started, read once its delay is over.
+    start: Vec<f32>,
+    timing: TweenTiming,
+    elapsed: f32,
+    started: bool,
 }
 
 impl TweenStates {
@@ -327,6 +359,7 @@ pub fn install(app: &mut bevy_app::App) {
         return;
     }
     app.init_resource::<TweenStates>();
+    app.init_resource::<MaterialTweens>();
     app.register_type::<Tweens>();
     let moved = advance
         .after(crate::animation::AnimatorsSettled)
@@ -337,6 +370,203 @@ pub fn install(app: &mut bevy_app::App) {
         .before(bevy_ui::UiSystems::Content)
         .before(crate::ui::canvas::settle_styled);
     app.add_systems(bevy_app::PostUpdate, moved);
+}
+
+/// Starts a tween of `material`'s `value`, called `name`, to `to`, as `timing` says; from `from`,
+/// or from what the material holds once its delay is over. A tween of the same value of the same
+/// material running takes its place, ended as replaced, unless it is the same tween, which goes on
+/// and whose id is given back.
+///
+/// The material itself is changed, for everything drawn with it: to tween one entity's alone, game
+/// code gives it a copy first.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidAnimation`] for numbers that do not fit the value or are not numbers, and
+/// timing that is not; [`AbyssError::AssetsNotEnabled`] in a world made without assets.
+pub fn start_material(
+    world: &mut World,
+    material: u64,
+    name: &str,
+    value: MaterialValue,
+    to: &[f32],
+    from: Option<&[f32]>,
+    timing: TweenTiming,
+) -> AbyssResult<u64> {
+    let refuse = |why: String| Err(AbyssError::InvalidAnimation(why));
+    if !world.contains_resource::<MaterialTweens>() {
+        return Err(AbyssError::AssetsNotEnabled);
+    }
+    if !(timing.seconds.is_finite() && timing.seconds >= 0.0)
+        || !(timing.delay.is_finite() && timing.delay >= 0.0)
+    {
+        return refuse(format!(
+            "A tween takes seconds and a delay of 0 or more, not {} and {}",
+            timing.seconds, timing.delay
+        ));
+    }
+    if to.iter().chain(from.unwrap_or(&[])).any(|number| !number.is_finite()) {
+        return refuse("A tween goes to and from numbers, and one of them is not".to_owned());
+    }
+    if to.len() != value.count() || from.is_some_and(|from| from.len() != value.count()) {
+        return refuse(format!(
+            "`{name}` holds {} numbers, and a tween of it was given {}",
+            value.count(),
+            to.len()
+        ));
+    }
+
+    let tweens = world.resource::<MaterialTweens>();
+    if let Some(same) = tweens.0.iter().find(|tween| {
+        tween.material == material
+            && tween.name == name
+            && tween.to == to
+            && tween.from.as_deref() == from
+            && tween.timing == timing
+    }) {
+        return Ok(same.id);
+    }
+    let replaced: Vec<u64> = tweens
+        .0
+        .iter()
+        .filter(|tween| tween.material == material && tween.name == name)
+        .map(|tween| tween.id)
+        .collect();
+
+    let mut states = world.resource_mut::<TweenStates>();
+    for old in replaced {
+        states.end(old, TweenState::Replaced);
+    }
+    states.next += 1;
+    let id = states.next;
+    states.running.insert(id, Moving::Material(material));
+
+    let mut tweens = world.resource_mut::<MaterialTweens>();
+    tweens.0.retain(|running| !(running.material == material && running.name == name));
+    tweens.0.push(MaterialTween {
+        id,
+        material,
+        name: name.to_owned(),
+        value,
+        to: to.to_vec(),
+        from: from.map(<[f32]>::to_vec),
+        start: Vec::new(),
+        timing,
+        elapsed: 0.0,
+        started: false,
+    });
+    Ok(id)
+}
+
+/// Stops every tween of every material's, as a game played in an editor stops: unlike an entity's,
+/// whose [`Tweens`] go with what the game gave the entity, a material's tweens are the world's and
+/// would go on moving the material put back. How many there were.
+pub fn stop_every_material(world: &mut World) -> usize {
+    let Some(mut tweens) = world.get_resource_mut::<MaterialTweens>() else {
+        return 0;
+    };
+    let stopped: Vec<u64> = take(&mut tweens.0).into_iter().map(|tween| tween.id).collect();
+    let mut states = world.resource_mut::<TweenStates>();
+    for &id in &stopped {
+        states.end(id, TweenState::Stopped);
+    }
+    stopped.len()
+}
+
+/// Stops every tween moving `material`'s values where each is; how many there were.
+pub fn stop_all_material(world: &mut World, material: u64) -> usize {
+    let Some(mut tweens) = world.get_resource_mut::<MaterialTweens>() else {
+        return 0;
+    };
+    let mut stopped = Vec::new();
+    tweens.0.retain(|tween| {
+        let mine = tween.material == material;
+        if mine {
+            stopped.push(tween.id);
+        }
+        !mine
+    });
+    let mut states = world.resource_mut::<TweenStates>();
+    for &id in &stopped {
+        states.end(id, TweenState::Stopped);
+    }
+    stopped.len()
+}
+
+/// Moves every material's tween on by its clock, writing where each eases to, and ends those that
+/// got there; those whose material went end as gone. The last of [`advance`], so a material's
+/// tweens move where an entity's do, ordered against every other system as that one is.
+fn advance_materials(world: &mut World) {
+    if world.get_resource::<MaterialTweens>().is_none_or(|tweens| tweens.0.is_empty()) {
+        return;
+    }
+    let game = world.get_resource::<bevy_time::Time>().map_or(0.0, bevy_time::Time::delta_secs);
+    let real = world
+        .get_resource::<bevy_time::Time<bevy_time::Real>>()
+        .map_or(game, bevy_time::Time::delta_secs);
+
+    // Out of the resource while they move, as writing a material takes the world.
+    let mut tweens = take(&mut world.resource_mut::<MaterialTweens>().0);
+    let mut ended = Vec::new();
+    tweens.retain_mut(|tween| {
+        tween.elapsed += if tween.timing.unscaled { real } else { game };
+        let into = tween.elapsed - tween.timing.delay;
+        if into < 0.0 {
+            return true;
+        }
+        if !begin_material(world, tween) {
+            ended.push((tween.id, TweenState::Gone));
+            return false;
+        }
+        let done = finished(&tween.timing, into);
+        let at = if done { end_of(&tween.timing) } else { eased(&tween.timing, into) };
+        if !write_material(world, tween, at) {
+            ended.push((tween.id, TweenState::Gone));
+            return false;
+        }
+        if done {
+            ended.push((tween.id, TweenState::Done));
+        }
+        !done
+    });
+
+    // Tweens started while these moved, by a system writing a material, are kept after them.
+    let mut held = world.resource_mut::<MaterialTweens>();
+    tweens.append(&mut held.0);
+    held.0 = tweens;
+    let mut states = world.resource_mut::<TweenStates>();
+    for (id, state) in ended {
+        states.end(id, state);
+    }
+}
+
+/// Reads where `tween` starts from, once: what game code said, or what the material holds now.
+/// False once the material is gone.
+fn begin_material(world: &World, tween: &mut MaterialTween) -> bool {
+    if tween.started {
+        return true;
+    }
+    tween.started = true;
+    tween.start = match &tween.from {
+        Some(given) => given.clone(),
+        None => match tween.value.read(world) {
+            Some(now) => now,
+            None => return false,
+        },
+    };
+    true
+}
+
+/// Writes `tween`'s value where it is `at` of the way from where it started to where it goes;
+/// false once the material is gone.
+fn write_material(world: &mut World, tween: &MaterialTween, at: f32) -> bool {
+    let mut numbers = [0.0f32; 16];
+    let count = tween.to.len().min(numbers.len());
+    for (lane, slot) in numbers.iter_mut().enumerate().take(count) {
+        let from = tween.start.get(lane).copied().unwrap_or(tween.to[lane]);
+        *slot = from + (tween.to[lane] - from) * at;
+    }
+    tween.value.write(world, &numbers[..count])
 }
 
 /// Starts a tween of what `fields` name on `entity`, to `to`, as `timing` says; from `from`, or
@@ -422,7 +652,7 @@ pub fn start(
     }
     states.next += 1;
     let id = states.next;
-    states.running.insert(id, entity);
+    states.running.insert(id, Moving::Entity(entity));
     let tween = Tween {
         id,
         key,
@@ -458,10 +688,13 @@ pub fn state(world: &World, id: u64) -> TweenState {
 /// Stops the tween `id` where it is, or, `complete`, at where it goes; nothing for one not
 /// running. Whether one was.
 pub fn stop(world: &mut World, id: u64, complete: bool) -> bool {
-    let Some(entity) =
-        world.get_resource::<TweenStates>().and_then(|states| states.running.get(&id).copied())
-    else {
-        return false;
+    let entity = match world
+        .get_resource::<TweenStates>()
+        .and_then(|states| states.running.get(&id).copied())
+    {
+        Some(Moving::Entity(entity)) => entity,
+        Some(Moving::Material(_)) => return stop_material(world, id, complete),
+        None => return false,
     };
     let Some(mut tween) = world.get_mut::<Tweens>(entity).and_then(|mut tweens| {
         let at = tweens.0.iter().position(|tween| tween.id == id)?;
@@ -483,6 +716,29 @@ pub fn stop(world: &mut World, id: u64, complete: bool) -> bool {
     true
 }
 
+/// [`stop`] for a tween of a material's value.
+fn stop_material(world: &mut World, id: u64, complete: bool) -> bool {
+    let Some(mut tween) = world.get_resource_mut::<MaterialTweens>().and_then(|mut tweens| {
+        let at = tweens.0.iter().position(|tween| tween.id == id)?;
+        Some(tweens.0.remove(at))
+    }) else {
+        world.resource_mut::<TweenStates>().end(id, TweenState::Gone);
+        return false;
+    };
+    let gone = complete
+        && !(begin_material(world, &mut tween)
+            && write_material(world, &tween, end_of(&tween.timing)));
+    let state = if gone {
+        TweenState::Gone
+    } else if complete {
+        TweenState::Done
+    } else {
+        TweenState::Stopped
+    };
+    world.resource_mut::<TweenStates>().end(id, state);
+    !gone
+}
+
 /// Stops every tween moving `entity`'s values where each is; how many there were.
 pub fn stop_all(world: &mut World, entity: Entity) -> usize {
     let Some(tweens) = world.get_entity_mut(entity).ok().and_then(|mut held| held.take::<Tweens>())
@@ -497,7 +753,8 @@ pub fn stop_all(world: &mut World, entity: Entity) -> usize {
 }
 
 /// Moves every tween on by its clock, writing where each eases to, and ends those that got there;
-/// those whose entity or component went end as gone.
+/// those whose entity or component went end as gone; then every material's tween, as [`advance_materials`]
+/// does.
 pub fn advance(world: &mut World) {
     let game = world.get_resource::<bevy_time::Time>().map_or(0.0, bevy_time::Time::delta_secs);
     let real = world
@@ -546,10 +803,11 @@ pub fn advance(world: &mut World) {
         states
             .running
             .iter()
-            .filter(|&(id, &entity)| {
-                world
+            .filter(|&(id, moving)| match *moving {
+                Moving::Entity(entity) => world
                     .get::<Tweens>(entity)
-                    .is_none_or(|tweens| tweens.0.iter().all(|tween| tween.id != *id))
+                    .is_none_or(|tweens| tweens.0.iter().all(|tween| tween.id != *id)),
+                Moving::Material(_) => false,
             })
             .map(|(&id, _)| id)
             .collect()
@@ -558,6 +816,8 @@ pub fn advance(world: &mut World) {
     for id in gone {
         states.end(id, TweenState::Gone);
     }
+
+    advance_materials(world);
 }
 
 /// What `field` names on `entity`, its start and end not yet known.
