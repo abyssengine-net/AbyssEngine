@@ -138,6 +138,47 @@ public sealed class SceneLoaderTests : IDisposable
     }
 
     /// <summary>
+    /// A step with nothing to load or unload makes no garbage - with no scene, with scenes shown, and with
+    /// prefabs asked for - as it runs every frame of a game and of the editor; nor does asking where a scene is.
+    /// </summary>
+    [Fact]
+    public void AStepWithNothingToDoMakesNoGarbage()
+    {
+        Write("level", 3);
+        Write("hills", 2);
+        using World world = Target();
+        Assert.Equal(0, Garbage(world));
+
+        SceneId level = world.SceneLoader.Load("scenes/level.scene", SceneMode.Additive);
+        SceneId hills = world.SceneLoader.Load("scenes/hills.scene", SceneMode.Additive);
+        Until(world, level, SceneState.Active);
+        Until(world, hills, SceneState.Active);
+        Assert.Equal(0, Garbage(world));
+
+        // A prefab asked for keeps the prefab loads stepping every frame after, loaded or not.
+        world.LoadPrefab("prefabs/none.prefab");
+        Assert.Equal(0, Garbage(world));
+
+        static long Garbage(World world)
+        {
+            for (int step = 0; step < 20; step++)
+            {
+                world.SceneLoader.Step();
+            }
+
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int step = 0; step < 200; step++)
+            {
+                world.SceneLoader.Step();
+                _ = world.SceneLoader.StateOf(new SceneId(12345));
+                _ = world.SceneLoader.ProgressOf(new SceneId(12345));
+            }
+
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+    }
+
+    /// <summary>
     /// A scene shown is placed: Bevy's frames ran while it loaded and passed over everything in it, and
     /// the frame after it is shown puts each entity where its parent says.
     /// </summary>

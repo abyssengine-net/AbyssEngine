@@ -53,9 +53,24 @@ public sealed class SceneLoader
     private readonly List<Unloaded> _unloads = [];
 
     /// <summary>The scenes that were shown at the last step, for <see cref="StateOf"/> to say so.</summary>
-    private HashSet<ulong> _shown = [];
+    private readonly HashSet<ulong> _shown = [];
 
-    internal SceneLoader(World world) => _world = world;
+    // What a step works through and times itself with, kept from step to step so that a step,
+    // which runs every frame whether or not anything is loading, makes no garbage.
+    private readonly List<Loaded> _stepAsked = [];
+    private readonly List<Loaded> _stepLoads = [];
+    private readonly List<Unloaded> _stepUnloads = [];
+    private readonly List<ulong> _scenes = [];
+    private readonly Stopwatch _watch = new();
+    private readonly Func<bool> _enough;
+
+    internal SceneLoader(World world)
+    {
+        _world = world;
+
+        // Asked after each piece: whether this step has spent its budget.
+        _enough = () => _watch.Elapsed >= Budget;
+    }
 
     /// <summary>
     /// How long each frame's step may build and despawn for: four milliseconds unless the game says
@@ -200,19 +215,19 @@ public sealed class SceneLoader
     {
         lock (_gate)
         {
-            if (_asked.Find(load => load.Scene == scene) is { } asked)
+            if (Find(_asked, scene) is { } asked)
             {
                 // Its entity was never made; the id it had reserved goes unused.
                 _asked.Remove(asked);
                 return;
             }
 
-            if (_loads.Find(load => load.Scene == scene) is { } started)
+            if (Find(_loads, scene) is { } started)
             {
                 started.Dropped = true;
             }
 
-            if (!_unloads.Exists(unload => unload.Scene == scene))
+            if (!Unloading(scene))
             {
                 _unloads.Add(new Unloaded(scene, pace));
             }
@@ -266,87 +281,101 @@ public sealed class SceneLoader
     /// </summary>
     public void Step()
     {
-        var watch = Stopwatch.StartNew();
-        Func<bool> enough = SceneFile.Within(watch, Budget);
+        _watch.Restart();
+        Func<bool> enough = _enough;
 
-        Loaded[] asked;
-        Loaded[] loads;
-        Unloaded[] unloads;
-
+        // Worked through from lists kept for it, filled under the gate and emptied as the step ends: a
+        // Load or Unload asked meanwhile, from a parallel system, goes to the gate's lists for the next.
         lock (_gate)
         {
-            asked = [.. _asked];
+            _stepAsked.AddRange(_asked);
             _asked.Clear();
-            _loads.AddRange(asked);
-            loads = [.. _loads];
-            unloads = [.. _unloads];
+            _loads.AddRange(_stepAsked);
+            _stepLoads.AddRange(_loads);
+            _stepUnloads.AddRange(_unloads);
         }
 
-        foreach (Loaded load in asked)
+        try
         {
-            Begin(load);
-        }
-
-        // Whether this step has done any work yet: the budget is asked after a piece, never before
-        // the first, so a step always moves on - at a budget of zero, by one piece.
-        bool worked = false;
-        bool Spent() => worked && enough();
-
-        // Unloads first: what is going at once is hidden at once, whatever is still to be built; what
-        // goes gradually waits for the budget, as building does.
-        foreach (Unloaded unload in unloads)
-        {
-            if (!Spent() || (unload.Entities is null && unload.Pace == ScenePace.AtOnce))
+            foreach (Loaded load in _stepAsked)
             {
-                Continue(unload, enough);
-                worked = true;
-            }
-        }
-
-        foreach (Loaded load in loads)
-        {
-            if (load.Dropped)
-            {
-                Forget(load);
-                continue;
+                Begin(load);
             }
 
-            if (!load.Built && !Spent())
+            // Whether this step has done any work yet: the budget is asked after a piece, never before
+            // the first, so a step always moves on - at a budget of zero, by one piece.
+            bool worked = false;
+            bool Spent() => worked && enough();
+
+            // Unloads first: what is going at once is hidden at once, whatever is still to be built; what
+            // goes gradually waits for the budget, as building does.
+            foreach (Unloaded unload in _stepUnloads)
             {
-                worked |= Build(load, enough);
+                if (!Spent() || (unload.Entities is null && unload.Pace == ScenePace.AtOnce))
+                {
+                    Continue(unload, enough);
+                    worked = true;
+                }
             }
 
-            bool hold;
+            foreach (Loaded load in _stepLoads)
+            {
+                if (load.Dropped)
+                {
+                    Forget(load);
+                    continue;
+                }
+
+                if (!load.Built && !Spent())
+                {
+                    worked |= Build(load, enough);
+                }
+
+                bool hold;
+                lock (_gate)
+                {
+                    hold = load.Hold;
+                }
+
+                if (!load.Built || hold)
+                {
+                    continue;
+                }
+
+                if (load.Pace == ScenePace.AtOnce)
+                {
+                    Show(load);
+                }
+                else if (!Spent())
+                {
+                    worked |= ShowSome(load, enough);
+                }
+            }
+
+            // What a single scene shown just now unloads is hidden in the same step, so the frame that
+            // shows the one shows none of the others; what goes gradually goes from the next.
+            _stepUnloads.Clear();
             lock (_gate)
             {
-                hold = load.Hold;
+                foreach (Unloaded unload in _unloads)
+                {
+                    if (unload.Entities is null && unload.Pace == ScenePace.AtOnce)
+                    {
+                        _stepUnloads.Add(unload);
+                    }
+                }
             }
 
-            if (!load.Built || hold)
+            foreach (Unloaded unload in _stepUnloads)
             {
-                continue;
-            }
-
-            if (load.Pace == ScenePace.AtOnce)
-            {
-                Show(load);
-            }
-            else if (!Spent())
-            {
-                worked |= ShowSome(load, enough);
+                Continue(unload, static () => true);
             }
         }
-
-        // What a single scene shown just now unloads is hidden in the same step, so the frame that
-        // shows the one shows none of the others; what goes gradually goes from the next.
-        lock (_gate)
+        finally
         {
-            unloads = [.. _unloads.Where(unload => unload.Entities is null && unload.Pace == ScenePace.AtOnce)];
-        }
-
-        foreach (Unloaded unload in unloads)
-        {
-            Continue(unload, static () => true);
+            _stepAsked.Clear();
+            _stepLoads.Clear();
+            _stepUnloads.Clear();
         }
 
         Look();
@@ -376,7 +405,7 @@ public sealed class SceneLoader
 
     /// <summary>A load asked for or started, by its scene.</summary>
     // Loops rather than List.Find and Exists: a lambda that captures the scene would be made at every call,
-    // and StateOf and ProgressOf are asked every frame, by a flow waiting on a scene among others.
+    // and every step asks it of each scene, as StateOf and ProgressOf do of theirs every frame.
     private Loaded? Find(SceneId scene) => Find(_loads, scene) ?? Find(_asked, scene);
 
     private static Loaded? Find(List<Loaded> loads, SceneId scene)
@@ -682,7 +711,7 @@ public sealed class SceneLoader
         lock (_gate)
         {
             _loads.Remove(load);
-            if (!_unloads.Exists(unload => unload.Scene == load.Scene))
+            if (!Unloading(load.Scene))
             {
                 _unloads.Add(new Unloaded(load.Scene, ScenePace.AtOnce));
             }
@@ -692,20 +721,18 @@ public sealed class SceneLoader
     /// <summary>Notes which scenes are shown now, for <see cref="StateOf"/>.</summary>
     private void Look()
     {
-        SceneId[] scenes = _world.Scenes();
-        var shown = new HashSet<ulong>(scenes.Length);
+        _world.ScenesInto(_scenes);
 
         lock (_gate)
         {
-            foreach (SceneId scene in scenes)
+            _shown.Clear();
+            foreach (ulong scene in _scenes)
             {
-                if (Find(scene) is null && !_unloads.Exists(unload => unload.Scene == scene))
+                if (Find(new SceneId(scene)) is null && !Unloading(new SceneId(scene)))
                 {
-                    shown.Add(scene.Value);
+                    _shown.Add(scene);
                 }
             }
-
-            _shown = shown;
         }
     }
 

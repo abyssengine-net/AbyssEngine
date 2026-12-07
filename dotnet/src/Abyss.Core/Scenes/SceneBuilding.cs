@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Abyss.Native;
 
@@ -1168,7 +1167,4 @@ public static partial class SceneFile
             asked.Mesh(entity, alone, default);
         }
     }
-
-    /// <summary>Whether a stopwatch has run past a budget: what a loader's step asks after each piece.</summary>
-    internal static Func<bool> Within(Stopwatch watch, TimeSpan budget) => () => watch.Elapsed >= budget;
 }

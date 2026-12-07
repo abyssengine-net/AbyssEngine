@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using Abyss.Native;
 
@@ -69,36 +70,46 @@ public sealed unsafe partial class World
     /// <summary>Every scene there is, in the order they were made.</summary>
     public SceneId[] Scenes()
     {
-        ThrowIfDisposed();
+        List<ulong> found = new(FirstScenes);
+        ScenesInto(found);
 
-        Span<ulong> first = stackalloc ulong[FirstScenes];
-        uint written;
-        uint total;
-        fixed (ulong* buffer = first)
+        var scenes = new SceneId[found.Count];
+        for (int i = 0; i < scenes.Length; i++)
         {
-            AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_scenes(_handle, buffer, FirstScenes, &written, &total));
+            scenes[i] = new SceneId(found[i]);
         }
 
-        if (total > FirstScenes)
+        return scenes;
+    }
+
+    /// <summary>
+    /// Every scene there is, as <see cref="Scenes"/> says, into <paramref name="into"/>: for what asks every frame,
+    /// which grows the list once and never makes another.
+    /// </summary>
+    internal void ScenesInto(List<ulong> into)
+    {
+        ThrowIfDisposed();
+
+        uint written;
+        uint total;
+        CollectionsMarshal.SetCount(into, Math.Max(into.Capacity, FirstScenes));
+        fixed (ulong* buffer = CollectionsMarshal.AsSpan(into))
         {
-            var all = new ulong[total];
-            fixed (ulong* buffer = all)
+            AbyssFfi.ThrowIfFailed(
+                AbyssFfi.abyss_scenes(_handle, buffer, (uint)into.Count, &written, &total));
+        }
+
+        if (total > into.Count)
+        {
+            CollectionsMarshal.SetCount(into, (int)total);
+            fixed (ulong* buffer = CollectionsMarshal.AsSpan(into))
             {
                 AbyssFfi.ThrowIfFailed(
                     AbyssFfi.abyss_scenes(_handle, buffer, total, &written, &total));
             }
-
-            first = all;
         }
 
-        var scenes = new SceneId[written];
-        for (int i = 0; i < scenes.Length; i++)
-        {
-            scenes[i] = new SceneId(first[i]);
-        }
-
-        return scenes;
+        CollectionsMarshal.SetCount(into, (int)written);
     }
 
     /// <summary>Everything in a scene, children included, in the order each joined it, or in tree order once <see cref="SortSceneByTree"/> has put it so.</summary>

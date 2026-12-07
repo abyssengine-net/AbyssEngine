@@ -202,6 +202,11 @@ internal sealed class PrefabLoads
     private readonly Dictionary<string, Entry> _byKey = new(StringComparer.Ordinal);
     private readonly Dictionary<ulong, Entry> _byId = [];
     private readonly List<InstanceAsk> _waiting = [];
+
+    // What a step works through, kept from step to step: a step runs every frame once a game has
+    // loaded a prefab, and makes no garbage.
+    private readonly List<Entry> _stepEntries = [];
+    private readonly List<InstanceAsk> _ready = [];
     private ulong _next;
 
     internal PrefabLoads(World world) => _world = world;
@@ -374,7 +379,6 @@ internal sealed class PrefabLoads
     /// </summary>
     public void Step()
     {
-        Entry[] entries;
         lock (_gate)
         {
             if (_byId.Count == 0)
@@ -382,68 +386,103 @@ internal sealed class PrefabLoads
                 return;
             }
 
-            entries = [.. _byId.Values];
+            _stepEntries.AddRange(_byId.Values);
         }
 
-        foreach (Entry entry in entries)
+        try
         {
-            if (entry.State != AssetState.Loading)
+            foreach (Entry entry in _stepEntries)
             {
-                continue;
-            }
-
-            if (entry.Read is null)
-            {
-                if (entry.Reading is not { IsCompleted: true } reading)
+                if (entry.State != AssetState.Loading)
                 {
                     continue;
                 }
 
-                try
+                if (entry.Read is null)
                 {
-                    entry.Read = reading.Result;
-                }
-                catch (AggregateException failed)
-                {
-                    Fail(entry, failed.InnerException?.Message ?? failed.Message);
-                    continue;
+                    if (entry.Reading is not { IsCompleted: true } reading)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        entry.Read = reading.Result;
+                    }
+                    catch (AggregateException failed)
+                    {
+                        Fail(entry, failed.InnerException?.Message ?? failed.Message);
+                        continue;
+                    }
+
+                    Preload(entry);
                 }
 
-                Preload(entry);
+                if (Arrived(entry.Held))
+                {
+                    lock (_gate)
+                    {
+                        entry.State = AssetState.Loaded;
+                    }
+                }
             }
 
-            if (entry.Held.TrueForAll(id => _world.StateOfAsset(id) != AssetState.Loading))
-            {
-                lock (_gate)
-                {
-                    entry.State = AssetState.Loaded;
-                }
-            }
-        }
-
-        List<InstanceAsk> ready;
-        lock (_gate)
-        {
-            ready = _waiting.FindAll(ask => !_byId.TryGetValue(ask.Prefab.Value, out Entry? entry) || entry.State != AssetState.Loading);
-            _waiting.RemoveAll(ready.Contains);
-        }
-
-        foreach (InstanceAsk ask in ready)
-        {
-            Entry? entry;
+            // The instances whose prefab has loaded, failed or gone, taken out in the order they were asked.
             lock (_gate)
             {
-                _byId.TryGetValue(ask.Prefab.Value, out entry);
+                int kept = 0;
+                for (int at = 0; at < _waiting.Count; at++)
+                {
+                    InstanceAsk ask = _waiting[at];
+                    if (!_byId.TryGetValue(ask.Prefab.Value, out Entry? entry) || entry.State != AssetState.Loading)
+                    {
+                        _ready.Add(ask);
+                    }
+                    else
+                    {
+                        _waiting[kept++] = ask;
+                    }
+                }
+
+                _waiting.RemoveRange(kept, _waiting.Count - kept);
             }
 
-            if (entry is null)
+            foreach (InstanceAsk ask in _ready)
             {
-                _world.ReleaseEntities([ask.Root]);
-                continue;
-            }
+                Entry? entry;
+                lock (_gate)
+                {
+                    _byId.TryGetValue(ask.Prefab.Value, out entry);
+                }
 
-            Build(entry, ask);
+                if (entry is null)
+                {
+                    _world.ReleaseEntities([ask.Root]);
+                    continue;
+                }
+
+                Build(entry, ask);
+            }
         }
+        finally
+        {
+            _stepEntries.Clear();
+            _ready.Clear();
+        }
+    }
+
+    /// <summary>Whether every asset a prefab holds has finished loading, one way or the other.</summary>
+    private bool Arrived(List<ulong> held)
+    {
+        foreach (ulong id in held)
+        {
+            if (_world.StateOfAsset(id) == AssetState.Loading)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
