@@ -6187,6 +6187,93 @@ Gives the game's clock a game's Time settings: its fixed timestep, its largest f
 
 - `ArgumentException`: A number is one no clock can be given ([`TimeSettings.WhyNot`](abyss.core.timesettings.md#whynot)).
 
+### Tween\<T\>
+
+```csharp
+public TweenId Tween<T>(ulong entity, Field<T> field, T to, float seconds, Ease ease = OutQuad, float delay = 0, int loops = 1, bool pingPong = false, bool unscaled = false, T? from = null) where T : unmanaged
+```
+
+Starts a tween of `field` on `entity`: from where it is once `delay` is over, or from `from`, to `to`, over `seconds`, by `ease`.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `entity`: The entity whose field it moves.
+- `field`: The field, as `Fields` names it.
+- `to`: Where it goes.
+- `seconds`: How long one way takes; 0 goes there at once.
+- `ease`: How it eases.
+- `delay`: How long it waits before it starts, in seconds.
+- `loops`: How many times it goes, each way of a ping-pong one; [`Loops.Forever`](abyss.core.loops.md#forever) on and on.
+- `pingPong`: Whether every other time it goes back, from where it went to where it came from.
+- `unscaled`: Whether it moves by the real clock, on while the game is paused or slowed.
+- `from`: Where it starts; null for where the field is once its delay is over.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: The seconds or the delay are less than 0 or not numbers, or the loops less than 0.
+- `AbyssException`: The entity is gone, does not carry the field's component, or is in a world made without assets.
+
+A tween is data on the entity, which goes with it; it moves after the clips, and after a UI document's style sheets, so it holds the field while it runs, and what it wrote stays once it ends. A new tween of the same field takes the place of the one running, from where that one left it; the same tween asked for again, as a game asking every frame does, goes on as it was, so asking again changes nothing and makes nothing.
+
+Not from a system, whose frame may be running: there, [`CommandBuffer.Tween`](abyss.core.commandbuffer.md#tweent). A flow waits for one with [`GameCode.Tween`](abyss.core.gamecode.md#tweent).
+
+```csharp
+world.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f, ease: Ease.OutCubic);
+world.Tween(coin, Fields.Sprite.Color, to: new Vector4(1, 1, 1, 0), seconds: 0.3f);
+```
+
+### StateOf
+
+```csharp
+public TweenState StateOf(TweenId tween)
+```
+
+How a tween is getting on, or how it ended.
+
+**Parameters**
+
+- `tween`: The tween, as [`World.Tween`](abyss.core.world.md#tweent) gave it.
+
+### StopTween
+
+```csharp
+public bool StopTween(TweenId tween)
+```
+
+Stops a tween where it is, which it leaves its field at; whether it was running.
+
+**Parameters**
+
+- `tween`: The tween, as [`World.Tween`](abyss.core.world.md#tweent) gave it.
+
+### CompleteTween
+
+```csharp
+public bool CompleteTween(TweenId tween)
+```
+
+Ends a tween at once where it goes, its field put there; whether it was running.
+
+**Parameters**
+
+- `tween`: The tween, as [`World.Tween`](abyss.core.world.md#tweent) gave it.
+
+### StopTweens
+
+```csharp
+public int StopTweens(ulong entity)
+```
+
+Stops every tween of an entity where each is; how many there were.
+
+**Parameters**
+
+- `entity`: The entity.
+
 ### SetSceneDraft
 
 ```csharp

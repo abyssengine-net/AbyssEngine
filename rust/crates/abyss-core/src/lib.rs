@@ -153,6 +153,7 @@ pub mod thumbnail;
 pub mod tilemap;
 pub mod time;
 pub mod trail;
+pub mod tween;
 pub mod ui;
 pub mod volumetric;
 #[cfg(target_arch = "wasm32")]

@@ -136,6 +136,8 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     // A model's clips, played by its animator, with Bevy's clock they move on by: a clip is an
     // asset, and a world with no renderer plays one as well as a drawn one. See `crate::animation`.
     crate::animation::install(app);
+    // Tweens, which move what clips move, from game code; see `crate::tween`.
+    crate::tween::install(app);
     // A model's blend shapes, Bevy's weights kept to the engine's lists; see `crate::shapes`.
     crate::shapes::install(app);
     // The editor's preview of a model, which a game has none of; see `crate::preview`.

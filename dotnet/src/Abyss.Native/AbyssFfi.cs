@@ -491,6 +491,13 @@ public enum CommandKind : uint
     /// how many bytes the name is as a <c>u64</c>, and its UTF-8, none for no name.
     /// </summary>
     SetName = 13,
+
+    /// <summary>
+    /// Start a tween of one entity: the count 1, and the payload the entity's id, eight <c>u32</c>s (seconds and
+    /// delay as floats, ease, loops, flags, unit, how many numbers, how many bytes of names), the numbers it goes
+    /// to, as many it starts from where flag 4 says, and the fields' names in UTF-8, one to a line.
+    /// </summary>
+    Tween = 14,
 }
 
 /// <summary>
@@ -984,7 +991,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 212;
+    public const uint ExpectedAbiVersion = 213;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]

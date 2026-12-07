@@ -31,7 +31,7 @@ namespace Abyss.SourceGenerators;
 [Generator(LanguageNames.CSharp)]
 public sealed class ComponentGenerator : IIncrementalGenerator
 {
-    private const string AttributeName = "Abyss.Core.AbyssComponentAttribute";
+    internal const string AttributeName = "Abyss.Core.AbyssComponentAttribute";
 
     private const string ListAttributeName = "Abyss.Core.AbyssListAttribute";
     private const string EventAttributeName = "Abyss.Core.AnimationEventAttribute";
@@ -200,7 +200,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         return null;
     }
 
-    private static ComponentResult Interpret(GeneratorAttributeSyntaxContext context, DescribedKind kind)
+    internal static ComponentResult Interpret(GeneratorAttributeSyntaxContext context, DescribedKind kind)
     {
         var diagnostics = new List<Diagnostic>();
 
@@ -1085,7 +1085,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     private static string Quote(string value) => SymbolDisplay.FormatLiteral(value, quote: true);
 
     /// <summary>What interpreting one struct produced: a model, some complaints, or both.</summary>
-    private readonly struct ComponentResult
+    internal readonly struct ComponentResult
     {
         internal ComponentResult(ComponentModel? model, ImmutableArray<Diagnostic> diagnostics)
         {

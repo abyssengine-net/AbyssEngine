@@ -448,4 +448,54 @@ impl AbyssWorld {
     pub fn field_component<'a>(&self, name: &'a str) -> AbyssResult<&'a str> {
         Ok(crate::animation::states::field_component(self.try_bevy_world()?, name))
     }
+
+    /// Starts a tween of what `fields` name on `entity`, to `to`, from `from` or from where each
+    /// value is; its id. See [`crate::tween::start`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] or [`AbyssError::EntityNotFound`] for an entity that is
+    /// not there, and [`AbyssError::InvalidAnimation`] for what a tween cannot do, saying why.
+    pub fn start_tween(
+        &mut self,
+        entity: u64,
+        fields: &[&str],
+        to: &[f32],
+        from: Option<&[f32]>,
+        unit: crate::model::animation::LengthUnit,
+        timing: crate::tween::TweenTiming,
+    ) -> AbyssResult<u64> {
+        let target = entity_of(entity)?;
+        crate::tween::start(self.try_bevy_world_mut()?, target, fields, to, from, unit, timing)
+    }
+
+    /// How the tween `id` is getting on, or how it ended. See [`crate::tween::state`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AssetsNotEnabled`] in a world with no Bevy world.
+    pub fn tween_state(&self, id: u64) -> AbyssResult<crate::tween::TweenState> {
+        Ok(crate::tween::state(self.try_bevy_world()?, id))
+    }
+
+    /// Stops the tween `id` where it is, or, `complete`, where it goes; whether it was running. See
+    /// [`crate::tween::stop`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AssetsNotEnabled`] in a world with no Bevy world.
+    pub fn stop_tween(&mut self, id: u64, complete: bool) -> AbyssResult<bool> {
+        Ok(crate::tween::stop(self.try_bevy_world_mut()?, id, complete))
+    }
+
+    /// Stops every tween of `entity` where each is; how many there were. See
+    /// [`crate::tween::stop_all`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for an id that is not one.
+    pub fn stop_tweens(&mut self, entity: u64) -> AbyssResult<usize> {
+        let target = entity_of(entity)?;
+        Ok(crate::tween::stop_all(self.try_bevy_world_mut()?, target))
+    }
 }

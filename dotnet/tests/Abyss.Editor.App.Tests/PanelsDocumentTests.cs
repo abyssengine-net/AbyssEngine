@@ -6,6 +6,7 @@ using Abyss.Editor.Gui;
 using Abyss.Editor.Gui.Tests;
 using Abyss.Editor.ViewModels;
 using Abyss.DearImGui;
+using UiLength = Abyss.Editor.ViewModels.UiLength;
 
 namespace Abyss.Editor.App.Tests;
 

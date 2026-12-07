@@ -1,0 +1,282 @@
+{
+  "abyssScene": 1,
+  "ui": {
+    "class": "TweensView"
+  },
+  "assets": [],
+  "entities": [
+    {
+      "id": 61203400000001,
+      "name": "Panel",
+      "components": {
+        "Node": {
+          "position_type": "Absolute",
+          "left": {
+            "Px": 24.0
+          },
+          "bottom": {
+            "Px": 24.0
+          },
+          "width": {
+            "Px": 420.0
+          },
+          "flex_direction": "Column",
+          "row_gap": {
+            "Px": 14.0
+          },
+          "padding.left": {
+            "Px": 20.0
+          },
+          "padding.right": {
+            "Px": 20.0
+          },
+          "padding.top": {
+            "Px": 18.0
+          },
+          "padding.bottom": {
+            "Px": 18.0
+          }
+        },
+        "UiOpacity": {
+          "opacity": 1.0
+        },
+        "UiClasses": "panel",
+        "UiStyleSheets": {
+          "sheets": [
+            {
+              "css": "ui/tweens.css",
+              "guid": "542613aa2c2545febf24bd3951b56f63"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 61203400000002,
+      "name": "Title",
+      "parent": 0,
+      "components": {
+        "Text": "Tweens",
+        "UiClasses": "title"
+      }
+    },
+    {
+      "id": 61203400000003,
+      "name": "Bar",
+      "parent": 0,
+      "components": {
+        "Node": {
+          "width": {
+            "Percent": 100.0
+          },
+          "height": {
+            "Px": 12.0
+          }
+        },
+        "UiClasses": "track"
+      }
+    },
+    {
+      "id": 61203400000004,
+      "name": "Fill",
+      "parent": 2,
+      "components": {
+        "BackgroundColor": {
+          "0": {
+            "Srgba": {
+              "red": 0.949,
+              "green": 0.757,
+              "blue": 0.306,
+              "alpha": 1.0
+            }
+          }
+        },
+        "Node": {
+          "width": {
+            "Percent": 0.0
+          },
+          "height": {
+            "Percent": 100.0
+          }
+        },
+        "UiClasses": "fill"
+      }
+    },
+    {
+      "id": 61203400000005,
+      "name": "Swatch",
+      "parent": 0,
+      "components": {
+        "BackgroundColor": {
+          "0": {
+            "Srgba": {
+              "red": 0.95,
+              "green": 0.45,
+              "blue": 0.3,
+              "alpha": 1.0
+            }
+          }
+        },
+        "Node": {
+          "width": {
+            "Px": 48.0
+          },
+          "height": {
+            "Px": 48.0
+          }
+        },
+        "UiClasses": "swatch"
+      }
+    },
+    {
+      "id": 61203400000006,
+      "name": "Buttons",
+      "parent": 0,
+      "components": {
+        "Node": {
+          "flex_direction": "Row",
+          "column_gap": {
+            "Px": 8.0
+          }
+        }
+      }
+    },
+    {
+      "id": 61203400000007,
+      "name": "Stop",
+      "parent": 5,
+      "components": {
+        "Button": {},
+        "Node": {
+          "padding.left": {
+            "Px": 14.0
+          },
+          "padding.right": {
+            "Px": 14.0
+          },
+          "padding.top": {
+            "Px": 8.0
+          },
+          "padding.bottom": {
+            "Px": 8.0
+          }
+        },
+        "UiClasses": "button"
+      }
+    },
+    {
+      "id": 61203400000008,
+      "name": "StopLabel",
+      "parent": 6,
+      "components": {
+        "Text": "Stop",
+        "UiClasses": "label"
+      }
+    },
+    {
+      "id": 61203400000009,
+      "name": "Complete",
+      "parent": 5,
+      "components": {
+        "Button": {},
+        "Node": {
+          "padding.left": {
+            "Px": 14.0
+          },
+          "padding.right": {
+            "Px": 14.0
+          },
+          "padding.top": {
+            "Px": 8.0
+          },
+          "padding.bottom": {
+            "Px": 8.0
+          }
+        },
+        "UiClasses": "button"
+      }
+    },
+    {
+      "id": 61203400000010,
+      "name": "CompleteLabel",
+      "parent": 8,
+      "components": {
+        "Text": "Complete",
+        "UiClasses": "label"
+      }
+    },
+    {
+      "id": 61203400000011,
+      "name": "Again",
+      "parent": 5,
+      "components": {
+        "Button": {},
+        "Node": {
+          "padding.left": {
+            "Px": 14.0
+          },
+          "padding.right": {
+            "Px": 14.0
+          },
+          "padding.top": {
+            "Px": 8.0
+          },
+          "padding.bottom": {
+            "Px": 8.0
+          }
+        },
+        "UiClasses": "button"
+      }
+    },
+    {
+      "id": 61203400000012,
+      "name": "AgainLabel",
+      "parent": 10,
+      "components": {
+        "Text": "Again",
+        "UiClasses": "label"
+      }
+    },
+    {
+      "id": 61203400000013,
+      "name": "Slow",
+      "parent": 5,
+      "components": {
+        "Button": {},
+        "Node": {
+          "padding.left": {
+            "Px": 14.0
+          },
+          "padding.right": {
+            "Px": 14.0
+          },
+          "padding.top": {
+            "Px": 8.0
+          },
+          "padding.bottom": {
+            "Px": 8.0
+          }
+        },
+        "UiClasses": "button"
+      }
+    },
+    {
+      "id": 61203400000014,
+      "name": "SlowLabel",
+      "parent": 12,
+      "components": {
+        "Text": "Slow",
+        "UiClasses": "label"
+      }
+    },
+    {
+      "id": 61203400000015,
+      "name": "Status",
+      "parent": 0,
+      "components": {
+        "Text": " ",
+        "UiClasses": "status"
+      }
+    }
+  ]
+}

@@ -167,5 +167,6 @@ A flow waits for the next event on one Animator with `await flow.AnimationEvent<
 ## See also
 
 - [Animation clips](clips.md)
+- [Tweens](tweens.md)
 - [Models](../graphics/models.md)
 - [Systems](../scripting/systems.md)

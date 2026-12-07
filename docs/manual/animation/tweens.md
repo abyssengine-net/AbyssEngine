@@ -1,0 +1,96 @@
+# Tweens
+
+A tween moves one of an entity's values to where you say, over the time you say: a door sliding open, a coin fading out, a panel growing in. You start one from code in a line, with no clip to make.
+
+## Starting a tween
+
+```csharp
+world.Tween(door, Fields.Transform.Translation, to: new Vector3(0, 0, 2), seconds: 0.4f, ease: Ease.OutCubic);
+world.Tween(coin, Fields.Sprite.Color, to: new Vector4(1, 1, 1, 0), seconds: 0.3f);
+world.Tween(panel, Fields.Node.Width, to: UiLength.Percent(50), seconds: 0.2f);
+```
+
+The value starts from where it is and stays where the tween leaves it.
+
+| Parameter | Description |
+| --- | --- |
+| `to` | Where the value goes. |
+| `seconds` | How long it takes. 0 goes there at once. |
+| `ease` | How it speeds up and slows down. The default is `Ease.OutQuad`. See [Eases](#eases). |
+| `delay` | How long it waits before it starts, in seconds. |
+| `loops` | How many times it plays. `Loops.Forever` plays until you stop it. |
+| `pingPong` | `true` to go back every other time. |
+| `unscaled` | `true` to move on real time, so it keeps going while the game is paused. |
+| `from` | Where it starts. The default, `null`, is where the value is once the delay is over. |
+
+## Fields
+
+`Fields` lists the values a tween can move, each typed by what it holds. `Fields.Transform.Rotation` takes a `Quaternion` and `Fields.Sprite.Color` a `Vector4`, so a value of the wrong type doesn't compile.
+
+| Component | Fields |
+| --- | --- |
+| **Transform** | `Translation`, `Rotation`, `Scale` |
+| **Sprite** | `Color` |
+| **Point Light**, **Spot Light** | `Color`, `Intensity`, `Range` |
+| **Directional Light** | `Color`, `Illuminance` |
+| **UI Transform** | `Translation`, `Scale`, `Rotation` (in degrees) |
+| **UI Opacity** | `Opacity` |
+| **Background Color**, **Border Color**, **Text Color**, **Image Node** | `Color` |
+| **Node** | `Left`, `Top`, `Width`, `Height`, each a `UiLength` |
+
+A rotation turns the shorter way round. A color is in sRGB from 0 to 1, alpha last.
+
+Your game's build adds your own components to `Fields`: `Fields.Wobble.Offset` for a `Vector3` field `Offset` of a component `Wobble`. A tween moves a component's number fields, its `Vector2`, `Vector3`, `Vector4` and `Quaternion` fields, and a struct's X, Y, Z and W numbers as a vector. A whole number moves through the numbers between and rounds.
+
+## One tween per value
+
+A tween replaces the one already moving its value. Asking for the same tween again carries it on, so a system can ask for the tween it wants every frame. While a tween moves a value, it wins over a clip that animates it.
+
+## Stopping and waiting
+
+`world.Tween` returns a `TweenId`.
+
+```csharp
+TweenId slide = world.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f);
+TweenState now = world.StateOf(slide);   // Running, Done, Stopped, Replaced, Gone
+world.StopTween(slide);                  // stops where it is
+world.CompleteTween(slide);              // goes to the end at once
+world.StopTweens(door);                  // stops every tween of the entity
+```
+
+In a flow, `await flow.Tween(...)` returns `true` once the tween gets there, or `false` if it was stopped or replaced, or its entity was removed. Tweens awaited one after another play in turn.
+
+```csharp
+await flow.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f);
+await flow.Tween(lamp, Fields.PointLight.Intensity, to: 800f, seconds: 0.2f);
+```
+
+`flow.Ended(tween)` waits for a tween started with `world.Tween`. A system starts one with `context.Commands.Tween(...)` and adds `StructuralAccess.AndAnimate` to its structural access.
+
+## Eases
+
+An ease sets how a tween speeds up and slows down on its way. `In` eases start slowly, `Out` eases end slowly, and `InOut` eases do both.
+
+| Ease | Description |
+| --- | --- |
+| `Linear` | The same speed all the way. |
+| `InQuad`, `InCubic`, `InQuart`, `InQuint` and their `Out` and `InOut` | Gentle to strong curves, Quad the gentlest. |
+| `InSine`, `InExpo`, `InCirc` and their `Out` and `InOut` | Curves of other shapes. |
+| `InBack` and its `Out` and `InOut` | Goes a little past the end, then back. |
+| `InElastic` and its `Out` and `InOut` | Springs around the end before it settles. |
+| `InBounce` and its `Out` and `InOut` | Bounces against the end. |
+| `SmoothStep`, `SmootherStep` | Starts and ends gently. |
+
+## In the Scripting API
+
+- [World](../../api/abyss.core.world.md): tweens started, stopped and checked between frames.
+- [GameCode](../../api/abyss.core.gamecode.md): tweens awaited in a flow.
+- [CommandBuffer](../../api/abyss.core.commandbuffer.md): tweens started from a system.
+- [Fields](../../api/abyss.core.fields.md) and [Field\<T\>](../../api/abyss.core.field-1.md): the values a tween moves.
+- [Ease](../../api/abyss.core.ease.md), [TweenId](../../api/abyss.core.tweenid.md), [TweenState](../../api/abyss.core.tweenstate.md), [UiLength](../../api/abyss.core.uilength.md) and [Loops](../../api/abyss.core.loops.md).
+
+## See also
+
+- [Animation clips](clips.md)
+- [The Animator](animator.md)
+- [How a game runs](../scripting/lifecycle.md#flows)

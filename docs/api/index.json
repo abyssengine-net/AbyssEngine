@@ -826,6 +826,12 @@
           "summary": "One entity's list, read and written where the engine keeps it: a view to hold while working on the list, not to keep."
         },
         {
+          "page": "abyss.core.ease",
+          "title": "Ease",
+          "kind": "Enum",
+          "summary": "How a tween eases from where it starts to where it goes: Robert Penner's eases, each In (slow at first), Out (slowing at the end) or InOut (slow at both ends)."
+        },
+        {
           "page": "abyss.core.editoricon",
           "title": "EditorIcon",
           "kind": "Enum",
@@ -946,6 +952,12 @@
           "summary": "A fade a layer gives one change of state rather than its own."
         },
         {
+          "page": "abyss.core.field-1",
+          "title": "Field<T>",
+          "kind": "Class",
+          "summary": "A field of a component a tween moves, typed by the value it holds: Fields.Transform.Translation is a Vector3, a sprite's color a Vector4."
+        },
+        {
           "page": "abyss.core.fieldasset",
           "title": "FieldAsset",
           "kind": "Enum",
@@ -998,6 +1010,84 @@
           "title": "FieldView<T>",
           "kind": "Struct",
           "summary": "One field of every row in a chunk, reached at the offset the engine reported."
+        },
+        {
+          "page": "abyss.core.fields",
+          "title": "Fields",
+          "kind": "Class",
+          "summary": "The engine's components' fields a tween moves (World.Tween), each typed by what it holds."
+        },
+        {
+          "page": "abyss.core.fields.backgroundcolor",
+          "title": "Fields.BackgroundColor",
+          "kind": "Class",
+          "summary": "A UI element's background."
+        },
+        {
+          "page": "abyss.core.fields.bordercolor",
+          "title": "Fields.BorderColor",
+          "kind": "Class",
+          "summary": "A UI element's border."
+        },
+        {
+          "page": "abyss.core.fields.directionallight",
+          "title": "Fields.DirectionalLight",
+          "kind": "Class",
+          "summary": "A light shining one way everywhere, as the sun does."
+        },
+        {
+          "page": "abyss.core.fields.imagenode",
+          "title": "Fields.ImageNode",
+          "kind": "Class",
+          "summary": "A UI element's picture."
+        },
+        {
+          "page": "abyss.core.fields.node",
+          "title": "Fields.Node",
+          "kind": "Class",
+          "summary": "How a UI element is laid out."
+        },
+        {
+          "page": "abyss.core.fields.pointlight",
+          "title": "Fields.PointLight",
+          "kind": "Class",
+          "summary": "A light shining every way from a point."
+        },
+        {
+          "page": "abyss.core.fields.spotlight",
+          "title": "Fields.SpotLight",
+          "kind": "Class",
+          "summary": "A light shining in a cone."
+        },
+        {
+          "page": "abyss.core.fields.sprite",
+          "title": "Fields.Sprite",
+          "kind": "Class",
+          "summary": "A sprite."
+        },
+        {
+          "page": "abyss.core.fields.textcolor",
+          "title": "Fields.TextColor",
+          "kind": "Class",
+          "summary": "A UI text's color."
+        },
+        {
+          "page": "abyss.core.fields.transform",
+          "title": "Fields.Transform",
+          "kind": "Class",
+          "summary": "Where an entity is, how it is turned, and how big it is."
+        },
+        {
+          "page": "abyss.core.fields.uiopacity",
+          "title": "Fields.UiOpacity",
+          "kind": "Class",
+          "summary": "How see-through a UI element is, everything in it too."
+        },
+        {
+          "page": "abyss.core.fields.uitransform",
+          "title": "Fields.UiTransform",
+          "kind": "Class",
+          "summary": "How a UI element is moved, scaled and turned once laid out, pushing nothing else."
         },
         {
           "page": "abyss.core.filedrop",
@@ -1832,6 +1922,12 @@
           "title": "LogTextHandler",
           "kind": "Struct",
           "summary": "What Log.Info and its neighbors are given in place of a string: an interpolated string's pieces, written into a buffer it borrows as the compiler hands them over, so a message makes no garbage."
+        },
+        {
+          "page": "abyss.core.loops",
+          "title": "Loops",
+          "kind": "Class",
+          "summary": "How many times a tween goes, where it goes on and on."
         },
         {
           "page": "abyss.core.mapname",
@@ -3160,6 +3256,18 @@
           "summary": "The system's trash: the Recycle Bin on Windows, the Trash elsewhere."
         },
         {
+          "page": "abyss.core.tweenid",
+          "title": "TweenId",
+          "kind": "Record struct",
+          "summary": "A tween started, as World.Tween gives it: what World.StateOf says how it is getting on by, and World.StopTween and World.CompleteTween take."
+        },
+        {
+          "page": "abyss.core.tweenstate",
+          "title": "TweenState",
+          "kind": "Enum",
+          "summary": "How a tween is getting on, or how it ended (World.StateOf)."
+        },
+        {
           "page": "abyss.core.uicanvaslaid",
           "title": "UiCanvasLaid",
           "kind": "Record struct",
@@ -3212,6 +3320,12 @@
           "title": "UiEventKind",
           "kind": "Enum",
           "summary": "What an element of a shown UI document did."
+        },
+        {
+          "page": "abyss.core.uilength",
+          "title": "UiLength",
+          "kind": "Record struct",
+          "summary": "A length of the game's interface: a number and the unit it is in, as an element's style sheet writes one - UiLength.Px(120), UiLength.Percent(50)."
         },
         {
           "page": "abyss.core.uimatch",

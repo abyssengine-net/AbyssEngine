@@ -119,7 +119,7 @@ pub mod blend;
 pub mod clip_file;
 pub mod condition;
 pub mod controller;
-mod fields;
+pub(crate) mod fields;
 pub mod frames;
 pub mod root;
 pub mod rotation;
@@ -765,7 +765,7 @@ fn apply_curves(world: &mut World) {
 
 /// A game's turn, `Acme.Game.Gait.Aim`, as `entity` holds it: its four numbers, X, Y, Z and W; none
 /// where the game said no such turn, or the entity does not carry its component.
-fn game_turn(world: &World, entity: Entity, turn: &str) -> Option<bevy_math::Quat> {
+pub(crate) fn game_turn(world: &World, entity: Entity, turn: &str) -> Option<bevy_math::Quat> {
     let (id, slots) = world.get_resource::<CurveTargets>()?.turn_slots(turn)?;
     let component = world.get_entity(entity).ok()?.get_by_id(id).ok()?;
     // SAFETY: the field table was checked against the component's size when it was registered
@@ -777,7 +777,12 @@ fn game_turn(world: &World, entity: Entity, turn: &str) -> Option<bevy_math::Qua
 }
 
 /// Writes `rotation` into a game's turn, `Acme.Game.Gait.Aim`, on `entity`: its four numbers.
-fn put_game_turn(world: &mut World, entity: Entity, turn: &str, rotation: bevy_math::Quat) {
+pub(crate) fn put_game_turn(
+    world: &mut World,
+    entity: Entity,
+    turn: &str,
+    rotation: bevy_math::Quat,
+) {
     let Some((id, slots)) =
         world.get_resource::<CurveTargets>().and_then(|targets| targets.turn_slots(turn))
     else {
@@ -1124,7 +1129,7 @@ fn fade_by(transitions: &mut AnimationTransitions, player: &mut AnimationPlayer,
 
 /// Writes `value` into the field `field` - `Component.Field` - of `entity`, as the field's kind
 /// holds it: a whole number rounded, and a flag on from a half; nothing where either is not there.
-fn write_field(world: &mut World, entity: Entity, field: &str, value: f32) {
+pub(crate) fn write_field(world: &mut World, entity: Entity, field: &str, value: f32) {
     use crate::layout::FieldKind;
 
     let target = world.get_resource::<CurveTargets>().and_then(|targets| {

@@ -689,3 +689,134 @@ pub unsafe extern "C" fn abyss_condition_fields(
         unsafe { write_text(&text, out, capacity, out_written) }
     })
 }
+
+/// Starts a tween of what `fields` names on `entity` - each a clip's name of a number or a whole
+/// rotation, one to a line - to the `to_count` numbers at `to`, from as many at `from`, or from
+/// where each value is where it is null: one number a field, four (X, Y, Z, W) a rotation. It
+/// takes `seconds` one way, waits `delay` first, eases by `ease` (an `abyss_core::tween::Ease`),
+/// goes `loops` times (none: on and on), back every other time where `flags` has bit 0, by the
+/// real clock where it has bit 1; a UI length goes in the unit `unit` (as [`abyss_curve_value`]
+/// numbers them). Its id to `out_id`. See `abyss_core::tween::start`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `fields` must be a null-terminated UTF-8 string, `to` valid for
+/// reading `to_count` floats, `from` null or valid for reading as many, and `out_id` valid for
+/// writing a `u64`.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn abyss_tween_start(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    fields: *const c_char,
+    to: *const f32,
+    to_count: u32,
+    from: *const f32,
+    seconds: f32,
+    delay: f32,
+    ease: u32,
+    loops: u32,
+    flags: u32,
+    unit: u32,
+    out_id: *mut u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let fields = unsafe { text_arg(fields, "fields") }?;
+        // SAFETY: as above.
+        let to = unsafe { slice_from(to, to_count, "to") }?;
+        // Null for none.
+        let from = if from.is_null() {
+            None
+        } else {
+            // SAFETY: as above.
+            Some(unsafe { slice_from(from, to_count, "from") }?)
+        };
+        let ease = abyss_core::tween::Ease::from_number(ease).ok_or_else(|| {
+            AbyssError::InvalidAnimation(format!("{ease} is no ease a tween knows"))
+        })?;
+        let unit = abyss_core::model::animation::LengthUnit::ALL
+            .get(unit as usize)
+            .copied()
+            .unwrap_or_default();
+        let timing = abyss_core::tween::TweenTiming {
+            seconds,
+            delay,
+            ease,
+            loops,
+            ping_pong: flags & 1 != 0,
+            unscaled: flags & 2 != 0,
+        };
+        let fields: Vec<&str> = fields.split('\n').collect();
+        let id = handle.world.start_tween(entity, &fields, to, from, unit, timing)?;
+        // SAFETY: forwarded to the caller's obligations on `out_id`.
+        unsafe { write_out(out_id, id, "out_id") }
+    })
+}
+
+/// Writes to `out_state` how the tween `id` is getting on, or how it ended, as an
+/// `abyss_core::tween::TweenState`. See `abyss_core::tween::state`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_state` valid for writing a `u32`.
+#[unsafe(no_mangle)]
+#[leaf]
+pub unsafe extern "C" fn abyss_tween_state(
+    world: *mut AbyssWorldHandle,
+    id: u64,
+    out_state: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let state = handle.world.tween_state(id)?;
+        // SAFETY: forwarded to the caller's obligations on `out_state`.
+        unsafe { write_out(out_state, state as u32, "out_state") }
+    })
+}
+
+/// Stops the tween `id` where it is, or where it goes where `complete` is not zero; to
+/// `out_stopped` 1 where it was running, else 0. See `abyss_core::tween::stop`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_stopped` valid for writing a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_tween_stop(
+    world: *mut AbyssWorldHandle,
+    id: u64,
+    complete: u32,
+    out_stopped: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let stopped = handle.world.stop_tween(id, complete != 0)?;
+        // SAFETY: forwarded to the caller's obligations on `out_stopped`.
+        unsafe { write_out(out_stopped, u32::from(stopped), "out_stopped") }
+    })
+}
+
+/// Stops every tween of `entity` where each is; how many there were to `out_count`. See
+/// `abyss_core::tween::stop_all`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_count` valid for writing a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_tween_stop_all(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    out_count: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let count = handle.world.stop_tweens(entity)?;
+        // SAFETY: forwarded to the caller's obligations on `out_count`.
+        unsafe { write_out(out_count, u32::try_from(count).unwrap_or(u32::MAX), "out_count") }
+    })
+}

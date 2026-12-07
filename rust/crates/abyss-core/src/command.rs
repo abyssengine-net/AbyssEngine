@@ -127,6 +127,14 @@ pub enum CommandKind {
     /// no name. An entity that has gone is skipped. What a system names an entity with, holding
     /// spans a name given in place would move; see [`AbyssWorld::set_entity_name`].
     SetName = 13,
+    /// Start a tween of one entity: `count` is 1, and the payload is the entity's id, then eight
+    /// `u32`s - its seconds and its delay as `f32`s, its ease ([`crate::tween::Ease`]), how many
+    /// times it goes, its flags (1 ping-pong, 2 by the real clock, 4 its start given), the unit a UI
+    /// length goes in ([`crate::model::animation::LengthUnit::ALL`]), how many numbers it goes to and
+    /// how many bytes its fields' names are - then the numbers it goes to, as many it starts from
+    /// where its flags say, each an `f32`, and the names, UTF-8, one to a line. An entity that has
+    /// gone is skipped, and a tween refused is said in the log. See [`crate::tween::start`].
+    Tween = 14,
 }
 
 impl CommandKind {
@@ -147,6 +155,7 @@ impl CommandKind {
             11 => Some(Self::SetLayerWeight),
             12 => Some(Self::SetList),
             13 => Some(Self::SetName),
+            14 => Some(Self::Tween),
             _ => None,
         }
     }
@@ -425,6 +434,10 @@ pub unsafe fn apply(
                 // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
                 outcome.added += unsafe { apply_set_name(world, header, data, ids) }?;
             }
+            CommandKind::Tween => {
+                // SAFETY: pass 1 proved this command's payload lies within `data` as its kind says.
+                outcome.added += unsafe { apply_tween(world, header, data, ids) };
+            }
             CommandKind::Despawn => {
                 outcome.despawned += apply_despawn(world, ids)?;
             }
@@ -549,6 +562,30 @@ unsafe fn check(
             core::str::from_utf8(bytes).map_err(|_| AbyssError::InvalidUtf8)?;
             required
         }
+        // The entity and eight numbers, then what it goes to and from, then the names, UTF-8.
+        CommandKind::Tween => {
+            if count != 1 || offset.checked_add(TWEEN_HEAD).is_none_or(|end| end > data_len) {
+                return Err(AbyssError::CommandOutOfBounds { offset: header.data_offset });
+            }
+
+            // SAFETY: the check above proved the payload holds the entity and the eight numbers.
+            let word =
+                |at: usize| unsafe { data.add(offset + 8 + at * 4).cast::<u32>().read_unaligned() };
+            let (flags, numbers, names) = (word(4), word(6) as usize, word(7) as usize);
+            let sets = if flags & 4 != 0 { 2 } else { 1 };
+            let required = numbers
+                .checked_mul(4 * sets)
+                .and_then(|floats| floats.checked_add(TWEEN_HEAD))
+                .and_then(|head| head.checked_add(names))
+                .filter(|&required| offset.checked_add(required).is_some_and(|end| end <= data_len))
+                .ok_or(AbyssError::CommandOutOfBounds { offset: header.data_offset })?;
+
+            // SAFETY: the check above proved the payload holds the names' bytes.
+            let bytes =
+                unsafe { core::slice::from_raw_parts(data.add(offset + required - names), names) };
+            core::str::from_utf8(bytes).map_err(|_| AbyssError::InvalidUtf8)?;
+            required
+        }
         // The entity and how many items, then the items.
         CommandKind::SetList => {
             let item = world
@@ -654,6 +691,70 @@ unsafe fn apply_set_name(
     }
 
     Ok(done)
+}
+
+/// How many bytes a [`CommandKind::Tween`] opens with: the entity, and eight numbers.
+const TWEEN_HEAD: usize = 8 + 8 * 4;
+
+/// Applies [`CommandKind::Tween`] to the entity `ids` names: 1 where it started the tween, 0 where
+/// the entity has gone or the tween was refused, which is said in the log.
+///
+/// # Safety
+///
+/// Pass 1 proved the payload lies within `data` as the kind says: the head, the numbers and the
+/// names, which are UTF-8.
+unsafe fn apply_tween(
+    world: &mut AbyssWorld,
+    header: &CommandHeader,
+    data: *const u8,
+    ids: &[u64],
+) -> u32 {
+    // SAFETY: as the function's safety says.
+    let base = unsafe { data.add(header.data_offset as usize) };
+    // SAFETY: as above; the head holds the eight numbers after the entity.
+    let word = |at: usize| unsafe { base.add(8 + at * 4).cast::<u32>().read_unaligned() };
+    let (flags, numbers, names) = (word(4), word(6) as usize, word(7) as usize);
+    let floats = |at: usize| -> Vec<f32> {
+        (0..numbers)
+            .map(|i| {
+                // SAFETY: as above; `f32`s read unaligned.
+                unsafe { base.add(at + i * 4).cast::<f32>().read_unaligned() }
+            })
+            .collect()
+    };
+    let to = floats(TWEEN_HEAD);
+    let from = (flags & 4 != 0).then(|| floats(TWEEN_HEAD + numbers * 4));
+    let sets = if flags & 4 != 0 { 2 } else { 1 };
+    // SAFETY: as above; pass 1 proved the names UTF-8.
+    let fields = unsafe {
+        core::str::from_utf8_unchecked(core::slice::from_raw_parts(
+            base.add(TWEEN_HEAD + numbers * 4 * sets),
+            names,
+        ))
+    };
+    let Some(ease) = crate::tween::Ease::from_number(word(2)) else {
+        bevy_log::warn!("A tween was not started: {} is no ease a tween knows", word(2));
+        return 0;
+    };
+    let timing = crate::tween::TweenTiming {
+        seconds: f32::from_bits(word(0)),
+        delay: f32::from_bits(word(1)),
+        ease,
+        loops: word(3),
+        ping_pong: flags & 1 != 0,
+        unscaled: flags & 2 != 0,
+    };
+    let unit =
+        crate::model::animation::LengthUnit::ALL.get(word(5) as usize).copied().unwrap_or_default();
+    let fields: Vec<&str> = fields.split('\n').collect();
+    match world.start_tween(ids[0], &fields, &to, from.as_deref(), unit, timing) {
+        Ok(_) => 1,
+        Err(AbyssError::EntityNotFound(_) | AbyssError::MalformedEntityId(_)) => 0,
+        Err(refused) => {
+            bevy_log::warn!("A tween of {} was not started: {refused}", fields.join(", "));
+            0
+        }
+    }
 }
 
 /// Applies [`CommandKind::Despawn`] to the entities `ids` names: how many it despawned.
@@ -1349,10 +1450,10 @@ mod tests {
         let result = unsafe { apply(&mut f.world, &unknown_archetype, data.as_ptr(), data.len()) };
         assert!(matches!(result, Err(AbyssError::ArchetypeNotRegistered(99)),));
 
-        let unknown_kind = [CommandHeader { kind: 14, archetype: 0, count: 1, data_offset: 0 }];
+        let unknown_kind = [CommandHeader { kind: 15, archetype: 0, count: 1, data_offset: 0 }];
         // SAFETY: as above.
         let result = unsafe { apply(&mut f.world, &unknown_kind, data.as_ptr(), data.len()) };
-        assert!(matches!(result, Err(AbyssError::UnknownCommand(14)),));
+        assert!(matches!(result, Err(AbyssError::UnknownCommand(15)),));
     }
 
     #[test]

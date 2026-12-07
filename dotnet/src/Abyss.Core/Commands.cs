@@ -199,7 +199,7 @@ public readonly struct StructuralAccess
 /// commands are recorded and applied when no chunk pointer is out. The buffer is managed memory crossing
 /// once a frame, not once a spawn; each system has its own, applied in schedule order.
 /// </remarks>
-public sealed class CommandBuffer
+public sealed partial class CommandBuffer
 {
     private readonly World _world;
     private readonly List<NativeCommandHeader> _headers = [];

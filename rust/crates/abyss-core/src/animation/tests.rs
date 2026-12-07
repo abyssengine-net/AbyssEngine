@@ -462,6 +462,51 @@ fn read_hinged(world: &AbyssWorld, door: &Door, hinged: u32) -> (f32, i32) {
     )
 }
 
+/// A tween of a field a clip writes holds it while it runs, written after the clip; once it ends,
+/// the clip writes the field again the next frame.
+#[test]
+fn a_tween_holds_a_field_a_clip_writes_while_it_runs() {
+    let (mut world, door, hinged) = hinged("tween-over-clip");
+    let open = clip(&mut world, "models/door.gltf#Open");
+    frame(&mut world);
+    world.pose_clip(door.root.to_bits(), open, 0.4).unwrap();
+    frame(&mut world);
+    frame(&mut world);
+    assert!((read_hinged(&world, &door, hinged).0 - 0.5).abs() < 1e-5, "the clip holds it");
+
+    let timing = crate::tween::TweenTiming {
+        seconds: 1.0,
+        delay: 0.0,
+        ease: crate::tween::Ease::Linear,
+        loops: 1,
+        ping_pong: false,
+        unscaled: false,
+    };
+    let id = crate::tween::start(
+        world.bevy_world_mut(),
+        door.root,
+        &["Hinged.Open"],
+        &[3.0],
+        Some(&[2.0]),
+        crate::model::animation::LengthUnit::Px,
+        timing,
+    )
+    .unwrap();
+    for _ in 0..5 {
+        frame(&mut world);
+    }
+    let value = read_hinged(&world, &door, hinged).0;
+    assert!((value - 2.5).abs() < 1e-4, "the tween's, half way: {value}");
+
+    for _ in 0..5 {
+        frame(&mut world);
+    }
+    assert_eq!(crate::tween::state(world.bevy_world(), id), crate::tween::TweenState::Done);
+    assert!((read_hinged(&world, &door, hinged).0 - 3.0).abs() < 1e-5, "where the tween went");
+    frame(&mut world);
+    assert!((read_hinged(&world, &door, hinged).0 - 0.5).abs() < 1e-5, "the clip's again");
+}
+
 /// A clip's curves write an sbyte, a short and a ushort as the numbers they are, below zero and past
 /// a short's top too, and a condition reads each back as it is held.
 #[test]

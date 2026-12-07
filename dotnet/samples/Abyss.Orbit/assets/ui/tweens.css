@@ -1,0 +1,49 @@
+/* The look of the tweens scene's panel. Its bar's fill and its swatch take their colors from the
+   document, as their tweens move them; everything else here. */
+
+.panel {
+    background-color: #151b28e6;
+    border-radius: 12px;
+}
+
+.title {
+    font-size: 28px;
+    color: #f3efe6;
+}
+
+.track {
+    background-color: #2a3142;
+    border-radius: 6px;
+}
+
+.fill {
+    border-radius: 6px;
+}
+
+.swatch {
+    border-radius: 10px;
+}
+
+.button {
+    border-radius: 8px;
+    background-color: #f2c14e;
+    transition: background-color 0.15s;
+}
+
+.button:hover {
+    background-color: #ffd56e;
+}
+
+.button:active {
+    background-color: #d9a730;
+}
+
+.label {
+    font-size: 18px;
+    color: #1b1f2b;
+}
+
+.status {
+    font-size: 16px;
+    color: #b8bfcc;
+}

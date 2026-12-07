@@ -34,6 +34,27 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_animator_pose(nint world, ulong entity, ulong clip, float time);
 
+    /// <summary>Starts a tween of an entity's fields, named one to a line, to the numbers given, from those given or where each is; its id.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_tween_start(nint world, ulong entity, string fields, float* to, uint toCount, float* from, float seconds, float delay, uint ease, uint loops, uint flags, uint unit, ulong* outId);
+
+    /// <summary>How a tween is getting on, or how it ended.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [SuppressGCTransition]
+    public static partial int abyss_tween_state(nint world, ulong id, uint* outState);
+
+    /// <summary>Stops a tween where it is, or where it goes; whether it was running.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_tween_stop(nint world, ulong id, uint complete, uint* outStopped);
+
+    /// <summary>Stops every tween of an entity where each is; how many there were.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_tween_stop_all(nint world, ulong entity, uint* outCount);
+
     /// <summary>What a curve writing a field would start from on an entity, as it is shown: its number, the unit of a length, and whether the entity carries it.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

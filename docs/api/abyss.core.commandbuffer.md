@@ -409,3 +409,41 @@ public void Clear()
 ```
 
 Discards everything recorded without applying it, releasing reserved entity ids, though Bevy 0.20.1 does not reuse them (`command::release` in the Rust core).
+
+### Tween\<T\>
+
+```csharp
+public void Tween<T>(ulong entity, Field<T> field, T to, float seconds, Ease ease = OutQuad, float delay = 0, int loops = 1, bool pingPong = false, bool unscaled = false, T? from = null) where T : unmanaged
+```
+
+Records starting a tween as [`World.Tween`](abyss.core.world.md#tweent) does, once the buffer is applied: what a system starts one with. An entity gone by then is skipped, and a tween the engine refuses, a field the entity does not carry, is said in the log. Needs [`StructuralAccess.AndAnimate`](abyss.core.structuralaccess.md#andanimate).
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `entity`: The entity whose field it moves.
+- `field`: The field, as `Fields` names it.
+- `to`: Where it goes.
+- `seconds`: How long one way takes; 0 goes there at once.
+- `ease`: How it eases.
+- `delay`: How long it waits before it starts, in seconds.
+- `loops`: How many times it goes, each way of a ping-pong one; [`Loops.Forever`](abyss.core.loops.md#forever) on and on.
+- `pingPong`: Whether every other time it goes back, from where it went to where it came from.
+- `unscaled`: Whether it moves by the real clock, on while the game is paused or slowed.
+- `from`: Where it starts; null for where the field is once its delay is over.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: The seconds or the delay are less than 0 or not numbers, or the loops less than 0.
+
+A tween is data on the entity, which goes with it; it moves after the clips, and after a UI document's style sheets, so it holds the field while it runs, and what it wrote stays once it ends. A new tween of the same field takes the place of the one running, from where that one left it; the same tween asked for again, as a game asking every frame does, goes on as it was, so asking again changes nothing and makes nothing.
+
+Not from a system, whose frame may be running: there, [`CommandBuffer.Tween`](abyss.core.commandbuffer.md#tweent). A flow waits for one with [`GameCode.Tween`](abyss.core.gamecode.md#tweent).
+
+```csharp
+world.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f, ease: Ease.OutCubic);
+world.Tween(coin, Fields.Sprite.Color, to: new Vector4(1, 1, 1, 0), seconds: 0.3f);
+```

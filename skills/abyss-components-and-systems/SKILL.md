@@ -1,6 +1,6 @@
 ---
 name: abyss-components-and-systems
-description: "Write and fix C# game code for an AbyssEngine game (an engine on Bevy's ECS). Covers [AbyssComponent] structs and their field types, [AbyssSystem] methods and hand-written schedule.Add systems (ref/in read and write access, queries, chunks, filters, resources, commands and StructuralAccess, Fixed and Parallel), plugins ([assembly: AbyssPlugin<T>], IPlugin, ExecuteAlways, EditorOnly) and when they run, flows and hooks, the scripts folder and the AbyssEngine.Sdk project file, building and reloading in the editor, Transform and GlobalTransform, FixedList and [AbyssList] lists, FixedText and SharedText, player preferences, layers and LayerMask, GameRandom and Noise, and reading Rust components from the game's rust/ crate. Use when a project's .csproj names AbyssEngine.Sdk, when a build reports ABYSS0xx diagnostics, or when asked to add a component, system, plugin or gameplay behavior to an AbyssEngine game."
+description: "Write and fix C# game code for an AbyssEngine game (an engine on Bevy's ECS). Covers [AbyssComponent] structs and their field types, [AbyssSystem] methods and hand-written schedule.Add systems (ref/in read and write access, queries, chunks, filters, resources, commands and StructuralAccess, Fixed and Parallel), plugins ([assembly: AbyssPlugin<T>], IPlugin, ExecuteAlways, EditorOnly) and when they run, flows and hooks, the scripts folder and the AbyssEngine.Sdk project file, building and reloading in the editor, Transform and GlobalTransform, tweens (world.Tween, flow.Tween and the generated Fields keys), FixedList and [AbyssList] lists, FixedText and SharedText, player preferences, layers and LayerMask, GameRandom and Noise, and reading Rust components from the game's rust/ crate. Use when a project's .csproj names AbyssEngine.Sdk, when a build reports ABYSS0xx diagnostics, or when asked to add a component, system, plugin or gameplay behavior to an AbyssEngine game."
 license: MIT OR Apache-2.0
 ---
 
@@ -141,6 +141,13 @@ schedule.Add("Remove the dead", [health.Read()], static context =>
 - `GlobalTransform` (world position) is read-only and holds the end of last frame. To see this frame's writes, add `schedule.AddHosted(EngineSystems.ResolveTransforms)` between the systems, which recomputes the whole hierarchy.
 - Parents change only through `context.Commands.SetParent(child, parent)` / `ClearParent` with `.AndReparent`. Between frames, use `world.ReadTransform(e)` / `world.WriteTransform(e, t)`.
 
+## Tweens
+
+- To move a value to a target over time, use a tween rather than a lerp in a system: `world.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f, ease: Ease.OutCubic)` between frames, `await flow.Tween(...)` in a flow (true once it got there, false if stopped or replaced), or `context.Commands.Tween(...)` in a system declared with `StructuralAccess.None.AndAnimate`.
+- `Fields` is generated and typed: the engine's (`Transform`, `Sprite.Color`, the lights, the UI's colors, `UiTransform`, `UiOpacity`, `Node` lengths as `UiLength.Px(...)` or `UiLength.Percent(...)`) and the game's own components' number, `Vector2/3/4` and `Quaternion` fields (`Fields.Wobble.Offset`). `to` must have the field's type. There is no string form.
+- Options: `delay`, `loops` (`Loops.Forever`), `pingPong`, `unscaled` (keeps going while paused), `from`. The value stays where the tween leaves it.
+- A tween replaces the one already moving its value, and the same tween asked again carries on, so a system can ask for it every frame with no "already started" check. A tween wins over a clip on the same value. `world.StateOf(id)`, `StopTween(id)`, `CompleteTween(id)` and `StopTweens(entity)` check and end them.
+
 ## Preferences, layers, random
 
 - Per-player settings: `[Preferences("graphics")] public sealed partial class GraphicsSettings { ... }` with a parameterless constructor (`ABYSS019`) and members of kept types (`ABYSS020` otherwise). Use `world.Preferences.Load<T>()`, `Save(value)`, the shared `Use<T>()` and `SaveUsed()`. They touch the disk, so call them from hooks, flows or UI handlers, never every frame. Project-wide values are `[ProjectSettings]` structs instead.
@@ -158,6 +165,7 @@ A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; n
 - [Systems and schedules](https://abyssengine.net/docs/manual/scripting/systems): queries, chunks, filters, ordering, fixed and parallel systems, structural access, spawning, events.
 - [A game's start, flows and services](https://abyssengine.net/docs/manual/scripting/lifecycle): start and stop order, plugin hooks, flows and waits, async rules, services.
 - [Transforms and parents](https://abyssengine.net/docs/manual/scripting/transforms): Transform and GlobalTransform members, ResolveTransforms, parents, children, names.
+- [Tweens](https://abyssengine.net/docs/manual/animation/tweens): parameters, the `Fields` keys, eases, stopping and awaiting.
 - [Lists](https://abyssengine.net/docs/manual/scripting/lists): `[AbyssList]`, `DynamicList<T>` members, lists in spawns and scenes.
 - [Texts](https://abyssengine.net/docs/manual/scripting/texts): `SharedText` vs fixed texts, lifetime, parallel limits.
 - [Player preferences](https://abyssengine.net/docs/manual/scripting/preferences): the folder per platform, kept types, shared copies, raw files.

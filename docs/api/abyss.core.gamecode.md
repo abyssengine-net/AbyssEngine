@@ -263,3 +263,54 @@ Draws once, unseen, what the game will draw (each mesh with its material, an ins
 On Windows, Linux and Android the engine compiles off the frame, and new things show a frame or two late. On macOS and in a browser it compiles on the frame, which waits: tens of milliseconds per pipeline, and seconds in a browser for Bevy's lit surface. A browser caches what it compiled, so this mostly helps a new player's first visit.
 
 A pipeline depends on how the camera draws, fog included, so prepare once the cameras are set up as the game will use them, or what is prepared is compiled for another camera.
+
+### Tween\<T\>
+
+```csharp
+public Task<bool> Tween<T>(ulong entity, Field<T> field, T to, float seconds, Ease ease = OutQuad, float delay = 0, int loops = 1, bool pingPong = false, bool unscaled = false, T? from = null) where T : unmanaged
+```
+
+Starts a tween as [`World.Tween`](abyss.core.world.md#tweent) does, and waits for it to end: true once it got where it was going, false once it was stopped, replaced, or its entity went. One after another in a flow, tweens play in turn; started together and waited for with `WhenAll`, at once.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `entity`: The entity whose field it moves.
+- `field`: The field, as `Fields` names it.
+- `to`: Where it goes.
+- `seconds`: How long one way takes; 0 goes there at once.
+- `ease`: How it eases.
+- `delay`: How long it waits before it starts, in seconds.
+- `loops`: How many times it goes, each way of a ping-pong one; [`Loops.Forever`](abyss.core.loops.md#forever) on and on.
+- `pingPong`: Whether every other time it goes back, from where it went to where it came from.
+- `unscaled`: Whether it moves by the real clock, on while the game is paused or slowed.
+- `from`: Where it starts; null for where the field is once its delay is over.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: The seconds or the delay are less than 0 or not numbers, or the loops less than 0.
+- `AbyssException`: The entity is gone, does not carry the field's component, or is in a world made without assets.
+
+A tween is data on the entity, which goes with it; it moves after the clips, and after a UI document's style sheets, so it holds the field while it runs, and what it wrote stays once it ends. A new tween of the same field takes the place of the one running, from where that one left it; the same tween asked for again, as a game asking every frame does, goes on as it was, so asking again changes nothing and makes nothing.
+
+Not from a system, whose frame may be running: there, [`CommandBuffer.Tween`](abyss.core.commandbuffer.md#tweent). A flow waits for one with [`GameCode.Tween`](abyss.core.gamecode.md#tweent).
+
+```csharp
+await flow.Tween(door, Fields.Transform.Translation, to: open, seconds: 0.4f);
+await flow.Tween(lamp, Fields.PointLight.Intensity, to: 800f, seconds: 0.2f);
+```
+
+### Ended
+
+```csharp
+public Task<bool> Ended(TweenId tween)
+```
+
+Waits for a tween to end: true once it got where it was going, false once it was stopped, replaced, or its entity went.
+
+**Parameters**
+
+- `tween`: The tween, as [`World.Tween`](abyss.core.world.md#tweent) gave it.
