@@ -37,6 +37,10 @@ artifacts/
 # The solution a game's build writes beside it, naming its project and its packages'
 /dotnet/samples/*/*.slnx
 
+# The engine's skills the editor writes into a game it opens, from skills/
+/dotnet/samples/*/.agents/
+/dotnet/samples/*/.claude/
+
 # Benchmark output
 BenchmarkDotNet.Artifacts/
 /bench-results/
