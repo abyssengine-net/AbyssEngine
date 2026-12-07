@@ -114,6 +114,20 @@ An element at `opacity: 0` can still be clicked, so hide it with `visibility` to
 
 Timing functions are `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`, `cubic-bezier()`, `steps()` and `linear()`.
 
+A turn is kept as an angle, and `rotate: 360deg` is the same as `0deg`. So to spin something all the way round, give `@keyframes` a step every quarter turn:
+
+```css
+.spinner { animation: spin 1s linear infinite; }
+
+@keyframes spin {
+    0% { rotate: 0deg; }
+    25% { rotate: 90deg; }
+    50% { rotate: 180deg; }
+    75% { rotate: 270deg; }
+    100% { rotate: 360deg; }
+}
+```
+
 ### Variables
 
 Declare a variable with `--accent: #f2c14e;` and use it with `var(--accent)`. Variables in a `:root` rule work for every element of the document. `var()` doesn't take a fallback. With one, as in `var(--accent, red)`, the property is dropped.
