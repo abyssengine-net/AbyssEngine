@@ -1,11 +1,12 @@
+using System.ComponentModel;
 using System.Numerics;
 
 namespace Abyss.Core;
 
 /// <summary>
 /// The engine's components' fields a tween moves (<see cref="World.Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/>), each typed by what it holds. A game's
-/// build writes the game's own <c>Fields</c>, with these and the game's components' fields beside them:
-/// <c>Fields.Transform.Translation</c>, <c>Fields.Wobble.Offset</c>.
+/// build writes the game's own <c>Fields</c>, with these, the game's components' fields and those of the packages it
+/// uses beside them: <c>Fields.Transform.Translation</c>, <c>Fields.Wobble.Offset</c>, <c>Fields.Rigidbody2D.LinearVelocity</c>.
 /// </summary>
 public static class Fields
 {
@@ -131,4 +132,29 @@ public static class Fields
 
     /// <summary>A color's four parts as a clip's curves name them: red, green, blue and how see-through.</summary>
     private static string ColorOf(string field) => $"{field}.r\n{field}.g\n{field}.b\n{field}.a";
+}
+
+/// <summary>
+/// What a package's build says of one field of its components a tween moves, for the build of a game using the package
+/// to write its key into the game's <c>Fields</c>: written by the source generator. Not for a game's own code.
+/// </summary>
+/// <param name="component">The component.</param>
+/// <param name="field">The field's name, which its key in <c>Fields</c> is called.</param>
+/// <param name="value">What the field holds, which a tween moves it to.</param>
+/// <param name="names">The field's numbers' names, as a clip's curves name them, one a line.</param>
+[EditorBrowsable(EditorBrowsableState.Never)]
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
+public sealed class PackageFieldAttribute(Type component, string field, Type value, string names) : Attribute
+{
+    /// <summary>The component.</summary>
+    public Type Component { get; } = component;
+
+    /// <summary>The field's name, which its key in <c>Fields</c> is called.</summary>
+    public string Field { get; } = field;
+
+    /// <summary>What the field holds, which a tween moves it to.</summary>
+    public Type Value { get; } = value;
+
+    /// <summary>The field's numbers' names, as a clip's curves name them, one a line.</summary>
+    public string Names { get; } = names;
 }

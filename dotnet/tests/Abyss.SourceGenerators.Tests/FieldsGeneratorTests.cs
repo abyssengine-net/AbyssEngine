@@ -105,18 +105,94 @@ public sealed class FieldsGeneratorTests
         Assert.Equal(string.Empty, generated);
     }
 
-    private static (Compilation Output, string Generated) Run(string source, bool isGame)
+    /// <summary>
+    /// A package says its components' fields in its assembly, and a game using it gets them in its <c>Fields</c>, named
+    /// as the package's curves name them: one called as the engine's takes the engine's place, one called as the game's
+    /// own does not take the game's, and one internal to the package is left out.
+    /// </summary>
+    [Fact]
+    public void AGameGetsThePackagesItUsesFields()
+    {
+        const string package = """
+            using System.Numerics;
+            using Abyss.Core;
+
+            namespace Space.Pack;
+
+            [AbyssComponent]
+            public partial struct Body
+            {
+                public Vector2 Velocity;
+                public float Drag;
+                public bool Asleep;
+            }
+
+            [AbyssComponent]
+            public partial struct Sprite
+            {
+                public float Glow;
+            }
+
+            [AbyssComponent]
+            public partial struct Wobble
+            {
+                public float Lean;
+            }
+
+            [AbyssComponent]
+            internal partial struct Hidden
+            {
+                public float Secret;
+            }
+            """;
+        (Compilation packed, string said) = Run(package, isGame: false, isPackage: true, name: "Space.Pack");
+        Assert.Empty(packed.GetDiagnostics().Where(found => found.Severity == DiagnosticSeverity.Error));
+        Assert.Contains("[assembly: global::Abyss.Core.PackageFieldAttribute(typeof(global::Space.Pack.Body), \"Velocity\", typeof(global::System.Numerics.Vector2), \"Space.Pack.Body.Velocity.X\\nSpace.Pack.Body.Velocity.Y\")]", said, StringComparison.Ordinal);
+        Assert.Contains("internal static class Body", said, StringComparison.Ordinal);
+
+        string code = Game + """
+
+            internal static class Moves
+            {
+                internal static void Go(World world, ulong ship)
+                {
+                    world.Tween(ship, Fields.Body.Velocity, to: Vector2.One, seconds: 1f);
+                    world.Tween(ship, Fields.Body.Drag, to: 2f, seconds: 1f);
+                    world.Tween(ship, Fields.Sprite.Glow, to: 2f, seconds: 1f);
+                    world.Tween(ship, Abyss.Core.Fields.Sprite.Color, to: Vector4.One, seconds: 1f);
+                }
+            }
+            """;
+        (Compilation output, string generated) = Run(code, isGame: true, uses: packed.ToMetadataReference());
+
+        Assert.Empty(output.GetDiagnostics().Where(found => found.Severity == DiagnosticSeverity.Error));
+        Assert.Contains("/// <summary>The fields of <see cref=\"global::Space.Pack.Body\"/> a tween moves.</summary>", generated, StringComparison.Ordinal);
+        Assert.Contains("internal static global::Abyss.Core.Field<global::System.Numerics.Vector2> Velocity { get; } = global::Abyss.Core.Field<global::System.Numerics.Vector2>.Of(\"Space.Pack.Body.Velocity.X\\nSpace.Pack.Body.Velocity.Y\");", generated, StringComparison.Ordinal);
+        Assert.Contains("Field<float>.Of(\"Space.Pack.Body.Drag\")", generated, StringComparison.Ordinal);
+        Assert.Contains("Field<float>.Of(\"Space.Pack.Sprite.Glow\")", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("global::Abyss.Core.Fields.Sprite.Color", generated, StringComparison.Ordinal);
+        Assert.Contains("Field<float>.Of(\"Space.Game.Wobble.Speed\")", generated, StringComparison.Ordinal);
+        Assert.All(["Space.Pack.Wobble.Lean", "Asleep", "Secret"], left => Assert.DoesNotContain(left, generated, StringComparison.Ordinal));
+        Assert.DoesNotContain("PackageFieldAttribute", generated, StringComparison.Ordinal);
+    }
+
+    private static (Compilation Output, string Generated) Run(string source, bool isGame, bool isPackage = false, string name = "FieldsGeneratorTests", MetadataReference? uses = null)
     {
         CSharpCompilation compilation = CSharpCompilation.Create(
-            assemblyName: "FieldsGeneratorTests",
+            assemblyName: name,
             syntaxTrees: [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest))],
-            references: MetadataReferences,
+            references: uses is null ? MetadataReferences : [.. MetadataReferences, uses],
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable, allowUnsafe: true));
 
-        var global = new Dictionary<string, string> { ["build_property.RootNamespace"] = "Space.Game" };
+        var global = new Dictionary<string, string> { ["build_property.RootNamespace"] = isPackage ? "Space.Pack" : "Space.Game" };
         if (isGame)
         {
             global["build_property.AbyssGame"] = "true";
+        }
+
+        if (isPackage)
+        {
+            global["build_property.AbyssPackage"] = "true";
         }
 
         GeneratorDriver driver = CSharpGeneratorDriver

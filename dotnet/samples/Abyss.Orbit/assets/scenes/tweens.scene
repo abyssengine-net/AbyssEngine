@@ -56,6 +56,13 @@
       "roughness": 0.4
     },
     {
+      "name": "twirler",
+      "kind": "material",
+      "color": [0.3, 0.6, 0.95, 1],
+      "metallic": 0,
+      "roughness": 0.5
+    },
+    {
       "name": "models/pyramid.gltf#Mesh0/Primitive0",
       "kind": "mesh",
       "path": "models/pyramid.gltf#Mesh0/Primitive0",
@@ -252,6 +259,29 @@
           "By.Y": 1.6,
           "By.Z": 0.3,
           "Seconds": 1
+        }
+      }
+    },
+    {
+      "id": 612035000000012,
+      "name": "Twirler",
+      "mesh": "Cube",
+      "material": "twirler",
+      "transform": {
+        "translation.x": 3.5,
+        "translation.y": -0.8,
+        "translation.z": 3.5
+      },
+      "components": {
+        "Abyss.Physics3D.Rigidbody3D": {
+          "Type": 1,
+          "Interpolate": 1
+        },
+        "Abyss.Physics3D.BoxCollider3D": {},
+        "Abyss.Orbit.Tweened": {
+          "Show": 5,
+          "By.Y": 240,
+          "Seconds": 1.5
         }
       }
     },

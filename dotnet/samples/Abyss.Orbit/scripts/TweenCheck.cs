@@ -27,6 +27,12 @@ public enum TweenShow
     /// material itself changed, which is this entity's alone in the scene.
     /// </summary>
     Shine,
+
+    /// <summary>
+    /// How fast its body turns, from <see cref="Tweened.By"/> backwards to <see cref="Tweened.By"/> and back: a
+    /// package's field, Physics 3D's, which turns the body one way, then the other.
+    /// </summary>
+    Twirl,
 }
 
 /// <summary>
@@ -41,8 +47,8 @@ public partial struct Tweened
     [Tooltip("Which tween the panel gives it.")]
     public TweenShow Show;
 
-    /// <summary>How far it slides, the size it grows to, the color it turns, or how high it bobs.</summary>
-    [Tooltip("How far it slides, the size it grows to, the color it turns (red, green, blue), or how high it bobs (X).")]
+    /// <summary>How far it slides, the size it grows to, the color it turns, how high it bobs, or how fast it twirls.</summary>
+    [Tooltip("How far it slides, the size it grows to, the color it turns (red, green, blue), how high it bobs (X), or how fast it twirls, in degrees a second.")]
     public Vector3 By;
 
     /// <summary>How long one way takes, in seconds.</summary>
