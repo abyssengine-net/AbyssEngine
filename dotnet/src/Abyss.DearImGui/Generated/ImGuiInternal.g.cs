@@ -5091,7 +5091,7 @@ public static unsafe partial class ImGuiInternal
         int fmt_byteCount = 0;
         if (fmt != null)
         {
-            fmt_byteCount = Encoding.UTF8.GetByteCount(fmt);
+            fmt_byteCount = Util.FormatByteCount(fmt);
             if (fmt_byteCount > Util.StackAllocationSizeLimit)
             {
                 native_fmt = Util.Allocate(fmt_byteCount + 1);
@@ -5101,7 +5101,7 @@ public static unsafe partial class ImGuiInternal
                 byte* native_fmt_stackBytes = stackalloc byte[fmt_byteCount + 1];
                 native_fmt = native_fmt_stackBytes;
             }
-            int native_fmt_offset = Util.GetUtf8(fmt, native_fmt, fmt_byteCount);
+            int native_fmt_offset = Util.GetFormatUtf8(fmt, native_fmt, fmt_byteCount);
             native_fmt[native_fmt_offset] = 0;
         }
         else { native_fmt = null; }
@@ -5140,7 +5140,7 @@ public static unsafe partial class ImGuiInternal
         int fmt_byteCount = 0;
         if (fmt != null)
         {
-            fmt_byteCount = Encoding.UTF8.GetByteCount(fmt);
+            fmt_byteCount = Util.FormatByteCount(fmt);
             if (fmt_byteCount > Util.StackAllocationSizeLimit)
             {
                 native_fmt = Util.Allocate(fmt_byteCount + 1);
@@ -5150,7 +5150,7 @@ public static unsafe partial class ImGuiInternal
                 byte* native_fmt_stackBytes = stackalloc byte[fmt_byteCount + 1];
                 native_fmt = native_fmt_stackBytes;
             }
-            int native_fmt_offset = Util.GetUtf8(fmt, native_fmt, fmt_byteCount);
+            int native_fmt_offset = Util.GetFormatUtf8(fmt, native_fmt, fmt_byteCount);
             native_fmt[native_fmt_offset] = 0;
         }
         else { native_fmt = null; }
@@ -12025,7 +12025,7 @@ public static unsafe partial class ImGuiInternal
         int fmt_byteCount = 0;
         if (fmt != null)
         {
-            fmt_byteCount = Encoding.UTF8.GetByteCount(fmt);
+            fmt_byteCount = Util.FormatByteCount(fmt);
             if (fmt_byteCount > Util.StackAllocationSizeLimit)
             {
                 native_fmt = Util.Allocate(fmt_byteCount + 1);
@@ -12035,7 +12035,7 @@ public static unsafe partial class ImGuiInternal
                 byte* native_fmt_stackBytes = stackalloc byte[fmt_byteCount + 1];
                 native_fmt = native_fmt_stackBytes;
             }
-            int native_fmt_offset = Util.GetUtf8(fmt, native_fmt, fmt_byteCount);
+            int native_fmt_offset = Util.GetFormatUtf8(fmt, native_fmt, fmt_byteCount);
             native_fmt[native_fmt_offset] = 0;
         }
         else { native_fmt = null; }
@@ -12051,7 +12051,7 @@ public static unsafe partial class ImGuiInternal
         int fmt_byteCount = 0;
         if (fmt != null)
         {
-            fmt_byteCount = Encoding.UTF8.GetByteCount(fmt);
+            fmt_byteCount = Util.FormatByteCount(fmt);
             if (fmt_byteCount > Util.StackAllocationSizeLimit)
             {
                 native_fmt = Util.Allocate(fmt_byteCount + 1);
@@ -12061,7 +12061,7 @@ public static unsafe partial class ImGuiInternal
                 byte* native_fmt_stackBytes = stackalloc byte[fmt_byteCount + 1];
                 native_fmt = native_fmt_stackBytes;
             }
-            int native_fmt_offset = Util.GetUtf8(fmt, native_fmt, fmt_byteCount);
+            int native_fmt_offset = Util.GetFormatUtf8(fmt, native_fmt, fmt_byteCount);
             native_fmt[native_fmt_offset] = 0;
         }
         else { native_fmt = null; }

@@ -44,6 +44,28 @@ public sealed class ContextTests
         });
     }
 
+    /// <summary>
+    /// A call that reads its text as a format prints it as it is: <c>% o</c> is no octal number read from an argument
+    /// nobody passed, and <c>%%</c> stays two. The binding passes C no arguments, so its text is written with each %
+    /// doubled.
+    /// </summary>
+    [Fact]
+    public unsafe void TextACallReadsAsAFormatIsPrintedAsItIs()
+    {
+        ImGuiTextBufferPtr buffer = ImGuiNative.ImGuiTextBuffer_ImGuiTextBuffer();
+        try
+        {
+            const string said = "Sale: 50% off, 100%% sure, été 50% de plus";
+            buffer.appendf(said);
+            buffer.appendf(said.AsSpan());
+            Assert.Equal(said + said, buffer.c_str());
+        }
+        finally
+        {
+            buffer.Destroy();
+        }
+    }
+
     /// <summary>Runs <paramref name="frame"/> in one frame of a new context of the library's, with its default font, whose glyphs are made as they are drawn.</summary>
     private static void WithContext(Action frame)
     {

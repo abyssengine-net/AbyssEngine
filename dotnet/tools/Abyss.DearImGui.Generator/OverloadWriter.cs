@@ -253,7 +253,12 @@ internal sealed partial class OverloadWriter
                         before.Add("{");
                     }
 
-                    before.Add($"    {name}_byteCount = Encoding.UTF8.GetByteCount({text});");
+                    // The text a variadic call reads as its format is written with each % doubled,
+                    // so it prints as it is: the binding passes C no arguments for a format to read.
+                    bool format = at + 1 < parameters.Length && parameters[at + 1].Name == "...";
+                    before.Add(format
+                        ? $"    {name}_byteCount = Util.FormatByteCount({text});"
+                        : $"    {name}_byteCount = Encoding.UTF8.GetByteCount({text});");
                     before.Add($"    if ({name}_byteCount > Util.StackAllocationSizeLimit)");
                     before.Add("    {");
                     before.Add($"        {variable} = Util.Allocate({name}_byteCount + 1);");
@@ -263,7 +268,7 @@ internal sealed partial class OverloadWriter
                     before.Add($"        byte* {variable}_stackBytes = stackalloc byte[{name}_byteCount + 1];");
                     before.Add($"        {variable} = {variable}_stackBytes;");
                     before.Add("    }");
-                    before.Add($"    int {variable}_offset = Util.GetUtf8({text}, {variable}, {name}_byteCount);");
+                    before.Add($"    int {variable}_offset = Util.{(format ? "GetFormatUtf8" : "GetUtf8")}({text}, {variable}, {name}_byteCount);");
                     before.Add($"    {variable}[{variable}_offset] = 0;");
                     if (nullable)
                     {
