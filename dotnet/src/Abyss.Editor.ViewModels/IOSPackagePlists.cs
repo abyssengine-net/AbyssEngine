@@ -17,6 +17,11 @@ namespace Abyss.Editor.ViewModels;
 /// by two packages, or by a package and the engine - is a problem naming both. In a privacy manifest,
 /// the APIs and the data collected are merged by their type, each with every reason or purpose given,
 /// and a yes (tracking, linked to the player) wins over a no.
+/// <para>
+/// A value may name the game's own of the project's settings, <c>$(settings:ads.IOSAppId)</c>, as
+/// <see cref="SettingsPlaceholders"/> says: filled before it is merged, so each game gives its own
+/// app id to one package.
+/// </para>
 /// </remarks>
 public static class IOSPackagePlists
 {
@@ -41,27 +46,33 @@ public static class IOSPackagePlists
     /// <c>Info.plist</c> and its privacy manifest; neither is written again where no package gives
     /// any.
     /// </summary>
-    /// <returns>What stops the app being made: a plist that is not one, or a key given two values.</returns>
-    public static IReadOnlyList<string> AddTo(string app, IReadOnlyList<InstalledPackage> packages)
+    /// <param name="app">The app's folder.</param>
+    /// <param name="packages">The game's packages.</param>
+    /// <param name="settings">The project's settings, which a value may name.</param>
+    /// <returns>What stops the app being made: a plist that is not one, a key given two values, or settings named that have no value.</returns>
+    public static IReadOnlyList<string> AddTo(string app, IReadOnlyList<InstalledPackage> packages, SettingsPlaceholders settings)
     {
         ArgumentException.ThrowIfNullOrEmpty(app);
         ArgumentNullException.ThrowIfNull(packages);
+        ArgumentNullException.ThrowIfNull(settings);
         List<string> problems = [];
-        AddTo(Path.Combine(app, InfoPlist), Given(packages, InfoPlist, problems), "Info.plist", privacy: false, problems);
-        AddTo(Path.Combine(app, PrivacyManifest), Given(packages, PrivacyManifest, problems), "privacy manifest", privacy: true, problems);
+        AddTo(Path.Combine(app, InfoPlist), Given(packages, InfoPlist, settings, problems), "Info.plist", privacy: false, problems);
+        AddTo(Path.Combine(app, PrivacyManifest), Given(packages, PrivacyManifest, settings, problems), "privacy manifest", privacy: true, problems);
         return problems;
     }
 
     /// <summary>The entitlements <paramref name="packages"/> ask for, merged into one dictionary; empty where none asks for any.</summary>
     /// <param name="packages">The game's packages.</param>
-    /// <param name="problems">Told of a plist that is not one, and of an entitlement asked for with two values.</param>
-    public static XElement EntitlementsOf(IReadOnlyList<InstalledPackage> packages, List<string> problems)
+    /// <param name="settings">The project's settings, which a value may name.</param>
+    /// <param name="problems">Told of a plist that is not one, of an entitlement asked for with two values, and of settings named that have no value.</param>
+    public static XElement EntitlementsOf(IReadOnlyList<InstalledPackage> packages, SettingsPlaceholders settings, List<string> problems)
     {
         ArgumentNullException.ThrowIfNull(packages);
+        ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(problems);
         var asked = new XElement("dict");
         var owners = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach ((string id, XElement given) in Given(packages, Entitlements, problems))
+        foreach ((string id, XElement given) in Given(packages, Entitlements, settings, problems))
         {
             foreach ((string key, _) in Pairs(given).Where(pair => IOSSigning.SignaturesOwn.Contains(pair.Key, StringComparer.Ordinal)).ToList())
             {
@@ -154,7 +165,7 @@ public static class IOSPackagePlists
         }
     }
 
-    /// <summary>Merges what <paramref name="given"/> gives into the plist <paramref name="file"/>, written again only where any is given.</summary>
+    /// <summary>Merges what <paramref name="given"/> gives into the plist <paramref name="file"/>, written again only where any is given and there are no problems.</summary>
     private static void AddTo(string file, IReadOnlyList<(string Id, XElement Dict)> given, string what, bool privacy, List<string> problems)
     {
         if (given.Count == 0)
@@ -164,20 +175,24 @@ public static class IOSPackagePlists
 
         XElement dict = Read(File.ReadAllText(file)) ?? throw new IOException($"the app's {what} is not a plist's dictionary: {file}");
         var owners = new Dictionary<string, string>(StringComparer.Ordinal);
-        int before = problems.Count;
         foreach ((string id, XElement from) in given)
         {
             Merge(dict, from, id, string.Empty, owners, what, privacy, problems);
         }
 
-        if (problems.Count == before)
+        // Not written once anything stops the app being made, such as settings named with no value.
+        if (problems.Count == 0)
         {
             File.WriteAllText(file, Write(dict), new UTF8Encoding(false));
         }
     }
 
-    /// <summary>Each package's plist <paramref name="name"/> in its <c>ios</c> folder, by its id, in the order the packages come; one that is no plist's dictionary is a problem.</summary>
-    private static List<(string Id, XElement Dict)> Given(IReadOnlyList<InstalledPackage> packages, string name, List<string> problems)
+    /// <summary>
+    /// Each package's plist <paramref name="name"/> in its <c>ios</c> folder, by its id, in the order
+    /// the packages come, the settings its values name filled; one that is no plist's dictionary is a
+    /// problem.
+    /// </summary>
+    private static List<(string Id, XElement Dict)> Given(IReadOnlyList<InstalledPackage> packages, string name, SettingsPlaceholders settings, List<string> problems)
     {
         List<(string, XElement)> given = [];
         foreach (InstalledPackage package in packages)
@@ -203,6 +218,15 @@ public static class IOSPackagePlists
             {
                 problems.Add($"{package.Manifest.Id}'s ios/{name} is not a plist of one dictionary, each key followed by its value");
                 continue;
+            }
+
+            // A value's text alone: a key is a name, not the game's.
+            foreach (XElement value in dict.DescendantsAndSelf().Where(element => element.Name == "string" || element.Name == "integer" || element.Name == "real"))
+            {
+                if (value.Value.Contains(SettingsPlaceholders.Opening, StringComparison.Ordinal))
+                {
+                    value.Value = settings.Fill(value.Value, $"{package.Manifest.Id}'s ios/{name}", problems);
+                }
             }
 
             given.Add((package.Manifest.Id, dict));

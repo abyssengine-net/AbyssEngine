@@ -839,6 +839,9 @@ public sealed class GameBuilder
         string home = _project.Home;
         AssetDatabase database = _project.Database;
         GamePlatform platform = Platform;
+
+        // The project's settings, which a package's plist may name: declared as its pages are, here.
+        IReadOnlyList<SettingsType> declared = platform == GamePlatform.IOS ? _pack.Declared() : [];
         AndroidToolsFinder findAndroid = FindAndroidTools;
         IOSToolsFinder findIOS = FindIOSTools;
         Func<IOSTools, string, string, XElement, string, CancellationToken, IOSSigned> signForIOS = SignForIOS;
@@ -892,8 +895,9 @@ public sealed class GameBuilder
                 // What the game's packages add of their own: entitlements its profile must grant,
                 // and keys of its Info.plist and privacy manifest.
                 IReadOnlyList<InstalledPackage> packages = [.. GamePackages.In(home).Where(package => !leftOut.Contains(package.Manifest.Id))];
+                var settings = new SettingsPlaceholders(home, declared);
                 List<string> unasked = [];
-                XElement asked = IOSPackagePlists.EntitlementsOf(packages, unasked);
+                XElement asked = IOSPackagePlists.EntitlementsOf(packages, settings, unasked);
                 if (unasked.Count > 0)
                 {
                     return new PlayerPublished(null, [.. unasked.Select(why => $"the app could not be built: {why}")], TimeSpan.Zero);
@@ -933,7 +937,7 @@ public sealed class GameBuilder
                 try
                 {
                     made = IOSBundle.Make(folder, name, ios, player);
-                    IReadOnlyList<string> unmerged = IOSPackagePlists.AddTo(made, packages);
+                    IReadOnlyList<string> unmerged = IOSPackagePlists.AddTo(made, packages, settings);
                     if (unmerged.Count > 0)
                     {
                         return new PlayerPublished(null, [.. unmerged.Select(why => $"the app could not be made: {why}")], compiled.Took) { Notes = noted };

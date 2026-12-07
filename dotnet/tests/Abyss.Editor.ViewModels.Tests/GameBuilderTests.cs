@@ -853,11 +853,25 @@ public sealed class GameBuilderTests : IDisposable
         Assert.Contains("<string>5KP73JJQPH.net.abyssengine.orbit</string>", granted, StringComparison.Ordinal);
     }
 
+    /// <summary>A push package's settings, a class's, whose key its Info.plist names.</summary>
+    private sealed class PushSettings : ISettingsData
+    {
+        public void WritePreferences(System.Text.Json.Utf8JsonWriter writer) => throw new NotSupportedException();
+
+        public void VisitSettings(string path, Action<object, string> visit) => visit(this, path);
+
+        public void ReadPreferences(System.Text.Json.JsonElement element)
+        {
+        }
+    }
+
     /// <summary>
     /// A package's ios/Info.plist and ios/Entitlements.plist reach the app: its keys in the app's
-    /// Info.plist; its entitlements asked of the profile, and the app signed with them for a device
-    /// as the profile grants them, and ad hoc with them for App Store Connect, whose export Xcode
-    /// signs with them. One that gives a key the engine writes another value stops the build.
+    /// Info.plist, a value that names the game's own settings filled from Project Settings; its
+    /// entitlements asked of the profile, and the app signed with them for a device as the profile
+    /// grants them, and ad hoc with them for App Store Connect, whose export Xcode signs with them.
+    /// One that gives a key the engine writes another value stops the build, and so does settings it
+    /// names that are not set.
     /// </summary>
     [Fact]
     public void APackagesInfoPlistAndEntitlementsReachTheIOSApp()
@@ -866,13 +880,17 @@ public sealed class GameBuilderTests : IDisposable
         Directory.CreateDirectory(Path.Combine(package, "ios"));
         File.WriteAllText(Path.Combine(package, "package.json"), """{"abyssPackage": 1, "id": "acme.push", "version": "1.0.0"}""");
         static string Plist(string dict) => $"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>{dict}</dict></plist>\n";
-        File.WriteAllText(Path.Combine(package, "ios", IOSPackagePlists.InfoPlist), Plist("<key>GADApplicationIdentifier</key><string>ca-app-pub-3940256099942544~1458002511</string>"));
+        File.WriteAllText(Path.Combine(package, "ios", IOSPackagePlists.InfoPlist), Plist("<key>GADApplicationIdentifier</key><string>ca-app-pub-3940256099942544~1458002511</string><key>AcmePushKey</key><string>$(settings:push.Key)</string>"));
+        Directory.CreateDirectory(Path.Combine(_game, "settings"));
+        File.WriteAllText(Path.Combine(_game, "settings", "push.json"), """{"abyssSettings": 1, "fields": {"Key": "orbit-key"}}""");
         File.WriteAllText(Path.Combine(package, "ios", IOSPackagePlists.Entitlements), Plist("<key>aps-environment</key><string>development</string>"));
         new PlayerSettings { Product = "Orbit", IOSBundleIdentifier = "net.abyssengine.orbit", IOSIcon = new IconLayers(null, "#1d2a44", null) }.Write(_game);
         BuildProfile builds = BuildProfiles.For(GamePlatform.IOS);
         builds.IOSDevice = true;
         builds.IOSTeam = "5KP73JJQPH";
         EditorViewModel editor = Editor();
+        _worlds[^1].RegisterSettings<PushSettings>("Acme.Push.PushSettings", "Push", "push", new SettingsShape("Acme.Push.PushSettings", [new SettingsMember("Key", SettingsValueKind.Text, false, false)]) { Start = """{"Key":""}""" });
+        editor.Refresh();
         editor.Build.Profile = builds;
         editor.Build.FindIOSTools = (out IReadOnlyList<string> missing) =>
         {
@@ -900,6 +918,7 @@ public sealed class GameBuilderTests : IDisposable
         Assert.True(built.Succeeded, string.Join("; ", built.Errors));
         Assert.Equal(["aps-environment"], asked);
         Assert.Contains("<key>GADApplicationIdentifier</key>\n\t<string>ca-app-pub-3940256099942544~1458002511</string>", File.ReadAllText(Path.Combine(built.Executable!, "Info.plist")), StringComparison.Ordinal);
+        Assert.Contains("<key>AcmePushKey</key>\n\t<string>orbit-key</string>", File.ReadAllText(Path.Combine(built.Executable!, "Info.plist")), StringComparison.Ordinal);
         (_, _, string signedWith) = Assert.Single(publisher.SignedForDevice);
         Assert.Contains("<key>aps-environment</key>", signedWith, StringComparison.Ordinal);
 
@@ -918,6 +937,14 @@ public sealed class GameBuilderTests : IDisposable
         GameBuilt refused = Built(editor);
         Assert.False(refused.Succeeded);
         Assert.StartsWith("the app could not be made: acme.push's Info.plist gives UIRequiresFullScreen as <false/>, where the engine writes <true/>", Assert.Single(refused.Errors), StringComparison.Ordinal);
+
+        // Settings named that the project has not set stop it too.
+        File.WriteAllText(Path.Combine(package, "ios", IOSPackagePlists.InfoPlist), Plist("<key>AcmePushKey</key><string>$(settings:push.Key)</string>"));
+        File.Delete(Path.Combine(_game, "settings", "push.json"));
+        editor.Build.StartDefault();
+        GameBuilt unset = Built(editor);
+        Assert.False(unset.Succeeded);
+        Assert.Equal("the app could not be made: acme.push's ios/Info.plist names $(settings:push.Key), and Key of Push is not set: give it in Project Settings > Push", Assert.Single(unset.Errors));
     }
 
     /// <summary>

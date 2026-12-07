@@ -58,7 +58,7 @@ public sealed class IOSPackagePlistsTests : IDisposable
             <key>UIRequiresFullScreen</key><true/>
             """);
 
-        Assert.Empty(IOSPackagePlists.AddTo(App, [ads, more]));
+        Assert.Empty(IOSPackagePlists.AddTo(App, [ads, more], SettingsPlaceholders.None));
 
         string written = File.ReadAllText(Path.Combine(App, "Info.plist"));
         Assert.DoesNotContain(" />", written, StringComparison.Ordinal);
@@ -94,7 +94,7 @@ public sealed class IOSPackagePlistsTests : IDisposable
         InstalledPackage more = Package("acme.more", IOSPackagePlists.InfoPlist, "<key>GADApplicationIdentifier</key><string>ca-app-pub-2~2</string>");
         InstalledPackage broken = Package("acme.broken", IOSPackagePlists.InfoPlist, "<key>Unclosed</key><string>");
 
-        IReadOnlyList<string> problems = IOSPackagePlists.AddTo(App, [ads, more, broken]);
+        IReadOnlyList<string> problems = IOSPackagePlists.AddTo(App, [ads, more, broken], SettingsPlaceholders.None);
 
         Assert.Equal(3, problems.Count);
         Assert.StartsWith("acme.broken's ios/Info.plist could not be read", problems[0], StringComparison.Ordinal);
@@ -150,7 +150,7 @@ public sealed class IOSPackagePlistsTests : IDisposable
             </array>
             """);
 
-        Assert.Empty(IOSPackagePlists.AddTo(App, [ads, stats]));
+        Assert.Empty(IOSPackagePlists.AddTo(App, [ads, stats], SettingsPlaceholders.None));
 
         XElement dict = XDocument.Parse(File.ReadAllText(Path.Combine(App, IOSPackagePlists.PrivacyManifest))).Root!.Element("dict")!;
         Assert.Equal(
@@ -188,12 +188,102 @@ public sealed class IOSPackagePlistsTests : IDisposable
             """);
 
         List<string> problems = [];
-        XElement asked = IOSPackagePlists.EntitlementsOf([push, links], problems);
+        XElement asked = IOSPackagePlists.EntitlementsOf([push, links], SettingsPlaceholders.None, problems);
 
         Assert.Equal(["aps-environment", "com.apple.developer.associated-domains", "get-task-allow"], asked.Elements("key").Select(key => key.Value));
         Assert.Equal(["applinks:example.com", "webcredentials:example.com"], Value(asked, "com.apple.developer.associated-domains").Elements().Select(domain => domain.Value));
         Assert.Equal(["acme.links's entitlements give get-task-allow, which the signature has of its own, from the profile: leave it out"], problems);
-        Assert.Empty(IOSPackagePlists.EntitlementsOf([], problems).Elements());
+        Assert.Empty(IOSPackagePlists.EntitlementsOf([], SettingsPlaceholders.None, problems).Elements());
+    }
+
+    /// <summary>
+    /// A value of a package's Info.plist or entitlements may name the game's own settings,
+    /// <c>$(settings:ads.IOSAppId)</c>: filled with what the project's file says, or what a member
+    /// starts as where the file does not say - text, a number, a yes or no, a member of a class the
+    /// settings hold - before it is merged, so each game gives one package its own app id.
+    /// </summary>
+    [Fact]
+    public void AValueNamesTheGamesOwnSettings()
+    {
+        AppHas();
+        Directory.CreateDirectory(Path.Combine(_folder, "settings"));
+        File.WriteAllText(Path.Combine(_folder, "settings", "ads.json"), """{"abyssSettings": 1, "fields": {"IOSAppId": "ca-app-pub-1~2", "Delay": 4}}""");
+        var settings = new SettingsPlaceholders(_folder, [AdSettings()]);
+        InstalledPackage ads = Package("acme.ads", IOSPackagePlists.InfoPlist, """
+            <key>GADApplicationIdentifier</key><string>$(settings:ads.IOSAppId)</string>
+            <key>GADDelay</key><integer>$(settings:ads.Delay)</integer>
+            <key>GADNamed</key><array><string>$(settings:ads.Test) at $(settings:ads.Links.Domain)</string></array>
+            """);
+        InstalledPackage links = Package("acme.links", IOSPackagePlists.Entitlements, """
+            <key>com.apple.developer.associated-domains</key><array><string>applinks:$(settings:ads.Links.Domain)</string></array>
+            """);
+
+        Assert.Empty(IOSPackagePlists.AddTo(App, [ads], settings));
+        List<string> problems = [];
+        XElement asked = IOSPackagePlists.EntitlementsOf([links], settings, problems);
+
+        Assert.Empty(problems);
+        XElement dict = XDocument.Parse(File.ReadAllText(Path.Combine(App, "Info.plist"))).Root!.Element("dict")!;
+        Assert.Equal("ca-app-pub-1~2", Value(dict, "GADApplicationIdentifier").Value);
+        Assert.Equal("4", Value(dict, "GADDelay").Value);
+        Assert.Equal("false at example.com", Value(dict, "GADNamed").Elements().Single().Value);
+        Assert.Equal("applinks:example.com", Value(asked, "com.apple.developer.associated-domains").Elements().Single().Value);
+    }
+
+    /// <summary>
+    /// Settings a package's plist names with no value stop the build, each named with why, and the
+    /// app's plist is not written: a member not set, settings no code declares, a member they lack, a
+    /// list, settings of fixed-size fields, and a placeholder that names no member or does not end.
+    /// </summary>
+    [Fact]
+    public void SettingsNamedWithNoValueStopTheBuild()
+    {
+        AppHas();
+        string before = File.ReadAllText(Path.Combine(App, "Info.plist"));
+        var physics = new SettingsType("Physics 2D", "physics-2d", "Acme.Physics2D", [], [], []);
+        var settings = new SettingsPlaceholders(_folder, [AdSettings(), physics]);
+        InstalledPackage ads = Package("acme.ads", IOSPackagePlists.InfoPlist, """
+            <key>A</key><string>$(settings:ads.IOSAppId)</string>
+            <key>B</key><string>$(settings:shop.Name)</string>
+            <key>C</key><string>$(settings:ads.Name)</string>
+            <key>D</key><string>$(settings:ads.Ids)</string>
+            <key>E</key><string>$(settings:physics-2d.Gravity)</string>
+            <key>F</key><string>$(settings:ads)</string>
+            <key>G</key><string>$(settings:ads.IOSAppId</string>
+            """);
+
+        IReadOnlyList<string> problems = IOSPackagePlists.AddTo(App, [ads], settings);
+
+        Assert.Equal(
+            [
+                "acme.ads's ios/Info.plist names $(settings:ads.IOSAppId), and IOSAppId of Ads is not set: give it in Project Settings > Ads",
+                "acme.ads's ios/Info.plist names $(settings:shop.Name), and no settings of the game or its packages are kept in settings/shop.json",
+                "acme.ads's ios/Info.plist names $(settings:ads.Name), and Ads have no member Name",
+                "acme.ads's ios/Info.plist names $(settings:ads.Ids), and Ids of Ads is a list or a class, not text, a number or a yes or no",
+                "acme.ads's ios/Info.plist names $(settings:physics-2d.Gravity), and Physics 2D are settings of fixed-size fields, which a package's file cannot name: it names a member of settings that are a class",
+                "acme.ads's ios/Info.plist names $(settings:ads), which is not the settings' file and a member of them: $(settings:ads.IOSAppId) names the member IOSAppId of the settings kept in settings/ads.json",
+                "acme.ads's ios/Info.plist has $(settings: with no ) to end it: $(settings:ads.IOSAppId) names the member IOSAppId of the settings kept in settings/ads.json",
+            ],
+            problems);
+        Assert.Equal(before, File.ReadAllText(Path.Combine(App, "Info.plist")));
+    }
+
+    /// <summary>An ads package's settings, a class's: <c>settings/ads.json</c>, an app id not set, a number, a yes or no, a list and a class of its own.</summary>
+    private static SettingsType AdSettings()
+    {
+        var links = new SettingsShape("Acme.Ads.Links", [new SettingsMember("Domain", SettingsValueKind.Text, IsList: false, Nullable: false)]);
+        var shape = new SettingsShape("Acme.Ads.AdSettings",
+            [
+                new SettingsMember("IOSAppId", SettingsValueKind.Text, IsList: false, Nullable: false),
+                new SettingsMember("Delay", SettingsValueKind.Int, IsList: false, Nullable: false),
+                new SettingsMember("Test", SettingsValueKind.Bool, IsList: false, Nullable: false),
+                new SettingsMember("Ids", SettingsValueKind.Text, IsList: true, Nullable: false),
+                new SettingsMember("Links", SettingsValueKind.Object, IsList: false, Nullable: false) { Object = links },
+            ])
+        {
+            Start = """{"IOSAppId": "", "Delay": 3, "Test": false, "Ids": ["one"], "Links": {"Domain": "example.com"}}""",
+        };
+        return new SettingsType("Ads", "ads", "Acme.Ads.AdSettings", [], [], []) { Shape = shape };
     }
 
     /// <summary>The app's Info.plist and privacy manifest as the engine writes them, in part.</summary>

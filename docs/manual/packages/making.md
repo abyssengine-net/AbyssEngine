@@ -283,6 +283,23 @@ A package can add to what the app declares, with a plist in its `ios` folder, wr
 
 Each is merged into the app's own: a key it lacks is added, two dictionaries are merged, and two lists are joined, an item both have kept once. So two ad networks' `SKAdNetworkItems` are both in the app. In the privacy manifest, the same API or kind of data from two packages is one entry with every reason or purpose. If two packages give one key different values, or a package gives a value other than the engine's own, the build stops and names both.
 
+A value can be one each game sets, such as an ad network's app id. Write `$(settings:ads.IOSAppId)` in a `<string>`, and the build fills in the member `IOSAppId` of the settings kept in `settings/ads.json`. Declare those settings in the package's C# as a class marked [`[ProjectSettings]`](../concepts/csharp.md#project-settings-declared-in-code), so each game sets them on its page in **Edit ▸ Project Settings**:
+
+```csharp
+[ProjectSettings("Ads")]   // settings/ads.json
+public sealed partial class AdSettings
+{
+    public string IOSAppId { get; set; } = "";
+}
+```
+
+```xml
+<key>GADApplicationIdentifier</key>
+<string>$(settings:ads.IOSAppId)</string>
+```
+
+The member can be text, a number, or a yes or no, which is written `true` or `false`. A member of a class the settings hold comes after another dot: `$(settings:links.Site.Domain)`. A value can mix a member with text of its own, such as `applinks:$(settings:links.Site.Domain)`. If the member isn't set, or the settings don't have it, the build stops and says which page to fill in.
+
 For a device, the app's profile must grant each entitlement. If none on the Mac does, the editor has Xcode make one, which turns the capability on for the app's Bundle Identifier in your Apple Developer team. For App Store Connect, Xcode signs the app with them as it exports it. Give `aps-environment` as `development`: a build for App Store Connect gets `production`.
 
 ### Call Swift from C#
