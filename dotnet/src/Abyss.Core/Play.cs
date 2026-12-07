@@ -79,6 +79,23 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
+    /// Ends the game the world plays, once its schedules have stopped: every UI document's class told it is
+    /// hidden and every document taken away, and the settings the game shared saved where they changed and let
+    /// go of. What runs a game calls it as the game stops: the engine's player as it quits, and an editor at
+    /// Stop and before it loads the game's code again.
+    /// </summary>
+    /// <remarks>
+    /// An editor shows each document again as a preview, afresh, in the next frame. The game's classes are let
+    /// go of with it, so the code they came from can be unloaded.
+    /// </remarks>
+    public void EndGame()
+    {
+        ThrowIfDisposed();
+        Ui.End(despawn: true);
+        Preferences.LetGo();
+    }
+
+    /// <summary>
     /// Lets the game have the whole of the next frame, and holds it again at the start of the one
     /// after: what an editor's Step does. <see cref="GameMode"/> says <see cref="GameMode.Playing"/>
     /// for that frame and <see cref="GameMode.Paused"/> from the next.

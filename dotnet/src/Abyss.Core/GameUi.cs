@@ -520,8 +520,10 @@ public sealed unsafe class GameUi
                 Attach(shown);
             }
 
-            // A preview's class is made as the game starts to play.
-            if (shown is { Attached: true, Made: false } && World.GameMode != GameMode.Editing)
+            // A preview's class is made as the game starts to play, once the templates of the game's
+            // classes have loaded: a preview is built before Play registers them, and a card made of one
+            // still loading is not there to be written into as the class is told it is shown.
+            if (shown is { Attached: true, Made: false } && World.GameMode != GameMode.Editing && TemplatesLoaded())
             {
                 Make(shown);
             }
@@ -537,6 +539,21 @@ public sealed unsafe class GameUi
         {
             Attach(waiting);
         }
+    }
+
+    /// <summary>
+    /// Whether the document of every class registered for one is loaded and held, or failed to load: an instance
+    /// made of one now is built at once. One let go of since its class was registered is loaded again first, as
+    /// the editor's Play ends the game's interface, building what always runs again, after it registers them.
+    /// </summary>
+    private bool TemplatesLoaded()
+    {
+        foreach (AssetGuid document in _documents.Values)
+        {
+            Preload(document);
+        }
+
+        return _loaded.Values.All(prefab => World.StateOf(prefab) != AssetState.Loading);
     }
 
     /// <summary>Loads a document a class is registered for and holds it, so an instance made of it is built at once; nothing in a world with no assets.</summary>

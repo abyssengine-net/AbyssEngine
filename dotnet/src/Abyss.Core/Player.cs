@@ -449,6 +449,7 @@ public static class Player
             if (world.Application.Quitting)
             {
                 schedule.Stop();
+                world.EndGame();
                 stopped = true;
                 return true;
             }
@@ -495,6 +496,7 @@ public static class Player
         if (!stopped && !world.LoopOnPage)
         {
             schedule.Stop();
+            world.EndGame();
         }
 
         // Ended well, so the next start finds no session gone without ending.

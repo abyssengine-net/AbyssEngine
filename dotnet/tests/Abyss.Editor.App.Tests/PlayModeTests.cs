@@ -286,6 +286,135 @@ public sealed class PlayModeTests
     }
 
     /// <summary>
+    /// Play starts the game in one order, a game on its own's, whatever order its parts joined in: where its
+    /// files are, its code read afresh, what holds the old code stopped before the fresh one is taken and
+    /// what always runs built from it, its settings, then its own plugins. Stop goes back the other way: its
+    /// plugins stopped, then each part's put back, the last set up first. Step from editing starts it the
+    /// same way, every part and the code, as Play does.
+    /// </summary>
+    [Fact]
+    public void PlayAndStepStartTheGameInOneOrderAndStopGoesBackTheOtherWay()
+    {
+        using World world = Made();
+        List<string> said = [];
+        PlayedPlugin[] plugins =
+        [
+            new PlayedPlugin("Always", () => new Told("always", said), Always: true),
+            new PlayedPlugin("Played", () => new Told("played", said)),
+        ];
+        (Scene scene, PlayMode play, _) = Open(world, plugins);
+        play.Join(new PlayPart("Settings", PlayPhase.Settings, _ => said.Add("settings"), () => said.Add("settings back")));
+        play.Join(new PlayPart("Files", PlayPhase.Assets, _ => said.Add("files"), () => said.Add("files back")));
+        play.Join(new PlayPart("Clock", PlayPhase.Settings, _ => said.Add("clock"), () => said.Add("clock back")));
+        play.Code = new PlayCode(
+            _ =>
+            {
+                said.Add("read");
+                return true;
+            },
+            _ =>
+            {
+                said.Add("taken");
+                return plugins;
+            });
+        said.Clear();
+
+        string[] started = ["files", "read", "always stopping", "taken", "always built", "settings", "clock", "played built"];
+        List<string> notes = [];
+        play.Play(notes);
+        Assert.Empty(notes);
+        Assert.Equal(started, said);
+
+        said.Clear();
+        Frames(world, scene, play, 2, Frame);
+        play.Stop();
+        Assert.Equal(["played stopping", "clock back", "settings back", "files back"], said);
+
+        said.Clear();
+        play.Step(notes);
+        Assert.Empty(notes);
+        Assert.Equal(started, said);
+        Assert.Equal(PlayState.Paused, play.State);
+    }
+
+    /// <summary>
+    /// A second Play starts the game as the first did, with its code taken afresh each time and with the code
+    /// as it is: as many systems, the same entities - the one the game made gone - as many services, and what
+    /// always runs built once a Play where the code is taken again; nothing of the first Play's left behind.
+    /// </summary>
+    [Fact]
+    public void ASecondPlayStartsAsTheFirst()
+    {
+        foreach (bool afresh in new[] { false, true })
+        {
+            using World world = Made();
+            List<string> said = [];
+            PlayedPlugin[] plugins =
+            [
+                Always(),
+                new PlayedPlugin("Always", () => new Told("always", said), Always: true),
+                new PlayedPlugin("Spinning", () => new Spinning()),
+                new PlayedPlugin("Leaving", () => new Leaving()),
+            ];
+            (Scene scene, PlayMode play, _) = Open(world, plugins);
+            if (afresh)
+            {
+                play.Code = new PlayCode(_ => true, _ => plugins);
+            }
+
+            (int Systems, int Seen, int Services) Now() => (world.SystemCount, Seen(world), world.Services.Count);
+            (int Systems, int Seen, int Services, int Built) Played()
+            {
+                said.Clear();
+                play.Play([]);
+                Frames(world, scene, play, 3, Frame);
+                (int systems, int seen, int services) = Now();
+                return (systems, seen, services, said.Count(line => line == "always built"));
+            }
+
+            (int Systems, int Seen, int Services) edited = Now();
+            (int Systems, int Seen, int Services, int Built) first = Played();
+            play.Stop();
+            Assert.Equal(edited, Now());
+            (int Systems, int Seen, int Services, int Built) second = Played();
+            play.Stop();
+            Assert.Equal(edited, Now());
+            play.Dispose();
+
+            Assert.Equal(first, second);
+            Assert.Equal(afresh ? 1 : 0, second.Built);
+        }
+    }
+
+    /// <summary>A plugin that says what happens to it, by its name: built, and stopping.</summary>
+    private sealed class Told(string name, List<string> said) : IPlugin
+    {
+        public void Build(Schedule schedule) => said.Add($"{name} built");
+
+        public void Stopping(World world) => said.Add($"{name} stopping");
+    }
+
+    /// <summary>A plugin that leaves things behind as the game starts, for Stop to take away: an entity, and a service.</summary>
+    private sealed class Leaving : IPlugin
+    {
+        public void Build(Schedule schedule)
+        {
+        }
+
+        public void Started(World world)
+        {
+            CommandBuffer commands = world.CreateCommandBuffer();
+            SpawnBatch made = commands.Spawn(world.CreateArchetype(world.Transform().Id), 1);
+            made.GetSpan<Transform>(0)[0] = Transform.Identity;
+            world.Apply(commands);
+            world.Services.Add(new Left());
+        }
+    }
+
+    /// <summary>A service the game added as it played.</summary>
+    private sealed class Left;
+
+    /// <summary>
     /// A plugin is said to run always when its type is marked so, and to be the editor's own when it is
     /// marked that, which it is alone even when it is marked to run always too.
     /// </summary>

@@ -212,6 +212,27 @@ public sealed class UiTemplateTests : IDisposable
         protected internal override void Shown() => ShownWith = (Left.Named.Text, Right.Named.Text);
     }
 
+    /// <summary>What the build would write half of for the layout, filled with cards as it is shown, as a level select is.</summary>
+    private sealed class Filled : UiView
+    {
+        /// <summary>The text of each card, as it was written into it after the card was made.</summary>
+        public List<string> Written { get; } = [];
+
+        public UiElement Cards => Element(12);
+
+        protected override ulong RootId => 11;
+
+        protected internal override void Shown()
+        {
+            foreach (string name in new[] { "Sword", "Shield", "Bow" })
+            {
+                Card card = Cards.Add<Card>();
+                card.Named.Text = name;
+                Written.Add(card.Named.Text);
+            }
+        }
+    }
+
     /// <summary>A world showing the layout, with both classes registered as the build registers them, the template loaded.</summary>
     private (World World, Inventory Layout, ulong Owner) Shown()
     {
@@ -447,5 +468,65 @@ public sealed class UiTemplateTests : IDisposable
         world.RemoveComponent(owner, world.ComponentByName("UiDocument")!.Value);
         Until(world, () => later.HiddenTimes == 1);
         Assert.False(laterRight.IsShown);
+    }
+
+    /// <summary>
+    /// The editor's Play: the game's classes registered, their templates loaded, then the game's interface ended
+    /// as what always runs is built again, which lets go of the templates, and the preview played. Its class is
+    /// told it is shown once the templates of the classes registered are loaded again, so each card it makes as it
+    /// is shown is built at once and written into: every card, not the first alone.
+    /// </summary>
+    [Fact]
+    public void APreviewPlayedIsShownOnceTheTemplatesItMakesHaveLoaded()
+    {
+        World world = Game();
+        world.GameMode = GameMode.Editing;
+        ShowOn(world, Layout);
+        Until(world, () => world.Ui.ShownCount == 1);
+
+        Filled? layout = null;
+        AssetGuid template = world.SceneLoader.Database!.IdOf(Template);
+        world.Ui.Register<Filled>(world.SceneLoader.Database.IdOf(Layout), () => layout = new Filled());
+        world.Ui.Register<Card>(template, static () => new Card());
+        PrefabId held = world.LoadPrefab(template);
+        Until(world, () => world.StateOf(held) == AssetState.Loaded);
+        world.Release(held);
+
+        world.Ui.End(despawn: true);
+        Assert.False(world.Ui.HoldsLoaded(template), "let go of as the interface ended");
+        world.GameMode = GameMode.Playing;
+        Until(world, () => layout is { IsShown: true });
+
+        Assert.Equal(["Sword", "Shield", "Bow"], layout!.Written);
+        Assert.Equal(["Sword", "Shield", "Bow"], layout.Cards.Items.Select(card => ((Card)card).Named.Text));
+    }
+
+    /// <summary>
+    /// A schedule stopped is its own part of the game alone, as an editor stops and builds again what always runs
+    /// while the game plays on: the documents shown and their cards stay, and so do the settings the game shared,
+    /// unsaved. The game's end takes them all: each class told it is hidden, and each setting changed saved.
+    /// </summary>
+    [Fact]
+    public void AScheduleStoppedLeavesTheGameAndItsEndTakesIt()
+    {
+        (World world, Inventory layout, _) = Shown();
+        Card card = layout.Cards.Add<Card>();
+        string folder = Path.Combine(_root, "player");
+        world.Preferences.UseFolder(folder);
+        world.Preferences.Use<TestGraphics>().Brightness = 0.25f;
+
+        using (var schedule = new Schedule(world))
+        {
+            schedule.Stop();
+        }
+
+        Assert.True(layout.IsShown, "the document");
+        Assert.Equal((1, 0), (card.ShownTimes, card.HiddenTimes));
+        Assert.False(File.Exists(Path.Combine(folder, "graphics.json")), "the settings, unsaved");
+
+        world.EndGame();
+        Assert.False(layout.IsShown, "the document, as the game ended");
+        Assert.Equal(1, card.HiddenTimes);
+        Assert.Contains("\"Brightness\": 0.25", File.ReadAllText(Path.Combine(folder, "graphics.json")), StringComparison.Ordinal);
     }
 }

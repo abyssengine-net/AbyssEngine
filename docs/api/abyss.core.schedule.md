@@ -383,7 +383,9 @@ The game has started, its first scene active: every plugin's [`IPlugin.Started`]
 public void Stop()
 ```
 
-Stops the game: every plugin's [`IPlugin.Stopping`](abyss.core.iplugin.md#stopping), then its async code - its token canceled, and nothing it was waiting for come back. Once; disposing does it too.
+Stops this schedule's part of the game: every plugin's [`IPlugin.Stopping`](abyss.core.iplugin.md#stopping), then its async code - its token canceled, and nothing it was waiting for come back. Once; disposing does it too.
+
+What the whole game holds - its interface and the settings it shared - goes with [`World.EndGame`](abyss.core.world.md#endgame), which what runs the game calls as it stops: an editor stops and builds again the schedules of what always runs while the game it plays goes on.
 
 ### NoteInEditor\<T\>
 

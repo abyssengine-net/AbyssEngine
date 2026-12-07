@@ -55,6 +55,9 @@ internal sealed class GameScripts : IDisposable
     private Task<GameBuild>? _building;
     private volatile bool _stale;
 
+    /// <summary>The fresh load <see cref="ReadAgain"/> read, the game's and its packages', until <see cref="TakeAgain"/> takes it.</summary>
+    private (Assembly Code, IReadOnlyList<Assembly> Packages)? _fresh;
+
     /// <summary>
     /// Each script as the last build found it, by its whole path: when it was written, and how long
     /// it was; see <see cref="Touched"/>.
@@ -275,8 +278,26 @@ internal sealed class GameScripts : IDisposable
     /// </returns>
     public bool LoadAgain(World world, ICollection<string> notes)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        if (!ReadAgain(notes))
+        {
+            return false;
+        }
+
+        TakeAgain(world, notes);
+        return true;
+    }
+
+    /// <summary>
+    /// Reads the loaded build afresh for a Play, changing nothing in the world: the first half of
+    /// <see cref="LoadAgain"/>, so the caller can let go of what holds the old load before
+    /// <see cref="TakeAgain"/> takes the fresh one.
+    /// </summary>
+    /// <param name="notes">What went wrong, when nothing was read.</param>
+    /// <returns>Whether there is a fresh load to take: not when nothing is loaded, or when the build on disk is no longer the loaded one.</returns>
+    public bool ReadAgain(ICollection<string> notes)
+    {
         ArgumentNullException.ThrowIfNull(notes);
+        LetGoOfFresh();
 
         if (Code is not { } old || Built is not { } path)
         {
@@ -306,6 +327,33 @@ internal sealed class GameScripts : IDisposable
             return false;
         }
 
+        _fresh = (code, packages);
+        return true;
+    }
+
+    /// <summary>
+    /// Takes what <see cref="ReadAgain"/> read in place of the loaded build: everything the old types registered
+    /// handed to the same types of the fresh load, its documents' classes registered, and the old load unloaded.
+    /// </summary>
+    /// <remarks>
+    /// Call between frames, while the game is not playing, with nothing holding anything of the old load: the
+    /// caller has stopped the schedules built from it and ended the game (<see cref="World.EndGame"/>).
+    /// </remarks>
+    /// <param name="world">The editor's world.</param>
+    /// <param name="notes">What did not go as it should: a document's class that could not be registered.</param>
+    /// <exception cref="InvalidOperationException">Nothing was read again to take.</exception>
+    public void TakeAgain(World world, ICollection<string> notes)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(notes);
+        if (_fresh is not (Assembly code, IReadOnlyList<Assembly> packages) || Code is not { } old)
+        {
+            throw new InvalidOperationException("Nothing was read again to take: ReadAgain first.");
+        }
+
+        _fresh = null;
+        Assembly[] was = [old, .. Packages];
+        Assembly[] now = [code, .. packages];
         foreach ((Assembly first, Assembly second) in was.Zip(now))
         {
             world.AdoptTypes(first, type => GameAssembly.TwinOf(type, first, second));
@@ -320,7 +368,16 @@ internal sealed class GameScripts : IDisposable
         (AssemblyLoadContext.GetLoadContext(old) as GameAssembly)?.Unload();
         Code = code;
         Packages = packages;
-        return true;
+    }
+
+    /// <summary>Unloads a fresh load read and never taken.</summary>
+    private void LetGoOfFresh()
+    {
+        if (_fresh is (Assembly code, _))
+        {
+            (AssemblyLoadContext.GetLoadContext(code) as GameAssembly)?.Unload();
+            _fresh = null;
+        }
     }
 
     /// <summary>
@@ -394,7 +451,11 @@ internal sealed class GameScripts : IDisposable
     }
 
     /// <inheritdoc/>
-    public void Dispose() => _watcher?.Dispose();
+    public void Dispose()
+    {
+        LetGoOfFresh();
+        _watcher?.Dispose();
+    }
 
     /// <summary>
     /// Which new component each of the old build's components becomes: the one with its name, else the one

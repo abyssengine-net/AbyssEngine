@@ -455,15 +455,23 @@ internal static partial class Program
         // Loads what a build made in place of what was loaded, and says what did not come across.
         void Reload(GameBuild finished)
         {
-            GameReload reloaded = scripts.Reload(world, finished);
-            List<string> notes = [.. reloaded.Notes];
+            // What always runs and the editor's own, drawing over the Scene panel among other things,
+            // let go of before the build is loaded, as nothing may hold the last one's then, and built
+            // from it after; built again from the last one where it could not be loaded.
+            GameReload? loaded = null;
+            List<string> built = [];
+            play.Reload(
+                () =>
+                {
+                    loaded = scripts.Reload(world, finished);
+                    return Plugins(game, scripts.Code, scripts.Packages);
+                },
+                built);
+            GameReload reloaded = loaded!;
+            List<string> notes = [.. reloaded.Notes, .. built];
 
             if (reloaded.Loaded)
             {
-                // What always runs and the editor's own, drawing over the Scene panel among other
-                // things, are built from the build just loaded; the last one's are let go of.
-                play.Reload(Plugins(game, scripts.Code, scripts.Packages), notes);
-
                 // Nothing is gone: a component no build declares now is kept where it was, under the
                 // id every change to it was made through, so those changes can still be taken back.
                 int forgotten = editor.History.Move(reloaded.Moves, []);
@@ -628,6 +636,94 @@ internal static partial class Program
             }
         }
 
+        // What a game started here is set up with, Play's and Step's alike, in the order PlayMode starts it
+        // in, a game on its own's; each with what Stop puts back for the editor, where there is something.
+
+        // What the game loads while it plays is found as the editor finds a file: by identity, where it
+        // moved, and its prefabs from the project's.
+        play.Join(new PlayPart("Where the game's files are", PlayPhase.Assets, _ =>
+        {
+            world.SceneLoader.Database = Scene.Assets;
+            world.SceneLoader.Prefabs = new PrefabFolder(Scene.Assets);
+        }));
+
+        // The game's scripts loaded afresh, so their static fields start as they do in the game on its own
+        // rather than as the last play left them; what always runs and the editor's own built again from them.
+        long loading = 0;
+        play.Code = new PlayCode(
+            notes =>
+            {
+                loading = System.Diagnostics.Stopwatch.GetTimestamp();
+                return scripts.ReadAgain(notes);
+            },
+            notes =>
+            {
+                scripts.TakeAgain(world, notes);
+                Log.Write(LogSeverity.Info, GameSource, $"{scripts.Name}'s scripts loaded again in {System.Diagnostics.Stopwatch.GetElapsedTime(loading).TotalMilliseconds:F0} ms");
+                return Plugins(game, scripts.Code, scripts.Packages);
+            });
+
+        // What the game is as its code asks, from Player as it is now and the profile picked makes it; its
+        // display kept as it is set, and not applied to the editor's window, which the game's is not; and the
+        // cursor free and shown, as a game on its own starts.
+        play.Join(new PlayPart("The game's player settings", PlayPhase.Settings, _ =>
+        {
+            BuildProfile picked = editor.BuildSettings.Active;
+            PlayerSettings player = ReadPlayer(editor.Project.Home, picked);
+            world.Application.Start(player, player.ProductOr(game.Name), inEditor: true, picked.Id);
+            world.Display.Start(player.Fullscreen, vsync: true, applies: false);
+            world.Cursor.Unlock();
+            world.Cursor.Show();
+        }));
+
+        // The game's input actions as its file says them now, every player starting again; what its players
+        // bind is kept in the project's cache, apart from the built game's, and read back as they are used.
+        play.Join(new PlayPart("The game's input actions", PlayPhase.Settings, notes =>
+        {
+            (InputActions input, string? unbound) = editor.Project.Home.Length > 0
+                ? Player.InputIn(editor.Project.Home)
+                : (InputActions.Default(), null);
+            if (unbound is not null)
+            {
+                notes.Add($"{InputActions.PathName} could not be read, so the game has the default input actions: {unbound}");
+            }
+
+            world.Preferences.UseFolder(editor.Project.Home.Length > 0 ? Preferences.InProject(editor.Project.Home) : null);
+            world.UseInputActions(input);
+        }));
+
+        // Its interface as Project Settings says, as the game may lay it out otherwise.
+        play.Join(new PlayPart("The game's interface settings", PlayPhase.Settings, _ => editor.Ui.Retell()));
+
+        // Its clock as Project Settings says, as the game may change its time scale, at Play and at Stop.
+        play.Join(new PlayPart("The game's clock", PlayPhase.Settings, _ => editor.Time.Retell(), editor.Time.Retell));
+
+        // The settings its code declares, as their files say, which the snapshot Play takes keeps; at Stop, a
+        // page's edit while it played included.
+        play.Join(new PlayPart("The game's settings classes", PlayPhase.Settings, _ => editor.SettingsPages.Retell(), editor.SettingsPages.Retell));
+
+        // Its strings, in the language its Localization settings start it in, its player's choice read from the
+        // project's cache; shown in the default language again at Stop.
+        play.Join(new PlayPart("The game's strings", PlayPhase.Settings, _ => editor.Localization.Retell(playing: true), () => editor.Localization.Retell(playing: false)));
+
+        // Its add-ons, the project's add-on groups, every one attached, or none until the game downloads it, as
+        // the Game panel says; at Stop, none of those it played with, nor what it downloaded of them.
+        play.Join(new PlayPart("The game's add-ons", PlayPhase.Settings, _ => editor.AddOnSettings.Retell(playing: true), () => editor.AddOnSettings.Retell(playing: false)));
+
+        // The scene's changes backed up first, as Preferences says - a game that hangs the editor does so as
+        // it plays, where no backup is made, so these are the changes it would lose - and the edits marked,
+        // which Stop goes back to: before a game starts, by Play or by Step.
+        void BeforePlay()
+        {
+            if (backups is not null && backups.DueAtPlay(editor.Preferences.Backups, editor.History.Unsaved, editor.History.Edits))
+            {
+                BackUp();
+            }
+
+            backedUpAtPlay = backups?.Holds(editor.History.Edits) ?? false;
+            beforePlay = editor.History.Mark();
+        }
+
         editor.Play.PlayRequested += () => host.Post(_ =>
         {
             // What plays is the scene set aside, which a document open on its own gives back first.
@@ -649,74 +745,8 @@ internal static partial class Program
                 return;
             }
 
-            // The scene's changes backed up first, as Preferences says: a game that hangs the editor
-            // does so as it plays, where no backup is made, so these are the changes it would lose.
-            if (backups is not null && backups.DueAtPlay(editor.Preferences.Backups, editor.History.Unsaved, editor.History.Edits))
-            {
-                BackUp();
-            }
-
-            backedUpAtPlay = backups?.Holds(editor.History.Edits) ?? false;
-            beforePlay = editor.History.Mark();
-
-            // What the game loads while it plays is found as the editor finds a file: by identity,
-            // where it moved, and its prefabs from the project's.
-            world.SceneLoader.Database = Scene.Assets;
-            world.SceneLoader.Prefabs = new PrefabFolder(Scene.Assets);
-
+            BeforePlay();
             List<string> notes = [];
-
-            // The game's scripts loaded afresh, so their static fields start as they do in the game
-            // on its own rather than as the last play left them; what always runs and the editor's
-            // own built again from them.
-            long loading = System.Diagnostics.Stopwatch.GetTimestamp();
-            if (scripts.LoadAgain(world, notes))
-            {
-                play.Reload(Plugins(game, scripts.Code, scripts.Packages), notes);
-                Log.Write(LogSeverity.Info, GameSource, $"{scripts.Name}'s scripts loaded again in {System.Diagnostics.Stopwatch.GetElapsedTime(loading).TotalMilliseconds:F0} ms");
-            }
-
-            // What the game is as its code asks, from Player as it is now and the profile picked makes it;
-            // its display kept as it is set, and not applied to the editor's window, which the game's is not.
-            BuildProfile picked = editor.BuildSettings.Active;
-            PlayerSettings player = ReadPlayer(editor.Project.Home, picked);
-            world.Application.Start(player, player.ProductOr(game.Name), inEditor: true, picked.Id);
-            world.Display.Start(player.Fullscreen, vsync: true, applies: false);
-
-            // The cursor free and shown, as a game on its own starts.
-            world.Cursor.Unlock();
-            world.Cursor.Show();
-
-            // The game's input actions as its file says them now, every player starting again.
-            (InputActions input, string? unbound) = editor.Project.Home.Length > 0
-                ? Player.InputIn(editor.Project.Home)
-                : (InputActions.Default(), null);
-            if (unbound is not null)
-            {
-                notes.Add($"{InputActions.PathName} could not be read, so the game has the default input actions: {unbound}");
-            }
-
-            // What its players bind is kept in the project's cache, apart from the built game's, and
-            // read back as the actions are used.
-            world.Preferences.UseFolder(editor.Project.Home.Length > 0 ? Preferences.InProject(editor.Project.Home) : null);
-            world.UseInputActions(input);
-
-            // And its interface as Project Settings says, as the game may lay it out otherwise.
-            editor.Ui.Retell();
-
-            // And its clock, as the game may have changed its time scale the last time it played; and
-            // the settings its code declares, as the files say, which the snapshot Play takes keeps.
-            editor.Time.Retell();
-            editor.SettingsPages.Retell();
-
-            // And its strings, in the language its Localization settings start it in, its player's
-            // choice read from the project's cache.
-            editor.Localization.Retell(playing: true);
-
-            // And its add-ons, the project's add-on groups, every one attached, or none until the game
-            // downloads it, as the Game panel says.
-            editor.AddOnSettings.Retell(playing: true);
-
             play.Play(notes);
             editor.Play.Report(play.State);
             Said(notice, $"playing {playing}: the scene is put back on Stop, and a material file changed stays changed", notes);
@@ -732,21 +762,12 @@ internal static partial class Program
                 return;
             }
 
+            // The game stopped, the world put back, and what each part set up at Play put back for the
+            // editor: its clock, its settings, its strings and its add-ons.
             if (play.Stop() is not { } restored)
             {
                 return;
             }
-
-            // The clock as Project Settings says, whatever the game made of its time scale; and the
-            // settings its code declares as their files say, a page's edit while it played included.
-            editor.Time.Retell();
-            editor.SettingsPages.Retell();
-
-            // And its strings shown in the default language again, whichever the game was in.
-            editor.Localization.Retell(playing: false);
-
-            // And none of the add-ons the game played with, nor what it downloaded of them.
-            editor.AddOnSettings.Retell(playing: false);
 
             // What the game took away is back as other entities, which what was done to them before
             // Play, and is undone now, has to find.
@@ -807,7 +828,12 @@ internal static partial class Program
                 return;
             }
 
-            beforePlay ??= editor.History.Mark();
+            // Started by the step, as Play starts it.
+            if (!play.IsPlaying)
+            {
+                BeforePlay();
+            }
+
             List<string> notes = [];
             play.Step(notes);
             editor.Play.Report(play.State);

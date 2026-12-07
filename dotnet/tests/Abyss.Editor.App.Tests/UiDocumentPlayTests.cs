@@ -84,6 +84,99 @@ public sealed class UiDocumentPlayTests : IDisposable
         Assert.Same(played, made);
     }
 
+    /// <summary>What the build would write half of for a card: its name, written by what makes it.</summary>
+    private sealed class Card : UiView
+    {
+        public UiElement Named => Element(22);
+
+        protected override ulong RootId => 21;
+    }
+
+    /// <summary>What the build would write half of for the menu: a card made under its top for each of three items as it is shown, as a level select fills itself.</summary>
+    private sealed class Filled(ulong root) : UiView
+    {
+        public List<string> Written { get; } = [];
+
+        protected override ulong RootId => root;
+
+        protected override void Shown()
+        {
+            foreach (string name in new[] { "Sword", "Shield", "Bow" })
+            {
+                Card card = Element(root).Add<Card>();
+                card.Named.Text = name;
+                Written.Add(card.Named.Text);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Play as the editor's Play button does it, its classes registered as the game opened: the game's code
+    /// read again, the old code let go of - what always runs stopped and the game ended, its templates with it -
+    /// then the fresh code taken, registering its classes again, and the game played. The preview's class, told
+    /// it is shown, makes three cards, each built at once and written into, rather than the first left unbuilt
+    /// and the rest never made.
+    /// </summary>
+    [Fact]
+    public void CardsMadeAsAPlayedPreviewIsShownAreBuiltAtOnce()
+    {
+        File.WriteAllText(Path.Combine(_root, "ui", "main menu.ui"), UiDocumentFiles.New(MenuPath));
+        File.WriteAllText(Path.Combine(_root, "ui", "card.ui"), """
+            {
+              "abyssScene": 1,
+              "ui": { "class": "Card" },
+              "assets": [],
+              "entities": [
+                { "id": 21, "name": "Card", "components": { "Node": {} } },
+                { "id": 22, "name": "Name", "parent": 0, "components": { "Text": { "0": "Card" } } }
+              ]
+            }
+            """);
+        ulong screen = SceneJson.Parse(File.ReadAllText(Path.Combine(_root, "ui", "main menu.ui"))).Entities.Single(entity => entity.Name == "Screen").Id!.Value;
+        using World world = World.Create(new WorldSetup { Assets = new AssetSetup(_root) });
+        world.Transform();
+        world.GlobalTransform();
+        world.SceneLoader.Database = AssetDatabase.Open(_root);
+        world.SceneLoader.Prefabs = new PrefabFolder(world.SceneLoader.Database);
+        AssetGuid id = world.SceneLoader.Database.IdOf(MenuPath);
+        SceneFile.Apply(world, SceneJson.Parse($$"""
+            {
+              "abyssScene": 1,
+              "entities": [
+                { "id": 1, "name": "Main Camera", "components": { "UiDocument": { "document": { "ui": "{{MenuPath}}", "guid": "{{id}}" } } } }
+              ]
+            }
+            """));
+
+        using var play = new PlayMode(world, [], 0, []);
+        Filled? made = null;
+        AssetGuid card = world.SceneLoader.Database.IdOf("ui/card.ui");
+        void Register()
+        {
+            world.Ui.Register<Filled>(id, () => made = new Filled(screen));
+            world.Ui.Register<Card>(card, static () => new Card());
+        }
+
+        Register();
+        PrefabId loading = world.LoadPrefab(card);
+        Until(world, play, () => Top(world) is not null && world.StateOf(loading) == AssetState.Loaded);
+        world.Release(loading);
+
+        play.Code = new PlayCode(
+            _ => true,
+            _ =>
+            {
+                Register();
+                return [];
+            });
+        List<string> notes = [];
+        play.Play(notes);
+        Until(world, play, () => made is { IsShown: true });
+
+        Assert.Empty(notes);
+        Assert.Equal(["Sword", "Shield", "Bow"], made!.Written);
+    }
+
     /// <summary>Frames as the editor has them, until <paramref name="done"/>.</summary>
     private static void Until(World world, PlayMode play, Func<bool> done)
     {

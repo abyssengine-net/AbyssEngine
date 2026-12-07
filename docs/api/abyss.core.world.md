@@ -4306,6 +4306,16 @@ public void RestartGame()
 
 Makes the next frame the game plays its first again: its startup systems run before it, as they did before its first, and Bevy's clock, which its Rust systems read, starts again from zero. What an editor does at every Play. What always runs is not started again; it has been running all along.
 
+### EndGame
+
+```csharp
+public void EndGame()
+```
+
+Ends the game the world plays, once its schedules have stopped: every UI document's class told it is hidden and every document taken away, and the settings the game shared saved where they changed and let go of. What runs a game calls it as the game stops: the engine's player as it quits, and an editor at Stop and before it loads the game's code again.
+
+An editor shows each document again as a preview, afresh, in the next frame. The game's classes are let go of with it, so the code they came from can be unloaded.
+
 ### StepGame
 
 ```csharp

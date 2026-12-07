@@ -745,9 +745,15 @@ public sealed partial class Schedule
     }
 
     /// <summary>
-    /// Stops the game: every plugin's <see cref="IPlugin.Stopping"/>, then its async code - its token
-    /// canceled, and nothing it was waiting for come back. Once; disposing does it too.
+    /// Stops this schedule's part of the game: every plugin's <see cref="IPlugin.Stopping"/>, then its
+    /// async code - its token canceled, and nothing it was waiting for come back. Once; disposing does it
+    /// too.
     /// </summary>
+    /// <remarks>
+    /// What the whole game holds - its interface and the settings it shared - goes with
+    /// <see cref="World.EndGame"/>, which what runs the game calls as it stops: an editor stops and
+    /// builds again the schedules of what always runs while the game it plays goes on.
+    /// </remarks>
     public void Stop()
     {
         if (_stopped)
@@ -772,13 +778,6 @@ public sealed partial class Schedule
         {
             _world.Sessions.End(session);
         }
-
-        // Every document's class told it is hidden, and every document taken away: the editor
-        // shows each again as a preview, afresh.
-        _world.Ui.End(despawn: true);
-
-        // The settings the game shared saved where they changed, and let go of with its classes.
-        _world.Preferences.LetGo();
     }
 
     private void Start(string name, Func<Flow, Task> body)
