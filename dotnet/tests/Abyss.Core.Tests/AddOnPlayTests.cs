@@ -197,7 +197,11 @@ public sealed class AddOnPlayTests : IDisposable
     /// <summary>Steps the loader until the scene is in <paramref name="wanted"/>, waiting for its file as a frame would.</summary>
     private static void Until(World world, SceneId scene, SceneState wanted)
     {
-        for (int step = 1; step <= 20_000; step++)
+        // By the clock rather than a count of steps: the scene's file is read on the engine's IO
+        // threads, which take longer while every other test runs beside them, and a step with
+        // nothing else to do is over in microseconds.
+        DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < deadline)
         {
             world.SceneLoader.Step();
             if (world.SceneLoader.StateOf(scene) == wanted)
