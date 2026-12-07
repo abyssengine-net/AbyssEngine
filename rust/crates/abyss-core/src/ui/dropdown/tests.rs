@@ -605,6 +605,40 @@ fn the_pointer_opens_picks_and_closes() {
     assert_eq!(world.bevy_world().get::<UiDropdown>(shown.dropdown).unwrap().picked, 2);
 }
 
+/// A press on the field's label let go of on the field beside it - as a sheet that moves the label
+/// leaves a pointer held still - opens the dropdown as a click on the field does; pressed on the
+/// field and let go of on an option, it stays open, nothing picked.
+#[test]
+fn a_press_and_a_release_on_two_parts_of_the_field_open_it() {
+    let (mut world, shown) =
+        shown(None, Vec2::new(100.0, 100.0), UiDropdownOpens::UnderTheField, &[]);
+    let press = |world: &mut AbyssWorld, at: Vec2, down: bool| {
+        let mut windows = world
+            .bevy_world_mut()
+            .query_filtered::<&mut bevy_window::Window, With<bevy_window::PrimaryWindow>>();
+        let at = in_window(world, at);
+        windows.single_mut(world.bevy_world_mut()).unwrap().set_cursor_position(Some(at));
+        frames(world, 3);
+        inject_mouse_button(world.bevy_world_mut(), crate::input::mouse_button::LEFT, down)
+            .unwrap();
+        frames(world, 2);
+    };
+    let label = drawn(&world, shown.label);
+    let field = drawn(&world, shown.dropdown);
+    let beside = Vec2::new(field.max.x - 10.0, field.center().y);
+    assert!(!label.contains(beside), "beside the label");
+
+    press(&mut world, label.center(), true);
+    press(&mut world, beside, false);
+    assert!(is_open(world.bevy_world(), shown.dropdown).unwrap(), "opened");
+
+    let third = drawn(&world, shown.options[2]);
+    press(&mut world, beside, true);
+    press(&mut world, third.center(), false);
+    assert!(is_open(world.bevy_world(), shown.dropdown).unwrap(), "still open");
+    assert_eq!(world.bevy_world().get::<UiDropdown>(shown.dropdown).unwrap().picked, 1);
+}
+
 /// Options set from code: each said, a copy of the first made for each more, the rest taken away, the
 /// option picked kept where it still is, else the last; a localized option's text let go of.
 #[test]

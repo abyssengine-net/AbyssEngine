@@ -650,6 +650,87 @@ mod documents {
         }
     }
 
+    /// A press and a release on two parts of one control - its label and the control around it, as
+    /// a button that grows under the pointer moves its label from under a pointer held still - are
+    /// the control's click, either way round: a button clicked, a checkbox flipped, once. Let go of
+    /// beside the control, it is pressed and not clicked.
+    #[test]
+    fn a_press_and_a_release_on_two_parts_of_one_control_click_it() {
+        use bevy_ui::Val;
+
+        for checkbox in [false, true] {
+            for (label_first, beside) in [(false, false), (true, false), (true, true)] {
+                let (mut abyss, control, min, size) = shown_button(Shown::Window);
+                let bevy = abyss.bevy_world_mut();
+                if checkbox {
+                    bevy.entity_mut(control)
+                        .remove::<bevy_ui_widgets::Button>()
+                        .insert(bevy_ui_widgets::Checkbox);
+                }
+                let label = bevy
+                    .spawn((
+                        Node { width: Val::Px(100.0), height: Val::Px(40.0), ..Node::default() },
+                        ChildOf(control),
+                    ))
+                    .id();
+                for _ in 0..3 {
+                    abyss.update_bevy().unwrap();
+                }
+
+                // The control in the middle and its label at its top left, each as large as the
+                // interface's scale draws it: in physical pixels, the window's at its scale of 1.
+                let laid = |entity: Entity| {
+                    abyss.bevy_world().get::<bevy_ui::ComputedNode>(entity).unwrap().size()
+                };
+                let (whole, part) = (laid(control), laid(label));
+                let corner = min + (size - whole) / 2.0;
+                let label = corner + part / 2.0;
+                let around = corner + whole * Vec2::new(0.85, 0.8);
+                let (down, up) = match (label_first, beside) {
+                    (true, false) => (label, around),
+                    (false, _) => (around, label),
+                    (true, true) => (label, min + Vec2::new(10.0, 10.0)),
+                };
+
+                let mut heard = Vec::new();
+                for (place, pressing) in [(down, true), (up, false)] {
+                    let mut windows = abyss.bevy_world_mut().query_filtered::<
+                        &mut bevy_window::Window,
+                        With<bevy_window::PrimaryWindow>,
+                    >();
+                    windows
+                        .single_mut(abyss.bevy_world_mut())
+                        .unwrap()
+                        .set_cursor_position(Some(place));
+                    for _ in 0..3 {
+                        abyss.update_bevy().unwrap();
+                    }
+                    crate::input::actions::inject_mouse_button(
+                        abyss.bevy_world_mut(),
+                        mouse_button::LEFT,
+                        pressing,
+                    )
+                    .unwrap();
+                    abyss.update_bevy().unwrap();
+                    abyss.update_bevy().unwrap();
+                    let mut events = abyss.bevy_world_mut().resource_mut::<UiEvents>();
+                    heard.extend(events.take().iter().map(|event| event.kind));
+                }
+
+                let expected: &[u32] = match (checkbox, beside) {
+                    (false, false) => &[ui_event_kind::PRESSED, ui_event_kind::CLICKED],
+                    (false, true) => &[ui_event_kind::PRESSED],
+                    (true, false) => &[ui_event_kind::TOGGLED],
+                    (true, true) => &[],
+                };
+                assert_eq!(
+                    heard, expected,
+                    "checkbox {checkbox}, from the label first {label_first}, let go of beside {beside}"
+                );
+            }
+        }
+    }
+
     /// The engine's pointer is Bevy's mouse pointer, spawned once; where something spawned that
     /// already - Bevy's own input, brought in by a game's plugin - it is the one fed, and no second.
     #[test]

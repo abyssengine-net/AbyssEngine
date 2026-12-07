@@ -51,6 +51,8 @@ pub mod backdrop;
 #[cfg(feature = "ui")]
 pub mod canvas;
 #[cfg(feature = "ui")]
+mod click;
+#[cfg(feature = "ui")]
 pub(crate) mod conic;
 #[cfg(feature = "ui")]
 pub mod controls;
@@ -208,6 +210,7 @@ pub(crate) fn install(app: &mut App) {
     controls::install(app);
     keyboard::install(app);
     dropdown::install(app);
+    click::install(app);
     localized::install(app);
     app.init_resource::<navigation::ModalHold>();
     app.add_observer(navigation::forget_directions);
