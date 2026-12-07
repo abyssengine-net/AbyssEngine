@@ -216,3 +216,66 @@ fn a_sheets_conic_gradients_are_as_written() {
     assert_eq!(degrees(&conic(&edge.0).stops), [Some(0.0), Some(200.0), Some(200.0)]);
     let _ = std::fs::remove_dir_all(folder);
 }
+
+/// What bevy_flair says of a `background` it cannot read names `background`, as the sheet wrote it,
+/// not the engine's twin the sheet's text was read by.
+#[test]
+fn what_is_said_of_a_background_names_it_as_written() {
+    crate::log::install();
+    let folder = std::env::temp_dir().join(format!("abyss-ui-twin-said-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("ui")).unwrap();
+    std::fs::write(
+        folder.join("ui/menu.css"),
+        ".panel { background: conic-gradient(red 0deg, blue 90deg) nonsense; }",
+    )
+    .unwrap();
+    let from = crate::log::latest();
+    let mut world = AbyssWorld::with(&WorldSetup::assets(Some(folder.to_str().unwrap()))).unwrap();
+    world.update_bevy().unwrap();
+    let bevy = world.bevy_world_mut();
+    let root =
+        bevy.spawn((Node::default(), UiStyleSheets { sheets: vec!["ui/menu.css".into()] })).id();
+    bevy.spawn((Node::default(), UiClasses("panel".into()), ChildOf(root)));
+    let owner = bevy.spawn(UiDocument { document: [1, 1], ..UiDocument::default() }).id();
+    show(bevy, root, owner).unwrap();
+    let said = |from: u64| {
+        let mut found = Vec::new();
+        let mut after = from;
+        while let Some((at, message)) =
+            crate::log::read_after(after, |entry, _| (entry.sequence, entry.message.clone()))
+        {
+            after = at;
+            found.push(message);
+        }
+        found
+    };
+    let mut heard = Vec::new();
+    for _ in 0..400 {
+        world.update_bevy().unwrap();
+        heard = said(from).into_iter().filter(|message| message.contains("menu.css")).collect();
+        if !heard.is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(!heard.is_empty(), "flair said nothing of the sheet");
+    assert!(heard.iter().all(|message| !message.contains("-abyss-")), "{heard:#?}");
+    assert!(heard.iter().any(|message| message.contains("background")), "{heard:#?}");
+    let _ = std::fs::remove_dir_all(folder);
+}
+
+/// A line of the sheet a report quotes keeps its length as its twin is named as written, so what is
+/// drawn under it still points where it did; the report's own words name it plainly.
+#[test]
+fn a_quoted_line_keeps_its_marks_under_what_they_point_at() {
+    let report = "Failed to parse '-abyss-background'\n 1 \u{2502} .panel { -abyss-background: x; }\n   \u{2502}                            ^";
+    let written = as_written(report).unwrap();
+    let lines: Vec<&str> = written.split('\n').collect();
+    let quoted: Vec<&str> = report.split('\n').collect();
+    assert_eq!(lines[0], "Failed to parse 'background'");
+    assert_eq!(lines[1], " 1 \u{2502} .panel {        background: x; }");
+    assert_eq!(lines[1].chars().count(), quoted[1].chars().count(), "the line keeps its length");
+    assert_eq!(lines[2], quoted[2]);
+    assert_eq!(as_written("nothing of a twin"), None);
+}

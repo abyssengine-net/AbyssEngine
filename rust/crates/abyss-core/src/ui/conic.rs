@@ -92,6 +92,38 @@ pub(crate) fn twin(name: &str, value: &str) -> Option<&'static str> {
     held.iter().any(|holds| value.contains(holds)).then_some(found.twin)
 }
 
+/// `message` with each of the engine's twins named as the sheet wrote it, `-abyss-background-image`
+/// as `background-image`; `None` where it names none. The longer twin first, as the shorter is the
+/// start of it.
+///
+/// A line of the sheet a report quotes, after its number and a bar (flair's reports, drawn by
+/// ariadne, `src/error.rs`), keeps its length: the name written is put where the twin was with
+/// spaces before it, so the marks drawn under the line still stand under what they point at.
+pub(crate) fn as_written(message: &str) -> Option<String> {
+    if !TWINS.iter().any(|twin| message.contains(twin.twin)) {
+        return None;
+    }
+    let mut twins: Vec<&Twin> = TWINS.iter().collect();
+    twins.sort_by_key(|twin| std::cmp::Reverse(twin.twin.len()));
+    let mut written = String::with_capacity(message.len());
+    for (at, line) in message.split('\n').enumerate() {
+        if at > 0 {
+            written.push('\n');
+        }
+        let quoted = line.contains('\u{2502}');
+        let line = twins.iter().fold(line.to_owned(), |line, twin| {
+            let name = if quoted {
+                format!("{:>width$}", twin.shorthand, width = twin.twin.len())
+            } else {
+                twin.shorthand.to_owned()
+            };
+            line.replace(twin.twin, &name)
+        });
+        written.push_str(&line);
+    }
+    Some(written)
+}
+
 /// Reads a `-bevy-background-gradient` as flair does, each conic gradient's angles as written.
 fn background_gradient(parser: &mut Parser) -> Result<PropertyValue, CssError> {
     parse_property_value_with(parser, |parser| {

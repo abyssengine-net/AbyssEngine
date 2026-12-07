@@ -477,6 +477,18 @@ pub(crate) fn install_rendering(app: &mut App) {
     }
 }
 
+/// A message of the log as the sheet it speaks of was written: what bevy_flair and Bevy's asset
+/// server say of a sheet names the engine's twins of `background` and `background-image` (see
+/// [`conic`]) and the path an image a sheet names is read by (see [`sheet_image`]), which the person
+/// reading it never wrote. `None` where it names neither.
+#[cfg(feature = "ui")]
+pub(crate) fn as_written(message: &str) -> Option<String> {
+    match conic::as_written(message) {
+        Some(twins) => Some(sheet_image::as_written(&twins).unwrap_or(twins)),
+        None => sheet_image::as_written(message),
+    }
+}
+
 /// Puts Roboto where an element that names no font finds one, as Bevy's own `default_font` puts
 /// Fira Mono there (bevy_text 0.20.1, `src/lib.rs:146-152`).
 #[cfg(feature = "ui")]

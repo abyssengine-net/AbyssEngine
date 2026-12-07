@@ -453,6 +453,9 @@ impl<S: Subscriber> Layer<S> for Keep {
         // session beginning reads what was said before it from, and not while the ring is held, so
         // the two locks are never held together.
         let (severity, unix_ms, message) = (Severity::of(metadata.level()), now(), text.finish());
+        // What is said of a sheet, in the words the sheet was written in.
+        #[cfg(feature = "ui")]
+        let message = crate::ui::as_written(&message).unwrap_or(message);
         ring().push(severity, metadata.target(), message.clone(), unix_ms);
         crate::session::append(severity, metadata.target(), &message, unix_ms);
     }
@@ -534,6 +537,27 @@ mod tests {
             Severity::Warning,
             "abyss_log_test::bevy".to_owned(),
             "a shader was late".to_owned(),
+        )));
+    }
+
+    /// What is said of a sheet is kept in the words the sheet was written in: the engine's twin of
+    /// `background-image` as `background-image`, of `background` as `background`, and an image a
+    /// sheet names by its own path, not the one the engine reads it by.
+    #[cfg(feature = "ui")]
+    #[test]
+    fn what_is_said_of_a_sheet_names_what_it_wrote() {
+        install();
+        let from = latest();
+
+        bevy_log::warn!(
+            target: "abyss_log_test::sheet",
+            "'-abyss-background-image' and '-abyss-background' unread; no ui/panel.png.sheet-image"
+        );
+
+        assert!(said_since(from).contains(&(
+            Severity::Warning,
+            "abyss_log_test::sheet".to_owned(),
+            "'background-image' and 'background' unread; no ui/panel.png".to_owned(),
         )));
     }
 

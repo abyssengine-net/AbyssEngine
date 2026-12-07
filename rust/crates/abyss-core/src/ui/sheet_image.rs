@@ -54,6 +54,12 @@ pub(crate) fn named(path: &str) -> String {
     if path.contains('#') { path.to_owned() } else { format!("{path}{SUFFIX}") }
 }
 
+/// `message` with each image a sheet names called by its own path, as the sheet wrote it, not the
+/// one the engine reads it by; `None` where it names none.
+pub(crate) fn as_written(message: &str) -> Option<String> {
+    message.contains(SUFFIX).then(|| message.replace(SUFFIX, ""))
+}
+
 /// The image a path [`named`] names; `None` for any other path.
 pub(crate) fn image_named(path: &str) -> Option<&str> {
     path.strip_suffix(SUFFIX).filter(|image| !image.is_empty())
