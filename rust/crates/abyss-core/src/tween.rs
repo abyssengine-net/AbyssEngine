@@ -37,11 +37,15 @@ use bevy_curve::easing::EaseFunction;
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::prelude::{Resource, World};
+use bevy_ecs::reflect::ReflectComponent;
 use bevy_ecs::schedule::IntoScheduleConfigs;
 use bevy_math::Quat;
+use bevy_reflect::Reflect;
+use bevy_reflect::std_traits::ReflectDefault;
 
 use crate::animation::values::{self, Held, Leaf, Place};
 use crate::animation::{CurveTargets, game_turn, put_game_turn, write_field};
+use crate::computed::ReflectComputed;
 use crate::error::{AbyssError, AbyssResult};
 use crate::model::animation::LengthUnit;
 
@@ -254,8 +258,13 @@ pub struct TweenTiming {
 }
 
 /// The tweens moving an entity's values: data the system [`advance`] moves on.
-#[derive(Component, Default)]
-pub struct Tweens(Vec<Tween>);
+///
+/// The engine's to keep, as game code starts and stops them: marked computed, so a scene leaves it
+/// out and the Inspector shows it only in its Debug view (see [`crate::computed`]). Reflected for
+/// that mark alone, its tweens unseen, as their channels hold what reflection cannot.
+#[derive(Component, Default, Reflect)]
+#[reflect(Component, Default, Computed)]
+pub struct Tweens(#[reflect(ignore)] Vec<Tween>);
 
 /// One tween: what it moves, and how far it is.
 struct Tween {
@@ -318,6 +327,7 @@ pub fn install(app: &mut bevy_app::App) {
         return;
     }
     app.init_resource::<TweenStates>();
+    app.register_type::<Tweens>();
     let moved = advance
         .after(crate::animation::AnimatorsSettled)
         .before(bevy_transform::TransformSystems::Propagate);

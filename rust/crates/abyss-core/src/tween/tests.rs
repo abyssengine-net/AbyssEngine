@@ -227,6 +227,18 @@ fn a_games_number_and_turn_move() {
 
 /// A new tween of the same value takes the place of the one running, from where that one left it;
 /// the same tween asked for again goes on as it was.
+/// What tweens an entity is the engine's to keep: computed, so the Inspector leaves it out of its
+/// normal view and a scene leaves it out of its file.
+#[test]
+fn the_tweens_on_an_entity_are_computed() {
+    let mut world = world();
+    let entity = world.bevy_world_mut().spawn(Transform::default()).id();
+    moved(&mut world, entity, Vec3::X, timing(1.0, Ease::Linear));
+
+    let tweens = world.bevy_world().component_id::<super::Tweens>().expect("on the entity");
+    assert!(crate::computed::is_computed(world.bevy_world(), tweens));
+}
+
 #[test]
 fn a_new_tween_of_the_same_value_takes_its_place() {
     let mut world = world();
