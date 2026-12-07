@@ -169,9 +169,10 @@ public sealed class SceneAddress : AssetKey
 /// <summary>
 /// A shader's key - every one of a game's shaders, and of its packages', has one, as each is packed -
 /// which <see cref="AssetAccess.LoadShader(ShaderAddress)"/> takes: <c>Shaders.Glow</c>, by its path
-/// in the shaders folder, a package's after its id.
+/// in the shaders folder, a package's after its id. A shader that takes values or textures has a key of
+/// its own type, which carries a key for each: <c>Shaders.Glow.Speed</c>, a <see cref="ShaderParameter{T}"/>.
 /// </summary>
-public sealed class ShaderAddress : AssetKey
+public class ShaderAddress : AssetKey
 {
     /// <inheritdoc cref="AssetKey(string, string?)"/>
     public ShaderAddress(string address, string? id = null)

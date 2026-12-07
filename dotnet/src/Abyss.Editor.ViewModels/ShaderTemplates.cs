@@ -17,7 +17,8 @@ public static class ShaderTemplates
         // A lit shader: drawn lit by the scene's lights, the way Bevy's own surfaces are.
         //
         // What a material running it holds is the struct at binding 0. The engine reads the names
-        // from here, and a script sets them by name: world.SetColor(material, "color", ...).
+        // from here, and a script sets each by the key the build writes for it from this file:
+        // world.Set(material, Shaders.<file>.Color, ...).
         // @default says what a value starts as, @range the two ends of its slider, and @color that
         // it is a color. Textures go at bindings 1, 3, 5 and 7, each with its sampler after it; one
         // nothing is given to samples white.
@@ -127,7 +128,8 @@ public static class ShaderTemplates
         // its text. Given to an element by a material file running it, in the element's Material.
         //
         // What a material running it holds is the struct at binding 0. The engine reads the names
-        // from here, and a script sets them by name: world.SetFloat(material, "fill", ...).
+        // from here, and a script sets each by the key the build writes for it from this file:
+        // world.Set(material, Shaders.<file>.Fill, ...).
         // @default says what a value starts as, @range the two ends of its slider, and @color that
         // it is a color. Textures go at bindings 1, 3, 5 and 7, each with its sampler after it; one
         // nothing is given to samples white.
@@ -195,8 +197,8 @@ public static class ShaderTemplates
         // running it, in the sprite's Material.
         //
         // What a material running it holds is the struct at binding 20, past the sprite's own. The
-        // engine reads the names from here, and a script sets them by name:
-        // world.SetFloat(material, "flash", ...). @default says what a value starts
+        // engine reads the names from here, and a script sets each by the key the build writes for it:
+        // world.Set(material, Shaders.<file>.Flash, ...). @default says what a value starts
         // as, @range the two ends of its slider, and @color that it is a color. Textures go at
         // bindings 21, 23, 25 and 27, each with its sampler after it; one nothing is given to samples
         // white.
@@ -254,7 +256,8 @@ public static class ShaderTemplates
         // An unlit shader: drawn its color as it is, whatever the scene's lights are.
         //
         // What a material running it holds is the struct at binding 0. The engine reads the names
-        // from here, and a script sets them by name: world.SetColor(material, "color", ...).
+        // from here, and a script sets each by the key the build writes for it from this file:
+        // world.Set(material, Shaders.<file>.Color, ...).
         // @default says what a value starts as, @range the two ends of its slider, and @color that
         // it is a color. Textures go at bindings 1, 3, 5 and 7, each with its sampler after it; one
         // nothing is given to samples white.

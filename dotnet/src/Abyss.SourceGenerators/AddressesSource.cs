@@ -105,6 +105,12 @@ public static class AddressesSource
         {
             Gap();
             AddressEntry entry = key.Entry;
+            if (entry.Kind == AddressKind.Shader)
+            {
+                Shader(writer, key, access);
+                continue;
+            }
+
             writer.Line($"/// <summary>The key of {Escape(entry.Address)}, a <c>PrefabAddress</c> itself, its clips, its meshes and its materials.</summary>");
             writer.Line($"{access} sealed class {key.Type} : global::Abyss.Core.PrefabAddress");
             writer.Open();
@@ -148,6 +154,39 @@ public static class AddressesSource
             Body(writer, inner, access);
             writer.Close();
         }
+    }
+
+    /// <summary>A shader's own type: a <c>ShaderAddress</c> itself, with a key for each value and each texture it takes.</summary>
+    private static void Shader(IndentedWriter writer, AddressKey key, string access)
+    {
+        AddressEntry entry = key.Entry;
+        string example = key.Values.Count > 0
+            ? $"<c>context.Assets.Set(material, {key.Name}.{key.Values[0].Name}, value)</c>"
+            : $"<c>context.Assets.SetTexture(material, {key.Name}.{key.Textures[0].Name}, image)</c>";
+        writer.Line($"/// <summary>The key of {Escape(entry.Address)}, a <c>ShaderAddress</c> itself, and of each value and texture it takes: {example}.</summary>");
+        writer.Line($"{access} sealed class {key.Type} : global::Abyss.Core.ShaderAddress");
+        writer.Open();
+        writer.Line($"internal {key.Type}()");
+        writer.Indent();
+        writer.Line($": base({Literal(entry.Address)}, {Literal(entry.Id)})");
+        writer.Outdent();
+        writer.Open();
+        writer.Close();
+        foreach ((string value, string name, string type) in key.Values)
+        {
+            writer.Blank();
+            writer.Line($"/// <summary>The value {Escape(value)} of {Escape(entry.Address)}.</summary>");
+            writer.Line($"{access} global::Abyss.Core.ShaderParameter<{type}> {name} {{ get; }} = global::Abyss.Core.ShaderParameter<{type}>.Of({Literal(value)});");
+        }
+
+        foreach ((string texture, string name) in key.Textures)
+        {
+            writer.Blank();
+            writer.Line($"/// <summary>The texture {Escape(texture)} of {Escape(entry.Address)}.</summary>");
+            writer.Line($"{access} global::Abyss.Core.ShaderTexture {name} {{ get; }} = global::Abyss.Core.ShaderTexture.Of({Literal(texture)});");
+        }
+
+        writer.Close();
     }
 
     /// <summary>A model's meshes' keys, a part each, under <c>Meshes</c> on the model's own.</summary>

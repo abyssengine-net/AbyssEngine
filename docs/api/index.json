@@ -2884,10 +2884,22 @@
           "summary": "What a shader takes: its values, and the names of its textures."
         },
         {
+          "page": "abyss.core.shaderparameter-1",
+          "title": "ShaderParameter<T>",
+          "kind": "Class",
+          "summary": "A value a game's shader takes, named by the build from the struct the shader's values are and typed by what it holds: Shaders.Glow.Speed is a float, Shaders.Glow.GlowColor a Vector4."
+        },
+        {
           "page": "abyss.core.shadertarget",
           "title": "ShaderTarget",
           "kind": "Enum",
           "summary": "What a game's shaders are compiled for."
+        },
+        {
+          "page": "abyss.core.shadertexture",
+          "title": "ShaderTexture",
+          "kind": "Class",
+          "summary": "A texture a game's shader takes, named by the build from the shader: Shaders.Water.Ripples, set on a material running it with World.SetTexture."
         },
         {
           "page": "abyss.core.shadervalue",

@@ -280,6 +280,111 @@ public sealed class AddressGeneratorTests
     }
 
     /// <summary>
+    /// A shader that takes values or textures has a key of its own type, a <c>ShaderAddress</c> still, carrying a key
+    /// for each: a value by its name as a word, typed by what it holds, its attributes and comments passed over; a
+    /// texture at an odd binding after the values. A sprite's start at binding 20. A value no C# type holds as the
+    /// shader does has none, a name a key inherits is given another, and a shader taking nothing keeps a plain key.
+    /// </summary>
+    [Fact]
+    public void AShadersValuesAndTexturesHaveKeysOnItsOwn()
+    {
+        const string Shaders = @"C:\Game\shaders";
+        const string Water = """
+            // What the water takes. A script sets each by its key: Shaders.Water.Speed.
+            struct Params {
+                @color @default(0.2, 0.4, 0.8, 1) tint: vec4<f32>,
+                @default(2) @range(0.0, 8.0) speed: f32,
+                // old_speed: f32,
+                /* gone: vec2f, */
+                drift: vec2f,
+                sun: vec3 < f32 >,
+                turn: mat4x4<f32>,
+                waves: i32,
+                seed: u32,
+                cells: vec2<i32>,
+                id: f32,
+                from_id: f32,
+            }
+
+            @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
+            @group(constants::MATERIAL_BIND_GROUP) @binding(1) var ripples: texture_2d<f32>;
+            @group(constants::MATERIAL_BIND_GROUP) @binding(2) var ripples_sampler: sampler;
+            @group(constants::MATERIAL_BIND_GROUP) @binding(5) var foam: texture_2d<f32>;
+            @group(0) @binding(1) var<uniform> elsewhere: Params;
+            """;
+        const string Coin = """
+            #import bevy_sprite_render::mesh2d::vertex_output::VertexOutput
+            struct Shine { glint: f32 }
+            @group(3) @binding(20) var<uniform> shine: Shine;
+            @group(3) @binding(21) var sparkle: texture_2d<f32>;
+            @group(2) @binding(23) var elsewhere: texture_2d<f32>;
+            """;
+        (string Path, string Text)[] files =
+        [
+            ($@"{Shaders}\water.wesl.abyss", """{ "version": 1, "guid": "dab96d3d57fc4bf3838c33b700ef6274" }"""),
+            ($@"{Shaders}\water.wesl", Water),
+            ($@"{Shaders}\coin.wesl.abyss", """{ "version": 1, "guid": "d4cff657c44a4706b4bf02c7d0f4f231" }"""),
+            ($@"{Shaders}\coin.wesl", Coin),
+            ($@"{Shaders}\plain.wgsl.abyss", """{ "version": 1, "guid": "abababababababababababababababab" }"""),
+            ($@"{Shaders}\plain.wgsl", "@fragment fn fragment() -> @location(0) vec4<f32> { return vec4<f32>(1.0); }"),
+        ];
+        const string code = """
+            using System.Numerics;
+            using Abyss.Core;
+
+            namespace Space.Game;
+
+            public static class Probe
+            {
+                public static void Paint(World world, MaterialId sea, MaterialId coin)
+                {
+                    ShaderAddress shader = Shaders.Water;
+                    world.Set(sea, Shaders.Water.Tint, Vector4.One);
+                    world.Set(sea, Shaders.Water.Speed, 2f);
+                    world.Set(sea, Shaders.Water.Drift, Vector2.One);
+                    world.Set(sea, Shaders.Water.Sun, Vector3.One);
+                    world.Set(sea, Shaders.Water.Turn, Matrix4x4.Identity);
+                    world.Set(sea, Shaders.Water.Waves, 3);
+                    world.Set(sea, Shaders.Water.Seed, 7u);
+                    world.Set(sea, Shaders.Water.IdValue, 1f);
+                    world.Set(sea, Shaders.Water.FromIdValue, 1f);
+                    world.SetTexture(sea, Shaders.Water.Ripples, null);
+                    world.SetTexture(sea, Shaders.Water.Foam, null);
+                    world.Set(coin, Shaders.Coin.Glint, 1f);
+                    world.SetTexture(coin, Shaders.Coin.Sparkle, null);
+                    ShaderAddress plain = Shaders.Plain;
+                }
+            }
+            """;
+
+        (Compilation output, string generated, _) = Run(code, [.. Project, .. files], shaders: Shaders);
+
+        Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+        Assert.Contains("internal sealed class WaterAddress : global::Abyss.Core.ShaderAddress", generated, StringComparison.Ordinal);
+        Assert.Contains("internal global::Abyss.Core.ShaderParameter<global::System.Numerics.Vector4> Tint { get; } = global::Abyss.Core.ShaderParameter<global::System.Numerics.Vector4>.Of(\"tint\");", generated, StringComparison.Ordinal);
+        Assert.Contains("internal global::Abyss.Core.ShaderTexture Ripples { get; } = global::Abyss.Core.ShaderTexture.Of(\"ripples\");", generated, StringComparison.Ordinal);
+        Assert.Contains("ShaderParameter<global::System.Numerics.Matrix4x4> Turn", generated, StringComparison.Ordinal);
+        Assert.Contains("ShaderParameter<uint> Seed", generated, StringComparison.Ordinal);
+        Assert.All(["OldSpeed", "Gone", "Cells", "Elsewhere", "RipplesSampler"], left => Assert.DoesNotContain(left, generated, StringComparison.Ordinal));
+        Assert.Contains("internal static readonly global::Abyss.Core.ShaderAddress Plain = new(\"plain.wgsl\", \"abababababababababababababababab\");", generated, StringComparison.Ordinal);
+
+        (Compilation wrong, _, _) = Run(code.Replace("Shaders.Water.Speed, 2f", "Shaders.Water.Speed, Vector4.One", StringComparison.Ordinal), [.. Project, .. files], shaders: Shaders);
+        Assert.Contains(wrong.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+        (Compilation package, string written, _) = Run(
+            "namespace Space.Game;",
+            [($@"C:\Game\packages\acme.demo\shaders\water.wesl.abyss", files[0].Text), ($@"C:\Game\packages\acme.demo\shaders\water.wesl", Water)],
+            isGame: false,
+            assets: null,
+            isPackage: true,
+            shaders: @"C:\Game\packages\acme.demo\shaders");
+
+        Assert.DoesNotContain(package.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        Assert.Contains("public sealed class WaterAddress : global::Abyss.Core.ShaderAddress", written, StringComparison.Ordinal);
+        Assert.Contains("public global::Abyss.Core.ShaderParameter<float> Speed { get; }", written, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A model's blend shapes have keys under <c>BlendShapes</c> on its own, each by its name, a
     /// <c>BlendShapeKey</c> carrying the shape's name, its place on its mesh (-1 where its meshes
     /// differ) and the model's identity; a name made the same word twice, or one a key inherits,

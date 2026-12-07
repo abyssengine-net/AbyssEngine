@@ -76,7 +76,7 @@ Health.ToggleClass("low", hitPoints < 20);   // on while low, off otherwise
 
 ```csharp
 MaterialId bar = World.CopyMaterial(World.LoadMaterial(Addresses.Ui.Fill));
-World.SetFloat(bar, "fill", hitPoints / 100f);
+World.Set(bar, Shaders.HealthBar.Fill, hitPoints / 100f);   // shaders/health_bar.wesl, made from the UI shader
 Health.Material = bar;
 ```
 

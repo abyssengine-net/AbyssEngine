@@ -2,8 +2,8 @@
 // round its edges that pulses. Pyramid 3 runs it while the game plays (see scripts/Glow.cs); save
 // this file with the editor open and it draws with what the file says at once.
 //
-// What a material running it holds is the struct at binding 0. A script sets each value by its
-// name here, and each starts as its @default says.
+// What a material running it holds is the struct at binding 0. A script sets each value by the
+// key the build writes for it from here, Shaders.Glow.Speed, and each starts as its @default says.
 import bevy_pbr::render::{
     forward_io::{VertexOutput, FragmentOutput},
     mesh_view_bindings::{view, globals},

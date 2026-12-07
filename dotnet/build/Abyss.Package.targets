@@ -87,6 +87,7 @@
     <AdditionalFiles Include="assets/**/*.abyss" Visible="false" />
     <AdditionalFiles Include="assets/**/*.localized" Visible="false" />
     <AdditionalFiles Include="shaders/**/*.abyss" Visible="false" />
+    <AdditionalFiles Include="shaders/**/*.wesl;shaders/**/*.wgsl" />
     <!-- The package's scripts for the page, for the functions its [JSImport] methods call: Ads.Show, show in its web/Ads.js. -->
     <AdditionalFiles Include="web/*.js" />
     <None Update="**/*.abyss" Visible="false" />

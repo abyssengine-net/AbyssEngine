@@ -311,8 +311,10 @@ public sealed unsafe partial class World
     /// <see cref="CommandBuffer.SetMaterial(ulong, MaterialId)"/> or
     /// <see cref="CommandBuffer.SetMesh(ulong, MeshId, MaterialId)"/>, copied by
     /// <see cref="CopyMaterial"/> and let go of by <see cref="Release(MaterialId)"/>. Its values are
-    /// set by the names the shader gives them - <see cref="SetFloat"/>, <see cref="SetVector(MaterialId, string, Vector4)"/>,
-    /// <see cref="SetColor"/>, <see cref="SetTexture"/> - rather than by a
+    /// set by the keys the build writes from the shader - <see cref="Set{T}"/> and
+    /// <see cref="SetTexture(MaterialId, ShaderTexture, ImageId?)"/> with <c>Shaders.Glow.Speed</c> - or by the
+    /// names it gives them, <see cref="SetFloat"/>, <see cref="SetVector(MaterialId, string, Vector4)"/>,
+    /// <see cref="SetColor"/> and <see cref="SetTexture(MaterialId, string, ImageId?)"/>, rather than by a
     /// <see cref="MaterialSpec"/>, which only Bevy's own surface has.
     /// </remarks>
     /// <exception cref="AbyssException">No shader has that id, or it was released and has gone.</exception>

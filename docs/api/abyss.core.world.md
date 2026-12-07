@@ -5345,6 +5345,70 @@ A compiler of the game's shaders as their files are now, against Bevy's shader l
 
 - `AbyssException`: The world has no assets, or a file in the `shaders` folder cannot be read.
 
+### Set\<T\>
+
+```csharp
+public void Set<T>(MaterialId material, ShaderParameter<T> parameter, T value) where T : unmanaged
+```
+
+Sets a material's value by its key, which the build writes from the shader: `world.Set(material, Shaders.Glow.Speed, 2f)`. A vector is all of it, a matrix row by row as [`World.SetMatrix`](abyss.core.world.md#setmatrix) takes one.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `material`
+- `parameter`
+- `value`
+
+**Exceptions**
+
+- `AbyssException`: The material runs no shader, or one that does not take this value: a key of another shader's.
+
+For everything drawn with the material, as [`World.UpdateMaterial`](abyss.core.world.md#updatematerial) is: to change one entity's alone, give it a copy first ([`World.CopyMaterial`](abyss.core.world.md#copymaterial)). Makes no garbage, so a system may set it every frame.
+
+### Get\<T\>
+
+```csharp
+public T Get<T>(MaterialId material, ShaderParameter<T> parameter) where T : unmanaged
+```
+
+What a material's value holds, by its key: `world.Get(material, Shaders.Glow.Speed)`.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `material`
+- `parameter`
+
+**Exceptions**
+
+- `AbyssException`: As [`World.Set`](abyss.core.world.md#sett).
+- `InvalidOperationException`: The material's shader holds the value as another type.
+
+### SetTexture
+
+```csharp
+public void SetTexture(MaterialId material, ShaderTexture texture, ImageId? image)
+```
+
+Sets a material's texture by its key, or clears it to none: `world.SetTexture(material, Shaders.Water.Ripples, image)`.
+
+**Parameters**
+
+- `material`
+- `texture`
+- `image`
+
+**Exceptions**
+
+- `AbyssException`: As [`World.SetTexture`](abyss.core.world.md#settexture-1).
+
 ### LoadShader
 
 ```csharp
@@ -5455,7 +5519,7 @@ Makes a material that runs a shader, its values what the shader says they start 
 
 - `AbyssException`: No shader has that id, or it was released and has gone.
 
-An ordinary [`MaterialId`](abyss.core.materialid.md): given to an entity by [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial) or [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh), copied by [`World.CopyMaterial`](abyss.core.world.md#copymaterial) and let go of by [`World.Release`](abyss.core.world.md#release-2). Its values are set by the names the shader gives them - [`World.SetFloat`](abyss.core.world.md#setfloat), [`World.SetVector`](abyss.core.world.md#setvector), [`World.SetColor`](abyss.core.world.md#setcolor), [`World.SetTexture`](abyss.core.world.md#settexture) - rather than by a [`MaterialSpec`](abyss.core.materialspec.md), which only Bevy's own surface has.
+An ordinary [`MaterialId`](abyss.core.materialid.md): given to an entity by [`CommandBuffer.SetMaterial`](abyss.core.commandbuffer.md#setmaterial) or [`CommandBuffer.SetMesh`](abyss.core.commandbuffer.md#setmesh), copied by [`World.CopyMaterial`](abyss.core.world.md#copymaterial) and let go of by [`World.Release`](abyss.core.world.md#release-2). Its values are set by the keys the build writes from the shader - [`World.Set`](abyss.core.world.md#sett) and [`World.SetTexture`](abyss.core.world.md#settexture) with `Shaders.Glow.Speed` - or by the names it gives them, [`World.SetFloat`](abyss.core.world.md#setfloat), [`World.SetVector`](abyss.core.world.md#setvector), [`World.SetColor`](abyss.core.world.md#setcolor) and [`World.SetTexture`](abyss.core.world.md#settexture-1), rather than by a [`MaterialSpec`](abyss.core.materialspec.md), which only Bevy's own surface has.
 
 ### PathOf
 

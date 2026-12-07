@@ -259,6 +259,64 @@ public sealed class AddressAnalyzerTests
         Assert.Empty(Analyze(code, project, Kind.Other));
     }
 
+    /// <summary>
+    /// A value or a texture of a shader of the game's named by a string written as it is is warned of at the string,
+    /// with its key in each shader that takes one of that name; a key, a string worked out, a name no shader takes, a
+    /// texture's name given as a value's, and a value no key holds, are not.
+    /// </summary>
+    [Fact]
+    public void AShadersValueNamedByAStringIsWarnedOf()
+    {
+        const string code = """
+            namespace Space.Game;
+
+            public static class Probe
+            {
+                public static void Paint(global::Abyss.Core.World world, global::Abyss.Core.MaterialId sea, string picked)
+                {
+                    world.SetFloat(sea, "speed", 2f);
+                    world.SetColor(sea, "tint", global::System.Numerics.Vector4.One);
+                    world.SetFloat(sea, picked, 2f);
+                    world.SetFloat(sea, "brightness", 2f);
+                    world.SetFloat(sea, "ripples", 2f);
+                    world.SetTexture(sea, "ripples", null);
+                    world.SetWords(sea, "cells", [1u, 2u]);
+                    _ = world.GetFloat(sea, "speed");
+                }
+            }
+            """;
+        const string Water = """
+            struct Params { @color tint: vec4<f32>, speed: f32, cells: vec2<i32> }
+            @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
+            @group(constants::MATERIAL_BIND_GROUP) @binding(1) var ripples: texture_2d<f32>;
+            """;
+        const string Lava = """
+            struct Params { speed: f32 }
+            @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
+            """;
+        (string Path, string Text)[] project =
+        [
+            .. Project,
+            ($@"{Shaders}\sea.wesl.abyss", """{ "version": 1, "guid": "88888888888888888888888888888888" }"""),
+            ($@"{Shaders}\sea.wesl", Water),
+            ($@"{Shaders}\hot\lava.wesl.abyss", """{ "version": 1, "guid": "99999999999999999999999999999999" }"""),
+            ($@"{Shaders}\hot\lava.wesl", Lava),
+        ];
+
+        const string Rest = "which a build checks where the shader changes; a string names one of a shader the game picks as it runs";
+        IReadOnlyList<Diagnostic> said = Analyze(code, project);
+        Assert.All(said, diagnostic => Assert.Equal(("ABYSS072", DiagnosticSeverity.Warning), (diagnostic.Id, diagnostic.Severity)));
+        Assert.Equal(
+            [
+                $"'speed' is a value of sea.wesl and hot/lava.wesl: set it by its key, Shaders.Sea.Speed or Shaders.Hot.Lava.Speed, {Rest}",
+                $"'tint' is a value of sea.wesl: set it by its key, Shaders.Sea.Tint, {Rest}",
+                $"'ripples' is a texture of sea.wesl: set it by its key, Shaders.Sea.Ripples, {Rest}",
+                $"'speed' is a value of sea.wesl and hot/lava.wesl: set it by its key, Shaders.Sea.Speed or Shaders.Hot.Lava.Speed, {Rest}",
+            ],
+            Messages(said));
+        Assert.Empty(Analyze(code, project, Kind.Other));
+    }
+
     private static string[] Messages(IEnumerable<Diagnostic> said) =>
         [.. said.Select(diagnostic => diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))];
 

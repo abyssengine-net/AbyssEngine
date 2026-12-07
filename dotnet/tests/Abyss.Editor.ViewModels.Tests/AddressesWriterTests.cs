@@ -95,6 +95,23 @@ public sealed class AddressesWriterTests : IDisposable
         Until(() => Read(writer.File).Contains($"Gold = new(\"icons/gold.png\", \"{Coin}\");", StringComparison.Ordinal));
     }
 
+    /// <summary>A shader saved with a value it did not take has a key for it a moment later, and one taken out has none.</summary>
+    [Fact]
+    public void AShaderSavedAgainHasKeysForWhatItTakesNow()
+    {
+        string glow = Path.Combine(Shaders, "glow.wgsl");
+        File.WriteAllText(glow, Params("speed: f32,"));
+        using var writer = new AddressesWriter(_game, Assets, Shaders, "Space.Game");
+        Until(() => Read(writer.File).Contains("ShaderParameter<float> Speed", StringComparison.Ordinal));
+
+        File.WriteAllText(glow, Params("@color tint: vec4<f32>,"));
+        Until(() => Read(writer.File).Contains("ShaderParameter<global::System.Numerics.Vector4> Tint", StringComparison.Ordinal));
+        Assert.DoesNotContain(" Speed ", Read(writer.File), StringComparison.Ordinal);
+
+        static string Params(string members) =>
+            $"struct Params {{ {members} }}\n@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;\n";
+    }
+
     private static void Sidecar(string path, string guid, string? address) =>
         File.WriteAllText(path, address is null
             ? $$"""{ "version": 1, "guid": "{{guid}}" }"""

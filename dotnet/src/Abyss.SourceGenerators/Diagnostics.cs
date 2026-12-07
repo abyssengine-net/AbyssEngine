@@ -316,6 +316,15 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    /// <summary>A game's or a package's code naming a value or a texture of one of its shaders by a string, where the build writes its key.</summary>
+    internal static readonly DiagnosticDescriptor ShaderValueByAString = new(
+        id: "ABYSS072",
+        title: "A shader's value is named by a string, not by its key",
+        messageFormat: "'{0}' is a {1} of {2}: set it by its key, {3}, which a build checks where the shader changes; a string names one of a shader the game picks as it runs",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
     /// <summary>A game's or a package's code blocking on a task on the engine thread, which a task resuming there never lets finish.</summary>
     internal static readonly DiagnosticDescriptor TaskBlockedOn = new(
         id: "ABYSS044",

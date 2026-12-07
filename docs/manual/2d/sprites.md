@@ -107,7 +107,7 @@ Every sprite drawn with one material shares its values. To flash one enemy, give
 
 ```csharp
 MaterialId flash = context.Assets.CopyMaterial(enemyMaterial);
-context.Assets.SetFloat(flash, "flash", 1f);
+context.Assets.Set(flash, Shaders.Enemy.Flash, 1f);   // shaders/enemy.wesl, made from the Sprite shader
 context.Commands.SetMaterial(enemy, flash);   // the system declares AndSetMaterial
 ```
 

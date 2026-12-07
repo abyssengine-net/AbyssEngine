@@ -15,7 +15,8 @@ namespace Abyss.SourceGenerators;
 /// world's, its scene loader's, a scene file opened, a shader read) and any key made from a string.
 /// For a literal string it suggests the key that loads it, or why the file has none. It also refuses
 /// a project model's blend shape named by a literal string where the build writes the shape's key
-/// (<see cref="Diagnostics.ShapeByAString"/>).
+/// (<see cref="Diagnostics.ShapeByAString"/>), and warns of a shader's value or texture named by one where the build writes
+/// its key (<see cref="Diagnostics.ShaderValueByAString"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -44,6 +45,17 @@ public sealed class AddressAnalyzer : DiagnosticAnalyzer
     /// <summary>What a model's blend shapes are set through, by a key or by a name.</summary>
     private const string ShapesType = "Abyss.Core.BlendShapes";
 
+    /// <summary>What a material's values are set and read through by name, as well as by their keys.</summary>
+    private const string WorldType = "Abyss.Core.World";
+
+    private const string AccessType = "Abyss.Core.AssetAccess";
+
+    /// <summary>The calls that name a material's value by a string.</summary>
+    private static readonly HashSet<string> ByName = new(StringComparer.Ordinal)
+    {
+        "SetFloat", "SetInt", "SetVector", "SetColor", "SetMatrix", "SetWords", "SetTexture", "GetFloat", "GetInt", "GetVector", "WordsOf",
+    };
+
     /// <summary>What a piece of a model is, as a string naming one is told.</summary>
     private const string Mesh = "mesh";
 
@@ -55,7 +67,7 @@ public sealed class AddressAnalyzer : DiagnosticAnalyzer
     private const string FromData = "from saved data, a key is made from its identity: PrefabAddress.FromId(id)";
 
     /// <inheritdoc/>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Diagnostics.LoadedByAString, Diagnostics.ShapeByAString);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Diagnostics.LoadedByAString, Diagnostics.ShapeByAString, Diagnostics.ShaderValueByAString);
 
     /// <inheritdoc/>
     public override void Initialize(AnalysisContext context)
@@ -74,7 +86,7 @@ public sealed class AddressAnalyzer : DiagnosticAnalyzer
             options.TryGetValue(AssetsProperty, out string? assets);
             options.TryGetValue(ShadersProperty, out string? shaders);
             (string Path, string? Text)[] sidecars = [.. start.Options.AdditionalFiles
-                .Where(file => file.Path.EndsWith(AddressSidecars.Extension, StringComparison.OrdinalIgnoreCase) || file.Path.EndsWith(AddressCodeNames.Localized, StringComparison.OrdinalIgnoreCase))
+                .Where(file => file.Path.EndsWith(AddressSidecars.Extension, StringComparison.OrdinalIgnoreCase) || file.Path.EndsWith(AddressCodeNames.Localized, StringComparison.OrdinalIgnoreCase) || AddressSidecars.IsShader(file.Path))
                 .Select(file => (file.Path, file.GetText(start.CancellationToken)?.ToString()))];
             var known = new Known(
                 AddressSidecars.Read(sidecars, string.IsNullOrWhiteSpace(assets) ? null : assets!.Trim()),
@@ -86,7 +98,41 @@ public sealed class AddressAnalyzer : DiagnosticAnalyzer
             {
                 start.RegisterOperationAction(operation => Shaped(operation, known), OperationKind.PropertyReference, OperationKind.Invocation);
             }
+
+            if (known.ShaderValues.Count > 0)
+            {
+                start.RegisterOperationAction(operation => Valued(operation, known), OperationKind.Invocation);
+            }
         });
+    }
+
+    /// <summary>
+    /// A shader's value or texture named by a string written as it is, set or read on a material by name, where a
+    /// shader of the project's takes one of that name and the build writes its key. A warning, not an error: the
+    /// string may name a value of a shader the game picks as it runs, which its key does not. A string the code
+    /// works out is let be.
+    /// </summary>
+    private static void Valued(OperationAnalysisContext context, Known known)
+    {
+        var call = (IInvocationOperation)context.Operation;
+        IMethodSymbol method = call.TargetMethod;
+        if (method.ContainingType?.ToDisplayString() is not (WorldType or AccessType) || !ByName.Contains(method.Name))
+        {
+            return;
+        }
+
+        IArgumentOperation? named = call.Arguments.FirstOrDefault(argument => argument.Parameter is { Name: "name", Type.SpecialType: SpecialType.System_String });
+        bool texture = method.Name == "SetTexture";
+        if (named?.Value.ConstantValue is { HasValue: true, Value: string text } && known.ShaderValues.TryGetValue((text, texture), out List<(string Shader, string Key)>? keys))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                Diagnostics.ShaderValueByAString,
+                named.Value.Syntax.GetLocation(),
+                text,
+                texture ? "texture" : "value",
+                string.Join(" and ", keys.Select(key => key.Shader).Distinct()),
+                string.Join(" or ", keys.Select(key => key.Key))));
+        }
     }
 
     /// <summary>
@@ -173,9 +219,20 @@ public sealed class AddressAnalyzer : DiagnosticAnalyzer
                 Labels[label] = AddressCodeNames.Labels + "." + name;
             }
 
-            foreach (KeyValuePair<string, string> shader in AddressCodeNames.KeysByAddress(AddressCodeNames.Layout(shaders, AddressCodeNames.Shaders)))
+            AddressClass shaderKeys = AddressCodeNames.Layout(shaders, AddressCodeNames.Shaders);
+            foreach (KeyValuePair<string, string> shader in AddressCodeNames.KeysByAddress(shaderKeys))
             {
                 Shaders[shader.Key] = shader.Value;
+            }
+
+            foreach ((string name, string shader, bool texture, string key) in AddressCodeNames.ShaderKeys(shaderKeys))
+            {
+                if (!ShaderValues.TryGetValue((name, texture), out List<(string Shader, string Key)>? keys))
+                {
+                    ShaderValues[(name, texture)] = keys = [];
+                }
+
+                keys.Add((shader, key));
             }
         }
 
@@ -199,6 +256,9 @@ public sealed class AddressAnalyzer : DiagnosticAnalyzer
         internal Dictionary<string, string> Labels { get; } = new(StringComparer.Ordinal);
 
         internal Dictionary<string, string> Shaders { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The shaders taking a value of each name, by their paths, and the value's key in each; textures apart.</summary>
+        internal Dictionary<(string Name, bool Texture), List<(string Shader, string Key)>> ShaderValues { get; } = [];
     }
 
     /// <summary>A load given a string, said wherever it is.</summary>

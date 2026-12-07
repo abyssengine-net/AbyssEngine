@@ -2,7 +2,7 @@
 // its text. Given to an element by a material file running it, in the element's Material.
 //
 // What a material running it holds is the struct at binding 0. The engine reads the names
-// from here, and a script sets them by name: world.SetFloat(material, "fill", ...). @default says
+// from here, and a script sets each by its key: world.Set(material, Shaders.Coolfx.Fill, ...). @default says
 // what a value starts as. Textures go at bindings 1, 3, 5 and 7, each with its sampler after
 // it; one nothing is given to samples white.
 //

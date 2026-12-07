@@ -122,7 +122,8 @@ internal static class AddressSidecars
     /// Every shader under <paramref name="shaders"/> that has an identity, a key each, addressable or
     /// not, since every one is packed: a game's by its path in its shaders folder, <c>glow.wesl</c>, a
     /// package's after the package's id, <c>acme.demo://noise.wesl</c>, as the engine names them.
-    /// WESL's and plain WGSL's alike.
+    /// WESL's and plain WGSL's alike, each with the values and textures its own text, among
+    /// <paramref name="found"/>, says it takes (<see cref="ShaderSource"/>).
     /// </summary>
     internal static List<AddressEntry> ReadShaders(IEnumerable<(string Path, string? Text)> found, string? shaders, string? package)
     {
@@ -132,12 +133,22 @@ internal static class AddressSidecars
             return entries;
         }
 
-        string[] shaderExtensions = [".wesl", ".wgsl"];
         string root = Normal(shaders).TrimEnd('/') + "/";
+
+        // The shaders' own text beside their sidecars, for the values and textures each takes.
+        var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string path, string? text) in found)
+        {
+            if (text is not null && IsShader(path))
+            {
+                sources[Normal(path)] = text;
+            }
+        }
+
         foreach ((string path, string? text) in found)
         {
             string normal = Normal(path);
-            if (text is null || !Array.Exists(shaderExtensions, shader => normal.EndsWith(shader + Extension, StringComparison.OrdinalIgnoreCase)) || !normal.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            if (text is null || !normal.EndsWith(Extension, StringComparison.OrdinalIgnoreCase) || !IsShader(normal.Substring(0, normal.Length - Extension.Length)) || !normal.StartsWith(root, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -145,7 +156,14 @@ internal static class AddressSidecars
             string relative = normal.Substring(root.Length, normal.Length - root.Length - Extension.Length);
             if (ReadSidecar(relative, text) is { Id: { } id })
             {
-                entries.Add(new AddressEntry(package is null ? relative : package + "://" + relative, relative, id, AddressKind.Shader, "Shader", Array.Empty<string>(), Array.Empty<AddressMesh>(), Array.Empty<AddressMaterial>()));
+                (List<AddressShaderValue> values, List<string> textures) = sources.TryGetValue(normal.Substring(0, normal.Length - Extension.Length), out string? source)
+                    ? ShaderSource.Read(source)
+                    : ([], []);
+                entries.Add(new AddressEntry(package is null ? relative : package + "://" + relative, relative, id, AddressKind.Shader, "Shader", Array.Empty<string>(), Array.Empty<AddressMesh>(), Array.Empty<AddressMaterial>())
+                {
+                    Values = values,
+                    Textures = textures,
+                });
             }
         }
 
@@ -251,4 +269,8 @@ internal static class AddressSidecars
             : new List<string>();
 
     private static string Normal(string path) => path.Replace('\\', '/');
+
+    /// <summary>Whether <paramref name="path"/> is a shader's own file: WESL or plain WGSL.</summary>
+    internal static bool IsShader(string path) =>
+        path.EndsWith(".wesl", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".wgsl", StringComparison.OrdinalIgnoreCase);
 }

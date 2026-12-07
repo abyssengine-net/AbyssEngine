@@ -82,6 +82,17 @@ public readonly struct AssetAccess
     /// <inheritdoc cref="World.LayoutOf(ShaderId)"/>
     public ShaderLayout LayoutOf(ShaderId shader) => _world.LayoutOf(shader);
 
+    /// <inheritdoc cref="World.Set{T}"/>
+    public void Set<T>(MaterialId material, ShaderParameter<T> parameter, T value)
+        where T : unmanaged => _world.Set(material, parameter, value);
+
+    /// <inheritdoc cref="World.Get{T}"/>
+    public T Get<T>(MaterialId material, ShaderParameter<T> parameter)
+        where T : unmanaged => _world.Get(material, parameter);
+
+    /// <inheritdoc cref="World.SetTexture(MaterialId, ShaderTexture, ImageId?)"/>
+    public void SetTexture(MaterialId material, ShaderTexture texture, ImageId? image) => _world.SetTexture(material, texture, image);
+
     /// <inheritdoc cref="World.SetFloat"/>
     public void SetFloat(MaterialId material, string name, float value) => _world.SetFloat(material, name, value);
 
@@ -103,7 +114,7 @@ public readonly struct AssetAccess
     /// <inheritdoc cref="World.GetVector"/>
     public System.Numerics.Vector4 GetVector(MaterialId material, string name) => _world.GetVector(material, name);
 
-    /// <inheritdoc cref="World.SetTexture"/>
+    /// <inheritdoc cref="World.SetTexture(MaterialId, string, ImageId?)"/>
     public void SetTexture(MaterialId material, string name, ImageId? image) => _world.SetTexture(material, name, image);
 
     /// <inheritdoc cref="World.SetAlphaMode"/>

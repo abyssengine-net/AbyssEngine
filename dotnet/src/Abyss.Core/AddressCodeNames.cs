@@ -34,7 +34,7 @@ internal static class AddressCodeNames
     /// <summary>The class the shaders' keys are under: <c>Shaders.Glow</c>.</summary>
     internal const string Shaders = "Shaders";
 
-    /// <summary>What a model's own type is named for it with after: <c>FoxAddress</c>.</summary>
+    /// <summary>What a model's or a shader's own type is named for it with after: <c>FoxAddress</c>, <c>GlowAddress</c>.</summary>
     internal const string ModelType = "Address";
 
     /// <summary>What a model's key holds its meshes' keys under: <c>Addresses.Models.Door.Meshes.Frame</c>.</summary>
@@ -342,6 +342,28 @@ internal static class AddressCodeNames
     }
 
     /// <summary>Each key of <paramref name="root"/> and the classes inside it, with what a game's code names it.</summary>
+    /// <summary>
+    /// Every value and texture the shaders under <paramref name="root"/> take, by its name in the shader: the
+    /// shader's path, whether it is a texture, and its key in full - <c>Shaders.Glow.Speed</c>.
+    /// </summary>
+    internal static System.Collections.Generic.List<(string Name, string Shader, bool Texture, string Key)> ShaderKeys(AddressClass root)
+    {
+        var found = new System.Collections.Generic.List<(string Name, string Shader, bool Texture, string Key)>();
+        Each(root, (key, named) =>
+        {
+            foreach ((string value, string name, string _) in key.Values)
+            {
+                found.Add((value, key.Entry.Path, false, named + "." + name));
+            }
+
+            foreach ((string texture, string name) in key.Textures)
+            {
+                found.Add((texture, key.Entry.Path, true, named + "." + name));
+            }
+        });
+        return found;
+    }
+
     private static void Each(AddressClass root, System.Action<AddressKey, string> each)
     {
         Walk(root, root.Name);
@@ -471,6 +493,30 @@ internal static class AddressCodeNames
         var taken = new System.Collections.Generic.HashSet<string>(Inherited, System.StringComparer.Ordinal) { type, Meshes, MeshKeys, Materials, MaterialKeys, BlendShapes, BlendShapeKeys };
         return taken;
     }
+
+    /// <summary>
+    /// A shader's values' and textures' member names in its type, each its name in the shader as a word
+    /// (<c>glow_color</c> is <c>GlowColor</c>), past what a key inherits - <c>FromId</c> among it - and the type's own.
+    /// </summary>
+    internal static (System.Collections.Generic.List<(string Value, string Name, string Type)> Values, System.Collections.Generic.List<(string Texture, string Name)> Textures) ShaderNames(AddressEntry entry, string type)
+    {
+        var taken = new System.Collections.Generic.HashSet<string>(Inherited, System.StringComparer.Ordinal) { type, "FromId" };
+        var values = new System.Collections.Generic.List<(string Value, string Name, string Type)>();
+        foreach (AddressShaderValue value in entry.Values)
+        {
+            string member = Word(value.Name);
+            values.Add((value.Name, taken.Contains(member) ? Free(member + "Value", taken) : Free(member, taken), value.Type));
+        }
+
+        var textures = new System.Collections.Generic.List<(string Texture, string Name)>();
+        foreach (string texture in entry.Textures)
+        {
+            string member = Word(texture);
+            textures.Add((texture, taken.Contains(member) ? Free(member + "Texture", taken) : Free(member, taken)));
+        }
+
+        return (values, textures);
+    }
 }
 
 /// <summary>What kind of asset a key loads, which says which load takes it.</summary>
@@ -519,7 +565,18 @@ internal sealed record AddressEntry(
 {
     /// <summary>A model's blend shapes, by their names and places in it; empty for none.</summary>
     internal System.Collections.Generic.IReadOnlyList<AddressShape> Shapes { get; init; } = System.Array.Empty<AddressShape>();
+
+    /// <summary>A shader's values, by their names in it and the C# types they hold; empty for none.</summary>
+    internal System.Collections.Generic.IReadOnlyList<AddressShaderValue> Values { get; init; } = System.Array.Empty<AddressShaderValue>();
+
+    /// <summary>A shader's textures, by their names in it; empty for none.</summary>
+    internal System.Collections.Generic.IReadOnlyList<string> Textures { get; init; } = System.Array.Empty<string>();
 }
+
+/// <summary>A value a shader takes, as the build reads it from the shader: its name there, and the C# type that holds it.</summary>
+/// <param name="Name">What the shader calls it: <c>glow_color</c>.</param>
+/// <param name="Type">The C# type, written as the keys write it: <c>float</c>, <c>global::System.Numerics.Vector4</c>.</param>
+internal sealed record AddressShaderValue(string Name, string Type);
 
 /// <summary>One of a model's blend shapes, as its sidecar keeps it: its name, and its place among its mesh's shapes, or -1 where two meshes have it in different places.</summary>
 /// <param name="Name">What the model calls it.</param>
@@ -596,14 +653,22 @@ internal sealed class AddressClass
             shapes = AddressCodeNames.ShapeNames(entry.Shapes);
         }
 
-        Keys.Add(new AddressKey(entry, name, type, clips, meshes, materials, shapes));
+        var values = new System.Collections.Generic.List<(string Value, string Name, string Type)>();
+        var textures = new System.Collections.Generic.List<(string Texture, string Name)>();
+        if (entry.Values.Count > 0 || entry.Textures.Count > 0)
+        {
+            type = AddressCodeNames.Free(name + AddressCodeNames.ModelType, _taken);
+            (values, textures) = AddressCodeNames.ShaderNames(entry, type);
+        }
+
+        Keys.Add(new AddressKey(entry, name, type, clips, meshes, materials, shapes) { Values = values, Textures = textures });
     }
 }
 
 /// <summary>A key as the build writes it.</summary>
 /// <param name="Entry">The file it loads.</param>
 /// <param name="Name">Its name in its class.</param>
-/// <param name="Type">A model's own type, carrying its clips, its meshes and its materials; null for any other.</param>
+/// <param name="Type">A model's own type, carrying its clips, its meshes and its materials, or a shader's, carrying its values and textures; null for any other.</param>
 /// <param name="Clips">A model's clips, each by its name in the file and its member's name.</param>
 /// <param name="Meshes">A model's meshes' parts, each by its label and its member's name under <c>Meshes</c>.</param>
 /// <param name="Materials">A model's materials, each by its label and its member's name under <c>Materials</c>.</param>
@@ -615,4 +680,11 @@ internal sealed record AddressKey(
     System.Collections.Generic.List<(string Clip, string Name)> Clips,
     System.Collections.Generic.List<(string Label, string Name)> Meshes,
     System.Collections.Generic.List<(string Label, string Name)> Materials,
-    System.Collections.Generic.List<(string Shape, string Name)> Shapes);
+    System.Collections.Generic.List<(string Shape, string Name)> Shapes)
+{
+    /// <summary>A shader's values, each by its name in the shader, its member's name and its C# type.</summary>
+    internal System.Collections.Generic.List<(string Value, string Name, string Type)> Values { get; init; } = [];
+
+    /// <summary>A shader's textures, each by its name in the shader and its member's name.</summary>
+    internal System.Collections.Generic.List<(string Texture, string Name)> Textures { get; init; } = [];
+}

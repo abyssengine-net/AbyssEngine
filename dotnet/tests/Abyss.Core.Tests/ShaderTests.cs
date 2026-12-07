@@ -192,6 +192,60 @@ public sealed class ShaderTests : IDisposable
         Assert.Equal(-7, world.GetInt(material, "steps"));
     }
 
+    /// <summary>
+    /// A material's values are set and read by the keys the build writes, typed by what each holds: a matrix crosses
+    /// as <see cref="World.SetMatrix"/> sends one, another shader's key is refused, a value read as another type is
+    /// refused, a texture is given by its key - and none of it makes garbage, so a system may do it every frame.
+    /// </summary>
+    [Fact]
+    public void AMaterialsValuesAreSetByTheirKeys()
+    {
+        using World world = Project();
+        MaterialId material = world.CreateMaterial(world.LoadShader("glow.wgsl"));
+        var tint = ShaderParameter<Vector4>.Of("tint");
+        var glow = ShaderParameter<Vector3>.Of("glow_color");
+        var speed = ShaderParameter<float>.Of("speed");
+        var tiling = ShaderParameter<Vector2>.Of("tiling");
+        var steps = ShaderParameter<int>.Of("steps");
+        var fromWorld = ShaderParameter<Matrix4x4>.Of("from_world");
+
+        Assert.Equal(new Vector3(1f, 0.5f, 0f), world.Get(material, glow));
+        Assert.Equal(2f, world.Get(material, speed));
+        Assert.Equal(3, world.Get(material, steps));
+
+        world.Set(material, tint, new Vector4(0.2f, 0.4f, 0.6f, 1f));
+        world.Set(material, glow, new Vector3(0f, 1f, 0.25f));
+        world.Set(material, speed, 5f);
+        world.Set(material, tiling, new Vector2(3f, 4f));
+        world.Set(material, steps, -7);
+        world.Set(material, fromWorld, Matrix4x4.CreateTranslation(7f, 8f, 9f));
+
+        Assert.Equal(new Vector4(0.2f, 0.4f, 0.6f, 1f), world.Get(material, tint));
+        Assert.Equal(new Vector3(0f, 1f, 0.25f), world.Get(material, glow));
+        Assert.Equal(5f, world.GetFloat(material, "speed"));
+        Assert.Equal(new Vector2(3f, 4f), world.Get(material, tiling));
+        Assert.Equal(-7, world.GetInt(material, "steps"));
+        Assert.Equal(Matrix4x4.CreateTranslation(7f, 8f, 9f), world.Get(material, fromWorld));
+        Assert.Equal(new Vector4(1f, 0f, 0f, 0f), world.GetVector(material, "from_world"));
+
+        world.SetTexture(material, ShaderTexture.Of("noise"), null);
+        Assert.Throws<AbyssException>(() => world.SetTexture(material, ShaderTexture.Of("albedo"), null));
+        Assert.Throws<AbyssException>(() => world.Set(material, ShaderParameter<float>.Of("fill"), 1f));
+        Assert.Throws<InvalidOperationException>(() => world.Get(material, ShaderParameter<float>.Of("tint")));
+        Assert.Throws<NotSupportedException>(() => ShaderParameter<double>.Of("speed"));
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int frame = 0; frame < 200; frame++)
+        {
+            world.Set(material, speed, frame);
+            world.Set(material, glow, new Vector3(frame));
+            world.Set(material, fromWorld, Matrix4x4.CreateScale(frame));
+            _ = world.Get(material, tint);
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
     /// <summary>A matrix crosses as the columns WGSL reads, so it multiplies as .NET's does.</summary>
     [Fact]
     public void AMatrixCrossesAsColumns()

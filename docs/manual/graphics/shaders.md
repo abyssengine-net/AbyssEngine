@@ -93,7 +93,7 @@ color *= textureSample(color_texture, color_sampler, in.uv * params.tiling + par
 - **To remove them**, delete both fields and read the texture at `in.uv`.
 - **To add them** to another shader, such as a UI shader, add both fields and read each texture at `in.uv * params.tiling + params.offset`. Keep `in.uv` for anything about the shape, such as a UI element's fill or corners.
 
-The Inspector shows a row for each. From code, `context.Assets.SetVector(material, "tiling", new Vector4(4f, 2f, 0f, 0f))` sets them; a `vec2` takes the first two numbers.
+The Inspector shows a row for each. From code, `context.Assets.Set(material, Shaders.Water.Tiling, new Vector2(4f, 2f))` sets them.
 
 ### A sprite's shader
 
@@ -120,18 +120,31 @@ Give the material to entities like any material (see [Meshes and materials](mesh
 
 ### From code
 
-Each shader has a key under `Shaders`, named after its file, whether or not it is addressable. `pulse.wesl` is `Shaders.Pulse`.
+Each shader has a key under `Shaders`, named after its file, whether or not it is addressable. `pulse.wesl` is `Shaders.Pulse`. The build reads what the shader takes, so the key also has a key for each value and texture, named after it: `glow_color` is `Shaders.Pulse.GlowColor`.
 
 ```csharp
 ShaderId pulse = context.Assets.LoadShader(Shaders.Pulse);
 MaterialId hot = context.Assets.CreateMaterial(pulse);
-context.Assets.SetColor(hot, "color", new Vector4(1f, 0.5f, 0.1f, 1f));
-context.Assets.SetFloat(hot, "speed", 4f);
+context.Assets.Set(hot, Shaders.Pulse.Color, new Vector4(1f, 0.5f, 0.1f, 1f));
+context.Assets.Set(hot, Shaders.Pulse.Speed, 4f);
+context.Assets.SetTexture(hot, Shaders.Pulse.ColorTexture, image);   // null empties the slot
 context.Commands.SetMaterial(entity, hot);   // the system declares AndSetMaterial
 context.Assets.Release(hot);                 // the entity keeps it
 ```
 
-Set values by name with `SetFloat`, `SetInt` for an `i32` or `u32`, `SetVector` from a `Vector4`, `SetColor` with a linear color, `SetMatrix` from a `Matrix4x4`, and `SetTexture`, where `null` empties the slot. `GetFloat` and `GetVector` read a value back, and `context.Assets.LayoutOf(shader)` lists what a shader takes.
+Each value's key is typed by what it holds, so a value the shader doesn't take, or one of the wrong type, doesn't compile. The keys update as you save the shader.
+
+| Shader type | C# type |
+| --- | --- |
+| `f32`, `i32`, `u32` | `float`, `int`, `uint` |
+| `vec2<f32>`, `vec3<f32>`, `vec4<f32>` | `Vector2`, `Vector3`, `Vector4` (a color is linear) |
+| `mat4x4<f32>` | `Matrix4x4` |
+
+`context.Assets.Get(material, key)` reads a value back. Setting a value makes no garbage, so a system can set one every frame.
+
+A value changes the material for everything drawn with it. To change one entity's alone, give it its own copy first with `context.Assets.CopyMaterial(material)`.
+
+A vector of integers, such as `vec2<i32>`, has no key. Set it by name with `world.SetWords`. The other by-name calls, `SetFloat`, `SetInt`, `SetVector`, `SetColor`, `SetMatrix` and `SetTexture`, are for a shader chosen while the game runs, and `context.Assets.LayoutOf(shader)` lists what it takes. A quoted name that matches a value or texture of one of your shaders is a build warning (ABYSS072) that names the key to use.
 
 ## Blending and double-sided
 

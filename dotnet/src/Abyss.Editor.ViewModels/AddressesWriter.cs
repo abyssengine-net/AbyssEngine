@@ -5,7 +5,7 @@ namespace Abyss.Editor.ViewModels;
 
 /// <summary>
 /// Keeps a game's keys - <c>Addresses</c>, <c>Labels</c>, <c>Shaders</c> - written to its
-/// <c>obj/abyss/Addresses.g.cs</c> while the editor has it open, from its sidecars and localized
+/// <c>obj/abyss/Addresses.g.cs</c> while the editor has it open, from its sidecars, shaders and localized
 /// assets as they are now: as the editor opens it, and again a moment after any of them is made,
 /// changed, renamed or deleted. Written only where it would say something else.
 /// </summary>
@@ -66,6 +66,13 @@ public sealed class AddressesWriter : IDisposable
             };
             watcher.Filters.Add("*" + Abyss.Core.AssetDatabase.Sidecar);
             watcher.Filters.Add("*" + Localized);
+
+            // A shader saved says again what values and textures it takes, which its key carries.
+            foreach (string shader in Shaders)
+            {
+                watcher.Filters.Add("*" + shader);
+            }
+
             watcher.Changed += (_, _) => Soon();
             watcher.Created += (_, _) => Soon();
             watcher.Deleted += (_, _) => Soon();
@@ -94,6 +101,9 @@ public sealed class AddressesWriter : IDisposable
 
     /// <summary>What a localized asset's file ends in.</summary>
     private const string Localized = ".localized";
+
+    /// <summary>What a shader's file ends in: WESL, or plain WGSL.</summary>
+    private static readonly string[] Shaders = [".wesl", ".wgsl"];
 
     /// <summary>Where it writes them: the game's <c>obj/abyss/Addresses.g.cs</c>.</summary>
     public string File { get; }
@@ -197,7 +207,7 @@ public sealed class AddressesWriter : IDisposable
     }
 
     /// <summary>
-    /// Every sidecar under the assets and the shaders and every localized asset under the assets, by
+    /// Every sidecar under the assets and the shaders, every shader, and every localized asset under the assets, by
     /// its path and its text, as the game's project hands them to the generator; a null text for one
     /// that cannot be read, as the generator has it.
     /// </summary>
@@ -240,6 +250,11 @@ public sealed class AddressesWriter : IDisposable
         Add(_assets, "*" + Abyss.Core.AssetDatabase.Sidecar);
         Add(_assets, "*" + Localized);
         Add(_shaders, "*" + Abyss.Core.AssetDatabase.Sidecar);
+        foreach (string shader in Shaders)
+        {
+            Add(_shaders, "*" + shader);
+        }
+
         return found;
     }
 

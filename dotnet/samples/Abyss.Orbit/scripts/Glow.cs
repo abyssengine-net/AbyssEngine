@@ -8,7 +8,7 @@ namespace Abyss.Orbit;
 /// <para>
 /// The first time <see cref="Glowing"/> sees an entity with this, it reads the shader out of the
 /// game's <c>shaders</c> folder, makes a material that runs it, and gives the material to that entity
-/// alone; from then on it sets the shader's <c>speed</c> from this, so changing it in the inspector
+/// alone; from then on it sets the shader's <c>speed</c> from this by its key, <c>Shaders.Glow.Speed</c>, so changing it in the inspector
 /// while the game plays changes how fast the rim pulses.
 /// </para>
 /// <para>
@@ -62,7 +62,7 @@ public static class Glowing
                             glow.Own = material.Value;
                         }
 
-                        context.Assets.SetFloat(new MaterialId(glow.Own), "speed", glow.Speed);
+                        context.Assets.Set(new MaterialId(glow.Own), Shaders.Glow.Speed, glow.Speed);
                     }
                 }
             },
