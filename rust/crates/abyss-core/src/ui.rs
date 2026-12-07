@@ -47,6 +47,8 @@ use bevy_ecs::schedule::IntoScheduleConfigs;
 use bevy_text::Font;
 
 #[cfg(feature = "ui")]
+pub mod backdrop;
+#[cfg(feature = "ui")]
 pub mod canvas;
 #[cfg(feature = "ui")]
 pub(crate) mod conic;
@@ -106,6 +108,8 @@ pub mod template;
 #[cfg(feature = "ui")]
 pub(crate) mod visibility;
 
+#[cfg(feature = "ui")]
+pub use backdrop::BackdropFilter;
 #[cfg(feature = "ui")]
 pub use document::{
     DocumentRoot, Expected, UiDocument, UiEvents, click, expect, focus, focused, hide, parts,
@@ -236,6 +240,8 @@ pub(crate) fn install(app: &mut App) {
     // under it, `visibility` stepping through a transition as on the web, and the point an element
     // is scaled and turned around.
     opacity::install(app);
+    // What an element does to the picture behind it: CSS's `backdrop-filter`, and liquid glass.
+    backdrop::install(app);
     visibility::install(app);
     interpolate::install(app);
     origin::install(app);
@@ -457,6 +463,10 @@ pub(crate) fn install_rendering(app: &mut App) {
     scrollbar::install_rendering(app);
     // The interface's boxes and shadows drawn by shaders of the engine's; see [`shaders`].
     shaders::install_rendering(app);
+    // The camera's picture blurred behind an element with a backdrop filter; see [`backdrop`].
+    if !app.is_plugin_added::<backdrop::draw::BackdropPlugin>() {
+        app.add_plugins(backdrop::draw::BackdropPlugin);
+    }
     // A document shown in the world, on a panel; see [`panel`].
     panel::install_rendering(app);
     // A UI element drawn with a material running a game's shader; see `crate::shading`.

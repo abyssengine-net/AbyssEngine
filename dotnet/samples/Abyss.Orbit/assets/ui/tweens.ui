@@ -40,6 +40,12 @@
         "UiOpacity": {
           "opacity": 1.0
         },
+        "BackdropFilter": {
+          "blur": 0.0,
+          "saturation": 1.0,
+          "brightness": 1.0,
+          "liquid": 0.0
+        },
         "UiClasses": "panel",
         "UiStyleSheets": {
           "sheets": [

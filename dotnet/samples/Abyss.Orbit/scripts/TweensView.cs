@@ -23,6 +23,7 @@ partial class TweensView
     {
         World.Tween(Panel.Entity, Fields.UiTransform.Translation, to: Vector2.Zero, seconds: 0.6f, ease: Ease.OutCubic, from: new Vector2(-480f, 0f));
         World.Tween(Panel.Entity, Fields.UiOpacity.Opacity, to: 1f, seconds: 0.6f, from: 0f);
+        World.Tween(Panel.Entity, Fields.BackdropFilter.Blur, to: 2f, seconds: 0.6f, ease: Ease.OutCubic, from: 0f);
         Start();
         Status.SetText($"Started {_tweens.Count} tweens.");
     }

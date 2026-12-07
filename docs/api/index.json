@@ -1018,6 +1018,12 @@
           "summary": "The engine's components' fields a tween moves (World.Tween), each typed by what it holds."
         },
         {
+          "page": "abyss.core.fields.backdropfilter",
+          "title": "Fields.BackdropFilter",
+          "kind": "Class",
+          "summary": "What a UI element does to the picture behind it: its backdrop filter."
+        },
+        {
           "page": "abyss.core.fields.backgroundcolor",
           "title": "Fields.BackgroundColor",
           "kind": "Class",

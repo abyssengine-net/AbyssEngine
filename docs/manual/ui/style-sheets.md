@@ -49,6 +49,7 @@ Rules use CSS property names. Lengths are in `px`, `%`, `vw`, `vh`, `vmin`, `vma
 | Text | `color`, `font-size`, `font-family`, `text-align` |
 | Transform | `translate`, `scale`, `rotate`, `transform-origin` |
 | Visibility | `opacity`, `visibility` |
+| Behind | `backdrop-filter` |
 | Motion | `transition`, `animation` with `@keyframes` |
 | Scrollbar | `scrollbar-color`, `scrollbar-width` |
 
@@ -62,6 +63,35 @@ A scrollbar's color is its thumb's, then its track's. Its width is `auto` (6 pix
 ```
 
 `left` and `right` don't swap for right-to-left languages. Use logical properties such as `margin-inline-start` (see [Right-to-left languages](../localization/formats.md#right-to-left-languages)).
+
+### Frosted and liquid glass
+
+`backdrop-filter` changes what the game shows behind an element: a menu over the level frosted, or a tab bar of liquid glass. It takes these functions, each once, in any order:
+
+| Function | What it does |
+| --- | --- |
+| `blur(16px)` | Blurs what's behind. More pixels, more frost. |
+| `saturate(180%)` | Makes it more colorful, or less below 100%. A number such as `1.8` works too. |
+| `brightness(80%)` | Darkens it below 100%, brightens it above. |
+| `liquid(20px)` | Liquid glass: a rim this wide bends the picture like the rounded edge of a slab of glass, splits its colors at the edge and catches the light. |
+
+The element's own `background-color` is the tint, drawn over the filtered picture, so give it some transparency. `backdrop-filter: none` turns the filter off.
+
+```css
+.pause-menu {
+    backdrop-filter: blur(16px) saturate(180%);
+    background-color: #ffffff30;
+    border-radius: 18px;
+}
+
+.tab-bar {
+    backdrop-filter: liquid(24px) blur(1px);
+    background-color: #ffffff14;
+    border-radius: 999px;
+}
+```
+
+Liquid glass with little blur is nearly clear; add `blur()` to frost it. The filter shows the game's scene, not the interface: other UI under the element is covered rather than blurred. To animate it, give the element a starting value such as `blur(0px)` and a `transition: backdrop-filter 0.3s`, or tween it from code with `Fields.BackdropFilter.Blur` and `Fields.BackdropFilter.Liquid` (see [Tweens](../animation/tweens.md)).
 
 ### Motion
 

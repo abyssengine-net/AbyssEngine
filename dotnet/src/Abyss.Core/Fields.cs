@@ -86,6 +86,22 @@ public static class Fields
         public static Field<float> Opacity { get; } = Field<float>.Of("UiOpacity.opacity");
     }
 
+    /// <summary>What a UI element does to the picture behind it: its backdrop filter.</summary>
+    public static class BackdropFilter
+    {
+        /// <summary>How far the picture behind is blurred, in the interface's pixels: 0 not at all.</summary>
+        public static Field<float> Blur { get; } = Field<float>.Of("BackdropFilter.blur");
+
+        /// <summary>How colorful the picture behind is: 1 as it is, 0 gray.</summary>
+        public static Field<float> Saturation { get; } = Field<float>.Of("BackdropFilter.saturation");
+
+        /// <summary>How bright the picture behind is: 1 as it is, less darker.</summary>
+        public static Field<float> Brightness { get; } = Field<float>.Of("BackdropFilter.brightness");
+
+        /// <summary>How wide the rounded rim of liquid glass is, in the interface's pixels: 0 flat.</summary>
+        public static Field<float> Liquid { get; } = Field<float>.Of("BackdropFilter.liquid");
+    }
+
     /// <summary>A UI element's background.</summary>
     public static class BackgroundColor
     {

@@ -35,6 +35,7 @@ The value starts from where it is and stays where the tween leaves it.
 | **Directional Light** | `Color`, `Illuminance` |
 | **UI Transform** | `Translation`, `Scale`, `Rotation` (in degrees) |
 | **UI Opacity** | `Opacity` |
+| **Backdrop Filter** | `Blur`, `Saturation`, `Brightness`, `Liquid` |
 | **Background Color**, **Border Color**, **Text Color**, **Image Node** | `Color` |
 | **Node** | `Left`, `Top`, `Width`, `Height`, each a `UiLength` |
 
