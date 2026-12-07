@@ -87,6 +87,17 @@ pub struct UiClasses(
     pub  String,
 );
 
+/// Classes the editor gives an element beside its own while its document is open on its own, by
+/// their names apart by spaces: the state its game's code puts it in, such as a panel's `open`, so
+/// a document whose sheets hide it until then is seen as it is edited. A game never gives them, nor
+/// does a document a template is placed in give the template's (`super::canvas`).
+#[derive(Component, Reflect, Clone, Debug, Default, PartialEq, Eq)]
+#[reflect(Component, Default, Clone)]
+pub struct UiPreviewClasses(
+    #[reflect(@Tooltip("Classes it has only while its document is open in the editor, as the game's code would give them: a panel's open. The game never has them."))]
+    pub String,
+);
+
 /// What an element sets over the rules of its sheets, as CSS property names separated by spaces
 /// (`background-color width`), as a style attribute does: its own values of those apply above
 /// every rule that selects it, while the rest of its own values are beneath them all. What the

@@ -113,6 +113,7 @@ public sealed class ManualViewModel
         ["UiDropdownOption"] = "manual/ui/documents#ui-dropdown",
         ["LocalizedText"] = "manual/localization/strings#text-in-a-ui-document",
         ["UiClasses"] = "manual/ui/documents#ui-classes",
+        ["UiPreviewClasses"] = "manual/ui/documents#ui-preview-classes",
         ["UiOpacity"] = "manual/ui/documents#transform-and-opacity",
         ["UiTransformOrigin"] = "manual/ui/documents#transform-and-opacity",
         ["UiSounds"] = "manual/ui/style-sheets#sounds",

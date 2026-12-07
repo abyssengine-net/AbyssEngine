@@ -1549,7 +1549,7 @@ public sealed class InspectorViewModel : IComponentHost
     }
 
     /// <summary>The sections the normal view shows before the rest, in this order, where the entity has them; see <see cref="Regroup"/>.</summary>
-    private static readonly string[] FirstSections = ["Transform", "Text", "Style Sheets", "UiClasses"];
+    private static readonly string[] FirstSections = ["Transform", "Text", "Style Sheets", "UiClasses", "UiPreviewClasses"];
 
     /// <summary>Works out <see cref="Sections"/> and <see cref="Unshown"/> from what the entity carries.</summary>
     /// <remarks>

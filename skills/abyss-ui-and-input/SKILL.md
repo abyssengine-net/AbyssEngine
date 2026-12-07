@@ -134,6 +134,7 @@ public sealed class Pausing : IPlugin
 - `transition: all` is not read, so list each property: `transition: opacity 0.2s, scale 0.25s`. `var(--x)` takes a name alone: a fallback, `var(--x, red)`, drops the whole property.
 - `url(...)` is relative to the sheet's folder. Start it with `/` to begin at the assets folder: `url("/ui/panel.png")`. Fonts: `@font-face { font-family: "Round"; src: url("/fonts/Round.otf"); }`. Text is drawn in Roboto until a sheet names another font.
 - `opacity: 0` can still be clicked. Pair it with `visibility: hidden`, which waits for its transition to end before it hides.
+- A panel hidden until code adds a class, such as `open`, is hidden in the editor too. Give its element `"UiPreviewClasses": "open"` in the `.ui`: the editor shows the document with that class, and the game never has it.
 - A turn is kept as an angle, so `rotate: 360deg` equals `0deg`: keyframes from `0deg` straight to `360deg` never move. Spin with a keyframe every quarter turn (`0%`, `25%` at `90deg`, and so on to `100%` at `360deg`) and `linear` timing.
 - Frosted glass: `backdrop-filter: blur(16px) saturate(180%) brightness(80%)`, the tint being the element's own translucent `background-color`. Liquid glass: `backdrop-filter: liquid(20px) blur(1px)`, the rim's width; more `blur()` frosts it. Each function once, any order; `none` turns it off. It shows the game's scene, not the UI under the element. Tween it with `Fields.BackdropFilter.Blur` and `.Liquid`; a transition needs a starting value such as `blur(0px)`.
 

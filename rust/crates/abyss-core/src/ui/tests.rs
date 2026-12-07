@@ -4194,6 +4194,50 @@ mod canvas {
         let _ = std::fs::remove_dir_all(folder);
     }
 
+    /// An element's preview classes are given its copy on the canvas beside its own, so a panel its
+    /// sheet hides until the game opens it is seen as it is edited; the draft, which is saved, keeps
+    /// its own classes as they are. An element of a template placed in the document - marked as the
+    /// C# scene builder marks what a prefab supplied - is not given its own preview classes.
+    #[test]
+    fn preview_classes_are_given_the_copy_on_the_canvas_alone() {
+        use crate::component::ComponentSpec;
+        use crate::ui::UiPreviewClasses;
+
+        let (mut world, folder) = project("preview", &[]);
+        let placed = world.register_component(&ComponentSpec::new("PrefabPart", 16, 8)).unwrap();
+        let bevy = world.bevy_world_mut();
+        let (scene, _, block) = document(bevy);
+        bevy.entity_mut(block).insert(UiPreviewClasses("open shown".into()));
+        let card = bevy
+            .spawn((
+                Node::default(),
+                UiClasses("card".into()),
+                UiPreviewClasses("lifted".into()),
+                ChildOf(block),
+            ))
+            .id();
+        bevy.flush();
+        world.add_component(card.to_bits(), placed).unwrap();
+
+        let bevy = world.bevy_world_mut();
+        let image = picture(bevy, 960, 540);
+        show_in(bevy, scene, image, Vec2::new(960.0, 540.0), Vec2::new(1920.0, 1080.0)).unwrap();
+        until(&mut world, |bevy| drawn(bevy, card).is_some());
+
+        let bevy = world.bevy_world();
+        let classes =
+            |entity: Entity| bevy.get::<UiClasses>(entity).map(|classes| classes.0.clone());
+        let canvas = bevy.resource::<Canvas>();
+        assert_eq!(classes(canvas.drawn_for(block).unwrap()).as_deref(), Some("wide open shown"));
+        assert_eq!(classes(block).as_deref(), Some("wide"), "the draft as it is saved");
+        assert_eq!(
+            classes(canvas.drawn_for(card).unwrap()).as_deref(),
+            Some("card"),
+            "a placed template's"
+        );
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
     /// The Animation window's playhead held on the canvas: a clip held on the copy the canvas draws
     /// for the draft's animator writes its curves into the copy alone, never the draft, and let go
     /// of, what it wrote goes back. What a curve would start from is read off the copy, as its sheets

@@ -49,6 +49,7 @@ use bevy_camera::{
 };
 use bevy_color::Color;
 use bevy_ecs::change_detection::{DetectChangesMut as _, Tick};
+use bevy_ecs::component::ComponentId;
 use bevy_ecs::entity::EntityCloner;
 use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::lifecycle::Insert;
@@ -68,6 +69,7 @@ use bevy_flair::style::components::StyleData;
 
 use super::document::DocumentPart;
 use super::pointer::UiReference;
+use super::style::{UiClasses, UiPreviewClasses};
 use crate::computed::ReflectComputed;
 use crate::engine::EngineOwned;
 use crate::error::{AbyssError, AbyssResult};
@@ -570,6 +572,7 @@ fn copy(world: &mut World, scene: Entity, camera: Entity) -> Copied {
             drawn_for.insert(part, made);
             copies.push(made);
         }
+        preview(world, root, &parts, &copies);
         let top = copies[0];
         for &made in &copies {
             world.entity_mut(made).insert(DocumentPart { root: top });
@@ -590,6 +593,54 @@ fn copy(world: &mut World, scene: Entity, camera: Entity) -> Copied {
         roots.push((top, kept));
     }
     (roots, drawn_for)
+}
+
+/// What a placed template's elements are marked by, under the names the C# scene builder
+/// registers them as (`dotnet/src/Abyss.Core/Scenes/Prefab.cs`): the top of a prefab's instance,
+/// and each element its prefab supplied inside one.
+const PLACED: [&str; 2] = ["PrefabInstance", "PrefabPart"];
+
+/// Gives the copy of each element of the document's own its [`UiPreviewClasses`] beside its own
+/// classes, before the copy is styled: the copy is never saved, so the draft keeps its classes as
+/// they are. Not an element of a template placed in the document, whose preview is its own
+/// document's to show.
+fn preview(world: &mut World, root: Entity, parts: &[Entity], copies: &[Entity]) {
+    let placed: Vec<ComponentId> = world
+        .components()
+        .iter_registered()
+        .filter(|(_, info)| PLACED.contains(&info.name().to_string().as_str()))
+        .map(|(id, _)| id)
+        .collect();
+    for (&part, &made) in parts.iter().zip(copies) {
+        let Some(preview) = world.get::<UiPreviewClasses>(part).map(|classes| classes.0.clone())
+        else {
+            continue;
+        };
+        if preview.trim().is_empty() || in_placed(world, part, root, &placed) {
+            continue;
+        }
+        let own = world.get::<UiClasses>(made).map_or(String::new(), |classes| classes.0.clone());
+        world.entity_mut(made).insert(UiClasses(format!("{own} {preview}").trim().to_owned()));
+    }
+}
+
+/// Whether `part`, under the document's top `root`, is a placed template's element: its top, or
+/// under it.
+fn in_placed(world: &World, part: Entity, root: Entity, placed: &[ComponentId]) -> bool {
+    let mut at = part;
+    while at != root {
+        let Ok(found) = world.get_entity(at) else {
+            return false;
+        };
+        if placed.iter().any(|&id| found.contains_id(id)) {
+            return true;
+        }
+        let Some(parent) = found.get::<ChildOf>().map(ChildOf::parent) else {
+            return false;
+        };
+        at = parent;
+    }
+    false
 }
 
 /// The elements of the draft drawn under the point `at` of the canvas's picture, as a share of

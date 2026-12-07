@@ -76,6 +76,28 @@ public sealed class InspectorNormalViewTests
     }
 
     /// <summary>
+    /// An element's classes come before the rest, and its preview classes right after them, whatever order
+    /// the engine lists them in: the classes its sheets select it by, then those the editor shows it with.
+    /// </summary>
+    [Fact]
+    public void PreviewClassesFollowAnElementsClasses()
+    {
+        var inspector = new InspectorViewModel();
+        inspector.Apply(Snapshots.Of(
+            1,
+            [Snapshots.Entity(1)],
+            selected: Entity,
+            components:
+            [
+                Snapshots.Described(1, "Spin", 4, Snapshots.Field("speed", 0, 1)),
+                Snapshots.Described(2, "UiPreviewClasses", 4, Snapshots.Field("0", 0, 0)),
+                Snapshots.Described(3, "UiClasses", 4, Snapshots.Field("0", 0, 0)),
+            ]));
+
+        Assert.Equal(["UiClasses", "UiPreviewClasses", "Spin"], Titles(inspector));
+    }
+
+    /// <summary>
     /// A mesh and a material, which hold only an asset each, have sections of their own, a slot
     /// each naming it as a scene does, the material's header saying which kind it is; where the
     /// others picked hold another, the slot says so.

@@ -137,7 +137,7 @@ pub use shared::{DocumentPart, PanelSurface, UiEvent, UiReference, UiWanted, ui_
 #[cfg(feature = "ui")]
 pub use sound::{UiSound, UiSoundPlayed, UiSounds};
 #[cfg(feature = "ui")]
-pub use style::{UiClasses, UiInline, UiStyleSheets, UiTheme, UiTouch};
+pub use style::{UiClasses, UiInline, UiPreviewClasses, UiStyleSheets, UiTheme, UiTouch};
 #[cfg(feature = "ui")]
 pub use template::TemplateRoot;
 
@@ -252,6 +252,7 @@ pub(crate) fn install(app: &mut App) {
     scrollbar::install(app);
     canvas::install(app);
     app.register_type::<UiClasses>();
+    app.register_type::<UiPreviewClasses>();
     app.register_type::<UiInline>();
     app.register_type::<UiMirror>();
     app.register_type::<UiStyleSheets>();

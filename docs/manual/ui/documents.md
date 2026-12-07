@@ -164,6 +164,12 @@ To read the pick or set options from code, see [Dropdowns](binding.md#dropdowns)
 
 **UI Classes** holds the element's classes, separated by spaces. A sheet selects them with `.class`.
 
+## UI Preview Classes
+
+**UI Preview Classes** holds classes the element has only while its document is open in the editor, separated by spaces. Use it to see a document as your code shows it. A panel your sheet hides until your code adds `open` is hidden on the canvas too, so give the panel's element the preview class `open` and it shows as it does in the game, open.
+
+The game never has these classes, and a document you place this one in doesn't show them. Add it with **Add Component ▸ UI Preview Classes**. It's saved in the document, so everyone who opens it sees the same.
+
 ## Style Sheets
 
 **Style Sheets** is on a document's top element: the sheets the document uses, in order. A later sheet's rules win. See [Style sheets](style-sheets.md).
