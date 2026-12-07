@@ -38,7 +38,7 @@ Nothing else in the folder is exported or installed. Your game names a package's
 | `nuget` | The NuGet packages its code uses. See [NuGet packages](#nuget-packages). |
 | `native` | What its native libraries are built from. See [Native libraries](#native-libraries). |
 | `android` | The Maven libraries its Java uses. See [Android code](#android-code). |
-| `ios` | The system frameworks the app links for it, and the Swift packages its Swift uses. See [iOS code](#ios-code). |
+| `ios` | The system frameworks the app links for it, the Swift packages its Swift uses, and the class of its Swift that gets the app's delegate callbacks. See [iOS code](#ios-code). |
 | `platforms` | The platforms it goes into builds for, of `windows`, `linux`, `macos`, `web`, `android` and `ios`, such as `["android"]` for a Google Play package. Every platform if missing. |
 | `exclusive` | A kind of package a build takes only one of, such as `purchases-store`. A build that would take two of one kind stops and asks you to pick (see [Which builds a package goes into](using.md#which-builds-a-package-goes-into)). |
 | `license` | An SPDX name such as `MIT` or `Apache-2.0`, or `Proprietary`. |
@@ -390,6 +390,36 @@ Billing.bought(purchase: transaction.productID)
 ```
 
 The Swift type must exist, even if it's only `enum Billing {}`. The method is public or internal and returns nothing. It takes the same types as a `[SwiftImport]` method. Swift can call it from any thread. The call returns at once, and the C# method runs at the start of the next frame, on the engine thread, so it can change the world. What it throws is written to the **Logs** panel.
+
+### The app's delegate
+
+Some of what iOS tells an app goes only to its delegate: a push notification's device token, a URL or a universal link the app is opened with, a silent push, a home screen quick action. To get these, write a class in your Swift that is an `NSObject` and a `UIApplicationDelegate`, a `UIWindowSceneDelegate`, or both, and name it in `package.json`:
+
+```json
+"ios": {
+  "delegate": "PushDelegate"
+}
+```
+
+```swift
+// packages/acme.push/ios/swift/PushDelegate.swift
+final class PushDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Push.tokenReceived(token: deviceToken.map { String(format: "%02x", $0) }.joined())
+    }
+}
+```
+
+The engine makes one of your class as the app starts, and passes each callback it gets to every package's delegate that has it. Your class can be internal. These callbacks go to every package's delegate that has them:
+
+- Launching: `application(_:willFinishLaunchingWithOptions:)` and `application(_:didFinishLaunchingWithOptions:)`. Set `UNUserNotificationCenter`'s delegate or register background tasks here.
+- Push notifications: `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)`, `application(_:didFailToRegisterForRemoteNotificationsWithError:)` and `application(_:didReceiveRemoteNotification:fetchCompletionHandler:)`. When several delegates fetch, iOS is told new data if any got some.
+- The app: `applicationDidReceiveMemoryWarning(_:)`, `applicationSignificantTimeChange(_:)` and `applicationWillTerminate(_:)`.
+- The game's scene: `scene(_:willConnectTo:options:)`, which has the URL or link the app was opened with, the scene's moves between the foreground and the background, `scene(_:openURLContexts:)` for a URL opened while the game runs, `scene(_:continue:)` with the other user activity callbacks for a universal link, and `windowScene(_:performActionFor:completionHandler:)` for a quick action, handled if any delegate handled it.
+
+Any other delegate callback goes to the first package's delegate that has it. To hand what your delegate gets to C#, call a [`[SwiftExport]`](#call-c-from-swift) method from it.
+
+A game's app opens URLs of a scheme its `Info.plist` names. A package that opens them names the scheme in its `ios/Info.plist`, usually from the game's settings: `<key>CFBundleURLTypes</key>` with `$(settings:links.Scheme)` among its `CFBundleURLSchemes`.
 
 ### Views over the game
 

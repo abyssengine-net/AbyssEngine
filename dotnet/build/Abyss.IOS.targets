@@ -87,6 +87,12 @@
     function those methods call that is not there, or takes or gives another type, stops the build
     by swiftc's error, which names the package's own file.
 
+    A package may name a class of its Swift that the app's delegate callbacks are handed to, "ios":
+    { "delegate": "PushDelegate" }: winit sets no delegate of its own, so the build writes the app's
+    (ios/AbyssDelegates.swift) into a target of the Swift package's own, which hands what UIKit tells
+    it, and its scene's delegate, on to each package's. UIKit makes it by its name, so the linker is
+    told to keep its object (-u), which nothing calls.
+
     On its own, -t:AbyssIOSSwiftModules, it lists the modules, nothing built.
   -->
   <UsingTask TaskName="AbyssWriteSwiftGlue" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
@@ -109,7 +115,9 @@
       <Sdk ParameterType="System.String" Required="true" />
       <Triple ParameterType="System.String" Required="true" />
       <Embed ParameterType="System.String" Required="true" />
+      <Delegates ParameterType="System.String" Required="true" />
       <Built ParameterType="System.String" Output="true" />
+      <Delegated ParameterType="System.Boolean" Output="true" />
       <FrameworkFolder ParameterType="System.String" Output="true" />
       <SwiftLibraries ParameterType="System.String" Output="true" />
       <Frameworks ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
@@ -134,13 +142,14 @@
       <Output TaskParameter="Glue" ItemName="_AbyssSwiftGlue" />
     </AbyssWriteSwiftGlue>
     <ItemGroup>
-      <AbyssSwiftModule Include="%(AbyssIOSPackage.Module)" Package="%(AbyssIOSPackage.FullPath)" Id="%(AbyssIOSPackage.Id)" Glue="$(_AbyssSwiftFolder)%(AbyssIOSPackage.Module)/__AbyssGlue.swift" Condition="'%(AbyssIOSPackage.Swift)' == 'true' OR Exists('$(_AbyssSwiftFolder)%(AbyssIOSPackage.Module)/__AbyssGlue.swift')" />
+      <AbyssSwiftModule Include="%(AbyssIOSPackage.Module)" Package="%(AbyssIOSPackage.FullPath)" Id="%(AbyssIOSPackage.Id)" Delegate="%(AbyssIOSPackage.Delegate)" Glue="$(_AbyssSwiftFolder)%(AbyssIOSPackage.Module)/__AbyssGlue.swift" Condition="'%(AbyssIOSPackage.Swift)' == 'true' OR Exists('$(_AbyssSwiftFolder)%(AbyssIOSPackage.Module)/__AbyssGlue.swift')" />
     </ItemGroup>
   </Target>
 
   <Target Name="_AbyssIOSSwiftBuild" DependsOnTargets="AbyssIOSSwiftModules" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true'">
-    <AbyssBuildSwift Modules="@(AbyssSwiftModule)" Packages="@(AbyssIOSSwiftPackage)" Folder="$(_AbyssSwiftFolder)" Sdk="$(_AbyssSwiftSdk)" Triple="$(_AbyssSwiftTarget)" Embed="$(_AbyssSwiftOutput)ios-embed">
+    <AbyssBuildSwift Modules="@(AbyssSwiftModule)" Packages="@(AbyssIOSSwiftPackage)" Folder="$(_AbyssSwiftFolder)" Sdk="$(_AbyssSwiftSdk)" Triple="$(_AbyssSwiftTarget)" Embed="$(_AbyssSwiftOutput)ios-embed" Delegates="$(MSBuildThisFileDirectory)ios/AbyssDelegates.swift">
       <Output TaskParameter="Built" PropertyName="_AbyssSwiftLibrary" />
+      <Output TaskParameter="Delegated" PropertyName="_AbyssSwiftDelegated" />
       <Output TaskParameter="FrameworkFolder" PropertyName="_AbyssSwiftFrameworks" />
       <Output TaskParameter="SwiftLibraries" PropertyName="_AbyssSwiftLibraries" />
       <Output TaskParameter="Frameworks" ItemName="AbyssSwiftFramework" />
@@ -158,6 +167,7 @@
     <ItemGroup>
       <DirectPInvoke Include="@(AbyssSwiftModule)" />
       <AbyssPlayerSystem Include="$(_AbyssSwiftLibrary)" Condition="'$(_AbyssSwiftLibrary)' != ''" />
+      <AbyssPlayerSystem Include="-Wl,-u,_abyss_application_delegate" Condition="'$(_AbyssSwiftDelegated)' == 'true'" />
       <AbyssPlayerSystem Include="-L$(_AbyssSwiftLibraries)" Condition="'$(_AbyssSwiftLibraries)' != ''" />
       <AbyssPlayerSystem Include="-F$(_AbyssSwiftFrameworks)" Condition="'@(AbyssSwiftFramework)' != ''" />
       <AbyssPlayerSystem Include="@(AbyssSwiftFramework->'-Wl,-framework,%(Identity)')" />

@@ -768,6 +768,113 @@ public sealed class PlayerBuildTests : IDisposable
     }
 
     /// <summary>
+    /// A package may name a class of its Swift that the app's delegate callbacks are handed to,
+    /// "ios": { "delegate": "PushDelegate" }: one that is no Swift type's name, or that a package with
+    /// no Swift names, stops the build. On a Mac with Xcode, built for the Simulator: the app's delegate
+    /// and its scene's written into a target of their own, which imports the package's module and
+    /// makes its delegate; both in the library by their Objective-C names, which UIKit makes them by;
+    /// the linker told to keep them; a class the package does not have stopping the build by swiftc's
+    /// error; and none of it once no package names a delegate.
+    /// </summary>
+    [Fact]
+    public void APackagesDelegateIsHandedTheAppsCallbacks()
+    {
+        string[] simulator = ["-p:AbyssPlayer=true", "-p:AbyssPlayerIOS=true", "-p:RuntimeIdentifier=iossimulator-arm64"];
+        string[] modules = ["-t:AbyssIOSSwiftModules", .. simulator];
+        Add("acme.push", "ios/swift/Push.swift", """
+            import UIKit
+            final class PushDelegate: NSObject, UIApplicationDelegate {
+                func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {}
+            }
+            """);
+        foreach (string named in (ReadOnlySpan<string>)["\"Push Delegate\"", "3", "\"9Push\""])
+        {
+            Manifest("acme.push", $$""", "ios": { "delegate": {{named}} }""");
+            (int exit, string output, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. modules]);
+            Assert.NotEqual(0, exit);
+            Assert.Contains("acme.push's iOS \"delegate\" is not the name of a class of its Swift", output, StringComparison.Ordinal);
+        }
+
+        Manifest("acme.push", """, "ios": { "delegate": "PushDelegate" }""");
+        Manifest("acme.paper", """, "ios": { "delegate": "PaperDelegate" }""");
+        (int unswift, string paper, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. modules]);
+        Assert.NotEqual(0, unswift);
+        Assert.Contains("acme.paper's iOS \"delegate\" names PaperDelegate, and the package has no Swift in ios/swift to declare it", paper, StringComparison.Ordinal);
+        Directory.Delete(Path.Combine(_game, "packages", "acme.paper"), recursive: true);
+        Assert.Equal(["AcmePush"], EvaluatedItems("AbyssSwiftModule", modules));
+
+        if (!OperatingSystem.IsMacOS() || Abyss.Editor.ViewModels.IOSBuildSupport.Find(out _) is not { } xcode)
+        {
+            return;
+        }
+
+        Dictionary<string, string> environment = new() { ["DEVELOPER_DIR"] = xcode.Developer };
+        (int built, string said, string errors) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", "-t:AbyssIOSSwift", "-getItem:AbyssPlayerSystem", .. simulator], environment);
+        Assert.True(built == 0, said + errors);
+        string library;
+        using (JsonDocument read = JsonDocument.Parse(said))
+        {
+            string[] linked = [.. read.RootElement.GetProperty("Items").GetProperty("AbyssPlayerSystem").EnumerateArray().Select(item => item.GetProperty("Identity").GetString()!)];
+            library = linked[0];
+            Assert.Equal("libAbyssSwift.a", Path.GetFileName(library));
+            Assert.Equal("-Wl,-u,_abyss_application_delegate", linked[1]);
+        }
+
+        string delegates = Assert.Single(Directory.GetFiles(Path.Combine(_game, "obj"), "AbyssDelegates.swift", SearchOption.AllDirectories));
+        Assert.Equal("__AbyssApp", Path.GetFileName(Path.GetDirectoryName(delegates)));
+        string written = File.ReadAllText(delegates);
+        Assert.Contains("import UIKit\nimport AcmePush\n", written, StringComparison.Ordinal);
+        Assert.Contains("            __abyssDelegateOfAcmePush(),\n", written, StringComparison.Ordinal);
+        string symbols = Shell("xcrun", "nm", library);
+        Assert.Contains("_OBJC_CLASS_$_AbyssApplicationDelegate", symbols, StringComparison.Ordinal);
+        Assert.Contains("_OBJC_CLASS_$_AbyssSceneDelegate", symbols, StringComparison.Ordinal);
+        Assert.Contains("T _abyss_application_delegate", symbols, StringComparison.Ordinal);
+
+        Manifest("acme.push", """, "ios": { "delegate": "Missing" }""");
+        (built, said, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", "-t:AbyssIOSSwift", .. simulator], environment);
+        Assert.NotEqual(0, built);
+        Assert.Matches(@"AcmePush/__AbyssDelegate\.swift:\d+:\d+: error: cannot find 'Missing' in scope", said);
+
+        Manifest("acme.push", """, "ios": {}""");
+        (built, said, errors) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", "-t:AbyssIOSSwift", "-getItem:AbyssPlayerSystem", .. simulator], environment);
+        Assert.True(built == 0, said + errors);
+        Assert.DoesNotContain("-Wl,-u,_abyss_application_delegate", said, StringComparison.Ordinal);
+        Assert.False(File.Exists(delegates));
+        Assert.Empty(Directory.GetFiles(Path.Combine(_game, "obj"), "__AbyssDelegate.swift", SearchOption.AllDirectories));
+
+        void Manifest(string package, string more)
+        {
+            string path = Path.Combine(_game, "packages", package, "package.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, $$"""{ "abyssPackage": 1, "id": "{{package}}", "version": "1.0.0"{{more}} }""");
+        }
+
+        void Add(string package, string file, string text)
+        {
+            string path = Path.Combine(_game, "packages", package, file.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+        }
+
+        string Shell(string tool, params string[] arguments)
+        {
+            var start = new ProcessStartInfo(tool) { RedirectStandardOutput = true, RedirectStandardError = true };
+            start.Environment["DEVELOPER_DIR"] = xcode.Developer;
+            foreach (string argument in arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            using Process process = Process.Start(start)!;
+            Task<string> errors = process.StandardError.ReadToEndAsync();
+            string output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            Assert.True(process.ExitCode == 0, $"{tool} {string.Join(' ', arguments)}: {output}{errors.Result}");
+            return output;
+        }
+    }
+
+    /// <summary>
     /// A package's Swift uses the Swift packages its package.json names, each at one exact version,
     /// and the .xcframeworks it carries in ios/frameworks: a version that is no exact one, a URL that
     /// cannot be written into Package.swift, and one URL two packages name at two versions stop the

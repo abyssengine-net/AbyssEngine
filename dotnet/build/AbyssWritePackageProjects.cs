@@ -50,7 +50,7 @@ public sealed class AbyssWritePackageProjects : Task
     [Output]
     public ITaskItem[] Android { get; set; } = Array.Empty<ITaskItem>();
 
-    /// <summary>Each package with iOS code, by its folder: its Id, and the Swift Module its Swift is compiled as.</summary>
+    /// <summary>Each package with iOS code, by its folder: its Id, the Swift Module its Swift is compiled as, whether it has Swift to build, and the Delegate class of its Swift the app's callbacks are handed to, if any.</summary>
     [Output]
     public ITaskItem[] IOS { get; set; } = Array.Empty<ITaskItem>();
 
@@ -151,6 +151,7 @@ public sealed class AbyssWritePackageProjects : Task
             item.SetMetadata("Id", package.Id);
             item.SetMetadata("Module", package.SwiftModule);
             item.SetMetadata("Swift", package.HasSwift ? "true" : "false");
+            item.SetMetadata("Delegate", package.Delegate);
             return (ITaskItem)item;
         }).ToArray();
         IOSFrameworks = packages.SelectMany(package => package.Frameworks).Distinct(StringComparer.Ordinal).Select(framework => (ITaskItem)new TaskItem(framework)).ToArray();
@@ -309,9 +310,11 @@ public sealed class AbyssWritePackageProjects : Task
         }
 
         // Its iOS code's own settings: the system frameworks the app links for it, beyond those its
-        // Swift imports, which link themselves; and the Swift packages its Swift uses.
+        // Swift imports, which link themselves; the Swift packages its Swift uses; and the class of
+        // its Swift that the app's delegate callbacks are handed to.
         var frameworks = new List<string>();
         var swiftPackages = new List<SwiftPackage>();
+        string iosDelegate = string.Empty;
         if (fields.TryGetValue("ios", out object? ios) && ios != null)
         {
             if (ios is not Dictionary<string, object?> settings)
@@ -384,9 +387,29 @@ public sealed class AbyssWritePackageProjects : Task
                     swiftPackages.Add(new SwiftPackage(address, exact, productNames.Cast<string>().Distinct(StringComparer.Ordinal).ToList()));
                 }
             }
+
+            if (settings.TryGetValue("delegate", out object? delegated) && delegated != null)
+            {
+                if (delegated is not string type || !IsSwiftType(type))
+                {
+                    Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                        "{0}'s iOS \"delegate\" is not the name of a class of its Swift, words of letters, digits and underscores with a dot between a type and one inside it: \"PushDelegate\"", id);
+                    return null;
+                }
+
+                string swift = Path.Combine(Path.GetDirectoryName(manifest)!, "ios", "swift");
+                if (!Directory.Exists(swift) || !Directory.EnumerateFiles(swift, "*.swift", SearchOption.AllDirectories).Any())
+                {
+                    Log.LogError(null, null, null, manifest, 0, 0, 0, 0,
+                        "{0}'s iOS \"delegate\" names {1}, and the package has no Swift in ios/swift to declare it", id, type);
+                    return null;
+                }
+
+                iosDelegate = type;
+            }
         }
 
-        return new PackageCode(manifest, Path.GetDirectoryName(manifest)!, id, space, needs, nuget, androidNamespace, maven, frameworks, swiftPackages);
+        return new PackageCode(manifest, Path.GetDirectoryName(manifest)!, id, space, needs, nuget, androidNamespace, maven, frameworks, swiftPackages, iosDelegate);
     }
 
     /// <summary>What every project this writes says of itself, by which one it wrote is told from one a person did.</summary>
@@ -644,6 +667,10 @@ public sealed class AbyssWritePackageProjects : Task
         (url.StartsWith("https://", StringComparison.Ordinal) || url.StartsWith("ssh://", StringComparison.Ordinal) || url.StartsWith("git@", StringComparison.Ordinal) || url.StartsWith("file://", StringComparison.Ordinal))
         && url.All(c => c > ' ' && c != '"' && c != '\\' && c < 127);
 
+    /// <summary>Whether a name is a Swift type's: identifiers of letters, digits and underscores, not starting with a digit, a dot between a type and one inside it.</summary>
+    private static bool IsSwiftType(string name) =>
+        name.Split('.').All(part => part.Length > 0 && !(part[0] >= '0' && part[0] <= '9') && part.All(c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'));
+
     /// <summary>Whether a name is a Swift package product's: letters, digits, underscores, hyphens and dots.</summary>
     private static bool IsSwiftProduct(string name) =>
         name.Length > 0 && name.All(c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.');
@@ -658,9 +685,10 @@ public sealed class AbyssWritePackageProjects : Task
 
     private sealed class PackageCode
     {
-        public PackageCode(string manifest, string folder, string id, string space, List<string> needs, List<KeyValuePair<string, string>> nuget, string androidNamespace, List<string> maven, List<string> frameworks, List<SwiftPackage> swiftPackages)
+        public PackageCode(string manifest, string folder, string id, string space, List<string> needs, List<KeyValuePair<string, string>> nuget, string androidNamespace, List<string> maven, List<string> frameworks, List<SwiftPackage> swiftPackages, string iosDelegate)
         {
             SwiftPackages = swiftPackages;
+            Delegate = iosDelegate;
             Manifest = manifest;
             Folder = folder;
             Id = id;
@@ -695,6 +723,9 @@ public sealed class AbyssWritePackageProjects : Task
 
         /// <summary>The Swift packages its iOS code uses.</summary>
         public List<SwiftPackage> SwiftPackages { get; }
+
+        /// <summary>The class of its Swift the app's and its scene's delegate callbacks are handed to, PushDelegate; empty for none.</summary>
+        public string Delegate { get; }
 
         /// <summary>
         /// Whether it has iOS code: Swift in <c>ios/swift</c>, frameworks or Swift packages its

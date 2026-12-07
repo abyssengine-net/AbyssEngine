@@ -149,6 +149,12 @@ pub fn open_window(app: &mut App, spec: &WindowSpec) {
     #[cfg(target_os = "windows")]
     app.add_systems(bevy_app::Last, moving::present_while_moved);
 
+    // On iOS, the app's delegate the build writes where a package's Swift names one to be handed
+    // UIKit's callbacks (`dotnet/build/ios/AbyssDelegates.swift`), made by UIKit as the event loop
+    // starts the app; winit sets none of its own, and passes over a name no class has.
+    #[cfg(target_os = "ios")]
+    winit::platform::ios::use_application_delegate("AbyssApplicationDelegate");
+
     // Last, and the ordering is load-bearing: a plugin claims the runner when it is added, so
     // anything installed after this would take it back. `crate::app::run` knows not to install its
     // headless loop once a window exists, which is the other half of the same rule.

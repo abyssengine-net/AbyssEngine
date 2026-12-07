@@ -74,10 +74,18 @@ view in a window, and winit 0.30.13 asks the view itself whether it is a Metal l
 never is, so Bevy's view, whose Metal layer is wgpu's sublayer, was redrawn by UIKit alone, and the
 game had no frames while an ad covered it. Kept in a list apart from winit's queue of those, as Bevy
 asks for the next redraw while redraws are being made, which that queue refuses ("redraw queued while
-processing redraws"). Nothing else of the crate changed.
+processing redraws").
+
+The application's delegate (`src/platform/ios.rs` and `src/platform_impl/ios/event_loop.rs`,
+`use_application_delegate`): the name of a class UIKit makes the application's delegate of, given to
+`UIApplicationMain` where the app has a class of that name. winit 0.30.13 sets no delegate, as it
+follows the app by notifications, so what UIKit tells only a delegate, such as a push device token,
+reached no code. The engine names the delegate a game's build writes where a package's Swift asks for
+UIKit's callbacks (`abyss-core/src/window.rs`, `dotnet/build/ios/AbyssDelegates.swift`). Nothing else
+of the crate changed.
 
 Only a game built for iOS uses it, as its player's manifest is given `dotnet/build/player/ios-patch.toml`
 after the rest; the editor and every other build use winit as published. A winit 0.30 release
-that carries #4723 still lacks the keyboard, `is_view_shown` and the redraw of a view out of its
-window: the patch is then that release with those and the window's order applied, until winit can set the keyboard itself, when the folder, that
+that carries #4723 still lacks the keyboard, `is_view_shown`, the redraw of a view out of its
+window and the application's delegate: the patch is then that release with those and the window's order applied, until winit can set the keyboard itself, when the folder, that
 file and the line of `dotnet/build/Abyss.Game.targets` that writes it go.

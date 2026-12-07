@@ -95,6 +95,16 @@ impl<T: 'static> EventLoopExtIOS for EventLoop<T> {
     }
 }
 
+/// Has UIKit make the application's delegate of the Objective-C class named `name` as the event
+/// loop starts the application (`UIApplicationMain`'s delegate class), where the app has a class of
+/// that name; none otherwise. Said before the event loop runs; the name said last is used.
+///
+/// winit follows the application by its notifications alone, so without a delegate what UIKit
+/// tells only an application's delegate, such as a push device token, reaches no code.
+pub fn use_application_delegate(name: &'static str) {
+    crate::platform_impl::use_application_delegate(name)
+}
+
 /// Additional methods on [`Window`] that are specific to iOS.
 pub trait WindowExtIOS {
     /// Sets the [`contentScaleFactor`] of the underlying [`UIWindow`] to `scale_factor`.

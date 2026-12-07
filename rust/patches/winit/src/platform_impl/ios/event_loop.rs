@@ -3,6 +3,7 @@ use std::ffi::{c_char, c_int, c_void};
 use std::marker::PhantomData;
 use std::ptr::{self, NonNull};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Mutex, PoisonError};
 
 use core_foundation::base::{CFIndex, CFRelease};
 use core_foundation::runloop::{
@@ -12,8 +13,9 @@ use core_foundation::runloop::{
     CFRunLoopSourceInvalidate, CFRunLoopSourceRef, CFRunLoopSourceSignal, CFRunLoopWakeUp,
 };
 use objc2::rc::Retained;
+use objc2::runtime::AnyClass;
 use objc2::{msg_send_id, ClassType};
-use objc2_foundation::{MainThreadMarker, NSNotificationCenter, NSObject};
+use objc2_foundation::{MainThreadMarker, NSNotificationCenter, NSObject, NSString};
 use objc2_ui_kit::{
     UIApplication, UIApplicationDidBecomeActiveNotification,
     UIApplicationDidEnterBackgroundNotification, UIApplicationDidFinishLaunchingNotification,
@@ -34,6 +36,14 @@ use crate::window::{CustomCursor, CustomCursorSource, Theme};
 use super::app_state::{send_occluded_event_for_all_windows, AppState, EventWrapper};
 use super::notification_center::create_observer;
 use super::{app_state, monitor, MonitorHandle};
+
+/// The class UIKit makes the application's delegate of, by name; see
+/// `crate::platform::ios::use_application_delegate`.
+static APPLICATION_DELEGATE: Mutex<Option<&'static str>> = Mutex::new(None);
+
+pub(crate) fn use_application_delegate(name: &'static str) {
+    *APPLICATION_DELEGATE.lock().unwrap_or_else(PoisonError::into_inner) = Some(name);
+}
 
 #[derive(Debug)]
 pub struct ActiveEventLoop {
@@ -302,14 +312,22 @@ impl<T: 'static> EventLoop<T> {
             fn _NSGetArgv() -> *mut *mut *mut c_char;
         }
 
+        // The delegate class the app was told to use, where it has one of that name: UIKit stops
+        // the app for a name no class has.
+        let delegate = APPLICATION_DELEGATE
+            .lock()
+            .map_or(None, |name| *name)
+            .filter(|name| AnyClass::get(name).is_some())
+            .map(NSString::from_str);
+
         unsafe {
             UIApplicationMain(
                 *_NSGetArgc(),
                 NonNull::new(*_NSGetArgv()).unwrap(),
-                // We intentionally override neither the application nor the delegate, to allow the
-                // user to do so themselves!
+                // We intentionally don't override the application, to allow the user to do so
+                // themselves!
                 None,
-                None,
+                delegate.as_deref(),
             )
         };
         unreachable!()

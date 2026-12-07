@@ -23,10 +23,13 @@ public sealed class AbyssBuildSwift : Task
     /// <summary>What the library of every module is called, and the Swift package of them.</summary>
     private const string Library = "AbyssSwift";
 
+    /// <summary>The target of the app's delegates, which no package's module is named, as no namespace starts with two underscores.</summary>
+    private const string DelegatesTarget = "__AbyssApp";
+
     /// <summary>What a framework copied into the app keeps out: what only compiling against it reads.</summary>
     private static readonly string[] LeftOut = { "Headers", "PrivateHeaders", "Modules", "_CodeSignature" };
 
-    /// <summary>The modules: each package's, by its Swift module's name, with its Package folder and Id, and Glue, the Swift written for it, where there is any.</summary>
+    /// <summary>The modules: each package's, by its Swift module's name, with its Package folder and Id, Glue, the Swift written for it, where there is any, and the Delegate class its package.json names, if any.</summary>
     [Required]
     public ITaskItem[] Modules { get; set; } = Array.Empty<ITaskItem>();
 
@@ -48,6 +51,14 @@ public sealed class AbyssBuildSwift : Task
     /// <summary>The folder what the app carries is made ready in: its Frameworks, and the resource bundles at its top.</summary>
     [Required]
     public string Embed { get; set; } = "";
+
+    /// <summary>The Swift of the app's delegates, ios/AbyssDelegates.swift, which hand UIKit's callbacks on to the packages' delegates.</summary>
+    [Required]
+    public string Delegates { get; set; } = "";
+
+    /// <summary>Whether the library has the app's delegates, which a package's delegate is given to: the linker is to keep them.</summary>
+    [Output]
+    public bool Delegated { get; set; }
 
     /// <summary>The library of every module, to link; empty where there are no modules.</summary>
     [Output]
@@ -177,7 +188,8 @@ public sealed class AbyssBuildSwift : Task
         var binaryOf = new Dictionary<string, string>(StringComparer.Ordinal);
         string sources = Path.Combine(package, "Sources");
         Directory.CreateDirectory(sources);
-        foreach (string stale in Directory.GetDirectories(sources).Where(folder => !Modules.Any(module => module.ItemSpec == Path.GetFileName(folder))))
+        ITaskItem[] delegating = Modules.Where(module => module.GetMetadata("Delegate").Length > 0).ToArray();
+        foreach (string stale in Directory.GetDirectories(sources).Where(folder => !Modules.Any(module => module.ItemSpec == Path.GetFileName(folder)) && !(delegating.Length > 0 && Path.GetFileName(folder) == DelegatesTarget)))
         {
             Directory.Delete(stale, recursive: true);
         }
@@ -207,6 +219,24 @@ public sealed class AbyssBuildSwift : Task
                 CopyIfChanged(glue, copy);
                 kept.Add(copy);
                 copies[copy] = glue;
+            }
+
+            // What makes the delegate its package names, for the app's delegate to hand UIKit's
+            // callbacks on to: in its own module, where the class need not be public.
+            string delegateType = module.GetMetadata("Delegate");
+            if (delegateType.Length > 0)
+            {
+                string maker = Path.Combine(into, "__AbyssDelegate.swift");
+                WriteIfChanged(maker,
+                    "// Written by the engine's build: the delegate " + module.GetMetadata("Id") + "'s package.json names, an NSObject that is a\n"
+                    + "// UIApplicationDelegate, a UIWindowSceneDelegate or both, made for the app's delegate to hand UIKit's\n"
+                    + "// callbacks on to.\n"
+                    + "import Foundation\n\n"
+                    + "@MainActor\n"
+                    + "public func " + MakerOf(name) + "() -> NSObject {\n"
+                    + "    " + delegateType + "()\n"
+                    + "}\n");
+                kept.Add(maker);
             }
 
             // A target needs a source: one whose package has only Swift packages or frameworks to link.
@@ -263,19 +293,38 @@ public sealed class AbyssBuildSwift : Task
             targets.AppendLine($"        .target(name: \"{name}\", dependencies: [{string.Join(", ", needs)}], path: \"Sources/{name}\", swiftSettings: [.unsafeFlags([\"-parse-as-library\"])]),");
         }
 
+        // The app's delegate and its scene's, depending on the modules of the delegates they hand
+        // UIKit's callbacks on to.
+        Delegated = delegating.Length > 0;
+        if (Delegated)
+        {
+            // As a Windows checkout may have its lines end.
+            string written = File.ReadAllText(Delegates).Replace("\r\n", "\n")
+                .Replace("//abyss:imports\n", string.Concat(delegating.Select(module => "import " + module.ItemSpec + "\n")))
+                .Replace("//abyss:delegates\n", string.Concat(delegating.Select(module => "            " + MakerOf(module.ItemSpec) + "(),\n")));
+            string folder = Path.Combine(sources, DelegatesTarget);
+            string file = Path.Combine(folder, "AbyssDelegates.swift");
+            WriteIfChanged(file, written);
+            targets.AppendLine($"        .target(name: \"{DelegatesTarget}\", dependencies: [{string.Join(", ", delegating.Select(module => $"\"{module.ItemSpec}\""))}], path: \"Sources/{DelegatesTarget}\", swiftSettings: [.unsafeFlags([\"-parse-as-library\"])]),");
+        }
+
+        IEnumerable<string> products = Modules.Select(module => module.ItemSpec).Concat(Delegated ? new[] { DelegatesTarget } : Array.Empty<string>());
         string manifest = "// swift-tools-version:5.9\n"
             + "// Written by the engine's build (dotnet/build/AbyssBuildSwift.cs) of the game's packages' Swift; written again each build.\n"
             + "import PackageDescription\n\n"
             + "let package = Package(\n"
             + $"    name: \"{Library}\",\n"
             + $"    platforms: [.iOS(\"{Triple.Substring(Triple.IndexOf("ios", StringComparison.Ordinal) + 3).Replace("-simulator", "")}\")],\n"
-            + $"    products: [.library(name: \"{Library}\", type: .static, targets: [{string.Join(", ", Modules.Select(module => $"\"{module.ItemSpec}\""))}])],\n"
+            + $"    products: [.library(name: \"{Library}\", type: .static, targets: [{string.Join(", ", products.Select(target => $"\"{target}\""))}])],\n"
             + "    dependencies: [\n" + string.Concat(dependencies.Values.Select(line => line + "\n")) + "    ],\n"
             + "    targets: [\n" + targets + binaries + "    ]\n"
             + ")\n";
         WriteIfChanged(Path.Combine(package, "Package.swift"), manifest);
         return true;
     }
+
+    /// <summary>The function of a module that makes the delegate its package names: unique to the module, which every one imports into the app's delegates.</summary>
+    private static string MakerOf(string module) => "__abyssDelegateOf" + module;
 
     /// <summary>Says a line of swift build's: a compiler's error, of a copy said as of the file it was copied from, as the build's error; the rest as messages.</summary>
     private void Said(string line, string package, Dictionary<string, string> copies)

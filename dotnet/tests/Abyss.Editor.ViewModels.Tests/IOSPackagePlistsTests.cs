@@ -268,6 +268,50 @@ public sealed class IOSPackagePlistsTests : IDisposable
         Assert.Equal(before, File.ReadAllText(Path.Combine(App, "Info.plist")));
     }
 
+    /// <summary>
+    /// Where a package names a class of its Swift to be handed the app's delegate callbacks, the app's
+    /// scene configuration names the engine's scene delegate, which hands them on, whether any package
+    /// adds to the Info.plist or not; with none, the Info.plist is left as the engine wrote it.
+    /// </summary>
+    [Fact]
+    public void APackagesDelegateGivesTheSceneTheEngines()
+    {
+        string info = Path.Combine(App, "Info.plist");
+        File.WriteAllText(info, """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <plist version="1.0">
+            <dict>
+            	<key>UIApplicationSceneManifest</key>
+            	<dict>
+            		<key>UISceneConfigurations</key>
+            		<dict>
+            			<key>UIWindowSceneSessionRoleApplication</key>
+            			<array>
+            				<dict>
+            					<key>UISceneConfigurationName</key>
+            					<string>Default Configuration</string>
+            				</dict>
+            			</array>
+            		</dict>
+            	</dict>
+            </dict>
+            </plist>
+            """);
+        string before = File.ReadAllText(info);
+        InstalledPackage push = Package("acme.push", IOSPackagePlists.Entitlements, "<key>aps-environment</key><string>development</string>");
+
+        Assert.Empty(IOSPackagePlists.AddTo(App, [push], SettingsPlaceholders.None));
+        Assert.Equal(before, File.ReadAllText(info));
+
+        File.WriteAllText(Path.Combine(push.Folder, PackageManifest.FileName), """{"abyssPackage": 1, "id": "acme.push", "version": "1.0.0", "ios": {"delegate": "PushDelegate"}}""");
+        Assert.Empty(IOSPackagePlists.AddTo(App, [push], SettingsPlaceholders.None));
+
+        XElement dict = XDocument.Parse(File.ReadAllText(info)).Root!.Element("dict")!;
+        XElement configuration = Value(Value(Value(dict, "UIApplicationSceneManifest"), "UISceneConfigurations"), "UIWindowSceneSessionRoleApplication").Elements("dict").Single();
+        Assert.Equal(("Default Configuration", IOSPackagePlists.SceneDelegate), (Value(configuration, "UISceneConfigurationName").Value, Value(configuration, "UISceneDelegateClassName").Value));
+        Assert.Equal("AbyssSceneDelegate", IOSPackagePlists.SceneDelegate);
+    }
+
     /// <summary>An ads package's settings, a class's: <c>settings/ads.json</c>, an app id not set, a number, a yes or no, a list and a class of its own.</summary>
     private static SettingsType AdSettings()
     {

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using System.Xml;
 using System.Xml.Linq;
 using Abyss.Core;
@@ -22,6 +23,11 @@ namespace Abyss.Editor.ViewModels;
 /// <see cref="SettingsPlaceholders"/> says: filled before it is merged, so each game gives its own
 /// app id to one package.
 /// </para>
+/// <para>
+/// Where a package names a class of its Swift to be handed the app's delegate callbacks
+/// (<c>"ios": { "delegate": "PushDelegate" }</c>), the app's scene is given the engine's own scene
+/// delegate, <see cref="SceneDelegate"/>, which hands them on.
+/// </para>
 /// </remarks>
 public static class IOSPackagePlists
 {
@@ -33,6 +39,13 @@ public static class IOSPackagePlists
 
     /// <summary>What a package adds to the app's privacy manifest, in its <c>ios</c> folder, named as the app's own is.</summary>
     public const string PrivacyManifest = "PrivacyInfo.xcprivacy";
+
+    /// <summary>
+    /// The scene delegate a game's build writes where a package names a delegate of its own
+    /// (<c>dotnet/build/ios/AbyssDelegates.swift</c>), by its Objective-C name: the app's
+    /// <c>Info.plist</c> names it in its scene configuration, as UIKit makes it as the scene connects.
+    /// </summary>
+    public const string SceneDelegate = "AbyssSceneDelegate";
 
     /// <summary>The arrays of a privacy manifest whose items are one each of a type, by the key naming it.</summary>
     private static readonly Dictionary<string, string> PrivacyTypes = new(StringComparer.Ordinal)
@@ -56,9 +69,48 @@ public static class IOSPackagePlists
         ArgumentNullException.ThrowIfNull(packages);
         ArgumentNullException.ThrowIfNull(settings);
         List<string> problems = [];
-        AddTo(Path.Combine(app, InfoPlist), Given(packages, InfoPlist, settings, problems), "Info.plist", privacy: false, problems);
-        AddTo(Path.Combine(app, PrivacyManifest), Given(packages, PrivacyManifest, settings, problems), "privacy manifest", privacy: true, problems);
+        string? sceneDelegate = packages.Any(NamesADelegate) ? SceneDelegate : null;
+        AddTo(Path.Combine(app, InfoPlist), Given(packages, InfoPlist, settings, problems), "Info.plist", privacy: false, problems, sceneDelegate);
+        AddTo(Path.Combine(app, PrivacyManifest), Given(packages, PrivacyManifest, settings, problems), "privacy manifest", privacy: true, problems, sceneDelegate: null);
         return problems;
+    }
+
+    /// <summary>Whether a package's <c>package.json</c> names a delegate of its Swift, <c>"ios": { "delegate": "PushDelegate" }</c>, which the build checks.</summary>
+    private static bool NamesADelegate(InstalledPackage package)
+    {
+        string manifest = Path.Combine(package.Folder, PackageManifest.FileName);
+        try
+        {
+            using JsonDocument read = JsonDocument.Parse(File.ReadAllText(manifest));
+            return read.RootElement.ValueKind == JsonValueKind.Object
+                && read.RootElement.TryGetProperty("ios", out JsonElement ios) && ios.ValueKind == JsonValueKind.Object
+                && ios.TryGetProperty("delegate", out JsonElement named) && named.ValueKind == JsonValueKind.String && named.GetString()!.Length > 0;
+        }
+        catch (Exception unread) when (unread is JsonException or IOException or UnauthorizedAccessException)
+        {
+            // The package was read as the game was built, which would have stopped over this.
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Names <paramref name="name"/> the delegate of each scene configuration the app's
+    /// <c>Info.plist</c> declares for its window's role, where one names none: UIKit makes it as the
+    /// scene connects, and as a scene restored from a run before connects too.
+    /// </summary>
+    private static void NameSceneDelegate(XElement dict, string name)
+    {
+        if (ValueOf(dict, "UIApplicationSceneManifest") is not { Name.LocalName: "dict" } manifest
+            || ValueOf(manifest, "UISceneConfigurations") is not { Name.LocalName: "dict" } configurations
+            || ValueOf(configurations, "UIWindowSceneSessionRoleApplication") is not { Name.LocalName: "array" } window)
+        {
+            return;
+        }
+
+        foreach (XElement configuration in window.Elements("dict").Where(configuration => ValueOf(configuration, "UISceneDelegateClassName") is null))
+        {
+            configuration.Add(new XElement("key", "UISceneDelegateClassName"), new XElement("string", name));
+        }
     }
 
     /// <summary>The entitlements <paramref name="packages"/> ask for, merged into one dictionary; empty where none asks for any.</summary>
@@ -165,10 +217,14 @@ public static class IOSPackagePlists
         }
     }
 
-    /// <summary>Merges what <paramref name="given"/> gives into the plist <paramref name="file"/>, written again only where any is given and there are no problems.</summary>
-    private static void AddTo(string file, IReadOnlyList<(string Id, XElement Dict)> given, string what, bool privacy, List<string> problems)
+    /// <summary>
+    /// Merges what <paramref name="given"/> gives into the plist <paramref name="file"/>, its scenes
+    /// given <paramref name="sceneDelegate"/> where that is not null; written again only where there
+    /// is any of that, and no problems.
+    /// </summary>
+    private static void AddTo(string file, IReadOnlyList<(string Id, XElement Dict)> given, string what, bool privacy, List<string> problems, string? sceneDelegate)
     {
-        if (given.Count == 0)
+        if (given.Count == 0 && sceneDelegate is null)
         {
             return;
         }
@@ -178,6 +234,11 @@ public static class IOSPackagePlists
         foreach ((string id, XElement from) in given)
         {
             Merge(dict, from, id, string.Empty, owners, what, privacy, problems);
+        }
+
+        if (sceneDelegate is not null)
+        {
+            NameSceneDelegate(dict, sceneDelegate);
         }
 
         // Not written once anything stops the app being made, such as settings named with no value.
