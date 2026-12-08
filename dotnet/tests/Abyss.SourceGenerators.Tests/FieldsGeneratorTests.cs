@@ -106,9 +106,9 @@ public sealed class FieldsGeneratorTests
     }
 
     /// <summary>
-    /// A package says its components' fields in its assembly, and a game using it gets them in its <c>Fields</c>, named
-    /// as the package's curves name them: one called as the engine's takes the engine's place, one called as the game's
-    /// own does not take the game's, and one internal to the package is left out.
+    /// A package says its components' fields in its assembly, and a game using it gets them in its <c>Fields</c> under
+    /// their full names, as the package's curves name them: beside the engine's and the game's own of the same names,
+    /// which keep theirs, and one internal to the package left out.
     /// </summary>
     [Fact]
     public void AGameGetsThePackagesItUsesFields()
@@ -148,7 +148,7 @@ public sealed class FieldsGeneratorTests
         (Compilation packed, string said) = Run(package, isGame: false, isPackage: true, name: "Space.Pack");
         Assert.Empty(packed.GetDiagnostics().Where(found => found.Severity == DiagnosticSeverity.Error));
         Assert.Contains("[assembly: global::Abyss.Core.PackageFieldAttribute(typeof(global::Space.Pack.Body), \"Velocity\", typeof(global::System.Numerics.Vector2), \"Space.Pack.Body.Velocity.X\\nSpace.Pack.Body.Velocity.Y\")]", said, StringComparison.Ordinal);
-        Assert.Contains("internal static class Body", said, StringComparison.Ordinal);
+        Assert.Contains("internal static partial class Body", said, StringComparison.Ordinal);
 
         string code = Game + """
 
@@ -156,32 +156,91 @@ public sealed class FieldsGeneratorTests
             {
                 internal static void Go(World world, ulong ship)
                 {
-                    world.Tween(ship, Fields.Body.Velocity, to: Vector2.One, seconds: 1f);
-                    world.Tween(ship, Fields.Body.Drag, to: 2f, seconds: 1f);
-                    world.Tween(ship, Fields.Sprite.Glow, to: 2f, seconds: 1f);
-                    world.Tween(ship, Abyss.Core.Fields.Sprite.Color, to: Vector4.One, seconds: 1f);
+                    world.Tween(ship, Fields.Space.Pack.Body.Velocity, to: Vector2.One, seconds: 1f);
+                    world.Tween(ship, Fields.Space.Pack.Body.Drag, to: 2f, seconds: 1f);
+                    world.Tween(ship, Fields.Space.Pack.Sprite.Glow, to: 2f, seconds: 1f);
+                    world.Tween(ship, Fields.Space.Pack.Wobble.Lean, to: 2f, seconds: 1f);
+                    world.Tween(ship, Fields.Sprite.Color, to: Vector4.One, seconds: 1f);
+                    world.Tween(ship, Fields.Wobble.Speed, to: 2f, seconds: 1f);
                 }
             }
             """;
-        (Compilation output, string generated) = Run(code, isGame: true, uses: packed.ToMetadataReference());
+        (Compilation output, string generated) = Run(code, isGame: true, uses: [packed.ToMetadataReference()]);
 
         Assert.Empty(output.GetDiagnostics().Where(found => found.Severity == DiagnosticSeverity.Error));
         Assert.Contains("/// <summary>The fields of <see cref=\"global::Space.Pack.Body\"/> a tween moves.</summary>", generated, StringComparison.Ordinal);
         Assert.Contains("internal static global::Abyss.Core.Field<global::System.Numerics.Vector2> Velocity { get; } = global::Abyss.Core.Field<global::System.Numerics.Vector2>.Of(\"Space.Pack.Body.Velocity.X\\nSpace.Pack.Body.Velocity.Y\");", generated, StringComparison.Ordinal);
         Assert.Contains("Field<float>.Of(\"Space.Pack.Body.Drag\")", generated, StringComparison.Ordinal);
         Assert.Contains("Field<float>.Of(\"Space.Pack.Sprite.Glow\")", generated, StringComparison.Ordinal);
-        Assert.DoesNotContain("global::Abyss.Core.Fields.Sprite.Color", generated, StringComparison.Ordinal);
+        Assert.Contains("global::Abyss.Core.Fields.Sprite.Color", generated, StringComparison.Ordinal);
         Assert.Contains("Field<float>.Of(\"Space.Game.Wobble.Speed\")", generated, StringComparison.Ordinal);
-        Assert.All(["Space.Pack.Wobble.Lean", "Asleep", "Secret"], left => Assert.DoesNotContain(left, generated, StringComparison.Ordinal));
+        Assert.Contains("Field<float>.Of(\"Space.Pack.Wobble.Lean\")", generated, StringComparison.Ordinal);
+        Assert.All(["Asleep", "Secret"], left => Assert.DoesNotContain(left, generated, StringComparison.Ordinal));
         Assert.DoesNotContain("PackageFieldAttribute", generated, StringComparison.Ordinal);
     }
 
-    private static (Compilation Output, string Generated) Run(string source, bool isGame, bool isPackage = false, string name = "FieldsGeneratorTests", MetadataReference? uses = null)
+    /// <summary>
+    /// Two packages' components called the same are each under its own full name, so neither takes the other's, and a
+    /// game's component called as a package's namespace begins is one class with it: code reaching all of them compiles.
+    /// </summary>
+    [Fact]
+    public void PackagesComponentsCalledTheSameAreEachUnderItsFullName()
+    {
+        (Compilation acme, _) = Run("""
+            using Abyss.Core;
+
+            namespace Acme.Physics;
+
+            [AbyssComponent]
+            public partial struct Rigidbody
+            {
+                public float Mass;
+            }
+            """, isGame: false, isPackage: true, name: "Acme.Physics");
+        (Compilation other, _) = Run("""
+            using Abyss.Core;
+
+            namespace Other.Physics;
+
+            [AbyssComponent]
+            public partial struct Rigidbody
+            {
+                public float Drag;
+            }
+            """, isGame: false, isPackage: true, name: "Other.Physics");
+
+        string code = Game + """
+
+            [AbyssComponent]
+            public partial struct Acme
+            {
+                public float Shine;
+            }
+
+            internal static class Moves
+            {
+                internal static void Go(World world, ulong ship)
+                {
+                    world.Tween(ship, Fields.Acme.Physics.Rigidbody.Mass, to: 2f, seconds: 1f);
+                    world.Tween(ship, Fields.Other.Physics.Rigidbody.Drag, to: 2f, seconds: 1f);
+                    world.Tween(ship, Fields.Acme.Shine, to: 1f, seconds: 1f);
+                }
+            }
+            """;
+        (Compilation output, string generated) = Run(code, isGame: true, uses: [acme.ToMetadataReference(), other.ToMetadataReference()]);
+
+        Assert.Empty(output.GetDiagnostics().Where(found => found.Severity == DiagnosticSeverity.Error));
+        Assert.Contains("Field<float>.Of(\"Acme.Physics.Rigidbody.Mass\")", generated, StringComparison.Ordinal);
+        Assert.Contains("Field<float>.Of(\"Other.Physics.Rigidbody.Drag\")", generated, StringComparison.Ordinal);
+        Assert.Equal(2, generated.Split("internal static partial class Rigidbody").Length - 1);
+    }
+
+    private static (Compilation Output, string Generated) Run(string source, bool isGame, bool isPackage = false, string name = "FieldsGeneratorTests", MetadataReference[]? uses = null)
     {
         CSharpCompilation compilation = CSharpCompilation.Create(
             assemblyName: name,
             syntaxTrees: [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest))],
-            references: uses is null ? MetadataReferences : [.. MetadataReferences, uses],
+            references: [.. MetadataReferences, .. uses ?? []],
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable, allowUnsafe: true));
 
         var global = new Dictionary<string, string> { ["build_property.RootNamespace"] = isPackage ? "Space.Pack" : "Space.Game" };

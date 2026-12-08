@@ -11,10 +11,10 @@ namespace Abyss.SourceGenerators;
 
 /// <summary>
 /// Writes a game's <c>Fields</c>, and a package's: the fields of its components a tween moves, each typed by what it
-/// holds - <c>Fields.Wobble.Offset</c>, a <c>Vector3</c> - beside those of the packages it uses,
-/// <c>Fields.Rigidbody2D.LinearVelocity</c>, and the engine's, <c>Fields.Transform.Translation</c>, which it passes on
-/// from <c>Abyss.Core.Fields</c>. Game code reaches them all through one class, its namespace's, which the compiler
-/// finds before the engine's.
+/// holds - <c>Fields.Wobble.Offset</c>, a <c>Vector3</c> - beside those of the packages it uses, under their full names,
+/// <c>Fields.Abyss.Physics2D.Rigidbody2D.LinearVelocity</c>, and the engine's, <c>Fields.Transform.Translation</c>, which
+/// it passes on from <c>Abyss.Core.Fields</c>. Game code reaches them all through one class, its namespace's, which the
+/// compiler finds before the engine's.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,9 +26,10 @@ namespace Abyss.SourceGenerators;
 /// </para>
 /// <para>
 /// The names are a clip's curves', the component's full name and the field's: <c>Abyss.Orbit.Wobble.Offset.X</c>. A
-/// game's component called as one of a package's or the engine's takes its place in <c>Fields</c>, and a package's
-/// called as one of the engine's takes the engine's; the engine's is then reached as <c>Abyss.Core.Fields</c>'. Of two
-/// packages' components called the same, the one whose package's assembly is first by name is there.
+/// package's component is always under its full name, so a package added never takes a name code already uses, nor two
+/// packages' components called the same one each other's. A game's component called as one of the engine's takes its
+/// place in <c>Fields</c>, and the engine's is then reached as <c>Abyss.Core.Fields</c>'. Every class is partial, so a
+/// game's component called as a package's namespace begins is one class with it.
 /// </para>
 /// <para>
 /// A package's own <c>Fields</c> is internal to it, so its build says each field in an assembly attribute,
@@ -133,8 +134,9 @@ public sealed class FieldsGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// The <c>Fields</c> class: the project's components' fields, then the packages' of those it has not called as one,
-    /// then the engine's; for a package, its own fields said in its assembly's attributes before it.
+    /// The <c>Fields</c> class: the project's components' fields, then the packages' under their full names, then the
+    /// engine's the project has not called a component of its own as; for a package, its own fields said in its
+    /// assembly's attributes before it.
     /// </summary>
     private static string Emit(string? ns, bool package, ImmutableArray<Tweened> found, Lines packaged, Lines engine)
     {
@@ -157,7 +159,7 @@ public sealed class FieldsGenerator : IIncrementalGenerator
         text.AppendLine("/// packages' it uses, and the engine's, as <see cref=\"global::Abyss.Core.Fields\"/> has them.");
         text.AppendLine("/// </summary>");
         text.AppendLine("[global::System.CodeDom.Compiler.GeneratedCode(\"Abyss.SourceGenerators\", \"1.0\")]");
-        text.AppendLine("internal static class Fields");
+        text.AppendLine("internal static partial class Fields");
         text.AppendLine("{");
 
         var named = new HashSet<string>(StringComparer.Ordinal);
@@ -169,7 +171,7 @@ public sealed class FieldsGenerator : IIncrementalGenerator
             }
 
             text.Append("    /// <summary>The fields of <c>").Append(component.Full).AppendLine("</c> a tween moves.</summary>");
-            text.Append("    internal static class ").AppendLine(component.Name);
+            text.Append("    internal static partial class ").AppendLine(component.Name);
             text.AppendLine("    {");
             foreach (string line in component.Fields.Items)
             {
@@ -183,26 +185,22 @@ public sealed class FieldsGenerator : IIncrementalGenerator
             text.AppendLine();
         }
 
+        var root = new Space();
         foreach (IGrouping<string, string[]> component in packaged.Items.Select(line => line.Split('\t')).GroupBy(parts => parts[4]))
         {
-            string name = component.First()[0];
-            if (!named.Add(name))
+            Space at = root;
+            foreach (string part in component.Key.Replace("global::", string.Empty).Split('.'))
             {
-                continue;
+                at = at.Inner(part);
             }
 
-            text.Append("    /// <summary>The fields of <see cref=\"").Append(component.Key).AppendLine("\"/> a tween moves.</summary>");
-            text.Append("    internal static class ").AppendLine(name);
-            text.AppendLine("    {");
-            foreach (string[] parts in component)
-            {
-                text.Append("        /// <summary><c>").Append(parts[1]).AppendLine("</c>.</summary>");
-                text.Append("        internal static ").Append(FieldType).Append('<').Append(parts[2]).Append("> ").Append(parts[1])
-                    .Append(" { get; } = ").Append(FieldType).Append('<').Append(parts[2]).Append(">.Of(").Append(parts[3]).AppendLine(");");
-            }
+            at.Component = component.Key;
+            at.Fields.AddRange(component);
+        }
 
-            text.AppendLine("    }");
-            text.AppendLine();
+        foreach (KeyValuePair<string, Space> inner in root.Spaces)
+        {
+            Write(text, inner.Key, inner.Value, depth: 1);
         }
 
         foreach (IGrouping<string, string[]> type in engine.Items.Select(line => line.Split('\t')).GroupBy(parts => parts[0]))
@@ -213,7 +211,7 @@ public sealed class FieldsGenerator : IIncrementalGenerator
             }
 
             text.Append("    /// <summary>The engine's <c>").Append(type.Key).Append("</c>: <see cref=\"global::Abyss.Core.Fields.").Append(type.Key).AppendLine("\"/>.</summary>");
-            text.Append("    internal static class ").AppendLine(type.Key);
+            text.Append("    internal static partial class ").AppendLine(type.Key);
             text.AppendLine("    {");
             foreach (string[] parts in type)
             {
@@ -228,6 +226,34 @@ public sealed class FieldsGenerator : IIncrementalGenerator
 
         text.AppendLine("}");
         return text.ToString();
+    }
+
+    /// <summary>
+    /// Writes the class <paramref name="name"/> of the packages' components' full names, <paramref name="depth"/> deep in
+    /// <c>Fields</c>: a component's fields where it names one, and the classes of the names it begins.
+    /// </summary>
+    private static void Write(StringBuilder text, string name, Space space, int depth)
+    {
+        string indent = new(' ', depth * 4);
+        text.Append(indent).Append(space.Component is { } component
+            ? $"/// <summary>The fields of <see cref=\"{component}\"/> a tween moves.</summary>"
+            : $"/// <summary>The packages' components named in <c>{name}</c>.</summary>").AppendLine();
+        text.Append(indent).Append("internal static partial class ").AppendLine(name);
+        text.Append(indent).AppendLine("{");
+        foreach (string[] parts in space.Fields)
+        {
+            text.Append(indent).Append("    /// <summary><c>").Append(parts[1]).AppendLine("</c>.</summary>");
+            text.Append(indent).Append("    internal static ").Append(FieldType).Append('<').Append(parts[2]).Append("> ").Append(parts[1])
+                .Append(" { get; } = ").Append(FieldType).Append('<').Append(parts[2]).Append(">.Of(").Append(parts[3]).AppendLine(");");
+        }
+
+        foreach (KeyValuePair<string, Space> inner in space.Spaces)
+        {
+            Write(text, inner.Key, inner.Value, depth + 1);
+        }
+
+        text.Append(indent).AppendLine("}");
+        text.AppendLine();
     }
 
     /// <summary>
@@ -252,6 +278,27 @@ public sealed class FieldsGenerator : IIncrementalGenerator
         }
 
         text.AppendLine();
+    }
+
+    /// <summary>One name of a package's component's full name: the component it names, if any, its fields, and the names after it.</summary>
+    private sealed class Space
+    {
+        internal string? Component { get; set; }
+
+        internal List<string[]> Fields { get; } = [];
+
+        internal SortedDictionary<string, Space> Spaces { get; } = new(StringComparer.Ordinal);
+
+        internal Space Inner(string name)
+        {
+            if (!Spaces.TryGetValue(name, out Space? inner))
+            {
+                inner = new Space();
+                Spaces[name] = inner;
+            }
+
+            return inner;
+        }
     }
 
     /// <summary>Lines of text, equal where they hold the same lines: what the generator's steps are told apart by.</summary>

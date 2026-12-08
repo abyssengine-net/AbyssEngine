@@ -43,7 +43,7 @@ A rotation turns the shorter way round. A color is in sRGB from 0 to 1, alpha la
 
 Your game's build adds your own components to `Fields`: `Fields.Wobble.Offset` for a `Vector3` field `Offset` of a component `Wobble`. A tween moves a component's number fields, its `Vector2`, `Vector3`, `Vector4` and `Quaternion` fields, and a struct's X, Y, Z and W numbers as a vector. A whole number moves through the numbers between and rounds.
 
-The components of the packages your game uses are there too: `Fields.Rigidbody2D.LinearVelocity` with Physics 2D, `Fields.NavMeshAgent3D.Speed` with Navigation. Your own component takes the name before a package's, and a package's before the engine's. The engine's are always there in full as `Abyss.Core.Fields`.
+The components of the packages your game uses are there too, always under their full names: `Fields.Abyss.Physics2D.Rigidbody2D.LinearVelocity` with Physics 2D, `Fields.Abyss.Navigation.NavMeshAgent3D.Speed` with Navigation. So adding a package never changes a name your code uses, and two packages' components of the same name are both there. Your own component takes the name before the engine's, whose are always there in full as `Abyss.Core.Fields`.
 
 ## Materials
 

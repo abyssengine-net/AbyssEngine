@@ -6,7 +6,8 @@ namespace Abyss.Core;
 /// <summary>
 /// The engine's components' fields a tween moves (<see cref="World.Tween{T}(ulong, Field{T}, T, float, Ease, float, int, bool, bool, T?)"/>), each typed by what it holds. A game's
 /// build writes the game's own <c>Fields</c>, with these, the game's components' fields and those of the packages it
-/// uses beside them: <c>Fields.Transform.Translation</c>, <c>Fields.Wobble.Offset</c>, <c>Fields.Rigidbody2D.LinearVelocity</c>.
+/// uses beside them, each a package's under its full name: <c>Fields.Transform.Translation</c>, <c>Fields.Wobble.Offset</c>,
+/// <c>Fields.Abyss.Physics2D.Rigidbody2D.LinearVelocity</c>.
 /// </summary>
 public static class Fields
 {
