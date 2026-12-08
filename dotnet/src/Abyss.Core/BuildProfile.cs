@@ -128,6 +128,15 @@ public sealed class BuildProfile
     public string? IOSApiIssuer { get; set; }
 
     /// <summary>
+    /// The Apple Developer team a macOS app is signed for: its Team ID, ten letters and digits. Signed
+    /// with the team's Developer ID Application certificate on the Mac, else its Apple Development
+    /// one, the app keeps its protected preferences' key in the Keychain from one version to the
+    /// next; null, or with no certificate of the team, it is signed ad hoc and keeps it in the
+    /// player's folder.
+    /// </summary>
+    public string? MacTeam { get; set; }
+
+    /// <summary>
     /// Whether a build for iOS makes an <c>.ipa</c> for App Store Connect, signed for the App Store
     /// with the team's Apple Distribution certificate, rather than an app to install. Build And Run
     /// always makes an app, for the Simulator or the device as <see cref="IOSDevice"/> says.
@@ -190,6 +199,7 @@ public sealed class BuildProfile
             IOSApiKey = IOSApiKey,
             IOSApiKeyId = IOSApiKeyId,
             IOSApiIssuer = IOSApiIssuer,
+            MacTeam = MacTeam,
             Scenes = Scenes is null ? null : [.. Scenes],
             Player = Player.Copy(),
         };
@@ -258,6 +268,11 @@ public sealed class BuildProfile
             profile.IOSApiKey = JsonFiles.StringOrNull(ios, "apiKey");
             profile.IOSApiKeyId = JsonFiles.StringOrNull(ios, "apiKeyId");
             profile.IOSApiIssuer = JsonFiles.StringOrNull(ios, "apiIssuer");
+        }
+
+        if (entry.TryGetProperty("mac", out JsonElement mac))
+        {
+            profile.MacTeam = JsonFiles.StringOrNull(mac, "team");
         }
 
         if (entry.TryGetProperty("scenes", out JsonElement scenes))
@@ -373,6 +388,13 @@ public sealed class BuildProfile
             WriteNamed(writer, "apiKey", IOSApiKey);
             WriteNamed(writer, "apiKeyId", IOSApiKeyId);
             WriteNamed(writer, "apiIssuer", IOSApiIssuer);
+            writer.WriteEndObject();
+        }
+
+        if (MacTeam is not null)
+        {
+            writer.WriteStartObject("mac");
+            WriteNamed(writer, "team", MacTeam);
             writer.WriteEndObject();
         }
 

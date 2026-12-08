@@ -329,6 +329,18 @@ public sealed class PublishingViewModel
     /// <summary>Types the Apple Developer team's Team ID, its letters in capitals; empty for none.</summary>
     public void SetIOSTeam(string text) => Change(Profile.IOSTeam, string.IsNullOrWhiteSpace(text) ? null : text.Trim().ToUpperInvariant(), team => Profile.IOSTeam = team);
 
+    /// <summary>The Apple Developer team the profile's macOS apps are signed for, its Team ID; empty for none, signed ad hoc.</summary>
+    public string MacTeam => Profile.MacTeam ?? string.Empty;
+
+    /// <summary>What is wrong with the macOS Team ID typed, for the field to say; null when it is one Apple gives, or none is typed.</summary>
+    public string? MacTeamProblem =>
+        Profile.MacTeam is { } team && !BuildProfile.IsAppleTeam(team)
+            ? "A Team ID is ten capital letters and digits"
+            : null;
+
+    /// <summary>Types the Apple Developer team's Team ID a macOS app is signed for, its letters in capitals; empty for none.</summary>
+    public void SetMacTeam(string text) => Change(Profile.MacTeam, string.IsNullOrWhiteSpace(text) ? null : text.Trim().ToUpperInvariant(), team => Profile.MacTeam = team);
+
     /// <summary>The App Store Connect API key's <c>.p8</c> file as the profile names it; empty for none.</summary>
     public string IOSApiKey => Profile.IOSApiKey ?? string.Empty;
 

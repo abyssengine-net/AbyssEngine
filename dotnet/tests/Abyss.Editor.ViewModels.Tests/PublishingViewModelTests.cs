@@ -41,6 +41,26 @@ public sealed class PublishingViewModelTests : IDisposable
     };
 
     /// <summary>
+    /// A Mac's Team ID is typed in capitals and said under it where it is not one Apple gives; emptied, it is none, and
+    /// the app is signed ad hoc. Each change is written once.
+    /// </summary>
+    [Fact]
+    public void AMacsTeamIsTypedAsAppleGivesIt()
+    {
+        var mac = new BuildProfile("macos", "macOS", "macOS");
+        _shown = mac;
+        PublishingViewModel publishing = Publishing();
+        Assert.Equal((string.Empty, null), (publishing.MacTeam, publishing.MacTeamProblem));
+
+        publishing.SetMacTeam(" 5kp73jjqph ");
+        Assert.Equal(("5KP73JJQPH", "5KP73JJQPH", null, 1), (mac.MacTeam, publishing.MacTeam, publishing.MacTeamProblem, _saved));
+        publishing.SetMacTeam("5KP73");
+        Assert.Equal("A Team ID is ten capital letters and digits", publishing.MacTeamProblem);
+        publishing.SetMacTeam(" ");
+        Assert.Equal((null, 3), (mac.MacTeam, _saved));
+    }
+
+    /// <summary>
     /// iOS's Team ID and Key ID are typed in capitals, the Issuer ID in small letters, each said under it where it is not
     /// one Apple gives; a file under the game's folder is named by its path there, one elsewhere whole; emptied, each is
     /// none. Every change is written once, and the same again is not written.

@@ -123,14 +123,15 @@ public interface IPlayerPublisher
     IReadOnlyList<ThirdPartyNotice> WebNotices() => [];
 
     /// <summary>
-    /// Signs a Mac app ad hoc, as a Mac with Apple Silicon needs anything it runs to be; nothing
-    /// elsewhere, unless a publisher says.
+    /// Signs a Mac app, as a Mac with Apple Silicon needs anything it runs to be: by
+    /// <paramref name="identity"/>, a team's, or ad hoc; nothing elsewhere, unless a publisher says.
     /// </summary>
     /// <remarks>Called off the interface thread, once the app is made of what <see cref="Publish"/> built.</remarks>
     /// <param name="app">The app, its whole path.</param>
     /// <param name="entitlements">The entitlements' plist it is signed with, its whole path: an iOS app's for App Store Connect, which Xcode signs again with them; null for none.</param>
+    /// <param name="identity">The SHA-1 of the certificate a Mac app is signed by (<see cref="IOSSigning.MacIdentity"/>); null to sign it ad hoc.</param>
     /// <returns>What went wrong, which does not stop the build; empty where nothing did.</returns>
-    IReadOnlyList<string> Sign(string app, string? entitlements = null) => [];
+    IReadOnlyList<string> Sign(string app, string? entitlements = null, string? identity = null) => [];
 
     /// <summary>
     /// Signs an iOS app for a device: by <paramref name="identity"/>, with the entitlements of
@@ -334,6 +335,13 @@ public sealed class GameBuilder
     /// <see cref="IOSSigning.Prepare(IOSTools, string, string, XElement, string, CancellationToken)"/> unless a test says. Throws <see cref="IOException"/> saying why it cannot be.
     /// </summary>
     public Func<IOSTools, string, string, XElement, string, CancellationToken, IOSSigned> SignForIOS { get; set; } = IOSSigning.Prepare;
+
+    /// <summary>
+    /// The identity a macOS app of a team is signed by, off the interface thread, or null where this
+    /// Mac has none of the team's: <see cref="IOSSigning.MacIdentity"/> unless a test says. Throws
+    /// <see cref="IOException"/> where it cannot be asked.
+    /// </summary>
+    public Func<string, SigningIdentity?> FindMacIdentity { get; set; } = IOSSigning.MacIdentity;
 
     /// <summary>
     /// What an iOS app's <c>Info.plist</c> says of the Xcode and the Mac that built it, for the
@@ -846,6 +854,8 @@ public sealed class GameBuilder
         IOSToolsFinder findIOS = FindIOSTools;
         Func<IOSTools, string, string, XElement, string, CancellationToken, IOSSigned> signForIOS = SignForIOS;
         Func<IOSTools, bool, XcodeToolchain?> toolchainOf = ToolchainOf;
+        Func<string, SigningIdentity?> findMacIdentity = FindMacIdentity;
+        string? macTeam = platform == GamePlatform.Mac ? Profile.MacTeam : null;
         bool iosAppStore = platform == GamePlatform.IOS && !ForRunning && (CommandLine.IOSUpload || Profile.IOSAppStore);
         bool iosUpload = iosAppStore && (CommandLine.IOSUpload || Profile.IOSUpload);
         bool iosDevice = platform == GamePlatform.IOS && (iosAppStore || Profile.IOSDevice);
@@ -1081,7 +1091,30 @@ public sealed class GameBuilder
                 return new PlayerPublished(null, [$"the app could not be made: {refused.Message}"], published.Took) { Notes = notes };
             }
 
-            return published with { Executable = app, Notes = [.. notes, .. publisher.Sign(app)] };
+            // Signed by the team's certificate where the profile names a team, so the Keychain keeps
+            // its protected preferences' key from one version to the next; ad hoc otherwise, and the
+            // game keeps the key in the player's folder.
+            string? identity = null;
+            if (macTeam is not null && BuildProfile.IsAppleTeam(macTeam))
+            {
+                string why;
+                try
+                {
+                    identity = findMacIdentity(macTeam)?.Sha1;
+                    why = $"this Mac has no Developer ID Application or Apple Development certificate of the team {macTeam}";
+                }
+                catch (IOException unasked)
+                {
+                    why = $"this Mac's signing identities could not be read: {unasked.Message}";
+                }
+
+                if (identity is null)
+                {
+                    notes = [.. notes, $"the app is signed ad hoc, as {why}, so it keeps its protected preferences in the player's folder"];
+                }
+            }
+
+            return published with { Executable = app, Notes = [.. notes, .. publisher.Sign(app, identity: identity)] };
         });
     }
 

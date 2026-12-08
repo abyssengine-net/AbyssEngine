@@ -7,9 +7,9 @@ using Abyss.Editor.ViewModels;
 namespace Abyss.Editor.App;
 
 /// <remarks>
-/// Build Settings' Publishing, under an Android or iOS profile's settings: the keys its builds are signed and
+/// Build Settings' Publishing, under an Android, iOS or macOS profile's settings: the keys its builds are signed and
 /// published with. For Android, the release key - its keystore, chosen or made, its key and their passwords - the
-/// Google Play key and Cloud Key; for iOS, the team, the App Store Connect API key and Cloud Key.
+/// Google Play key and Cloud Key; for iOS, the team, the App Store Connect API key and Cloud Key; for macOS, the team.
 /// </remarks>
 internal sealed partial class Panels
 {
@@ -39,26 +39,44 @@ internal sealed partial class Panels
     private string? _chosenNewKeystore;
     private bool _makingKeystore;
 
-    /// <summary>The shown profile's Publishing, for an Android or iOS profile; nothing for others.</summary>
+    /// <summary>The shown profile's Publishing, for an Android, iOS or macOS profile; nothing for others.</summary>
     private void DrawProfilePublishing(BuildSettingsViewModel build, float em)
     {
         GamePlatform? platform = BuildProfiles.PlatformOf(build.Shown);
-        if (platform != GamePlatform.Android && platform != GamePlatform.IOS)
+        if (platform != GamePlatform.Android && platform != GamePlatform.IOS && platform != GamePlatform.Mac)
         {
             return;
         }
 
         ImGui.Spacing();
         ImGui.SeparatorText("Publishing");
+        BuildPlaced("publishing");
         float column = em * 9f;
         if (platform == GamePlatform.Android)
         {
             DrawAndroidPublishing(build.Publishing, column);
         }
+        else if (platform == GamePlatform.Mac)
+        {
+            DrawMacPublishing(build.Publishing, column);
+        }
         else
         {
             DrawIOSPublishing(build.Publishing, column);
         }
+    }
+
+    /// <summary>macOS's Publishing: the team the app is signed for.</summary>
+    private void DrawMacPublishing(PublishingViewModel publishing, float column)
+    {
+        PublishingLabel("Team ID", column);
+        if (PublishingTyped("mac-team", publishing.MacTeam, 16, out string team))
+        {
+            _buildLater += () => publishing.SetMacTeam(team);
+        }
+
+        Tooltips.ForItem("Your Apple Developer team's Team ID: the app is signed with the team's Developer ID Application certificate on this Mac, else its Apple Development one, so the Keychain keeps its private settings from one version to the next. Empty, it is signed ad hoc, and keeps them in the player's folder");
+        Warned(publishing.MacTeamProblem);
     }
 
     /// <summary>A Publishing field's label, and the field after it at <paramref name="column"/>, as wide as there is room.</summary>

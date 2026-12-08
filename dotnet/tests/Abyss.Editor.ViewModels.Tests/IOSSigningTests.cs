@@ -67,6 +67,31 @@ public sealed class IOSSigningTests
     /// with no device known, any device's; none where none is.
     /// </summary>
     /// <summary>
+    /// A macOS app of a team is signed by the team's Developer ID Application identity where this Mac has one, made to
+    /// give apps to players, else its Apple Development one; another team's, or a kind no Mac app is signed with, is
+    /// none.
+    /// </summary>
+    [Fact]
+    public void AMacAppIsSignedByItsTeamsDeveloperIdElseItsDevelopmentIdentity()
+    {
+        string development = new('A', 40), distribution = new('B', 40), developerId = new('C', 40), other = new('D', 40);
+        (string, string)[] valid =
+        [
+            (development, "Apple Development: Jane Doe (A1B2C3D4E5)"),
+            (distribution, "Apple Distribution: Acme (5KP73JJQPH)"),
+            (other, "Developer ID Application: Other (ABCDE12345)"),
+        ];
+        var teams = new Dictionary<string, string> { [development] = Team, [distribution] = Team, [developerId] = Team, [other] = "ABCDE12345" };
+
+        Assert.Equal(new SigningIdentity(development, "Apple Development: Jane Doe (A1B2C3D4E5)", Team), IOSSigning.MacIdentityAmong(valid, teams, Team));
+        Assert.Equal(
+            new SigningIdentity(developerId, "Developer ID Application: Acme (5KP73JJQPH)", Team),
+            IOSSigning.MacIdentityAmong([.. valid, (developerId, "Developer ID Application: Acme (5KP73JJQPH)")], teams, Team));
+        Assert.Null(IOSSigning.MacIdentityAmong([valid[1]], teams, Team));
+        Assert.Null(IOSSigning.MacIdentityAmong(valid, teams, "ZZZZZ99999"));
+    }
+
+    /// <summary>
     /// A Simulator build's entitlements, which its executable is linked with: its identifier,
     /// under the team where there is one, and each the packages ask for, as they ask; an identifier
     /// a package gives is not the app's.

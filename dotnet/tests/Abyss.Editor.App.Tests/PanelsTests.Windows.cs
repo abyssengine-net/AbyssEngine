@@ -58,8 +58,9 @@ public sealed partial class PanelsTests
     }
 
     /// <summary>
-    /// A platform's pane says where it builds to and goes straight on to the last build: what a build
-    /// for it makes is the tooltip of that line, not a paragraph under it.
+    /// A platform's pane says where it builds to and goes straight on to what follows - a Mac's
+    /// Publishing, where the editor runs on one, else the last build: what a build for it makes is the
+    /// tooltip of that line, not a paragraph under it.
     /// </summary>
     [Fact]
     public void APlatformsPaneHasNoParagraphUnderWhereItBuildsTo()
@@ -77,8 +78,8 @@ public sealed partial class PanelsTests
         Assert.True(panels.BuildShown);
 
         (Vector2 _, Vector2 reveal) = panels.BuildPlaces["reveal"];
-        (Vector2 lastBuild, Vector2 _) = panels.BuildPlaces["last-build"];
-        float gap = lastBuild.Y - reveal.Y;
+        (Vector2 next, Vector2 _) = panels.BuildPlaces.TryGetValue("publishing", out (Vector2, Vector2) publishing) ? publishing : panels.BuildPlaces["last-build"];
+        float gap = next.Y - reveal.Y;
         Assert.InRange(gap, 0f, ImGui.GetFrameHeightWithSpacing());
     }
 

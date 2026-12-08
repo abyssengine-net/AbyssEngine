@@ -584,14 +584,15 @@ internal sealed class GameProject : IPlayerPublisher
     }
 
     /// <summary>
-    /// Signs a Mac app ad hoc - <c>codesign --force --deep --sign -</c>, the executable and the
-    /// libraries inside it with it - as a Mac with Apple Silicon needs anything it runs to be; nothing
-    /// on any other platform. Notarizing it, which a game downloaded needs to open without macOS
-    /// asking, takes a developer's own Apple account, and comes later. An iOS app for App Store
-    /// Connect is signed with <paramref name="entitlements"/>, which Xcode keeps as it signs it again,
+    /// Signs a Mac app - <c>codesign --force --deep --sign</c>, the executable and the libraries inside
+    /// it with it - by <paramref name="identity"/>, a team's certificate, with no timestamp, which
+    /// Apple's server would be asked for; or ad hoc, <c>-</c>, as a Mac with Apple Silicon needs
+    /// anything it runs to be signed; nothing on any other platform. Notarizing it, which a game
+    /// downloaded needs to open without macOS asking, comes later. An iOS app for App Store Connect
+    /// is signed ad hoc with <paramref name="entitlements"/>, which Xcode keeps as it signs it again,
     /// the frameworks inside it signed first, without them, as Xcode signs them.
     /// </summary>
-    public IReadOnlyList<string> Sign(string app, string? entitlements = null)
+    public IReadOnlyList<string> Sign(string app, string? entitlements = null, string? identity = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(app);
 
@@ -610,7 +611,9 @@ internal sealed class GameProject : IPlayerPublisher
             }
         }
 
-        return entitlements is null
+        return identity is not null
+            ? Codesign(["--force", "--deep", "--sign", identity, "--timestamp=none", app], Unsigned, Missing)
+            : entitlements is null
             ? Codesign(["--force", "--deep", "--sign", "-", app], Unsigned, Missing)
             : Codesign(["--force", "--sign", "-", "--entitlements", entitlements, app], Unsigned, Missing);
     }

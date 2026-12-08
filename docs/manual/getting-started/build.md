@@ -17,6 +17,8 @@ A build compiles your C# ahead of time with .NET's NativeAOT, so players don't n
 
 `<Name>` is the **Product Name** in Player settings, or the project folder's name. A macOS build needs an **Identifier**. It isn't notarized, so macOS asks before it opens a downloaded copy.
 
+A macOS app is signed ad hoc unless its Build Profile's **Publishing** has your Apple Developer team's **Team ID**. With one, it's signed with the team's Developer ID Application certificate on your Mac, or else its Apple Development one. Sign the builds you give players with your team: the Keychain then keeps their [private settings](../scripting/preferences.md#private-settings) from one version to the next. A game signed ad hoc keeps them in the player's folder, because macOS would ask the player for their password after every update.
+
 ## Build with Build Settings
 
 1. Choose **File ▸ Build Settings…** (Ctrl+Shift+B).

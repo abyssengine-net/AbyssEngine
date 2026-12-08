@@ -628,6 +628,7 @@ public sealed class GameBuilderTests : IDisposable
         Assert.True(built.Succeeded, string.Join("; ", built.Errors));
         Assert.Equal(app, built.Executable);
         Assert.Equal([app], publisher.Signed);
+        Assert.Null(publisher.SignedBy);
         Assert.Null(publisher.Resources);
         Assert.True(File.Exists(Path.Combine(app, "Contents", "MacOS", "Orbit")));
         Assert.True(File.Exists(Path.Combine(app, "Contents", "MacOS", "libbox2d.dylib")));
@@ -645,6 +646,50 @@ public sealed class GameBuilderTests : IDisposable
         Assert.Equal(["Orbit.app"], Directory.EnumerateFileSystemEntries(folder).Select(Path.GetFileName));
         Assert.True(File.Exists(Path.Combine(app, "Contents", "Resources", Pack.Main)));
         Assert.Equal(2, publisher.Signed.Count);
+    }
+
+    /// <summary>
+    /// A Mac app is signed by the team its profile names, with the identity this Mac has of the team, so
+    /// the Keychain keeps its protected preferences' key from one version to the next; with no team, or
+    /// none of the team's on this Mac, ad hoc, said where a team was named.
+    /// </summary>
+    [Fact]
+    public void AMacAppIsSignedByItsProfilesTeam()
+    {
+        new PlayerSettings { Product = "Orbit", MacBundleIdentifier = "net.abyss-samples.orbit" }.Write(_game);
+        EditorViewModel editor = Editor();
+        BuildProfile mac = BuildProfiles.For(GamePlatform.Mac);
+        editor.Build.Profile = mac;
+        var publisher = new Publisher { Platform = GamePlatform.Mac };
+        editor.Build.Publisher = publisher;
+        string sha1 = new('C', 40);
+        List<string> asked = [];
+        editor.Build.FindMacIdentity = team =>
+        {
+            asked.Add(team);
+            return team == "5KP73JJQPH" ? new SigningIdentity(sha1, "Apple Development: Jane Doe (A1B2C3D4E5)", team) : null;
+        };
+
+        editor.Build.StartDefault();
+        GameBuilt adHoc = Built(editor);
+        Assert.True(adHoc.Succeeded, string.Join("; ", adHoc.Errors));
+        Assert.Null(publisher.SignedBy);
+        Assert.Empty(asked);
+
+        mac.MacTeam = "5KP73JJQPH";
+        editor.Build.StartDefault();
+        GameBuilt signed = Built(editor);
+        Assert.True(signed.Succeeded, string.Join("; ", signed.Errors));
+        Assert.Equal(sha1, publisher.SignedBy);
+        Assert.Equal(["5KP73JJQPH"], asked);
+        Assert.DoesNotContain(signed.Notes, note => note.Contains("ad hoc", StringComparison.Ordinal));
+
+        mac.MacTeam = "ABCDE12345";
+        editor.Build.StartDefault();
+        GameBuilt unsigned = Built(editor);
+        Assert.True(unsigned.Succeeded, string.Join("; ", unsigned.Errors));
+        Assert.Null(publisher.SignedBy);
+        Assert.Contains("the app is signed ad hoc, as this Mac has no Developer ID Application or Apple Development certificate of the team ABCDE12345, so it keeps its protected preferences in the player's folder", unsigned.Notes);
     }
 
     /// <summary>
@@ -1822,16 +1867,20 @@ public sealed class GameBuilderTests : IDisposable
             return new PlayerPublished(page, [], TimeSpan.FromSeconds(1)) { Notes = Said };
         }
 
-        public IReadOnlyList<string> Sign(string app, string? entitlements = null)
+        public IReadOnlyList<string> Sign(string app, string? entitlements = null, string? identity = null)
         {
             Signed.Add(app);
             Steps.Add("signed");
             SignedWith = entitlements is null ? null : File.ReadAllText(entitlements);
+            SignedBy = identity;
             return [];
         }
 
         /// <summary>The entitlements the last app signed ad hoc was signed with, as its plist says them; null for none.</summary>
         public string? SignedWith { get; private set; }
+
+        /// <summary>The identity the last app was signed by, its certificate's SHA-1; null for ad hoc.</summary>
+        public string? SignedBy { get; private set; }
 
         /// <summary>What it was asked to do to an app, in order: its icon compiled, signed.</summary>
         public List<string> Steps { get; } = [];

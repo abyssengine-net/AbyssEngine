@@ -170,6 +170,14 @@ public string? IOSApiIssuer { get; set; }
 
 The API key's Issuer ID, a UUID, as App Store Connect shows it over its keys; null for none.
 
+### MacTeam
+
+```csharp
+public string? MacTeam { get; set; }
+```
+
+The Apple Developer team a macOS app is signed for: its Team ID, ten letters and digits. Signed with the team's Developer ID Application certificate on the Mac, else its Apple Development one, the app keeps its protected preferences' key in the Keychain from one version to the next; null, or with no certificate of the team, it is signed ad hoc and keeps it in the player's folder.
+
 ### IOSAppStore
 
 ```csharp

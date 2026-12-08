@@ -85,6 +85,9 @@ public static class IOSSigning
     /// </summary>
     private static readonly string[] SignedEntitlements = ["application-identifier", "com.apple.developer.team-identifier", "get-task-allow"];
 
+    /// <summary>The kinds of certificate a macOS app is signed with, the one preferred first.</summary>
+    private static readonly string[] MacKinds = ["Developer ID Application", "Apple Development"];
+
     /// <summary>The entitlements every signature has of its own, which no package asks for.</summary>
     public static IReadOnlyList<string> SignaturesOwn => SignedEntitlements;
 
@@ -106,6 +109,51 @@ public static class IOSSigning
             .Where(identity => identity.Name.StartsWith("Apple Development:", StringComparison.Ordinal))
             .Where(identity => teams.TryGetValue(identity.Sha1, out string? of) && of == team)
             .Select(identity => new SigningIdentity(identity.Sha1, identity.Name, team))];
+    }
+
+    /// <summary>
+    /// The identity a macOS app of <paramref name="team"/> is signed with, of those this Mac's
+    /// keychain signs with: the team's Developer ID Application one, made to give apps to players
+    /// outside the App Store, else its Apple Development one; null where it has neither.
+    /// </summary>
+    /// <remarks>
+    /// The Keychain trusts the app that kept an item by the app's designated requirement: for one
+    /// signed ad hoc, its code's hash, which another build has not, so each new version asks the
+    /// player for their login password before it reads the item. A team's signature keeps the
+    /// requirement from one version to the next.
+    /// </remarks>
+    /// <exception cref="IOException"><c>security</c> could not be run.</exception>
+    public static SigningIdentity? MacIdentity(string team)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(team);
+        IReadOnlyList<(string Sha1, string Name)> valid = ValidIdentities(Run("/usr/bin/security", ["find-identity", "-v", "-p", "codesigning"]).Output);
+        var teams = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string kind in MacKinds)
+        {
+            foreach ((string sha1, string of) in CertificateTeams(Run("/usr/bin/security", ["find-certificate", "-a", "-c", kind, "-p"]).Output))
+            {
+                teams[sha1] = of;
+            }
+        }
+
+        return MacIdentityAmong(valid, teams, team);
+    }
+
+    /// <summary>Of <paramref name="valid"/> identities, whose certificates' teams <paramref name="teams"/> says by their SHA-1, the one a macOS app of <paramref name="team"/> is signed with (<see cref="MacIdentity"/>).</summary>
+    internal static SigningIdentity? MacIdentityAmong(IReadOnlyList<(string Sha1, string Name)> valid, IReadOnlyDictionary<string, string> teams, string team)
+    {
+        foreach (string kind in MacKinds)
+        {
+            foreach ((string sha1, string name) in valid)
+            {
+                if (name.StartsWith(kind + ":", StringComparison.Ordinal) && teams.TryGetValue(sha1, out string? of) && of == team)
+                {
+                    return new SigningIdentity(sha1, name, team);
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

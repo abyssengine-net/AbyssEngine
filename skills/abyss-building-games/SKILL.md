@@ -144,7 +144,7 @@ if ($LASTEXITCODE -ne 0) { throw "build failed" }
 ## What a build writes
 
 - `game.abypack`: the enabled scenes and what they reach, the default Addressables group, every UI document, and the project's settings. Each other shipping group gets a pack of its own, such as `level2.abypack`.
-- Desktop: the executable, the packs, `THIRD-PARTY-NOTICES.txt` and the packages' native libraries. A Mac app holds the packs in `Contents/Resources` and is signed ad hoc, not notarized.
+- Desktop: the executable, the packs, `THIRD-PARTY-NOTICES.txt` and the packages' native libraries. A Mac app holds the packs in `Contents/Resources` and is not notarized; it is signed by the team its Build Profile's Publishing names (Team ID), with the team's Developer ID Application or Apple Development certificate on the Mac, else ad hoc.
 - Web: `index.html`, `abyss-web.js`, `game.js`, `game.d.ts`, the WebAssembly modules, the packs and the notices. Android: the packs and the notices are inside the APK.
 - Add-on groups go to `<build folder>-addons/`, such as `builds/win64-addons`, with `catalog_<version>.json` or `catalog.json`. Upload that folder to the add-on host and ship the build folder without it.
 - Ship the whole build folder. A built game reads `game.abypack` beside it and nothing from the project. It takes `--pack <file>` and `--no-vsync`.
