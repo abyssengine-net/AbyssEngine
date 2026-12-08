@@ -25,8 +25,8 @@ public static class PlayerData
 
     /// <summary>
     /// The files of the player's preferences in <paramref name="folder"/>, whole paths: each settings class's, told by
-    /// what it says it is, wherever under the folder its name puts it; the rebound keys; and the language picked.
-    /// What else a game writes there, a save or a file of its own, is not among them.
+    /// what it says it is, wherever under the folder its name puts it; each protected class's, and their key; the rebound
+    /// keys; and the language picked. What else a game writes there, a save or a file of its own, is not among them.
     /// </summary>
     public static IReadOnlyList<string> PreferencesIn(string folder)
     {
@@ -45,6 +45,14 @@ public static class PlayerData
             {
                 found.Add(file);
             }
+        }
+
+        // And each protected class's, which can be told by its name alone, with the key they are kept with.
+        found.AddRange(Directory.EnumerateFiles(folder, "*" + Preferences.ProtectedExtension, SearchOption.AllDirectories));
+        string key = Path.Combine(folder, Preferences.ProtectedKeyName);
+        if (File.Exists(key))
+        {
+            found.Add(key);
         }
 
         found.Sort(StringComparer.Ordinal);

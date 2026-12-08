@@ -28,7 +28,8 @@ import java.util.List;
  * refresh rates, which the engine reads and asks for through JNI; the safe area, which it tells
  * the engine as it changes (abyss-core's src/display/android.rs); the on-screen keyboard, how far
  * up it reaches, its action key and the field it is for while hidden (src/ui/keyboard/android.rs);
- * and how the phone writes numbers (src/localization/system.rs). Written by a build from
+ * how the phone writes numbers (src/localization/system.rs); and the keystore's key that wraps the
+ * key of the player's protected preferences (src/preferences/vault.rs). Written by a build from
  * dotnet/build/android.
  */
 public class AbyssActivity extends GameActivity {
@@ -345,6 +346,65 @@ public class AbyssActivity extends GameActivity {
             all[at] = rates.get(at);
         }
         return all;
+    }
+
+    /** The alias of the keystore's key that wraps the key of the player's protected preferences. */
+    private static final String PROTECTED_KEY = "abyss-protected-preferences";
+
+    /**
+     * The key of the player's protected preferences wrapped by an AES key of Android's keystore,
+     * made the first time, which never leaves it: the nonce's length, the nonce, and the key
+     * encrypted with AES-GCM. What abyssUnwrapKey reads back (abyss-core's
+     * src/preferences/vault.rs).
+     */
+    public byte[] abyssWrapKey(byte[] key) throws java.security.GeneralSecurityException, java.io.IOException {
+        javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, keystoreKey(true));
+        byte[] nonce = cipher.getIV();
+        byte[] sealed = cipher.doFinal(key);
+        byte[] wrapped = new byte[1 + nonce.length + sealed.length];
+        wrapped[0] = (byte) nonce.length;
+        System.arraycopy(nonce, 0, wrapped, 1, nonce.length);
+        System.arraycopy(sealed, 0, wrapped, 1 + nonce.length, sealed.length);
+        return wrapped;
+    }
+
+    /**
+     * The key abyssWrapKey wrapped; null where the keystore has no key to unwrap it with, as after
+     * the app's data was restored on another phone.
+     */
+    public byte[] abyssUnwrapKey(byte[] wrapped) throws java.security.GeneralSecurityException, java.io.IOException {
+        javax.crypto.SecretKey key = keystoreKey(false);
+        if (key == null || wrapped.length < 1) {
+            return null;
+        }
+        int nonce = wrapped[0];
+        javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(javax.crypto.Cipher.DECRYPT_MODE, key, new javax.crypto.spec.GCMParameterSpec(128, wrapped, 1, nonce));
+        return cipher.doFinal(wrapped, 1 + nonce, wrapped.length - 1 - nonce);
+    }
+
+    /** The keystore's key that wraps the protected preferences' key; made where there is none and make says so, else null. */
+    private static javax.crypto.SecretKey keystoreKey(boolean make) throws java.security.GeneralSecurityException, java.io.IOException {
+        java.security.KeyStore store = java.security.KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        java.security.Key kept = store.getKey(PROTECTED_KEY, null);
+        if (kept instanceof javax.crypto.SecretKey) {
+            return (javax.crypto.SecretKey) kept;
+        }
+        if (!make) {
+            return null;
+        }
+        javax.crypto.KeyGenerator generator = javax.crypto.KeyGenerator.getInstance(
+            android.security.keystore.KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new android.security.keystore.KeyGenParameterSpec.Builder(
+                PROTECTED_KEY,
+                android.security.keystore.KeyProperties.PURPOSE_ENCRYPT | android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .build());
+        return generator.generateKey();
     }
 
     /** The refresh rate the display shows now, in hertz. */

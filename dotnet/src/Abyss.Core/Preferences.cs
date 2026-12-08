@@ -27,6 +27,11 @@ namespace Abyss.Core;
 /// The name is the file's, and stays when the class is renamed: <c>graphics</c> is <c>graphics.json</c>.
 /// A class stored only inside another needs none.
 /// </para>
+/// <para>
+/// A class of the player's private settings - an account's sign-in, a token - is marked
+/// <see cref="Protected"/>: kept encrypted, as <c>name.protected</c>, with a key the platform keeps
+/// safe, and read, saved and shared as any other.
+/// </para>
 /// </remarks>
 /// <code>
 /// [Preferences("graphics")]
@@ -54,6 +59,15 @@ public sealed class PreferencesAttribute : Attribute
 
     /// <summary>The file's name, without <c>.json</c>; null for a class kept only inside another's.</summary>
     public string? Name { get; }
+
+    /// <summary>
+    /// Whether the class is the player's private settings, kept encrypted with a key the platform
+    /// keeps safe - DPAPI on Windows, the Keychain on macOS and iOS, the keystore on Android - so
+    /// only the player's own account on that device reads them. Where the platform has no such
+    /// place, a Linux and a browser, the key is kept in the player's folder;
+    /// <see cref="Preferences.IsProtected"/> says which. Only a class kept as a file of its own.
+    /// </summary>
+    public bool Protected { get; set; }
 }
 
 /// <summary>What the source generator gives a class marked <see cref="PreferencesAttribute"/>: how its members are written and read.</summary>
@@ -71,6 +85,9 @@ public interface IPreferences : IPreferencesData
 {
     /// <summary>The file's name, without <c>.json</c>.</summary>
     static abstract string PreferencesName { get; }
+
+    /// <summary>Whether it is kept protected: <see cref="PreferencesAttribute.Protected"/>.</summary>
+    static virtual bool PreferencesProtected => false;
 }
 
 /// <summary>
@@ -91,7 +108,9 @@ public interface IPreferences : IPreferencesData
 /// <para>
 /// Typed settings, a game class marked <see cref="PreferencesAttribute"/>, are loaded
 /// (<see cref="Load{T}"/>) and saved (<see cref="Save{T}"/>) whole, with no keys typed anywhere;
-/// anything else is a file with a name the game chooses, read and written as bytes or text.
+/// anything else is a file with a name the game chooses, read and written as bytes or text. A class
+/// marked <see cref="PreferencesAttribute.Protected"/> is kept encrypted, with a key the platform
+/// keeps safe where it can (<see cref="IsProtected"/>).
 /// </para>
 /// </remarks>
 public sealed unsafe class Preferences
@@ -104,6 +123,12 @@ public sealed unsafe class Preferences
 
     /// <summary>The folder of a project's cache the editor keeps a game's player's data in, apart from the built game's.</summary>
     public const string CacheFolder = "preferences";
+
+    /// <summary>What a protected class's file is called after its name: <c>auth.protected</c>.</summary>
+    public const string ProtectedExtension = ".protected";
+
+    /// <summary>The engine's own file in the player's folder its protected classes' key is kept in, where the platform keeps it there.</summary>
+    public const string ProtectedKeyName = ".protected-key";
 
     /// <summary>Where the editor keeps the player's data of the game in <paramref name="project"/>: its cache's <see cref="CacheFolder"/>.</summary>
     public static string InProject(string project)
@@ -216,6 +241,59 @@ public sealed unsafe class Preferences
     }
 
     /// <summary>
+    /// Whether the platform keeps the player's <see cref="PreferencesAttribute.Protected"/> classes safe: true for a
+    /// game on its own on Windows, macOS, iOS and Android, where only the player's account on their device reads them;
+    /// false on Linux, in a browser and in the editor, where their key is kept in the player's folder.
+    /// </summary>
+    /// <exception cref="AbyssException">No folder was said, or the platform will not write the key.</exception>
+    public bool IsProtected
+    {
+        get
+        {
+            uint isProtected;
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_protected(_world.CheckedHandle, &isProtected));
+            return isProtected != 0;
+        }
+    }
+
+    /// <summary>The player's protected file <paramref name="name"/> as UTF-8 text, decrypted; null where there is none, or it cannot be opened.</summary>
+    private string? ReadProtectedText(string name)
+    {
+        byte* bytes;
+        uint length;
+        uint found;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_read_protected(_world.CheckedHandle, name, &bytes, &length, &found));
+        return found == 0 ? null : Encoding.UTF8.GetString(bytes, (int)length);
+    }
+
+    /// <summary>Writes <paramref name="text"/> as UTF-8 as the player's protected file <paramref name="name"/>, encrypted, whole or not at all.</summary>
+    private void WriteProtectedText(string name, string text)
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(text);
+        fixed (byte* pointer = bytes)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_preferences_write_protected(_world.CheckedHandle, name, pointer, (uint)bytes.Length));
+        }
+    }
+
+    /// <summary>A class's file as UTF-8 text: protected or not, as it says.</summary>
+    private string? ReadFile<T>()
+        where T : IPreferences => T.PreferencesProtected ? ReadProtectedText(FileOf<T>()) : ReadText(FileOf<T>());
+
+    /// <summary>Writes a class's file, protected or not, as <paramref name="isProtected"/> says.</summary>
+    private void WriteFile(string file, string text, bool isProtected)
+    {
+        if (isProtected)
+        {
+            WriteProtectedText(file, text);
+        }
+        else
+        {
+            WriteText(file, text);
+        }
+    }
+
+    /// <summary>
     /// The player's <typeparamref name="T"/> as last saved, what the class starts with where it has
     /// never been, or a file that cannot be read says so in the log.
     /// </summary>
@@ -225,7 +303,7 @@ public sealed unsafe class Preferences
     {
         var loaded = new T();
         string name = FileOf<T>();
-        if (ReadText(name) is not { } text)
+        if (ReadFile<T>() is not { } text)
         {
             return loaded;
         }
@@ -254,7 +332,7 @@ public sealed unsafe class Preferences
         where T : class, IPreferences
     {
         ArgumentNullException.ThrowIfNull(preferences);
-        WriteText(FileOf<T>(), ToJson(preferences));
+        WriteFile(FileOf<T>(), ToJson(preferences), T.PreferencesProtected);
     }
 
     /// <summary>Forgets the player's <typeparamref name="T"/>, so the next <see cref="Load{T}"/> has what the class starts with.</summary>
@@ -283,7 +361,7 @@ public sealed unsafe class Preferences
         }
 
         T loaded = Load<T>();
-        _used[typeof(T)] = new Used(loaded, FileOf<T>(), ToJson(loaded));
+        _used[typeof(T)] = new Used(loaded, FileOf<T>(), T.PreferencesProtected, ToJson(loaded));
         return loaded;
     }
 
@@ -300,7 +378,7 @@ public sealed unsafe class Preferences
                 continue;
             }
 
-            WriteText(used.File, now);
+            WriteFile(used.File, now, used.Protected);
             used.Saved = now;
             saved++;
         }
@@ -326,12 +404,14 @@ public sealed unsafe class Preferences
     /// <summary>What <see cref="Use{T}"/> gave, by its class.</summary>
     private readonly Dictionary<Type, Used> _used = [];
 
-    /// <summary>A setting <see cref="Use{T}"/> gave: the one copy, its file, and what was last read from or written to it.</summary>
-    private sealed class Used(IPreferences value, string file, string saved)
+    /// <summary>A setting <see cref="Use{T}"/> gave: the one copy, its file, whether it is protected, and what was last read from or written to it.</summary>
+    private sealed class Used(IPreferences value, string file, bool isProtected, string saved)
     {
         public IPreferences Value { get; } = value;
 
         public string File { get; } = file;
+
+        public bool Protected { get; } = isProtected;
 
         public string Saved { get; set; } = saved;
     }
@@ -350,7 +430,7 @@ public sealed unsafe class Preferences
     }
 
     private static string FileOf<T>()
-        where T : IPreferences => T.PreferencesName + ".json";
+        where T : IPreferences => T.PreferencesName + (T.PreferencesProtected ? ProtectedExtension : ".json");
 
     /// <summary>Refuses a name the engine would be given cut short: one with a null character in it, where its text ends.</summary>
     private static void Check(string name)

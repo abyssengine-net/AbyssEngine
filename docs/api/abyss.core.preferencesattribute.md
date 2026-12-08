@@ -16,6 +16,8 @@ A file written before the class changed still reads: a member the file lacks kee
 
 The name is the file's, and stays when the class is renamed: `graphics` is `graphics.json`. A class stored only inside another needs none.
 
+A class of the player's private settings - an account's sign-in, a token - is marked [`PreferencesAttribute.Protected`](abyss.core.preferencesattribute.md#protected): kept encrypted, as `name.protected`, with a key the platform keeps safe, and read, saved and shared as any other.
+
 ## Constructors
 
 ### PreferencesAttribute
@@ -47,3 +49,11 @@ public string? Name { get; }
 ```
 
 The file's name, without `.json`; null for a class kept only inside another's.
+
+### Protected
+
+```csharp
+public bool Protected { get; set; }
+```
+
+Whether the class is the player's private settings, kept encrypted with a key the platform keeps safe - DPAPI on Windows, the Keychain on macOS and iOS, the keystore on Android - so only the player's own account on that device reads them. Where the platform has no such place, a Linux and a browser, the key is kept in the player's folder; [`Preferences.IsProtected`](abyss.core.preferences.md#isprotected) says which. Only a class kept as a file of its own.

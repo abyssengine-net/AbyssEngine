@@ -240,6 +240,9 @@ public static class AbyssStatus
     /// </summary>
     public const int LeftOutOfBuild = -104;
 
+    /// <summary>Data that cannot be encrypted or decrypted as asked: a key of the wrong length, a place to write it of the wrong size, or no random bytes from the platform.</summary>
+    public const int InvalidEncryption = -105;
+
     /// <summary>Vertex data could not describe a mesh; the message says how.</summary>
     public const int InvalidMesh = -34;
 
@@ -997,7 +1000,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 214;
+    public const uint ExpectedAbiVersion = 215;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]

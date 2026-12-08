@@ -141,6 +141,82 @@ pub unsafe extern "C" fn abyss_preferences_read(
     })
 }
 
+/// Writes `len` bytes from `bytes` as the player's protected file `name`, encrypted with the key
+/// the platform keeps safe where it can; see `abyss_core::preferences::protected`.
+///
+/// # Safety
+///
+/// As [`abyss_preferences_write`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_preferences_write_protected(
+    world: *mut AbyssWorldHandle,
+    name: *const c_char,
+    bytes: *const u8,
+    len: u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let name = unsafe { text_arg(name, "name") }?;
+        // SAFETY: as above.
+        let bytes = unsafe { slice_from(bytes, len, "bytes") }?;
+        handle.world.player_folder()?.write_protected(name, bytes)
+    })
+}
+
+/// Reads the player's protected file `name`, decrypted, as [`abyss_preferences_read`] reads a file:
+/// `out_found` zero where there is none, or it cannot be opened.
+///
+/// # Safety
+///
+/// As [`abyss_preferences_read`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_preferences_read_protected(
+    world: *mut AbyssWorldHandle,
+    name: *const c_char,
+    out_bytes: *mut *const u8,
+    out_len: *mut u32,
+    out_found: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let name = unsafe { text_arg(name, "name") }?;
+        let (pointer, len, found) = match handle.world.player_folder()?.read_protected(name)? {
+            Some(bytes) => (bytes.as_ptr(), bytes.len() as u32, 1),
+            None => (core::ptr::null(), 0, 0),
+        };
+        // SAFETY: forwarded to the caller's obligations on the out pointers.
+        unsafe {
+            write_out(out_bytes, pointer, "out_bytes")?;
+            write_out(out_len, len, "out_len")?;
+            write_out(out_found, found, "out_found")
+        }
+    })
+}
+
+/// Writes one into `out_protected` where the platform keeps the key of the player's protected files
+/// safe, zero where it is kept in their folder; see `abyss_core::preferences::protected`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_protected` must be valid for writing a `u32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_preferences_protected(
+    world: *mut AbyssWorldHandle,
+    out_protected: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let protected = handle.world.player_folder()?.is_protected()?;
+        // SAFETY: as above.
+        unsafe { write_out(out_protected, u32::from(protected), "out_protected") }
+    })
+}
+
 /// Deletes the player's file `name`, writing one into `out_existed` where there was one.
 ///
 /// # Safety

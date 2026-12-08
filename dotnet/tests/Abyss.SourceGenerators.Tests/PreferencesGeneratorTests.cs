@@ -250,6 +250,37 @@ public sealed class PreferencesGeneratorTests
         Assert.DoesNotContain("\"Table\"", generated, StringComparison.Ordinal);
     }
 
+    /// <summary>A class marked <c>Protected</c> says it is, compiled and asked as the engine asks it; any other says nothing and is not.</summary>
+    [Fact]
+    public void AProtectedClassSaysItIs()
+    {
+        (Assembly game, string generated, IReadOnlyList<Diagnostic> diagnostics) = Build("""
+            using Abyss.Core;
+            [Preferences("auth", Protected = true)]
+            public sealed partial class Auth
+            {
+                public string Token = "";
+            }
+
+            [Preferences("graphics", Protected = false)]
+            public sealed partial class Graphics
+            {
+                public float Brightness = 1f;
+            }
+
+            public static class Ask
+            {
+                public static bool IsProtected<T>() where T : IPreferences => T.PreferencesProtected;
+            }
+            """);
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
+        Assert.Single(generated.Split('\n'), line => line.Contains("PreferencesProtected => true", StringComparison.Ordinal));
+
+        MethodInfo ask = game.GetType("Ask", throwOnError: true)!.GetMethod("IsProtected")!;
+        Assert.True((bool)ask.MakeGenericMethod(game.GetType("Auth", throwOnError: true)!).Invoke(null, null)!);
+        Assert.False((bool)ask.MakeGenericMethod(game.GetType("Graphics", throwOnError: true)!).Invoke(null, null)!);
+    }
+
     private static dynamic Make(Assembly game, string type) => Activator.CreateInstance(game.GetType(type, throwOnError: true)!)!;
 
     private static dynamic Read(Assembly game, string type, string json)

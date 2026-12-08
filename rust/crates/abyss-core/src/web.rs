@@ -1,4 +1,4 @@
-//! A game in a browser: its files, and its log.
+//! A game in a browser: its files, its random bytes, and its log.
 //!
 //! # The page's disk
 //!
@@ -89,6 +89,7 @@ unsafe extern "C" {
         to_length: usize,
     ) -> u32;
     fn path_unlink_file(directory: u32, path: *const u8, path_length: usize) -> u32;
+    fn random_get(buffer: *mut u8, length: usize) -> u32;
 }
 
 /// `iovec`: where a read puts what it reads, or a write takes what it writes from.
@@ -286,6 +287,17 @@ pub fn read(path: &Path) -> io::Result<Vec<u8>> {
     }
     bytes.truncate(done);
     Ok(bytes)
+}
+
+/// Fills `bytes` with random ones from the page's `crypto.getRandomValues`, which answers WASI's
+/// `random_get` (`dotnet/build/player-web/page/abyss-web.js`).
+///
+/// # Errors
+///
+/// What the page answers.
+pub fn fill_random(bytes: &mut [u8]) -> io::Result<()> {
+    // SAFETY: the buffer is `bytes.len()` bytes, written and not kept past the call.
+    check(unsafe { random_get(bytes.as_mut_ptr(), bytes.len()) })
 }
 
 /// Deletes a file on the page's disk, as [`std::fs::remove_file`] does.

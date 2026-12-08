@@ -246,6 +246,36 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_preferences_delete(nint world, string name, uint* outExisted);
 
+    /// <summary>Writes a player's protected file, encrypted with the key the platform keeps safe where it can.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_preferences_write_protected(nint world, string name, byte* bytes, uint length);
+
+    /// <summary>Reads a player's protected file, decrypted: its bytes, kept by the world until the next read, or found zero where there is none or it cannot be opened.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_preferences_read_protected(nint world, string name, byte** outBytes, uint* outLength, uint* outFound);
+
+    /// <summary>Whether the platform keeps the key of the player's protected files safe: one, or zero where it is kept in their folder.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_preferences_protected(nint world, uint* outProtected);
+
+    /// <summary>Encrypts data with a key into a place as long as the data and the format's overhead.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_encrypt(byte* key, uint keyLength, byte* data, uint length, byte* output, uint outputLength);
+
+    /// <summary>Decrypts data with a key into a place as long as the data less the format's overhead, saying whether it could.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_decrypt(byte* key, uint keyLength, byte* data, uint length, byte* output, uint outputLength, uint* outOpened);
+
+    /// <summary>Fills a place with random bytes from the platform.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_random_fill(byte* output, uint length);
+
     /// <summary>
     /// Asks for a screenshot of the game as the Game view draws it, at a size (the view's own where either is zero),
     /// supersampled, saved as a PNG at <paramref name="path"/> where it is not null and put on the clipboard where

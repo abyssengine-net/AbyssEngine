@@ -317,6 +317,10 @@ pub enum AbyssError {
     /// An entry point of an engine module a game's executable was built without, as it uses nothing of
     /// it; see `abyss-macros`. Names the entry point and the module.
     LeftOutOfBuild(&'static str, &'static str),
+    /// Data that cannot be encrypted or decrypted as it is asked: a key of the wrong length, a place
+    /// to write it of the wrong size, or no random bytes from the platform; the message says which.
+    /// Data that is not what was encrypted with the key is no error. See `crate::encryption`.
+    InvalidEncryption(String),
     /// An asset that exists and whose bytes have not arrived yet.
     ///
     /// **A fact about timing rather than a failure.** The id is real and usable - an entity can
@@ -457,6 +461,7 @@ impl AbyssError {
             Self::NoJava => -102,
             Self::JavaException(_) => -103,
             Self::LeftOutOfBuild(..) => -104,
+            Self::InvalidEncryption(_) => -105,
             Self::AppIsDriving => -28,
             Self::AppExited => -29,
             Self::Panic => -99,
@@ -731,6 +736,7 @@ impl fmt::Display for AbyssError {
                 "{entry} is the engine's {module}, which this game was built without, as nothing in it used {module} when it was built"
             ),
             Self::InvalidAudio(why) => write!(f, "{why}"),
+            Self::InvalidEncryption(why) => write!(f, "{why}"),
             Self::InvalidSortingLayers(why) => write!(f, "{why}"),
             Self::InvalidInputActions(why) => write!(f, "{why}"),
             Self::InvalidPlayerData(why) => write!(f, "{why}"),

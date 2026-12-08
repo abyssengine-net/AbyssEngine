@@ -24,6 +24,15 @@ public sealed partial class TestSlot
     public int Level;
 }
 
+/// <summary>Kept for the tests: a player's private settings, kept protected.</summary>
+[Preferences("auth", Protected = true)]
+public sealed partial class TestAuth
+{
+    public string Token { get; set; } = string.Empty;
+
+    public string Username { get; set; } = string.Empty;
+}
+
 public enum TestQuality
 {
     Low,
@@ -155,6 +164,75 @@ public sealed class PreferencesTests : IDisposable
         Assert.True(preferences.Forget<TestGraphics>());
         Assert.False(preferences.Forget<TestGraphics>());
         Assert.Equal(1f, preferences.Load<TestGraphics>().Brightness);
+    }
+
+    /// <summary>
+    /// A protected class is kept as <c>name.protected</c>, encrypted, nothing of it in the clear, its key beside it in
+    /// a folder the editor says; read back by another world given the same folder; shared, saved and forgotten as any
+    /// other; and the folder says it is not protected by the platform.
+    /// </summary>
+    [Fact]
+    public void ProtectedSettingsAreKeptEncrypted()
+    {
+        Preferences preferences = _world.Preferences;
+        preferences.UseFolder(_root);
+        Assert.Equal(string.Empty, preferences.Load<TestAuth>().Token);
+
+        preferences.Save(new TestAuth { Token = "session-4f2a9c", Username = "nova" });
+        string file = Path.Combine(_root, "auth" + Preferences.ProtectedExtension);
+        Assert.True(File.Exists(file));
+        Assert.False(File.Exists(Path.Combine(_root, "auth.json")));
+        Assert.True(File.Exists(Path.Combine(_root, Preferences.ProtectedKeyName)));
+        string onDisk = Encoding.Latin1.GetString(File.ReadAllBytes(file));
+        Assert.DoesNotContain("session-4f2a9c", onDisk, StringComparison.Ordinal);
+        Assert.DoesNotContain("nova", onDisk, StringComparison.Ordinal);
+        Assert.False(preferences.IsProtected);
+
+        using (World another = World.Create())
+        {
+            another.Preferences.UseFolder(_root);
+            TestAuth read = another.Preferences.Load<TestAuth>();
+            Assert.Equal(("session-4f2a9c", "nova"), (read.Token, read.Username));
+        }
+
+        TestAuth shared = preferences.Use<TestAuth>();
+        shared.Token = "session-renewed";
+        Assert.Equal(1, preferences.SaveUsed());
+        Assert.DoesNotContain("session-renewed", Encoding.Latin1.GetString(File.ReadAllBytes(file)), StringComparison.Ordinal);
+        Assert.Equal("session-renewed", preferences.Load<TestAuth>().Token);
+
+        Assert.True(preferences.Forget<TestAuth>());
+        Assert.False(File.Exists(file));
+        Assert.Equal(string.Empty, preferences.Load<TestAuth>().Token);
+    }
+
+    /// <summary>
+    /// A game's protected class on its own platform: kept safe by Windows (DPAPI), its key nowhere in the clear; on a
+    /// Linux, kept in the player's folder and said to be. Not on a Mac, where it would be the machine's own Keychain.
+    /// </summary>
+    [Fact]
+    public void AGamesProtectedSettingsAreKeptAsSafelyAsItsPlatformKeepsThem()
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            return;
+        }
+
+        Preferences preferences = _world.Preferences;
+        preferences.UseGame("Abyss Tests", $"Protected {Guid.NewGuid():N}");
+        string folder = preferences.Folder!;
+        try
+        {
+            preferences.Save(new TestAuth { Token = "session-on-its-own" });
+            Assert.Equal(OperatingSystem.IsWindows(), preferences.IsProtected);
+            Assert.Equal("session-on-its-own", preferences.Load<TestAuth>().Token);
+            byte[] key = File.ReadAllBytes(Path.Combine(folder, Preferences.ProtectedKeyName));
+            Assert.Equal(OperatingSystem.IsWindows() ? 1 : 0, key[0]);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     /// <summary>

@@ -82,6 +82,8 @@ Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright U
 | `blake3` | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
 | `block2` | MIT |
 | `bytemuck` | Zlib OR Apache-2.0 OR MIT |
+| `chacha20poly1305` | Apache-2.0 OR MIT |
+| `getrandom` | MIT OR Apache-2.0 |
 | `gltf` | MIT OR Apache-2.0 |
 | `image` | MIT OR Apache-2.0 |
 | `intel_tex_2` | MIT OR Apache-2.0 |

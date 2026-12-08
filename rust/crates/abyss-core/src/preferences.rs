@@ -22,6 +22,11 @@
 //! than a mix of both. Moving over a file replaces it on every platform the standard library runs
 //! on (`std::fs::rename`).
 //!
+//! # Protected files
+//!
+//! A player's private settings are written encrypted with a key the platform keeps safe where it
+//! can ([`protected`]): [`PlayerFolder::write_protected`] and [`PlayerFolder::read_protected`].
+//!
 //! # What a name may be
 //!
 //! A path under the folder, its parts joined by `/`: never absolute, never `..`, and no part a
@@ -46,7 +51,13 @@ use crate::error::{AbyssError, AbyssResult};
 pub struct PlayerFolder {
     folder: Option<PathBuf>,
     read: Vec<u8>,
+    /// Who keeps the key of its protected files, and the key once had; see [`protected`].
+    keeper: protected::Keeper,
+    key: protected::Key,
 }
+
+pub mod protected;
+mod vault;
 
 /// Installs the folder, none yet, into every world.
 pub(crate) fn install(app: &mut App) {
@@ -57,6 +68,8 @@ impl PlayerFolder {
     /// Keeps the player's data in `folder`, or nowhere: what an editor says of a game it plays.
     pub fn use_folder(&mut self, folder: Option<PathBuf>) {
         self.folder = folder;
+        self.keeper = protected::Keeper::Folder;
+        self.key = protected::Key::default();
     }
 
     /// Keeps the player's data where a game called `product`, made by `company`, keeps it on this
@@ -72,6 +85,8 @@ impl PlayerFolder {
             )
         })?;
         self.folder = Some(folder);
+        self.keeper = protected::Keeper::Platform(vault::service(company, product));
+        self.key = protected::Key::default();
         Ok(())
     }
 
@@ -87,6 +102,12 @@ impl PlayerFolder {
     /// [`AbyssError::InvalidPlayerData`] for no folder, a name that is not one, or a file the
     /// platform will not write.
     pub fn write(&self, name: &str, bytes: &[u8]) -> AbyssResult<()> {
+        self.write_with(name, bytes, false)
+    }
+
+    /// [`PlayerFolder::write`], the file readable by its owner alone where `private` and the
+    /// platform says who owns a file.
+    fn write_with(&self, name: &str, bytes: &[u8], private: bool) -> AbyssResult<()> {
         let path = self.path(name)?;
         let refused = |why: std::io::Error| {
             AbyssError::InvalidPlayerData(format!("{name} cannot be written: {why}"))
@@ -101,6 +122,9 @@ impl PlayerFolder {
         {
             use std::io::Write;
             let mut file = fs::File::create(&writing).map_err(refused)?;
+            if private {
+                protected::private(&file).map_err(refused)?;
+            }
             file.write_all(bytes).map_err(refused)?;
             file.sync_all().map_err(refused)?;
         }

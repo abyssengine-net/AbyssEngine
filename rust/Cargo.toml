@@ -179,9 +179,10 @@ bevy_shape = { version = "0.20", default-features = false, features = ["std"] }
 raw-window-handle = "0.6"
 # Windows' own calls for what a window draws while Windows moves or sizes it: a subclass, which
 # hears it start and stop, and painting as Windows does; see `abyss-core/src/window/moving.rs`.
-# And the region settings' number format (`abyss-core/src/localization/system.rs`). The build
-# winit already depends on, its features among winit's.
-windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+# And the region settings' number format (`abyss-core/src/localization/system.rs`), and DPAPI,
+# which keeps a player's protected preferences' key (`abyss-core/src/preferences/vault.rs`). The
+# build winit already depends on, its features among winit's but DPAPI's.
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Security_Cryptography", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # Windows' own encoders, through Media Foundation: the H.264 and AAC a video the editor records is
 # written in, into an MP4; see `abyss-core/src/record`. The build cpal, winit and wgpu already
 # depend on, so nothing new is compiled but its Media Foundation and COM. Media Foundation's
@@ -299,6 +300,12 @@ ufbx = { version = "0.11.5", default-features = false }
 base64 = "0.22"
 percent-encoding = "2.3"
 bytemuck = "1"
+# A game's data encrypted: XChaCha20-Poly1305 by RustCrypto (Apache-2.0 OR MIT), in pure Rust, so a
+# browser's game has it as every other does; its nonces from the platform's random bytes, through
+# getrandom (MIT OR Apache-2.0) everywhere but a browser, which asks the page. See
+# `abyss-core/src/encryption.rs`.
+chacha20poly1305 = { version = "0.10.1", default-features = false }
+getrandom = "0.4"
 # Sound. Kira (MIT OR Apache-2.0) mixes and plays it, through cpal (Apache-2.0) to the platform's
 # output: sounds decoded whole or streamed, tracks a sound plays on, and spatial tracks that pan it
 # by where it is from a listener. It decodes WAV, OGG Vorbis, MP3 and FLAC through Symphonia

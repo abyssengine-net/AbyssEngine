@@ -64,6 +64,7 @@ pub mod command;
 pub mod component;
 pub mod computed;
 pub mod display;
+pub mod encryption;
 pub mod engine;
 pub mod error;
 pub mod game;

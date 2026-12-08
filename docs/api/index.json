@@ -886,6 +886,18 @@
           "summary": "A window a plugin gave the editor: in the Window menu at its path - under the plugin's package's name, the game's own first - opened in a window of its own and drawn as it says; see Schedule.EditorWindow."
         },
         {
+          "page": "abyss.core.encryption",
+          "title": "Encryption",
+          "kind": "Class",
+          "summary": "Encrypts a game's data so a player can neither read it nor change it unseen - a save, a file of its own - and decrypts it: the same on every platform, a browser's too."
+        },
+        {
+          "page": "abyss.core.encryptionkey",
+          "title": "EncryptionKey",
+          "kind": "Class",
+          "summary": "A key data is encrypted and decrypted with: EncryptionKey.Length bytes, made from a secret of the game's (EncryptionKey.FromSecret), drawn at random (EncryptionKey.Generate) or given whole (FromBytes)."
+        },
+        {
           "page": "abyss.core.endedsession",
           "title": "EndedSession",
           "kind": "Record",

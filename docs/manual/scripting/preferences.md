@@ -52,6 +52,31 @@ The name is a path under the player's folder, such as `profiles/main`. On every 
 
 A file from an older version of the class still loads. Members it lacks keep the class's starting values, members the class lacks are ignored, and `[FormerlySerializedAs("Old")]` finds a renamed member.
 
+## Private settings
+
+For a player's private settings, such as the account they signed in with and its session token, add `Protected = true`. The class is kept as `name.protected`, encrypted, and loads, saves and shares exactly like any other.
+
+```csharp
+[Preferences("auth", Protected = true)]         // kept as auth.protected
+public sealed partial class AuthData
+{
+    public string Username { get; set; } = "";
+    public string SessionToken { get; set; } = "";
+}
+```
+
+The key it's encrypted with is made the first time one is saved, and the platform keeps it, so only the player's own account on their device can read the file:
+
+| Platform | Where the key is kept |
+| --- | --- |
+| Windows | Wrapped by DPAPI, which only the same Windows user on the same computer can unwrap |
+| macOS, iOS | The Keychain, on this device only |
+| Android | Wrapped by a key in Android's keystore, which never leaves the phone |
+| Linux, the browser | The player's folder, with no extra protection |
+| The editor | The project's `cache/preferences`, so testing never touches your own Keychain |
+
+`world.Preferences.IsProtected` says whether the platform keeps the key, so a game can choose not to keep a sign-in where it doesn't. A protected file that was changed, or copied from another device, loads as the class starts. Don't put your server's own keys here: anything a game ships with can be taken out of it.
+
 ## One copy the game shares
 
 `Load` returns a new copy each time, and `world.Preferences.Use<T>()` the one copy the whole game shares. Bind a settings screen to it, and each element saves it when the player lets go of it.
@@ -88,7 +113,7 @@ The engine keeps the player's rebound input actions as `input-bindings.json` in 
 
 | Command | Description |
 | --- | --- |
-| **Clear Preferences** | Deletes the settings files, the rebound keys and the language the player picked. Saves stay. |
+| **Clear Preferences** | Deletes the settings files, protected ones included, the rebound keys and the language the player picked. Saves stay. |
 | **Clear All** | Deletes everything in the folder, saves and downloaded add-ons included. |
 | **Show Folder** | Opens the folder in your file manager. |
 

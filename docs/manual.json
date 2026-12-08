@@ -47,6 +47,7 @@
             { "path": "scripting/layers", "title": "Layers" },
             { "path": "scripting/lifecycle", "title": "A game's start, flows and services" },
             { "path": "scripting/preferences", "title": "Player preferences" },
+            { "path": "scripting/encryption", "title": "Encryption" },
             { "path": "scripting/random", "title": "Noise and random numbers" },
             { "path": "scripting/rust-components", "title": "Components from Rust and Bevy" },
             { "path": "scripting/performance", "title": "Performance" }

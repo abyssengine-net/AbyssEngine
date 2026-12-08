@@ -14,7 +14,7 @@ The engine chooses the folder, the same for every game on a platform: on Windows
 
 A file is never half written: it is written beside itself and moved over the old one once complete, so a game that stops while saving leaves the previous file.
 
-Typed settings, a game class marked [`PreferencesAttribute`](abyss.core.preferencesattribute.md), are loaded ([`Preferences.Load`](abyss.core.preferences.md#loadt)) and saved ([`Preferences.Save`](abyss.core.preferences.md#savet)) whole, with no keys typed anywhere; anything else is a file with a name the game chooses, read and written as bytes or text.
+Typed settings, a game class marked [`PreferencesAttribute`](abyss.core.preferencesattribute.md), are loaded ([`Preferences.Load`](abyss.core.preferences.md#loadt)) and saved ([`Preferences.Save`](abyss.core.preferences.md#savet)) whole, with no keys typed anywhere; anything else is a file with a name the game chooses, read and written as bytes or text. A class marked [`PreferencesAttribute.Protected`](abyss.core.preferencesattribute.md#protected) is kept encrypted, with a key the platform keeps safe where it can ([`Preferences.IsProtected`](abyss.core.preferences.md#isprotected)).
 
 ## Properties
 
@@ -25,6 +25,18 @@ public string? Folder { get; }
 ```
 
 The folder the player's data is kept in, or null where none was said.
+
+### IsProtected
+
+```csharp
+public bool IsProtected { get; }
+```
+
+Whether the platform keeps the player's [`PreferencesAttribute.Protected`](abyss.core.preferencesattribute.md#protected) classes safe: true for a game on its own on Windows, macOS, iOS and Android, where only the player's account on their device reads them; false on Linux, in a browser and in the editor, where their key is kept in the player's folder.
+
+**Exceptions**
+
+- `AbyssException`: No folder was said, or the platform will not write the key.
 
 ## Methods
 
@@ -271,3 +283,19 @@ public const string CacheFolder = "preferences"
 ```
 
 The folder of a project's cache the editor keeps a game's player's data in, apart from the built game's.
+
+### ProtectedExtension
+
+```csharp
+public const string ProtectedExtension = ".protected"
+```
+
+What a protected class's file is called after its name: `auth.protected`.
+
+### ProtectedKeyName
+
+```csharp
+public const string ProtectedKeyName = ".protected-key"
+```
+
+The engine's own file in the player's folder its protected classes' key is kept in, where the platform keeps it there.

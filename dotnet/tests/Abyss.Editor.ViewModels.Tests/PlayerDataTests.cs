@@ -46,6 +46,27 @@ public sealed class PlayerDataTests : IDisposable
         Assert.Empty(PlayerData.PreferencesIn(Path.Combine(_home, "nowhere")));
     }
 
+    /// <summary>
+    /// Each protected class's file is a preference, wherever its name puts it, and so is the key they are kept with,
+    /// which Clear Preferences deletes with them; a file of that name in a folder of the game's own is not the key.
+    /// </summary>
+    [Fact]
+    public void ProtectedClassesAndTheirKeyArePreferences()
+    {
+        Directory.CreateDirectory(Path.Combine(Folder, "accounts"));
+        File.WriteAllBytes(Path.Combine(Folder, "auth" + Preferences.ProtectedExtension), [1, 2]);
+        File.WriteAllBytes(Path.Combine(Folder, "accounts", "main" + Preferences.ProtectedExtension), [1, 2]);
+        File.WriteAllBytes(Path.Combine(Folder, Preferences.ProtectedKeyName), [0, 1]);
+        File.WriteAllBytes(Path.Combine(Folder, "accounts", Preferences.ProtectedKeyName), [0, 1]);
+        File.WriteAllBytes(Path.Combine(Folder, "save1.dat"), [1]);
+
+        Assert.Equal(
+            [Preferences.ProtectedKeyName, Path.Combine("accounts", "main.protected"), "auth.protected"],
+            PlayerData.PreferencesIn(Folder).Select(file => Path.GetRelativePath(Folder, file)));
+        Assert.Equal((3, 0), Counted(PlayerData.Clear(Folder, PlayerDataClear.Preferences)));
+        Assert.Equal([Path.Combine("accounts", Preferences.ProtectedKeyName), "save1.dat"], Remaining());
+    }
+
     /// <summary>Clear Preferences deletes those alone; Clear All deletes everything, the folders under it too, and keeps the folder.</summary>
     [Fact]
     public void ClearPreferencesKeepsTheRest_ClearAllKeepsNothing()

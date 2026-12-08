@@ -17,3 +17,11 @@ string PreferencesName { get; }
 ```
 
 The file's name, without `.json`.
+
+### PreferencesProtected
+
+```csharp
+bool PreferencesProtected { get; }
+```
+
+Whether it is kept protected: [`PreferencesAttribute.Protected`](abyss.core.preferencesattribute.md#protected).
