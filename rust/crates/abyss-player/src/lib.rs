@@ -131,20 +131,11 @@ pub extern "C" fn gai_strerror(_code: i32) -> *const c_char {
 }
 
 /// A built game is a window, not a console program, so what it logs has nowhere to go - unless it
-/// was started from a terminal, whose console it writes to then, as a console program would.
+/// was started from a terminal, whose console it writes to then, as a console program would, and
+/// whose Ctrl+C it hears; or its log was sent to a file, which keeps it.
 #[cfg(windows)]
 fn attach_console() {
-    unsafe extern "system" {
-        fn AttachConsole(process: u32) -> i32;
-    }
-
-    // `ATTACH_PARENT_PROCESS`: the console of whatever started the game, if it has one.
-    const PARENT: u32 = u32::MAX;
-
-    // SAFETY: a plain call; it fails, harmlessly, where there is no console to attach to.
-    unsafe {
-        AttachConsole(PARENT);
-    }
+    abyss_core::log::attach_to_terminal();
 }
 
 #[cfg(not(windows))]

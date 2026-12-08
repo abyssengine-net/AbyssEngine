@@ -180,9 +180,11 @@ raw-window-handle = "0.6"
 # Windows' own calls for what a window draws while Windows moves or sizes it: a subclass, which
 # hears it start and stop, and painting as Windows does; see `abyss-core/src/window/moving.rs`.
 # And the region settings' number format (`abyss-core/src/localization/system.rs`), and DPAPI,
-# which keeps a player's protected preferences' key (`abyss-core/src/preferences/vault.rs`). The
-# build winit already depends on, its features among winit's but DPAPI's.
-windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Security_Cryptography", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+# which keeps a player's protected preferences' key (`abyss-core/src/preferences/vault.rs`). And
+# the console of the terminal a built game was started from, its standard handles kept where they
+# were sent elsewhere (`abyss-core/src/log.rs`, `attach_to_terminal`). The build winit already
+# depends on, its features among winit's but DPAPI's and the console's.
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # Windows' own encoders, through Media Foundation: the H.264 and AAC a video the editor records is
 # written in, into an MP4; see `abyss-core/src/record`. The build cpal, winit and wgpu already
 # depend on, so nothing new is compiled but its Media Foundation and COM. Media Foundation's

@@ -92,7 +92,7 @@ public static class Player
     /// <summary>Plays a game from where it is, and returns what it exits with.</summary>
     /// <param name="game">The game's assembly, whose plugins it plays.</param>
     /// <param name="register">Registers every component the game declares, before anything names one.</param>
-    /// <param name="args">The command line, without the program: <c>--pack</c> and a pack's path, to play from that pack; <c>--no-vsync</c>, to draw as fast as it can, as a game's speed is measured.</param>
+    /// <param name="args">The command line, without the program: <c>--pack</c> and a pack's path, to play from that pack; <c>--no-vsync</c>, to draw as fast as it can, as a game's speed is measured; <c>--headless</c>, to play with no window, renderer or sound, as a dedicated server (<see cref="IsHeadless"/>).</param>
     public static int Run(Assembly game, Action<World> register, IReadOnlyList<string> args) =>
         Run(game, [], register, args, fromExecutable: false);
 
@@ -100,7 +100,7 @@ public static class Player
     /// <param name="game">The game's assembly, whose plugins it plays.</param>
     /// <param name="packages">Its packages' assemblies, whose plugins it plays before the game's, each after the packages it needs.</param>
     /// <param name="register">Registers every component the game and its packages declare, before anything names one.</param>
-    /// <param name="args">The command line, without the program: <c>--pack</c> and a pack's path, to play from that pack; <c>--no-vsync</c>, to draw as fast as it can, as a game's speed is measured.</param>
+    /// <param name="args">The command line, without the program: <c>--pack</c> and a pack's path, to play from that pack; <c>--no-vsync</c>, to draw as fast as it can, as a game's speed is measured; <c>--headless</c>, to play with no window, renderer or sound, as a dedicated server (<see cref="IsHeadless"/>).</param>
     public static int Run(Assembly game, IReadOnlyList<Assembly> packages, Action<World> register, IReadOnlyList<string> args) =>
         Run(game, packages, register, args, fromExecutable: false);
 
@@ -184,6 +184,37 @@ public static class Player
         };
     }
 
+    /// <summary>
+    /// Whether the command line says <c>--headless</c>: the game played with no window, renderer or sound, as a dedicated
+    /// server is run, and as a test runs it on a computer with no screen or GPU. Only on a computer, the one place a game
+    /// is given a command line.
+    /// </summary>
+    /// <param name="args">The command line, without the program.</param>
+    public static bool IsHeadless(IReadOnlyList<string> args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        return args.Contains("--headless") && (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS());
+    }
+
+    /// <summary>
+    /// What a game's world is made with: its <paramref name="window"/>, a renderer and sound with it; and with no window,
+    /// none of them, its assets alone.
+    /// </summary>
+    internal static WorldSetup SetupFor(WindowSetup? window, PlayerStart start) => new()
+    {
+        Window = window,
+        Assets = new AssetSetup(Path.Combine(start.Home, "assets")),
+        // On Android the cameras' MSAA is the Player's, none unless the game says: see RenderSetup.CameraMsaa.
+        Rendering = window is null ? null : new RenderSetup { CameraMsaa = Android.IsHost ? start.Player.AndroidMsaa : null },
+        Audio = window is not null,
+    };
+
+    /// <summary>
+    /// The frames a second a game with no window is capped at: its fixed rate, so each frame takes about one fixed step,
+    /// as a server's tick.
+    /// </summary>
+    internal static int HeadlessFrameCap(TimeSettings time) => Math.Clamp((int)Math.Round(time.FixedRate), 1, GameDisplay.MostFrames);
+
     /// <summary>The pack the command line names after <c>--pack</c>, wherever among its arguments; null for none.</summary>
     private static string? PackNamed(IReadOnlyList<string> args) => Named(args, "--pack");
 
@@ -246,26 +277,27 @@ public static class Player
         PlayerSettings player = start.Player;
         string title = player.ProductOr(game.GetName().Name ?? "Game");
 
-        WindowSetup window = WindowFor(title, player, args);
+        WindowSetup? window = IsHeadless(args) ? null : WindowFor(title, player, args);
 
         // Everything the game's Rust plugins will find, since they are installed last, as a Bevy
         // game's plugins come after Bevy's own.
-        using World world = World.Create(new WorldSetup
-        {
-            Window = window,
-            Assets = new AssetSetup(Path.Combine(start.Home, "assets")),
-            // On Android the cameras' MSAA is the Player's, none unless the game says: see RenderSetup.CameraMsaa.
-            Rendering = new RenderSetup { CameraMsaa = Android.IsHost ? player.AndroidMsaa : null },
-            Audio = true,
-        });
+        using World world = World.Create(SetupFor(window, start));
 
         // What the game is, as its code asks; and its display as the window opens, applied as it is
         // changed. Its window's close is the game's to answer, as a quit from its code is: its plugins
         // told while the world is there, so what they save is saved.
-        world.Application.Start(player, title, inEditor: false, settings.PackedFor ?? string.Empty);
-        world.Display.Start(window.Fullscreen, window.VSync, applies: true);
-        world.SetUiGlass(player.GlassShowsInterface);
-        world.HoldWindowClose(true);
+        world.Application.Start(player, title, inEditor: false, settings.PackedFor ?? string.Empty, headless: window is null);
+        if (window is not null)
+        {
+            world.Display.Start(window.Fullscreen, window.VSync, applies: true);
+            world.SetUiGlass(player.GlassShowsInterface);
+            world.HoldWindowClose(true);
+        }
+        else
+        {
+            // With no display to pace its frames, it would take a whole core to wait for nothing.
+            world.Display.Start(FullscreenMode.Windowed, vsync: false, applies: true, HeadlessFrameCap(start.Time));
+        }
 
         // An exception nothing caught written to the log before .NET ends the process, and to its file once the
         // session below is begun.
@@ -378,7 +410,7 @@ public static class Player
 
         // Its icon: the executable's own in a built game, which the build wrote into it, and the
         // PNG Player names when it plays from its folders. Set once the window is there.
-        bool iconed = player.Icon is null;
+        bool iconed = player.Icon is null || window is null;
 
         // Before the scene, which names them: a component a world has not registered is one a scene
         // cannot build.
@@ -426,16 +458,24 @@ public static class Player
         // fixed systems once for each step of its fixed clock, before the frame's.
         bool stopped = false;
         bool macQuitAsks = false;
+        using StopSignals? signals = StopSignals.Listen();
         int exit = world.RunFrameLoop(delta =>
         {
-            // Its end asked for by its window's close, or on a Mac by its Quit, which the game answers
-            // itself while it holds its quit; the Mac's asked of it once AppKit's delegate is there.
+            // Its end asked for by its window's close, by its terminal or its system, or on a Mac by its
+            // Quit, which the game answers itself while it holds its quit; the Mac's asked of it once
+            // AppKit's delegate is there. A stop from outside is said, as whoever runs a server reads why it ended.
+            if (signals?.TakeAsked() == true)
+            {
+                Log.Write(LogSeverity.Info, Source, "asked to stop by its terminal or its system; asked again, it ends at once");
+                world.Application.AskToQuit();
+            }
+
             if (world.WindowStateOf(WindowId.Primary) is { CloseRequested: true })
             {
                 world.Application.AskToQuit();
             }
 
-            if (OperatingSystem.IsMacOS())
+            if (OperatingSystem.IsMacOS() && window is not null)
             {
                 macQuitAsks = macQuitAsks || MacQuit.Install();
                 MacQuit.Held = world.Application.HoldQuit;

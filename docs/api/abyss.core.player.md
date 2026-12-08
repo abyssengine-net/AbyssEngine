@@ -26,7 +26,7 @@ Plays a game from where it is, and returns what it exits with.
 
 - `game`: The game's assembly, whose plugins it plays.
 - `register`: Registers every component the game declares, before anything names one.
-- `args`: The command line, without the program: `--pack` and a pack's path, to play from that pack; `--no-vsync`, to draw as fast as it can, as a game's speed is measured.
+- `args`: The command line, without the program: `--pack` and a pack's path, to play from that pack; `--no-vsync`, to draw as fast as it can, as a game's speed is measured; `--headless`, to play with no window, renderer or sound, as a dedicated server ([`IsHeadless`](abyss.core.player.md#isheadless)).
 
 ### Run
 
@@ -41,7 +41,7 @@ Plays a game with packages from where it is, and returns what it exits with.
 - `game`: The game's assembly, whose plugins it plays.
 - `packages`: Its packages' assemblies, whose plugins it plays before the game's, each after the packages it needs.
 - `register`: Registers every component the game and its packages declare, before anything names one.
-- `args`: The command line, without the program: `--pack` and a pack's path, to play from that pack; `--no-vsync`, to draw as fast as it can, as a game's speed is measured.
+- `args`: The command line, without the program: `--pack` and a pack's path, to play from that pack; `--no-vsync`, to draw as fast as it can, as a game's speed is measured; `--headless`, to play with no window, renderer or sound, as a dedicated server ([`IsHeadless`](abyss.core.player.md#isheadless)).
 
 ### CacheOf
 
@@ -83,6 +83,18 @@ The window a game opens: its title, and its Player's size, mode and resizing; sy
 - `title`
 - `player`
 - `args`
+
+### IsHeadless
+
+```csharp
+public static bool IsHeadless(IReadOnlyList<string> args)
+```
+
+Whether the command line says `--headless`: the game played with no window, renderer or sound, as a dedicated server is run, and as a test runs it on a computer with no screen or GPU. Only on a computer, the one place a game is given a command line.
+
+**Parameters**
+
+- `args`: The command line, without the program.
 
 ### RunNative
 

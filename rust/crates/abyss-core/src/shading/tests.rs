@@ -1665,3 +1665,25 @@ fn a_world_with_no_gpu_compiles_a_shader_lit_as_bevy_lights() {
         bevy_shader::Source::Wesl(text) if text == include_str!("../ui/shaders/ui.wesl")
     ));
 }
+
+/// A world with assets and no renderer - a game played headless, a dedicated server - has no
+/// loader to read a shader with, so it asks for none of Bevy's: no prepass to fall back on, and no
+/// load failing in its log.
+#[cfg(feature = "3d")]
+#[test]
+fn a_world_with_no_renderer_asks_for_no_shader_of_bevy_s() {
+    let from = crate::log::latest();
+    let mut world = AbyssWorld::with(&WorldSetup::assets(None)).unwrap();
+    for _ in 0..3 {
+        world.update_bevy().unwrap();
+    }
+
+    assert!(world.bevy_world().get_resource::<super::DefaultPrepass>().is_none());
+    let mut after = from;
+    while let Some((sequence, message)) =
+        crate::log::read_after(after, |entry, _| (entry.sequence, entry.message.clone()))
+    {
+        after = sequence;
+        assert!(!message.contains("bevy_pbr/prepass/prepass.wesl"), "{message}");
+    }
+}

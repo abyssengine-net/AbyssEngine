@@ -12,6 +12,8 @@ public sealed class GameApplication
 
 [`GameApplication.Quit`](abyss.core.gameapplication.md#quit) ends a standalone game after the frame it is called in: its plugins are told they are stopping while the world still exists, so they can save, and then the window closes. The window's close button and Alt+F4 end it the same way. In the editor it stops Play, as the Stop button does.
 
+On a computer, Ctrl+C in the terminal it was started from, and the system asking it to stop (`SIGTERM`, as `docker stop` sends), ask it to quit as its window's close button does. A second ends it at once.
+
 While [`GameApplication.HoldQuit`](abyss.core.gameapplication.md#holdquit) is set, the player's own ways to quit (the close button, Alt+F4, and on a Mac Cmd+Q and the Dock's Quit) end nothing: they set [`GameApplication.QuitAsked`](abyss.core.gameapplication.md#quitasked), so the game can ask in its own words ("Save before quitting?") and answer with [`GameApplication.Quit`](abyss.core.gameapplication.md#quit) or [`GameApplication.KeepPlaying`](abyss.core.gameapplication.md#keepplaying). A game's own Exit asks the same way with [`GameApplication.AskToQuit`](abyss.core.gameapplication.md#asktoquit). A browser does not let a page ask in its own words, so it asks its own question before the tab closes or reloads. The editor's Stop asks nothing.
 
 The name is what the build was given: Product, or the game assembly's name when Player names none, as in the window title; in the editor it is read from Player when Play starts.
@@ -57,6 +59,14 @@ public bool InEditor { get; private set; }
 ```
 
 Whether it is played in the editor, rather than on its own.
+
+### IsHeadless
+
+```csharp
+public bool IsHeadless { get; private set; }
+```
+
+Whether it plays with no window, renderer or sound, as a dedicated server does: a built game started with `--headless`. Its frames are capped at its fixed rate, and its log goes to the terminal.
 
 ### Quitting
 
@@ -144,7 +154,7 @@ Opens a web page: in the system's browser, or in a new tab where the game plays 
 ### Start
 
 ```csharp
-public void Start(PlayerSettings player, string product, bool inEditor, string profile = "")
+public void Start(PlayerSettings player, string product, bool inEditor, string profile = "", bool headless = false)
 ```
 
 Says what the game is, from its Player settings, as it starts: in the editor where `inEditor`. The player's and the editor's to call, as a game starts or is played.
@@ -155,6 +165,7 @@ Says what the game is, from its Player settings, as it starts: in the editor whe
 - `product`: What it is called.
 - `inEditor`: Whether it is played in the editor.
 - `profile`: The build profile it is, by its id; empty for none known.
+- `headless`: Whether it plays with no window, renderer or sound.
 
 ### TakeQuit
 

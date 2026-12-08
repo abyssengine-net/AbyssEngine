@@ -272,6 +272,35 @@ pub fn no_render_world() {
     NO_RENDER_WORLD.store(true, Ordering::Relaxed);
 }
 
+/// Attaches a program with no console of its own - a built game on Windows, which is a window - to
+/// the console of the terminal it was started from, so what it logs is read there as a console
+/// program's is, and Ctrl+C there reaches it; started from none, nothing. A standard handle it was
+/// already given elsewhere - its log sent to a file or a pipe, `Game.exe --headless 2> server.log`
+/// - is kept: attaching points every standard handle at the console, and the log would go there.
+#[cfg(windows)]
+pub fn attach_to_terminal() {
+    use windows_sys::Win32::Storage::FileSystem::{FILE_TYPE_DISK, FILE_TYPE_PIPE, GetFileType};
+    use windows_sys::Win32::System::Console::{
+        ATTACH_PARENT_PROCESS, AttachConsole, GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE,
+        STD_OUTPUT_HANDLE, SetStdHandle,
+    };
+
+    // SAFETY: plain calls on the process's own standard handles. One that is no handle is typed as
+    // unknown, and an attach with no console to attach to fails, changing nothing.
+    unsafe {
+        let given: Vec<_> = [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE]
+            .into_iter()
+            .map(|which| (which, GetStdHandle(which)))
+            .filter(|&(_, handle)| matches!(GetFileType(handle), FILE_TYPE_DISK | FILE_TYPE_PIPE))
+            .collect();
+        if AttachConsole(ATTACH_PARENT_PROCESS) != 0 {
+            for (which, handle) in given {
+                SetStdHandle(which, handle);
+            }
+        }
+    }
+}
+
 /// Installs the engine's subscriber, if nothing has yet. Every call after the first is a read.
 ///
 /// Called when a world is made and before anything is written, so neither has to know whether
@@ -284,8 +313,12 @@ pub fn install() -> Capture {
         // test is quiet and a failing one shows what the engine said while it ran.
         #[cfg(test)]
         let terminal = terminal.with_test_writer();
+        // In color only in a terminal: a dedicated server's log sent to a file is read as text.
         #[cfg(all(not(test), not(target_arch = "wasm32"), not(target_os = "android")))]
-        let terminal = terminal.with_writer(std::io::stderr);
+        let terminal = {
+            use std::io::IsTerminal;
+            terminal.with_ansi(std::io::stderr().is_terminal()).with_writer(std::io::stderr)
+        };
         // On Android, to its log, a line at the priority of its level, without the time or the
         // level, which the log keeps itself; see `crate::logcat`.
         #[cfg(all(not(test), target_os = "android"))]
@@ -702,5 +735,48 @@ mod tests {
             "{}",
             &entry.message[MESSAGE_LIMIT - 8..]
         );
+    }
+
+    /// A built game started from a terminal with its log sent to a file - `Game.exe --headless 2>
+    /// server.log` in cmd - attaches to the terminal's console for its Ctrl+C, and still logs to the
+    /// file. Run as the child it starts, under a cmd of its own with a console no one sees: given
+    /// no console, as a window is, then attached as the player attaches.
+    #[cfg(windows)]
+    #[test]
+    fn a_log_sent_to_a_file_stays_there_when_the_terminal_is_attached() {
+        use std::io::Write as _;
+        use std::os::windows::process::CommandExt;
+
+        const CHILD: &str = "ABYSS_LOG_ATTACH_CHILD";
+        const SAID: &str = "said into the file";
+        if std::env::var_os(CHILD).is_some() {
+            // SAFETY: a plain call; the child's standard handles stay as cmd gave them.
+            unsafe { windows_sys::Win32::System::Console::FreeConsole() };
+            attach_to_terminal();
+            std::io::stderr().write_all(SAID.as_bytes()).unwrap();
+            return;
+        }
+
+        let file =
+            std::env::temp_dir().join(format!("abyss-log-attach-{}.txt", std::process::id()));
+        let test = "log::tests::a_log_sent_to_a_file_stays_there_when_the_terminal_is_attached";
+        let exe = std::env::current_exe().unwrap();
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let status = std::process::Command::new("cmd")
+            .raw_arg(format!(
+                "/c \"\"{}\" {test} --exact 2> \"{}\"\"",
+                exe.display(),
+                file.display()
+            ))
+            .env(CHILD, "1")
+            .stdout(std::process::Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+            .unwrap();
+        let written = std::fs::read_to_string(&file).unwrap_or_default();
+        let _ = std::fs::remove_file(&file);
+
+        assert!(status.success());
+        assert!(written.contains(SAID), "the file has: {written:?}");
     }
 }

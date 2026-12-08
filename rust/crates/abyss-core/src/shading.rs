@@ -600,9 +600,12 @@ impl Plugin for ShadingPlugin {
             .ok();
 
         // Bevy's prepass shader, by the path Bevy loads it by, so it is the same asset; a world
-        // with no asset server draws nothing and needs none, and one without 3D has no prepass.
+        // with no renderer draws nothing and has no loader to read a shader with, and one without
+        // 3D has no prepass. A renderer with no GPU has the loader, and compiles against it.
         #[cfg(feature = "3d")]
-        if let Some(server) = app.world().get_resource::<bevy_asset::AssetServer>() {
+        if app.is_plugin_added::<bevy_render::RenderPlugin>()
+            && let Some(server) = app.world().get_resource::<bevy_asset::AssetServer>()
+        {
             let bevy = server.load::<Shader>("embedded://bevy_pbr/prepass/prepass.wesl");
             app.insert_resource(DefaultPrepass(bevy));
         }

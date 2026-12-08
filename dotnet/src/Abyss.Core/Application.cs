@@ -15,6 +15,10 @@ namespace Abyss.Core;
 /// button does.
 /// </para>
 /// <para>
+/// On a computer, Ctrl+C in the terminal it was started from, and the system asking it to stop (<c>SIGTERM</c>, as
+/// <c>docker stop</c> sends), ask it to quit as its window's close button does. A second ends it at once.
+/// </para>
+/// <para>
 /// While <see cref="HoldQuit"/> is set, the player's own ways to quit (the close button, Alt+F4, and
 /// on a Mac Cmd+Q and the Dock's Quit) end nothing: they set <see cref="QuitAsked"/>, so the game can
 /// ask in its own words ("Save before quitting?") and answer with <see cref="Quit"/> or
@@ -52,6 +56,12 @@ public sealed class GameApplication
 
     /// <summary>Whether it is played in the editor, rather than on its own.</summary>
     public bool InEditor { get; private set; }
+
+    /// <summary>
+    /// Whether it plays with no window, renderer or sound, as a dedicated server does: a built game started with
+    /// <c>--headless</c>. Its frames are capped at its fixed rate, and its log goes to the terminal.
+    /// </summary>
+    public bool IsHeadless { get; private set; }
 
     /// <summary>Whether its end has been asked for, by <see cref="Quit"/>, or by its window's close while it holds no quit: what ends it after this frame.</summary>
     public bool Quitting { get; private set; }
@@ -139,7 +149,8 @@ public sealed class GameApplication
     /// <param name="product">What it is called.</param>
     /// <param name="inEditor">Whether it is played in the editor.</param>
     /// <param name="profile">The build profile it is, by its id; empty for none known.</param>
-    public void Start(PlayerSettings player, string product, bool inEditor, string profile = "")
+    /// <param name="headless">Whether it plays with no window, renderer or sound.</param>
+    public void Start(PlayerSettings player, string product, bool inEditor, string profile = "", bool headless = false)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(profile);
@@ -148,6 +159,7 @@ public sealed class GameApplication
         Company = player.Company;
         Version = player.Version;
         InEditor = inEditor;
+        IsHeadless = headless;
         Quitting = false;
         QuitAsked = false;
         HoldQuit = false;

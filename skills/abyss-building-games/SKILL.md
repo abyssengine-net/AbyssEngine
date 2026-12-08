@@ -147,7 +147,7 @@ if ($LASTEXITCODE -ne 0) { throw "build failed" }
 - Desktop: the executable, the packs, `THIRD-PARTY-NOTICES.txt` and the packages' native libraries. A Mac app holds the packs in `Contents/Resources` and is not notarized; it is signed by the team its Build Profile's Publishing names (Team ID), with the team's Developer ID Application or Apple Development certificate on the Mac, else ad hoc.
 - Web: `index.html`, `abyss-web.js`, `game.js`, `game.d.ts`, the WebAssembly modules, the packs and the notices. Android: the packs and the notices are inside the APK.
 - Add-on groups go to `<build folder>-addons/`, such as `builds/win64-addons`, with `catalog_<version>.json` or `catalog.json`. Upload that folder to the add-on host and ship the build folder without it.
-- Ship the whole build folder. A built game reads `game.abypack` beside it and nothing from the project. It takes `--pack <file>` and `--no-vsync`.
+- Ship the whole build folder. A built game reads `game.abypack` beside it and nothing from the project. It takes `--pack <file>`, `--no-vsync`, and `--headless` on a computer: no window, renderer or sound, frames capped at the fixed rate, as a dedicated server runs (`world.Application.IsHeadless`).
 - Built games cannot import glTF, FBX or OBJ files, compress textures, or decode JPEG, BMP or TGA images. Those calls throw an `AbyssException` with `AbyssStatus.NotInBuiltGame`.
 
 ## Shader variants

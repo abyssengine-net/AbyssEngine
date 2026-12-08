@@ -21,6 +21,16 @@ SpaceRace.exe --no-vsync
 SpaceRace.exe --pack path/to/game.abypack
 ```
 
+### Without a window
+
+On Windows, Linux and macOS, start a built game with `--headless` to play it with no window, renderer or sound. That's how a dedicated server runs, and how a test runs the game on a machine with no screen or GPU:
+
+```shell
+./SpaceRace --headless
+```
+
+Its frames are capped at its fixed rate (**Edit ▸ Project Settings… ▸ Time**), and its log goes to the terminal's standard error, so `./SpaceRace --headless 2> server.log` keeps it in a file. `world.Application.IsHeadless` is true, so the game can skip what only a player would see.
+
 ## The game as an application
 
 `world.Application` describes the game and quits it:
@@ -29,6 +39,7 @@ SpaceRace.exe --pack path/to/game.abypack
 | --- | --- |
 | `Product`, `Company`, `Version` | Player's **Product Name** (or the project name), **Company Name** and **Version**. |
 | `InEditor` | Whether the game is playing in the editor. |
+| `IsHeadless` | Whether the game plays with no window, renderer or sound: started with `--headless`. |
 | `Quit()` | Ends the game after this frame. In the editor, it stops Play. |
 | `Quitting` | Whether something asked the game to quit, by `Quit` or the window's close button. |
 | `HoldQuit` | Whether closing the window asks the game first instead of quitting. False when the game starts. |
@@ -50,6 +61,8 @@ if (exitClicked)
 ### How a game ends
 
 After `Quit()` or the close button, each plugin's `Stopping` runs while the world still exists, so you can save there (see [Code that is not a system](../concepts/csharp.md#code-that-is-not-a-system)). Then the window closes.
+
+On Windows, Linux and macOS, Ctrl+C in the terminal the game was started from, and the system asking it to stop (`SIGTERM`, which `docker stop` sends), ask the game to quit as the close button does. The log says so. A second Ctrl+C ends the game at once.
 
 ### Asking before the game ends
 
