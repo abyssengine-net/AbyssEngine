@@ -412,6 +412,9 @@ public struct NativeFrameTime
 
     /// <summary>1 where the world has a clock of Bevy's.</summary>
     public uint Clocked;
+
+    /// <summary>How many fixed steps the game has taken since it started; in a fixed step, this one's number, from 1.</summary>
+    public ulong FixedSteps;
 }
 
 /// <summary>Whether a filter requires a component's presence or its absence.</summary>
@@ -1000,7 +1003,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 215;
+    public const uint ExpectedAbiVersion = 216;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]

@@ -644,7 +644,8 @@ fn hold_clock(world: &mut World, held: bool) {
     }
 }
 
-/// Puts the game's clock back to zero: `Time`, and `Time<Fixed>`, which `FixedUpdate` reads.
+/// Puts the game's clock back to zero: `Time`, `Time<Fixed>`, which `FixedUpdate` reads, and the
+/// fixed steps counted ([`crate::time::FixedSteps`]).
 ///
 /// Keeps how fast it runs, how far one frame may move it, and whether it is held. `Time` is set
 /// too, since Bevy set it from the clock at the start of the frame, and the game's systems read it
@@ -666,6 +667,10 @@ fn restart_clock(world: &mut World) {
     if let Some(mut fixed) = world.get_resource_mut::<Time<Fixed>>() {
         let timestep = fixed.timestep();
         *fixed = Time::<Fixed>::from_duration(timestep);
+    }
+
+    if let Some(mut steps) = world.get_resource_mut::<crate::time::FixedSteps>() {
+        steps.0 = 0;
     }
 }
 
@@ -1469,13 +1474,16 @@ mod tests {
         assert_eq!(read(&app)[3..], [(ticks(2), ticks(2)), (ticks(4), ticks(2))]);
     }
 
-    /// `FixedUpdate`'s clock starts from zero at Play too, keeping its step.
+    /// `FixedUpdate`'s clock starts from zero at Play too, keeping its step, and so does the count
+    /// of its steps, which the editor's world took while it was edited.
     #[test]
     fn the_fixed_clock_starts_from_zero_at_play() {
         let mut app = clocked();
+        crate::time::install(&mut app);
         frames(&mut app, 6);
         let step = app.world().resource::<Time<Fixed>>().timestep();
         assert!(app.world().resource::<Time<Fixed>>().elapsed() > Duration::ZERO);
+        assert!(app.world().resource::<crate::time::FixedSteps>().0 > 0);
 
         play(&mut app);
 
@@ -1484,6 +1492,7 @@ mod tests {
             (fixed.elapsed(), fixed.overstep(), fixed.timestep()),
             (Duration::ZERO, Duration::ZERO, step)
         );
+        assert_eq!(app.world().resource::<crate::time::FixedSteps>().0, 0);
     }
 
     /// Pause holds the game's clock, and letting go goes on from where it was.

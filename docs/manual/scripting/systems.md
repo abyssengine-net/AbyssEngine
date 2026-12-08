@@ -86,7 +86,7 @@ A system with `Fixed = true`, or added to `schedule.Fixed`, runs once per fixed 
 
 **Edit ▸ Project Settings ▸ Time** sets the **Fixed Timestep** (1/60 of a second by default), the **Maximum Allowed Timestep** one frame can advance, and the **Time Scale** at start.
 
-Systems run on game time, so they stop while the game is paused. `world.Time` reads the clock with `DeltaTime`, `UnscaledDeltaTime` (real seconds, such as for a pause menu), `ElapsedTime`, `FixedDeltaTime`, `FixedOverstep` (how far past its last step the clock is, from 0 to 1), `InFixedStep` and `Scale`, the game speed from the next frame.
+Systems run on game time, so they stop while the game is paused. `world.Time` reads the clock with `DeltaTime`, `UnscaledDeltaTime` (real seconds, such as for a pause menu), `ElapsedTime`, `FixedDeltaTime`, `FixedOverstep` (how far past its last step the clock is, from 0 to 1), `InFixedStep`, `FixedSteps` (how many fixed steps the game has taken, and inside a step its own number, from 1) and `Scale`, the game speed from the next frame.
 
 ## One system on every core
 

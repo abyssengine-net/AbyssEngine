@@ -72,6 +72,14 @@ public bool InFixedStep { get; }
 
 Whether the game's fixed systems are running: inside a fixed step.
 
+### FixedSteps
+
+```csharp
+public long FixedSteps { get; }
+```
+
+How many fixed steps the game has taken since it started: since Play, in the editor. Inside a fixed step, this one's number, counting from 1. Unlike [`GameTime.ElapsedTime`](abyss.core.gametime.md#elapsedtime), a whole number that is the same on every machine for the same step: what a server and its players name a step by.
+
 ### Scale
 
 ```csharp

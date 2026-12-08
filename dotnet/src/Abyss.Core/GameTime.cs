@@ -65,6 +65,13 @@ public sealed class GameTime
     public bool InFixedStep => _stepping;
 
     /// <summary>
+    /// How many fixed steps the game has taken since it started: since Play, in the editor. Inside a fixed step, this
+    /// one's number, counting from 1. Unlike <see cref="ElapsedTime"/>, a whole number that is the same on every machine
+    /// for the same step: what a server and its players name a step by.
+    /// </summary>
+    public long FixedSteps => (long)(_stepping ? _step.FixedSteps : _frame.FixedSteps);
+
+    /// <summary>
     /// How fast the game's time runs: 1 as fast as time passes, 0.5 at half speed, 0 not at all.
     /// Set, it runs at that from the next frame; the project's Time Scale is what it starts at.
     /// </summary>
@@ -111,7 +118,7 @@ public sealed class GameTime
             return false;
         }
 
-        _step = _frame with { Elapsed = _step.Elapsed + step, Delta = step, UnscaledDelta = step, FixedDelta = step, FixedOverstep = 0f };
+        _step = _frame with { Elapsed = _step.Elapsed + step, Delta = step, UnscaledDelta = step, FixedDelta = step, FixedOverstep = 0f, FixedSteps = _step.FixedSteps + 1 };
         _stepping = true;
         return true;
     }

@@ -1,13 +1,14 @@
 using System.Diagnostics;
 using System.Numerics;
 using System.Text;
+using Abyss.Native;
 using Abyss.Tooling;
 
 namespace Abyss.Core.Tests;
 
 /// <summary>
 /// The game's clock: Time settings written, read and refused; a frame loop running a schedule's
-/// fixed systems on the game's fixed clock, with the step, after the game's first frame; a time
+/// fixed systems on the game's fixed clock, with the step, after the game's first frame, each step numbered; a time
 /// scale of zero holding the game's time; a fixed step that throws; a schedule's fixed systems as
 /// a schedule of their own; and a game playing with the settings its pack or its folders hold.
 /// </summary>
@@ -218,6 +219,64 @@ public sealed class GameTimeTests : IDisposable
         Assert.Equal([(true, 0.02f, 0.02), (true, 0.02f, 0.04), (true, 0.5f, 0.54)], read);
         Assert.False(world.Time.InFixedStep);
         Assert.Equal(0f, world.Time.DeltaTime);
+    }
+
+    /// <summary>
+    /// Each fixed step the engine takes reads its own number from the world's time, counting from 1, and a frame reads
+    /// how many were taken before it: a whole number a server and its players name a step by.
+    /// </summary>
+    [Fact]
+    public void EachFixedStepReadsItsOwnNumber()
+    {
+        using World world = World.Create();
+        world.UseTimeSettings(new TimeSettings { FixedTimestep = 0.01 });
+        using var schedule = new Schedule(world);
+        var numbers = new List<long>();
+        var frames = new List<(long Read, int Taken)>();
+        schedule.Add("Frame", [world.Transform().Read()], _ => frames.Add((world.Time.FixedSteps, numbers.Count)));
+        schedule.Fixed.Add("Step", [world.Transform().Read()], _ => numbers.Add(world.Time.FixedSteps));
+
+        var clock = Stopwatch.StartNew();
+        world.RunFrameLoop(
+            _ =>
+            {
+                schedule.Run(world.Time.DeltaTime);
+                return numbers.Count >= 10 || clock.Elapsed > TimeSpan.FromSeconds(10);
+            },
+            schedule.RunFixed);
+
+        Assert.True(numbers.Count >= 10, $"{numbers.Count} steps in ten seconds");
+        Assert.Equal(Enumerable.Range(1, numbers.Count).Select(number => (long)number), numbers);
+        Assert.All(frames, frame => Assert.Equal(frame.Taken, frame.Read));
+    }
+
+    /// <summary>Fixed steps taken with no engine's clock - a test's own - are numbered as the engine numbers them.</summary>
+    [Fact]
+    public void FixedStepsTakenWithNoClockAreNumberedToo()
+    {
+        using World world = World.Create();
+        using var schedule = new Schedule(world);
+        var numbers = new List<long>();
+        schedule.Fixed.Add("Step", [world.Transform().Read()], _ => numbers.Add(world.Time.FixedSteps));
+
+        schedule.Run(0.1f);
+        schedule.RunFixed(0.02f);
+        schedule.RunFixed(0.02f);
+        schedule.RunFixed(0.02f);
+
+        Assert.Equal([1L, 2L, 3L], numbers);
+    }
+
+    /// <summary>The clock crosses as a record laid out as the engine writes it (<c>time.rs</c>'s own test): the count last, after the flag.</summary>
+    [Fact]
+    public unsafe void TheClockIsLaidOutAsTheEngineWritesIt()
+    {
+        NativeFrameTime time = default;
+        byte* start = (byte*)&time;
+
+        Assert.Equal(28, (byte*)&time.Clocked - start);
+        Assert.Equal(32, (byte*)&time.FixedSteps - start);
+        Assert.Equal(40, sizeof(NativeFrameTime));
     }
 
     /// <summary>

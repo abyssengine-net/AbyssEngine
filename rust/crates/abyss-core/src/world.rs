@@ -433,6 +433,8 @@ impl AbyssWorld {
         crate::session::install(&mut app);
         // How many frames a second are drawn, and no more than a game caps them at.
         crate::display::install(&mut app);
+        // How many fixed steps the game has taken, counted as each begins.
+        crate::time::install(&mut app);
         // The project's layers, and every camera's mask of them: before a camera is made, as a
         // requirement is taken only then.
         crate::layer::install(&mut app);

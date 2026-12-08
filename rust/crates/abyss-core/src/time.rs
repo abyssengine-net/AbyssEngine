@@ -18,7 +18,9 @@
 
 use std::time::Duration;
 
+use bevy_app::{App, FixedFirst};
 use bevy_ecs::resource::Resource;
+use bevy_ecs::system::ResMut;
 use bevy_ecs::world::World;
 use bevy_time::{Fixed, Real, Time, Virtual};
 
@@ -84,6 +86,33 @@ pub struct FrameTime {
     pub fixed_overstep: f32,
     /// 1 where the world has a clock of Bevy's; 0 where it has none, and `delta` is the real time.
     pub clocked: u32,
+    /// How many fixed steps the game has taken since it started ([`FixedSteps`]); in a fixed step,
+    /// this one's number, counting from 1.
+    pub fixed_steps: u64,
+}
+
+/// How many fixed steps the game has taken since it started: since Play, in an editor, where it
+/// is put back to zero with the clock (`crate::game`'s `restart_clock`).
+///
+/// Counted as each step begins, in `FixedFirst`, so a step's own systems in `FixedUpdate` read its
+/// number. It is the step a server and its players agree on: the same on every machine for the
+/// same step, where the clock's seconds are a float that drifts.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FixedSteps(pub u64);
+
+/// Counts the fixed steps, in every world: one with no clock takes none.
+pub(crate) fn install(app: &mut App) {
+    app.init_resource::<FixedSteps>();
+    app.add_systems(FixedFirst, count_step);
+}
+
+fn count_step(mut steps: ResMut<FixedSteps>) {
+    steps.0 += 1;
+}
+
+/// The steps taken, none in a world that counts none.
+fn steps_taken(world: &World) -> u64 {
+    world.get_resource::<FixedSteps>().map_or(0, |steps| steps.0)
 }
 
 /// What this frame of the host's is given: the game's clock as it is in `Update`, and
@@ -96,6 +125,7 @@ pub fn frame_time(world: &World, unscaled_delta: f32) -> FrameTime {
             unscaled_delta,
             scale: 1.0,
             fixed_delta: fixed_step(world),
+            fixed_steps: steps_taken(world),
             ..FrameTime::default()
         };
     };
@@ -110,6 +140,7 @@ pub fn frame_time(world: &World, unscaled_delta: f32) -> FrameTime {
             .map_or_else(|| fixed_step(world), |fixed| fixed.timestep().as_secs_f32()),
         fixed_overstep: fixed.map_or(0.0, Time::<Fixed>::overstep_fraction),
         clocked: 1,
+        fixed_steps: steps_taken(world),
     }
 }
 
@@ -129,6 +160,7 @@ pub fn fixed_time(world: &World) -> FrameTime {
         fixed_delta: step,
         fixed_overstep: 0.0,
         clocked: u32::from(fixed.is_some()),
+        fixed_steps: steps_taken(world),
     }
 }
 
@@ -375,5 +407,50 @@ mod tests {
     fn apply_settings(app: &mut App, settings: TimeSettings) {
         app.world_mut().insert_resource(settings);
         apply(app.world_mut());
+    }
+
+    /// The fixed steps each step's systems saw, in order.
+    #[derive(Resource, Default)]
+    struct Numbered(Vec<u64>);
+
+    /// Each fixed step reads its own number, counting from 1, as `FixedUpdate`'s systems and the
+    /// host's fixed systems are given it; and a frame reads how many steps were taken.
+    #[test]
+    fn each_fixed_step_reads_its_own_number() {
+        let mut app = clocked(FRAME);
+        apply_settings(&mut app, TimeSettings::default());
+        install(&mut app);
+        app.init_resource::<Numbered>().add_systems(FixedUpdate, |world: &mut World| {
+            let number = fixed_time(world).fixed_steps;
+            world.resource_mut::<Numbered>().0.push(number);
+        });
+
+        for _ in 0..5 {
+            app.update();
+        }
+
+        let numbered = &app.world().resource::<Numbered>().0;
+        let taken = steps(&app) as u64;
+        assert!(taken >= 4, "a step a frame of a sixtieth of a second: {taken}");
+        assert_eq!(*numbered, (1..=taken).collect::<Vec<_>>(), "one number a step, in order");
+        assert_eq!(frame_time(app.world(), 0.0).fixed_steps, taken, "the frame reads them all");
+    }
+
+    /// A world that takes no fixed steps - no clock, or none counted - reads none.
+    #[test]
+    fn a_world_with_no_steps_reads_none() {
+        let mut world = World::new();
+        assert_eq!(frame_time(&world, 0.016).fixed_steps, 0);
+        world.insert_resource(FixedSteps(7));
+        assert_eq!((frame_time(&world, 0.016).fixed_steps, fixed_time(&world).fixed_steps), (7, 7));
+    }
+
+    /// The record C# reads is laid out as its own is (`GameTimeTests` in Abyss.Core.Tests): the
+    /// count last, after the flag, on an eight-byte boundary.
+    #[test]
+    fn the_record_is_laid_out_as_c_sharp_reads_it() {
+        assert_eq!(core::mem::size_of::<FrameTime>(), 40);
+        assert_eq!(core::mem::offset_of!(FrameTime, clocked), 28);
+        assert_eq!(core::mem::offset_of!(FrameTime, fixed_steps), 32);
     }
 }
