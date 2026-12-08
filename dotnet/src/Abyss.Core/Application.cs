@@ -63,6 +63,12 @@ public sealed class GameApplication
     /// </summary>
     public bool IsHeadless { get; private set; }
 
+    /// <summary>
+    /// The command line it was started with, without the program: a built game's, or <c>dotnet run</c>'s, such as
+    /// <c>--headless --port 7777</c>. Empty in the editor and in a browser, which start a game with none.
+    /// </summary>
+    public IReadOnlyList<string> Arguments { get; internal set; } = [];
+
     /// <summary>Whether its end has been asked for, by <see cref="Quit"/>, or by its window's close while it holds no quit: what ends it after this frame.</summary>
     public bool Quitting { get; private set; }
 

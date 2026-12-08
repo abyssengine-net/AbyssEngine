@@ -179,6 +179,8 @@ base64 = { workspace = true, optional = true }
 percent-encoding = { workspace = true, optional = true }
 bytemuck = { workspace = true }
 chacha20poly1305 = { workspace = true }
+# A game's network: connections, channels and UDP; see `src/net.rs`.
+abyss-net = { workspace = true }
 inventory = { workspace = true }
 trash = { workspace = true, optional = true }
 bevy_clipboard = { workspace = true }

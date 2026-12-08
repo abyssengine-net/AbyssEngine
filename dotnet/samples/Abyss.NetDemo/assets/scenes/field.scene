@@ -1,0 +1,75 @@
+{
+  "abyssScene": 1,
+  "assets": [
+    {
+      "name": "Plane",
+      "kind": "mesh"
+    },
+    {
+      "name": "floor",
+      "kind": "material",
+      "color": [
+        0.35,
+        0.37,
+        0.4,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+    }
+  ],
+  "entities": [
+    {
+      "name": "Directional Light",
+      "transform": {
+        "translation.x": 4,
+        "translation.y": 8,
+        "translation.z": 4,
+        "rotation.x": -0.42470822,
+        "rotation.y": 0.33985117,
+        "rotation.z": 0.17591992,
+        "rotation.w": 0.82047325
+      },
+      "components": {
+        "DirectionalLight": {}
+      }
+    },
+    {
+      "name": "Main Camera",
+      "transform": {
+        "translation.y": 10,
+        "translation.z": 10,
+        "rotation.x": -0.38268343,
+        "rotation.w": 0.92387953
+      },
+      "components": {
+        "Camera3d": {}
+      }
+    },
+    {
+      "name": "Floor",
+      "mesh": "Plane",
+      "material": "floor",
+      "transform": {
+        "scale.x": 12,
+        "scale.z": 12
+      }
+    },
+    {
+      "name": "Field",
+      "transform": {},
+      "components": {
+        "Abyss.NetDemo.Field": {
+          "Dot": {
+            "prefab": "prefabs/dot.prefab",
+            "guid": "55db1778ea70c0a520e42d7812f1a68b"
+          },
+          "MyDot": {
+            "prefab": "prefabs/my-dot.prefab",
+            "guid": "e6215a2896c212f49e3f2cd6955252e5"
+          }
+        }
+      }
+    }
+  ]
+}

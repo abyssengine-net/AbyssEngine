@@ -158,6 +158,12 @@ schedule.Add("Remove the dead", [health.Read()], static context =>
 - Layers are named in `settings/layers.json`, and the build writes `Layers.Player`-style constants. Use `LayerMask.Of(Layers.Player)`, and `world.SetLayer(e, layer)` / `world.LayerOf(e)` outside systems. There are no tags: use a marker component and `With()`.
 - `GameRandom` is a seeded class (`new GameRandom(seed)`, `Range`, `Chance`, `Pick`). It cannot be a component field. Inside parallel slices use `GameRandom.Shared` or the stateless `GameRandom.Hash(seed, x, y, z)`. `Noise` is a value type for smooth noise.
 
+## Multiplayer
+
+- `world.Network.Host()` serves and plays, `Serve()` serves only, `Join("192.168.1.20")` joins; `Stop()` ends it, and the game stops it as it ends. UDP on desktop and mobile only, not encrypted, no browser yet; nothing is replicated for you, so send state as messages.
+- A message is a `partial` struct marked `[NetMessage]` (channel `ReliableOrdered` by default, or `Reliable`, `Unreliable`) holding values only: no `string`, use `FixedText64`. Never put an `EntityRef`, `MeshId` or other `[ProcessLocal]` number in one (warning `ABYSS075`); send a `NetPlayer` or the game's own ids.
+- In a frame system (not a parallel one): `context.Network.Server.Received<T>()` gives `Received<T>` with `From`; `Server.Send(player, msg)`, `SendToAll(msg, except)`, `Joined`, `Left`, `Players`. `context.Network.Client.Received<T>()`, `Client.Send(msg)`, `IsConnected`, `Player`, `JustDisconnected`. Messages last one frame. A host has both sides, so write server and player code side by side, each behind `IsServer` / `IsClient`.
+
 ## Rust components (only when needed)
 
 A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; needs `cargo`), whose plugins are named with `abyss_ffi::plugin!(MyPlugin)`. C# reads its components by name with `world.LayoutOf("Orbit")` and `chunk.GetFieldView<float>(column, layout["radius"])`. Rust cannot see C# components, so declare shared data in Rust. Rust loads only when the editor starts, and Rust statics survive between Plays. Read the Rust page before writing any.
@@ -173,6 +179,7 @@ A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; n
 - [Lists](https://abyssengine.net/docs/manual/scripting/lists): `[AbyssList]`, `DynamicList<T>` members, lists in spawns and scenes.
 - [Texts](https://abyssengine.net/docs/manual/scripting/texts): `SharedText` vs fixed texts, lifetime, parallel limits.
 - [Player preferences](https://abyssengine.net/docs/manual/scripting/preferences): the folder per platform, kept types, shared copies, raw files.
+- [Servers, players and messages](https://abyssengine.net/docs/manual/multiplayer/messages): hosting, joining, messages and channels, the two sides.
 - [Layers](https://abyssengine.net/docs/manual/scripting/layers): naming layers, `Layers` constants, `LayerMask`, physics matrices.
 - [Noise and random numbers](https://abyssengine.net/docs/manual/scripting/random): `Noise` settings, `GameRandom` members, hashes.
 - [Performance](https://abyssengine.net/docs/manual/scripting/performance): measured costs of system forms, parallel slices, archetypes, spawning.

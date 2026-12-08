@@ -1,0 +1,33 @@
+{
+  "abyssScene": 1,
+  "assets": [
+    {
+      "name": "Sphere",
+      "kind": "mesh"
+    },
+    {
+      "name": "paint",
+      "kind": "material",
+      "color": [
+        0.95,
+        0.75,
+        0.2,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.5
+    }
+  ],
+  "entities": [
+    {
+      "name": "Dot",
+      "mesh": "Sphere",
+      "material": "paint",
+      "transform": {
+        "scale.x": 0.6,
+        "scale.y": 0.6,
+        "scale.z": 0.6
+      }
+    }
+  ]
+}

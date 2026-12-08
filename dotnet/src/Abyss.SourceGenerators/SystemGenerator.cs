@@ -217,7 +217,7 @@ public sealed class SystemGenerator : IIncrementalGenerator
     private static readonly HashSet<string> RefusedInParallel = new(System.StringComparer.Ordinal)
     {
         "Commands", "Gizmos", "Assets", "Scenes", "Services", "Events", "ResourceMut",
-        "Input", "InputOf", "Text", "TextOf", "Localization", "ForEachChunkParallel",
+        "Input", "InputOf", "Text", "TextOf", "Localization", "Network", "ForEachChunkParallel",
     };
 
     /// <summary>

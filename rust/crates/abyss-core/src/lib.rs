@@ -99,6 +99,7 @@ pub mod logcat;
 pub mod material_values;
 pub mod model;
 pub mod native;
+pub mod net;
 pub mod order;
 #[cfg(test)]
 mod ordering_tests;

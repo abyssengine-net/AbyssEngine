@@ -321,6 +321,10 @@ pub enum AbyssError {
     /// to write it of the wrong size, or no random bytes from the platform; the message says which.
     /// Data that is not what was encrypted with the key is no error. See `crate::encryption`.
     InvalidEncryption(String),
+    /// The network could not do what it was asked: a port another program serves on, an address
+    /// that names no machine, a socket the system will not give or can no longer read; the message
+    /// says which. See `crate::net`.
+    Network(String),
     /// An asset that exists and whose bytes have not arrived yet.
     ///
     /// **A fact about timing rather than a failure.** The id is real and usable - an entity can
@@ -462,6 +466,7 @@ impl AbyssError {
             Self::JavaException(_) => -103,
             Self::LeftOutOfBuild(..) => -104,
             Self::InvalidEncryption(_) => -105,
+            Self::Network(_) => -106,
             Self::AppIsDriving => -28,
             Self::AppExited => -29,
             Self::Panic => -99,
@@ -737,6 +742,7 @@ impl fmt::Display for AbyssError {
             ),
             Self::InvalidAudio(why) => write!(f, "{why}"),
             Self::InvalidEncryption(why) => write!(f, "{why}"),
+            Self::Network(why) => write!(f, "{why}"),
             Self::InvalidSortingLayers(why) => write!(f, "{why}"),
             Self::InvalidInputActions(why) => write!(f, "{why}"),
             Self::InvalidPlayerData(why) => write!(f, "{why}"),

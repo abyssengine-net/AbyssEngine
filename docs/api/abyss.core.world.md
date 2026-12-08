@@ -182,6 +182,14 @@ public Localization Localization { get; }
 
 The game's languages and strings, and the language the player uses; see [`Localization`](abyss.core.localization.md).
 
+### Network
+
+```csharp
+public GameNetwork Network { get; }
+```
+
+The game's network: hosting, serving, joining, and the messages between a server and its players; see [`GameNetwork`](abyss.core.gamenetwork.md).
+
 ### PackageFolders
 
 ```csharp
@@ -4324,7 +4332,7 @@ Makes the next frame the game plays its first again: its startup systems run bef
 public void EndGame()
 ```
 
-Ends the game the world plays, once its schedules have stopped: every UI document's class told it is hidden and every document taken away, and the settings the game shared saved where they changed and let go of. What runs a game calls it as the game stops: the engine's player as it quits, and an editor at Stop and before it loads the game's code again.
+Ends the game the world plays, once its schedules have stopped: every UI document's class told it is hidden and every document taken away, the settings the game shared saved where they changed and let go of, and its network stopped, telling the other side. What runs a game calls it as the game stops: the engine's player as it quits, and an editor at Stop and before it loads the game's code again.
 
 An editor shows each document again as a preview, afresh, in the next frame. The game's classes are let go of with it, so the code they came from can be unloaded.
 

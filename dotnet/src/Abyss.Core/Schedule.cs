@@ -90,6 +90,13 @@ public readonly unsafe ref struct SystemContext
     /// </summary>
     public PlayerInput Input => WorldFor("context.Input").Input;
 
+    /// <summary>
+    /// The game's network: what players sent the server, <c>context.Network.Server.Received&lt;Chat&gt;()</c>, what the server
+    /// sent this player, and what to send (<see cref="GameNetwork"/>). Not in a parallel system, as what a system sends is
+    /// the frame's: send from one that is not.
+    /// </summary>
+    public GameNetwork Network => WorldFor("context.Network").Network;
+
     /// <summary>A player's input actions, to ask about this frame; see <see cref="Input"/>.</summary>
     /// <param name="player">Which player, from zero.</param>
     public PlayerInput InputOf(int player) => WorldFor("context.InputOf").InputOf(player);

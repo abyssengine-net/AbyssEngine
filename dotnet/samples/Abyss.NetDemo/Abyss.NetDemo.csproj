@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Players on one field, each a dot moved with the keyboard, over the engine's network: a host or a
+    dedicated server and players joining it, every one seeing every dot. What the network's C# looks
+    like in a game, its messages sent by hand.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Abyss.NetDemo</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Abyss.Core\Abyss.Core.csproj" />
+    <ProjectReference Include="..\..\src\Abyss.SourceGenerators\Abyss.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\build\Abyss.Game.targets" />
+
+</Project>

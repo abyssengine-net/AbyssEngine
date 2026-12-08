@@ -80,8 +80,8 @@ public sealed unsafe partial class World
 
     /// <summary>
     /// Ends the game the world plays, once its schedules have stopped: every UI document's class told it is
-    /// hidden and every document taken away, and the settings the game shared saved where they changed and let
-    /// go of. What runs a game calls it as the game stops: the engine's player as it quits, and an editor at
+    /// hidden and every document taken away, the settings the game shared saved where they changed and let go
+    /// of, and its network stopped, telling the other side. What runs a game calls it as the game stops: the engine's player as it quits, and an editor at
     /// Stop and before it loads the game's code again.
     /// </summary>
     /// <remarks>
@@ -93,6 +93,7 @@ public sealed unsafe partial class World
         ThrowIfDisposed();
         Ui.End(despawn: true);
         Preferences.LetGo();
+        _network?.Stop();
     }
 
     /// <summary>

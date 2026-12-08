@@ -287,6 +287,7 @@ public static class Player
         // changed. Its window's close is the game's to answer, as a quit from its code is: its plugins
         // told while the world is there, so what they save is saved.
         world.Application.Start(player, title, inEditor: false, settings.PackedFor ?? string.Empty, headless: window is null);
+        world.Application.Arguments = [.. args];
         if (window is not null)
         {
             world.Display.Start(window.Fullscreen, window.VSync, applies: true);

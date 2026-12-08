@@ -1465,7 +1465,12 @@ public sealed unsafe partial class World : IDisposable
         try
         {
             state.World.Time.Frame(*time);
-            return state.Frame(time->UnscaledDelta) ? 1 : 0;
+
+            // What arrived over the network before the game's systems read it, and what they sent after.
+            state.World._network?.BeginFrame();
+            bool stop = state.Frame(time->UnscaledDelta);
+            state.World._network?.EndFrame();
+            return stop ? 1 : 0;
         }
         catch (Exception error)
         {

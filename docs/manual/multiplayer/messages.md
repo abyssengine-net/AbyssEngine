@@ -1,0 +1,135 @@
+# Servers, players and messages
+
+`world.Network` connects copies of a game: a server and the players who join it. A server and its players send each other messages, structs of the game's own, over channels that deliver them surely or not.
+
+For now the network runs over UDP on Windows, Linux, macOS, Android and iOS, not in a browser, and nothing it sends is encrypted: play on a LAN, or test. Nothing is copied between copies of the game for you yet: each sends what the others need to know.
+
+## Start and stop
+
+| Call | Description |
+| --- | --- |
+| `Host(port, maxPlayers)` | Serves and plays at once: a host. Its own player is one of `maxPlayers`. |
+| `Serve(port, maxPlayers)` | Serves with no player of its own: a dedicated server. |
+| `Join(address)` | Joins the server at an address, such as `192.168.1.20:7777` or `play.example.com`. |
+| `Stop()` | Stops, telling the other side. The game stops its network as it ends, too. |
+
+The port is 7777 unless you give one, and 0 asks the system for any free port, which `Port` then says. `IsServer`, `IsClient`, `IsHost` and `IsActive` say what the game is doing.
+
+```csharp
+public sealed class Lobby : IPlugin
+{
+    public void Build(Schedule schedule) { }
+
+    public void Started(World world)
+    {
+        if (world.Application.Arguments.Contains("--serve"))
+        {
+            world.Network.Serve(port: 7777, maxPlayers: 16);
+        }
+    }
+}
+```
+
+`world.Application.Arguments` is the command line a built game was started with. Start a dedicated server with no window as `./SpaceRace --headless --serve` (see [Without a window](../graphics/display.md#without-a-window)).
+
+## Messages
+
+Mark a `partial` struct `[NetMessage]` to send it. It crosses as its bytes, so it holds numbers, `bool`s, vectors, enums, fixed texts and structs of these, but no `string`, array or class.
+
+```csharp
+[NetMessage]                                        // surely, in the order sent
+public partial struct ChatLine
+{
+    public NetPlayer From;
+    public FixedText128 Text;
+}
+
+[NetMessage(Channel = NetChannel.Unreliable)]       // maybe: sent again and again anyway
+public partial struct Moved
+{
+    public Vector2 Position;
+}
+```
+
+| Channel | Delivery | For |
+| --- | --- | --- |
+| `ReliableOrdered` | Surely, in the order sent. The default. | Chat, turns, what builds on what came before |
+| `Reliable` | Surely, in any order. | A pickup taken, a door opened |
+| `Unreliable` | Maybe, in any order. | Where something is, sent many times a second |
+
+A message is read as its own kind alone, so two kinds never mix. A message the game reads arrives in the frame after it was sent. Read it in a frame's system: it is gone the frame after.
+
+## The server's side
+
+`context.Network.Server` is the server's: its players, what they sent, and what to send them.
+
+```csharp
+schedule.Add("Chat", [], static context =>
+{
+    NetServer server = context.Network.Server;
+    if (!context.Network.IsServer)
+    {
+        return;
+    }
+
+    foreach (Received<ChatLine> line in server.Received<ChatLine>())
+    {
+        server.SendToAll(line.Message with { From = line.From });
+    }
+
+    foreach (NetPlayer joined in server.Joined)
+    {
+        server.Send(joined, new ChatLine { Text = "Welcome!" });
+    }
+});
+```
+
+| Member | Description |
+| --- | --- |
+| `Players` | The players on the server, a host's own among them. |
+| `Joined`, `Left` | Who joined and who left this frame, and why they left (`NetLeaveReason`). |
+| `Received<T>()` | The messages of kind `T` players sent, each with who sent it. |
+| `Send(player, message)` | Sends to one player. |
+| `SendToAll(message)`, `SendToAll(message, except)` | Sends to every player, or every player but one. |
+| `Kick(player)` | Lets a player go, telling them. |
+
+## A player's side
+
+`context.Network.Client` is a player's: its connection, what the server sent, and what to send it.
+
+| Member | Description |
+| --- | --- |
+| `IsConnected`, `IsConnecting` | Whether the server took this player, or is still to answer. |
+| `Player` | The server's number for this player, the same on the server and every player's machine. |
+| `JustConnected`, `JustDisconnected` | Whether the connection began or ended this frame. |
+| `DisconnectReason` | Why it ended: the player left, was kicked, timed out, the server was full, or plays another version. |
+| `Received<T>()` | The messages of kind `T` the server sent. |
+| `Send(message)` | Sends to the server. |
+
+A host has both sides. What its own player and its server send each other never crosses the network, so the same code serves a host, a dedicated server and a player.
+
+## Versions
+
+A player and a server play together only when they are the same game, version and engine: Player's **Product Name** and **Version** (see [Player settings](../getting-started/build.md#player-settings)) and the engine's version. Another is refused, and the player's `DisconnectReason` is `OtherVersion`.
+
+## Build errors and warnings
+
+| Code | Cause |
+| --- | --- |
+| `ABYSS073` | Error: a message must be a `partial` struct, not generic, inside `partial` types. |
+| `ABYSS074` | Error: a message holds a reference, such as a `string`. Hold text in a `FixedText64`. |
+| `ABYSS075` | Warning: a field holds a number that means something only in this copy of the game, such as an `EntityRef` or a `MeshId`, so the other side reads it as something else. Send what both sides know, such as a `NetPlayer`. |
+
+Mark a number of your own that is valid only while the game runs, such as a handle a native library gives out, `[ProcessLocal]`, so the build warns of it too.
+
+## In the Scripting API
+
+- [GameNetwork](../../api/abyss.core.gamenetwork.md): hosting, serving, joining and stopping.
+- [NetServer](../../api/abyss.core.netserver.md) and [NetClient](../../api/abyss.core.netclient.md): the two sides.
+- [NetMessageAttribute](../../api/abyss.core.netmessageattribute.md): a struct sent as a message.
+- [ProcessLocalAttribute](../../api/abyss.core.processlocalattribute.md): a number of this running copy of the game alone.
+
+## See also
+
+- [The window and display](../graphics/display.md)
+- [A game's start, flows and services](../scripting/lifecycle.md)

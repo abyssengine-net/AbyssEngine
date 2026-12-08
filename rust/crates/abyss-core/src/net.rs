@@ -1,0 +1,506 @@
+//! A game's network: a server, a player, or both at once - a host, which serves and plays - over
+//! UDP (`abyss_net`).
+//!
+//! # Twice a frame
+//!
+//! The game's C# drives it, crossing into the engine twice a frame and never once a message:
+//! [`Network::receive`] before the game's systems, which reads what arrived and hands back one
+//! batch of it, and [`Network::send`] after them, which takes one batch of what the systems sent
+//! and sends it. A message is bytes the C# frames itself; nothing here reads one.
+//!
+//! # A batch
+//!
+//! Each entry is a kind byte and what that kind carries, numbers little-endian, as the C# reads
+//! them where it runs.
+//!
+//! What arrived ([`Network::receive`]):
+//!
+//! | Kind | Carries |
+//! | --- | --- |
+//! | [`TO_SERVER`] | the player it came from (`u64`), the message's length (`u32`), the message |
+//! | [`TO_CLIENT`] | the message's length (`u32`), the message |
+//! | [`JOINED`] | the player (`u64`) |
+//! | [`LEFT`] | the player (`u64`), why ([`reason`], `u8`) |
+//! | [`CONNECTED`] | this player's own number (`u64`) |
+//! | [`DISCONNECTED`] | why (`u8`) |
+//!
+//! What to send ([`Network::send`]):
+//!
+//! | Kind | Carries |
+//! | --- | --- |
+//! | [`TO_SERVER`] | the channel (`u8`), the length (`u32`), the message |
+//! | [`TO_PLAYER`] | the player (`u64`), the channel, the length, the message |
+//! | [`TO_ALL`] | the player left out (`u64`, 0 for none), the channel, the length, the message |
+//!
+//! # A host's own player
+//!
+//! A host is a server with a player of its own, the server's first number
+//! ([`abyss_net::link::Server::reserve`]), whose messages never cross the network: what it sends
+//! the server is had back as the server's at the next [`Network::receive`], and what the server
+//! sends it as its own, a frame later, as from a player on the same machine.
+
+use std::net::{SocketAddr, ToSocketAddrs};
+use std::time::{Duration, Instant};
+
+use abyss_net::link::{Client, ClientId, ClientStatus, LinkSetup, Server, ServerEvent};
+use abyss_net::udp::{UdpClient, UdpServer};
+use abyss_net::{Bytes, DisconnectReason};
+use bevy_ecs::resource::Resource;
+
+use crate::error::{AbyssError, AbyssResult};
+
+/// A message to the server: what arrived from a player, or what a player sends.
+pub const TO_SERVER: u8 = 1;
+/// A message to this player, from the server.
+pub const TO_CLIENT: u8 = 2;
+/// A player joined the server.
+pub const JOINED: u8 = 3;
+/// A player left the server.
+pub const LEFT: u8 = 4;
+/// This player joined its server.
+pub const CONNECTED: u8 = 5;
+/// This player is no longer on its server.
+pub const DISCONNECTED: u8 = 6;
+/// A message from the server to one player.
+pub const TO_PLAYER: u8 = 7;
+/// A message from the server to every player but one, or all.
+pub const TO_ALL: u8 = 8;
+
+/// The port a game serves on and joins when it says none.
+pub const DEFAULT_PORT: u16 = 7777;
+
+/// The channels a message is sent on, as `abyss_net::DefaultChannel` numbers them.
+const CHANNELS: [u8; 3] = [0, 1, 2];
+
+/// What the network is doing, as the C# reads it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u32)]
+pub enum NetMode {
+    /// Nothing: no server, no player.
+    #[default]
+    Off = 0,
+    /// A server with no player of its own.
+    Server = 1,
+    /// A player of a server elsewhere.
+    Client = 2,
+    /// A server with a player of its own.
+    Host = 3,
+}
+
+/// Why a connection ended, as one byte of a batch.
+#[must_use]
+pub fn reason(why: DisconnectReason) -> u8 {
+    match why {
+        DisconnectReason::DisconnectedByClient => 1,
+        DisconnectReason::DisconnectedByServer => 2,
+        DisconnectReason::TimedOut => 3,
+        DisconnectReason::ServerFull => 4,
+        DisconnectReason::OtherProtocol => 5,
+        _ => 6,
+    }
+}
+
+/// The game's network, its batches kept between the frames that read them.
+#[derive(Resource, Default)]
+pub struct Network {
+    role: Role,
+    started: Option<Instant>,
+    /// What [`receive`](Self::receive) last handed back, kept for the C# to read.
+    received: Vec<u8>,
+    /// What happened that the next [`receive`](Self::receive) tells, besides what the transport
+    /// says: a host's own player joining.
+    told: Vec<u8>,
+}
+
+#[derive(Default)]
+enum Role {
+    #[default]
+    Off,
+    Server {
+        udp: Box<UdpServer>,
+        /// A host's own player.
+        host: Option<ClientId>,
+        /// What the host's own player sent the server, and what the server sent it.
+        to_server: Vec<Bytes>,
+        to_host: Vec<Bytes>,
+    },
+    Client {
+        udp: Box<UdpClient>,
+        /// What of its status the C# has been told.
+        told: ClientStatus,
+    },
+}
+
+impl Network {
+    /// What it is doing.
+    #[must_use]
+    pub fn mode(&self) -> NetMode {
+        match &self.role {
+            Role::Off => NetMode::Off,
+            Role::Server { host: None, .. } => NetMode::Server,
+            Role::Server { host: Some(_), .. } => NetMode::Host,
+            Role::Client { .. } => NetMode::Client,
+        }
+    }
+
+    /// This player's own number: a host's, or a player's once its server took it; 0 for none.
+    #[must_use]
+    pub fn player(&mut self) -> ClientId {
+        match &mut self.role {
+            Role::Server { host: Some(host), .. } => *host,
+            Role::Client { udp, .. } => match udp.client().status() {
+                ClientStatus::Connected(id) => id,
+                _ => 0,
+            },
+            _ => 0,
+        }
+    }
+
+    /// The port a server listens on: the one the system picked where it was asked for any; 0 for a
+    /// player.
+    #[must_use]
+    pub fn port(&self) -> u16 {
+        match &self.role {
+            Role::Server { udp, .. } => udp.local_addr().map_or(0, |address| address.port()),
+            _ => 0,
+        }
+    }
+
+    /// How many players a server has, a host's own among them; 0 for a player.
+    #[must_use]
+    pub fn player_count(&mut self) -> u32 {
+        match &mut self.role {
+            Role::Server { udp, host, .. } => {
+                udp.server().client_count() as u32 + u32::from(host.is_some())
+            }
+            _ => 0,
+        }
+    }
+
+    /// Serves on `port` of every network for up to `max_players`, its own among them where it
+    /// `hosts`, taking players of `protocol` alone. Whatever it did before is stopped first.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::Network`] where the port is taken, or the system will not give a socket;
+    /// [`AbyssError::InvalidChoice`] for no room for a player.
+    pub fn serve(
+        &mut self,
+        port: u16,
+        max_players: u32,
+        protocol: u64,
+        hosts: bool,
+    ) -> AbyssResult<()> {
+        if max_players == 0 {
+            return Err(AbyssError::InvalidChoice(
+                "a server has room for one player at least".to_owned(),
+            ));
+        }
+        // A host's own player takes one of the places.
+        let remote = max_players - u32::from(hosts);
+        self.stop();
+
+        let setup = LinkSetup { protocol, ..LinkSetup::default() };
+        let mut server = Server::new(setup, remote as usize, Duration::ZERO);
+        let host = hosts.then(|| server.reserve());
+        let address = SocketAddr::from(([0, 0, 0, 0], port));
+        let udp = UdpServer::bind(address, server)
+            .map_err(|why| AbyssError::Network(format!("cannot serve on port {port}: {why}")))?;
+        let port = udp.local_addr().map_or(port, |address| address.port());
+
+        self.started = Some(Instant::now());
+        self.role =
+            Role::Server { udp: Box::new(udp), host, to_server: Vec::new(), to_host: Vec::new() };
+        if let Some(host) = host {
+            self.told.push(JOINED);
+            self.told.extend_from_slice(&host.to_le_bytes());
+            self.told.push(CONNECTED);
+            self.told.extend_from_slice(&host.to_le_bytes());
+            bevy_log::info!("hosting on port {port}, as player {host}");
+        } else {
+            bevy_log::info!("serving on port {port}");
+        }
+        Ok(())
+    }
+
+    /// Joins the server at `address` - `play.example.com:7777`, `192.168.1.20`, the port
+    /// [`DEFAULT_PORT`] where it names none - as a player of `protocol`, `nonce` its own random
+    /// number for this attempt. Whatever it did before is stopped first.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::Network`] where the address names no machine, or the system will not give a
+    /// socket.
+    pub fn join(&mut self, address: &str, protocol: u64, nonce: u64) -> AbyssResult<()> {
+        let server = resolved(address)?;
+        self.stop();
+
+        let setup = LinkSetup { protocol, ..LinkSetup::default() };
+        let udp = UdpClient::connect(server, Client::new(setup, nonce, Duration::ZERO))
+            .map_err(|why| AbyssError::Network(format!("cannot join {address}: {why}")))?;
+        self.started = Some(Instant::now());
+        self.role = Role::Client { udp: Box::new(udp), told: ClientStatus::Connecting };
+        bevy_log::info!("joining {server}");
+        Ok(())
+    }
+
+    /// Stops: a server lets every player go and a player leaves, each telling the other side.
+    pub fn stop(&mut self) {
+        let now = self.now();
+        match std::mem::take(&mut self.role) {
+            Role::Off => {}
+            Role::Server { mut udp, .. } => {
+                udp.server().disconnect_all();
+                udp.write(now);
+                bevy_log::info!("stopped serving");
+            }
+            Role::Client { mut udp, .. } => {
+                udp.client().disconnect();
+                udp.write(now);
+                bevy_log::info!("left the server");
+            }
+        }
+        self.told.clear();
+        self.received.clear();
+    }
+
+    /// Lets `player` go, telling it so; nothing for a player the server does not have, or a host's
+    /// own.
+    pub fn kick(&mut self, player: ClientId) {
+        if let Role::Server { udp, .. } = &mut self.role {
+            udp.server().disconnect(player);
+        }
+    }
+
+    /// Reads what arrived since the last frame, and hands it back as one batch (see the module's
+    /// notes), kept until the next call.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::Network`] where the socket can no longer be read; the network is stopped then.
+    pub fn receive(&mut self) -> AbyssResult<&[u8]> {
+        self.received.clear();
+        self.received.append(&mut self.told);
+
+        let read = match &mut self.role {
+            Role::Off => Ok(()),
+            Role::Server { udp, host, to_server, to_host } => {
+                let read = udp.read();
+                let server = udp.server();
+                while let Some(event) = server.take_event() {
+                    match event {
+                        ServerEvent::Connected(player) => {
+                            self.received.push(JOINED);
+                            self.received.extend_from_slice(&player.to_le_bytes());
+                        }
+                        ServerEvent::Disconnected(player, why) => {
+                            self.received.push(LEFT);
+                            self.received.extend_from_slice(&player.to_le_bytes());
+                            self.received.push(reason(why));
+                        }
+                    }
+                }
+                let players: Vec<ClientId> = server.clients().collect();
+                for player in players {
+                    for channel in CHANNELS {
+                        while let Some(message) = server.receive_message(player, channel) {
+                            entry(&mut self.received, TO_SERVER, Some(player), &message);
+                        }
+                    }
+                }
+                if let Some(host) = *host {
+                    for message in to_server.drain(..) {
+                        entry(&mut self.received, TO_SERVER, Some(host), &message);
+                    }
+                    for message in to_host.drain(..) {
+                        entry(&mut self.received, TO_CLIENT, None, &message);
+                    }
+                }
+                read
+            }
+            Role::Client { udp, told } => {
+                let read = udp.read();
+                let client = udp.client();
+                for channel in CHANNELS {
+                    while let Some(message) = client.receive_message(channel) {
+                        entry(&mut self.received, TO_CLIENT, None, &message);
+                    }
+                }
+                let status = client.status();
+                if status != *told {
+                    match status {
+                        ClientStatus::Connected(player) => {
+                            self.received.push(CONNECTED);
+                            self.received.extend_from_slice(&player.to_le_bytes());
+                        }
+                        ClientStatus::Disconnected(why) => {
+                            self.received.push(DISCONNECTED);
+                            self.received.push(reason(why));
+                        }
+                        ClientStatus::Connecting => {}
+                    }
+                    *told = status;
+                }
+                read
+            }
+        };
+
+        if let Err(why) = read {
+            self.stop();
+            return Err(AbyssError::Network(format!("the network can no longer be read: {why}")));
+        }
+        Ok(&self.received)
+    }
+
+    /// Sends one batch of what the game sent this frame (see the module's notes), and what the
+    /// connections have to say besides. What makes no sense for what it is doing - a player
+    /// sending to another player - is dropped.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidChoice`] for a batch cut short or of a kind it does not know, sending
+    /// nothing of what followed.
+    pub fn send(&mut self, batch: &[u8]) -> AbyssResult<()> {
+        let now = self.now();
+        let mut reader = Reader(batch);
+        let result = loop {
+            let Some(kind) = reader.byte() else {
+                break Ok(());
+            };
+            let target = match kind {
+                TO_SERVER => None,
+                TO_PLAYER | TO_ALL => match reader.number() {
+                    Some(player) => Some(player),
+                    None => break Err(cut_short()),
+                },
+                other => {
+                    break Err(AbyssError::InvalidChoice(format!(
+                        "a network batch has no entry of kind {other}"
+                    )));
+                }
+            };
+            let (Some(channel), Some(message)) = (reader.byte(), reader.message()) else {
+                break Err(cut_short());
+            };
+            if !CHANNELS.contains(&channel) {
+                break Err(AbyssError::InvalidChoice(format!(
+                    "a message is sent on channel 0, 1 or 2, not {channel}"
+                )));
+            }
+            let message = Bytes::copy_from_slice(message);
+
+            match (&mut self.role, kind) {
+                (Role::Server { udp, host, to_server, to_host }, _) => match (kind, target) {
+                    (TO_SERVER, _) if host.is_some() => to_server.push(message),
+                    (TO_PLAYER, Some(player)) if Some(player) == *host => to_host.push(message),
+                    (TO_PLAYER, Some(player)) => udp.server().send(player, channel, message),
+                    (TO_ALL, Some(except)) => {
+                        if host.is_some() && *host != Some(except) {
+                            to_host.push(message.clone());
+                        }
+                        let except = (except != 0).then_some(except);
+                        udp.server().broadcast(channel, message, except);
+                    }
+                    _ => {}
+                },
+                (Role::Client { udp, .. }, TO_SERVER) => udp.client().send(channel, message),
+                _ => {}
+            }
+        };
+
+        match &mut self.role {
+            Role::Server { udp, .. } => udp.write(now),
+            Role::Client { udp, .. } => udp.write(now),
+            Role::Off => {}
+        }
+        result
+    }
+
+    /// The network's clock: how long since it started.
+    fn now(&self) -> Duration {
+        self.started.map_or(Duration::ZERO, |started| started.elapsed())
+    }
+}
+
+impl Drop for Network {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// `address` as the first machine it names, a numbered one, or one its name finds: the port
+/// [`DEFAULT_PORT`] where it says none.
+fn resolved(address: &str) -> AbyssResult<SocketAddr> {
+    let address = address.trim();
+    let with_port = if address.parse::<SocketAddr>().is_ok() || has_port(address) {
+        address.to_owned()
+    } else if address.contains(':') && !address.starts_with('[') {
+        format!("[{address}]:{DEFAULT_PORT}")
+    } else {
+        format!("{address}:{DEFAULT_PORT}")
+    };
+    let mut found = with_port
+        .to_socket_addrs()
+        .map_err(|why| AbyssError::Network(format!("{address} names no machine: {why}")))?;
+    found.next().ok_or_else(|| AbyssError::Network(format!("{address} names no machine")))
+}
+
+/// Whether `address` ends in a port of its own: `name:7777`, `[::1]:7777`.
+fn has_port(address: &str) -> bool {
+    let Some((before, port)) = address.rsplit_once(':') else {
+        return false;
+    };
+    port.parse::<u16>().is_ok() && (before.ends_with(']') || !before.contains(':'))
+}
+
+fn entry(batch: &mut Vec<u8>, kind: u8, from: Option<ClientId>, message: &[u8]) {
+    batch.push(kind);
+    if let Some(from) = from {
+        batch.extend_from_slice(&from.to_le_bytes());
+    }
+    batch.extend_from_slice(&(message.len() as u32).to_le_bytes());
+    batch.extend_from_slice(message);
+}
+
+fn cut_short() -> AbyssError {
+    AbyssError::InvalidChoice("a network batch ends inside an entry".to_owned())
+}
+
+/// A batch, read from the front.
+struct Reader<'a>(&'a [u8]);
+
+impl<'a> Reader<'a> {
+    fn byte(&mut self) -> Option<u8> {
+        let (&first, rest) = self.0.split_first()?;
+        self.0 = rest;
+        Some(first)
+    }
+
+    fn number(&mut self) -> Option<u64> {
+        let (bytes, rest) = self.0.split_first_chunk::<8>()?;
+        self.0 = rest;
+        Some(u64::from_le_bytes(*bytes))
+    }
+
+    fn message(&mut self) -> Option<&'a [u8]> {
+        let (length, rest) = self.0.split_first_chunk::<4>()?;
+        let length = u32::from_le_bytes(*length) as usize;
+        let message = rest.get(..length)?;
+        self.0 = &rest[length..];
+        Some(message)
+    }
+}
+
+impl crate::world::AbyssWorld {
+    /// The world's network, made as it is first asked for.
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn network(&mut self) -> AbyssResult<bevy_ecs::change_detection::Mut<'_, Network>> {
+        Ok(self.try_bevy_world_mut()?.get_resource_or_init::<Network>())
+    }
+}
+
+#[cfg(test)]
+mod tests;

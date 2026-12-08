@@ -1,0 +1,254 @@
+use std::time::{Duration, Instant};
+
+use super::*;
+
+const PROTOCOL: u64 = 0x5EED;
+
+/// One entry of a batch that arrived, as the C# reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Arrived {
+    ToServer(ClientId, Vec<u8>),
+    ToClient(Vec<u8>),
+    Joined(ClientId),
+    Left(ClientId, u8),
+    Connected(ClientId),
+    Disconnected(u8),
+}
+
+fn read(batch: &[u8]) -> Vec<Arrived> {
+    let mut reader = Reader(batch);
+    let mut arrived = Vec::new();
+    while let Some(kind) = reader.byte() {
+        arrived.push(match kind {
+            TO_SERVER => {
+                let from = reader.number().unwrap();
+                Arrived::ToServer(from, reader.message().unwrap().to_vec())
+            }
+            TO_CLIENT => Arrived::ToClient(reader.message().unwrap().to_vec()),
+            JOINED => Arrived::Joined(reader.number().unwrap()),
+            LEFT => Arrived::Left(reader.number().unwrap(), reader.byte().unwrap()),
+            CONNECTED => Arrived::Connected(reader.number().unwrap()),
+            DISCONNECTED => Arrived::Disconnected(reader.byte().unwrap()),
+            other => panic!("no entry of kind {other}"),
+        });
+    }
+    arrived
+}
+
+/// A batch to send, as the C# writes it.
+#[derive(Default)]
+struct Sending(Vec<u8>);
+
+impl Sending {
+    fn for_server(mut self, channel: u8, message: &[u8]) -> Self {
+        self.0.push(TO_SERVER);
+        self.message(channel, message)
+    }
+
+    fn for_player(mut self, player: ClientId, channel: u8, message: &[u8]) -> Self {
+        self.0.push(TO_PLAYER);
+        self.0.extend_from_slice(&player.to_le_bytes());
+        self.message(channel, message)
+    }
+
+    fn for_all(mut self, except: ClientId, channel: u8, message: &[u8]) -> Self {
+        self.0.push(TO_ALL);
+        self.0.extend_from_slice(&except.to_le_bytes());
+        self.message(channel, message)
+    }
+
+    fn message(mut self, channel: u8, message: &[u8]) -> Self {
+        self.0.push(channel);
+        self.0.extend_from_slice(&(message.len() as u32).to_le_bytes());
+        self.0.extend_from_slice(message);
+        self
+    }
+}
+
+/// Frames of every side, each receiving then sending nothing, until `done` says so of what they
+/// received, which is gathered per side; five seconds at most.
+fn frames(
+    sides: &mut [&mut Network],
+    mut done: impl FnMut(&[Vec<Arrived>]) -> bool,
+) -> Vec<Vec<Arrived>> {
+    let mut gathered = vec![Vec::new(); sides.len()];
+    let started = Instant::now();
+    loop {
+        for (side, network) in sides.iter_mut().enumerate() {
+            gathered[side].extend(read(network.receive().unwrap()));
+            network.send(&[]).unwrap();
+        }
+        if done(&gathered) {
+            return gathered;
+        }
+        assert!(started.elapsed() < Duration::from_secs(5), "never came: {gathered:?}");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+fn served(hosts: bool) -> (Network, String) {
+    let mut server = Network::default();
+    server.serve(0, 4, PROTOCOL, hosts).unwrap();
+    let address = format!("127.0.0.1:{}", server.port());
+    (server, address)
+}
+
+/// A server and a player on this machine: the player joins, both are told, and messages cross
+/// both ways, one to the player and one to everyone.
+#[test]
+fn a_player_joins_a_server_and_messages_cross() {
+    let (mut server, address) = served(false);
+    assert_eq!(server.mode(), NetMode::Server);
+    let mut player = Network::default();
+    player.join(&address, PROTOCOL, 11).unwrap();
+    assert_eq!(player.mode(), NetMode::Client);
+
+    let joined = frames(&mut [&mut server, &mut player], |seen| {
+        seen[0].contains(&Arrived::Joined(1)) && seen[1].contains(&Arrived::Connected(1))
+    });
+    assert_eq!(joined[0], [Arrived::Joined(1)]);
+    assert_eq!(player.player(), 1);
+    assert_eq!(server.player_count(), 1);
+
+    player.send(&Sending::default().for_server(2, b"ready").0).unwrap();
+    server.send(&Sending::default().for_player(1, 2, b"welcome").for_all(0, 0, b"tick").0).unwrap();
+    let talked =
+        frames(&mut [&mut server, &mut player], |seen| seen[0].len() == 1 && seen[1].len() == 2);
+    assert_eq!(talked[0], [Arrived::ToServer(1, b"ready".to_vec())]);
+    assert!(talked[1].contains(&Arrived::ToClient(b"welcome".to_vec())));
+    assert!(talked[1].contains(&Arrived::ToClient(b"tick".to_vec())));
+}
+
+/// A host is a server with a player of its own, number 1, joined and connected at once, whose
+/// messages to its server and from it never cross the network; a player from elsewhere is
+/// number 2, and a message to everyone reaches both.
+#[test]
+fn a_host_plays_on_its_own_server() {
+    let (mut host, address) = served(true);
+    assert_eq!((host.mode(), host.player(), host.player_count()), (NetMode::Host, 1, 1));
+    assert_eq!(read(host.receive().unwrap()), [Arrived::Joined(1), Arrived::Connected(1)]);
+
+    host.send(
+        &Sending::default().for_server(2, b"from the host").for_player(1, 2, b"to the host").0,
+    )
+    .unwrap();
+    assert_eq!(
+        read(host.receive().unwrap()),
+        [
+            Arrived::ToServer(1, b"from the host".to_vec()),
+            Arrived::ToClient(b"to the host".to_vec())
+        ]
+    );
+
+    let mut player = Network::default();
+    player.join(&address, PROTOCOL, 12).unwrap();
+    frames(&mut [&mut host, &mut player], |seen| seen[1].contains(&Arrived::Connected(2)));
+    assert_eq!(host.player_count(), 2);
+
+    host.send(&Sending::default().for_all(0, 2, b"everyone").0).unwrap();
+    host.send(&Sending::default().for_all(2, 2, b"all but 2").0).unwrap();
+    let heard = frames(&mut [&mut host, &mut player], |seen| {
+        seen[0].len() == 2 && seen[1].contains(&Arrived::ToClient(b"everyone".to_vec()))
+    });
+    assert_eq!(
+        heard[0],
+        [Arrived::ToClient(b"everyone".to_vec()), Arrived::ToClient(b"all but 2".to_vec())]
+    );
+    assert!(!heard[1].contains(&Arrived::ToClient(b"all but 2".to_vec())));
+}
+
+/// Stopping tells the other side: a player leaving is told the server, and a server stopping, its
+/// players.
+#[test]
+fn stopping_is_told_the_other_side() {
+    let (mut server, address) = served(false);
+    let mut first = Network::default();
+    let mut second = Network::default();
+    first.join(&address, PROTOCOL, 21).unwrap();
+    second.join(&address, PROTOCOL, 22).unwrap();
+    frames(&mut [&mut server, &mut first, &mut second], |seen| {
+        seen[1]
+            .iter()
+            .chain(&seen[2])
+            .filter(|entry| matches!(entry, Arrived::Connected(_)))
+            .count()
+            == 2
+    });
+
+    let leaving = first.player();
+    first.stop();
+    assert_eq!(first.mode(), NetMode::Off);
+    let left = frames(&mut [&mut server], |seen| {
+        seen[0].iter().any(|entry| matches!(entry, Arrived::Left(..)))
+    });
+    assert_eq!(left[0], [Arrived::Left(leaving, reason(DisconnectReason::DisconnectedByClient))]);
+
+    server.stop();
+    let told = frames(&mut [&mut second], |seen| !seen[0].is_empty());
+    assert_eq!(told[0], [Arrived::Disconnected(reason(DisconnectReason::DisconnectedByServer))]);
+}
+
+/// A player of another version of the game is told so, and the server never hears of it.
+#[test]
+fn a_player_of_another_version_is_refused() {
+    let (mut server, address) = served(false);
+    let mut player = Network::default();
+    player.join(&address, PROTOCOL + 1, 31).unwrap();
+
+    let refused = frames(&mut [&mut server, &mut player], |seen| !seen[1].is_empty());
+    assert_eq!(refused[1], [Arrived::Disconnected(reason(DisconnectReason::OtherProtocol))]);
+    assert!(refused[0].is_empty());
+}
+
+/// A server lets a player go, and the player is told.
+#[test]
+fn a_server_lets_a_player_go() {
+    let (mut server, address) = served(false);
+    let mut player = Network::default();
+    player.join(&address, PROTOCOL, 41).unwrap();
+    frames(&mut [&mut server, &mut player], |seen| seen[1].contains(&Arrived::Connected(1)));
+
+    server.kick(1);
+    let told = frames(&mut [&mut server, &mut player], |seen| !seen[1].is_empty());
+    assert_eq!(told[1], [Arrived::Disconnected(reason(DisconnectReason::DisconnectedByServer))]);
+    assert_eq!(told[0], [Arrived::Left(1, reason(DisconnectReason::DisconnectedByServer))]);
+    assert_eq!(server.player_count(), 0);
+}
+
+/// An address is a machine and a port, the default port where it names none; one that names no
+/// machine is refused, saying so, and a port another server has is too.
+#[test]
+fn addresses_and_ports() {
+    assert_eq!(resolved("127.0.0.1:9000").unwrap().port(), 9000);
+    assert_eq!(resolved("127.0.0.1").unwrap().port(), DEFAULT_PORT);
+    assert_eq!(resolved("[::1]:9000").unwrap().port(), 9000);
+    assert_eq!(resolved("::1").unwrap().port(), DEFAULT_PORT);
+    assert_eq!(resolved("localhost").unwrap().port(), DEFAULT_PORT);
+    assert!(matches!(resolved("no such machine.invalid"), Err(AbyssError::Network(_))));
+
+    let (server, _) = served(false);
+    let mut another = Network::default();
+    let taken = another.serve(server.port(), 4, PROTOCOL, false);
+    assert!(matches!(taken, Err(AbyssError::Network(why)) if why.contains("cannot serve")));
+    assert_eq!(another.mode(), NetMode::Off);
+    assert!(matches!(another.serve(0, 0, PROTOCOL, false), Err(AbyssError::InvalidChoice(_))));
+}
+
+/// A batch cut short, of a kind no batch has, or naming no channel there is, is refused, and what
+/// came before it is sent.
+#[test]
+fn a_wrong_batch_is_refused() {
+    let (mut server, _) = served(true);
+    server.receive().unwrap();
+    let whole = Sending::default().for_server(2, b"kept").0;
+
+    let mut cut = whole.clone();
+    cut.extend_from_slice(&Sending::default().for_server(2, b"cut").0[..4]);
+    assert!(matches!(server.send(&cut), Err(AbyssError::InvalidChoice(_))));
+    assert!(matches!(server.send(&[99]), Err(AbyssError::InvalidChoice(_))));
+    assert!(matches!(
+        server.send(&Sending::default().for_server(3, b"no channel").0),
+        Err(AbyssError::InvalidChoice(_))
+    ));
+    assert_eq!(read(server.receive().unwrap()), [Arrived::ToServer(1, b"kept".to_vec())]);
+}

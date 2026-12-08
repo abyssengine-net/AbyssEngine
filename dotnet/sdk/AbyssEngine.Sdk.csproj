@@ -66,7 +66,7 @@
       <AbyssSdkNative>$(AbyssNativePrefix)abyss_ffi$(AbyssNativeExtension)</AbyssSdkNative>
       <AbyssSdkWorkspace>$([System.IO.File]::ReadAllText('$(AbyssRustRoot)Cargo.toml'))</AbyssSdkWorkspace>
       <!-- The engine's workspace with the crates a player and the editor's library are built from alone: its benchmarks and samples are not packed. -->
-      <AbyssSdkWorkspace>$([System.Text.RegularExpressions.Regex]::Replace('$(AbyssSdkWorkspace)', 'members = \[[^\]]*\]', 'members = ["crates/abyss-core", "crates/abyss-ffi", "crates/abyss-macros", "crates/abyss-player", "crates/abyss-astcenc"]'))</AbyssSdkWorkspace>
+      <AbyssSdkWorkspace>$([System.Text.RegularExpressions.Regex]::Replace('$(AbyssSdkWorkspace)', 'members = \[[^\]]*\]', 'members = ["crates/abyss-core", "crates/abyss-ffi", "crates/abyss-macros", "crates/abyss-net", "crates/abyss-player", "crates/abyss-astcenc"]'))</AbyssSdkWorkspace>
     </PropertyGroup>
 
     <Error Condition="!Exists('$(AbyssTargetRoot)$(AbyssCargoProfile)\$(AbyssSdkNative)')" Text="The engine's native library, '$(AbyssTargetRoot)$(AbyssCargoProfile)\$(AbyssSdkNative)', is not built; Abyss.Native builds it." />
@@ -87,6 +87,8 @@
       <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-core\**\*" Exclude="$(AbyssRustRoot)crates\abyss-core\target\**" PackagePath="rust/crates/abyss-core/" />
       <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-ffi\**\*" Exclude="$(AbyssRustRoot)crates\abyss-ffi\target\**" PackagePath="rust/crates/abyss-ffi/" />
       <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-macros\**\*" Exclude="$(AbyssRustRoot)crates\abyss-macros\target\**" PackagePath="rust/crates/abyss-macros/" />
+      <!-- The engine's networking, which abyss-core plays a game's network with. -->
+      <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-net\**\*" Exclude="$(AbyssRustRoot)crates\abyss-net\target\**" PackagePath="rust/crates/abyss-net/" />
       <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-player\**\*" Exclude="$(AbyssRustRoot)crates\abyss-player\target\**" PackagePath="rust/crates/abyss-player/" />
       <!-- ARM's ASTC encoder, which the editor's library compresses a phone's textures with, as a game whose Rust is its own builds that library. -->
       <TfmSpecificPackageFile Include="$(AbyssRustRoot)crates\abyss-astcenc\**\*" Exclude="$(AbyssRustRoot)crates\abyss-astcenc\target\**" PackagePath="rust/crates/abyss-astcenc/" />

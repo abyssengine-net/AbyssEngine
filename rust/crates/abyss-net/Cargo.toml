@@ -1,0 +1,23 @@
+# The engine's networking: connections between a game's server and its players, and messages on
+# channels between them, reliable or not. Bevy-free and sans-IO at its heart - datagrams in, datagrams
+# out, the caller's clock - so the same code runs natively, in a browser and in a relay; the
+# transports (`udp`) are thin. See `src/lib.rs`.
+#
+# Its channels, packets and per-connection state are renet's (2.0.1, github.com/lucaspoffo/renet,
+# MIT OR Apache-2.0; see CREDITS.md), copied in to be reshaped: the connection layer and the
+# transports under them are the engine's own.
+[package]
+name = "abyss-net"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# A message's bytes, shared between a channel and its resends without copying them.
+bytes = { workspace = true }
+# A packet's fields read and written in network byte order, as renet's packets are.
+octets = { workspace = true }
+log = { workspace = true }

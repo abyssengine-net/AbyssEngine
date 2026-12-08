@@ -1,0 +1,279 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Abyss.Native;
+
+namespace Abyss.Core.Tests;
+
+/// <summary>A line of chat: what a player says, and a number of the game's.</summary>
+[NetMessage]
+public partial struct TestChat
+{
+    /// <summary>What is said.</summary>
+    public FixedText64 Text;
+
+    /// <summary>A number of the game's.</summary>
+    public int Number;
+}
+
+/// <summary>Where something moved to, sent maybe and in any order.</summary>
+[NetMessage(Channel = NetChannel.Unreliable)]
+public partial struct TestMoved
+{
+    /// <summary>Across.</summary>
+    public float X;
+}
+
+/// <summary>
+/// The game's network as a game uses it: worlds in this process serving, hosting and joining over this machine's own
+/// network, their frames run by hand as the engine's loop runs them, and messages crossing as structs.
+/// </summary>
+public sealed class NetworkTests
+{
+    private static World Game(string product = "Network Tests")
+    {
+        World world = World.Create();
+        world.Application.Start(new PlayerSettings(), product, inEditor: false);
+        return world;
+    }
+
+    /// <summary>
+    /// Frames of every world, each reading what arrived, doing what <paramref name="each"/> does, and sending, until
+    /// <paramref name="done"/> says so; five seconds at most.
+    /// </summary>
+    private static void Frames(World[] worlds, Func<bool> done, Action? each = null)
+    {
+        var clock = Stopwatch.StartNew();
+        while (true)
+        {
+            foreach (World world in worlds)
+            {
+                world.Network.BeginFrame();
+            }
+
+            each?.Invoke();
+            bool finished = done();
+            foreach (World world in worlds)
+            {
+                world.Network.EndFrame();
+            }
+
+            if (finished)
+            {
+                return;
+            }
+
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), "it never came");
+            Thread.Sleep(2);
+        }
+    }
+
+    /// <summary>
+    /// A dedicated server and a player: the player joins, both are told, and messages cross as structs both ways - one
+    /// to the server, read with who sent it, and one to everyone.
+    /// </summary>
+    [Fact]
+    public void APlayerJoinsAndMessagesCrossBothWays()
+    {
+        using World server = Game();
+        using World player = Game();
+        server.Network.Serve(port: 0, maxPlayers: 4);
+        Assert.True(server.Network.IsServer && !server.Network.IsClient && server.Network.Port > 0);
+        player.Network.Join($"127.0.0.1:{server.Network.Port}");
+        Assert.True(player.Network.Client.IsConnecting);
+
+        var joined = new List<NetPlayer>();
+        Frames([server, player], () => player.Network.Client.IsConnected && joined.Count == 1, () => joined.AddRange(server.Network.Server.Joined));
+        NetPlayer me = player.Network.Client.Player;
+        Assert.Equal([me], joined);
+        Assert.Equal([me], server.Network.Server.Players);
+
+        player.Network.Client.Send(new TestChat { Text = "hello", Number = 7 });
+        var heard = new List<Received<TestChat>>();
+        Frames([server, player], () => heard.Count == 1, () =>
+        {
+            foreach (Received<TestChat> line in server.Network.Server.Received<TestChat>())
+            {
+                heard.Add(line);
+            }
+        });
+        Assert.Equal(me, heard[0].From);
+        Assert.Equal(("hello", 7), (heard[0].Message.Text.ToString(), heard[0].Message.Number));
+
+        server.Network.Server.SendToAll(new TestChat { Text = "welcome", Number = 1 });
+        var told = new List<TestChat>();
+        Frames([server, player], () => told.Count == 1, () =>
+        {
+            foreach (TestChat line in player.Network.Client.Received<TestChat>())
+            {
+                told.Add(line);
+            }
+        });
+        Assert.Equal("welcome", told[0].Text.ToString());
+    }
+
+    /// <summary>
+    /// A host serves and plays at once: its own player joined and connected from the first frame, and what it and its
+    /// server send each other arrives the next frame, never crossing the network; a player from elsewhere joins too.
+    /// </summary>
+    [Fact]
+    public void AHostPlaysOnItsOwnServer()
+    {
+        using World host = Game();
+        host.Network.Host(port: 0, maxPlayers: 4);
+        Assert.True(host.Network.IsHost && host.Network.IsServer && host.Network.IsClient);
+
+        host.Network.BeginFrame();
+        NetPlayer own = host.Network.Client.Player;
+        Assert.True(host.Network.Client.JustConnected);
+        Assert.Equal([own], host.Network.Server.Joined.ToArray());
+        host.Network.Client.Send(new TestChat { Text = "from the host" });
+        host.Network.Server.Send(own, new TestChat { Text = "to the host" });
+        host.Network.EndFrame();
+
+        host.Network.BeginFrame();
+        Received<TestChat> heard = Assert.Single(Read(host.Network.Server.Received<TestChat>()));
+        Assert.Equal((own, "from the host"), (heard.From, heard.Message.Text.ToString()));
+        Assert.Equal("to the host", Assert.Single(Read(host.Network.Client.Received<TestChat>())).Text.ToString());
+        host.Network.EndFrame();
+
+        using World player = Game();
+        player.Network.Join($"127.0.0.1:{host.Network.Port}");
+        Frames([host, player], () => player.Network.Client.IsConnected);
+        Assert.Equal(2, host.Network.Server.Players.Count);
+    }
+
+    /// <summary>A player of another version of the game - another Product - is refused, and told why.</summary>
+    [Fact]
+    public void APlayerOfAnotherVersionIsRefused()
+    {
+        using World server = Game("One Game");
+        using World player = Game("Another Game");
+        server.Network.Serve(port: 0);
+        player.Network.Join($"127.0.0.1:{server.Network.Port}");
+        Assert.NotEqual(server.Network.Protocol, player.Network.Protocol);
+
+        Frames([server, player], () => player.Network.Client.JustDisconnected);
+        Assert.Equal(NetLeaveReason.OtherVersion, player.Network.Client.DisconnectReason);
+        Assert.Empty(server.Network.Server.Players);
+    }
+
+    /// <summary>Leaving is told the other side: a player that stops, and one the server kicks.</summary>
+    [Fact]
+    public void LeavingIsToldTheOtherSide()
+    {
+        using World server = Game();
+        using World first = Game();
+        using World second = Game();
+        server.Network.Serve(port: 0);
+        first.Network.Join($"127.0.0.1:{server.Network.Port}");
+        second.Network.Join($"127.0.0.1:{server.Network.Port}");
+        Frames([server, first, second], () => first.Network.Client.IsConnected && second.Network.Client.IsConnected);
+
+        NetPlayer leaving = first.Network.Client.Player;
+        first.Network.Stop();
+        Assert.False(first.Network.IsActive);
+        var left = new List<NetLeft>();
+        Frames([server, second], () => left.Count == 1, () => left.AddRange(server.Network.Server.Left));
+        Assert.Equal(new NetLeft(leaving, NetLeaveReason.Left), left[0]);
+
+        server.Network.Server.Kick(second.Network.Client.Player);
+        Frames([server, second], () => second.Network.Client.JustDisconnected);
+        Assert.Equal(NetLeaveReason.Kicked, second.Network.Client.DisconnectReason);
+        Assert.Empty(server.Network.Server.Players);
+    }
+
+    /// <summary>A message is read as what it is, of the size it is: another kind arrived is not read as this one.</summary>
+    [Fact]
+    public void AMessageIsReadAsItsOwnKindAlone()
+    {
+        using World host = Game();
+        host.Network.Host(port: 0);
+        host.Network.BeginFrame();
+        host.Network.Client.Send(new TestMoved { X = 2.5f });
+        host.Network.Client.Send(new TestChat { Text = "chat" });
+        host.Network.EndFrame();
+
+        host.Network.BeginFrame();
+        Assert.Equal(2.5f, Assert.Single(Read(host.Network.Server.Received<TestMoved>())).Message.X);
+        Assert.Equal("chat", Assert.Single(Read(host.Network.Server.Received<TestChat>())).Message.Text.ToString());
+        host.Network.EndFrame();
+    }
+
+    /// <summary>Reading a frame's messages allocates nothing, however many there are.</summary>
+    [Fact]
+    public void ReadingMessagesAllocatesNothing()
+    {
+        using World host = Game();
+        host.Network.Host(port: 0);
+        host.Network.BeginFrame();
+        for (int number = 0; number < 50; number++)
+        {
+            host.Network.Client.Send(new TestChat { Number = number });
+        }
+
+        host.Network.EndFrame();
+        host.Network.BeginFrame();
+        int sum = 0;
+        foreach (Received<TestChat> warm in host.Network.Server.Received<TestChat>())
+        {
+            sum += warm.Message.Number;
+        }
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        foreach (Received<TestChat> line in host.Network.Server.Received<TestChat>())
+        {
+            sum += line.Message.Number;
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(2 * 1225, sum);
+        host.Network.EndFrame();
+    }
+
+    /// <summary>Sending as what the game is not is refused, saying so; reading as it is not reads nothing.</summary>
+    [Fact]
+    public void SendingAsWhatTheGameIsNotIsRefused()
+    {
+        using World world = Game();
+        Assert.False(world.Network.IsActive);
+        Assert.Throws<InvalidOperationException>(() => world.Network.Server.SendToAll(new TestChat()));
+        Assert.Throws<InvalidOperationException>(() => world.Network.Client.Send(new TestChat()));
+        Assert.Empty(Read(world.Network.Server.Received<TestChat>()));
+        Assert.Throws<ArgumentOutOfRangeException>(() => world.Network.Serve(port: 70_000));
+        AbyssException refused = Assert.Throws<AbyssException>(() => world.Network.Join("no such machine.invalid"));
+        Assert.Equal(AbyssStatus.Network, refused.Status);
+    }
+
+    /// <summary>What the network is doing crosses as a record laid out as the engine writes it (<c>abyss_ffi::net</c>'s own test).</summary>
+    [Fact]
+    public unsafe void TheStateIsLaidOutAsTheEngineWritesIt()
+    {
+        Assert.Equal(24, sizeof(NativeNetState));
+        Assert.Equal(8, (int)Marshal.OffsetOf<NativeNetState>(nameof(NativeNetState.Player)));
+        Assert.Equal(16, (int)Marshal.OffsetOf<NativeNetState>(nameof(NativeNetState.Players)));
+    }
+
+    private static List<Received<T>> Read<T>(ServerMessages<T> messages)
+        where T : unmanaged, INetMessage
+    {
+        var read = new List<Received<T>>();
+        foreach (Received<T> message in messages)
+        {
+            read.Add(message);
+        }
+
+        return read;
+    }
+
+    private static List<T> Read<T>(ClientMessages<T> messages)
+        where T : unmanaged, INetMessage
+    {
+        var read = new List<T>();
+        foreach (T message in messages)
+        {
+            read.Add(message);
+        }
+
+        return read;
+    }
+}

@@ -550,6 +550,18 @@
           "summary": "Allocation-free enumerator over ChunkCollection."
         },
         {
+          "page": "abyss.core.clientmessages-1",
+          "title": "ClientMessages<T>",
+          "kind": "Struct",
+          "summary": "The messages of one kind a player received this frame: what foreach walks, allocating nothing."
+        },
+        {
+          "page": "abyss.core.clientmessages-1.enumerator",
+          "title": "ClientMessages<T>.Enumerator",
+          "kind": "Struct",
+          "summary": "Walks the messages."
+        },
+        {
           "page": "abyss.core.clipaddress",
           "title": "ClipAddress",
           "kind": "Class",
@@ -1300,6 +1312,12 @@
           "summary": "Which of a game's systems run on a world's frames."
         },
         {
+          "page": "abyss.core.gamenetwork",
+          "title": "GameNetwork",
+          "kind": "Class",
+          "summary": "The game's network: a server, a player of one, or both at once (a host, who plays on its own server); from World.Network."
+        },
+        {
           "page": "abyss.core.gamepackages",
           "title": "GamePackages",
           "kind": "Class",
@@ -1400,6 +1418,12 @@
           "title": "HideInInspectorAttribute",
           "kind": "Class",
           "summary": "Leaves a field out of the inspector's normal view."
+        },
+        {
+          "page": "abyss.core.inetmessage",
+          "title": "INetMessage",
+          "kind": "Interface",
+          "summary": "A message the game sends over the network: what the build makes of a struct marked NetMessageAttribute."
         },
         {
           "page": "abyss.core.iplugin",
@@ -2098,6 +2122,48 @@
           "summary": "A body of engine work written in Rust that a Schedule runs as a system alongside C# ones."
         },
         {
+          "page": "abyss.core.netchannel",
+          "title": "NetChannel",
+          "kind": "Enum",
+          "summary": "How a message is delivered."
+        },
+        {
+          "page": "abyss.core.netclient",
+          "title": "NetClient",
+          "kind": "Class",
+          "summary": "A player's side of the game's network: its connection, what the server sent, and what to send it."
+        },
+        {
+          "page": "abyss.core.netleavereason",
+          "title": "NetLeaveReason",
+          "kind": "Enum",
+          "summary": "Why a player left a server, or a player's connection to it ended."
+        },
+        {
+          "page": "abyss.core.netleft",
+          "title": "NetLeft",
+          "kind": "Record struct",
+          "summary": "A player who left a server this frame, and why."
+        },
+        {
+          "page": "abyss.core.netmessageattribute",
+          "title": "NetMessageAttribute",
+          "kind": "Class",
+          "summary": "Marks a struct as a message the game sends over the network: the build makes it one (INetMessage), so it can be sent with NetServer.Send and NetClient.Send and read with their Received."
+        },
+        {
+          "page": "abyss.core.netplayer",
+          "title": "NetPlayer",
+          "kind": "Record struct",
+          "summary": "A player, by the server's number for it: the same on the server and on every player's machine."
+        },
+        {
+          "page": "abyss.core.netserver",
+          "title": "NetServer",
+          "kind": "Class",
+          "summary": "A server's side of the game's network: its players, what they sent, and what to send them."
+        },
+        {
           "page": "abyss.core.noise",
           "title": "Noise",
           "kind": "Record struct",
@@ -2530,6 +2596,12 @@
           "summary": "A player's own binding, in place of the game's: what PlayerInput.Rebind puts there."
         },
         {
+          "page": "abyss.core.received-1",
+          "title": "Received<T>",
+          "kind": "Record struct",
+          "summary": "A message a server received, and the player who sent it."
+        },
+        {
           "page": "abyss.core.recordingquality",
           "title": "RecordingQuality",
           "kind": "Enum",
@@ -2798,6 +2870,18 @@
           "title": "SerializeAllFieldsAttribute",
           "kind": "Class",
           "summary": "Makes a scene write every field of this component, even fields that hold what a load would give them anyway."
+        },
+        {
+          "page": "abyss.core.servermessages-1",
+          "title": "ServerMessages<T>",
+          "kind": "Struct",
+          "summary": "The messages of one kind a server received this frame, each with its sender: what foreach walks, allocating nothing."
+        },
+        {
+          "page": "abyss.core.servermessages-1.enumerator",
+          "title": "ServerMessages<T>.Enumerator",
+          "kind": "Struct",
+          "summary": "Walks the messages."
         },
         {
           "page": "abyss.core.services",

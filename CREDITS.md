@@ -19,7 +19,11 @@ Each is unchanged unless said otherwise, with its license file beside it.
 | [Dear ImGui](https://github.com/ocornut/imgui), copyright 2014-2024 Omar Cornut | `rust/crates/abyss-imgui/cimgui/imgui` | 1.91.6, docking (`947aa9c`) | MIT |
 | [cimgui](https://github.com/cimgui/cimgui), copyright 2015 Stephan Dilly | `rust/crates/abyss-imgui/cimgui` | 1.91.6dock (`970c614`) | MIT |
 | [wgpu-hal](https://github.com/gfx-rs/wgpu), copyright the wgpu developers | `rust/patches/wgpu-hal` | 30.0.2 | MIT OR Apache-2.0 |
+| [renet](https://github.com/lucaspoffo/renet), copyright 2021 Lucas Poffo | `rust/crates/abyss-net/src` (`channel`, `connection.rs`, `error.rs`, `packet.rs`, `stats.rs`) | 2.0.1 | MIT OR Apache-2.0, under MIT: `rust/crates/abyss-net/LICENSE-renet` |
 
+- **renet is changed**: its connection is `Connection`, its errors say why a connection ended as the engine's
+  own connection layer (`link.rs`) needs, and two nested conditions are joined as clippy asks. Its server and
+  its `renetcode` transport are not used.
 - **wgpu-hal is changed**: `src/vulkan/descriptor.rs` carries the fix of
   [gfx-rs/wgpu#10264](https://github.com/gfx-rs/wgpu/pull/10264). Only a game built for Android uses this copy.
 - **`shim/abyss_recast.cpp`** follows Recast's demo (`RecastDemo`, zlib, Mikko Mononen) for its tiled bake
@@ -82,6 +86,7 @@ Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright U
 | `blake3` | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
 | `block2` | MIT |
 | `bytemuck` | Zlib OR Apache-2.0 OR MIT |
+| `bytes` | MIT |
 | `chacha20poly1305` | Apache-2.0 OR MIT |
 | `getrandom` | MIT OR Apache-2.0 |
 | `gltf` | MIT OR Apache-2.0 |
@@ -97,6 +102,7 @@ Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright U
 | `nonmax` | MIT OR Apache-2.0 |
 | `objc2`, `objc2-foundation` | MIT |
 | `objc2-av-foundation`, `objc2-avf-audio`, `objc2-core-audio-types`, `objc2-core-foundation`, `objc2-core-media`, `objc2-core-video` | Zlib OR Apache-2.0 OR MIT |
+| `octets` | BSD-2-Clause |
 | `percent-encoding` | MIT OR Apache-2.0 |
 | `proc-macro2`, `quote`, `syn` | MIT OR Apache-2.0 |
 | `rtrb` | MIT OR Apache-2.0 |

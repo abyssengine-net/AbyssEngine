@@ -68,6 +68,14 @@ public bool IsHeadless { get; private set; }
 
 Whether it plays with no window, renderer or sound, as a dedicated server does: a built game started with `--headless`. Its frames are capped at its fixed rate, and its log goes to the terminal.
 
+### Arguments
+
+```csharp
+public IReadOnlyList<string> Arguments { get; internal set; }
+```
+
+The command line it was started with, without the program: a built game's, or `dotnet run`'s, such as `--headless --port 7777`. Empty in the editor and in a browser, which start a game with none.
+
 ### Quitting
 
 ```csharp

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/abyss-core", "crates/abyss-ffi", "crates/abyss-macros", "crates/abyss-player", "crates/abyss-bench", "crates/abyss-box2d", "crates/abyss-jolt", "crates/abyss-recast", "crates/abyss-astcenc", "crates/abyss-imgui"]
+members = ["crates/abyss-core", "crates/abyss-ffi", "crates/abyss-macros", "crates/abyss-player", "crates/abyss-bench", "crates/abyss-box2d", "crates/abyss-jolt", "crates/abyss-recast", "crates/abyss-astcenc", "crates/abyss-imgui", "crates/abyss-net"]
 
 [workspace.package]
 version = "0.16.0"
@@ -94,6 +94,12 @@ tracing-log = { version = "0.2", default-features = false, features = ["log-trac
 # How a message written from C# keeps the name its writer gave it: a `log` record's target is a
 # string chosen at run time, where a `tracing` event's is fixed where it is written.
 log = { version = "0.4", default-features = false, features = ["std"] }
+# A network message's bytes, shared between a channel and its resends without copying them
+# (`abyss-net`); already under Bevy, so this names it rather than adding it.
+bytes = "1"
+# A network packet's fields read and written in network byte order, as the channels renet wrote
+# (`abyss-net`) read and write them.
+octets = "0.3"
 # `zstd_rust` is what decompresses the tonemapping lookup tables above; `bevy_image` refuses to
 # build with `zstd` and no backend chosen, and the pure-Rust one needs no C toolchain. `png` is
 # what makes `ImageLoader` able to decode anything: without it the loader registers, accepts a
@@ -341,6 +347,7 @@ proc-macro2 = "1"
 # loads; a game's crate is built with it for the editor (`dotnet/build/Abyss.Native.targets`).
 abyss-core = { path = "crates/abyss-core", default-features = false }
 abyss-ffi = { path = "crates/abyss-ffi", default-features = false }
+abyss-net = { path = "crates/abyss-net" }
 abyss-player = { path = "crates/abyss-player" }
 
 [profile.release]

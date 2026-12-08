@@ -57,6 +57,14 @@ public PlayerInput Input { get; }
 
 Player zero's input actions this frame: `context.Input.Pressed("Jump")`, `context.Input.Vector("Move")` ([`PlayerInput`](abyss.core.playerinput.md)), read once a frame, so the same for every system and safe in parallel. Not inside [`SystemContext.ForEachChunkParallel`](abyss.core.systemcontext.md#foreachchunkparallel): ask before it.
 
+### Network
+
+```csharp
+public GameNetwork Network { get; }
+```
+
+The game's network: what players sent the server, `context.Network.Server.Received<Chat>()`, what the server sent this player, and what to send ([`GameNetwork`](abyss.core.gamenetwork.md)). Not in a parallel system, as what a system sends is the frame's: send from one that is not.
+
 ### Localization
 
 ```csharp

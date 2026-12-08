@@ -31,6 +31,7 @@ name = "abyss-core"
 version = "0.16.0"
 dependencies = [
  "abyss-astcenc",
+ "abyss-net",
  "astc-decode",
  "base64 0.22.1",
  "bcdec_rs",
@@ -174,6 +175,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "abyss-net"
+version = "0.16.0"
+dependencies = [
+ "bytes",
+ "log",
+ "octets",
 ]
 
 [[package]]
@@ -4581,6 +4591,12 @@ dependencies = [
  "objc2-core-location",
  "objc2-foundation 0.2.2",
 ]
+
+[[package]]
+name = "octets"
+version = "0.3.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4d59d30d3ad7f7e1c9a66e51c9cb71ae1c794b28ffe7053fd785defb0d180069"
 
 [[package]]
 name = "offset-allocator"

@@ -151,6 +151,12 @@
           ]
         },
         {
+          "title": "Multiplayer",
+          "pages": [
+            { "path": "multiplayer/messages", "title": "Servers, players and messages" }
+          ]
+        },
+        {
           "title": "Purchases",
           "pages": [
             { "path": "purchases/purchases", "title": "In-app purchases" },

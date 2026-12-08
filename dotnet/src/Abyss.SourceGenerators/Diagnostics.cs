@@ -699,4 +699,31 @@ internal static class Diagnostics
         category: Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
+
+    /// <summary>A message the build cannot make one: not partial, inside a type that is not, or generic.</summary>
+    internal static readonly DiagnosticDescriptor NetMessageNotPartial = new(
+        id: "ABYSS073",
+        title: "A network message must be a partial struct",
+        messageFormat: "'{0}' must be a partial struct, not generic, inside partial types, so the build can make it a network message",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A message holding a reference, which cannot cross as its bytes.</summary>
+    internal static readonly DiagnosticDescriptor NetMessageHoldsReference = new(
+        id: "ABYSS074",
+        title: "A network message holds only values",
+        messageFormat: "'{0}' holds a reference - a string, an array, a class - and a network message crosses as its bytes: hold text in a FixedText64, and a list in a FixedList8",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A message holding a number that means something only in this running copy of the game, which the other side misreads.</summary>
+    internal static readonly DiagnosticDescriptor NetMessageHoldsLocalNumber = new(
+        id: "ABYSS075",
+        title: "A network message holds a number of this copy of the game alone",
+        messageFormat: "'{0}' in {1} holds a {2}, a number that means something only in this running copy of the game, so the other side of the network reads it as something else or nothing: send what both sides know instead, such as a NetPlayer or a number of the game's own",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
 }
