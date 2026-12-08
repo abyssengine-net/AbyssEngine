@@ -4,7 +4,11 @@
 //! - Windows: the key wrapped by DPAPI (`CryptProtectData`), which only the same user on the same
 //!   machine unwraps, kept in the player's folder.
 //! - macOS and iOS: the key itself in the Keychain, as a generic password of the game's, kept on
-//!   this device alone (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`), never synced.
+//!   this device alone (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`), never synced. On macOS
+//!   only for a game signed by an Apple Developer team: the login keychain trusts the app that kept
+//!   an item by its designated requirement, for an app signed ad hoc its code's hash, which each
+//!   new version has another of, so every update would ask the player for their login password,
+//!   the game waiting meanwhile. A game signed ad hoc keeps its key as a Linux does.
 //! - Android: the key wrapped by an AES key of Android's keystore, which never leaves it, kept in
 //!   the player's folder (`AbyssActivity.abyssWrapKey`, `dotnet/build/android/AbyssActivity.java`).
 //!   A backup restored on another phone has the wrapping but not the keystore's key, so it opens
@@ -38,6 +42,9 @@ pub(super) use windows::{keep, kept, unwrap};
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(super) use apple::{keep, kept, unwrap};
+
+#[cfg(all(test, target_os = "macos"))]
+pub(super) use apple::signed_by_a_team;
 
 #[cfg(target_os = "android")]
 pub(super) use android::{keep, kept, unwrap};
@@ -172,6 +179,26 @@ mod apple {
         fn CFRelease(object: Object);
     }
 
+    // SecCode.h, macOS's alone.
+    #[cfg(target_os = "macos")]
+    #[link(name = "Security", kind = "framework")]
+    unsafe extern "C" {
+        static kSecCodeInfoTeamIdentifier: Object;
+        fn SecCodeCopySelf(flags: u32, code: *mut Object) -> i32;
+        fn SecCodeCopySigningInformation(code: Object, flags: u32, information: *mut Object)
+        -> i32;
+    }
+
+    #[cfg(target_os = "macos")]
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        fn CFDictionaryGetValue(dictionary: Object, key: Object) -> Object;
+    }
+
+    /// `kSecCSSigningInformation`: what a signature says of who signed it.
+    #[cfg(target_os = "macos")]
+    const SIGNING_INFORMATION: u32 = 1 << 1;
+
     #[link(name = "Security", kind = "framework")]
     unsafe extern "C" {
         static kSecClass: Object;
@@ -234,7 +261,45 @@ mod apple {
         })
     }
 
+    /// Whether the game runs signed by an Apple Developer team, as its own signature says: on macOS
+    /// what the Keychain keeps the key for (the module's notes); asked once.
+    #[cfg(target_os = "macos")]
+    pub(in super::super) fn signed_by_a_team() -> bool {
+        static SIGNED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *SIGNED.get_or_init(|| {
+            let mut code: Object = ptr::null();
+            // SAFETY: `code` is the running code's, released by `Owned`.
+            if unsafe { SecCodeCopySelf(0, &mut code) } != 0 {
+                return false;
+            }
+            let code = Owned(code);
+            let mut information: Object = ptr::null();
+            // SAFETY: a running code's object, which the call takes for its static code; what it
+            // gives is a dictionary, released by `Owned`.
+            if unsafe {
+                SecCodeCopySigningInformation(code.0, SIGNING_INFORMATION, &mut information)
+            } != 0
+            {
+                return false;
+            }
+            let information = Owned(information);
+            // SAFETY: a key of the dictionary's, read while it is held; the value is not retained.
+            !unsafe { CFDictionaryGetValue(information.0, kSecCodeInfoTeamIdentifier) }.is_null()
+        })
+    }
+
+    /// Whether the Keychain keeps the key: on iOS always; on macOS for a game signed by a team.
+    fn keychain() -> bool {
+        #[cfg(target_os = "macos")]
+        return signed_by_a_team();
+        #[cfg(not(target_os = "macos"))]
+        true
+    }
+
     pub(in super::super) fn kept(service: &str) -> Result<Option<[u8; KEY]>, String> {
+        if !keychain() {
+            return Ok(None);
+        }
         let (service, account) = (text(service), text(ACCOUNT));
         // SAFETY: the framework's constants, read as they are.
         let query = unsafe {
@@ -266,6 +331,9 @@ mod apple {
     }
 
     pub(in super::super) fn keep(service: &str, key: &[u8; KEY]) -> Result<Kept, String> {
+        if !keychain() {
+            return Ok(Kept::Nowhere);
+        }
         let (service, account) = (text(service), text(ACCOUNT));
         // SAFETY: the key's bytes, copied by the call.
         let data = Owned(unsafe { CFDataCreate(ptr::null(), key.as_ptr(), KEY as isize) });

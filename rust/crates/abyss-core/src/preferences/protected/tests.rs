@@ -88,11 +88,15 @@ fn a_protected_file_changed_or_without_its_key_is_none() {
 
 /// A game's key is kept by the platform where it has a safe place: on Windows wrapped by DPAPI in
 /// the folder, the key nowhere in the clear, and read back by a folder opened afresh; where there is
-/// none, a Linux's, kept as it is and said to be. Apple's Keychain is left out here, as a test
-/// would keep a key in the machine's own.
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
+/// none, a Linux's, kept as it is and said to be; and so on a Mac for a game signed by no team, as a
+/// test's executable is, which the Keychain would ask the player's password of at each new build -
+/// so this never keeps a key in the machine's own Keychain. iOS's Keychain is left out here.
+#[cfg(not(target_os = "ios"))]
 #[test]
 fn a_games_key_is_kept_as_safely_as_the_platform_keeps_it() {
+    #[cfg(target_os = "macos")]
+    assert!(!vault::signed_by_a_team(), "a test's executable is signed ad hoc");
+
     let at = scratch();
     let mut folder = games(&at);
     folder.write_protected("auth.protected", TOKEN).unwrap();
@@ -105,6 +109,35 @@ fn a_games_key_is_kept_as_safely_as_the_platform_keeps_it() {
     } else {
         assert!(!folder.is_protected().unwrap());
         assert_eq!(kept, [&[AS_IT_IS][..], &key].concat());
+    }
+    assert_eq!(games(&at).read_protected("auth.protected").unwrap(), Some(TOKEN));
+    let _ = std::fs::remove_dir_all(at);
+}
+
+/// A key an editor's folder kept as it is, read by a game of that folder, is given to the platform
+/// where it keeps keys - on Windows wrapped by DPAPI in its file - and the files it opened are read
+/// as before; where it keeps none, a Linux's or a Mac game's signed by no team, it stays as it is.
+/// iOS's Keychain is left out here.
+#[cfg(not(target_os = "ios"))]
+#[test]
+fn a_key_kept_in_the_folder_is_given_to_the_platform_once_it_keeps_keys() {
+    let at = scratch();
+    editors(&at).write_protected("auth.protected", TOKEN).unwrap();
+    let before = std::fs::read(at.join(KEY_FILE)).unwrap();
+
+    let mut folder = games(&at);
+    assert_eq!(folder.read_protected("auth.protected").unwrap(), Some(TOKEN));
+    let after = std::fs::read(at.join(KEY_FILE)).unwrap();
+    if cfg!(target_os = "windows") {
+        assert!(folder.is_protected().unwrap());
+        assert_eq!(after[0], WRAPPED);
+        assert!(
+            !after.windows(KEY).any(|window| window == &before[1..]),
+            "the key is no longer in the clear"
+        );
+    } else {
+        assert!(!folder.is_protected().unwrap());
+        assert_eq!(after, before);
     }
     assert_eq!(games(&at).read_protected("auth.protected").unwrap(), Some(TOKEN));
     let _ = std::fs::remove_dir_all(at);

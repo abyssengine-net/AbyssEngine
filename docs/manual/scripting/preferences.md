@@ -70,7 +70,8 @@ The key it's encrypted with is made the first time one is saved, and the platfor
 | Platform | Where the key is kept |
 | --- | --- |
 | Windows | Wrapped by DPAPI, which only the same Windows user on the same computer can unwrap |
-| macOS, iOS | The Keychain, on this device only |
+| macOS | The Keychain, on this Mac only, when the game is signed with your team (see [Before you build](../getting-started/build.md#before-you-build)); otherwise the player's folder, with no extra protection |
+| iOS | The Keychain, on this device only |
 | Android | Wrapped by a key in Android's keystore, which never leaves the phone |
 | Linux | The player's folder, readable by the player's account alone |
 | The browser | The browser's storage, encrypted with a key the page can use but can't read, so storage copied out of the browser opens nowhere else. A page served over plain HTTP keeps it as it is |

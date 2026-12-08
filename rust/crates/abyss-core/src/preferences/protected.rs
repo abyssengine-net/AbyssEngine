@@ -12,6 +12,9 @@
 //! file in its storage encrypted with a key of its own whose bytes no script can read, though a
 //! script on the page could still use it (`dotnet/build/player-web/page/abyss-web.js`).
 //!
+//! A key a folder kept as it is is given to the platform once it keeps keys, as a Mac game signed
+//! ad hoc and then by a team does: the player's files are not lost to it, and stay theirs alone.
+//!
 //! # A file that cannot be opened
 //!
 //! What was changed, or was kept with a key there is no longer (another device's, a key the
@@ -130,7 +133,8 @@ impl PlayerFolder {
                 Some((&AS_IT_IS, key)) if key.len() == KEY => {
                     let mut bytes = [0; KEY];
                     bytes.copy_from_slice(key);
-                    return Ok(Some(self.hold(bytes, false)));
+                    let safe = self.give_to_platform(service.as_deref(), &bytes)?;
+                    return Ok(Some(self.hold(bytes, safe)));
                 }
                 Some((&WRAPPED, wrapped)) if service.is_some() => match vault::unwrap(wrapped) {
                     Ok(key) => return Ok(Some(self.hold(key, true))),
@@ -165,6 +169,31 @@ impl PlayerFolder {
             self.write_with(KEY_FILE, &[&[AS_IT_IS][..], &key].concat(), true)?;
         }
         Ok(Some(self.hold(key, safe)))
+    }
+
+    /// Gives the platform a key kept as it is in the folder, where it keeps keys now - a Mac game
+    /// signed ad hoc, then by a team, as an update can be - so the folder no longer holds it in the
+    /// clear; whether it keeps it.
+    fn give_to_platform(&mut self, service: Option<&str>, key: &[u8; KEY]) -> AbyssResult<bool> {
+        match service.map(|service| vault::keep(service, key)) {
+            Some(Ok(vault::Kept::InStore)) => {
+                // The store gives the key back before the folder is read, so a file left over
+                // where it cannot be deleted is passed over.
+                let _ = self.delete(KEY_FILE);
+                Ok(true)
+            }
+            Some(Ok(vault::Kept::Wrapped(wrapped))) => {
+                self.write_with(KEY_FILE, &[&[WRAPPED][..], &wrapped].concat(), true)?;
+                Ok(true)
+            }
+            Some(Ok(vault::Kept::Nowhere)) | None => Ok(false),
+            Some(Err(why)) => {
+                warn!(
+                    "the platform will not keep the key of the player's protected files, so it stays in their folder: {why}"
+                );
+                Ok(false)
+            }
+        }
     }
 
     /// Holds `key` as the folder's, `safe` where the platform keeps it.
