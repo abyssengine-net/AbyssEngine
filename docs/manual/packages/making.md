@@ -300,7 +300,7 @@ public sealed partial class AdSettings
 
 The member can be text, a number, or a yes or no, which is written `true` or `false`. A member of a class the settings hold comes after another dot: `$(settings:links.Site.Domain)`. A value can mix a member with text of its own, such as `applinks:$(settings:links.Site.Domain)`. If the member isn't set, or the settings don't have it, the build stops and says which page to fill in.
 
-For a device, the app's profile must grant each entitlement. If none on the Mac does, the editor has Xcode make one, which turns the capability on for the app's Bundle Identifier in your Apple Developer team. For App Store Connect, Xcode signs the app with them as it exports it. Give `aps-environment` as `development`: a build for App Store Connect gets `production`.
+For a device, the app's profile must grant each entitlement. If none on the Mac does, the editor has Xcode make one, which turns the capability on for the app's Bundle Identifier in your Apple Developer team. For App Store Connect, Xcode signs the app with them as it exports it. Give `aps-environment` as `development`: a build for App Store Connect gets `production`. A build for the Simulator carries them too, as Xcode builds one, so push notifications and the Keychain work there.
 
 ### Call Swift from C#
 

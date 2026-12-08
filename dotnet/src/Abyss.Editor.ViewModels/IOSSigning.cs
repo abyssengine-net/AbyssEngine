@@ -394,6 +394,32 @@ public static class IOSSigning
     }
 
     /// <summary>
+    /// The entitlements an app <paramref name="identifier"/> for the Simulator is linked with, as a
+    /// plist: its identifier, under <paramref name="team"/> where there is one, and every one of
+    /// <paramref name="asked"/>, which the game's packages ask for.
+    /// </summary>
+    /// <remarks>
+    /// The Simulator reads an app's entitlements from its executable's <c>__TEXT,__entitlements</c>
+    /// section, where Xcode links them, and launches no app whose ad hoc signature has any. Without
+    /// an identifier there, its Keychain refuses the app (<c>errSecMissingEntitlement</c>, -34018),
+    /// with or without a team; and iOS refuses a push token without <c>aps-environment</c>.
+    /// </remarks>
+    public static string SimulatorEntitlements(string? team, string identifier, XElement? asked = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(identifier);
+        var entitlements = new XElement("dict", new XElement("key", "application-identifier"), new XElement("string", string.IsNullOrEmpty(team) ? identifier : team + "." + identifier));
+        foreach (XElement key in asked?.Elements("key") ?? [])
+        {
+            if (key.Value != "application-identifier" && key.ElementsAfterSelf().FirstOrDefault() is { } wanted)
+            {
+                entitlements.Add(new XElement("key", key.Value), new XElement(wanted));
+            }
+        }
+
+        return IOSPackagePlists.Write(entitlements);
+    }
+
+    /// <summary>
     /// Has Xcode make a development profile for the app <paramref name="identifier"/> of
     /// <paramref name="team"/> on <paramref name="udid"/>: a project of an empty app written into
     /// <paramref name="folder"/>, built for the device with automatic signing; see the remarks.

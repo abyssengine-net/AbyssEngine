@@ -66,6 +66,26 @@ public sealed class IOSSigningTests
     /// letting the identity sign: the app's own before a wildcard, then the one that lasts longest;
     /// with no device known, any device's; none where none is.
     /// </summary>
+    /// <summary>
+    /// A Simulator build's entitlements, which its executable is linked with: its identifier,
+    /// under the team where there is one, and each the packages ask for, as they ask; an identifier
+    /// a package gives is not the app's.
+    /// </summary>
+    [Fact]
+    public void TheSimulatorsEntitlementsAreTheAppsIdentifierAndWhatPackagesAsk()
+    {
+        var asked = XElement.Parse("<dict><key>aps-environment</key><string>development</string><key>application-identifier</key><string>X.other</string><key>com.apple.developer.associated-domains</key><array><string>applinks:example.com</string></array></dict>");
+
+        XElement alone = XDocument.Parse(IOSSigning.SimulatorEntitlements(null, "net.abyssengine.orbit")).Root!.Element("dict")!;
+        XElement teamed = XDocument.Parse(IOSSigning.SimulatorEntitlements(Team, "net.abyssengine.orbit", asked)).Root!.Element("dict")!;
+
+        Assert.Equal(["application-identifier"], alone.Elements("key").Select(key => key.Value));
+        Assert.Equal("net.abyssengine.orbit", alone.Elements("string").Single().Value);
+        Assert.Equal(["application-identifier", "aps-environment", "com.apple.developer.associated-domains"], teamed.Elements("key").Select(key => key.Value));
+        Assert.Equal([Team + ".net.abyssengine.orbit", "development"], teamed.Elements("string").Select(value => value.Value));
+        Assert.Equal("applinks:example.com", teamed.Element("array")!.Element("string")!.Value);
+    }
+
     [Fact]
     public void TheProfileChosenLetsTheAppRunOnTheDevice()
     {

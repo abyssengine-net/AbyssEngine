@@ -61,6 +61,21 @@
   </Target>
 
   <!--
+    For the Simulator, the entitlements the editor writes, AbyssIOSEntitlements (its IOSSigning's
+    SimulatorEntitlements), linked into the executable's __TEXT,__entitlements section, as Xcode
+    links them: the Simulator reads them there, and launches no app whose ad hoc signature has
+    any. Without its identifier there, the Keychain refuses the app (-34018); without
+    aps-environment, iOS refuses it a push token. Each linker argument apart, as a path may hold
+    a comma, which -Wl would split at.
+  -->
+  <Target Name="AbyssIOSEntitlements" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerIOS)' == 'true' AND '$(RuntimeIdentifier)' == 'iossimulator-arm64' AND '$(AbyssIOSEntitlements)' != ''">
+    <Error Condition="!Exists('$(AbyssIOSEntitlements)')" Text="The entitlements for the Simulator, $(AbyssIOSEntitlements), are not there." />
+    <ItemGroup>
+      <AbyssPlayerSystem Include="-Xlinker;-sectcreate;-Xlinker;__TEXT;-Xlinker;__entitlements;-Xlinker;$(AbyssIOSEntitlements)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
     Its packages' Swift, each package's ios/swift/**/*.swift one module (AbyssWritePackageProjects'
     IOS: named after its namespace, AcmeBilling), which the game's C# calls as <module>, as a
     package's native libraries are (AbyssIOSNatives). The modules are one Swift package, written

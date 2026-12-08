@@ -726,8 +726,13 @@ public sealed class GameBuilderTests : IDisposable
         reader.Read(said);
         Assert.Contains(said, entry => entry.Source == "build" && entry.Message == $"built {app}, its pack inside it");
         Assert.True(publisher.PackWasThere);
-        Assert.Equal(new IOSChoice(xcode, Simulator: true, "net.abyssengine.orbit", ScreenOrientation.Portrait, StatusBarHidden: true), publisher.IOS);
+        Assert.Equal(new IOSChoice(xcode, Simulator: true, "net.abyssengine.orbit", ScreenOrientation.Portrait, StatusBarHidden: true), publisher.IOS! with { Entitlements = null });
         Assert.Equal("iossimulator-arm64", publisher.IOS!.Runtime);
+
+        // The entitlements its executable is linked with, where the Simulator reads them: its
+        // identifier, with no team, which its Keychain needs.
+        Assert.Equal(Path.Combine(_game, TextureCache.FolderName, "build", "ios-signing", "simulator.entitlements"), publisher.IOS.Entitlements);
+        Assert.Contains("<key>application-identifier</key>\n\t<string>net.abyssengine.orbit</string>", File.ReadAllText(publisher.IOS.Entitlements!), StringComparison.Ordinal);
         Assert.Equal([app], publisher.Signed);
         Assert.Equal(1, publisher.AskedForIOS);
         Assert.Equal(0, publisher.Asked);

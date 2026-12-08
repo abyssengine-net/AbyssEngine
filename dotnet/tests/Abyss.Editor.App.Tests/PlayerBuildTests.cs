@@ -768,6 +768,29 @@ public sealed class PlayerBuildTests : IDisposable
     }
 
     /// <summary>
+    /// For the Simulator, the entitlements the editor writes are linked into the executable's
+    /// __TEXT,__entitlements section, where the Simulator reads them: their path given escaped and
+    /// each linker argument apart, so a path with a comma holds; a file that is not there stops the
+    /// build; and a device's build, signed with them, links none.
+    /// </summary>
+    [Fact]
+    public void TheSimulatorsEntitlementsAreLinkedIntoTheExecutable()
+    {
+        string entitlements = Path.Combine(_game, "signing, for the Simulator", "simulator.entitlements");
+        Directory.CreateDirectory(Path.GetDirectoryName(entitlements)!);
+        File.WriteAllText(entitlements, "<plist version=\"1.0\"><dict/></plist>\n");
+        string[] simulator = ["-t:AbyssIOSEntitlements", "-p:AbyssPlayer=true", "-p:AbyssPlayerIOS=true", "-p:RuntimeIdentifier=iossimulator-arm64", GameProject.EntitlementsArgument(entitlements)];
+
+        Assert.Equal(["-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__entitlements", "-Xlinker", entitlements], EvaluatedItems("AbyssPlayerSystem", simulator));
+        Assert.Empty(EvaluatedItems("AbyssPlayerSystem", ["-t:AbyssIOSEntitlements", "-p:AbyssPlayer=true", "-p:AbyssPlayerIOS=true", "-p:RuntimeIdentifier=ios-arm64", GameProject.EntitlementsArgument(entitlements)]));
+
+        File.Delete(entitlements);
+        (int exit, string output, _) = MsBuild([Path.Combine(_game, "Built Game.csproj"), "-nologo", .. simulator]);
+        Assert.NotEqual(0, exit);
+        Assert.Contains($"The entitlements for the Simulator, {entitlements}, are not there.", output, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A package may name a class of its Swift that the app's delegate callbacks are handed to,
     /// "ios": { "delegate": "PushDelegate" }: one that is no Swift type's name, or that a package with
     /// no Swift names, stops the build. On a Mac with Xcode, built for the Simulator: the app's delegate

@@ -122,6 +122,14 @@ internal sealed class GameProject : IPlayerPublisher
     /// </summary>
     internal static string DefinesArgument(IReadOnlyList<string> defines) => $"-p:AbyssDefines={string.Join("%3B", defines)}";
 
+    /// <summary>
+    /// What tells MSBuild the entitlements a build for the Simulator links into its executable,
+    /// <c>-p:AbyssIOSEntitlements=</c> and their path, escaped: a command line's <c>-p:</c> takes a bare
+    /// comma or semicolon for the start of another property.
+    /// </summary>
+    internal static string EntitlementsArgument(string path) =>
+        "-p:AbyssIOSEntitlements=" + path.Replace("%", "%25", StringComparison.Ordinal).Replace(";", "%3B", StringComparison.Ordinal).Replace(",", "%2C", StringComparison.Ordinal);
+
     /// <summary>The folder it is in, which is the game's.</summary>
     public string Folder { get; }
 
@@ -469,8 +477,12 @@ internal sealed class GameProject : IPlayerPublisher
             return new PlayerPublished(null, [refused.Message], TimeSpan.Zero);
         }
 
+        // For the Simulator, the entitlements its executable is linked with (Abyss.IOS.targets).
         Dictionary<string, string?> xcode = new() { ["DEVELOPER_DIR"] = ios.Tools.Developer };
-        return Published(folder, name, ["-r", ios.Runtime, "-p:AbyssPlayerIOS=true"], Path.Combine(folder, name), stop, environment: xcode);
+        string[] options = ios.Entitlements is { } entitlements
+            ? ["-r", ios.Runtime, "-p:AbyssPlayerIOS=true", EntitlementsArgument(entitlements)]
+            : ["-r", ios.Runtime, "-p:AbyssPlayerIOS=true"];
+        return Published(folder, name, options, Path.Combine(folder, name), stop, environment: xcode);
     }
 
     /// <summary>

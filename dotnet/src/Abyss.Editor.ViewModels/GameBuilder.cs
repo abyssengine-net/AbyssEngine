@@ -919,6 +919,16 @@ public sealed class GameBuilder
                     {
                         ios = ios with { Signed = signForIOS(ios.Tools, team, ios.BundleIdentifier, asked, signing, stop) };
                     }
+
+                    // For the Simulator, the entitlements its executable is linked with, where it
+                    // reads them: its Keychain refuses an app with none.
+                    if (ios.Simulator)
+                    {
+                        Directory.CreateDirectory(signing);
+                        string linked = Path.Combine(signing, "simulator.entitlements");
+                        File.WriteAllText(linked, IOSSigning.SimulatorEntitlements(ios.Team, ios.BundleIdentifier, asked));
+                        ios = ios with { Entitlements = linked };
+                    }
                 }
                 catch (Exception unread) when (unread is FormatException or IOException)
                 {
@@ -1690,6 +1700,13 @@ public sealed record IOSChoice(IOSTools Tools, bool Simulator, string BundleIden
 {
     /// <summary>What it is signed with for a device, found or made as the build goes; null for the Simulator, and before.</summary>
     public IOSSigned? Signed { get; init; }
+
+    /// <summary>
+    /// The plist of the entitlements a build for the Simulator links into its executable, as Xcode
+    /// does (<see cref="IOSSigning.SimulatorEntitlements"/>); null for a device's, which is signed
+    /// with them, and before.
+    /// </summary>
+    public string? Entitlements { get; init; }
 
     /// <summary>Whether it is made for App Store Connect, an <c>.ipa</c> Xcode signs for the App Store, rather than an app to install.</summary>
     public bool AppStore { get; init; }
