@@ -32,6 +32,12 @@ public struct Networked
 
     /// <summary>The player it belongs to, as the server gave it (<see cref="NetServer.SetOwner"/>); none for nobody's.</summary>
     public NetPlayer Owner;
+
+    /// <summary>
+    /// Whether its owner moves it: the owner's copy keeps the Transform the owner's systems give it, which is sent to the
+    /// server and from there to everyone else, rather than the server's. Set on the prefab, in the Inspector.
+    /// </summary>
+    public bool OwnerMoves;
 }
 
 public sealed partial class World

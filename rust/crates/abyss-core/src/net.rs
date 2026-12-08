@@ -82,6 +82,10 @@ pub const DESPAWN: u8 = 10;
 /// The channel replication crosses on, its own and reliable in order: see [`replication`].
 pub const REPLICATION: u8 = 4;
 
+/// The channel a player's moves of the entities it owns cross to the server on, only the newest
+/// read: see [`replication`].
+pub const OWNED: u8 = 5;
+
 /// The port a game serves on and joins when it says none.
 pub const DEFAULT_PORT: u16 = 7777;
 
@@ -339,6 +343,9 @@ impl Network {
                             entry(&mut self.received, TO_SERVER, Some(player), &message);
                         }
                     }
+                    while let Some(message) = server.receive_message(player, OWNED) {
+                        self.replication.moves_arrived(player, message);
+                    }
                 }
                 if let Some(host) = *host {
                     for message in to_server.drain(..) {
@@ -470,6 +477,15 @@ impl Network {
     /// nothing elsewhere. Sent with the next [`send`](Self::send).
     pub fn replicate_out(&mut self, world: &mut World) {
         let now = self.now();
+        if let Role::Client { udp, .. } = &mut self.role {
+            if self.replication.due(now) {
+                let moved = self.replication.moved(world);
+                if !moved.is_empty() {
+                    udp.client().send(OWNED, moved);
+                }
+            }
+            return;
+        }
         let Role::Server { udp, host, .. } = &mut self.role else {
             return;
         };
@@ -498,9 +514,13 @@ impl Network {
     /// A player's replication: what its server copied written into `world`, and the entities to
     /// build and despawn told the C# with what [`receive`](Self::receive) read.
     pub fn replicate_in(&mut self, world: &mut World) {
-        if matches!(self.role, Role::Client { .. }) {
-            let now = self.now();
-            self.replication.read(world, &mut self.received, now);
+        match self.role {
+            Role::Client { .. } => {
+                let (now, me) = (self.now(), self.player());
+                self.replication.read(world, &mut self.received, now, me);
+            }
+            Role::Server { .. } => self.replication.take_moves(world),
+            Role::Off => {}
         }
     }
 
@@ -536,6 +556,11 @@ fn connection() -> ConnectionConfig {
         channel_id: REPLICATION,
         max_memory_usage_bytes: 5 * 1024 * 1024,
         send_type: SendType::ReliableOrdered { resend_time: Duration::from_millis(300) },
+    });
+    channels.push(ChannelConfig {
+        channel_id: OWNED,
+        max_memory_usage_bytes: 5 * 1024 * 1024,
+        send_type: SendType::UnreliableSequenced,
     });
     ConnectionConfig {
         server_channels_config: channels.clone(),

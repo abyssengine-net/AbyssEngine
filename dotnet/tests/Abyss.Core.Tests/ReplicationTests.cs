@@ -33,6 +33,9 @@ public sealed class ReplicationTests : IDisposable
 {
     private const string Ship = "prefabs/ship.prefab";
 
+    /// <summary>A ship its owner moves.</summary>
+    private const string Glider = "prefabs/glider.prefab";
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-replication-{Guid.NewGuid():N}");
     private readonly List<World> _worlds = [];
 
@@ -51,6 +54,8 @@ public sealed class ReplicationTests : IDisposable
             ],
         });
         File.WriteAllText(Path.Combine(_root, Ship), SceneJson.ToJson(ship));
+        ship.Entities[0].Components[0] = new SceneComponent { Name = "Networked", Fields = [new SceneField("owner_moves", [1])] };
+        File.WriteAllText(Path.Combine(_root, Glider), SceneJson.ToJson(ship));
     }
 
     public void Dispose()
@@ -193,6 +198,37 @@ public sealed class ReplicationTests : IDisposable
         commands.Despawn(made);
         server.Apply(commands);
         Frames([server, player], () => Copies(player).Count == 0);
+    }
+
+    /// <summary>A ship its owner moves goes where the owner's copy is, on the server and so on every side.</summary>
+    [Fact]
+    public void AnOwnerMovesItsOwnShip()
+    {
+        World server = Game();
+        World player = Game();
+        server.Network.Serve(port: 0);
+        player.Network.Join($"127.0.0.1:{server.Network.Port}");
+        Frames([server, player], () => player.Network.Client.IsConnected);
+
+        PrefabId glider = server.LoadPrefab(Glider);
+        Frames([server], () => server.StateOf(glider) == AssetState.Loaded);
+        ulong made = server.Instantiate(glider, Vector3.Zero, Quaternion.Identity);
+        server.Network.Server.SetOwner(made, player.Network.Client.Player);
+        Frames([server, player], () => Copies(player) is [{ Mark.OwnerMoves: true } copy] && copy.Mark.Owner == player.Network.Client.Player);
+
+        using (Query query = player.CreateQuery(player.Transform().Write()))
+        {
+            using var chunks = query.Resolve();
+            foreach (var chunk in chunks)
+            {
+                foreach (ref Transform placed in chunk.GetSpan<Transform>(0))
+                {
+                    placed.Translation = new Vector3(4f, 0f, 0f);
+                }
+            }
+        }
+
+        Frames([server, player], () => Copies(server) is [{ Position.X: 4f }]);
     }
 
     /// <summary>An entity a copied value names is, on a player, the player's copy of that entity.</summary>

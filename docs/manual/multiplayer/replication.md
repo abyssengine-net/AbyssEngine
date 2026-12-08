@@ -30,6 +30,7 @@ An entity placed in a scene, such as a door or a pickup, can be networked too: a
 | --- | --- |
 | `Id` | The server's number for it, the same in every copy of the game. 0 until the server first sends it. |
 | `Owner` | The player it belongs to, as the server gave it: `NetPlayer.None` for nobody's. |
+| `OwnerMoves` | Whether its owner moves it (see [Owners move their own](#owners-move-their-own)). Set on the prefab, as **Owner Moves**. |
 
 The server gives an entity to a player with `Server.SetOwner`, at once after instantiating it:
 
@@ -82,6 +83,30 @@ foreach (Received<Steer> steer in network.Server.Received<Steer>())
 ```
 
 A host's own player plays the same way: what it sends its own server never crosses the network.
+
+## Owners move their own
+
+A player's own character should answer at once, not after a trip to the server and back. Tick **Owner Moves** on the prefab's **Networked**: the owner's copy keeps the Transform its own systems give it, which goes to the server and from there to everyone else. Move it as a game of one would:
+
+```csharp
+schedule.Add("Move my ship", [world.Networked().Read(), world.Transform().Write()], context =>
+{
+    foreach (Chunk chunk in context.Chunks)
+    {
+        ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(0);
+        Span<Transform> placed = chunk.GetSpan<Transform>(1);
+        for (int i = 0; i < marks.Length; i++)
+        {
+            if (marks[i].Owner == context.Network.Client.Player)
+            {
+                placed[i].Translation += step;
+            }
+        }
+    }
+});
+```
+
+The server takes a Transform only from the player who owns the entity, and trusts where that player says it is: right among friends, not where a player could cheat to win.
 
 ## What is copied
 

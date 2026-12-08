@@ -110,7 +110,10 @@ fn a_networked_instance_is_copied_and_follows_the_server() {
     let copy = build(&mut player, id);
     assert_eq!(player.world.get::<Health>(copy), Some(&Health(10)));
     assert_eq!(player.world.get::<Transform>(copy).unwrap().translation, Vec3::new(1.0, 2.0, 3.0));
-    assert_eq!(player.world.get::<Networked>(copy), Some(&Networked { id, owner: 0 }));
+    assert_eq!(
+        player.world.get::<Networked>(copy),
+        Some(&Networked { id, owner: 0, owner_moves: false })
+    );
 
     let me = player.network.player();
     server.world.get_mut::<Health>(made).unwrap().0 = 7;
@@ -342,4 +345,55 @@ fn an_entity_named_in_a_copied_value_is_the_players_copy_of_it() {
     frames(&mut [&mut server, &mut player], |sides| {
         sides[1].world.get::<Aim>(turret_copy).unwrap().target == 0
     });
+}
+
+/// An entity its owner moves follows the owner's copy everywhere: the owner's Transform is the
+/// server's, and what the server sends does not move the owner's copy back. An entity a player
+/// does not own, or whose owner does not move it, the player cannot move.
+#[test]
+fn an_owner_moves_its_own() {
+    let (mut server, mut player) = joined();
+    let me = player.network.player();
+    let mine = Networked { id: 0, owner: me, owner_moves: true };
+    let ours = server.world.spawn((mine, NetPrefab([1, 0]), Transform::default())).id();
+    let nobodys = Networked { owner_moves: true, ..Networked::default() };
+    let theirs = server.world.spawn((nobodys, NetPrefab([2, 0]), Transform::default())).id();
+    let held = Networked { owner: me, ..Networked::default() };
+    let kept = server.world.spawn((held, NetPrefab([3, 0]), Transform::default())).id();
+    frames(&mut [&mut server, &mut player], |sides| spawned_on(sides[1]).len() == 3);
+    let copies: Vec<Entity> = [ours, theirs, kept]
+        .map(|made| {
+            let id = server.world.get::<Networked>(made).unwrap().id;
+            build(&mut player, id)
+        })
+        .to_vec();
+    for &copy in &copies {
+        player.world.get_mut::<Transform>(copy).unwrap().translation.x = 5.0;
+    }
+
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[0].world.get::<Transform>(ours).unwrap().translation.x == 5.0
+    });
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_millis(200) {
+        server.frame();
+        player.frame();
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert_eq!(server.world.get::<Transform>(theirs).unwrap().translation.x, 0.0);
+    assert_eq!(server.world.get::<Transform>(kept).unwrap().translation.x, 0.0);
+    assert_eq!(player.world.get::<Transform>(copies[0]).unwrap().translation.x, 5.0);
+
+    // The server moving it its own way, sent while the owner says nothing, does not move the owner's.
+    server.world.get_mut::<Transform>(ours).unwrap().translation.x = -3.0;
+    for _ in 0..20 {
+        server.frame();
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_millis(300) {
+        player.frame();
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert_eq!(player.world.get::<Transform>(copies[0]).unwrap().translation.x, 5.0);
 }

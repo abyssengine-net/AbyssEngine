@@ -29,7 +29,9 @@
         "scale.z": 0.6
       },
       "components": {
-        "Networked": {}
+        "Networked": {
+          "owner_moves": true
+        }
       }
     }
   ]

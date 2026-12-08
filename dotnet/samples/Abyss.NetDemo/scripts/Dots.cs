@@ -7,20 +7,12 @@ using Abyss.NetDemo;
 
 namespace Abyss.NetDemo;
 
-/// <summary>Which way a player steers its dot: what each player tells the server every frame, only the newest read.</summary>
-[NetMessage(Channel = NetChannel.UnreliableSequenced)]
-public partial struct Steer
-{
-    /// <summary>Across and down the field, each -1 to 1.</summary>
-    public Vector2 Way;
-}
-
 /// <summary>What the field's dots are.</summary>
 [AbyssComponent]
 [StructLayout(LayoutKind.Sequential)]
 public partial struct Field
 {
-    /// <summary>A player's dot: networked, so the server builds one for each player and every player sees them all.</summary>
+    /// <summary>A player's dot: networked and moved by its owner, so the server builds one for each player and every player sees them all.</summary>
     public PrefabRef Dot;
 
     /// <summary>The mark each player puts over its own dot, there alone.</summary>
@@ -28,8 +20,8 @@ public partial struct Field
 }
 
 /// <summary>
-/// Players on one field, each a dot. The server builds a dot for each player who joins, gives it to them, and moves it
-/// the way they steer; replication shows every dot to every player. H hosts, J joins this machine, Esc stops; or
+/// Players on one field, each a dot. The server builds a dot for each player who joins and gives it to them; each player
+/// moves its own, and replication shows every dot to every player. H hosts, J joins this machine, Esc stops; or
 /// <c>--host</c>, <c>--serve</c> and <c>--join address</c> on the command line.
 /// </summary>
 public sealed class Dots : IPlugin
@@ -42,9 +34,6 @@ public sealed class Dots : IPlugin
 
     /// <summary>The server's: each player's dot.</summary>
     private readonly Dictionary<NetPlayer, ulong> _dots = [];
-
-    /// <summary>The server's: the way each player last said they steer.</summary>
-    private readonly Dictionary<NetPlayer, Vector2> _steering = [];
 
     private World _world = null!;
     private PrefabId _dot;
@@ -60,7 +49,7 @@ public sealed class Dots : IPlugin
         _world = schedule.World;
         schedule.Add("Load the field", [_world.Component<Field>().Read()], Load);
         schedule.Add("Play over the network", [_world.Networked().Read()], Play, structural: StructuralAccess.Everything);
-        schedule.Add("Move the dots", [_world.Networked().Read(), _world.Transform().Write()], Move);
+        schedule.Add("Move my dot", [_world.Networked().Read(), _world.Transform().Write()], Move);
     }
 
     /// <summary>Starts the network as the command line says.</summary>
@@ -116,7 +105,7 @@ public sealed class Dots : IPlugin
             network.Stop();
         }
 
-        // The server: a dot for each player who joins, gone as they leave, and the way each steers.
+        // The server: a dot for each player who joins, theirs to move, gone as they leave.
         if (network.IsServer && _loaded)
         {
             foreach (NetPlayer joined in network.Server.Joined)
@@ -130,11 +119,6 @@ public sealed class Dots : IPlugin
             {
                 Forget(context, left.Player);
             }
-
-            foreach (Received<Steer> steer in network.Server.Received<Steer>())
-            {
-                _steering[steer.From] = steer.Message.Way;
-            }
         }
         else if (!network.IsServer && _dots.Count > 0)
         {
@@ -144,10 +128,9 @@ public sealed class Dots : IPlugin
             }
         }
 
-        // A player: says which way it steers, and marks its own dot once it has it.
+        // A player: marks its own dot once it has it.
         if (network.IsClient && network.Client.IsConnected)
         {
-            network.Client.Send(new Steer { Way = Way(input) });
             if (_loaded)
             {
                 Mark(context, network.Client.Player);
@@ -159,10 +142,12 @@ public sealed class Dots : IPlugin
         }
     }
 
-    /// <summary>The server moves each dot the way its player steers.</summary>
+    /// <summary>A player moves its own dot, as a game of one would: its owner moves it, so every copy follows.</summary>
     private void Move(SystemContext context)
     {
-        if (!context.Network.IsServer)
+        GameNetwork network = context.Network;
+        Vector2 way = Way(_world.ReadInput());
+        if (!network.IsClient || !network.Client.IsConnected || way == Vector2.Zero)
         {
             return;
         }
@@ -173,7 +158,7 @@ public sealed class Dots : IPlugin
             Span<Transform> transforms = chunk.GetSpan<Transform>(1);
             for (int i = 0; i < marks.Length; i++)
             {
-                if (_steering.TryGetValue(marks[i].Owner, out Vector2 way) && way != Vector2.Zero)
+                if (marks[i].Owner == network.Client.Player)
                 {
                     Vector3 at = transforms[i].Translation + (new Vector3(way.X, 0f, way.Y) * Speed * context.DeltaTime);
                     transforms[i].Translation = Vector3.Clamp(at, new Vector3(-Edge, 0.3f, -Edge), new Vector3(Edge, 0.3f, Edge));
@@ -202,7 +187,6 @@ public sealed class Dots : IPlugin
 
     private void Forget(SystemContext context, NetPlayer player)
     {
-        _steering.Remove(player);
         if (_dots.Remove(player, out ulong dot))
         {
             context.Commands.Despawn(dot);

@@ -41,6 +41,13 @@
 //! command would, an instance not yet built among them. An entity placed in a scene is found
 //! among the player's own once its scene has loaded, nothing built, and is despawned the same way.
 //!
+//! # Moved by its owner
+//!
+//! An entity whose [`Networked::owner_moves`] is set is moved by its owner: the owner's copy keeps
+//! the Transform the owner gives it, and sends it to the server as it sends, at most [`RATE`] times
+//! a second, on [`OWNED`](super::OWNED), a channel of its own where only the newest is read. The
+//! server takes it for an entity the sender owns alone, and copies it to everyone else as any.
+//!
 //! # Smoothed
 //!
 //! A copy's Transform is not written as it arrives but kept, stamped with the server's time, and the
@@ -78,11 +85,15 @@ pub struct Networked {
     pub id: u64,
     /// The player it belongs to, by the server's number for them; 0 for none.
     pub owner: u64,
+    /// Whether its owner moves it: the owner's copy's Transform is the one every copy follows, sent
+    /// to the server and passed on, rather than the server's.
+    pub owner_moves: bool,
 }
 
 crate::describe_layout!(Networked {
     id: FieldKind::U64 => 1,
     owner: FieldKind::U64 => 1,
+    owner_moves: FieldKind::Bool => 1,
 });
 
 /// The prefab an entity is an instance of, by its identity's two halves: what a player builds its
@@ -182,6 +193,12 @@ struct Session {
     offset: Option<f64>,
     /// Each copy's Transforms, oldest first, each with the server's time of it.
     samples: HashMap<u64, VecDeque<(f64, Transform)>>,
+    /// The server's entities copied, by their numbers.
+    entities: HashMap<u64, Entity>,
+    /// What players sent of the entities they move, by who sent it, to read into the world next.
+    moves: Vec<(ClientId, abyss_net::Bytes)>,
+    /// This player's own number, as its server gave it.
+    me: u64,
     /// Values a player wrote naming an entity it has not built yet, as they crossed, by the copy
     /// and the component's key: written again as it is built.
     unresolved: HashMap<(Entity, u64), Vec<u8>>,
@@ -271,6 +288,7 @@ impl Replication {
                 session.next_id = session.next_id.max(networked.id);
             }
             found.push((entity, *networked, origin));
+            session.entities.insert(networked.id, entity);
         }
 
         let mut changes = Vec::new();
@@ -313,6 +331,7 @@ impl Replication {
         }
 
         let session = &mut self.session;
+        session.entities.retain(|id, _| seen.contains(id));
         session.sent.retain(|id, _| {
             let kept = seen.contains(id);
             if !kept {
@@ -354,7 +373,8 @@ impl Replication {
 
     /// A player's reading, `now` by the network's clock: what arrived written into the world, the
     /// entities to build or despawn told the C# in `batch`, and each copy moved on.
-    pub(super) fn read(&mut self, world: &mut World, batch: &mut Vec<u8>, now: Duration) {
+    pub(super) fn read(&mut self, world: &mut World, batch: &mut Vec<u8>, now: Duration, me: u64) {
+        self.session.me = me;
         let messages = std::mem::take(&mut self.session.arrived);
         for message in &messages {
             let mut reader = Reader(message);
@@ -468,16 +488,73 @@ impl Replication {
         self.session.stamp = stamp;
     }
 
-    /// What changed of a copy built: its Transform kept to show in time, the rest written.
+    /// What changed of a copy built: its Transform kept to show in time, the rest written. A copy
+    /// this player moves keeps the Transform it gave it.
     fn take(&mut self, world: &mut World, id: u64, entity: Entity, values: Values) {
+        let moved_here = self.moves_here(world, entity);
         let mut rest = Values::with_capacity(values.len());
         for (key, bytes) in values {
             match (key, transform_of(&bytes)) {
+                (TRANSFORM_KEY, Some(_)) if moved_here => {}
                 (TRANSFORM_KEY, Some(transform)) => self.sample(id, transform),
                 _ => rest.push((key, bytes)),
             }
         }
         self.write(world, entity, &rest);
+    }
+
+    /// Whether this player moves its copy `entity`: it owns it, and its owner moves it.
+    fn moves_here(&self, world: &World, entity: Entity) -> bool {
+        let me = self.session.me;
+        world
+            .get::<Networked>(entity)
+            .is_some_and(|networked| networked.owner_moves && networked.owner == me && me != 0)
+    }
+
+    /// A player's moves of the copies it owns and moves, for the server: each the copy's number and
+    /// its Transform; empty where it moves none.
+    pub(super) fn moved(&self, world: &World) -> Vec<u8> {
+        let mut message = Vec::new();
+        for (&id, &entity) in &self.session.live {
+            if self.moves_here(world, entity)
+                && let Some(transform) = world.get::<Transform>(entity)
+            {
+                message.extend_from_slice(&id.to_le_bytes());
+                message.extend_from_slice(&transform_bytes(transform));
+            }
+        }
+        message
+    }
+
+    /// Keeps what `player` sent of the entities it moves, to read into the world next.
+    pub(super) fn moves_arrived(&mut self, player: ClientId, message: abyss_net::Bytes) {
+        self.session.moves.push((player, message));
+    }
+
+    /// A server's reading of what players sent of the entities they move: each Transform written
+    /// where the sender owns the entity and moves it, and left out elsewhere.
+    pub(super) fn take_moves(&mut self, world: &mut World) {
+        for (player, message) in std::mem::take(&mut self.session.moves) {
+            let (entries, _) = message.as_chunks::<48>();
+            for entry in entries {
+                let (Some(id), Some(transform)) = (number_at(entry, 0), transform_of(&entry[8..]))
+                else {
+                    continue;
+                };
+                let Some(&entity) = self.session.entities.get(&id) else {
+                    continue;
+                };
+                let owns = world
+                    .get::<Networked>(entity)
+                    .is_some_and(|networked| networked.owner_moves && networked.owner == player);
+                if owns
+                    && world.get::<Transform>(entity).is_some_and(|current| *current != transform)
+                    && let Some(mut current) = world.get_mut::<Transform>(entity)
+                {
+                    *current = transform;
+                }
+            }
+        }
     }
 
     /// Keeps `transform` of the copy `id`, at the server's time of what is being read.
@@ -495,11 +572,19 @@ impl Replication {
             return;
         };
         let shown = now.as_secs_f64() - offset - DELAY;
+        let me = self.session.me;
         let Session { live, samples, .. } = &mut self.session;
         samples.retain(|id, samples| {
             let Some(&entity) = live.get(id) else {
                 return false;
             };
+            // A copy this player moves is where it put it.
+            if world
+                .get::<Networked>(entity)
+                .is_some_and(|networked| networked.owner_moves && networked.owner == me && me != 0)
+            {
+                return false;
+            }
             while samples.len() >= 2 && samples[1].0 <= shown {
                 samples.pop_front();
             }
@@ -570,6 +655,7 @@ impl Replication {
         let mut mine = Vec::with_capacity(16);
         mine.extend_from_slice(&networked.id.to_le_bytes());
         mine.extend_from_slice(&networked.owner.to_le_bytes());
+        mine.push(u8::from(networked.owner_moves));
         values.push((NETWORKED_KEY, mine));
 
         let found = world.entity(entity);
@@ -604,10 +690,16 @@ impl Replication {
         for (key, bytes) in values {
             match *key {
                 NETWORKED_KEY => {
-                    let (Some(id), Some(owner)) = (number_at(bytes, 0), number_at(bytes, 8)) else {
+                    let (Some(id), Some(owner), Some(&moves)) =
+                        (number_at(bytes, 0), number_at(bytes, 8), bytes.get(16))
+                    else {
                         continue;
                     };
-                    world.entity_mut(entity).insert(Networked { id, owner });
+                    world.entity_mut(entity).insert(Networked {
+                        id,
+                        owner,
+                        owner_moves: moves != 0,
+                    });
                 }
                 TRANSFORM_KEY => {
                     let Some(transform) = transform_of(bytes) else {
