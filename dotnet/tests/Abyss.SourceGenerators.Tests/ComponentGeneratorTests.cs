@@ -197,6 +197,44 @@ public sealed class ComponentGeneratorTests
         Assert.DoesNotContain("\"Letter\"", source);
     }
 
+    /// <summary>
+    /// A number the engine gives out while the game runs - a mesh made as it plays, a sound playing - is left out of the
+    /// table, as anything it cannot describe is: kept in the component's bytes, never saved with a scene or copied to
+    /// another copy of the game as a field. A handle of a game's own that is a plain number is described, and hinted as
+    /// local, as a plain number marked so is.
+    /// </summary>
+    [Fact]
+    public void ARunTimeNumberIsLeftOutAndAHandleIsHintedLocal()
+    {
+        (ImmutableArray<Diagnostic> diagnostics, string source) = Run("""
+            using Abyss.Core;
+
+            namespace Game;
+
+            [ProcessLocal]
+            public struct Handle { public ulong Value; }
+
+            [AbyssComponent]
+            public partial struct Machine
+            {
+                public int Hits;
+                public MeshId Shape;
+                public Sound Playing;
+                public Handle Native;
+                public EntityRef Target;
+                [ProcessLocal] public ulong Ground;
+            }
+            """);
+
+        Assert.Equal(2, diagnostics.Count(d => d.Id == "ABYSS013"));
+        Assert.DoesNotContain("\"Shape", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"Playing", source, StringComparison.Ordinal);
+        Assert.Contains("new(\"Native\") { ProcessLocal = true },", source, StringComparison.Ordinal);
+        Assert.Contains("new(\"Target\") { Entity = true, ProcessLocal = true },", source, StringComparison.Ordinal);
+        Assert.Contains("new(\"Ground\") { ProcessLocal = true },", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("new(\"Hits\")", source, StringComparison.Ordinal);
+    }
+
     /// <summary>A struct that is not partial cannot have a table added to it.</summary>
     [Fact]
     public void ANonPartialStructIsRefused()

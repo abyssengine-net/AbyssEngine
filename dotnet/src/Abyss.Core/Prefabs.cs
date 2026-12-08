@@ -16,6 +16,7 @@ namespace Abyss.Core;
 /// </para>
 /// </remarks>
 /// <param name="Value">The id: its kind in the top byte, its number among prefabs below.</param>
+[ProcessLocal]
 public readonly record struct PrefabId(ulong Value)
 {
     /// <summary>No prefab.</summary>

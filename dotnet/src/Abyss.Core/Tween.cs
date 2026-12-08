@@ -139,6 +139,7 @@ public enum TweenState
 /// getting on by, and <see cref="World.StopTween(TweenId)"/> and <see cref="World.CompleteTween(TweenId)"/> take.
 /// </summary>
 /// <param name="Value">Its id, the world's: never 0.</param>
+[ProcessLocal]
 public readonly record struct TweenId(ulong Value);
 
 /// <summary>

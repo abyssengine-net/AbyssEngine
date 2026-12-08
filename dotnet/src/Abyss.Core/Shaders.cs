@@ -7,6 +7,7 @@ namespace Abyss.Core;
 
 /// <summary>The id of a shader read out of a game's <c>shaders</c> folder. See <see cref="MeshId"/>.</summary>
 /// <param name="Value">The engine's id.</param>
+[ProcessLocal]
 public readonly record struct ShaderId(ulong Value)
 {
     /// <summary>The id as a person reads it: <c>shader 3</c>.</summary>

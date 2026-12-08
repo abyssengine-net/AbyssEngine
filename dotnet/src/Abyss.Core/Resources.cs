@@ -4,6 +4,7 @@ namespace Abyss.Core;
 
 /// <summary>An untyped resource id, as the native core knows it.</summary>
 /// <param name="Value">The Bevy component id backing the resource.</param>
+[ProcessLocal]
 public readonly record struct ResourceId(uint Value);
 
 /// <summary>

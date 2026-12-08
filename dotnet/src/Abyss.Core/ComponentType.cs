@@ -4,6 +4,7 @@ namespace Abyss.Core;
 
 /// <summary>An untyped component id, as the native core knows it.</summary>
 /// <param name="Value">The Bevy component id.</param>
+[ProcessLocal]
 public readonly record struct ComponentId(uint Value);
 
 /// <summary>

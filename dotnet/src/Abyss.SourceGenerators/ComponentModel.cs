@@ -102,8 +102,10 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
         string? dataType = null,
         string? fileKind = null,
         (bool Alpha, bool Hdr)? color = null,
-        FieldShown shown = FieldShown.Plain)
+        FieldShown shown = FieldShown.Plain,
+        bool processLocal = false)
     {
+        ProcessLocal = processLocal;
         Shown = shown;
         Color = color;
         FileKind = fileKind;
@@ -170,11 +172,15 @@ internal readonly struct DescribedHint : IEquatable<DescribedHint>
     /// <summary>How its type says it is shown.</summary>
     internal FieldShown Shown { get; }
 
+    /// <summary>Whether it holds a number that means something only in this running copy of the game: marked <c>[ProcessLocal]</c>, of a type marked so, or a fixed list of one.</summary>
+    internal bool ProcessLocal { get; }
+
     public bool Equals(DescribedHint other) =>
         Name == other.Name && Range == other.Range && Tooltip == other.Tooltip && Hidden == other.Hidden
         && FormerNames.SequenceEqual(other.FormerNames) && Asset == other.Asset
         && Choices.SequenceEqual(other.Choices) && Flags == other.Flags && List == other.List
-        && Shown == other.Shown && DataType == other.DataType && FileKind == other.FileKind && Color == other.Color;
+        && Shown == other.Shown && DataType == other.DataType && FileKind == other.FileKind && Color == other.Color
+        && ProcessLocal == other.ProcessLocal;
 
     public override bool Equals(object? obj) => obj is DescribedHint other && Equals(other);
 

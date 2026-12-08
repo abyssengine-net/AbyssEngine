@@ -2410,6 +2410,12 @@
           "summary": "Which of an imported texture's channels a preview shows."
         },
         {
+          "page": "abyss.core.processlocalattribute",
+          "title": "ProcessLocalAttribute",
+          "kind": "Class",
+          "summary": "Marks a number that means something only in the running copy of the game that made it: an id the engine or a native library hands out while the game runs, such as an entity's (EntityRef) or a mesh's (MeshId)."
+        },
+        {
           "page": "abyss.core.profilepart",
           "title": "ProfilePart",
           "kind": "Enum",

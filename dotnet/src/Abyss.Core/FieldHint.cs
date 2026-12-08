@@ -67,6 +67,14 @@ public sealed record FieldHint(string Field)
     public bool Entity { get; init; }
 
     /// <summary>
+    /// Whether the field holds a number that means something only in this running copy of the game: one marked
+    /// <see cref="ProcessLocalAttribute"/>, or of a type marked so - an <see cref="EntityRef"/>, a <see cref="SharedText"/> -
+    /// or a fixed list of them. Whatever copies the component to another copy of the game translates it, as an entity and
+    /// a text can be, or leaves it out.
+    /// </summary>
+    public bool ProcessLocal { get; init; }
+
+    /// <summary>
     /// Whether the field names a bus of the game's mix by its identity - a Rust field of one number
     /// that says <c>@AudioBusRef</c>, an Audio Source's Output - shown as a list of the buses by
     /// their names.
@@ -250,6 +258,7 @@ public sealed record FieldHint(string Field)
                 SortingLayer = entry.TryGetProperty("sortingLayer", out System.Text.Json.JsonElement layer) && layer.GetBoolean(),
                 LayerMask = entry.TryGetProperty("layerMask", out System.Text.Json.JsonElement mask) && mask.GetBoolean(),
                 Entity = entry.TryGetProperty("entity", out System.Text.Json.JsonElement entity) && entity.GetBoolean(),
+                ProcessLocal = entry.TryGetProperty("entity", out System.Text.Json.JsonElement named) && named.GetBoolean(),
             });
         }
 

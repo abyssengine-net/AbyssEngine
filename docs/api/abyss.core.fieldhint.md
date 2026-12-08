@@ -110,6 +110,14 @@ public bool Entity { get; init; }
 
 Whether the field names an entity - an [`EntityRef`](abyss.core.entityref.md), one whole number, 0 for none - shown as a slot an entity is dropped on, saved by the entity's scene id and given the entity back on a load.
 
+### ProcessLocal
+
+```csharp
+public bool ProcessLocal { get; init; }
+```
+
+Whether the field holds a number that means something only in this running copy of the game: one marked [`ProcessLocalAttribute`](abyss.core.processlocalattribute.md), or of a type marked so - an [`EntityRef`](abyss.core.entityref.md), a [`SharedText`](abyss.core.sharedtext.md) - or a fixed list of them. Whatever copies the component to another copy of the game translates it, as an entity and a text can be, or leaves it out.
+
 ### Bus
 
 ```csharp

@@ -11,6 +11,7 @@ namespace Abyss.Core;
 /// all at once if asked.
 /// </remarks>
 /// <param name="Value">The engine's id.</param>
+[ProcessLocal]
 public readonly record struct AudioClipId(ulong Value)
 {
     /// <summary>No clip.</summary>
@@ -28,6 +29,7 @@ public readonly record struct AudioClipId(ulong Value)
 /// change, and asked whether it still plays. Plain data, so a component can keep one.
 /// </summary>
 /// <param name="Id">The engine's number for it; zero is none.</param>
+[ProcessLocal]
 public readonly record struct Sound(ulong Id)
 {
     /// <summary>No sound.</summary>

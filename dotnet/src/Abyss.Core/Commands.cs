@@ -10,6 +10,7 @@ namespace Abyss.Core;
 /// validated once at setup rather than mid-frame.
 /// </summary>
 /// <param name="Value">The native archetype id.</param>
+[ProcessLocal]
 public readonly record struct Archetype(uint Value);
 
 /// <summary>What a system is allowed to change about the shape of the world.</summary>

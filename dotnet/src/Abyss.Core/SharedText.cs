@@ -25,6 +25,7 @@ namespace Abyss.Core;
 /// </para>
 /// </remarks>
 /// <param name="Handle">The engine's handle: zero for no text, which reads as empty.</param>
+[ProcessLocal]
 public readonly record struct SharedText(ulong Handle)
 {
     /// <summary>No text: what a new component holds where nothing gives it one, and reads as empty.</summary>

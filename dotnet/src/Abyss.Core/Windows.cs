@@ -12,6 +12,7 @@ namespace Abyss.Core;
 /// while that window is open, and is never written to a file.
 /// </remarks>
 /// <param name="Value">The engine's number for it. Zero is the primary window.</param>
+[ProcessLocal]
 public readonly record struct WindowId(ulong Value)
 {
     /// <summary>The window the engine opened first, which the frame loop belongs to.</summary>

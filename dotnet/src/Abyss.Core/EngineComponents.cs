@@ -229,6 +229,7 @@ public struct GlobalTransform
 /// </para>
 /// </remarks>
 /// <param name="Value">The scene's entity.</param>
+[ProcessLocal]
 public readonly record struct SceneId(ulong Value)
 {
     /// <summary>No scene: what an entity in none is in.</summary>

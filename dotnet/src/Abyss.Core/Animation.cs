@@ -10,6 +10,7 @@ namespace Abyss.Core;
 /// <see cref="CommandBuffer.Play"/>.
 /// </remarks>
 /// <param name="Value">The engine's id.</param>
+[ProcessLocal]
 public readonly record struct ClipId(ulong Value)
 {
     /// <summary>No clip.</summary>

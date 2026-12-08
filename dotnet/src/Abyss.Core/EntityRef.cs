@@ -22,6 +22,7 @@ namespace Abyss.Core;
 /// </remarks>
 /// <param name="Entity">The entity's number, as <see cref="Chunk.Entities"/> gives it; 0 for none.</param>
 [StructLayout(LayoutKind.Sequential)]
+[ProcessLocal]
 public readonly record struct EntityRef(ulong Entity)
 {
     /// <summary>No entity.</summary>

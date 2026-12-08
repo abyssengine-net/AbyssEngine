@@ -70,6 +70,8 @@ public sealed class ComponentGenerator : IIncrementalGenerator
 
     private const string SharedTextName = "Abyss.Core.SharedText";
 
+    private const string ProcessLocalAttributeName = "Abyss.Core.ProcessLocalAttribute";
+
     private const string LocalizedStringName = "Abyss.Core.LocalizedString";
 
     /// <summary>How deep nested structs are followed before giving up.</summary>
@@ -712,9 +714,11 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             tooltip = null;
         }
 
-        if (range is not null || tooltip is not null || hidden || former.Count > 0 || asset is not null || !choices.IsDefaultOrEmpty || flags || list > 0 || shown != FieldShown.Plain || color is not null)
+        bool local = IsProcessLocal(field.Type)
+            || field.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == ProcessLocalAttributeName);
+        if (range is not null || tooltip is not null || hidden || former.Count > 0 || asset is not null || !choices.IsDefaultOrEmpty || flags || list > 0 || shown != FieldShown.Plain || color is not null || local)
         {
-            hints.Add(new DescribedHint(name, range, tooltip, hidden, former.ToImmutable(), asset, choices, flags, list, dataType, fileKind, color, shown));
+            hints.Add(new DescribedHint(name, range, tooltip, hidden, former.ToImmutable(), asset, choices, flags, list, dataType, fileKind, color, shown, local));
         }
     }
 
@@ -792,6 +796,14 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     /// <summary>Whether an enum says <c>[Flags]</c>: its values are bits to be held together.</summary>
     private static bool IsFlags(INamedTypeSymbol enumeration) =>
         enumeration.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == "System.FlagsAttribute");
+
+    /// <summary>
+    /// Whether what a field of this type holds is a number that means something only in this running copy of the game: a
+    /// type marked <c>[ProcessLocal]</c> - an entity, a shared text, a mesh's number - or a fixed list of one.
+    /// </summary>
+    private static bool IsProcessLocal(ITypeSymbol type) =>
+        type.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == ProcessLocalAttributeName)
+        || (ListOf(type) is { } list && IsProcessLocal(list.Item));
 
     /// <summary>Whether a field's type is the engine's <c>EntityRef</c>, known by its full name as a prefab reference is.</summary>
     private static bool IsEntityRef(ITypeSymbol type) => type.ToDisplayString() == EntityRefName;
@@ -1057,6 +1069,11 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             if (hint.Entity)
             {
                 said.Add("Entity = true");
+            }
+
+            if (hint.ProcessLocal)
+            {
+                said.Add("ProcessLocal = true");
             }
 
             if (hint.Localized)

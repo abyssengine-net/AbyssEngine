@@ -17,6 +17,7 @@ namespace Abyss.Core;
 /// id encodes its kind in its top byte, and no kind is zero.
 /// </remarks>
 /// <param name="Value">The engine's id: its kind in the top byte, its number within that kind below.</param>
+[ProcessLocal]
 public readonly record struct MeshId(ulong Value)
 {
     /// <summary>The id as a person reads it: <c>mesh 3</c>.</summary>
@@ -25,6 +26,7 @@ public readonly record struct MeshId(ulong Value)
 
 /// <summary>The id of a material the engine created. See <see cref="MeshId"/>.</summary>
 /// <param name="Value">The engine's id.</param>
+[ProcessLocal]
 public readonly record struct MaterialId(ulong Value)
 {
     /// <summary>Whether it runs a game's shader, rather than Bevy's own surface: the only kind a UI element is drawn with.</summary>
@@ -40,6 +42,7 @@ public readonly record struct MaterialId(ulong Value)
 /// anything is in it yet. One made from pixels, with <see cref="World.CreateImage"/>, is there at once.
 /// </remarks>
 /// <param name="Value">The engine's id.</param>
+[ProcessLocal]
 public readonly record struct ImageId(ulong Value)
 {
     /// <summary>The id as a person reads it: <c>image 3</c>.</summary>

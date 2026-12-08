@@ -9,6 +9,7 @@ namespace Abyss.Core;
 /// <see cref="World.ClearSystems"/>, because hot reload replaces whole assemblies worth of systems
 /// at once and the registry is rebuilt rather than edited.
 /// </remarks>
+[ProcessLocal]
 public readonly record struct SystemId(uint Value);
 
 /// <summary>A system that threw while the schedule was running it.</summary>
