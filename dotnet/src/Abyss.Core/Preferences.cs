@@ -64,7 +64,8 @@ public sealed class PreferencesAttribute : Attribute
     /// Whether the class is the player's private settings, kept encrypted with a key the platform
     /// keeps safe - DPAPI on Windows, the Keychain on macOS and iOS, the keystore on Android - so
     /// only the player's own account on that device reads them. Where the platform has no such
-    /// place, a Linux and a browser, the key is kept in the player's folder;
+    /// place, a Linux and a browser, the key is kept in the player's folder, which a browser's page
+    /// keeps encrypted with a key of its own whose bytes no script can read;
     /// <see cref="Preferences.IsProtected"/> says which. Only a class kept as a file of its own.
     /// </summary>
     public bool Protected { get; set; }
@@ -243,7 +244,8 @@ public sealed unsafe class Preferences
     /// <summary>
     /// Whether the platform keeps the player's <see cref="PreferencesAttribute.Protected"/> classes safe: true for a
     /// game on its own on Windows, macOS, iOS and Android, where only the player's account on their device reads them;
-    /// false on Linux, in a browser and in the editor, where their key is kept in the player's folder.
+    /// false on Linux, in a browser and in the editor, where their key is kept in the player's folder. A browser's page keeps
+    /// it encrypted with a key of its own whose bytes no script can read, though a script on the page could still use it.
     /// </summary>
     /// <exception cref="AbyssException">No folder was said, or the platform will not write the key.</exception>
     public bool IsProtected

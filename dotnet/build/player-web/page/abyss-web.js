@@ -534,7 +534,15 @@ export function addFile(path, data) {
 }
 
 // What is kept: /data, in IndexedDB, a record a path.
+//
+// But the key a player's protected preferences are encrypted with (abyss_core::preferences::protected,
+// .protected-key in their folder) is kept sealed: encrypted with AES-GCM by a key of the page's own,
+// made non-extractable and kept in IndexedDB beside it, so the browser's storage copied out of it opens
+// nowhere else, though a script on the page could still use the key. Sealed before the transaction that
+// keeps it, as a transaction ends at the first await that is not its own. A page with no crypto.subtle,
+// which only a secure context has, keeps it as it is.
 const isKept = (path) => path === KEPT || path.startsWith(KEPT + "/");
+const isSealed = (path) => isKept(path) && path.endsWith("/.protected-key");
 const dirty = new Set();
 let flushing = null;
 
@@ -546,11 +554,56 @@ function changed(path) {
 
 function database() {
   return new Promise((resolveDb, reject) => {
-    const request = indexedDB.open("abyss-player-data", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("files");
+    const request = indexedDB.open("abyss-player-data", 2);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("files")) db.createObjectStore("files");
+      if (!db.objectStoreNames.contains("keys")) db.createObjectStore("keys");
+    };
     request.onsuccess = () => resolveDb(request.result);
     request.onerror = () => reject(request.error);
   });
+}
+
+const answered = (request) => new Promise((done, fail) => { request.onsuccess = () => done(request.result); request.onerror = () => fail(request.error); });
+const finished = (transaction) => new Promise((done, fail) => { transaction.oncomplete = done; transaction.onerror = () => fail(transaction.error); });
+
+/**
+ * The page's own key, which seals what is kept sealed: made the first time make says so, never to
+ * be read by anyone, the page included; null without crypto.subtle, or none yet.
+ */
+async function pageKey(db, make) {
+  if (!globalThis.crypto?.subtle) return null;
+  const kept = await answered(db.transaction("keys", "readonly").objectStore("keys").get("sealing"));
+  if (kept || !make) return kept ?? null;
+  const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  // Added, not put: a key another call made meanwhile is the one kept, and the one used.
+  const store = db.transaction("keys", "readwrite").objectStore("keys");
+  store.add(key, "sealing");
+  try {
+    await finished(store.transaction);
+    return key;
+  } catch {
+    return await answered(db.transaction("keys", "readonly").objectStore("keys").get("sealing"));
+  }
+}
+
+/** A file's record sealed with the page's key; null where there is none to seal with. */
+async function seal(db, data) {
+  const key = await pageKey(db, true);
+  if (!key) return null;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return { kind: "sealed", iv, data: new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, data)) };
+}
+
+/** A sealed record's file; null where the page's key is gone or another's, or it was changed. */
+async function unseal(db, record) {
+  try {
+    const key = await pageKey(db, false);
+    return key ? new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: record.iv }, key, record.data)) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Writes what changed under /data to IndexedDB. */
@@ -560,14 +613,25 @@ export async function keepNow() {
   dirty.clear();
   try {
     const db = await database();
+    const sealed = new Map();
+    for (const path of paths) {
+      const node = nodes.get(path);
+      if (node?.kind !== "file" || !isSealed(path)) continue;
+      try {
+        const record = await seal(db, node.data.slice(0, node.size));
+        if (record) sealed.set(path, record);
+      } catch (error) {
+        console.warn(`${path} could not be sealed, so it is kept as it is:`, error);
+      }
+    }
     const store = db.transaction("files", "readwrite").objectStore("files");
     for (const path of paths) {
       const node = nodes.get(path);
       if (!node) store.delete(path);
       else if (node.kind === "dir") store.put({ kind: "dir" }, path);
-      else store.put({ kind: "file", data: node.data.slice(0, node.size) }, path);
+      else store.put(sealed.get(path) ?? { kind: "file", data: node.data.slice(0, node.size) }, path);
     }
-    await new Promise((done, fail) => { store.transaction.oncomplete = done; store.transaction.onerror = () => fail(store.transaction.error); });
+    await finished(store.transaction);
     db.close();
   } catch (error) {
     console.error("The player's data could not be kept:", error);
@@ -582,15 +646,26 @@ export async function loadKept() {
     navigator.storage?.persist?.();
     const db = await database();
     const store = db.transaction("files", "readonly").objectStore("files");
-    const [keys, values] = await Promise.all([
-      new Promise((done) => { const r = store.getAllKeys(); r.onsuccess = () => done(r.result); }),
-      new Promise((done) => { const r = store.getAll(); r.onsuccess = () => done(r.result); }),
-    ]);
-    keys.forEach((path, i) => {
+    const [keys, values] = await Promise.all([answered(store.getAllKeys()), answered(store.getAll())]);
+    const put = (path, data) => {
       makeDirs(parentOf(path));
-      const value = values[i];
-      nodes.set(path, value.kind === "dir" ? { kind: "dir" } : { kind: "file", data: value.data, size: value.data.length });
-    });
+      nodes.set(path, { kind: "file", data, size: data.length });
+    };
+    for (let i = 0; i < keys.length; i++) {
+      const [path, value] = [keys[i], values[i]];
+      if (value.kind === "dir") {
+        makeDirs(parentOf(path));
+        nodes.set(path, { kind: "dir" });
+      } else if (value.kind === "sealed") {
+        // One that cannot be opened is left off the disk: the engine makes a new key, and the
+        // protected preferences it kept start afresh.
+        const data = await unseal(db, value);
+        if (data) put(path, data);
+        else console.warn(`${path} could not be opened with this browser's key, so it is left out`);
+      } else {
+        put(path, value.data);
+      }
+    }
     db.close();
     return keys.length;
   } catch (error) {

@@ -72,10 +72,11 @@ The key it's encrypted with is made the first time one is saved, and the platfor
 | Windows | Wrapped by DPAPI, which only the same Windows user on the same computer can unwrap |
 | macOS, iOS | The Keychain, on this device only |
 | Android | Wrapped by a key in Android's keystore, which never leaves the phone |
-| Linux, the browser | The player's folder, with no extra protection |
+| Linux | The player's folder, readable by the player's account alone |
+| The browser | The browser's storage, encrypted with a key the page can use but can't read, so storage copied out of the browser opens nowhere else. A page served over plain HTTP keeps it as it is |
 | The editor | The project's `cache/preferences`, so testing never touches your own Keychain |
 
-`world.Preferences.IsProtected` says whether the platform keeps the key, so a game can choose not to keep a sign-in where it doesn't. A protected file that was changed, or copied from another device, loads as the class starts. Don't put your server's own keys here: anything a game ships with can be taken out of it.
+`world.Preferences.IsProtected` says whether the platform keeps the key, so a game can choose not to keep a sign-in where it doesn't. It's false in the browser too: a script on the game's page could still use the page's key. A protected file that was changed, or copied from another device, loads as the class starts. Don't put your server's own keys here: anything a game ships with can be taken out of it.
 
 ## One copy the game shares
 

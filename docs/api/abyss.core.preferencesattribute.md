@@ -56,4 +56,4 @@ The file's name, without `.json`; null for a class kept only inside another's.
 public bool Protected { get; set; }
 ```
 
-Whether the class is the player's private settings, kept encrypted with a key the platform keeps safe - DPAPI on Windows, the Keychain on macOS and iOS, the keystore on Android - so only the player's own account on that device reads them. Where the platform has no such place, a Linux and a browser, the key is kept in the player's folder; [`Preferences.IsProtected`](abyss.core.preferences.md#isprotected) says which. Only a class kept as a file of its own.
+Whether the class is the player's private settings, kept encrypted with a key the platform keeps safe - DPAPI on Windows, the Keychain on macOS and iOS, the keystore on Android - so only the player's own account on that device reads them. Where the platform has no such place, a Linux and a browser, the key is kept in the player's folder, which a browser's page keeps encrypted with a key of its own whose bytes no script can read; [`Preferences.IsProtected`](abyss.core.preferences.md#isprotected) says which. Only a class kept as a file of its own.

@@ -8,7 +8,9 @@
 //! (`super::vault`): only the player's account on that device opens it, so a protected file copied
 //! elsewhere opens nowhere. Where it cannot - a Linux, a browser, and the folder an editor keeps a
 //! game's data in as it plays it - the key is kept as it is in the player's folder, readable by
-//! their account alone, and [`PlayerFolder::is_protected`] says so.
+//! their account alone, and [`PlayerFolder::is_protected`] says so. A browser's page keeps that
+//! file in its storage encrypted with a key of its own whose bytes no script can read, though a
+//! script on the page could still use it (`dotnet/build/player-web/page/abyss-web.js`).
 //!
 //! # A file that cannot be opened
 //!

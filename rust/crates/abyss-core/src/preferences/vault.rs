@@ -9,7 +9,8 @@
 //!   the player's folder (`AbyssActivity.abyssWrapKey`, `dotnet/build/android/AbyssActivity.java`).
 //!   A backup restored on another phone has the wrapping but not the keystore's key, so it opens
 //!   nothing there.
-//! - Elsewhere, a Linux and a browser: none, and the key is kept in the player's folder as it is.
+//! - Elsewhere, a Linux and a browser: none, and the key is kept in the player's folder as it is,
+//!   which a browser's page keeps sealed in its storage (`protected`).
 
 use crate::encryption::KEY;
 

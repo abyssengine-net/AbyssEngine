@@ -32,7 +32,7 @@ The folder the player's data is kept in, or null where none was said.
 public bool IsProtected { get; }
 ```
 
-Whether the platform keeps the player's [`PreferencesAttribute.Protected`](abyss.core.preferencesattribute.md#protected) classes safe: true for a game on its own on Windows, macOS, iOS and Android, where only the player's account on their device reads them; false on Linux, in a browser and in the editor, where their key is kept in the player's folder.
+Whether the platform keeps the player's [`PreferencesAttribute.Protected`](abyss.core.preferencesattribute.md#protected) classes safe: true for a game on its own on Windows, macOS, iOS and Android, where only the player's account on their device reads them; false on Linux, in a browser and in the editor, where their key is kept in the player's folder. A browser's page keeps it encrypted with a key of its own whose bytes no script can read, though a script on the page could still use it.
 
 **Exceptions**
 
