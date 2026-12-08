@@ -101,6 +101,36 @@ fn a_conic_gradients_angles_are_as_written() {
     );
 }
 
+/// A conic gradient's stops placed at percentages of the turn, which flair refuses, are read as the
+/// same stops placed at the angles they are: `25%` as `90deg`, a stop's two places each. Where it is
+/// centered, a color's own percentages and a hint between stops are read as written, and so is a
+/// gradient after it in a list. One written wrong is still refused.
+#[test]
+fn a_conic_gradients_stops_at_percentages_of_the_turn_are_read() {
+    let quarters = background_gradients("conic-gradient(red 25%, blue 75%)");
+    assert_eq!(quarters, background_gradients("conic-gradient(red 90deg, blue 270deg)"));
+    assert_eq!(degrees(&conic(&quarters).stops), [Some(0.0), Some(90.0), Some(270.0)]);
+
+    let written = "conic-gradient(from 90deg at 25% 75% in oklab, rgb(100% 0% 0%) 0% 50%, 60%, \
+                   blue 100%)";
+    let as_angles = "conic-gradient(from 90deg at 25% 75% in oklab, rgb(100% 0% 0%) 0deg 180deg, \
+                     60%, blue 360deg)";
+    let read = background_gradients(written);
+    assert_eq!(read, background_gradients(as_angles));
+    let ring = conic(&read);
+    assert_eq!(ring.color_space, InterpolationColorSpace::Oklaba);
+    assert_eq!(degrees(&ring.stops), [Some(0.0), Some(180.0), Some(360.0)]);
+    assert!((ring.stops[1].hint - 0.6).abs() < 1e-6, "its hint");
+
+    let list = background_gradients("conic-gradient(red 50%, blue), linear-gradient(red, blue)");
+    assert_eq!(list.len(), 2);
+    assert_eq!(degrees(&conic(&list[..1]).stops), [Some(0.0), Some(180.0), None]);
+    assert!(matches!(list[1], Gradient::Linear(_)), "the next as flair reads it");
+
+    let mut input = ParserInput::new("conic-gradient(red 25% blue)");
+    assert!(background_gradient(&mut Parser::new(&mut input)).is_err(), "written wrong");
+}
+
 /// A list of gradients is read as flair reads it, each conic one as written, the rest as flair
 /// has them; a border's as a background's.
 #[test]

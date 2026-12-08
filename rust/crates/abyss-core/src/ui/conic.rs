@@ -18,7 +18,9 @@
 
 use bevy_ecs::reflect::AppTypeRegistry;
 use bevy_flair::core::{PropertyValue, ReflectValue};
-use bevy_flair::parser::cssparser::{Delimiter, Parser, Token, match_ignore_ascii_case};
+use bevy_flair::parser::cssparser::{
+    Delimiter, Parser, ParserInput, Token, match_ignore_ascii_case,
+};
 use bevy_flair::parser::{
     CalcOptions, CalcValue, CssError, CssErrorCode, CssRef, ParserExt, ReflectParseCss,
     ShorthandParseResult, ShorthandPropertyRegistry, parse_calc_with_options, parse_color,
@@ -184,9 +186,31 @@ fn images(parser: &mut Parser, result: &mut Vec<(CssRef, PropertyValue)>) -> Res
 
 /// One gradient, to the comma after it, read by flair; a conic one with its angles then read again
 /// from what is written and put in it. Where they cannot be, it is as flair read it.
+///
+/// A conic gradient placing its stops at percentages of the turn, as CSS lets it
+/// (`conic-gradient(red 25%, blue 75%)`), is refused by flair, which reads a stop's place as an
+/// angle alone (bevy_flair_css_parser 0.9.0, `src/reflect/gradient.rs:209-221`). It is read again
+/// as written with each such place an angle, `90deg` for `25%`, by flair as any other
+/// ([`in_angles`]).
 pub(crate) fn gradient(parser: &mut Parser) -> Result<Gradient, CssError> {
     let start = parser.state();
-    let mut gradient = flair_gradient(parser)?;
+    let mut gradient = match flair_gradient(parser) {
+        Ok(gradient) => gradient,
+        Err(refused) => {
+            parser.reset(&start);
+            let Ok(turned) = parser.parse_until_before(Delimiter::Comma, |parser| {
+                in_angles(parser).map_err(CssError::into_parse_error)
+            }) else {
+                return Err(refused);
+            };
+            let mut input = ParserInput::new(&turned);
+            let mut again = Parser::new(&mut input);
+            return match gradient(&mut again) {
+                Ok(read) if again.is_exhausted() => Ok(read),
+                _ => Err(refused),
+            };
+        }
+    };
     if let Gradient::Conic(conic) = &mut gradient {
         let end = parser.state();
         parser.reset(&start);
@@ -198,6 +222,68 @@ pub(crate) fn gradient(parser: &mut Parser) -> Result<Gradient, CssError> {
         parser.reset(&end);
     }
     Ok(gradient)
+}
+
+/// A `conic-gradient()` as written, with each place of a stop written as a percentage of the turn
+/// written as that many degrees instead: what flair reads. Only a place after a stop's color is
+/// one: where the gradient is centered (`at 25% 75%`), a color's own percentages
+/// (`rgb(100% 0% 0%)`), and a hint between two stops (`red, 50%, blue`) are as written. An error
+/// where it is no conic gradient or places no stop at a percentage, so nothing is read twice as
+/// it is.
+fn in_angles(parser: &mut Parser) -> Result<String, CssError> {
+    let name = parser.expect_located_function()?;
+    if !name.eq_ignore_ascii_case("conic-gradient") {
+        return Err(CssError::new_unlocated(UNREAD, "Not a conic gradient"));
+    }
+    let mut turned = false;
+    let items = parser.parse_nested_block_with(|parser| {
+        let mut items: Vec<String> = Vec::new();
+        let mut first = true;
+        parser.parse_comma_separated_with(|parser| {
+            let how = std::mem::take(&mut first) && starts_with_how(parser);
+            let mut item = String::new();
+            let mut before_it = 0;
+            loop {
+                // To the comma, which flair's reading of a list leaves the item to stop before.
+                let state = parser.state();
+                let at = parser.position();
+                let Ok(token) = parser.next_including_whitespace().cloned() else {
+                    break;
+                };
+                if matches!(token, Token::Comma) {
+                    parser.reset(&state);
+                    break;
+                }
+                match &token {
+                    Token::Percentage { unit_value, .. } if !how && before_it > 0 => {
+                        item.push_str(&format!("{}deg", unit_value * 360.0));
+                        turned = true;
+                    }
+                    Token::Function(_)
+                    | Token::ParenthesisBlock
+                    | Token::SquareBracketBlock
+                    | Token::CurlyBracketBlock => {
+                        parser.parse_nested_block_with(|nested| {
+                            while nested.next().is_ok() {}
+                            Ok(())
+                        })?;
+                        item.push_str(parser.slice_from(at));
+                    }
+                    _ => item.push_str(parser.slice_from(at)),
+                }
+                if !matches!(token, Token::WhiteSpace(_)) {
+                    before_it += 1;
+                }
+            }
+            items.push(item);
+            Ok(())
+        })?;
+        Ok(items)
+    })?;
+    if !turned {
+        return Err(CssError::new_unlocated(UNREAD, "No stop at a percentage of the turn"));
+    }
+    Ok(format!("conic-gradient({})", items.join(",")))
 }
 
 /// One gradient, to the comma after it, as flair reads it: by its reading of a background's list
