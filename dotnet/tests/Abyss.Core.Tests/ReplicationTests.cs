@@ -1,0 +1,203 @@
+using System.Diagnostics;
+using System.Numerics;
+using Abyss.Core.Scenes;
+
+namespace Abyss.Core.Tests;
+
+/// <summary>A ship's hull, which a server copies to its players.</summary>
+[AbyssComponent]
+[Replicated]
+public partial struct TestHull
+{
+    /// <summary>What is left of it.</summary>
+    public int Health;
+}
+
+/// <summary>
+/// Replication as a game uses it: a server and a player in this process, over this machine's own network, the server
+/// building instances of a networked prefab and the player's copies following it.
+/// </summary>
+public sealed class ReplicationTests : IDisposable
+{
+    private const string Ship = "prefabs/ship.prefab";
+
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-replication-{Guid.NewGuid():N}");
+    private readonly List<World> _worlds = [];
+
+    public ReplicationTests()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "prefabs"));
+        var ship = new SceneDocument();
+        ship.Entities.Add(new SceneEntity
+        {
+            Id = 1,
+            Name = "Ship",
+            Components =
+            [
+                new SceneComponent { Name = "Networked" },
+                new SceneComponent { Name = "Transform", Fields = [new SceneField("rotation.w", [1]), new SceneField("scale.x", [1]), new SceneField("scale.y", [1]), new SceneField("scale.z", [1])] },
+            ],
+        });
+        File.WriteAllText(Path.Combine(_root, Ship), SceneJson.ToJson(ship));
+    }
+
+    public void Dispose()
+    {
+        foreach (World world in _worlds)
+        {
+            world.Dispose();
+        }
+
+        try
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (IOException)
+        {
+            // A test that cannot tidy up is not a test that failed.
+        }
+    }
+
+    private World Game()
+    {
+        World world = World.Create(new WorldSetup { Assets = new AssetSetup(_root) });
+        _worlds.Add(world);
+        world.Application.Start(new PlayerSettings(), "Replication Tests", inEditor: false);
+        world.Transform();
+        world.GlobalTransform();
+        TestHull.Register(world);
+        world.SceneLoader.Database = AssetDatabase.Open(_root);
+        world.SceneLoader.Prefabs = new PrefabFolder(world.SceneLoader.Database);
+        return world;
+    }
+
+    /// <summary>Frames of every world, as the engine runs them, until <paramref name="done"/> says so; five seconds at most.</summary>
+    private static void Frames(World[] worlds, Func<bool> done)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!done())
+        {
+            foreach (World world in worlds)
+            {
+                world.SceneLoader.Step();
+                world.Network.BeginFrame();
+                world.Network.EndFrame();
+                world.RunBevyFrame();
+                world.Tick();
+            }
+
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), "it never came");
+            Thread.Sleep(2);
+        }
+    }
+
+    /// <summary>Every entity with <see cref="Networked"/>, with its mark, its position and its hull where it has one.</summary>
+    private static List<(ulong Entity, Networked Mark, Vector3 Position, int? Health)> Copies(World world)
+    {
+        var found = new List<(ulong, Networked, Vector3, int?)>();
+        using Query query = world.CreateQuery(world.Networked().Read(), world.Transform().Read());
+        using var chunks = query.Resolve();
+        foreach (var chunk in chunks)
+        {
+            ReadOnlySpan<ulong> entities = chunk.Entities;
+            ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(0);
+            ReadOnlySpan<Transform> placed = chunk.GetReadOnlySpan<Transform>(1);
+            for (int at = 0; at < entities.Length; at++)
+            {
+                found.Add((entities[at], marks[at], placed[at].Translation, HealthOf(world, entities[at])));
+            }
+        }
+
+        return found;
+    }
+
+    private static int? HealthOf(World world, ulong wanted)
+    {
+        using Query query = world.CreateQuery(world.Component<TestHull>().Read());
+        using var chunks = query.Resolve();
+        foreach (var chunk in chunks)
+        {
+            ReadOnlySpan<ulong> entities = chunk.Entities;
+            ReadOnlySpan<TestHull> hulls = chunk.GetReadOnlySpan<TestHull>(0);
+            for (int at = 0; at < entities.Length; at++)
+            {
+                if (entities[at] == wanted)
+                {
+                    return hulls[at].Health;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static void SetHealth(World world, int health)
+    {
+        using Query query = world.CreateQuery(world.Component<TestHull>().Write());
+        using var chunks = query.Resolve();
+        foreach (var chunk in chunks)
+        {
+            foreach (ref TestHull hull in chunk.GetSpan<TestHull>(0))
+            {
+                hull.Health = health;
+            }
+        }
+    }
+
+    /// <summary>
+    /// An instance of a networked prefab the server builds is built on its player too, where the server placed it, with
+    /// what the server gave it; it follows what the server changes and whose it says it is, and goes as the server
+    /// despawns it.
+    /// </summary>
+    [Fact]
+    public void AServersInstanceIsCopiedToItsPlayerAndFollowsIt()
+    {
+        World server = Game();
+        World player = Game();
+        server.Network.Serve(port: 0);
+        player.Network.Join($"127.0.0.1:{server.Network.Port}");
+        Frames([server, player], () => player.Network.Client.IsConnected);
+
+        PrefabId ship = server.LoadPrefab(Ship);
+        Frames([server], () => server.StateOf(ship) == AssetState.Loaded);
+        CommandBuffer commands = server.CreateCommandBuffer();
+        ulong made = commands.Instantiate(ship, new Vector3(1f, 2f, 3f), Quaternion.Identity);
+        commands.AddComponents(server.CreateArchetype(server.Component<TestHull>().Id), [made]).GetSpan<TestHull>(0)[0] = new TestHull { Health = 5 };
+        server.Apply(commands);
+
+        Frames([server, player], () => Copies(player) is [var first] && first.Health == 5);
+        var (copy, mark, position, _) = Copies(player)[0];
+        Assert.Equal(Copies(server)[0].Mark.Id, mark.Id);
+        Assert.NotEqual(0UL, mark.Id);
+        Assert.Equal(new Vector3(1f, 2f, 3f), position);
+
+        SetHealth(server, 9);
+        server.Network.Server.SetOwner(made, player.Network.Client.Player);
+        Frames([server, player], () => Copies(player) is [var only] && only.Health == 9 && only.Mark.Owner == player.Network.Client.Player);
+        Assert.Equal(copy, Copies(player)[0].Entity);
+
+        commands = server.CreateCommandBuffer();
+        commands.Despawn(made);
+        server.Apply(commands);
+        Frames([server, player], () => Copies(player).Count == 0);
+    }
+
+    /// <summary>A player's copies of its server's entities go as its connection ends.</summary>
+    [Fact]
+    public void APlayersCopiesGoAsItStops()
+    {
+        World server = Game();
+        World player = Game();
+        server.Network.Serve(port: 0);
+        PrefabId ship = server.LoadPrefab(Ship);
+        Frames([server], () => server.StateOf(ship) == AssetState.Loaded);
+        server.Instantiate(ship, Vector3.Zero, Quaternion.Identity);
+        server.Instantiate(ship, Vector3.UnitX, Quaternion.Identity);
+
+        player.Network.Join($"127.0.0.1:{server.Network.Port}");
+        Frames([server, player], () => Copies(player).Count == 2);
+        player.Network.Stop();
+        Assert.Empty(Copies(player));
+        Assert.Equal(2, Copies(server).Count);
+    }
+}

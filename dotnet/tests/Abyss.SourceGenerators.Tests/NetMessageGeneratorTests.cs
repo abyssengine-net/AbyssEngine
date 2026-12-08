@@ -106,6 +106,32 @@ public sealed class NetMessageGeneratorTests
         Assert.Equal(Fnv1a("Attack"), Read(game, "Attack").Id);
     }
 
+    /// <summary>
+    /// A component a server copies to its players crosses as its bytes too, so a local number in it is warned of as one
+    /// in a message is; what every copy knows is not.
+    /// </summary>
+    [Fact]
+    public void ALocalNumberInAReplicatedComponentIsWarnedOf()
+    {
+        (_, string generated, IReadOnlyList<Diagnostic> diagnostics) = Build("""
+            using Abyss.Core;
+
+            [Replicated]
+            public partial struct Turret
+            {
+                public EntityRef Target;
+                public NetPlayer Owner;
+                public float Heat;
+            }
+            """, emit: false);
+
+        Diagnostic warned = Assert.Single(diagnostics, diagnostic => diagnostic.Id == "ABYSS076");
+        Assert.StartsWith("'Target' in Turret holds a Abyss.Core.EntityRef", warned.GetMessage(), StringComparison.Ordinal);
+        Assert.Equal(DiagnosticSeverity.Warning, warned.Severity);
+        Assert.DoesNotContain("ABYSS075", diagnostics.Select(diagnostic => diagnostic.Id));
+        Assert.Empty(generated);
+    }
+
     private static (ulong Id, NetChannel Channel) Read(Assembly game, string type)
     {
         Type message = game.GetType(type, throwOnError: true)!;

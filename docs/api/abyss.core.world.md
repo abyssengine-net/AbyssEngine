@@ -5112,6 +5112,18 @@ The editor does this at every Play: it reloads the game's scripts so static fiel
 
 Only for the same build: two loads of one `Module.ModuleVersionId`, whose types have the same layout, which the caller ensures. A rebuilt game's types are registered afresh and their values moved; see [`World.MoveComponent`](abyss.core.world.md#movecomponent) and [`World.ForgetTypesFrom`](abyss.core.world.md#forgettypesfrom).
 
+### Networked
+
+```csharp
+public ComponentType<Networked> Networked()
+```
+
+The engine's [`Networked`](abyss.core.networked.md), bound to this world.
+
+**Exceptions**
+
+- `InvalidOperationException`: The managed mirror and the engine disagree about its layout.
+
 ### RegisterResource\<T\>
 
 ```csharp

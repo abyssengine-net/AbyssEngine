@@ -1,0 +1,106 @@
+# Replication
+
+Replication copies a server's entities to its players. The server builds an instance of a networked prefab, and every player has one too, kept as the server has it until the server despawns it.
+
+## A networked prefab
+
+1. Select the prefab's top entity and add **Networked** in the Inspector (**Add Component**).
+2. Mark each component of yours to copy `[Replicated]`.
+3. On the server, instantiate the prefab as any other.
+
+```csharp
+[AbyssComponent, Replicated]
+public partial struct Health
+{
+    public int Points;
+}
+```
+
+Each player builds its own instance of the same prefab, where the server placed it. From then on, what the server changes is changed on every player: the instance's Transform, its `Networked`, and each `[Replicated]` component, added, changed or taken away. A player that joins late is sent everything there is first.
+
+## Who it belongs to
+
+`Networked` says which entity is which, the same on every side:
+
+| Field | Description |
+| --- | --- |
+| `Id` | The server's number for it, the same in every copy of the game. 0 until the server first sends it. |
+| `Owner` | The player it belongs to, as the server gave it: `NetPlayer.None` for nobody's. |
+
+The server gives an entity to a player with `Server.SetOwner`, at once after instantiating it:
+
+```csharp
+foreach (NetPlayer joined in network.Server.Joined)
+{
+    ulong ship = context.Commands.Instantiate(shipPrefab, Vector3.Zero, Quaternion.Identity);
+    network.Server.SetOwner(ship, joined);
+}
+```
+
+A player finds its own by its owner. Read `Networked` with `world.Networked()`:
+
+```csharp
+schedule.Add("Find my ship", [world.Networked().Read()], context =>
+{
+    foreach (Chunk chunk in context.Chunks)
+    {
+        ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(0);
+        for (int i = 0; i < marks.Length; i++)
+        {
+            if (marks[i].Owner == context.Network.Client.Player)
+            {
+                // chunk.Entities[i] is this player's ship.
+            }
+        }
+    }
+});
+```
+
+## Players ask, the server decides
+
+A player's change to a copied value stands only until the server's next. So a player tells the server what it wants with a [message](messages.md), and the server changes the entity:
+
+```csharp
+[NetMessage(Channel = NetChannel.UnreliableSequenced)]
+public partial struct Steer
+{
+    public Vector2 Way;
+}
+
+// A player, every frame.
+network.Client.Send(new Steer { Way = way });
+
+// The server keeps each player's way, and a system of its moves each ship by its owner's.
+foreach (Received<Steer> steer in network.Server.Received<Steer>())
+{
+    steering[steer.From] = steer.Message.Way;
+}
+```
+
+A host's own player plays the same way: what it sends its own server never crosses the network.
+
+## What is copied
+
+- The instance's top entity alone. The rest of the instance is the prefab's on every side.
+- Instances the server builds while it plays. An entity a scene places is each copy's own.
+- Values, as their bytes. A field holding a number that means something only in this copy of the game, such as an `EntityRef` or a `MeshId`, reads as something else on a player's: the build warns of it (`ABYSS076`). Hold a `NetPlayer`, a `Networked` id or a number of the game's own instead.
+- Up to 60 times a second, surely and in order. A copy moves in steps of what arrives, with nothing smoothed between them yet.
+
+A player's copies are despawned as its connection ends or it stops.
+
+## Build warnings
+
+| Code | Cause |
+| --- | --- |
+| `ABYSS076` | Warning: a `[Replicated]` component holds a number that means something only in this copy of the game. |
+
+## In the Scripting API
+
+- [Networked](../../api/abyss.core.networked.md): the mark of an entity a server copies.
+- [ReplicatedAttribute](../../api/abyss.core.replicatedattribute.md): a component a server copies.
+- [NetServer](../../api/abyss.core.netserver.md): `SetOwner`, among the server's side.
+
+## See also
+
+- [Servers, players and messages](messages.md)
+- [Scenes and prefabs](../concepts/scenes-and-prefabs.md)

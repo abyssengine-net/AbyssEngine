@@ -850,7 +850,7 @@ fn put_list(world: &mut World, entity: Entity, component: ComponentId, items: &[
 }
 
 /// Writes a plain value over what is there, or gives it back to an entity that lost it.
-fn put_bytes(world: &mut World, entity: Entity, component: ComponentId, bytes: &[u8]) {
+pub(crate) fn put_bytes(world: &mut World, entity: Entity, component: ComponentId, bytes: &[u8]) {
     let mut found = world.entity_mut(entity);
 
     if let Ok(mut current) = found.get_mut_by_id(component) {

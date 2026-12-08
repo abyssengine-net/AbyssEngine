@@ -440,6 +440,8 @@ impl AbyssWorld {
         crate::layer::install(&mut app);
         // What draws each camera's Skybox: Bevy's skybox, given while its cubemap is in hand.
         crate::skybox::install(&mut app);
+        // What marks an entity a server copies to its players, for the Inspector to add.
+        app.register_type::<crate::net::replication::Networked>();
         // What a project's Time settings say of the game's clock, Bevy's own until it says: there
         // from the start, as a resource is an entity, so the world's entities are counted without
         // it.
@@ -458,6 +460,7 @@ impl AbyssWorld {
             reflected_component::<engine::Transform>(world, "Transform"),
             reflected_component::<engine::GlobalTransform>(world, "GlobalTransform"),
             engine_component::<engine::LayoutProbe>(world, "LayoutProbe"),
+            engine_component::<crate::net::replication::Networked>(world, "Networked"),
             // `ReflectProbe` is not here: it stands in for a plugin's component, so it is reached
             // as one is, through Bevy's type registry.
         ];

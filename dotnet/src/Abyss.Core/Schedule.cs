@@ -365,6 +365,12 @@ public sealed partial class Schedule : IDisposable
         // Inside a step the world's clock says so, as the engine's does: here where the engine is not
         // what runs the step - a world of no frame loop's, a test's.
         bool marked = _world.Time.BeginUnclockedStep(step);
+        if (marked)
+        {
+            _world.TakesFixedSteps = true;
+            _world.NetworkIfAny?.BeginStep();
+        }
+
         try
         {
             stepped.Run(step);
@@ -373,6 +379,7 @@ public sealed partial class Schedule : IDisposable
         {
             if (marked)
             {
+                _world.NetworkIfAny?.EndStep();
                 _world.Time.EndStep();
             }
         }

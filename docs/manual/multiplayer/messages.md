@@ -2,7 +2,7 @@
 
 `world.Network` connects copies of a game: a server and the players who join it. A server and its players send each other messages, structs of the game's own, over channels that deliver them surely or not.
 
-For now the network runs over UDP on Windows, Linux, macOS, Android and iOS, not in a browser, and nothing it sends is encrypted: play on a LAN, or test. Nothing is copied between copies of the game for you yet: each sends what the others need to know.
+For now the network runs over UDP on Windows, Linux, macOS, Android and iOS, not in a browser, and nothing it sends is encrypted: play on a LAN, or test. To copy entities from the server to its players, see [Replication](replication.md).
 
 ## Start and stop
 
@@ -44,7 +44,7 @@ public partial struct ChatLine
     public FixedText128 Text;
 }
 
-[NetMessage(Channel = NetChannel.Unreliable)]       // maybe: sent again and again anyway
+[NetMessage(Channel = NetChannel.UnreliableSequenced)] // maybe, and only the newest
 public partial struct Moved
 {
     public Vector2 Position;
@@ -55,9 +55,15 @@ public partial struct Moved
 | --- | --- | --- |
 | `ReliableOrdered` | Surely, in the order sent. The default. | Chat, turns, what builds on what came before |
 | `Reliable` | Surely, in any order. | A pickup taken, a door opened |
-| `Unreliable` | Maybe, in any order. | Where something is, sent many times a second |
+| `UnreliableSequenced` | Maybe, and never older than one already read: a message that arrives after one sent later is dropped. | Where something is, sent many times a second |
+| `Unreliable` | Maybe, in any order. | A spark or a sound, soon stale |
 
-A message is read as its own kind alone, so two kinds never mix. A message the game reads arrives in the frame after it was sent. Read it in a frame's system: it is gone the frame after.
+A message is read as its own kind alone, so two kinds never mix. A message arrives in the frame after it was sent, and each kind of system reads it once:
+
+- A frame's systems read it in the frame it arrived. It is gone the frame after.
+- Fixed systems (`schedule.Fixed`) read it in the first fixed step after it arrived, however many steps a frame takes, none or several.
+
+`Joined`, `Left`, `JustConnected` and `JustDisconnected` are read the same way. Read a kind of message in frame systems or in fixed systems, not both.
 
 ## The server's side
 
@@ -92,6 +98,7 @@ schedule.Add("Chat", [], static context =>
 | `Send(player, message)` | Sends to one player. |
 | `SendToAll(message)`, `SendToAll(message, except)` | Sends to every player, or every player but one. |
 | `Kick(player)` | Lets a player go, telling them. |
+| `Stats(player)` | How the connection to a player is doing (see [How a connection is doing](#how-a-connection-is-doing)). |
 
 ## A player's side
 
@@ -105,8 +112,24 @@ schedule.Add("Chat", [], static context =>
 | `DisconnectReason` | Why it ended: the player left, was kicked, timed out, the server was full, or plays another version. |
 | `Received<T>()` | The messages of kind `T` the server sent. |
 | `Send(message)` | Sends to the server. |
+| `Stats` | How this player's connection to the server is doing. |
 
 A host has both sides. What its own player and its server send each other never crosses the network, so the same code serves a host, a dedicated server and a player.
+
+## How a connection is doing
+
+`Stats` is what a connection measures of itself, as a `NetStats`. It is all zero for a host's own player, which has no connection.
+
+| Field | Description |
+| --- | --- |
+| `RoundTripTime` | Seconds from a packet sent to its answer, smoothed. A ping in milliseconds is this times 1000. |
+| `PacketLoss` | The share of packets lost lately, 0 to 1. |
+| `BytesSentPerSecond`, `BytesReceivedPerSecond` | What the connection moves a second, lately. |
+
+```csharp
+NetStats stats = context.Network.Client.Stats;
+Ping.Text = $"{stats.RoundTripTime * 1000f:0} ms";
+```
 
 ## Versions
 
@@ -127,9 +150,11 @@ Mark a number of your own that is valid only while the game runs, such as a hand
 - [GameNetwork](../../api/abyss.core.gamenetwork.md): hosting, serving, joining and stopping.
 - [NetServer](../../api/abyss.core.netserver.md) and [NetClient](../../api/abyss.core.netclient.md): the two sides.
 - [NetMessageAttribute](../../api/abyss.core.netmessageattribute.md): a struct sent as a message.
+- [NetStats](../../api/abyss.core.netstats.md): how a connection is doing.
 - [ProcessLocalAttribute](../../api/abyss.core.processlocalattribute.md): a number of this running copy of the game alone.
 
 ## See also
 
+- [Replication](replication.md)
 - [The window and display](../graphics/display.md)
 - [A game's start, flows and services](../scripting/lifecycle.md)

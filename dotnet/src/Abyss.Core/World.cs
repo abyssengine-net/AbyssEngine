@@ -532,6 +532,8 @@ public sealed unsafe partial class World : IDisposable
             _serializesAllFields.Add(id);
         }
 
+        Replicated<T>(id, name ?? typeof(T).Name);
+
         if (_registered.TryAdd(typeof(T), id))
         {
             _formerlyDeclared = null;
@@ -1383,6 +1385,7 @@ public sealed unsafe partial class World : IDisposable
 
         var state = new FrameLoopState(this, frame, fixedStep);
         GCHandle handle = GCHandle.Alloc(state);
+        TakesFixedSteps |= fixedStep is not null;
         delegate* unmanaged[Cdecl]<nint, NativeFrameTime*, int> stepping = fixedStep is null ? null : &FixedThunk;
 
         try
@@ -1502,6 +1505,7 @@ public sealed unsafe partial class World : IDisposable
         try
         {
             state.World.Time.BeginStep(*time);
+            state.World._network?.BeginStep();
             state.FixedStep?.Invoke(time->Delta);
             return 0;
         }
@@ -1512,6 +1516,7 @@ public sealed unsafe partial class World : IDisposable
         }
         finally
         {
+            state.World._network?.EndStep();
             state.World.Time.EndStep();
         }
     }

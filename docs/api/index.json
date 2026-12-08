@@ -2164,6 +2164,18 @@
           "summary": "A server's side of the game's network: its players, what they sent, and what to send them."
         },
         {
+          "page": "abyss.core.netstats",
+          "title": "NetStats",
+          "kind": "Record struct",
+          "summary": "How a connection is doing, as it measures itself; all zero where there is no connection, as for a host's own player."
+        },
+        {
+          "page": "abyss.core.networked",
+          "title": "Networked",
+          "kind": "Struct",
+          "summary": "The engine's mark of an entity a server copies to its players, put on a prefab: every instance of it the server builds while it plays is built on each player's too, and kept as the server has it - its Transform, this, and each component marked ReplicatedAttribute - until the server despawns it."
+        },
+        {
           "page": "abyss.core.noise",
           "title": "Noise",
           "kind": "Record struct",
@@ -2654,6 +2666,12 @@
           "title": "RenderTextureSize",
           "kind": "Enum",
           "summary": "How a render texture is sized."
+        },
+        {
+          "page": "abyss.core.replicatedattribute",
+          "title": "ReplicatedAttribute",
+          "kind": "Class",
+          "summary": "Marks a component a server copies to its players: on each entity with Networked, a player's copy has it as the server's has it, and keeps it so as the server changes it, adds it or takes it away."
         },
         {
           "page": "abyss.core.requiredattribute",

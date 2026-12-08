@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Abyss.Native;
@@ -8,7 +9,7 @@ namespace Abyss.Core;
 /// <summary>How a message is delivered.</summary>
 public enum NetChannel : byte
 {
-    /// <summary>Maybe, and in any order: what is sent again and again anyway, such as where something is.</summary>
+    /// <summary>Maybe, and in any order: what matters little if lost and is soon stale, such as a spark or a sound.</summary>
     Unreliable = 0,
 
     /// <summary>Surely, in any order: what must arrive, alone, such as a pickup taken.</summary>
@@ -16,6 +17,12 @@ public enum NetChannel : byte
 
     /// <summary>Surely, and in the order sent: what must arrive and builds on what came before, such as a chat line.</summary>
     ReliableOrdered = 2,
+
+    /// <summary>
+    /// Maybe, and never older than a message of this channel already read, which drops one that arrives after a message
+    /// sent later: what is sent again and again, where only the newest matters, such as where something is.
+    /// </summary>
+    UnreliableSequenced = 3,
 }
 
 /// <summary>
@@ -86,6 +93,13 @@ public enum NetLeaveReason : byte
 /// <param name="Reason">Why.</param>
 public readonly record struct NetLeft(NetPlayer Player, NetLeaveReason Reason);
 
+/// <summary>How a connection is doing, as it measures itself; all zero where there is no connection, as for a host's own player.</summary>
+/// <param name="RoundTripTime">Seconds from a packet sent to its being answered, smoothed: what a game shows as its ping, in milliseconds, times 1000.</param>
+/// <param name="PacketLoss">The share of packets lost lately, 0 to 1.</param>
+/// <param name="BytesSentPerSecond">Bytes sent a second, lately.</param>
+/// <param name="BytesReceivedPerSecond">Bytes received a second, lately.</param>
+public readonly record struct NetStats(float RoundTripTime, float PacketLoss, float BytesSentPerSecond, float BytesReceivedPerSecond);
+
 /// <summary>A message a server received, and the player who sent it.</summary>
 /// <typeparam name="T">The message.</typeparam>
 /// <param name="From">The player who sent it.</param>
@@ -100,13 +114,16 @@ public readonly record struct Received<T>(NetPlayer From, T Message)
 /// <remarks>
 /// <para>
 /// Start it with <see cref="Host"/>, <see cref="Serve"/> or <see cref="Join"/>, from a menu's button or a plugin; it
-/// stops with <see cref="Stop"/>, and as the game ends. Then each frame, before the game's systems, it reads what
-/// arrived, and after them it sends what they sent: <see cref="Server"/> is the server's side, and <see cref="Client"/>
-/// a player's. A host has both, and what its own player and its server send each other never crosses the network.
+/// stops with <see cref="Stop"/>, and as the game ends. Then each frame, before the game's systems and its fixed
+/// steps, it reads what arrived, and after them it sends what they sent: <see cref="Server"/> is the server's side, and
+/// <see cref="Client"/> a player's. A host has both, and what its own player and its server send each other never
+/// crosses the network.
 /// </para>
 /// <para>
-/// What arrived is the frame's: read it with <c>Received</c> in a frame's system, as it is gone the frame after. A
-/// player of another version of the game - another Product, Version or engine - is refused.
+/// The frame's systems and the fixed systems (<see cref="Schedule.Fixed"/>) each read what arrived once: a frame's
+/// systems in the frame it arrived, as it is gone the frame after, and the fixed systems in the first step after it
+/// arrived, though a frame may take no step or several. Who joined and left, and whether this player just connected,
+/// are read the same way. A player of another version of the game - another Product, Version or engine - is refused.
 /// </para>
 /// </remarks>
 public sealed unsafe class GameNetwork
@@ -123,16 +140,33 @@ public sealed unsafe class GameNetwork
     private const byte DisconnectedKind = 6;
     internal const byte ToPlayer = 7;
     internal const byte ToAll = 8;
+    private const byte SpawnKind = 9;
+    private const byte DespawnKind = 10;
 
     private readonly World _world;
     private readonly List<NetPlayer> _players = [];
-    private readonly List<NetPlayer> _joined = [];
-    private readonly List<NetLeft> _left = [];
-    private byte[] _received = new byte[4096];
-    private int _receivedLength;
+
+    /// <summary>What arrived this frame, for the frame's systems.</summary>
+    private readonly Arrivals _forFrame = new();
+
+    /// <summary>What arrived since the last fixed step, for the next one's systems.</summary>
+    private readonly Arrivals _forSteps = new();
+
     private byte[] _outgoing = new byte[4096];
     private int _outgoingLength;
     private uint _mode;
+
+    /// <summary>Whether this frame's arrivals are read: by its first fixed step, or by the frame where it takes none.</summary>
+    private bool _read;
+
+    /// <summary>The prefabs a server's entities are copied from, loaded once each while the game plays on it.</summary>
+    private readonly Dictionary<AssetGuid, PrefabId> _prefabs = [];
+
+    /// <summary>The entities this player made of its server's, despawned as the connection ends.</summary>
+    private readonly HashSet<ulong> _copies = [];
+
+    /// <summary>Owners a server gave its entities this frame, told the engine as it sends.</summary>
+    private readonly List<(ulong Entity, NetPlayer Owner)> _owners = [];
 
     internal GameNetwork(World world)
     {
@@ -239,20 +273,43 @@ public sealed unsafe class GameNetwork
         _mode = 0;
         Port = 0;
         _players.Clear();
-        _joined.Clear();
-        _left.Clear();
-        _receivedLength = 0;
+        _forFrame.Clear();
+        _forSteps.Clear();
         _outgoingLength = 0;
+        _owners.Clear();
         Client.Reset();
+        DespawnCopies();
+        foreach (PrefabId prefab in _prefabs.Values)
+        {
+            _world.Release(prefab);
+        }
+
+        _prefabs.Clear();
     }
 
-    /// <summary>Reads what arrived since the last frame: before the game's systems, once a frame. A network that can no longer be read is stopped, and said in the log.</summary>
-    internal void BeginFrame()
+    /// <summary>Before the frame's systems: what arrived, read where no fixed step of this frame read it.</summary>
+    internal void BeginFrame() => Read();
+
+    /// <summary>Before a fixed step's systems: what arrived, read where no step of this frame read it before.</summary>
+    internal void BeginStep() => Read();
+
+    /// <summary>After a fixed step's systems: what they read is theirs no longer.</summary>
+    internal void EndStep() => _forSteps.Clear();
+
+    /// <summary>
+    /// Reads what arrived since the last frame, once a frame, before whichever runs first, its first fixed step or its
+    /// systems: the frame's, and the fixed steps' along with what no step read yet where the game takes steps. A network
+    /// that can no longer be read is stopped, and said in the log.
+    /// </summary>
+    private void Read()
     {
-        _joined.Clear();
-        _left.Clear();
-        Client.BeginFrame();
-        _receivedLength = 0;
+        if (_read)
+        {
+            return;
+        }
+
+        _read = true;
+        _forFrame.Clear();
         if (_mode == 0)
         {
             return;
@@ -268,25 +325,35 @@ public sealed unsafe class GameNetwork
             return;
         }
 
-        if (_received.Length < length)
-        {
-            _received = new byte[Math.Max((int)length, _received.Length * 2)];
-        }
+        var batch = new ReadOnlySpan<byte>(bytes, (int)length);
+        Told(batch);
+        Copied(batch);
+        _forFrame.Add(batch);
 
-        new ReadOnlySpan<byte>(bytes, (int)length).CopyTo(_received);
-        _receivedLength = (int)length;
-        Told();
+        // Kept only where steps are taken to read it: a game of no fixed clock would keep it all.
+        if (_world.TakesFixedSteps)
+        {
+            _forSteps.Add(batch);
+        }
     }
 
     /// <summary>Sends what the game's systems sent this frame: after them, once a frame.</summary>
     internal void EndFrame()
     {
+        _read = false;
         if (_mode == 0)
         {
             _outgoingLength = 0;
+            _owners.Clear();
             return;
         }
 
+        foreach ((ulong entity, NetPlayer owner) in _owners)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_own(_world.CheckedHandle, entity, owner.Id));
+        }
+
+        _owners.Clear();
         int status;
         fixed (byte* bytes = _outgoing)
         {
@@ -300,47 +367,114 @@ public sealed unsafe class GameNetwork
         }
     }
 
-    /// <summary>The players who joined and left, and this player's own connection, from what arrived.</summary>
-    private void Told()
+    /// <summary>The players on the server, and this player's own connection, as what arrived says.</summary>
+    private void Told(ReadOnlySpan<byte> batch)
     {
-        ReadOnlySpan<byte> batch = Arrived;
-        for (int at = 0; at < batch.Length;)
+        for (int at = 0; at < batch.Length; at = Next(batch, at))
         {
-            byte kind = batch[at];
-            switch (kind)
+            switch (batch[at])
             {
                 case JoinedKind:
-                    var joined = new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..]));
-                    _players.Add(joined);
-                    _joined.Add(joined);
+                    _players.Add(new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..])));
                     break;
                 case LeftKind:
-                    var left = new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..]));
-                    _players.Remove(left);
-                    _left.Add(new NetLeft(left, (NetLeaveReason)batch[at + 9]));
+                    _players.Remove(new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..])));
                     break;
                 case ConnectedKind:
                     Client.Connected(new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..])));
                     break;
                 case DisconnectedKind:
                     Client.Disconnected((NetLeaveReason)batch[at + 1]);
+                    DespawnCopies();
                     break;
                 default:
                     break;
             }
-
-            at = Next(batch, at);
         }
     }
 
-    /// <summary>What arrived this frame, as one batch.</summary>
-    internal ReadOnlySpan<byte> Arrived => _received.AsSpan(0, _receivedLength);
+    /// <summary>
+    /// The entities a server copies to this player built, each an instance of its prefab where the server has it, and those
+    /// the server despawned despawned, as what arrived says.
+    /// </summary>
+    private void Copied(ReadOnlySpan<byte> batch)
+    {
+        CommandBuffer? despawned = null;
+        for (int at = 0; at < batch.Length; at = Next(batch, at))
+        {
+            if (batch[at] == SpawnKind)
+            {
+                ulong id = BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..]);
+                var prefab = AssetGuid.FromHalves(BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 9)..]), BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 17)..]));
+                ReadOnlySpan<float> place = MemoryMarshal.Cast<byte, float>(batch.Slice(at + 25, 28));
+                if (!_prefabs.TryGetValue(prefab, out PrefabId loaded))
+                {
+                    loaded = _world.LoadPrefab(prefab);
+                    _prefabs[prefab] = loaded;
+                }
+
+                ulong copy = _world.Instantiate(loaded, new Vector3(place[0], place[1], place[2]), new Quaternion(place[3], place[4], place[5], place[6]));
+                _copies.Add(copy);
+                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_bind(_world.CheckedHandle, id, copy));
+            }
+            else if (batch[at] == DespawnKind)
+            {
+                ulong copy = BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..]);
+                _copies.Remove(copy);
+                (despawned ??= _world.CreateCommandBuffer()).Despawn(copy);
+            }
+        }
+
+        if (despawned is not null)
+        {
+            _world.Apply(despawned);
+        }
+    }
+
+    /// <summary>Despawns every entity this player made of its server's: the connection is over.</summary>
+    private void DespawnCopies()
+    {
+        if (_copies.Count == 0)
+        {
+            return;
+        }
+
+        CommandBuffer commands = _world.CreateCommandBuffer();
+        foreach (ulong copy in _copies)
+        {
+            commands.Despawn(copy);
+        }
+
+        _copies.Clear();
+        _world.Apply(commands);
+    }
+
+    /// <summary>Gives <paramref name="entity"/> to <paramref name="owner"/> as the frame ends.</summary>
+    internal void Own(ulong entity, NetPlayer owner) => _owners.Add((entity, owner));
+
+    /// <summary>What the systems running now read: a fixed step's inside one, the frame's otherwise.</summary>
+    private Arrivals Current => _world.Time.InFixedStep ? _forSteps : _forFrame;
+
+    /// <summary>What arrived for the systems running now, as one batch.</summary>
+    internal ReadOnlySpan<byte> Arrived => Current.Batch;
 
     internal IReadOnlyList<NetPlayer> Players => _players;
 
-    internal ReadOnlySpan<NetPlayer> JoinedNow => CollectionsMarshal.AsSpan(_joined);
+    internal ReadOnlySpan<NetPlayer> JoinedNow => CollectionsMarshal.AsSpan(Current.Joined);
 
-    internal ReadOnlySpan<NetLeft> LeftNow => CollectionsMarshal.AsSpan(_left);
+    internal ReadOnlySpan<NetLeft> LeftNow => CollectionsMarshal.AsSpan(Current.Left);
+
+    internal bool JustConnected => Current.Connected;
+
+    internal bool JustDisconnected => Current.Disconnected;
+
+    /// <summary>How the connection to <paramref name="player"/> is doing, or this player's to its server for 0; all zero for none.</summary>
+    internal NetStats StatsOf(ulong player)
+    {
+        NativeNetStats stats;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_stats(_world.CheckedHandle, player, &stats));
+        return new NetStats(stats.RoundTrip, stats.PacketLoss, stats.SentPerSecond, stats.ReceivedPerSecond);
+    }
 
     /// <summary>Where the entry after the one at <paramref name="at"/> begins.</summary>
     internal static int Next(ReadOnlySpan<byte> batch, int at) => batch[at] switch
@@ -350,6 +484,8 @@ public sealed unsafe class GameNetwork
         JoinedKind or ConnectedKind => at + 9,
         LeftKind => at + 10,
         DisconnectedKind => at + 2,
+        SpawnKind => at + 53,
+        DespawnKind => at + 9,
         _ => batch.Length,
     };
 
@@ -412,6 +548,66 @@ public sealed unsafe class GameNetwork
 
         return hash;
     }
+
+    /// <summary>What arrived for one kind of system to read, the frame's or the fixed steps': its batches one after another, and who joined and left in them.</summary>
+    private sealed class Arrivals
+    {
+        private byte[] _bytes = new byte[4096];
+        private int _length;
+
+        public List<NetPlayer> Joined { get; } = [];
+
+        public List<NetLeft> Left { get; } = [];
+
+        /// <summary>Whether this player's server took it.</summary>
+        public bool Connected { get; private set; }
+
+        /// <summary>Whether this player's connection ended.</summary>
+        public bool Disconnected { get; private set; }
+
+        public ReadOnlySpan<byte> Batch => _bytes.AsSpan(0, _length);
+
+        public void Clear()
+        {
+            _length = 0;
+            Joined.Clear();
+            Left.Clear();
+            Connected = false;
+            Disconnected = false;
+        }
+
+        /// <summary>Keeps <paramref name="batch"/> after what it has, and who joined and left in it.</summary>
+        public void Add(ReadOnlySpan<byte> batch)
+        {
+            if (_bytes.Length - _length < batch.Length)
+            {
+                Array.Resize(ref _bytes, Math.Max(_bytes.Length * 2, _length + batch.Length));
+            }
+
+            batch.CopyTo(_bytes.AsSpan(_length));
+            _length += batch.Length;
+            for (int at = 0; at < batch.Length; at = Next(batch, at))
+            {
+                switch (batch[at])
+                {
+                    case JoinedKind:
+                        Joined.Add(new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..])));
+                        break;
+                    case LeftKind:
+                        Left.Add(new NetLeft(new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..])), (NetLeaveReason)batch[at + 9]));
+                        break;
+                    case ConnectedKind:
+                        Connected = true;
+                        break;
+                    case DisconnectedKind:
+                        Disconnected = true;
+                        break;
+                    default:
+                        break;
+                }
+            }
+        }
+    }
 }
 
 /// <summary>A server's side of the game's network: its players, what they sent, and what to send them. From <see cref="GameNetwork.Server"/>.</summary>
@@ -424,11 +620,15 @@ public sealed class NetServer
     /// <summary>The players on the server now, a host's own among them, in the order they joined.</summary>
     public IReadOnlyList<NetPlayer> Players => _network.Players;
 
-    /// <summary>The players who joined this frame.</summary>
+    /// <summary>The players who joined this frame; in a fixed step, since the step before.</summary>
     public ReadOnlySpan<NetPlayer> Joined => _network.JoinedNow;
 
-    /// <summary>The players who left this frame, and why.</summary>
+    /// <summary>The players who left this frame, and why; in a fixed step, since the step before.</summary>
     public ReadOnlySpan<NetLeft> Left => _network.LeftNow;
+
+    /// <summary>How the connection to <paramref name="player"/> is doing; all zero for a host's own player, one the server does not have, or where the game does not serve.</summary>
+    /// <param name="player">Who.</param>
+    public NetStats Stats(NetPlayer player) => _network.IsServer && !player.IsNone ? _network.StatsOf(player.Id) : default;
 
     /// <summary>Sends <paramref name="message"/> to <paramref name="player"/>, at the frame's end.</summary>
     /// <typeparam name="T">A struct marked <see cref="NetMessageAttribute"/>.</typeparam>
@@ -461,7 +661,7 @@ public sealed class NetServer
         _network.Queue(GameNetwork.ToAll, except.Id, in message);
     }
 
-    /// <summary>The messages of one kind players sent that arrived this frame, each with who sent it; none where the game does not serve.</summary>
+    /// <summary>The messages of one kind players sent that arrived this frame, each with who sent it; in a fixed step, since the step before; none where the game does not serve.</summary>
     /// <typeparam name="T">A struct marked <see cref="NetMessageAttribute"/>.</typeparam>
     public ServerMessages<T> Received<T>()
         where T : unmanaged, INetMessage => new(_network);
@@ -473,6 +673,19 @@ public sealed class NetServer
     {
         _network.ThrowIfNotServing();
         _network.Kick(player);
+    }
+
+    /// <summary>
+    /// Gives <paramref name="entity"/>, an instance of a prefab with <see cref="Networked"/>, to <paramref name="player"/>,
+    /// as its <see cref="Networked.Owner"/> says on every side: as the frame ends, or once the instance is built.
+    /// </summary>
+    /// <param name="entity">The instance's top entity, such as <see cref="CommandBuffer.Instantiate"/> returns.</param>
+    /// <param name="player">Whose it is; <see cref="NetPlayer.None"/> for nobody's.</param>
+    /// <exception cref="InvalidOperationException">The game does not serve.</exception>
+    public void SetOwner(ulong entity, NetPlayer player)
+    {
+        _network.ThrowIfNotServing();
+        _network.Own(entity, player);
     }
 }
 
@@ -492,14 +705,17 @@ public sealed class NetClient
     /// <summary>The server's number for this player; none until it is taken.</summary>
     public NetPlayer Player { get; private set; }
 
-    /// <summary>Whether the server took this player this frame.</summary>
-    public bool JustConnected { get; private set; }
+    /// <summary>Whether the server took this player this frame; in a fixed step, since the step before.</summary>
+    public bool JustConnected => _network.JustConnected;
 
-    /// <summary>Whether this player's connection ended this frame: refused, let go, or the server gone; <see cref="DisconnectReason"/> says why.</summary>
-    public bool JustDisconnected { get; private set; }
+    /// <summary>Whether this player's connection ended this frame, in a fixed step since the step before: refused, let go, or the server gone; <see cref="DisconnectReason"/> says why.</summary>
+    public bool JustDisconnected => _network.JustDisconnected;
 
     /// <summary>Why this player's connection ended; <see cref="NetLeaveReason.None"/> while it has not.</summary>
     public NetLeaveReason DisconnectReason { get; private set; }
+
+    /// <summary>How this player's connection to its server is doing; all zero for a host's own player, whose messages never cross the network, or where the game plays on no server.</summary>
+    public NetStats Stats => _network.IsClient && !_network.IsHost ? _network.StatsOf(0) : default;
 
     /// <summary>Sends <paramref name="message"/> to the server, at the frame's end.</summary>
     /// <typeparam name="T">A struct marked <see cref="NetMessageAttribute"/>.</typeparam>
@@ -512,28 +728,20 @@ public sealed class NetClient
         _network.Queue(GameNetwork.ToServer, 0, in message);
     }
 
-    /// <summary>The messages of one kind the server sent that arrived this frame; none where the game plays on no server.</summary>
+    /// <summary>The messages of one kind the server sent that arrived this frame; in a fixed step, since the step before; none where the game plays on no server.</summary>
     /// <typeparam name="T">A struct marked <see cref="NetMessageAttribute"/>.</typeparam>
     public ClientMessages<T> Received<T>()
         where T : unmanaged, INetMessage => new(_network);
-
-    internal void BeginFrame()
-    {
-        JustConnected = false;
-        JustDisconnected = false;
-    }
 
     internal void Connected(NetPlayer player)
     {
         Player = player;
         IsConnected = true;
-        JustConnected = true;
     }
 
     internal void Disconnected(NetLeaveReason reason)
     {
         IsConnected = false;
-        JustDisconnected = true;
         DisconnectReason = reason;
     }
 
@@ -541,8 +749,6 @@ public sealed class NetClient
     {
         IsConnected = false;
         Player = NetPlayer.None;
-        JustConnected = false;
-        JustDisconnected = false;
         DisconnectReason = NetLeaveReason.None;
     }
 }
@@ -676,4 +882,10 @@ public sealed partial class World
 
     /// <summary>The game's network: hosting, serving, joining, and the messages between a server and its players; see <see cref="GameNetwork"/>.</summary>
     public GameNetwork Network => _network ??= new GameNetwork(this);
+
+    /// <summary>The game's network where something asked for it; null where nothing did.</summary>
+    internal GameNetwork? NetworkIfAny => _network;
+
+    /// <summary>Whether fixed steps are taken: by the frame loop's fixed clock, or by a step run with none.</summary>
+    internal bool TakesFixedSteps { get; set; }
 }

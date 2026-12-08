@@ -24,7 +24,7 @@ The players on the server now, a host's own among them, in the order they joined
 public ReadOnlySpan<NetPlayer> Joined { get; }
 ```
 
-The players who joined this frame.
+The players who joined this frame; in a fixed step, since the step before.
 
 ### Left
 
@@ -32,9 +32,21 @@ The players who joined this frame.
 public ReadOnlySpan<NetLeft> Left { get; }
 ```
 
-The players who left this frame, and why.
+The players who left this frame, and why; in a fixed step, since the step before.
 
 ## Methods
+
+### Stats
+
+```csharp
+public NetStats Stats(NetPlayer player)
+```
+
+How the connection to `player` is doing; all zero for a host's own player, one the server does not have, or where the game does not serve.
+
+**Parameters**
+
+- `player`: Who.
 
 ### Send\<T\>
 
@@ -104,7 +116,7 @@ Sends `message` to every player but `except`, at the frame's end.
 public ServerMessages<T> Received<T>() where T : unmanaged, INetMessage
 ```
 
-The messages of one kind players sent that arrived this frame, each with who sent it; none where the game does not serve.
+The messages of one kind players sent that arrived this frame, each with who sent it; in a fixed step, since the step before; none where the game does not serve.
 
 **Type parameters**
 
@@ -121,6 +133,23 @@ Lets `player` go, telling them so.
 **Parameters**
 
 - `player`: Who.
+
+**Exceptions**
+
+- `InvalidOperationException`: The game does not serve.
+
+### SetOwner
+
+```csharp
+public void SetOwner(ulong entity, NetPlayer player)
+```
+
+Gives `entity`, an instance of a prefab with [`Networked`](abyss.core.networked.md), to `player`, as its [`Networked.Owner`](abyss.core.networked.md#owner) says on every side: as the frame ends, or once the instance is built.
+
+**Parameters**
+
+- `entity`: The instance's top entity, such as [`CommandBuffer.Instantiate`](abyss.core.commandbuffer.md#instantiate) returns.
+- `player`: Whose it is; [`NetPlayer.None`](abyss.core.netplayer.md#none) for nobody's.
 
 **Exceptions**
 

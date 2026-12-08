@@ -53,12 +53,14 @@ impl UdpServer {
         &mut self.server
     }
 
-    /// Reads every datagram waiting and hands it to the server: what a frame does first.
+    /// Moves the server's clock on to `now`, then reads every datagram waiting and hands it to the
+    /// server: what a frame does first.
     ///
     /// # Errors
     ///
     /// The system's, where the socket can no longer be read.
-    pub fn read(&mut self) -> io::Result<()> {
+    pub fn read(&mut self, now: Duration) -> io::Result<()> {
+        self.server.advance(now);
         loop {
             match self.socket.recv_from(&mut self.buffer) {
                 Ok((length, from)) => self.server.receive(from, &self.buffer[..length]),
@@ -86,7 +88,7 @@ impl UdpServer {
     ///
     /// As [`read`](Self::read).
     pub fn pump(&mut self, now: Duration) -> io::Result<()> {
-        self.read()?;
+        self.read(now)?;
         self.write(now);
         Ok(())
     }
@@ -122,13 +124,15 @@ impl UdpClient {
         &mut self.client
     }
 
-    /// Reads every datagram waiting from the server - anything from anywhere else is dropped -
-    /// and hands it to the player: what a frame does first.
+    /// Moves the player's clock on to `now`, then reads every datagram waiting from the server -
+    /// anything from anywhere else is dropped - and hands it to the player: what a frame does
+    /// first.
     ///
     /// # Errors
     ///
     /// The system's, where the socket can no longer be read.
-    pub fn read(&mut self) -> io::Result<()> {
+    pub fn read(&mut self, now: Duration) -> io::Result<()> {
+        self.client.advance(now);
         loop {
             match self.socket.recv_from(&mut self.buffer) {
                 Ok((length, from)) if from == self.server => {
@@ -158,7 +162,7 @@ impl UdpClient {
     ///
     /// As [`read`](Self::read).
     pub fn pump(&mut self, now: Duration) -> io::Result<()> {
-        self.read()?;
+        self.read(now)?;
         self.write(now);
         Ok(())
     }

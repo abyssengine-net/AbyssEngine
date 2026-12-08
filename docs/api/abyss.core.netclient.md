@@ -37,18 +37,18 @@ The server's number for this player; none until it is taken.
 ### JustConnected
 
 ```csharp
-public bool JustConnected { get; private set; }
+public bool JustConnected { get; }
 ```
 
-Whether the server took this player this frame.
+Whether the server took this player this frame; in a fixed step, since the step before.
 
 ### JustDisconnected
 
 ```csharp
-public bool JustDisconnected { get; private set; }
+public bool JustDisconnected { get; }
 ```
 
-Whether this player's connection ended this frame: refused, let go, or the server gone; [`NetClient.DisconnectReason`](abyss.core.netclient.md#disconnectreason) says why.
+Whether this player's connection ended this frame, in a fixed step since the step before: refused, let go, or the server gone; [`NetClient.DisconnectReason`](abyss.core.netclient.md#disconnectreason) says why.
 
 ### DisconnectReason
 
@@ -57,6 +57,14 @@ public NetLeaveReason DisconnectReason { get; private set; }
 ```
 
 Why this player's connection ended; [`NetLeaveReason.None`](abyss.core.netleavereason.md) while it has not.
+
+### Stats
+
+```csharp
+public NetStats Stats { get; }
+```
+
+How this player's connection to its server is doing; all zero for a host's own player, whose messages never cross the network, or where the game plays on no server.
 
 ## Methods
 
@@ -86,7 +94,7 @@ Sends `message` to the server, at the frame's end.
 public ClientMessages<T> Received<T>() where T : unmanaged, INetMessage
 ```
 
-The messages of one kind the server sent that arrived this frame; none where the game plays on no server.
+The messages of one kind the server sent that arrived this frame; in a fixed step, since the step before; none where the game plays on no server.
 
 **Type parameters**
 

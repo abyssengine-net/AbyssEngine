@@ -153,7 +153,8 @@
         {
           "title": "Multiplayer",
           "pages": [
-            { "path": "multiplayer/messages", "title": "Servers, players and messages" }
+            { "path": "multiplayer/messages", "title": "Servers, players and messages" },
+            { "path": "multiplayer/replication", "title": "Replication" }
           ]
         },
         {

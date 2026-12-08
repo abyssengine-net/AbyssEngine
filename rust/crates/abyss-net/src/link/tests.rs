@@ -290,3 +290,35 @@ fn a_stray_datagram_is_dropped() {
     assert!(server.take_event().is_none());
     assert_eq!(server.take_datagrams().count(), 0);
 }
+
+/// A round trip is timed to when its answer is read: a player that sends at the end of a frame and
+/// reads at the start of the next, as a game does, measures that frame for an answer that came at
+/// once, not nothing.
+#[test]
+fn a_round_trip_is_timed_to_when_its_answer_is_read() {
+    let mut net = Net::new(1);
+    let player = net.join(PROTOCOL, 1);
+    for _ in 0..3 {
+        net.frame();
+    }
+    assert!(matches!(net.clients[player].status(), ClientStatus::Connected(_)));
+
+    for _ in 0..5 {
+        net.now += FRAME;
+        net.clients[player].send(DefaultChannel::ReliableOrdered.into(), vec![1]);
+        net.clients[player].update(net.now);
+        let sent: Vec<Vec<u8>> = net.clients[player].take_datagrams().collect();
+        for datagram in sent {
+            net.server.receive(address(player), &datagram);
+        }
+        net.server.update(net.now);
+        let answers: Vec<(SocketAddr, Vec<u8>)> = net.server.take_datagrams().collect();
+        net.clients[player].advance(net.now + FRAME);
+        for (_, datagram) in answers {
+            net.clients[player].receive(&datagram);
+        }
+    }
+
+    let measured = net.clients[player].network_info().rtt;
+    assert!(measured >= FRAME.as_secs_f64() * 0.5, "measured {measured} s");
+}

@@ -621,6 +621,9 @@ internal sealed class PrefabLoads
             }
 
             Place(ask);
+
+            // Which prefab it is, for a server to copy it to its players where its top is Networked.
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_instance_built(_world.CheckedHandle, ask.Root, entry.Guid.Low, entry.Guid.High));
         }
         catch (Exception refused) when (refused is AbyssException or SceneFormatException or InvalidOperationException)
         {

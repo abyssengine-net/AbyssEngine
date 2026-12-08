@@ -2,20 +2,23 @@ use std::time::{Duration, Instant};
 
 use super::*;
 
-const PROTOCOL: u64 = 0x5EED;
+pub(super) const PROTOCOL: u64 = 0x5EED;
 
 /// One entry of a batch that arrived, as the C# reads it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Arrived {
+#[derive(Debug, Clone, PartialEq)]
+pub(super) enum Arrived {
     ToServer(ClientId, Vec<u8>),
     ToClient(Vec<u8>),
     Joined(ClientId),
     Left(ClientId, u8),
     Connected(ClientId),
     Disconnected(u8),
+    /// The server's number for an entity, its prefab, and where it is built and how turned.
+    Spawn(u64, [u64; 2], [f32; 3], [f32; 4]),
+    Despawn(u64),
 }
 
-fn read(batch: &[u8]) -> Vec<Arrived> {
+pub(super) fn read(batch: &[u8]) -> Vec<Arrived> {
     let mut reader = Reader(batch);
     let mut arrived = Vec::new();
     while let Some(kind) = reader.byte() {
@@ -29,6 +32,17 @@ fn read(batch: &[u8]) -> Vec<Arrived> {
             LEFT => Arrived::Left(reader.number().unwrap(), reader.byte().unwrap()),
             CONNECTED => Arrived::Connected(reader.number().unwrap()),
             DISCONNECTED => Arrived::Disconnected(reader.byte().unwrap()),
+            SPAWN => {
+                let id = reader.number().unwrap();
+                let prefab = [reader.number().unwrap(), reader.number().unwrap()];
+                let mut numbers = [0f32; 7];
+                for number in &mut numbers {
+                    *number = f32::from_bits(reader.word().unwrap());
+                }
+                let [x, y, z, rx, ry, rz, rw] = numbers;
+                Arrived::Spawn(id, prefab, [x, y, z], [rx, ry, rz, rw])
+            }
+            DESPAWN => Arrived::Despawn(reader.number().unwrap()),
             other => panic!("no entry of kind {other}"),
         });
     }
@@ -86,7 +100,7 @@ fn frames(
     }
 }
 
-fn served(hosts: bool) -> (Network, String) {
+pub(super) fn served(hosts: bool) -> (Network, String) {
     let mut server = Network::default();
     server.serve(0, 4, PROTOCOL, hosts).unwrap();
     let address = format!("127.0.0.1:{}", server.port());
@@ -111,12 +125,53 @@ fn a_player_joins_a_server_and_messages_cross() {
     assert_eq!(server.player_count(), 1);
 
     player.send(&Sending::default().for_server(2, b"ready").0).unwrap();
-    server.send(&Sending::default().for_player(1, 2, b"welcome").for_all(0, 0, b"tick").0).unwrap();
+    server
+        .send(
+            &Sending::default()
+                .for_player(1, 2, b"welcome")
+                .for_all(0, 0, b"tick")
+                .for_all(0, 3, b"where")
+                .0,
+        )
+        .unwrap();
     let talked =
-        frames(&mut [&mut server, &mut player], |seen| seen[0].len() == 1 && seen[1].len() == 2);
+        frames(&mut [&mut server, &mut player], |seen| seen[0].len() == 1 && seen[1].len() == 3);
     assert_eq!(talked[0], [Arrived::ToServer(1, b"ready".to_vec())]);
     assert!(talked[1].contains(&Arrived::ToClient(b"welcome".to_vec())));
     assert!(talked[1].contains(&Arrived::ToClient(b"tick".to_vec())));
+    assert!(talked[1].contains(&Arrived::ToClient(b"where".to_vec())));
+}
+
+/// A server knows how its connection to each player is doing, and a player its connection to the
+/// server: a round trip measured once what one side sent is answered. A host's own player and a
+/// player the server does not have have no connection.
+#[test]
+fn a_connection_says_how_it_is_doing() {
+    let (mut host, address) = served(true);
+    let mut player = Network::default();
+    assert!(player.stats(0).is_none());
+    player.join(&address, PROTOCOL, 13).unwrap();
+    frames(&mut [&mut host, &mut player], |seen| seen[1].contains(&Arrived::Connected(2)));
+
+    let started = Instant::now();
+    loop {
+        for side in [&mut host, &mut player] {
+            side.receive().unwrap();
+            side.send(&Sending::default().for_server(2, b"hello").0).unwrap();
+        }
+        let server_side = host.stats(2).unwrap();
+        let player_side = player.stats(0).unwrap();
+        if server_side.rtt > 0.0 && player_side.rtt > 0.0 {
+            assert!(server_side.bytes_received_per_second > 0.0);
+            assert!(player_side.bytes_sent_per_second > 0.0);
+            break;
+        }
+        assert!(started.elapsed() < Duration::from_secs(5), "no round trip measured");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+
+    assert!(host.stats(1).is_none());
+    assert!(host.stats(9).is_none());
 }
 
 /// A host is a server with a player of its own, number 1, joined and connected at once, whose
@@ -247,7 +302,7 @@ fn a_wrong_batch_is_refused() {
     assert!(matches!(server.send(&cut), Err(AbyssError::InvalidChoice(_))));
     assert!(matches!(server.send(&[99]), Err(AbyssError::InvalidChoice(_))));
     assert!(matches!(
-        server.send(&Sending::default().for_server(3, b"no channel").0),
+        server.send(&Sending::default().for_server(4, b"no channel").0),
         Err(AbyssError::InvalidChoice(_))
     ));
     assert_eq!(read(server.receive().unwrap()), [Arrived::ToServer(1, b"kept".to_vec())]);

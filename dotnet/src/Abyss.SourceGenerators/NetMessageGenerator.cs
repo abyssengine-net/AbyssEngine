@@ -14,7 +14,8 @@ namespace Abyss.SourceGenerators;
 /// <remarks>
 /// A message crosses as its bytes, so it is to hold no reference (refused), and a field holding a number that means
 /// something only in this running copy of the game - a type marked <c>[ProcessLocal]</c>, or a field marked so - is
-/// warned of, since the other side reads it as something else.
+/// warned of, since the other side reads it as something else. A component marked <c>[Replicated]</c> crosses the same
+/// way, and is warned of the same.
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class NetMessageGenerator : IIncrementalGenerator
@@ -22,6 +23,8 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
     private const string AttributeName = "Abyss.Core.NetMessageAttribute";
 
     private const string ProcessLocalName = "Abyss.Core.ProcessLocalAttribute";
+
+    private const string ReplicatedName = "Abyss.Core.ReplicatedAttribute";
 
     /// <summary>How deep nested structs are looked in for a local number.</summary>
     private const int MaximumDepth = 8;
@@ -50,6 +53,32 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
                 spc.AddSource(result.HintName, source);
             }
         });
+
+        IncrementalValuesProvider<Result> replicated = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                ReplicatedName,
+                predicate: static (node, _) => node is StructDeclarationSyntax or RecordDeclarationSyntax,
+                transform: static (ctx, _) => Replicated(ctx));
+
+        context.RegisterSourceOutput(replicated, static (spc, result) =>
+        {
+            foreach (Diagnostic diagnostic in result.Diagnostics)
+            {
+                spc.ReportDiagnostic(diagnostic);
+            }
+        });
+    }
+
+    /// <summary>A component a server copies to its players: warned of each local number it holds, as a message is.</summary>
+    private static Result Replicated(GeneratorAttributeSyntaxContext context)
+    {
+        var diagnostics = new List<Diagnostic>();
+        if (context.TargetSymbol is INamedTypeSymbol { TypeKind: TypeKind.Struct } type)
+        {
+            WarnOfLocal(type, prefix: string.Empty, depth: 0, type, context.TargetNode.GetLocation(), diagnostics, Diagnostics.ReplicatedHoldsLocalNumber);
+        }
+
+        return new Result(string.Empty, null, diagnostics.ToImmutableArray());
     }
 
     private static Result Interpret(GeneratorAttributeSyntaxContext context)
@@ -81,15 +110,15 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
             .DefaultIfEmpty(ReliableOrdered)
             .First();
 
-        WarnOfLocal(type, prefix: string.Empty, depth: 0, type, location, diagnostics);
+        WarnOfLocal(type, prefix: string.Empty, depth: 0, type, location, diagnostics, Diagnostics.NetMessageHoldsLocalNumber);
 
         string? ns = type.ContainingNamespace is { IsGlobalNamespace: false } containing ? containing.ToDisplayString() : null;
         string hint = (ns is null ? string.Empty : ns + ".") + string.Join(".", nesting.Select(nest => nest.Name)) + ".netmessage.g.cs";
         return new Result(hint, Emit(ns, nesting, Fnv1a(type.ToDisplayString()), channel), diagnostics.ToImmutableArray());
     }
 
-    /// <summary>Warns of each field that holds a number of this running copy of the game alone, in nested structs too.</summary>
-    private static void WarnOfLocal(INamedTypeSymbol type, string prefix, int depth, INamedTypeSymbol message, Location location, List<Diagnostic> diagnostics)
+    /// <summary>Warns of each field that holds a number of this running copy of the game alone, in nested structs too, with <paramref name="warning"/>.</summary>
+    private static void WarnOfLocal(INamedTypeSymbol type, string prefix, int depth, INamedTypeSymbol message, Location location, List<Diagnostic> diagnostics, DiagnosticDescriptor warning)
     {
         foreach (IFieldSymbol field in type.GetMembers().OfType<IFieldSymbol>())
         {
@@ -102,7 +131,7 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
             if (IsLocal(field.Type) || Marked(field))
             {
                 diagnostics.Add(Diagnostic.Create(
-                    Diagnostics.NetMessageHoldsLocalNumber,
+                    warning,
                     field.Locations.FirstOrDefault() ?? location,
                     name.Length == 0 ? field.Name : name,
                     message.Name,
@@ -112,7 +141,7 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
 
             if (depth < MaximumDepth && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } nested && nested.SpecialType == SpecialType.None)
             {
-                WarnOfLocal(nested, name + ".", depth + 1, message, location, diagnostics);
+                WarnOfLocal(nested, name + ".", depth + 1, message, location, diagnostics, warning);
             }
         }
     }

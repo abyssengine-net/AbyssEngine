@@ -23,6 +23,8 @@
 //! | [`LEFT`] | the player (`u64`), why ([`reason`], `u8`) |
 //! | [`CONNECTED`] | this player's own number (`u64`) |
 //! | [`DISCONNECTED`] | why (`u8`) |
+//! | [`SPAWN`] | the server's number for an entity (`u64`), its prefab (two `u64`s), where it is (three `f32`s) and how it is turned (four) |
+//! | [`DESPAWN`] | the entity (`u64`) |
 //!
 //! What to send ([`Network::send`]):
 //!
@@ -44,8 +46,13 @@ use std::time::{Duration, Instant};
 
 use abyss_net::link::{Client, ClientId, ClientStatus, LinkSetup, Server, ServerEvent};
 use abyss_net::udp::{UdpClient, UdpServer};
-use abyss_net::{Bytes, DisconnectReason};
+use abyss_net::{
+    Bytes, ChannelConfig, ConnectionConfig, DefaultChannel, DisconnectReason, NetworkInfo, SendType,
+};
+use bevy_ecs::component::ComponentId;
+use bevy_ecs::entity::Entity;
 use bevy_ecs::resource::Resource;
+use bevy_ecs::world::{Mut, World};
 
 use crate::error::{AbyssError, AbyssResult};
 
@@ -66,11 +73,20 @@ pub const TO_PLAYER: u8 = 7;
 /// A message from the server to every player but one, or all.
 pub const TO_ALL: u8 = 8;
 
+/// An entity a server copies to this player, to build as an instance of its prefab: see
+/// [`replication`].
+pub const SPAWN: u8 = 9;
+/// An entity a server copied to this player that it despawned.
+pub const DESPAWN: u8 = 10;
+
+/// The channel replication crosses on, its own and reliable in order: see [`replication`].
+pub const REPLICATION: u8 = 4;
+
 /// The port a game serves on and joins when it says none.
 pub const DEFAULT_PORT: u16 = 7777;
 
 /// The channels a message is sent on, as `abyss_net::DefaultChannel` numbers them.
-const CHANNELS: [u8; 3] = [0, 1, 2];
+const CHANNELS: [u8; 4] = [0, 1, 2, 3];
 
 /// What the network is doing, as the C# reads it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -110,6 +126,8 @@ pub struct Network {
     /// What happened that the next [`receive`](Self::receive) tells, besides what the transport
     /// says: a host's own player joining.
     told: Vec<u8>,
+    /// What a server copies to its players, and what a player keeps of it.
+    replication: replication::Replication,
 }
 
 #[derive(Default)]
@@ -200,7 +218,7 @@ impl Network {
         let remote = max_players - u32::from(hosts);
         self.stop();
 
-        let setup = LinkSetup { protocol, ..LinkSetup::default() };
+        let setup = LinkSetup { protocol, connection: connection(), ..LinkSetup::default() };
         let mut server = Server::new(setup, remote as usize, Duration::ZERO);
         let host = hosts.then(|| server.reserve());
         let address = SocketAddr::from(([0, 0, 0, 0], port));
@@ -235,7 +253,7 @@ impl Network {
         let server = resolved(address)?;
         self.stop();
 
-        let setup = LinkSetup { protocol, ..LinkSetup::default() };
+        let setup = LinkSetup { protocol, connection: connection(), ..LinkSetup::default() };
         let udp = UdpClient::connect(server, Client::new(setup, nonce, Duration::ZERO))
             .map_err(|why| AbyssError::Network(format!("cannot join {address}: {why}")))?;
         self.started = Some(Instant::now());
@@ -262,6 +280,7 @@ impl Network {
         }
         self.told.clear();
         self.received.clear();
+        self.replication.end();
     }
 
     /// Lets `player` go, telling it so; nothing for a player the server does not have, or a host's
@@ -272,6 +291,18 @@ impl Network {
         }
     }
 
+    /// How a connection is doing: a server's to `player`, or a player's to its server, whatever
+    /// `player` is. None where there is no such connection: a player the server does not have, or a
+    /// host's own, whose messages never cross the network.
+    #[must_use]
+    pub fn stats(&mut self, player: ClientId) -> Option<NetworkInfo> {
+        match &mut self.role {
+            Role::Off => None,
+            Role::Server { udp, .. } => udp.server().network_info(player),
+            Role::Client { udp, .. } => Some(udp.client().network_info()),
+        }
+    }
+
     /// Reads what arrived since the last frame, and hands it back as one batch (see the module's
     /// notes), kept until the next call.
     ///
@@ -279,13 +310,14 @@ impl Network {
     ///
     /// [`AbyssError::Network`] where the socket can no longer be read; the network is stopped then.
     pub fn receive(&mut self) -> AbyssResult<&[u8]> {
+        let now = self.now();
         self.received.clear();
         self.received.append(&mut self.told);
 
         let read = match &mut self.role {
             Role::Off => Ok(()),
             Role::Server { udp, host, to_server, to_host } => {
-                let read = udp.read();
+                let read = udp.read(now);
                 let server = udp.server();
                 while let Some(event) = server.take_event() {
                     match event {
@@ -319,12 +351,15 @@ impl Network {
                 read
             }
             Role::Client { udp, told } => {
-                let read = udp.read();
+                let read = udp.read(now);
                 let client = udp.client();
                 for channel in CHANNELS {
                     while let Some(message) = client.receive_message(channel) {
                         entry(&mut self.received, TO_CLIENT, None, &message);
                     }
+                }
+                while let Some(message) = client.receive_message(REPLICATION) {
+                    self.replication.arrived(message);
                 }
                 let status = client.status();
                 if status != *told {
@@ -336,6 +371,7 @@ impl Network {
                         ClientStatus::Disconnected(why) => {
                             self.received.push(DISCONNECTED);
                             self.received.push(reason(why));
+                            self.replication.end();
                         }
                         ClientStatus::Connecting => {}
                     }
@@ -384,7 +420,7 @@ impl Network {
             };
             if !CHANNELS.contains(&channel) {
                 break Err(AbyssError::InvalidChoice(format!(
-                    "a message is sent on channel 0, 1 or 2, not {channel}"
+                    "a message is sent on channel 0 to 3, not {channel}"
                 )));
             }
             let message = Bytes::copy_from_slice(message);
@@ -416,6 +452,62 @@ impl Network {
         result
     }
 
+    /// Copies `component` of each [`Networked`](replication::Networked) entity from a server to its
+    /// players, under `key`, the same in every copy of the game; see [`replication`].
+    pub fn replicate(&mut self, world: &World, component: ComponentId, key: u64) {
+        self.replication.copy(world, component, key);
+    }
+
+    /// A server's replication: what changed of its copied entities sent to its players, and
+    /// everything to those that joined since; at most [`replication::RATE`] times a second, and
+    /// nothing elsewhere. Sent with the next [`send`](Self::send).
+    pub fn replicate_out(&mut self, world: &mut World) {
+        let now = self.now();
+        let Role::Server { udp, host, .. } = &mut self.role else {
+            return;
+        };
+        if !self.replication.due(now) {
+            return;
+        }
+        let (changes, everything) = self.replication.compare(world);
+        let server = udp.server();
+        let connected: Vec<ClientId> =
+            server.clients().filter(|player| Some(*player) != *host).collect();
+        let (have, joined) = self.replication.audience(&connected);
+        if !changes.is_empty() {
+            let changes = Bytes::from(changes);
+            for player in have {
+                server.send(player, REPLICATION, changes.clone());
+            }
+        }
+        if !everything.is_empty() {
+            let everything = Bytes::from(everything);
+            for player in joined {
+                server.send(player, REPLICATION, everything.clone());
+            }
+        }
+    }
+
+    /// A player's replication: what its server copied written into `world`, and the entities to
+    /// build and despawn told the C# with what [`receive`](Self::receive) read.
+    pub fn replicate_in(&mut self, world: &mut World) {
+        if matches!(self.role, Role::Client { .. }) {
+            self.replication.read(world, &mut self.received);
+        }
+    }
+
+    /// The entity a player made for the server's entity `id` (see [`SPAWN`]): what the server
+    /// copied of it is written on it as it is built.
+    pub fn bind(&mut self, world: &mut World, id: u64, entity: Entity) {
+        self.replication.bind(world, id, entity);
+    }
+
+    /// Gives a server's `entity` to `owner`, a player's number, as its [`Networked`](replication::Networked)
+    /// says: as the server next compares, or once the entity is built.
+    pub fn own(&mut self, entity: Entity, owner: u64) {
+        self.replication.own(entity, owner);
+    }
+
     /// The network's clock: how long since it started.
     fn now(&self) -> Duration {
         self.started.map_or(Duration::ZERO, |started| started.elapsed())
@@ -425,6 +517,22 @@ impl Network {
 impl Drop for Network {
     fn drop(&mut self) {
         self.stop();
+    }
+}
+
+/// The channels a connection has: the game's messages', as [`DefaultChannel`] numbers them, and
+/// [`REPLICATION`].
+fn connection() -> ConnectionConfig {
+    let mut channels = DefaultChannel::config();
+    channels.push(ChannelConfig {
+        channel_id: REPLICATION,
+        max_memory_usage_bytes: 5 * 1024 * 1024,
+        send_type: SendType::ReliableOrdered { resend_time: Duration::from_millis(300) },
+    });
+    ConnectionConfig {
+        server_channels_config: channels.clone(),
+        client_channels_config: channels,
+        ..ConnectionConfig::default()
     }
 }
 
@@ -476,6 +584,12 @@ impl<'a> Reader<'a> {
         Some(first)
     }
 
+    fn word(&mut self) -> Option<u32> {
+        let (bytes, rest) = self.0.split_first_chunk::<4>()?;
+        self.0 = rest;
+        Some(u32::from_le_bytes(*bytes))
+    }
+
     fn number(&mut self) -> Option<u64> {
         let (bytes, rest) = self.0.split_first_chunk::<8>()?;
         self.0 = rest;
@@ -500,7 +614,104 @@ impl crate::world::AbyssWorld {
     pub fn network(&mut self) -> AbyssResult<bevy_ecs::change_detection::Mut<'_, Network>> {
         Ok(self.try_bevy_world_mut()?.get_resource_or_init::<Network>())
     }
+
+    /// Runs `work` on the world's network and the world beside it, for what the network writes
+    /// into the world: replication.
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn with_network<T>(
+        &mut self,
+        work: impl FnOnce(&mut Network, &mut World) -> T,
+    ) -> AbyssResult<T> {
+        let world = self.try_bevy_world_mut()?;
+        world.init_resource::<Network>();
+        Ok(world.resource_scope(|world, mut network: Mut<Network>| work(&mut network, world)))
+    }
+
+    /// Reads what arrived, as [`Network::receive`] does, and what a server copied into the world
+    /// ([`Network::replicate_in`]): the batch, kept until the next call.
+    ///
+    /// # Errors
+    ///
+    /// As [`Network::receive`].
+    pub fn net_receive(&mut self) -> AbyssResult<&[u8]> {
+        self.with_network(|network, world| {
+            network.receive()?;
+            network.replicate_in(world);
+            Ok::<(), AbyssError>(())
+        })??;
+        Ok(&self.try_bevy_world()?.resource::<Network>().received)
+    }
+
+    /// Sends one batch, as [`Network::send`] does, after what a server copies of the world
+    /// ([`Network::replicate_out`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`Network::send`].
+    pub fn net_send(&mut self, batch: &[u8]) -> AbyssResult<()> {
+        self.with_network(|network, world| {
+            network.replicate_out(world);
+            network.send(batch)
+        })?
+    }
+
+    /// Marks `entity`, just built as an instance of the prefab `prefab` (its identity's two halves),
+    /// as one a server copies, where it is [`Networked`](replication::Networked) and the prefab is
+    /// known.
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn instance_built(&mut self, entity: u64, prefab: [u64; 2]) -> AbyssResult<()> {
+        let entity = crate::world::entity_of(entity)?;
+        let world = self.try_bevy_world_mut()?;
+        if prefab != [0, 0]
+            && let Ok(mut found) = world.get_entity_mut(entity)
+            && found.contains::<replication::Networked>()
+        {
+            found.insert(replication::NetPrefab(prefab));
+        }
+        Ok(())
+    }
+
+    /// Copies the component numbered `component` from a server to its players, under `key`; see
+    /// [`Network::replicate`].
+    ///
+    /// # Errors
+    ///
+    /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_replicate(&mut self, component: u32, key: u64) -> AbyssResult<()> {
+        self.with_network(|network, world| {
+            network.replicate(world, ComponentId::new(component as usize), key);
+        })
+    }
+
+    /// The entity a player made for the server's entity `id`; see [`Network::bind`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::MalformedEntityId`] for bits that name no entity, and as
+    /// [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_bind(&mut self, id: u64, entity: u64) -> AbyssResult<()> {
+        let entity = crate::world::entity_of(entity)?;
+        self.with_network(|network, world| network.bind(world, id, entity))
+    }
+
+    /// Gives a server's `entity` to the player `owner`; see [`Network::own`].
+    ///
+    /// # Errors
+    ///
+    /// As [`net_bind`](Self::net_bind).
+    pub fn net_own(&mut self, entity: u64, owner: u64) -> AbyssResult<()> {
+        let entity = crate::world::entity_of(entity)?;
+        self.with_network(|network, _| network.own(entity, owner))
+    }
 }
+
+pub mod replication;
 
 #[cfg(test)]
 mod tests;

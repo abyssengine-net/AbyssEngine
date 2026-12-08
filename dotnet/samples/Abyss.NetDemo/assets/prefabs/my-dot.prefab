@@ -20,13 +20,13 @@
   ],
   "entities": [
     {
-      "name": "Dot",
+      "name": "My Dot",
       "mesh": "Sphere",
       "material": "paint",
       "transform": {
-        "scale.x": 0.6,
-        "scale.y": 0.6,
-        "scale.z": 0.6
+        "scale.x": 1.05,
+        "scale.y": 1.05,
+        "scale.z": 1.05
       }
     }
   ]

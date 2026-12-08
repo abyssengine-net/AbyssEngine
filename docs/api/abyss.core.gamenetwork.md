@@ -10,9 +10,9 @@ public sealed class GameNetwork
 
 ## Remarks
 
-Start it with [`GameNetwork.Host`](abyss.core.gamenetwork.md#host), [`GameNetwork.Serve`](abyss.core.gamenetwork.md#serve) or [`GameNetwork.Join`](abyss.core.gamenetwork.md#join), from a menu's button or a plugin; it stops with [`GameNetwork.Stop`](abyss.core.gamenetwork.md#stop), and as the game ends. Then each frame, before the game's systems, it reads what arrived, and after them it sends what they sent: [`GameNetwork.Server`](abyss.core.gamenetwork.md#server) is the server's side, and [`GameNetwork.Client`](abyss.core.gamenetwork.md#client) a player's. A host has both, and what its own player and its server send each other never crosses the network.
+Start it with [`GameNetwork.Host`](abyss.core.gamenetwork.md#host), [`GameNetwork.Serve`](abyss.core.gamenetwork.md#serve) or [`GameNetwork.Join`](abyss.core.gamenetwork.md#join), from a menu's button or a plugin; it stops with [`GameNetwork.Stop`](abyss.core.gamenetwork.md#stop), and as the game ends. Then each frame, before the game's systems and its fixed steps, it reads what arrived, and after them it sends what they sent: [`GameNetwork.Server`](abyss.core.gamenetwork.md#server) is the server's side, and [`GameNetwork.Client`](abyss.core.gamenetwork.md#client) a player's. A host has both, and what its own player and its server send each other never crosses the network.
 
-What arrived is the frame's: read it with `Received` in a frame's system, as it is gone the frame after. A player of another version of the game - another Product, Version or engine - is refused.
+The frame's systems and the fixed systems ([`Schedule.Fixed`](abyss.core.schedule.md#fixed)) each read what arrived once: a frame's systems in the frame it arrived, as it is gone the frame after, and the fixed systems in the first step after it arrived, though a frame may take no step or several. Who joined and left, and whether this player just connected, are read the same way. A player of another version of the game - another Product, Version or engine - is refused.
 
 ## Properties
 

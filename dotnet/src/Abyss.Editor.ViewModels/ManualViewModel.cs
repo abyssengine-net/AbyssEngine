@@ -73,6 +73,8 @@ public sealed class ManualViewModel
         ["CameraBounds2D"] = "manual/2d/cameras-2d#camera-bounds-2d",
         ["Parallax2D"] = "manual/2d/cameras-2d#parallax-2d",
 
+        ["Networked"] = "manual/multiplayer/replication#a-networked-prefab",
+
         ["Animator"] = "manual/animation/animator#animator",
         ["AudioSource"] = "manual/audio/sources#audio-source",
         ["AudioListener"] = "manual/audio/sources#audio-listener",

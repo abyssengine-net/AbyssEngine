@@ -28,6 +28,12 @@ pub struct ReceiveChannelUnreliable {
     slices_last_received: BTreeMap<u64, Duration>,
     max_memory_usage_bytes: usize,
     memory_usage_bytes: usize,
+    /// Whether a message sent before one already received is dropped.
+    sequenced: bool,
+    /// The sequence of the newest packet a message was taken from. A connection numbers its
+    /// packets in the order it sends them, whatever their channel, and a sliced message takes a run
+    /// of numbers with nothing between, so any of a message's packets orders it among the others.
+    newest: Option<u64>,
 }
 
 impl SendChannelUnreliable {
@@ -147,7 +153,8 @@ impl SendChannelUnreliable {
 }
 
 impl ReceiveChannelUnreliable {
-    pub fn new(channel_id: u8, max_memory_usage_bytes: usize) -> Self {
+    /// A channel that drops a message sent before one already received where it is `sequenced`.
+    pub fn new(channel_id: u8, max_memory_usage_bytes: usize, sequenced: bool) -> Self {
         Self {
             channel_id,
             slices: BTreeMap::new(),
@@ -155,10 +162,33 @@ impl ReceiveChannelUnreliable {
             messages: VecDeque::new(),
             memory_usage_bytes: 0,
             max_memory_usage_bytes,
+            sequenced,
+            newest: None,
         }
     }
 
-    pub fn process_message(&mut self, message: Bytes) {
+    /// Whether a message of the packet numbered `sequence` is to be dropped, as one sent before a
+    /// message already received; taking it as the newest where it is not. Messages of one packet
+    /// are of one number, and each is taken.
+    fn is_stale(&mut self, sequence: u64) -> bool {
+        if !self.sequenced {
+            return false;
+        }
+
+        if self.newest.is_some_and(|newest| sequence < newest) {
+            return true;
+        }
+
+        self.newest = Some(sequence);
+        false
+    }
+
+    /// Takes `message`, which came in the packet numbered `sequence`.
+    pub fn process_message(&mut self, message: Bytes, sequence: u64) {
+        if self.is_stale(sequence) {
+            return;
+        }
+
         if self.memory_usage_bytes + message.len() > self.max_memory_usage_bytes {
             log::warn!(
                 "dropped unreliable message received because channel {} is memory limited",
@@ -171,9 +201,11 @@ impl ReceiveChannelUnreliable {
         self.messages.push_back(message);
     }
 
+    /// Takes `slice`, which came in the packet numbered `sequence`.
     pub fn process_slice(
         &mut self,
         slice: Slice,
+        sequence: u64,
         current_time: Duration,
     ) -> Result<(), ChannelError> {
         if !self.slices.contains_key(&slice.message_id) {
@@ -198,6 +230,10 @@ impl ReceiveChannelUnreliable {
             self.slices.remove(&slice.message_id);
             self.slices_last_received.remove(&slice.message_id);
             self.memory_usage_bytes -= slice.num_slices * SLICE_SIZE;
+            if self.is_stale(sequence) {
+                return Ok(());
+            }
+
             self.memory_usage_bytes += message.len();
             self.messages.push_back(message);
         } else {
@@ -248,7 +284,7 @@ mod tests {
         let max_memory: usize = 10000;
         let mut available_bytes = u64::MAX;
         let mut sequence: u64 = 0;
-        let mut recv = ReceiveChannelUnreliable::new(0, max_memory);
+        let mut recv = ReceiveChannelUnreliable::new(0, max_memory, false);
         let mut send = SendChannelUnreliable::new(0, max_memory);
 
         let message1 = vec![1, 2, 3];
@@ -263,7 +299,7 @@ mod tests {
                 unreachable!();
             };
             for message in messages {
-                recv.process_message(message);
+                recv.process_message(message, 0);
             }
         }
 
@@ -284,7 +320,7 @@ mod tests {
         let mut available_bytes = u64::MAX;
         let mut sequence: u64 = 0;
         let current_time = Duration::ZERO;
-        let mut recv = ReceiveChannelUnreliable::new(0, max_memory);
+        let mut recv = ReceiveChannelUnreliable::new(0, max_memory, false);
         let mut send = SendChannelUnreliable::new(0, max_memory);
 
         let message = vec![5; SLICE_SIZE * 3];
@@ -293,10 +329,10 @@ mod tests {
 
         let packets = send.get_packets_to_send(&mut sequence, &mut available_bytes);
         for packet in packets {
-            let Packet::UnreliableSlice { slice, .. } = packet else {
+            let Packet::UnreliableSlice { slice, sequence, .. } = packet else {
                 unreachable!();
             };
-            recv.process_slice(slice, current_time).unwrap();
+            recv.process_slice(slice, sequence, current_time).unwrap();
         }
 
         let new_message = recv.receive_message().unwrap();
@@ -312,7 +348,7 @@ mod tests {
     fn max_memory() {
         let mut sequence: u64 = 0;
         let mut available_bytes = u64::MAX;
-        let mut recv = ReceiveChannelUnreliable::new(0, 50);
+        let mut recv = ReceiveChannelUnreliable::new(0, 50, false);
         let mut send = SendChannelUnreliable::new(0, 40);
 
         let message = vec![5; 50];
@@ -329,7 +365,7 @@ mod tests {
             // Second message was dropped
             assert_eq!(messages.len(), 1);
             for message in messages {
-                recv.process_message(message);
+                recv.process_message(message, 0);
             }
         }
 
@@ -391,5 +427,58 @@ mod tests {
             let len = packet.to_bytes(&mut oct).unwrap();
             assert!(len < 1300);
         }
+    }
+
+    /// What a channel hands on of messages that came in packets numbered `sequences`, in that order.
+    fn received(sequenced: bool, sequences: &[u64]) -> Vec<u8> {
+        let mut recv = ReceiveChannelUnreliable::new(0, 10_000, sequenced);
+        for (index, &sequence) in sequences.iter().enumerate() {
+            recv.process_message(vec![index as u8].into(), sequence);
+        }
+
+        std::iter::from_fn(|| recv.receive_message()).map(|message| message[0]).collect()
+    }
+
+    #[test]
+    fn a_sequenced_channel_drops_what_was_sent_before_what_it_has() {
+        // 4 is read before 2, which was sent before it; two messages of packet 5 are both taken.
+        assert_eq!(received(true, &[1, 4, 2, 5, 5, 3, 6]), vec![0, 1, 3, 4, 6]);
+    }
+
+    #[test]
+    fn an_unsequenced_channel_keeps_every_message() {
+        assert_eq!(received(false, &[1, 4, 2, 5, 5, 3, 6]), vec![0, 1, 2, 3, 4, 5, 6]);
+    }
+
+    #[test]
+    fn a_sequenced_channel_drops_a_sliced_message_older_than_what_it_has() {
+        let mut sequence: u64 = 0;
+        let mut available_bytes = u64::MAX;
+        let mut send = SendChannelUnreliable::new(0, usize::MAX);
+        let mut recv = ReceiveChannelUnreliable::new(0, usize::MAX, true);
+
+        send.send_message(vec![1; SLICE_SIZE * 2].into());
+        send.send_message(vec![2].into());
+        let packets = send.get_packets_to_send(&mut sequence, &mut available_bytes);
+        assert_eq!(packets.len(), 3);
+
+        // The small message, sent last, arrives first: the sliced one, older, is dropped.
+        for packet in packets.into_iter().rev() {
+            match packet {
+                Packet::SmallUnreliable { sequence, messages, .. } => {
+                    for message in messages {
+                        recv.process_message(message, sequence);
+                    }
+                }
+                Packet::UnreliableSlice { sequence, slice, .. } => {
+                    recv.process_slice(slice, sequence, Duration::ZERO).unwrap();
+                }
+                _ => unreachable!(),
+            }
+        }
+
+        assert_eq!(recv.receive_message().unwrap(), vec![2]);
+        assert!(recv.receive_message().is_none());
+        assert_eq!(recv.memory_usage_bytes, 0);
     }
 }

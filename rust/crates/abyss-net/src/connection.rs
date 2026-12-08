@@ -127,7 +127,7 @@ impl Connection {
             Vec::with_capacity(send_channels_config.len());
         for channel_config in send_channels_config.iter() {
             match channel_config.send_type {
-                SendType::Unreliable => {
+                SendType::Unreliable | SendType::UnreliableSequenced => {
                     let channel = SendChannelUnreliable::new(
                         channel_config.channel_id,
                         channel_config.max_memory_usage_bytes,
@@ -164,10 +164,11 @@ impl Connection {
         let mut receive_reliable_channels = HashMap::new();
         for channel_config in receive_channels_config.iter() {
             match channel_config.send_type {
-                SendType::Unreliable => {
+                SendType::Unreliable | SendType::UnreliableSequenced => {
                     let channel = ReceiveChannelUnreliable::new(
                         channel_config.channel_id,
                         channel_config.max_memory_usage_bytes,
+                        matches!(channel_config.send_type, SendType::UnreliableSequenced),
                     );
                     let old =
                         receive_unreliable_channels.insert(channel_config.channel_id, channel);
@@ -449,7 +450,7 @@ impl Connection {
                     }
                 }
             }
-            Packet::SmallUnreliable { channel_id, messages, .. } => {
+            Packet::SmallUnreliable { sequence, channel_id, messages } => {
                 let Some(channel) = self.receive_unreliable_channels.get_mut(&channel_id) else {
                     self.disconnect_with_reason(DisconnectReason::ReceivedInvalidChannelId(
                         channel_id,
@@ -458,7 +459,7 @@ impl Connection {
                 };
 
                 for message in messages {
-                    channel.process_message(message);
+                    channel.process_message(message, sequence);
                 }
             }
             Packet::ReliableSlice { channel_id, slice, .. } => {
@@ -476,7 +477,7 @@ impl Connection {
                     });
                 }
             }
-            Packet::UnreliableSlice { channel_id, slice, .. } => {
+            Packet::UnreliableSlice { sequence, channel_id, slice } => {
                 let Some(channel) = self.receive_unreliable_channels.get_mut(&channel_id) else {
                     self.disconnect_with_reason(DisconnectReason::ReceivedInvalidChannelId(
                         channel_id,
@@ -484,7 +485,7 @@ impl Connection {
                     return;
                 };
 
-                if let Err(error) = channel.process_slice(slice, self.current_time) {
+                if let Err(error) = channel.process_slice(slice, sequence, self.current_time) {
                     self.disconnect_with_reason(DisconnectReason::ReceiveChannelError {
                         channel_id,
                         error,
@@ -735,6 +736,28 @@ impl Connection {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What `channel` hands on of two messages sent one after the other in packets of their own,
+    /// the second arriving first.
+    fn received_out_of_order(channel: u8) -> Vec<Bytes> {
+        let mut sender = Connection::new(ConnectionConfig::default());
+        let mut receiver = Connection::new_from_server(ConnectionConfig::default());
+        sender.send_message(channel, vec![1]);
+        let older = sender.get_packets_to_send();
+        sender.send_message(channel, vec![2]);
+        let newer = sender.get_packets_to_send();
+        for packet in newer.iter().chain(&older) {
+            receiver.process_packet(packet);
+        }
+
+        std::iter::from_fn(|| receiver.receive_message(channel)).collect()
+    }
+
+    #[test]
+    fn the_sequenced_channel_drops_a_message_that_arrives_after_a_later_one() {
+        assert_eq!(received_out_of_order(DefaultChannel::UnreliableSequenced.into()), [vec![2]]);
+        assert_eq!(received_out_of_order(DefaultChannel::Unreliable.into()), [vec![2], vec![1]]);
+    }
 
     #[test]
     fn pending_acks() {

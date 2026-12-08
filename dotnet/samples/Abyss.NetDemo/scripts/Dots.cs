@@ -7,49 +7,30 @@ using Abyss.NetDemo;
 
 namespace Abyss.NetDemo;
 
-/// <summary>Where this player's dot is: what each player tells the server, twenty times a second.</summary>
-[NetMessage(Channel = NetChannel.Unreliable)]
-public partial struct MyDot
+/// <summary>Which way a player steers its dot: what each player tells the server every frame, only the newest read.</summary>
+[NetMessage(Channel = NetChannel.UnreliableSequenced)]
+public partial struct Steer
 {
-    /// <summary>Across and down the field, in meters.</summary>
-    public Vector2 Position;
+    /// <summary>Across and down the field, each -1 to 1.</summary>
+    public Vector2 Way;
 }
 
-/// <summary>Where a player's dot is: what the server tells every player as it hears it.</summary>
-[NetMessage(Channel = NetChannel.Unreliable)]
-public partial struct DotMoved
-{
-    /// <summary>Whose.</summary>
-    public NetPlayer Player;
-
-    /// <summary>Where.</summary>
-    public Vector2 Position;
-}
-
-/// <summary>A player's dot gone, as they left: told surely, as it is told once.</summary>
-[NetMessage]
-public partial struct DotGone
-{
-    /// <summary>Whose.</summary>
-    public NetPlayer Player;
-}
-
-/// <summary>What the field's dots are: a prefab for every other player's, and one for this player's own.</summary>
+/// <summary>What the field's dots are.</summary>
 [AbyssComponent]
 [StructLayout(LayoutKind.Sequential)]
 public partial struct Field
 {
-    /// <summary>Another player's dot.</summary>
+    /// <summary>A player's dot: networked, so the server builds one for each player and every player sees them all.</summary>
     public PrefabRef Dot;
 
-    /// <summary>This player's own dot.</summary>
+    /// <summary>The mark each player puts over its own dot, there alone.</summary>
     public PrefabRef MyDot;
 }
 
 /// <summary>
-/// Players on one field, each a dot: a player moves its own and tells the server, the server tells everyone, and
-/// every player shows every dot. H hosts, J joins this machine, Esc stops; or <c>--host</c>, <c>--serve</c> and
-/// <c>--join address</c> on the command line.
+/// Players on one field, each a dot. The server builds a dot for each player who joins, gives it to them, and moves it
+/// the way they steer; replication shows every dot to every player. H hosts, J joins this machine, Esc stops; or
+/// <c>--host</c>, <c>--serve</c> and <c>--join address</c> on the command line.
 /// </summary>
 public sealed class Dots : IPlugin
 {
@@ -59,31 +40,27 @@ public sealed class Dots : IPlugin
     /// <summary>How far from the middle a dot may go, in meters.</summary>
     private const float Edge = 6f;
 
-    /// <summary>How long between two of this player's positions sent, in seconds.</summary>
-    private const float SendEvery = 1f / 20f;
+    /// <summary>The server's: each player's dot.</summary>
+    private readonly Dictionary<NetPlayer, ulong> _dots = [];
 
-    /// <summary>Every player's dot as the server last told it, this player's own as it moves it.</summary>
-    private readonly Dictionary<NetPlayer, Vector2> _positions = [];
-
-    /// <summary>Each player's dot's entity.</summary>
-    private readonly Dictionary<NetPlayer, ulong> _entities = [];
-
-    /// <summary>Where each dot's entity is to be: what the placing system reads.</summary>
-    private readonly Dictionary<ulong, Vector2> _placed = [];
+    /// <summary>The server's: the way each player last said they steer.</summary>
+    private readonly Dictionary<NetPlayer, Vector2> _steering = [];
 
     private World _world = null!;
     private PrefabId _dot;
     private PrefabId _myDot;
     private bool _loaded;
-    private Vector2 _mine;
-    private float _sinceSent;
+
+    /// <summary>This player's own dot, marked.</summary>
+    private ulong _marked;
 
     /// <inheritdoc/>
     public void Build(Schedule schedule)
     {
         _world = schedule.World;
-        schedule.Add("Play over the network", [_world.Component<Field>().Read()], Play, structural: StructuralAccess.Everything);
-        schedule.Add("Place the dots", [_world.Transform().Write()], Place);
+        schedule.Add("Load the field", [_world.Component<Field>().Read()], Load);
+        schedule.Add("Play over the network", [_world.Networked().Read()], Play, structural: StructuralAccess.Everything);
+        schedule.Add("Move the dots", [_world.Networked().Read(), _world.Transform().Write()], Move);
     }
 
     /// <summary>Starts the network as the command line says.</summary>
@@ -105,9 +82,23 @@ public sealed class Dots : IPlugin
         }
     }
 
+    /// <summary>The field's prefabs, loaded as the first frame finds the field.</summary>
+    private void Load(SystemContext context)
+    {
+        foreach (Chunk chunk in context.Chunks)
+        {
+            ReadOnlySpan<Field> fields = chunk.GetReadOnlySpan<Field>(0);
+            if (!_loaded && fields.Length > 0)
+            {
+                _dot = context.Assets.LoadPrefab(fields[0].Dot);
+                _myDot = context.Assets.LoadPrefab(fields[0].MyDot);
+                _loaded = true;
+            }
+        }
+    }
+
     private void Play(SystemContext context)
     {
-        Load(context);
         GameNetwork network = context.Network;
         InputState input = _world.ReadInput();
 
@@ -123,148 +114,108 @@ public sealed class Dots : IPlugin
         else if (network.IsActive && input.WasPressed(Key.Escape))
         {
             network.Stop();
-            Clear(context);
         }
 
-        // The server: passes each player's dot on to everyone, and says whose went.
-        if (network.IsServer)
+        // The server: a dot for each player who joins, gone as they leave, and the way each steers.
+        if (network.IsServer && _loaded)
         {
-            foreach (Received<MyDot> dot in network.Server.Received<MyDot>())
+            foreach (NetPlayer joined in network.Server.Joined)
             {
-                network.Server.SendToAll(new DotMoved { Player = dot.From, Position = dot.Message.Position }, except: dot.From);
+                ulong dot = context.Commands.Instantiate(_dot, new Vector3(0f, 0.3f, 0f), Quaternion.Identity);
+                network.Server.SetOwner(dot, joined);
+                _dots[joined] = dot;
             }
 
             foreach (NetLeft left in network.Server.Left)
             {
-                network.Server.SendToAll(new DotGone { Player = left.Player });
+                Forget(context, left.Player);
+            }
+
+            foreach (Received<Steer> steer in network.Server.Received<Steer>())
+            {
+                _steering[steer.From] = steer.Message.Way;
             }
         }
-
-        // A player: keeps every dot as the server tells it, and moves its own.
-        if (network.IsClient)
+        else if (!network.IsServer && _dots.Count > 0)
         {
-            if (network.Client.JustDisconnected)
+            foreach (NetPlayer player in _dots.Keys.ToList())
             {
-                Log.Write(LogSeverity.Warning, "demo", $"the connection ended: {network.Client.DisconnectReason}");
-                Clear(context);
-            }
-
-            foreach (DotMoved moved in network.Client.Received<DotMoved>())
-            {
-                _positions[moved.Player] = moved.Position;
-            }
-
-            foreach (DotGone gone in network.Client.Received<DotGone>())
-            {
-                Forget(context, gone.Player);
-            }
-
-            if (network.Client.IsConnected)
-            {
-                Move(input, context.DeltaTime);
-                _positions[network.Client.Player] = _mine;
-                _sinceSent += context.DeltaTime;
-                if (_sinceSent >= SendEvery)
-                {
-                    _sinceSent = 0f;
-                    network.Client.Send(new MyDot { Position = _mine });
-                }
+                Forget(context, player);
             }
         }
 
-        Show(context, network.Client.Player);
+        // A player: says which way it steers, and marks its own dot once it has it.
+        if (network.IsClient && network.Client.IsConnected)
+        {
+            network.Client.Send(new Steer { Way = Way(input) });
+            if (_loaded)
+            {
+                Mark(context, network.Client.Player);
+            }
+        }
+        else
+        {
+            _marked = 0;
+        }
     }
 
-    /// <summary>The field's prefabs, loaded as the first frame finds the field.</summary>
-    private void Load(SystemContext context)
+    /// <summary>The server moves each dot the way its player steers.</summary>
+    private void Move(SystemContext context)
     {
-        if (_loaded)
+        if (!context.Network.IsServer)
         {
             return;
         }
 
         foreach (Chunk chunk in context.Chunks)
         {
-            ReadOnlySpan<Field> fields = chunk.GetReadOnlySpan<Field>(0);
-            if (fields.Length > 0)
+            ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(0);
+            Span<Transform> transforms = chunk.GetSpan<Transform>(1);
+            for (int i = 0; i < marks.Length; i++)
             {
-                _dot = context.Assets.LoadPrefab(fields[0].Dot);
-                _myDot = context.Assets.LoadPrefab(fields[0].MyDot);
-                _loaded = true;
-                return;
+                if (_steering.TryGetValue(marks[i].Owner, out Vector2 way) && way != Vector2.Zero)
+                {
+                    Vector3 at = transforms[i].Translation + (new Vector3(way.X, 0f, way.Y) * Speed * context.DeltaTime);
+                    transforms[i].Translation = Vector3.Clamp(at, new Vector3(-Edge, 0.3f, -Edge), new Vector3(Edge, 0.3f, Edge));
+                }
             }
         }
     }
 
-    private void Move(InputState input, float seconds)
-    {
-        var way = new Vector2(
-            Held(input, Key.D, Key.ArrowRight) - Held(input, Key.A, Key.ArrowLeft),
-            Held(input, Key.S, Key.ArrowDown) - Held(input, Key.W, Key.ArrowUp));
-        if (way != Vector2.Zero)
-        {
-            _mine = Vector2.Clamp(_mine + (Vector2.Normalize(way) * Speed * seconds), new Vector2(-Edge), new Vector2(Edge));
-        }
-    }
-
-    private static float Held(InputState input, Key key, Key arrow) => input.IsDown(key) || input.IsDown(arrow) ? 1f : 0f;
-
-    /// <summary>A dot for every player who has none yet, and each dot where its player is.</summary>
-    private void Show(SystemContext context, NetPlayer self)
-    {
-        if (!_loaded)
-        {
-            return;
-        }
-
-        foreach ((NetPlayer player, Vector2 position) in _positions)
-        {
-            if (!_entities.TryGetValue(player, out ulong entity))
-            {
-                entity = context.Commands.Instantiate(player == self ? _myDot : _dot, Where(position), Quaternion.Identity);
-                _entities[player] = entity;
-            }
-
-            _placed[entity] = position;
-        }
-    }
-
-    /// <summary>Puts each dot where its player is.</summary>
-    private void Place(SystemContext context)
+    /// <summary>Puts the mark over this player's dot, once.</summary>
+    private void Mark(SystemContext context, NetPlayer me)
     {
         foreach (Chunk chunk in context.Chunks)
         {
             ReadOnlySpan<ulong> entities = chunk.Entities;
-            Span<Transform> transforms = chunk.GetSpan<Transform>(0);
-            for (int i = 0; i < transforms.Length; i++)
+            ReadOnlySpan<Networked> marks = chunk.GetReadOnlySpan<Networked>(0);
+            for (int i = 0; i < marks.Length; i++)
             {
-                if (_placed.TryGetValue(entities[i], out Vector2 position))
+                if (marks[i].Owner == me && entities[i] != _marked)
                 {
-                    transforms[i].Translation = Where(position);
+                    context.Commands.Instantiate(_myDot, Vector3.Zero, Quaternion.Identity, parent: entities[i]);
+                    _marked = entities[i];
                 }
             }
         }
     }
 
-    private static Vector3 Where(Vector2 position) => new(position.X, 0.3f, position.Y);
-
     private void Forget(SystemContext context, NetPlayer player)
     {
-        _positions.Remove(player);
-        if (_entities.Remove(player, out ulong entity))
+        _steering.Remove(player);
+        if (_dots.Remove(player, out ulong dot))
         {
-            _placed.Remove(entity);
-            context.Commands.Despawn(entity);
+            context.Commands.Despawn(dot);
         }
     }
 
-    private void Clear(SystemContext context)
+    private static Vector2 Way(InputState input)
     {
-        foreach (NetPlayer player in _entities.Keys.ToList())
-        {
-            Forget(context, player);
-        }
-
-        _positions.Clear();
+        var way = new Vector2(
+            Held(input, Key.D, Key.ArrowRight) - Held(input, Key.A, Key.ArrowLeft),
+            Held(input, Key.S, Key.ArrowDown) - Held(input, Key.W, Key.ArrowUp));
+        return way == Vector2.Zero ? way : Vector2.Normalize(way);
     }
+
+    private static float Held(InputState input, Key key, Key arrow) => input.IsDown(key) || input.IsDown(arrow) ? 1f : 0f;
 }

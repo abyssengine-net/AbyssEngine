@@ -23,6 +23,14 @@ public partial struct TestMoved
     public float X;
 }
 
+/// <summary>Where something is, sent again and again: only the newest read.</summary>
+[NetMessage(Channel = NetChannel.UnreliableSequenced)]
+public partial struct TestWhere
+{
+    /// <summary>Across.</summary>
+    public float X;
+}
+
 /// <summary>
 /// The game's network as a game uses it: worlds in this process serving, hosting and joining over this machine's own
 /// network, their frames run by hand as the engine's loop runs them, and messages crossing as structs.
@@ -109,6 +117,18 @@ public sealed class NetworkTests
             }
         });
         Assert.Equal("welcome", told[0].Text.ToString());
+
+        server.Network.Server.SendToAll(new TestWhere { X = 3f });
+        var where = new List<TestWhere>();
+        Frames([server, player], () => where.Count == 1, () => where.AddRange(Read(player.Network.Client.Received<TestWhere>())));
+        Assert.Equal(3f, where[0].X);
+
+        // Each side measures its round trip once what it sent is answered; the server has no connection to a player it lacks.
+        Frames([server, player], () => server.Network.Server.Stats(me).RoundTripTime > 0f && player.Network.Client.Stats.RoundTripTime > 0f);
+        Assert.True(player.Network.Client.Stats.BytesSentPerSecond > 0f);
+        Assert.Equal(default, server.Network.Server.Stats(new NetPlayer(99)));
+        Assert.Equal(default, server.Network.Client.Stats);
+        Assert.Equal(default, player.Network.Server.Stats(me));
     }
 
     /// <summary>
@@ -134,6 +154,8 @@ public sealed class NetworkTests
         Received<TestChat> heard = Assert.Single(Read(host.Network.Server.Received<TestChat>()));
         Assert.Equal((own, "from the host"), (heard.From, heard.Message.Text.ToString()));
         Assert.Equal("to the host", Assert.Single(Read(host.Network.Client.Received<TestChat>())).Text.ToString());
+        Assert.Equal(default, host.Network.Client.Stats);
+        Assert.Equal(default, host.Network.Server.Stats(own));
         host.Network.EndFrame();
 
         using World player = Game();
@@ -180,6 +202,76 @@ public sealed class NetworkTests
         Frames([server, second], () => second.Network.Client.JustDisconnected);
         Assert.Equal(NetLeaveReason.Kicked, second.Network.Client.DisconnectReason);
         Assert.Empty(server.Network.Server.Players);
+    }
+
+    /// <summary>
+    /// The fixed systems read what arrived once, in the first step after it arrived, whether the frames before took no
+    /// step or a frame takes several; the frame's systems read it in the frame it arrived. Frames are run as the engine
+    /// runs them: a frame's fixed steps, then its systems.
+    /// </summary>
+    [Fact]
+    public void FixedStepsReadWhatArrivedOnceHoweverManyStepsAFrameTakes()
+    {
+        using World host = Game();
+        using var schedule = new Schedule(host);
+        var stepped = new List<int>();
+        var framed = new List<int>();
+        int joinedInSteps = 0;
+        int connectedInSteps = 0;
+        schedule.Fixed.Add("Read in steps", [host.Transform().Read()], context =>
+        {
+            foreach (Received<TestChat> line in context.Network.Server.Received<TestChat>())
+            {
+                stepped.Add(line.Message.Number);
+            }
+
+            joinedInSteps += context.Network.Server.Joined.Length;
+            connectedInSteps += context.Network.Client.JustConnected ? 1 : 0;
+        });
+        schedule.Add("Read in frames", [host.Transform().Read()], context =>
+        {
+            foreach (Received<TestChat> line in context.Network.Server.Received<TestChat>())
+            {
+                framed.Add(line.Message.Number);
+            }
+        });
+
+        void Frame(int steps)
+        {
+            for (int step = 0; step < steps; step++)
+            {
+                schedule.RunFixed(1f / 60f);
+            }
+
+            host.Network.BeginFrame();
+            schedule.Run(1f / 60f);
+            host.Network.EndFrame();
+        }
+
+        // Fixed systems run once the schedule has run a frame.
+        Frame(steps: 0);
+        Frame(steps: 1);
+        host.Network.Host(port: 0);
+
+        // Joined and connected in a frame of no step: read by the first step after.
+        host.Network.Client.Send(new TestChat { Number = 1 });
+        Frame(steps: 0);
+        Assert.Equal((0, 0), (joinedInSteps, connectedInSteps));
+
+        Frame(steps: 2);
+        Assert.Equal((1, 1), (joinedInSteps, connectedInSteps));
+        Assert.Equal([1], stepped);
+        Assert.Equal([1], framed);
+
+        host.Network.Client.Send(new TestChat { Number = 2 });
+        Frame(steps: 0);
+        host.Network.Client.Send(new TestChat { Number = 3 });
+        Frame(steps: 0);
+        Assert.Equal([1], stepped);
+        Frame(steps: 3);
+        Assert.Equal([1, 2, 3], stepped);
+        Assert.Equal([1, 2, 3], framed);
+        Assert.Equal((1, 1), (joinedInSteps, connectedInSteps));
     }
 
     /// <summary>A message is read as what it is, of the size it is: another kind arrived is not read as this one.</summary>
@@ -244,13 +336,15 @@ public sealed class NetworkTests
         Assert.Equal(AbyssStatus.Network, refused.Status);
     }
 
-    /// <summary>What the network is doing crosses as a record laid out as the engine writes it (<c>abyss_ffi::net</c>'s own test).</summary>
+    /// <summary>What the network is doing, and how a connection is, cross as records laid out as the engine writes them (<c>abyss_ffi::net</c>'s own test).</summary>
     [Fact]
-    public unsafe void TheStateIsLaidOutAsTheEngineWritesIt()
+    public unsafe void TheRecordsAreLaidOutAsTheEngineWritesThem()
     {
         Assert.Equal(24, sizeof(NativeNetState));
         Assert.Equal(8, (int)Marshal.OffsetOf<NativeNetState>(nameof(NativeNetState.Player)));
         Assert.Equal(16, (int)Marshal.OffsetOf<NativeNetState>(nameof(NativeNetState.Players)));
+        Assert.Equal(16, sizeof(NativeNetStats));
+        Assert.Equal(12, (int)Marshal.OffsetOf<NativeNetStats>(nameof(NativeNetStats.ReceivedPerSecond)));
     }
 
     private static List<Received<T>> Read<T>(ServerMessages<T> messages)

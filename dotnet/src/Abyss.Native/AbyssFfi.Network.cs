@@ -23,6 +23,23 @@ public struct NativeNetState
     public uint Reserved;
 }
 
+/// <summary>How a connection is doing, as the engine measures it; all zero for none. Layout must match <c>abyss_ffi::AbyssNetStats</c>.</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct NativeNetStats
+{
+    /// <summary>Seconds from a packet sent to its being answered, smoothed.</summary>
+    public float RoundTrip;
+
+    /// <summary>The share of packets lost, 0 to 1.</summary>
+    public float PacketLoss;
+
+    /// <summary>Bytes sent a second, lately.</summary>
+    public float SentPerSecond;
+
+    /// <summary>Bytes received a second, lately.</summary>
+    public float ReceivedPerSecond;
+}
+
 public static unsafe partial class AbyssFfi
 {
     /// <summary>Serves on a port for a number of players, a host's own among them where it hosts, taking players of one protocol alone.</summary>
@@ -50,6 +67,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_net_state(nint world, NativeNetState* state);
 
+    /// <summary>How a connection is doing: a server's to a player, or a player's to its server, whatever the player is.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_stats(nint world, ulong player, NativeNetStats* stats);
+
     /// <summary>Reads what arrived since the last frame, as one batch kept by the world until the next call.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -59,4 +81,24 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_net_send(nint world, byte* bytes, uint length);
+
+    /// <summary>Copies a component of each networked entity from a server to its players, under a key the same in every copy of the game; with a key of 0, no longer.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_replicate(nint world, uint component, ulong key);
+
+    /// <summary>Marks an entity just built as an instance of a prefab, by the prefab's identity's two halves, as one a server copies where its top is networked.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_instance_built(nint world, ulong entity, ulong low, ulong high);
+
+    /// <summary>Says which entity a player made for an entity of its server's, which a spawn entry asked for.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_bind(nint world, ulong id, ulong entity);
+
+    /// <summary>Gives a server's entity to a player.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_own(nint world, ulong entity, ulong owner);
 }

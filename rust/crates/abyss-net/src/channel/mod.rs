@@ -11,6 +11,9 @@ pub(crate) use slice_constructor::SliceConstructor;
 pub enum SendType {
     // Messages can be lost or received out of order.
     Unreliable,
+    /// Messages can be lost, and one sent before another already received is dropped: for state
+    /// sent again and again, where only the newest matters.
+    UnreliableSequenced,
     /// Messages are guaranteed to be received and in the same order they were sent.
     ReliableOrdered {
         resend_time: Duration,
@@ -37,11 +40,13 @@ pub struct ChannelConfig {
 }
 
 /// Utility enumerator when using the default channels configuration.
-/// The default configuration has 3 channels: unreliable, reliable ordered, and reliable unordered.
+/// The default configuration has 4 channels: unreliable, reliable unordered, reliable ordered and
+/// unreliable sequenced.
 pub enum DefaultChannel {
     Unreliable,
     ReliableOrdered,
     ReliableUnordered,
+    UnreliableSequenced,
 }
 
 impl From<DefaultChannel> for u8 {
@@ -50,6 +55,7 @@ impl From<DefaultChannel> for u8 {
             DefaultChannel::Unreliable => 0,
             DefaultChannel::ReliableUnordered => 1,
             DefaultChannel::ReliableOrdered => 2,
+            DefaultChannel::UnreliableSequenced => 3,
         }
     }
 }
@@ -71,6 +77,11 @@ impl DefaultChannel {
                 channel_id: 2,
                 max_memory_usage_bytes: 5 * 1024 * 1024,
                 send_type: SendType::ReliableOrdered { resend_time: Duration::from_millis(300) },
+            },
+            ChannelConfig {
+                channel_id: 3,
+                max_memory_usage_bytes: 5 * 1024 * 1024,
+                send_type: SendType::UnreliableSequenced,
             },
         ]
     }

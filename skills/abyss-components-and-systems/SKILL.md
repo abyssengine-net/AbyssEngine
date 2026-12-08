@@ -160,9 +160,10 @@ schedule.Add("Remove the dead", [health.Read()], static context =>
 
 ## Multiplayer
 
-- `world.Network.Host()` serves and plays, `Serve()` serves only, `Join("192.168.1.20")` joins; `Stop()` ends it, and the game stops it as it ends. UDP on desktop and mobile only, not encrypted, no browser yet; nothing is replicated for you, so send state as messages.
-- A message is a `partial` struct marked `[NetMessage]` (channel `ReliableOrdered` by default, or `Reliable`, `Unreliable`) holding values only: no `string`, use `FixedText64`. Never put an `EntityRef`, `MeshId` or other `[ProcessLocal]` number in one (warning `ABYSS075`); send a `NetPlayer` or the game's own ids.
-- In a frame system (not a parallel one): `context.Network.Server.Received<T>()` gives `Received<T>` with `From`; `Server.Send(player, msg)`, `SendToAll(msg, except)`, `Joined`, `Left`, `Players`. `context.Network.Client.Received<T>()`, `Client.Send(msg)`, `IsConnected`, `Player`, `JustDisconnected`. Messages last one frame. A host has both sides, so write server and player code side by side, each behind `IsServer` / `IsClient`.
+- `world.Network.Host()` serves and plays, `Serve()` serves only, `Join("192.168.1.20")` joins; `Stop()` ends it, and the game stops it as it ends. UDP on desktop and mobile only, not encrypted, no browser yet.
+- A message is a `partial` struct marked `[NetMessage]` (channel `ReliableOrdered` by default, or `Reliable`; `UnreliableSequenced` for state sent again and again, such as positions, as it drops one that arrives after a newer; `Unreliable` for one-offs) holding values only: no `string`, use `FixedText64`. Never put an `EntityRef`, `MeshId` or other `[ProcessLocal]` number in one (warning `ABYSS075`); send a `NetPlayer` or the game's own ids.
+- In a system that is not a parallel one: `context.Network.Server.Received<T>()` gives `Received<T>` with `From`; `Server.Send(player, msg)`, `SendToAll(msg, except)`, `Joined`, `Left`, `Players`, `Stats(player)`. `context.Network.Client.Received<T>()`, `Client.Send(msg)`, `IsConnected`, `Player`, `JustDisconnected`, `Stats` (`RoundTripTime` in seconds, `PacketLoss`). Frame systems read each message in the frame it arrived; fixed systems read it once, in the first step after; so never read it in both. A host has both sides, so write server and player code side by side, each behind `IsServer` / `IsClient`.
+- Replication: put **Networked** on a prefab's top entity and mark components to copy `[Replicated]`; instances the server builds while it plays are built on every player and kept as the server has them (top entity's Transform, `Networked`, `[Replicated]` components), despawned with it. `Server.SetOwner(entity, player)` right after `Commands.Instantiate`; players find theirs by `Networked.Owner == Client.Player` (`world.Networked().Read()`). The server decides: players send input as messages, the server changes the entity; a player's own write lasts until the server's next. Scene-placed entities are not copied; nothing is smoothed between updates yet (`ABYSS076` warns of an `EntityRef` in a replicated component).
 
 ## Rust components (only when needed)
 
@@ -180,6 +181,7 @@ A game may have one Bevy crate in `rust/` (Project panel **+ ▸ Rust Crate**; n
 - [Texts](https://abyssengine.net/docs/manual/scripting/texts): `SharedText` vs fixed texts, lifetime, parallel limits.
 - [Player preferences](https://abyssengine.net/docs/manual/scripting/preferences): the folder per platform, kept types, shared copies, raw files.
 - [Servers, players and messages](https://abyssengine.net/docs/manual/multiplayer/messages): hosting, joining, messages and channels, the two sides.
+- [Replication](https://abyssengine.net/docs/manual/multiplayer/replication): networked prefabs, owners, what is copied.
 - [Layers](https://abyssengine.net/docs/manual/scripting/layers): naming layers, `Layers` constants, `LayerMask`, physics matrices.
 - [Noise and random numbers](https://abyssengine.net/docs/manual/scripting/random): `Noise` settings, `GameRandom` members, hashes.
 - [Performance](https://abyssengine.net/docs/manual/scripting/performance): measured costs of system forms, parallel slices, archetypes, spawning.

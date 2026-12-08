@@ -206,15 +206,24 @@ impl Server {
         log::info!("player {id} joined from {from}");
     }
 
+    /// Moves the clock on to `now` and no more: done before what arrived is read, so an answer is
+    /// timed to when it is read rather than to when this side last sent. [`update`](Self::update)
+    /// does it too.
+    pub fn advance(&mut self, now: Duration) {
+        let delta = now.saturating_sub(self.now);
+        self.now = now;
+        for peer in self.peers.values_mut() {
+            peer.connection.update(delta);
+        }
+    }
+
     /// Moves the clock on to `now`: lets go of the players who said nothing for too long, or whose
     /// connection failed, and packs what each is sent.
     pub fn update(&mut self, now: Duration) {
-        let delta = now.saturating_sub(self.now);
-        self.now = now;
+        self.advance(now);
 
         let mut gone = Vec::new();
         for (&address, peer) in &mut self.peers {
-            peer.connection.update(delta);
             if let Some(reason) = peer.connection.disconnect_reason() {
                 gone.push((address, reason));
             } else if now.saturating_sub(peer.last_received) > self.setup.timeout {
@@ -429,11 +438,21 @@ impl Client {
         }
     }
 
+    /// Moves the clock on to `now` and no more: done before what arrived is read, so an answer is
+    /// timed to when it is read rather than to when this side last sent. [`update`](Self::update)
+    /// does it too.
+    pub fn advance(&mut self, now: Duration) {
+        let delta = now.saturating_sub(self.now);
+        self.now = now;
+        if matches!(self.status, ClientStatus::Connected(_)) {
+            self.connection.update(delta);
+        }
+    }
+
     /// Moves the clock on to `now`: asks to join again while unanswered, gives up after the
     /// timeout, and packs what is sent.
     pub fn update(&mut self, now: Duration) {
-        let delta = now.saturating_sub(self.now);
-        self.now = now;
+        self.advance(now);
 
         match self.status {
             ClientStatus::Disconnected(_) => {}
@@ -453,7 +472,6 @@ impl Client {
                 }
             }
             ClientStatus::Connected(_) => {
-                self.connection.update(delta);
                 if let Some(reason) = self.connection.disconnect_reason() {
                     self.leave(reason);
                     return;
