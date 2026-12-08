@@ -2682,6 +2682,18 @@ Lays the game's interface out for a screen `width` by `height` pixels big, and s
 - `matchHeight`: Zero to one.
 - `scaled`: Whether it is scaled at all; off, it is drawn at the window's own scale.
 
+### SetUiGlass
+
+```csharp
+public void SetUiGlass(bool showsInterface)
+```
+
+Whether glass - an element whose `backdrop-filter` shows everything behind it - shows the interface under it as well as the scene, or the scene alone, which costs nothing more: a game's Player says at its start ([`PlayerSettings.GlassShowsInterface`](abyss.core.playersettings.md#glassshowsinterface)), and a game may change it as it plays, from a quality setting of its own.
+
+**Parameters**
+
+- `showsInterface`: Whether the interface under glass is shown; off, the scene alone.
+
 ### UiDropdownOptions
 
 ```csharp

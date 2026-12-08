@@ -76,6 +76,15 @@ impl AbyssWorld {
         Ok(())
     }
 
+    /// No glass to draw.
+    ///
+    /// # Errors
+    ///
+    /// None; a `Result` as the interface's own is.
+    pub fn set_ui_glass_shows_interface(&mut self, _shows: bool) -> AbyssResult<()> {
+        Ok(())
+    }
+
     /// Nothing to style.
     ///
     /// # Errors

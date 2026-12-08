@@ -278,6 +278,15 @@ public sealed class PlayerSettings
     /// </summary>
     public bool CultureData { get; set; }
 
+    /// <summary>
+    /// Whether glass - an element whose <c>backdrop-filter</c> shows everything behind it - shows the
+    /// interface under it as well as the scene: a copy of the screen where it reads, taken only where
+    /// something of the interface is under it. Off, every such element shows the scene alone, at no
+    /// more cost, whatever its sheet says; a build for a phone may turn it off. On unless a game says
+    /// otherwise; see <see cref="World.SetUiGlass"/>.
+    /// </summary>
+    public bool GlassShowsInterface { get; set; } = true;
+
     /// <summary>The background of a new game's page for the web, a dark plum.</summary>
     public const string DefaultWebBackground = "#14121a";
 
@@ -403,6 +412,7 @@ public sealed class PlayerSettings
                 ThirdPartyNotices = !root.TryGetProperty("thirdPartyNotices", out JsonElement notices) || notices.GetBoolean(),
                 Optimize = JsonFiles.StringOrNull(root, "optimize") == "size" ? BuildOptimization.Size : BuildOptimization.Speed,
                 CultureData = root.TryGetProperty("cultureData", out JsonElement culture) && culture.ValueKind == JsonValueKind.True,
+                GlassShowsInterface = !root.TryGetProperty("glassShowsInterface", out JsonElement glass) || glass.ValueKind != JsonValueKind.False,
             };
 
             if (root.TryGetProperty("window", out JsonElement window))
@@ -548,6 +558,12 @@ public sealed class PlayerSettings
         if (every || CultureData)
         {
             writer.WriteBoolean("cultureData", CultureData);
+        }
+
+        // Only when it is off.
+        if (every || !GlassShowsInterface)
+        {
+            writer.WriteBoolean("glassShowsInterface", GlassShowsInterface);
         }
 
         // The page for the web, where a game says anything of it but what every game has.
@@ -709,6 +725,7 @@ public sealed class PlayerSettings
             ThirdPartyNotices = ThirdPartyNotices,
             Optimize = Optimize,
             CultureData = CultureData,
+            GlassShowsInterface = GlassShowsInterface,
             WebPage = WebPage,
             WebBackground = WebBackground,
             WebAccent = WebAccent,

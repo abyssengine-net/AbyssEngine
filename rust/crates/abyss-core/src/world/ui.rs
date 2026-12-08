@@ -703,6 +703,17 @@ impl AbyssWorld {
         Ok(())
     }
 
+    /// Whether glass whose filter shows everything behind it shows the interface under it, or the
+    /// scene alone at no more cost; see [`crate::ui::BackdropSettings`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::AssetsNotEnabled`] for a world with no interface.
+    pub fn set_ui_glass_shows_interface(&mut self, shows: bool) -> AbyssResult<()> {
+        self.ui_world()?.resource_mut::<crate::ui::BackdropSettings>().shows_interface = shows;
+        Ok(())
+    }
+
     /// The Bevy world, where it has an interface: a world with assets.
     pub(super) fn ui_world(&mut self) -> AbyssResult<&mut World> {
         let world = self.try_bevy_world_mut()?;

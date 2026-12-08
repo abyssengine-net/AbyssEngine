@@ -820,6 +820,13 @@ public sealed class ProjectSettingsViewModel
         set => _player.CultureData = value;
     }
 
+    /// <summary>Whether glass shows the interface under it as well as the scene; see <see cref="PlayerSettings.GlassShowsInterface"/>.</summary>
+    public bool GlassShowsInterface
+    {
+        get => _player.GlassShowsInterface;
+        set => _player.GlassShowsInterface = value;
+    }
+
     /// <summary>Whether the Windows executable's sizes may each be given an image of their own.</summary>
     public bool OverrideWindowsIcons
     {

@@ -264,6 +264,7 @@ public static class Player
         // told while the world is there, so what they save is saved.
         world.Application.Start(player, title, inEditor: false, settings.PackedFor ?? string.Empty);
         world.Display.Start(window.Fullscreen, window.VSync, applies: true);
+        world.SetUiGlass(player.GlassShowsInterface);
         world.HoldWindowClose(true);
 
         // An exception nothing caught written to the log before .NET ends the process, and to its file once the

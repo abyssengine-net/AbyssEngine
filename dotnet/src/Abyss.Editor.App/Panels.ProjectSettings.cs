@@ -350,6 +350,29 @@ internal sealed partial class Panels
             Said(settings.CultureData ? "each language's, needs ICU on Linux" : "invariant, needs nothing");
         }
 
+        if (SettingsSection("interface", null, "Interface", "how it is drawn"))
+        {
+            SettingsLabel(settings, "Glass Shows", column, PlayerField.GlassShowsInterface);
+            foreach (bool shows in (ReadOnlySpan<bool>)[true, false])
+            {
+                if (!shows)
+                {
+                    ImGui.SameLine();
+                }
+
+                if (ImGui.RadioButton(shows ? "Scene and UI##glass" : "Scene Only##glass", settings.GlassShowsInterface == shows) && settings.GlassShowsInterface != shows)
+                {
+                    settings.GlassShowsInterface = shows;
+                    _settingsLater += settings.Save;
+                }
+
+                SettingsPlaced(shows ? "glass:all" : "glass:scene");
+                Tooltips.ForItem(shows
+                    ? "Glass, an element with a backdrop-filter, shows the UI under it as well as the scene: a copy of the screen where it reads, made only where UI is under it"
+                    : "Glass shows the scene alone, the UI under it covered, at no more cost, whatever the style sheets say");
+            }
+        }
+
         ImGui.Spacing();
         DrawPlayerTabs(settings, column, em);
         ImGui.EndDisabled();

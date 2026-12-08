@@ -72,6 +72,7 @@ Open **Edit ▸ Project Settings… ▸ Player**, or click **Player Settings…*
 | **Third-Party Notices** | Untick to leave the notices file out. A `.txt` or `.md` asset whose **Import As** is **License** is added to it. |
 | **Optimize For** | **Speed**, or **Size**, about a third smaller and 8% slower in engine work. |
 | **Culture Data** | Makes dates, numbers and text follow each language's rules. A Linux player then needs the ICU library. |
+| **Glass Shows** | What [glass](../ui/style-sheets.md#what-glass-shows) shows behind it: **Scene and UI**, or **Scene Only**, which costs nothing more. |
 | **Resolution** | On desktop, the **Fullscreen Mode**, **Default Window Size** and **Resizable Window**. |
 | **File Description**, **Override for Windows** | On Windows, the description File Explorer shows, and an image for each icon size. |
 | **Bundle Identifier**, **Package Name** | The ID on Apple platforms and on Android. They follow the **Identifier** until you type your own. |

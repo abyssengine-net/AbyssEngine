@@ -241,6 +241,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_set_reference(nint world, float width, float height, float matchHeight, uint on);
 
+    /// <summary>Whether glass that shows everything behind it shows the interface under it, <paramref name="shows"/> not zero, or the scene alone.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_ui_set_glass(nint world, uint shows);
+
     /// <summary>Holds the copy a UI document's canvas draws for a draft's animator a time into a clip.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

@@ -235,6 +235,24 @@ public sealed class PlayerSettingsTests : IDisposable
     }
 
     /// <summary>
+    /// Glass shows the interface under it until a game says otherwise, and the file says nothing of it
+    /// until then; turned off, it is written, read back and copied.
+    /// </summary>
+    [Fact]
+    public void GlassShowsTheInterfaceUntilAGameSaysOtherwise()
+    {
+        var player = new PlayerSettings();
+        Assert.True(player.GlassShowsInterface);
+        Assert.DoesNotContain("glassShowsInterface", player.ToJson(), StringComparison.Ordinal);
+        Assert.True(PlayerSettings.Parse(player.ToJson()).GlassShowsInterface);
+
+        player.GlassShowsInterface = false;
+        Assert.Contains("\"glassShowsInterface\": false", player.ToJson(), StringComparison.Ordinal);
+        Assert.False(PlayerSettings.Parse(player.ToJson()).GlassShowsInterface);
+        Assert.False(player.Copy().GlassShowsInterface);
+    }
+
+    /// <summary>
     /// The Mac app's bundle identifier is none until somebody types one - none is made of the company
     /// and the product, which would name a domain nobody may own - and the one typed is written and
     /// read back; with none, nothing is written.

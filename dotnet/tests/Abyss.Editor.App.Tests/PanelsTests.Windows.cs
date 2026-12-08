@@ -241,11 +241,16 @@ public sealed partial class PanelsTests
         Assert.Contains("android-version-code", panels.SettingsPlaces.Keys);
         Assert.DoesNotContain("details", panels.SettingsPlaces.Keys);
 
+        // Identity folded, so the tabs under the shared sections are in view, and opened again.
+        Click(gui, panels, Middle(panels.SettingsPlaces["section:identity"]));
+        Settle(gui, panels);
         Click(gui, panels, Middle(panels.SettingsPlaces["tab:Windows"]));
         Settle(gui, panels);
         Assert.Equal(GamePlatform.Windows, editor.ProjectSettings.PlayerPlatform);
         Assert.Contains("details", panels.SettingsPlaces.Keys);
         Assert.DoesNotContain("android-version-code", panels.SettingsPlaces.Keys);
+        Click(gui, panels, Middle(panels.SettingsPlaces["section:identity"]));
+        Settle(gui, panels);
 
         Click(gui, panels, Middle(panels.SettingsPlaces["company"]));
         Type(gui, panels, "Abyss Samples");
@@ -274,6 +279,11 @@ public sealed partial class PanelsTests
         // Third-Party Notices, ticked from the start, unticked.
         Click(gui, panels, Middle(panels.SettingsPlaces["notices"]));
         Assert.False(PlayerSettings.Read(folder.Home).ThirdPartyNotices);
+
+        // Glass Shows, Scene and UI from the start, Scene Only picked.
+        Assert.True(editor.ProjectSettings.GlassShowsInterface);
+        Click(gui, panels, Middle(panels.SettingsPlaces["glass:scene"]));
+        Assert.False(PlayerSettings.Read(folder.Home).GlassShowsInterface);
 
         Assert.All(PlayerSettings.WindowsIconSizes, size => Assert.Contains($"windows:{size}", panels.SettingsPlaces.Keys));
 

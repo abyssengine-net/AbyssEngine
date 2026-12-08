@@ -39,6 +39,9 @@ public static class PlayerField
     /// <summary>Culture Data.</summary>
     public const string CultureData = "cultureData";
 
+    /// <summary>Glass Shows.</summary>
+    public const string GlassShowsInterface = "glassShowsInterface";
+
     /// <summary>The web's Web Page.</summary>
     public const string WebPage = "web.page";
 

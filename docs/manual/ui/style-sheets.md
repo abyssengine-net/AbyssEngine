@@ -91,7 +91,22 @@ The element's own `background-color` is the tint, drawn over the filtered pictur
 }
 ```
 
-Liquid glass with little blur is nearly clear; add `blur()` to frost it. The filter shows the game's scene, not the interface: other UI under the element is covered rather than blurred. To animate it, give the element a starting value such as `blur(0px)` and a `transition: backdrop-filter 0.3s`, or tween it from code with `Fields.BackdropFilter.Blur` and `Fields.BackdropFilter.Liquid` (see [Tweens](../animation/tweens.md)).
+Liquid glass with little blur is nearly clear; add `blur()` to frost it. To animate it, give the element a starting value such as `blur(0px)` and a `transition: backdrop-filter 0.3s`, or tween it from code with `Fields.BackdropFilter.Blur` and `Fields.BackdropFilter.Liquid` (see [Tweens](../animation/tweens.md)).
+
+### What glass shows
+
+Glass shows everything behind it, as on the web: the scene and the UI under it, so a glass switch knob bends the track it slides on. Glass over the scene alone costs one copy of the screen a frame, however many elements share it. Glass with UI under it also copies the area it covers, and only where UI is drawn under it. Glass elements side by side over one panel share a copy.
+
+To make an element cheaper, show the scene alone and cover the UI under it:
+
+```css
+.dock {
+    backdrop-filter: liquid(24px) blur(1px);
+    -abyss-backdrop-source: scene;
+}
+```
+
+`-abyss-backdrop-source` is `all` or `scene`. To turn the UI under glass off for the whole game, set **Glass Shows** to **Scene Only** in **Player** (see [Building a game](../getting-started/build.md)). A build profile can override it, for example for phones. Code can switch it as the game runs, from a quality setting of its own, with `World.SetUiGlass(false)`.
 
 ### Motion
 

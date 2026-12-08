@@ -1,14 +1,23 @@
 //! What draws a [`BackdropFilter`]: each camera's picture copied and halved into a chain once a
-//! frame, and each element drawn under its background from that chain.
+//! frame, the interface drawn in parts with a copy of its own between them where an element shows
+//! the interface under it, and each element drawn under its background from the chain it reads.
 //!
 //! # The chain
 //!
-//! For each camera with an element to draw, after the camera's effects and before its interface
-//! (Bevy draws the interface `.after(Core3dSystems::PostProcess).before(upscaling)`,
+//! For each camera with an element over the scene alone, after the camera's effects and before its
+//! interface (Bevy draws the interface `.after(Core3dSystems::PostProcess).before(upscaling)`,
 //! bevy_ui_render 0.20.1, `src/lib.rs:296-303`): the camera's picture copied as it is, then halved
 //! again and again, each half read from the one before by thirteen weighed reads (`chain.wesl`).
 //! Only as many halves as the most blurred element needs are made, so a camera whose glass is
 //! barely blurred makes the copy alone; and none at all with no element to draw.
+//!
+//! # The interface in parts
+//!
+//! For a camera with an element that shows the interface under it ([`layers`]): its interface is
+//! drawn here, before Bevy's own pass, in parts cut just before each copy's first element
+//! ([`cuts`]), each copy made between two of them, of its area alone ([`shrunk`]); and Bevy's pass
+//! is then given nothing more to draw ([`forget_layered`]). A camera with no such element is drawn
+//! by Bevy alone, in one pass, as it is with no glass.
 //!
 //! # An element
 //!
@@ -16,19 +25,23 @@
 //! interface's sorted phase, between the element's shadow and its background, so its own color,
 //! border, picture and text are drawn over it (`glass.wesl`). Its blur reads the two pictures of
 //! the chain it falls between, mixed: picture `n` holds about `0.75 x 2^n` pixels of spread, the
-//! copy none ([`level`]). Being a picture of the camera's, what it covers of the interface below
-//! it is covered, not blurred.
+//! copy none ([`level`]).
+
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use bevy_app::{App, Plugin};
 use bevy_asset::{Assets, Handle};
 use bevy_camera::visibility::InheritedVisibility;
+use bevy_color::Alpha;
 use bevy_core_pipeline::schedule::{Core2d, Core2dSystems, Core3d, Core3dSystems};
 use bevy_ecs::prelude::*;
 use bevy_ecs::system::SystemParamItem;
 use bevy_ecs::system::lifetimeless::{Read, SRes};
-use bevy_math::{Affine2, FloatOrd, Vec2};
+
+use bevy_math::{Affine2, FloatOrd, Rect, URect, UVec2, Vec2};
 use bevy_mesh::VertexBufferLayout;
 use bevy_platform::collections::HashMap;
+use bevy_render::camera::ExtractedCamera;
 use bevy_render::render_phase::{
     AddRenderCommand, DrawFunctions, PhaseItem, PhaseItemExtraIndex, RenderCommand,
     RenderCommandResult, SetItemPipeline, TrackedRenderPass, ViewSortedRenderPhases,
@@ -38,10 +51,10 @@ use bevy_render::render_resource::{
     BindGroup, BindGroupEntries, BindGroupLayoutDescriptor, BindGroupLayoutEntries, BlendState,
     BufferUsages, CachedRenderPipelineId, ColorTargetState, ColorWrites, Extent3d, FilterMode,
     FragmentState, IndexFormat, Operations, PipelineCache, RawBufferVec, RenderPassColorAttachment,
-    RenderPassDescriptor, RenderPipelineDescriptor, Sampler, SamplerBindingType, SamplerDescriptor,
-    ShaderStages, SpecializedRenderPipeline, SpecializedRenderPipelines, TextureDescriptor,
-    TextureDimension, TextureFormat, TextureSampleType, TextureUsages, TextureView, VertexFormat,
-    VertexState, VertexStepMode,
+    RenderPassDescriptor, RenderPipeline, RenderPipelineDescriptor, Sampler, SamplerBindingType,
+    SamplerDescriptor, ShaderStages, SpecializedRenderPipeline, SpecializedRenderPipelines,
+    TextureDescriptor, TextureDimension, TextureFormat, TextureSampleType, TextureUsages,
+    TextureView, VertexFormat, VertexState, VertexStepMode,
 };
 use bevy_render::renderer::{RenderContext, RenderDevice, RenderQueue, ViewQuery};
 use bevy_render::sync_world::{MainEntity, TemporaryRenderEntity};
@@ -51,15 +64,20 @@ use bevy_render::{
     Extract, ExtractSchedule, GpuResourceAppExt, Render, RenderApp, RenderStartup, RenderSystems,
 };
 use bevy_shader::Shader;
+use bevy_ui::widget::{ImageNode, Text};
 use bevy_ui::{
-    CalculatedClip, ComputedNode, ComputedStackIndex, ComputedUiRenderTargetInfo,
-    ComputedUiTargetCamera, ResolvedBorderRadius, UiGlobalTransform,
+    BackgroundColor, BackgroundGradient, BorderColor, BorderGradient, BoxShadow, CalculatedClip,
+    ComputedNode, ComputedStackIndex, ComputedUiRenderTargetInfo, ComputedUiTargetCamera,
+    ResolvedBorderRadius, UiGlobalTransform,
 };
 use bevy_ui_render::clipping::clip_polygon;
+use bevy_ui_render::ui_material::MaterialNode;
 use bevy_ui_render::{RenderUiSystems, TransparentUi, UiCameraMap, UiCameraView, stack_z_offsets};
 use bytemuck::{Pod, Zeroable};
 
-use super::BackdropFilter;
+use super::layers::{self, Drawn};
+use super::{BackdropFilter, BackdropSettings, BackdropSource};
+use crate::shading::ShaderMaterial;
 use crate::ui::opacity::Faded;
 
 /// How many pictures a camera's chain holds at most: its copy and seven halves, the last 1/128 of
@@ -135,11 +153,17 @@ impl Plugin for BackdropPlugin {
             )
             .add_systems(
                 Core3d,
-                blur_behind.after(Core3dSystems::PostProcess).before(bevy_ui_render::ui_pass),
+                (blur_behind, draw_layered, forget_layered)
+                    .chain()
+                    .after(Core3dSystems::PostProcess)
+                    .before(bevy_ui_render::ui_pass),
             )
             .add_systems(
                 Core2d,
-                blur_behind.after(Core2dSystems::PostProcess).before(bevy_ui_render::ui_pass),
+                (blur_behind, draw_layered, forget_layered)
+                    .chain()
+                    .after(Core2dSystems::PostProcess)
+                    .before(bevy_ui_render::ui_pass),
             );
     }
 
@@ -190,6 +214,13 @@ pub(crate) struct ExtractedBackdrop {
     pub(crate) rim: f32,
     /// What its opacity, and every one above it, fade it by.
     pub(crate) alpha: f32,
+    /// The area it reads the picture behind it in, in the screen's pixels ([`layers::reach`]).
+    pub(crate) area: Rect,
+    /// The last thing of the interface drawn under it, by its place in the order: none where it
+    /// shows the scene alone, or nothing of the interface is under it ([`layers::under`]).
+    pub(crate) under: Option<u32>,
+    /// Which of its camera's copies it reads: none for the camera's chain ([`layers::plan`]).
+    pub(crate) reads: Option<usize>,
 }
 
 /// The elements to draw this frame.
@@ -198,9 +229,42 @@ pub(crate) struct ExtractedBackdrops {
     pub(crate) items: Vec<ExtractedBackdrop>,
 }
 
+/// What of the interface is looked at for whether it draws something an element showing what is
+/// under it would show: where it is, and each thing it could draw.
+type Drawing = (
+    Entity,
+    &'static ComputedNode,
+    &'static ComputedStackIndex,
+    &'static UiGlobalTransform,
+    &'static InheritedVisibility,
+    &'static ComputedUiTargetCamera,
+    Option<&'static CalculatedClip>,
+    (
+        Option<&'static BackgroundColor>,
+        Option<&'static BorderColor>,
+        Has<Text>,
+        Has<ImageNode>,
+        Has<BoxShadow>,
+        Has<BackgroundGradient>,
+        Has<BorderGradient>,
+        Has<MaterialNode<ShaderMaterial>>,
+        Option<&'static BackdropFilter>,
+    ),
+);
+
+/// How far past an element's box its shadow may be drawn, in the screen's pixels: what is under an
+/// element is looked for that far around a shadowed one.
+const SHADOW_REACH: f32 = 64.0;
+
 /// Every element drawn with a backdrop filter that does something, each frame: few elements are,
-/// and an element's picture changes as everything behind it does.
+/// and an element's picture changes as everything behind it does. Each that shows everything behind
+/// it, where the player's settings let it, is given the last thing of its camera's interface drawn
+/// under it; the interface is looked through only where one such element is.
 #[allow(clippy::type_complexity, reason = "what draws an element, as Bevy writes a query of it")]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the elements, the interface under them and how they are"
+)]
 fn extract(
     mut commands: Commands,
     mut extracted: ResMut<ExtractedBackdrops>,
@@ -217,39 +281,118 @@ fn extract(
             &ComputedUiRenderTargetInfo,
         )>,
     >,
+    drawing: Extract<Query<Drawing>>,
+    settings: Extract<Option<Res<BackdropSettings>>>,
     faded: Extract<Option<Res<Faded>>>,
     camera_map: Extract<UiCameraMap>,
 ) {
     extracted.items.clear();
+    let shows_interface = settings.as_ref().is_none_or(|settings| settings.shows_interface);
+    let faded_by = |entity: Entity| {
+        faded.as_ref().and_then(|faded| faded.0.get(&entity).copied()).unwrap_or(1.0)
+    };
     let mut mapping = camera_map.get_mapper();
+    // What of the interface draws, gathered once a frame where an element would read it.
+    let mut drawn: Option<Vec<Drawn<Entity>>> = None;
     for (entity, filter, node, stack, transform, visibility, clip, camera, target) in &elements {
         if !visibility.get() || filter.is_nothing() || node.is_empty() {
             continue;
         }
-        let alpha = faded.as_ref().and_then(|faded| faded.0.get(&entity).copied()).unwrap_or(1.0);
+        let alpha = faded_by(entity);
         if alpha <= 0.0 {
             continue;
         }
-        let Some(camera) = mapping.map(camera) else {
+        let Some(main_camera) = camera.get() else {
+            continue;
+        };
+        let Some(render_camera) = mapping.map(camera) else {
             continue;
         };
         let scale = target.scale_factor();
+        let transform = Affine2::from(transform);
+        let level = level(filter.blur.max(0.0) * scale);
+        let rim = filter.liquid.max(0.0) * scale;
+        let shown = clipped(layers::placed(transform, node.size()), clip);
+        let under = shown
+            .filter(|_| shows_interface && filter.source == BackdropSource::All)
+            .and_then(|shown| {
+                let drawn = drawn.get_or_insert_with(|| drawing_of(&drawing, &faded_by));
+                layers::under(&main_camera, stack.0, shown, drawn)
+            });
         extracted.items.push(ExtractedBackdrop {
             entity: commands.spawn(TemporaryRenderEntity::default()).id(),
             main: MainEntity::from(entity),
-            camera,
+            camera: render_camera,
             stack_index: stack.0,
-            transform: Affine2::from(transform),
+            transform,
             size: node.size(),
             radius: node.border_radius,
             clip: clip.cloned(),
-            level: level(filter.blur.max(0.0) * scale),
+            level,
             saturation: filter.saturation.max(0.0),
             brightness: filter.brightness.max(0.0),
-            rim: filter.liquid.max(0.0) * scale,
+            rim,
             alpha,
+            area: layers::reach(transform, node.size(), level, rim),
+            under,
+            reads: None,
         });
     }
+}
+
+/// What of the interface draws something, seen, and not faded out: where each is, clipped, by its
+/// camera and its place in the order.
+fn drawing_of(drawing: &Query<Drawing>, faded_by: &dyn Fn(Entity) -> f32) -> Vec<Drawn<Entity>> {
+    let mut drawn = Vec::new();
+    for (entity, node, stack, transform, visibility, camera, clip, looks) in drawing {
+        let (background, border, text, image, shadow, gradient, border_gradient, material, filter) =
+            looks;
+        let bordered =
+            node.border.min_inset.max_element() > 0.0 || node.border.max_inset.max_element() > 0.0;
+        let draws = background.is_some_and(|color| color.0.alpha() > 0.0)
+            || border.is_some_and(|color| {
+                bordered
+                    && [color.top, color.right, color.bottom, color.left]
+                        .iter()
+                        .any(|side| side.alpha() > 0.0)
+            })
+            || node.outline_width() > 0.0
+            || text
+            || image
+            || shadow
+            || gradient
+            || border_gradient
+            || material
+            || filter.is_some_and(|filter| !filter.is_nothing());
+        if !draws || !visibility.get() || node.is_empty() || faded_by(entity) <= 0.0 {
+            continue;
+        }
+        let Some(camera) = camera.get() else {
+            continue;
+        };
+        let mut grow = if shadow { SHADOW_REACH } else { 0.0 };
+        if node.outline_width() > 0.0 {
+            grow = grow.max(node.outline_width() + node.outline_offset().max(0.0));
+        }
+        let area = layers::placed(Affine2::from(transform), node.size()).inflate(grow);
+        if let Some(area) = clipped(area, clip) {
+            drawn.push(Drawn { camera, stack: stack.0, area });
+        }
+    }
+    drawn
+}
+
+/// The smallest rectangle holding what `clip` leaves of `area`, as Bevy clips what it draws: none
+/// where it leaves nothing.
+fn clipped(area: Rect, clip: Option<&CalculatedClip>) -> Option<Rect> {
+    let corners =
+        [area.min, Vec2::new(area.max.x, area.min.y), area.max, Vec2::new(area.min.x, area.max.y)];
+    let left = clip_polygon(clip, &corners.map(|corner| (corner, ())), |_, _, _| ());
+    let (first, rest) = left.split_first()?;
+    let held = rest
+        .iter()
+        .fold(Rect::from_corners(first.0, first.0), |held, corner| held.union_point(corner.0));
+    (left.len() >= 3 && !held.is_empty()).then_some(held)
 }
 
 /// What copies and halves a camera's picture: its source and the sampler that reads it.
@@ -406,8 +549,45 @@ pub(crate) struct BackdropChain {
     halve: CachedRenderPipelineId,
 }
 
-/// Gives each camera with an element to draw its chain this frame, and takes it from one with none.
-#[allow(clippy::too_many_arguments, reason = "what a camera's chain is made of")]
+/// The copies a camera's interface is drawn between, each with its chain, which its elements that
+/// show the interface under them read ([`layers`]); and the pipelines that make them.
+#[derive(Component)]
+pub(crate) struct BackdropLayers {
+    layers: Vec<LayerChain>,
+    copy: CachedRenderPipelineId,
+    halve: CachedRenderPipelineId,
+    /// Whether its interface was drawn this frame between its copies, so Bevy's own pass draws none
+    /// of it again.
+    drawn: AtomicBool,
+}
+
+/// One copy of a camera's picture, taken as its interface is drawn: just before the element at
+/// `stack` is drawn, of `area` of the picture, in its pixels; and its chain.
+pub(crate) struct LayerChain {
+    stack: u32,
+    area: URect,
+    levels: Vec<CachedTexture>,
+}
+
+/// A camera as its chains are made: where it draws, and the chains it had.
+type ChainedView = (
+    Entity,
+    &'static ViewTarget,
+    Option<&'static ExtractedCamera>,
+    Has<BackdropChain>,
+    Has<BackdropLayers>,
+);
+
+/// A camera's chains as its elements read them: its own, and its copies'.
+type ChainsRead = (
+    Option<(&'static BackdropChain, &'static BackdropGroups)>,
+    Option<(&'static BackdropLayers, &'static LayerGroups)>,
+);
+
+/// Gives each camera with an element to draw the chains its elements read this frame: its own,
+/// copied before its interface is drawn, for those that read the scene; and a copy for each layer
+/// the others are drawn over ([`layers::plan`]). A camera with none of either has it taken away.
+#[allow(clippy::too_many_arguments, reason = "what a camera's chains are made of")]
 fn prepare_chains(
     mut commands: Commands,
     mut cache: ResMut<TextureCache>,
@@ -415,61 +595,137 @@ fn prepare_chains(
     pipeline_cache: Res<PipelineCache>,
     pipeline: Res<ChainPipeline>,
     mut pipelines: ResMut<SpecializedRenderPipelines<ChainPipeline>>,
-    extracted: Res<ExtractedBackdrops>,
-    views: Query<(Entity, &ViewTarget, Has<BackdropChain>)>,
+    mut extracted: ResMut<ExtractedBackdrops>,
+    views: Query<ChainedView>,
 ) {
-    for (entity, target, had) in &views {
-        let wanted = extracted
-            .items
-            .iter()
-            .filter(|item| item.camera == entity)
-            .map(|item| needed(item.level))
-            .max();
-        let Some(wanted) = wanted else {
-            if had {
-                commands.entity(entity).remove::<BackdropChain>();
+    for (entity, target, camera, had_chain, had_layers) in &views {
+        let mine: Vec<usize> =
+            (0..extracted.items.len()).filter(|&at| extracted.items[at].camera == entity).collect();
+        // What a chain is read through holds its pictures, so it goes with them.
+        if mine.is_empty() {
+            if had_chain {
+                commands.entity(entity).remove::<(BackdropChain, BackdropGroups)>();
+            }
+            if had_layers {
+                commands.entity(entity).remove::<(BackdropLayers, LayerGroups)>();
             }
             continue;
-        };
+        }
         let size = target.main_texture().size();
         let format = target.main_texture_format();
-        let count = wanted.min(fits(size.width, size.height));
-        let levels = (0..count)
-            .map(|at| {
-                cache.get(
-                    &device,
-                    TextureDescriptor {
-                        label: Some("abyss_backdrop_level"),
-                        size: Extent3d {
-                            width: (size.width >> at).max(1),
-                            height: (size.height >> at).max(1),
-                            depth_or_array_layers: 1,
+        let most = fits(size.width, size.height);
+        let mut levels_of = |count: usize| -> Vec<CachedTexture> {
+            (0..count.min(most))
+                .map(|at| {
+                    cache.get(
+                        &device,
+                        TextureDescriptor {
+                            label: Some("abyss_backdrop_level"),
+                            size: Extent3d {
+                                width: (size.width >> at).max(1),
+                                height: (size.height >> at).max(1),
+                                depth_or_array_layers: 1,
+                            },
+                            mip_level_count: 1,
+                            sample_count: 1,
+                            dimension: TextureDimension::D2,
+                            format,
+                            usage: TextureUsages::RENDER_ATTACHMENT
+                                | TextureUsages::TEXTURE_BINDING,
+                            view_formats: &[],
                         },
-                        mip_level_count: 1,
-                        sample_count: 1,
-                        dimension: TextureDimension::D2,
-                        format,
-                        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
-                        view_formats: &[],
-                    },
-                )
-            })
-            .collect();
+                    )
+                })
+                .collect()
+        };
         let copy =
             pipelines.specialize(&pipeline_cache, &pipeline, ChainKey { format, halve: false });
         let halve =
             pipelines.specialize(&pipeline_cache, &pipeline, ChainKey { format, halve: true });
-        commands.entity(entity).insert(BackdropChain { levels, copy, halve });
+
+        let elements: Vec<(u32, Option<u32>, Rect)> = mine
+            .iter()
+            .map(|&at| {
+                let item = &extracted.items[at];
+                (item.stack_index, item.under, item.area)
+            })
+            .collect();
+        let (planned, reads) = layers::plan(&elements);
+        for (&at, read) in mine.iter().zip(&reads) {
+            extracted.items[at].reads = *read;
+        }
+        let deepest = |reading: Option<usize>| {
+            mine.iter()
+                .map(|&at| &extracted.items[at])
+                .filter(|item| item.reads == reading)
+                .map(|item| needed(item.level))
+                .max()
+        };
+
+        match deepest(None) {
+            Some(wanted) => {
+                let levels = levels_of(wanted);
+                commands.entity(entity).insert(BackdropChain { levels, copy, halve });
+            }
+            None if had_chain => {
+                commands.entity(entity).remove::<(BackdropChain, BackdropGroups)>();
+            }
+            None => {}
+        }
+
+        if planned.is_empty() {
+            if had_layers {
+                commands.entity(entity).remove::<(BackdropLayers, LayerGroups)>();
+            }
+            continue;
+        }
+        // An element's area is where the interface is laid out, which a camera drawing into part of
+        // its target puts at its viewport's corner.
+        let corner = camera
+            .and_then(|camera| camera.viewport.as_ref())
+            .map_or(Vec2::ZERO, |viewport| viewport.physical_position.as_vec2());
+        let whole = Rect::new(0.0, 0.0, size.width as f32, size.height as f32);
+        let layers = planned
+            .iter()
+            .enumerate()
+            .map(|(index, layer)| {
+                let area = Rect::from_corners(layer.area.min + corner, layer.area.max + corner)
+                    .intersect(whole);
+                LayerChain {
+                    stack: layer.stack,
+                    area: URect::new(
+                        area.min.x.floor().max(0.0) as u32,
+                        area.min.y.floor().max(0.0) as u32,
+                        area.max.x.ceil().max(0.0) as u32,
+                        area.max.y.ceil().max(0.0) as u32,
+                    ),
+                    levels: levels_of(deepest(Some(index)).unwrap_or(1)),
+                }
+            })
+            .collect();
+        commands.entity(entity).insert(BackdropLayers {
+            layers,
+            copy,
+            halve,
+            drawn: AtomicBool::new(false),
+        });
     }
 }
 
-/// What a camera's chain is read through: by each half, the picture before it; and by its
-/// elements, all of it.
-#[derive(Component)]
-pub(crate) struct BackdropGroups {
+/// What a chain is read through: by each half, the picture before it; and by its elements, all of
+/// it.
+pub(crate) struct ChainGroups {
     halves: Vec<BindGroup>,
     glass: BindGroup,
 }
+
+/// What a camera's own chain is read through.
+#[derive(Component)]
+pub(crate) struct BackdropGroups(ChainGroups);
+
+/// What each of a camera's copies is read through, in the order of its [`BackdropLayers`].
+#[derive(Component)]
+pub(crate) struct LayerGroups(Vec<ChainGroups>);
 
 fn prepare_groups(
     mut commands: Commands,
@@ -478,12 +734,12 @@ fn prepare_groups(
     chain_pipeline: Res<ChainPipeline>,
     glass_pipeline: Res<GlassPipeline>,
     chains: Query<(Entity, &BackdropChain)>,
+    copies: Query<(Entity, &BackdropLayers)>,
 ) {
     let chain_layout = pipeline_cache.get_bind_group_layout(&chain_pipeline.layout);
     let glass_layout = pipeline_cache.get_bind_group_layout(&glass_pipeline.chain_layout);
-    for (entity, chain) in &chains {
-        let halves = chain
-            .levels
+    let groups_of = |levels: &[CachedTexture]| -> ChainGroups {
+        let halves = levels
             .windows(2)
             .map(|pair| {
                 device.create_bind_group(
@@ -495,9 +751,8 @@ fn prepare_groups(
             .collect();
         // A chain shorter than the shader's eight is read past its end as its copy, which nothing
         // reads, as an element's blur stops at the chain's last.
-        let view = |at: usize| -> &TextureView {
-            &chain.levels.get(at).unwrap_or(&chain.levels[0]).default_view
-        };
+        let view =
+            |at: usize| -> &TextureView { &levels.get(at).unwrap_or(&levels[0]).default_view };
         let glass = device.create_bind_group(
             "abyss_backdrop_glass_group",
             &glass_layout,
@@ -513,7 +768,14 @@ fn prepare_groups(
                 &chain_pipeline.sampler,
             )),
         );
-        commands.entity(entity).insert(BackdropGroups { halves, glass });
+        ChainGroups { halves, glass }
+    };
+    for (entity, chain) in &chains {
+        commands.entity(entity).insert(BackdropGroups(groups_of(&chain.levels)));
+    }
+    for (entity, layers) in &copies {
+        let groups = layers.layers.iter().map(|layer| groups_of(&layer.levels)).collect();
+        commands.entity(entity).insert(LayerGroups(groups));
     }
 }
 
@@ -539,9 +801,33 @@ fn blur_behind(
         &pipeline_cache.get_bind_group_layout(&pipeline.layout),
         &BindGroupEntries::sequential((target.main_texture_view(), &pipeline.sampler)),
     );
+    make_chain(&mut ctx, &chain.levels, &groups.0, &source, (copy, halve), None);
+}
+
+/// Copies `source` into a chain's first picture, then halves it into each next; all of each, or
+/// only `area` of the first, in its pixels, and as much of each next as holds it.
+fn make_chain(
+    ctx: &mut RenderContext,
+    levels: &[CachedTexture],
+    groups: &ChainGroups,
+    source: &BindGroup,
+    (copy, halve): (&RenderPipeline, &RenderPipeline),
+    area: Option<URect>,
+) {
     let encoder = ctx.command_encoder();
     encoder.push_debug_group("abyss_backdrop_chain");
-    for (at, level) in chain.levels.iter().enumerate() {
+    for (at, level) in levels.iter().enumerate() {
+        let scissor = match area {
+            Some(area) => {
+                let size = level.texture.size();
+                let part = shrunk(area, at as u32, UVec2::new(size.width, size.height));
+                if part.is_empty() {
+                    continue;
+                }
+                Some(part)
+            }
+            None => None,
+        };
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("abyss_backdrop_level"),
             color_attachments: &[Some(RenderPassColorAttachment {
@@ -555,9 +841,12 @@ fn blur_behind(
             occlusion_query_set: None,
             multiview_mask: None,
         });
+        if let Some(part) = scissor {
+            pass.set_scissor_rect(part.min.x, part.min.y, part.width(), part.height());
+        }
         if at == 0 {
             pass.set_pipeline(copy);
-            pass.set_bind_group(0, &source, &[]);
+            pass.set_bind_group(0, source, &[]);
         } else {
             pass.set_pipeline(halve);
             pass.set_bind_group(0, &groups.halves[at - 1], &[]);
@@ -565,6 +854,131 @@ fn blur_behind(
         pass.draw(0..3, 0..1);
     }
     encoder.pop_debug_group();
+}
+
+/// The part of picture `level` of a chain that holds `area` of its first, within the picture's
+/// `size`: two pixels more each way, so each half reads its picture before it whole where it is
+/// read (a half's thirteen reads reach two pixels of the picture before it either side).
+pub(crate) fn shrunk(area: URect, level: u32, size: UVec2) -> URect {
+    let min = (area.min >> level).saturating_sub(UVec2::splat(2));
+    let max = ((area.max + UVec2::splat((1 << level) - 1)) >> level) + UVec2::splat(2);
+    URect::from_corners(min.min(size), max.min(size))
+}
+
+/// Where a camera's interface, sorted, is cut for each of its copies: before the first item at or
+/// past the copy's element (its shadow, if it has one), moved on past any batch the cut would fall
+/// inside, as Bevy draws a batch from its first item (bevy_render 0.20.1,
+/// `src/render_phase/mod.rs:1996-2008`). `items` are each one's sort key and batch, `stacks` each
+/// copy's element's place in the order, in order.
+pub(crate) fn cuts(items: &[(f32, std::ops::Range<u32>)], stacks: &[u32]) -> Vec<usize> {
+    let mut heads = vec![false; items.len() + 1];
+    heads[items.len()] = true;
+    let mut index = 0;
+    while index < items.len() {
+        heads[index] = true;
+        index += items[index].1.len().max(1);
+    }
+    let mut cuts: Vec<usize> = Vec::with_capacity(stacks.len());
+    for &stack in stacks {
+        // Every item of an element sorts within half a place of its own (bevy_ui_render 0.20.1,
+        // `src/lib.rs:117-130`).
+        let from = stack as f32 - 0.5;
+        let mut cut = items.iter().position(|item| item.0 >= from).unwrap_or(items.len());
+        cut = cut.max(cuts.last().copied().unwrap_or(0));
+        while !heads[cut] {
+            cut += 1;
+        }
+        cuts.push(cut);
+    }
+    cuts
+}
+
+/// Draws a camera's interface between the copies its elements read: what is drawn before each
+/// copy's first element, then the copy and its chain, and on; then the rest. Bevy's own pass then
+/// draws none of it again ([`forget_layered`]).
+#[allow(clippy::too_many_arguments, reason = "the interface and the copies it is drawn between")]
+fn draw_layered(
+    world: &World,
+    view: ViewQuery<(&UiCameraView, &ViewTarget, &ExtractedCamera, &BackdropLayers, &LayerGroups)>,
+    ui_views: Query<&ExtractedView>,
+    phases: Res<ViewSortedRenderPhases<TransparentUi>>,
+    pipeline_cache: Res<PipelineCache>,
+    pipeline: Res<ChainPipeline>,
+    mut ctx: RenderContext,
+) {
+    let (ui_camera, target, camera, layers, groups) = view.into_inner();
+    let Ok(ui_view) = ui_views.get(ui_camera.0) else {
+        return;
+    };
+    let Some(phase) = phases.get(&ui_view.retained_view_entity) else {
+        return;
+    };
+    let (Some(copy), Some(halve)) = (
+        pipeline_cache.get_render_pipeline(layers.copy),
+        pipeline_cache.get_render_pipeline(layers.halve),
+    ) else {
+        return;
+    };
+    if phase.items.is_empty() || groups.0.len() != layers.layers.len() {
+        return;
+    }
+    let items: Vec<(f32, std::ops::Range<u32>)> =
+        phase.items.values().map(|item| (item.sort_key.0, item.batch_range().clone())).collect();
+    let stacks: Vec<u32> = layers.layers.iter().map(|layer| layer.stack).collect();
+    let cuts = cuts(&items, &stacks);
+    // The picture the interface is drawn into, which no effect swaps while it is.
+    let source = ctx.render_device().create_bind_group(
+        "abyss_backdrop_copy_group",
+        &pipeline_cache.get_bind_group_layout(&pipeline.layout),
+        &BindGroupEntries::sequential((target.main_texture_view(), &pipeline.sampler)),
+    );
+    let draw = |ctx: &mut RenderContext, range: std::ops::Range<usize>| {
+        if range.is_empty() {
+            return;
+        }
+        let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
+            label: Some("ui"),
+            color_attachments: &[Some(target.get_unsampled_color_attachment())],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        if let Some(viewport) = camera.viewport.as_ref() {
+            pass.set_camera_viewport(viewport);
+        }
+        if let Err(error) = phase.render_range(&mut pass, world, ui_camera.0, range) {
+            bevy_log::error!("the interface could not be drawn under its glass: {error:?}");
+        }
+    };
+    let mut from = 0;
+    for ((layer, chain), &cut) in layers.layers.iter().zip(&groups.0).zip(&cuts) {
+        draw(&mut ctx, from..cut);
+        make_chain(&mut ctx, &layer.levels, chain, &source, (copy, halve), Some(layer.area));
+        from = cut;
+    }
+    draw(&mut ctx, from..phase.items.len());
+    layers.drawn.store(true, Ordering::Release);
+}
+
+/// Takes from Bevy's own pass the interface of a camera drawn between its copies already.
+fn forget_layered(
+    view: ViewQuery<(&UiCameraView, &BackdropLayers)>,
+    ui_views: Query<&ExtractedView>,
+    mut phases: ResMut<ViewSortedRenderPhases<TransparentUi>>,
+) {
+    let (ui_camera, layers) = view.into_inner();
+    if !layers.drawn.swap(false, Ordering::Acquire) {
+        return;
+    }
+    let Ok(ui_view) = ui_views.get(ui_camera.0) else {
+        return;
+    };
+    // Each item is put again next frame: every item of the interface's is (bevy_ui_render 0.20.1,
+    // `add_transient` throughout), and one put for a frame and gone is passed over.
+    if let Some(phase) = phases.get_mut(&ui_view.retained_view_entity) {
+        phase.items.clear();
+    }
 }
 
 /// Puts each element among the interface its camera draws, between its shadow and its background.
@@ -651,7 +1065,7 @@ fn prepare_glass(
     mut meta: ResMut<GlassMeta>,
     extracted: Res<ExtractedBackdrops>,
     view_uniforms: Res<ViewUniforms>,
-    chains: Query<(&BackdropChain, &BackdropGroups)>,
+    chains: Query<ChainsRead>,
     mut phases: ResMut<ViewSortedRenderPhases<TransparentUi>>,
 ) {
     let Some(view_binding) = view_uniforms.uniforms.binding() else {
@@ -678,7 +1092,16 @@ fn prepare_glass(
             let Some(item) = by_entity.get(&entity) else {
                 continue;
             };
-            let Ok((chain, groups)) = chains.get(item.camera) else {
+            let Ok((own, copies)) = chains.get(item.camera) else {
+                continue;
+            };
+            let read = match item.reads {
+                None => own.map(|(chain, groups)| (&chain.levels, &groups.0)),
+                Some(at) => copies.and_then(|(copies, groups)| {
+                    Some((&copies.layers.get(at)?.levels, groups.0.get(at)?))
+                }),
+            };
+            let Some((levels, groups)) = read else {
                 continue;
             };
             let positions =
@@ -697,7 +1120,7 @@ fn prepare_glass(
             if corners.len() < 3 {
                 continue;
             }
-            let last = (chain.levels.len() - 1) as f32;
+            let last = (levels.len() - 1) as f32;
             let axes = item.transform.matrix2;
             for (position, uv) in &corners {
                 meta.vertices.push(GlassVertex {

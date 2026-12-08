@@ -672,9 +672,10 @@ internal static partial class Program
             PlayerSettings player = ReadPlayer(editor.Project.Home, picked);
             world.Application.Start(player, player.ProductOr(game.Name), inEditor: true, picked.Id);
             world.Display.Start(player.Fullscreen, vsync: true, applies: false);
+            world.SetUiGlass(player.GlassShowsInterface);
             world.Cursor.Unlock();
             world.Cursor.Show();
-        }));
+        }, () => world.SetUiGlass(showsInterface: true)));
 
         // The game's input actions as its file says them now, every player starting again; what its players
         // bind is kept in the project's cache, apart from the built game's, and read back as they are used.

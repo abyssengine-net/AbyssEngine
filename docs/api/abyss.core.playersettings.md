@@ -294,6 +294,14 @@ public bool CultureData { get; set; }
 
 Whether its executable carries .NET's culture data: dates, numbers and text compared and cased as each language has them, which on Linux .NET reads from ICU, a library not every machine has. Off unless a game says otherwise: every culture the invariant one, and the game starts wherever it is copied.
 
+### GlassShowsInterface
+
+```csharp
+public bool GlassShowsInterface { get; set; }
+```
+
+Whether glass - an element whose `backdrop-filter` shows everything behind it - shows the interface under it as well as the scene: a copy of the screen where it reads, taken only where something of the interface is under it. Off, every such element shows the scene alone, at no more cost, whatever its sheet says; a build for a phone may turn it off. On unless a game says otherwise; see [`World.SetUiGlass`](abyss.core.world.md#setuiglass).
+
 ### WebPage
 
 ```csharp

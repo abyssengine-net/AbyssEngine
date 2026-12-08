@@ -21,11 +21,16 @@ fn read_css(text: &str) -> Result<BackdropFilter, String> {
 fn a_backdrop_filter_is_read_from_its_functions() {
     assert_eq!(
         read_css("blur(16px) saturate(180%) brightness(0.8)").unwrap(),
-        BackdropFilter { blur: 16.0, saturation: 1.8, brightness: 0.8, liquid: 0.0 }
+        BackdropFilter {
+            blur: 16.0,
+            saturation: 1.8,
+            brightness: 0.8,
+            ..BackdropFilter::default()
+        }
     );
     assert_eq!(
         read_css("liquid(20px) blur(1px)").unwrap(),
-        BackdropFilter { blur: 1.0, saturation: 1.0, brightness: 1.0, liquid: 20.0 }
+        BackdropFilter { blur: 1.0, liquid: 20.0, ..BackdropFilter::default() }
     );
     assert_eq!(read_css("BRIGHTNESS(80%)").unwrap().brightness, 0.8);
     assert_eq!(read_css("blur(0)").unwrap(), BackdropFilter::default());
@@ -92,9 +97,77 @@ fn a_sheets_backdrop_filter_moves_over_its_transition() {
     until(&mut world, &|world| filter(world).is_some_and(|now| now.blur > 0.0 && now.blur < 16.0));
     until(&mut world, &|world| {
         filter(world)
-            == Some(BackdropFilter { blur: 16.0, saturation: 1.8, brightness: 1.0, liquid: 20.0 })
+            == Some(BackdropFilter {
+                blur: 16.0,
+                saturation: 1.8,
+                liquid: 20.0,
+                ..BackdropFilter::default()
+            })
     });
     let _ = std::fs::remove_dir_all(folder);
+}
+
+/// A sheet's `-abyss-backdrop-source` says what an element shows behind it: `scene`, the scene alone,
+/// beside its filter; with none, everything, as CSS shows it; and a word it does not know is refused.
+#[test]
+fn a_sheet_says_what_an_element_shows_behind_it() {
+    let folder =
+        std::env::temp_dir().join(format!("abyss-ui-backdrop-source-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("ui")).unwrap();
+    std::fs::write(
+        folder.join("ui/glass-source.css"),
+        ".cheap { backdrop-filter: liquid(20px); -abyss-backdrop-source: scene; }\n\
+         .full { backdrop-filter: liquid(20px); }\n\
+         .wrong { backdrop-filter: liquid(20px); -abyss-backdrop-source: everything; }",
+    )
+    .unwrap();
+    let mut world = AbyssWorld::with(&WorldSetup::assets(Some(folder.to_str().unwrap()))).unwrap();
+    world.update_bevy().unwrap();
+    let bevy = world.bevy_world_mut();
+    let root = bevy
+        .spawn((Node::default(), UiStyleSheets { sheets: vec!["ui/glass-source.css".into()] }))
+        .id();
+    let classed = |bevy: &mut World, class: &str| -> Entity {
+        bevy.spawn((Node::default(), UiClasses(class.into()), ChildOf(root))).id()
+    };
+    let cheap = classed(bevy, "cheap");
+    let full = classed(bevy, "full");
+    let wrong = classed(bevy, "wrong");
+    let owner = bevy.spawn(UiDocument { document: [1, 1], ..UiDocument::default() }).id();
+    show(bevy, root, owner).unwrap();
+    let source = |world: &AbyssWorld, element: Entity| {
+        world.bevy_world().get::<BackdropFilter>(element).map(|filter| filter.source)
+    };
+    for _ in 0..800 {
+        world.update_bevy().unwrap();
+        if [cheap, full, wrong].iter().all(|&element| source(&world, element).is_some()) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    assert_eq!(source(&world, cheap), Some(BackdropSource::Scene));
+    assert_eq!(source(&world, full), Some(BackdropSource::All), "everything, as CSS shows it");
+    assert_eq!(source(&world, wrong), Some(BackdropSource::All), "a word it does not know");
+    let _ = std::fs::remove_dir_all(folder);
+}
+
+/// A game's Player says whether glass shows the interface under it, on until it says otherwise; a
+/// world with no interface has no glass to say it of.
+#[test]
+fn a_world_is_told_whether_glass_shows_the_interface_under_it() {
+    let mut world = AbyssWorld::with(&WorldSetup::assets(None)).unwrap();
+    let shows =
+        |world: &AbyssWorld| world.bevy_world().resource::<BackdropSettings>().shows_interface;
+    assert!(shows(&world));
+    world.set_ui_glass_shows_interface(false).unwrap();
+    assert!(!shows(&world));
+    world.set_ui_glass_shows_interface(true).unwrap();
+    assert!(shows(&world));
+    assert!(matches!(
+        crate::world::AbyssWorld::new().set_ui_glass_shows_interface(false),
+        Err(crate::AbyssError::AssetsNotEnabled)
+    ));
 }
 
 /// A tween moves a filter's fields by the names `Fields.BackdropFilter` gives them, as any number:

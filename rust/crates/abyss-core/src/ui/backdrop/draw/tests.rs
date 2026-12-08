@@ -111,6 +111,125 @@ fn the_backdrop_shaders_are_valid() {
     assert_eq!(valid(&glass, "glass.wesl"), ["glass_vertex", "glass_fragment"]);
 }
 
+/// The interface is cut for a copy before its element's first item, its shadow where it has one;
+/// a cut that would fall inside a batch moves on past it, as Bevy draws a batch from its first
+/// item alone; cuts never go back, and one past everything is at the end.
+#[test]
+fn the_interface_is_cut_before_each_copys_element_and_never_inside_a_batch() {
+    let items = [
+        (0.0, 0..1),
+        // A batch of two: the elements at 1 and 2.
+        (1.0, 1..3),
+        (2.0, 2..2),
+        // The element at 3: its shadow, its glass, its background.
+        (3.0 + stack_z_offsets::BOX_SHADOW, 3..4),
+        (3.0 + SORT, 4..5),
+        (3.0, 5..6),
+        (4.0 + SORT, 6..7),
+        (4.0, 7..8),
+    ];
+    assert_eq!(cuts(&items, &[3]), [3], "before its shadow");
+    assert_eq!(cuts(&items, &[4]), [6], "before its glass, with no shadow");
+    assert_eq!(cuts(&items, &[2]), [3], "past the batch the element at 2 is drawn in");
+    assert_eq!(cuts(&items, &[3, 4]), [3, 6]);
+    assert_eq!(cuts(&items, &[4, 3]), [6, 6], "never back");
+    assert_eq!(cuts(&items, &[9]), [items.len()]);
+    assert_eq!(cuts(&[], &[1]), [0]);
+}
+
+/// Each picture of a copy's chain is made over its area halved as often as the picture is, two
+/// pixels more each way, rounded out, and within the picture.
+#[test]
+fn a_copys_chain_is_made_over_its_area_alone() {
+    let area = URect::new(100, 50, 301, 151);
+    let size = UVec2::new(1920, 1080);
+    assert_eq!(shrunk(area, 0, size), URect::new(98, 48, 303, 153));
+    assert_eq!(shrunk(area, 2, size >> 2), URect::new(23, 10, 78, 40));
+    assert_eq!(shrunk(URect::new(0, 0, 1920, 1080), 3, size >> 3), URect::new(0, 0, 240, 135));
+    assert!(shrunk(URect::new(1000, 0, 1100, 10), 1, UVec2::new(400, 400)).is_empty());
+}
+
+/// What a clip leaves of an area: all of it with no clip, none of it fully clipped.
+#[test]
+fn an_area_is_clipped_as_bevy_clips_what_it_draws() {
+    let area = Rect::new(10.0, 20.0, 50.0, 60.0);
+    assert_eq!(clipped(area, None), Some(area));
+    assert_eq!(clipped(area, Some(&CalculatedClip::FullyClipped)), None);
+    assert_eq!(clipped(area, Some(&CalculatedClip::default())), Some(area));
+}
+
+/// What is under a glass element is what of the interface draws there before it: a panel's color,
+/// not an empty box; nothing hidden, faded out or clipped away.
+#[test]
+fn what_is_under_glass_is_what_draws_there_not_an_empty_box() {
+    use bevy_camera::visibility::Visibility;
+    use bevy_camera::{Camera, Camera2d};
+    use bevy_color::Color;
+    use bevy_ui::{Node, Overflow, PositionType, Val};
+
+    use crate::world::{AbyssWorld, WorldSetup};
+
+    let mut abyss = AbyssWorld::with(&WorldSetup::assets(None)).unwrap();
+    abyss.app_mut().unwrap().add_plugins(bevy_camera::CameraPlugin);
+    let bevy = abyss.bevy_world_mut();
+    let window = bevy_window::Window::default();
+    let size = Vec2::new(window.resolution.width(), window.resolution.height());
+    bevy.spawn((window, bevy_window::PrimaryWindow));
+    let mut camera = Camera::default();
+    camera.computed.target_info =
+        Some(bevy_camera::RenderTargetInfo { physical_size: size.as_uvec2(), scale_factor: 1.0 });
+    bevy.spawn((Camera2d, camera));
+    let at = |left: f32, top: f32, width: f32, height: f32| Node {
+        position_type: PositionType::Absolute,
+        left: Val::Px(left),
+        top: Val::Px(top),
+        width: Val::Px(width),
+        height: Val::Px(height),
+        ..Node::default()
+    };
+    let white = BackgroundColor(Color::WHITE);
+    let root = bevy
+        .spawn(Node { width: Val::Percent(100.0), height: Val::Percent(100.0), ..Node::default() })
+        .id();
+    let panel = bevy.spawn((at(0.0, 0.0, 200.0, 200.0), white, ChildOf(root))).id();
+    bevy.spawn((at(300.0, 0.0, 200.0, 200.0), ChildOf(root)));
+    bevy.spawn((at(600.0, 0.0, 200.0, 200.0), white, Visibility::Hidden, ChildOf(root)));
+    let scroller = bevy
+        .spawn((Node { overflow: Overflow::clip(), ..at(0.0, 300.0, 100.0, 100.0) }, ChildOf(root)))
+        .id();
+    bevy.spawn((at(200.0, 0.0, 100.0, 100.0), white, ChildOf(scroller)));
+    let glass = BackdropFilter { liquid: 20.0, ..BackdropFilter::default() };
+    let over_panel = bevy.spawn((at(50.0, 50.0, 40.0, 40.0), glass, ChildOf(root))).id();
+    let over_empty = bevy.spawn((at(350.0, 50.0, 40.0, 40.0), glass, ChildOf(root))).id();
+    let over_hidden = bevy.spawn((at(650.0, 50.0, 40.0, 40.0), glass, ChildOf(root))).id();
+    let over_clipped = bevy.spawn((at(220.0, 320.0, 40.0, 40.0), glass, ChildOf(root))).id();
+    for _ in 0..3 {
+        abyss.update_bevy().unwrap();
+    }
+
+    let bevy = abyss.bevy_world_mut();
+    let mut state = bevy.query::<Drawing>();
+    let drawn = drawing_of(&state.query(bevy), &|_| 1.0);
+    let faded = drawing_of(&state.query(bevy), &|entity| if entity == panel { 0.0 } else { 1.0 });
+    let mut places = bevy.query::<(
+        &ComputedNode,
+        &ComputedStackIndex,
+        &UiGlobalTransform,
+        &ComputedUiTargetCamera,
+    )>();
+    let mut under_of = |element: Entity, drawn: &[Drawn<Entity>]| {
+        let (node, stack, transform, camera) = places.get(bevy, element).unwrap();
+        let shown = layers::placed(Affine2::from(transform), node.size());
+        layers::under(&camera.get().unwrap(), stack.0, shown, drawn)
+    };
+    let panel_stack = bevy.get::<ComputedStackIndex>(panel).unwrap().0;
+    assert_eq!(under_of(over_panel, &drawn), Some(panel_stack));
+    assert_eq!(under_of(over_empty, &drawn), None, "an empty box draws nothing");
+    assert_eq!(under_of(over_hidden, &drawn), None, "nothing hidden");
+    assert_eq!(under_of(over_clipped, &drawn), None, "nothing clipped away");
+    assert_eq!(under_of(over_panel, &faded), None, "nothing faded out");
+}
+
 /// A chain stops halving before a half would be smaller than two pixels either way.
 #[test]
 fn a_chain_halves_while_a_half_is_two_pixels_across() {

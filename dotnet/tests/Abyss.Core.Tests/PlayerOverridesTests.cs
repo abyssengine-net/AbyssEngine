@@ -47,6 +47,7 @@ public sealed class PlayerOverridesTests
             ThirdPartyNotices = false,
             Optimize = BuildOptimization.Size,
             CultureData = true,
+            GlassShowsInterface = false,
             WebPage = WebPage.Framed,
             WebBackground = "#ffffff",
             WebAccent = "#000000",

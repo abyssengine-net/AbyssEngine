@@ -1125,6 +1125,19 @@ public sealed unsafe partial class World
             AbyssFfi.abyss_ui_set_reference(_handle, width, height, matchHeight, scaled ? 1u : 0u));
     }
 
+    /// <summary>
+    /// Whether glass - an element whose <c>backdrop-filter</c> shows everything behind it - shows the
+    /// interface under it as well as the scene, or the scene alone, which costs nothing more: a game's
+    /// Player says at its start (<see cref="PlayerSettings.GlassShowsInterface"/>), and a game may
+    /// change it as it plays, from a quality setting of its own.
+    /// </summary>
+    /// <param name="showsInterface">Whether the interface under glass is shown; off, the scene alone.</param>
+    public void SetUiGlass(bool showsInterface)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_glass(_handle, showsInterface ? 1u : 0u));
+    }
+
     internal UiWantedRecord[] UiWanted()
     {
         ThrowIfDisposed();

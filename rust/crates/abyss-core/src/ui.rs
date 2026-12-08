@@ -111,7 +111,7 @@ pub mod template;
 pub(crate) mod visibility;
 
 #[cfg(feature = "ui")]
-pub use backdrop::BackdropFilter;
+pub use backdrop::{BackdropFilter, BackdropSettings, BackdropSource};
 #[cfg(feature = "ui")]
 pub use document::{
     DocumentRoot, Expected, UiDocument, UiEvents, click, expect, focus, focused, hide, parts,

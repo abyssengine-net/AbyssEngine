@@ -1420,3 +1420,18 @@ pub unsafe extern "C" fn abyss_ui_set_reference(
         ))
     })
 }
+
+/// Whether glass whose backdrop filter shows everything behind it shows the interface under it,
+/// `shows` not zero, or the scene alone; see `abyss_core::ui::BackdropSettings`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_ui_set_glass(world: *mut AbyssWorldHandle, shows: u32) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.set_ui_glass_shows_interface(shows != 0)
+    })
+}
