@@ -1,8 +1,9 @@
 //! Replication: a server's entities copied to its players, kept as the server has them.
 //!
 //! An entity is copied when it has [`Networked`] and was built as a prefab's instance, which
-//! [`NetPrefab`] records ([`crate::world::AbyssWorld::instance_built`]): a player builds its copy of
-//! the same prefab. What is copied of it is its `Networked`, its Transform, and each component the
+//! [`NetPrefab`] records ([`crate::world::AbyssWorld::instance_built`]) - a player builds its copy
+//! of the same prefab - or was placed in a scene, which a player has loaded too: its copy is the
+//! player's own entity of the same scene with the same id there (`SceneEntityId`). What is copied of it is its `Networked`, its Transform, and each component the
 //! game marked to be ([`Network::replicate`](super::Network::replicate)), on the instance's top
 //! entity alone.
 //!
@@ -18,14 +19,17 @@
 //!
 //! | Kind | Carries |
 //! | --- | --- |
-//! | [`SPAWNED`] | the entity's number (`u64`), its prefab (two `u64`s), how many values (`u32`), the values |
+//! | [`SPAWNED`] | the entity's number (`u64`), where it comes from (`u8`: 0 a prefab, 1 a scene) and which (two `u64`s: the prefab's identity, or the key of the scene's path and the entity's id in it), how many values (`u32`), the values |
 //! | [`CHANGED`] | the entity's number, how many values, the values |
 //! | [`REMOVED`] | the entity's number, the component's key (`u64`) |
 //! | [`DESPAWNED`] | the entity's number |
+//! | [`TIME`] | when the server compared, in seconds of its clock (`f64`): first, and of what follows |
 //!
 //! A value is its component's key (`u64`), its length (`u32`) and its bytes: a C# component's as
-//! they are, and a Transform as ten `f32`s - translation, rotation, scale - as Bevy's layout of it
-//! is the compiler's to choose.
+//! they are, but for each field naming an entity, which crosses as that entity's `Networked` id, 0
+//! for one not networked; and a Transform as ten `f32`s - translation, rotation, scale - as Bevy's
+//! layout of it is the compiler's to choose. A player names the entity it has for that id, and,
+//! where it has not built it yet, writes the value again once it has.
 //!
 //! # On a player
 //!
@@ -34,14 +38,24 @@
 //! entity it made ([`Replication::bind`]). Its values are written once the instance is built - at
 //! once where the prefab has loaded - and what changed in between is kept for it. An entity the
 //! server despawned is told the C# as a [`DESPAWN`](super::DESPAWN) entry, which despawns it as a
-//! command would, an instance not yet built among them.
+//! command would, an instance not yet built among them. An entity placed in a scene is found
+//! among the player's own once its scene has loaded, nothing built, and is despawned the same way.
+//!
+//! # Smoothed
+//!
+//! A copy's Transform is not written as it arrives but kept, stamped with the server's time, and the
+//! copy is shown [`DELAY`] behind the server, between the two Transforms that time falls between:
+//! moving smoothly whatever the rate it arrives at, as long as no more than that late. The server's
+//! clock is read off the stamps, as the earliest each could have arrived, drifting slowly later.
+//! Other values are written as they arrive.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Duration;
 
 use abyss_net::link::ClientId;
 use bevy_ecs::component::{Component, ComponentId};
 use bevy_ecs::entity::Entity;
+use bevy_ecs::query::{With, Without};
 use bevy_ecs::reflect::ReflectComponent;
 use bevy_ecs::world::World;
 use bevy_math::{Quat, Vec3};
@@ -51,6 +65,7 @@ use bevy_reflect::std_traits::ReflectDefault;
 use super::Reader;
 use crate::engine::Transform;
 use crate::layout::FieldKind;
+use crate::scene::{InScene, Scene};
 
 /// Marks an entity a server copies to its players, with what the server says of it: an instance of
 /// a prefab, built while the game plays.
@@ -78,6 +93,13 @@ pub struct NetPrefab(pub [u64; 2]);
 /// How many times a second, at most, a server sends what changed.
 pub const RATE: f64 = 60.0;
 
+/// How far behind the server a player shows a copy's Transform, in seconds: room for a few updates
+/// to arrive late, or one to be sent again.
+pub const DELAY: f64 = 0.1;
+
+/// How many Transforms a player keeps of a copy at most.
+const SAMPLES: usize = 64;
+
 /// An entity the server spawned, with everything copied of it.
 pub const SPAWNED: u8 = 1;
 /// What changed of an entity.
@@ -86,34 +108,49 @@ pub const CHANGED: u8 = 2;
 pub const REMOVED: u8 = 3;
 /// An entity the server despawned.
 pub const DESPAWNED: u8 = 4;
+/// When the server compared.
+pub const TIME: u8 = 5;
+
+/// A [`SPAWNED`] entity's origin: a prefab, or a place in a scene.
+const FROM_PREFAB: u8 = 0;
+const FROM_SCENE: u8 = 1;
 
 /// The key of a [`Networked`]'s value.
 pub const NETWORKED_KEY: u64 = 1;
 /// The key of a Transform's value.
 pub const TRANSFORM_KEY: u64 = 2;
 
-/// A component copied: the key it crosses under, the same in every copy of the game, and where it
-/// is in this one.
-#[derive(Clone, Copy, Debug)]
+/// A component copied: the key it crosses under, the same in every copy of the game, where it is in
+/// this one, and where in its bytes each field naming an entity is.
+#[derive(Clone, Debug)]
 struct Copied {
     key: u64,
     id: ComponentId,
     size: usize,
+    entities: Vec<usize>,
 }
 
 /// An entity's values, each its component's key and bytes.
 type Values = Vec<(u64, Vec<u8>)>;
 
+/// Where an entity comes from, the same in every copy of the game: a prefab by its identity's two
+/// halves, or a place in a scene by the key of the scene's path and the entity's id there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Origin {
+    scene: bool,
+    key: [u64; 2],
+}
+
 /// What a server last sent of an entity.
 struct Sent {
-    prefab: [u64; 2],
+    origin: Origin,
     values: Values,
 }
 
 /// An entity the server spawned that a player has not built yet: the entity the C# made for it once
 /// it says, and the values to write as it is built.
 struct Pending {
-    prefab: [u64; 2],
+    origin: Origin,
     entity: Option<Entity>,
     told: bool,
     values: Values,
@@ -139,6 +176,15 @@ struct Session {
     live: HashMap<u64, Entity>,
     /// A player's entities spawned and not built yet.
     pending: HashMap<u64, Pending>,
+    /// The server's time of what is being read.
+    stamp: f64,
+    /// The player's clock less the server's, in seconds, as the stamps say; none until one came.
+    offset: Option<f64>,
+    /// Each copy's Transforms, oldest first, each with the server's time of it.
+    samples: HashMap<u64, VecDeque<(f64, Transform)>>,
+    /// Values a player wrote naming an entity it has not built yet, as they crossed, by the copy
+    /// and the component's key: written again as it is built.
+    unresolved: HashMap<(Entity, u64), Vec<u8>>,
 }
 
 /// What is copied, and what each side keeps of it while it plays.
@@ -149,15 +195,24 @@ pub(super) struct Replication {
 }
 
 impl Replication {
-    /// Copies `component`, under `key`, from now on; with a `key` of 0, no longer. Registered
-    /// again, it is copied under the newer key.
-    pub(super) fn copy(&mut self, world: &World, component: ComponentId, key: u64) {
+    /// Copies `component`, under `key`, from now on, its fields naming an entity at the byte
+    /// offsets `entities`; with a `key` of 0, no longer. Registered again, it is copied as it now
+    /// says.
+    pub(super) fn copy(
+        &mut self,
+        world: &World,
+        component: ComponentId,
+        key: u64,
+        entities: Vec<usize>,
+    ) {
         self.copied.retain(|existing| existing.id != component);
         if key == 0 {
             return;
         }
         if let Some(info) = world.components().get_info(component) {
-            self.copied.push(Copied { key, id: component, size: info.layout().size() });
+            let size = info.layout().size();
+            let entities = entities.into_iter().filter(|at| at + 8 <= size).collect();
+            self.copied.push(Copied { key, id: component, size, entities });
         }
     }
 
@@ -187,7 +242,7 @@ impl Replication {
 
     /// A server's comparison: what changed since it last compared, for the players that have the
     /// rest, and everything, for those that join; either empty where there is nothing to say.
-    pub(super) fn compare(&mut self, world: &mut World) -> (Vec<u8>, Vec<u8>) {
+    pub(super) fn compare(&mut self, world: &mut World, now: Duration) -> (Vec<u8>, Vec<u8>) {
         let session = &mut self.session;
         session.owners.retain(|&(entity, owner)| {
             if let Some(mut networked) = world.get_mut::<Networked>(entity) {
@@ -197,28 +252,37 @@ impl Replication {
             world.get_entity(entity).is_ok()
         });
 
-        let mut query = world.query::<(Entity, &mut Networked, &NetPrefab)>();
-        let mut found: Vec<(Entity, Networked, [u64; 2])> = Vec::new();
-        for (entity, mut networked, prefab) in query.iter_mut(world) {
+        let mut origins: Vec<(Entity, Origin)> = world
+            .query_filtered::<(Entity, &NetPrefab), With<Networked>>()
+            .iter(world)
+            .map(|(entity, prefab)| (entity, Origin { scene: false, key: prefab.0 }))
+            .collect();
+        origins.extend(placed(world));
+
+        let mut found: Vec<(Entity, Networked, Origin)> = Vec::with_capacity(origins.len());
+        for (entity, origin) in origins {
+            let Some(mut networked) = world.get_mut::<Networked>(entity) else {
+                continue;
+            };
             if networked.id == 0 {
                 session.next_id += 1;
                 networked.id = session.next_id;
             } else {
                 session.next_id = session.next_id.max(networked.id);
             }
-            found.push((entity, *networked, prefab.0));
+            found.push((entity, *networked, origin));
         }
 
         let mut changes = Vec::new();
         let mut seen = HashSet::with_capacity(found.len());
-        for (entity, networked, prefab) in found {
+        for (entity, networked, origin) in found {
             seen.insert(networked.id);
             let values = self.copied_values(world, entity, networked);
             let session = &mut self.session;
             match session.sent.get_mut(&networked.id) {
                 None => {
-                    spawned(&mut changes, networked.id, prefab, &values);
-                    session.sent.insert(networked.id, Sent { prefab, values });
+                    spawned(&mut changes, networked.id, origin, &values);
+                    session.sent.insert(networked.id, Sent { origin, values });
                 }
                 Some(sent) => {
                     let changed: Values = values
@@ -260,9 +324,10 @@ impl Replication {
 
         let mut everything = Vec::new();
         for (id, sent) in &session.sent {
-            spawned(&mut everything, *id, sent.prefab, &sent.values);
+            spawned(&mut everything, *id, sent.origin, &sent.values);
         }
-        (changes, everything)
+        let now = now.as_secs_f64();
+        (stamped(now, changes), stamped(now, everything))
     }
 
     /// The players a server's changes go to, of `connected`: those sent everything already. Those
@@ -287,29 +352,40 @@ impl Replication {
         self.session.arrived.push(message);
     }
 
-    /// A player's reading: what arrived written into the world, and the entities to build or
-    /// despawn told the C# in `batch`.
-    pub(super) fn read(&mut self, world: &mut World, batch: &mut Vec<u8>) {
+    /// A player's reading, `now` by the network's clock: what arrived written into the world, the
+    /// entities to build or despawn told the C# in `batch`, and each copy moved on.
+    pub(super) fn read(&mut self, world: &mut World, batch: &mut Vec<u8>, now: Duration) {
         let messages = std::mem::take(&mut self.session.arrived);
         for message in &messages {
             let mut reader = Reader(message);
             while let Some(kind) = reader.byte() {
+                if kind == TIME {
+                    let Some(bits) = reader.number() else {
+                        break;
+                    };
+                    self.clock(f64::from_bits(bits), now);
+                    continue;
+                }
                 let Some(id) = reader.number() else {
                     break;
                 };
                 match kind {
                     SPAWNED => {
-                        let (Some(low), Some(high)) = (reader.number(), reader.number()) else {
+                        let (Some(from), Some(low), Some(high)) =
+                            (reader.byte(), reader.number(), reader.number())
+                        else {
                             break;
                         };
+                        let origin = Origin { scene: from == FROM_SCENE, key: [low, high] };
                         let Some(values) = read_values(&mut reader) else {
                             break;
                         };
                         if let Some(&entity) = self.session.live.get(&id) {
-                            self.write(world, entity, &values);
+                            self.take(world, id, entity, values);
                         } else {
-                            let pending =
-                                Pending { prefab: [low, high], entity: None, told: false, values };
+                            // One placed in a scene is the player's own, never built for it.
+                            let told = origin.scene;
+                            let pending = Pending { origin, entity: None, told, values };
                             self.session.pending.insert(id, pending);
                         }
                     }
@@ -318,7 +394,7 @@ impl Replication {
                             break;
                         };
                         if let Some(&entity) = self.session.live.get(&id) {
-                            self.write(world, entity, &values);
+                            self.take(world, id, entity, values);
                         } else if let Some(pending) = self.session.pending.get_mut(&id) {
                             merge(&mut pending.values, values);
                         }
@@ -334,6 +410,7 @@ impl Replication {
                         }
                     }
                     DESPAWNED => {
+                        self.session.samples.remove(&id);
                         let gone = match self.session.live.remove(&id) {
                             Some(entity) => Some(entity),
                             None => {
@@ -358,14 +435,82 @@ impl Replication {
             let (position, rotation) = placement(&pending.values);
             batch.push(super::SPAWN);
             batch.extend_from_slice(&id.to_le_bytes());
-            batch.extend_from_slice(&pending.prefab[0].to_le_bytes());
-            batch.extend_from_slice(&pending.prefab[1].to_le_bytes());
+            batch.extend_from_slice(&pending.origin.key[0].to_le_bytes());
+            batch.extend_from_slice(&pending.origin.key[1].to_le_bytes());
             for number in position.to_array().into_iter().chain(rotation.to_array()) {
                 batch.extend_from_slice(&number.to_le_bytes());
             }
         }
 
         self.build(world);
+        self.resolve(world);
+        self.smooth(world, now);
+    }
+
+    /// Writes again each value that named an entity not built then, now that it may be.
+    fn resolve(&mut self, world: &mut World) {
+        if self.session.unresolved.is_empty() {
+            return;
+        }
+        for ((entity, key), bytes) in std::mem::take(&mut self.session.unresolved) {
+            self.write(world, entity, &[(key, bytes)]);
+        }
+    }
+
+    /// The server's time is `stamp` for what follows, which arrived `now` by this player's clock.
+    fn clock(&mut self, stamp: f64, now: Duration) {
+        let seen = now.as_secs_f64() - stamp;
+        self.session.offset = Some(match self.session.offset {
+            // An earlier arrival than any is the truer: the others waited somewhere on the way.
+            Some(offset) if seen >= offset => offset + (seen - offset) * 0.02,
+            _ => seen,
+        });
+        self.session.stamp = stamp;
+    }
+
+    /// What changed of a copy built: its Transform kept to show in time, the rest written.
+    fn take(&mut self, world: &mut World, id: u64, entity: Entity, values: Values) {
+        let mut rest = Values::with_capacity(values.len());
+        for (key, bytes) in values {
+            match (key, transform_of(&bytes)) {
+                (TRANSFORM_KEY, Some(transform)) => self.sample(id, transform),
+                _ => rest.push((key, bytes)),
+            }
+        }
+        self.write(world, entity, &rest);
+    }
+
+    /// Keeps `transform` of the copy `id`, at the server's time of what is being read.
+    fn sample(&mut self, id: u64, transform: Transform) {
+        let samples = self.session.samples.entry(id).or_default();
+        samples.push_back((self.session.stamp, transform));
+        if samples.len() > SAMPLES {
+            samples.pop_front();
+        }
+    }
+
+    /// Shows each copy where the server had it [`DELAY`] ago, `now` by this player's clock.
+    fn smooth(&mut self, world: &mut World, now: Duration) {
+        let Some(offset) = self.session.offset else {
+            return;
+        };
+        let shown = now.as_secs_f64() - offset - DELAY;
+        let Session { live, samples, .. } = &mut self.session;
+        samples.retain(|id, samples| {
+            let Some(&entity) = live.get(id) else {
+                return false;
+            };
+            while samples.len() >= 2 && samples[1].0 <= shown {
+                samples.pop_front();
+            }
+            let transform = between(samples, shown);
+            if world.get::<Transform>(entity).is_some_and(|current| *current != transform)
+                && let Some(mut current) = world.get_mut::<Transform>(entity)
+            {
+                *current = transform;
+            }
+            true
+        });
     }
 
     /// The entity the C# made for the server's entity `id`: its values are written as it is built.
@@ -373,11 +518,28 @@ impl Replication {
         if let Some(pending) = self.session.pending.get_mut(&id) {
             pending.entity = Some(entity);
             self.build(world);
+            self.resolve(world);
         }
     }
 
-    /// Writes the values of each entity the C# made that has been built since.
+    /// Writes the values of each entity the C# made that has been built since, and of each placed
+    /// in a scene that the player's scenes have now.
     fn build(&mut self, world: &mut World) {
+        if self
+            .session
+            .pending
+            .values()
+            .any(|pending| pending.origin.scene && pending.entity.is_none())
+        {
+            let places: HashMap<[u64; 2], Entity> =
+                placed(world).into_iter().map(|(entity, origin)| (origin.key, entity)).collect();
+            for pending in self.session.pending.values_mut() {
+                if pending.origin.scene && pending.entity.is_none() {
+                    pending.entity = places.get(&pending.origin.key).copied();
+                }
+            }
+        }
+
         let built: Vec<u64> = self
             .session
             .pending
@@ -394,6 +556,9 @@ impl Replication {
             {
                 self.write(world, entity, &values);
                 self.session.live.insert(id, entity);
+                if let Some(transform) = placement_of(&values) {
+                    self.sample(id, transform);
+                }
             }
         }
     }
@@ -415,8 +580,16 @@ impl Replication {
             if let Ok(value) = found.get_by_id(copied.id) {
                 // SAFETY: the pointer is to a live value of this component, which is `size` bytes
                 // long, and nothing writes to the world while `found` borrows it.
-                let bytes = unsafe { core::slice::from_raw_parts(value.as_ptr(), copied.size) };
-                values.push((copied.key, bytes.to_vec()));
+                let mut bytes =
+                    unsafe { core::slice::from_raw_parts(value.as_ptr(), copied.size) }.to_vec();
+                for &at in &copied.entities {
+                    let named = number_at(&bytes, at).and_then(Entity::try_from_bits);
+                    let id = named
+                        .and_then(|named| world.get::<Networked>(named))
+                        .map_or(0, |networked| networked.id);
+                    bytes[at..at + 8].copy_from_slice(&id.to_le_bytes());
+                }
+                values.push((copied.key, bytes));
             }
         }
         values
@@ -424,7 +597,7 @@ impl Replication {
 
     /// Writes `values` on `entity`, each where this copy keeps its component; one of a size this
     /// copy's component is not - another build's - is left out.
-    fn write(&self, world: &mut World, entity: Entity, values: &[(u64, Vec<u8>)]) {
+    fn write(&mut self, world: &mut World, entity: Entity, values: &[(u64, Vec<u8>)]) {
         if world.get_entity(entity).is_err() {
             return;
         }
@@ -451,9 +624,24 @@ impl Replication {
                     let Some(copied) = self.copied.iter().find(|copied| copied.key == key) else {
                         continue;
                     };
-                    if bytes.len() == copied.size {
-                        crate::snapshot::put_bytes(world, entity, copied.id, bytes);
+                    if bytes.len() != copied.size {
+                        continue;
                     }
+                    let mut named = bytes.clone();
+                    let mut unbuilt = false;
+                    for &at in &copied.entities {
+                        let id = number_at(bytes, at).unwrap_or(0);
+                        let local = self.session.live.get(&id).map_or(0, |found| found.to_bits());
+                        unbuilt |= id != 0 && local == 0;
+                        named[at..at + 8].copy_from_slice(&local.to_le_bytes());
+                    }
+                    let (component, held) = (copied.id, (entity, key));
+                    if unbuilt {
+                        self.session.unresolved.insert(held, bytes.clone());
+                    } else {
+                        self.session.unresolved.remove(&held);
+                    }
+                    crate::snapshot::put_bytes(world, entity, component, &named);
                 }
             }
         }
@@ -470,12 +658,92 @@ impl Replication {
     }
 }
 
+/// `entries` after a [`TIME`] entry of `now`; nothing where there are none.
+fn stamped(now: f64, entries: Vec<u8>) -> Vec<u8> {
+    if entries.is_empty() {
+        return entries;
+    }
+    let mut message = Vec::with_capacity(9 + entries.len());
+    message.push(TIME);
+    message.extend_from_slice(&now.to_bits().to_le_bytes());
+    message.extend_from_slice(&entries);
+    message
+}
+
+/// The Transform `samples` say at the server's time `shown`: between the first two where it falls
+/// between them, the first before it, the last after it.
+fn between(samples: &VecDeque<(f64, Transform)>, shown: f64) -> Transform {
+    let (from_time, from) = samples[0];
+    let Some(&(to_time, to)) = samples.get(1) else {
+        return from;
+    };
+    if shown <= from_time || to_time <= from_time {
+        return from;
+    }
+    let along = ((shown - from_time) / (to_time - from_time)).min(1.0) as f32;
+    Transform {
+        translation: from.translation.lerp(to.translation, along),
+        rotation: from.rotation.slerp(to.rotation, along),
+        scale: from.scale.lerp(to.scale, along),
+    }
+}
+
+/// Each networked entity placed in a scene, not built as a prefab's instance, with its place: what a
+/// player finds its copy by. One whose scene has no path, or that has no id in it, is left out.
+fn placed(world: &mut World) -> Vec<(Entity, Origin)> {
+    let Some(id_component) = world
+        .components()
+        .iter_registered()
+        .find(|(_, info)| {
+            info.name().shortname().to_string() == "SceneEntityId" && info.layout().size() == 8
+        })
+        .map(|(id, _)| id)
+    else {
+        return Vec::new();
+    };
+    let members: Vec<(Entity, Entity)> = world
+        .query_filtered::<(Entity, &InScene), (With<Networked>, Without<NetPrefab>)>()
+        .iter(world)
+        .map(|(entity, member)| (entity, member.scene()))
+        .collect();
+    members
+        .into_iter()
+        .filter_map(|(entity, scene)| {
+            let path = &world.get::<Scene>(scene)?.path;
+            let value = world.entity(entity).get_by_id(id_component).ok()?;
+            // SAFETY: the pointer is to a live value of a component 8 bytes long, which nothing
+            // writes while the world is borrowed here.
+            let id = unsafe { value.as_ptr().cast::<u64>().read_unaligned() };
+            Some((entity, Origin { scene: true, key: [fnv1a(&asset_path(path)), id] }))
+        })
+        .collect()
+}
+
+/// A scene's path as every copy of the game names it: inside the project's `assets` folder, with
+/// forward slashes. A game loads a scene by that path, and an editor may name it by the whole path
+/// to its file.
+fn asset_path(path: &str) -> String {
+    let path = path.replace('\\', "/");
+    match path.rfind("/assets/") {
+        Some(at) => path[at + "/assets/".len()..].to_owned(),
+        None => path,
+    }
+}
+
+/// FNV-1a, 64 bits, of `text`'s UTF-8: the same in every copy of the game for the same text.
+fn fnv1a(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
 /// Writes a [`SPAWNED`] entry.
-fn spawned(message: &mut Vec<u8>, id: u64, prefab: [u64; 2], values: &[(u64, Vec<u8>)]) {
+fn spawned(message: &mut Vec<u8>, id: u64, origin: Origin, values: &[(u64, Vec<u8>)]) {
     message.push(SPAWNED);
     message.extend_from_slice(&id.to_le_bytes());
-    message.extend_from_slice(&prefab[0].to_le_bytes());
-    message.extend_from_slice(&prefab[1].to_le_bytes());
+    message.push(if origin.scene { FROM_SCENE } else { FROM_PREFAB });
+    message.extend_from_slice(&origin.key[0].to_le_bytes());
+    message.extend_from_slice(&origin.key[1].to_le_bytes());
     put_values(message, values);
 }
 
@@ -510,13 +778,14 @@ fn merge(values: &mut Values, newer: Values) {
 
 /// Where an entity is to be built, from its Transform's value: the origin, unturned, for none.
 fn placement(values: &[(u64, Vec<u8>)]) -> (Vec3, Quat) {
-    values
-        .iter()
-        .find(|(key, _)| *key == TRANSFORM_KEY)
-        .and_then(|(_, bytes)| transform_of(bytes))
-        .map_or((Vec3::ZERO, Quat::IDENTITY), |transform| {
-            (transform.translation, transform.rotation)
-        })
+    placement_of(values).map_or((Vec3::ZERO, Quat::IDENTITY), |transform| {
+        (transform.translation, transform.rotation)
+    })
+}
+
+/// The Transform among `values`.
+fn placement_of(values: &[(u64, Vec<u8>)]) -> Option<Transform> {
+    values.iter().find(|(key, _)| *key == TRANSFORM_KEY).and_then(|(_, bytes)| transform_of(bytes))
 }
 
 fn transform_bytes(transform: &Transform) -> Vec<u8> {

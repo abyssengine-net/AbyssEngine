@@ -18,6 +18,10 @@ public partial struct Health
 
 Each player builds its own instance of the same prefab, where the server placed it. From then on, what the server changes is changed on every player: the instance's Transform, its `Networked`, and each `[Replicated]` component, added, changed or taken away. A player that joins late is sent everything there is first.
 
+## In a scene
+
+An entity placed in a scene, such as a door or a pickup, can be networked too: add **Networked** to it in the scene. Every copy of the game that loads the scene has the entity already, so nothing is built for it. Each player's entity at the same place in the same scene follows the server's, and goes as the server despawns it, as a pickup taken does.
+
 ## Who it belongs to
 
 `Networked` says which entity is which, the same on every side:
@@ -82,9 +86,11 @@ A host's own player plays the same way: what it sends its own server never cross
 ## What is copied
 
 - The instance's top entity alone. The rest of the instance is the prefab's on every side.
-- Instances the server builds while it plays. An entity a scene places is each copy's own.
-- Values, as their bytes. A field holding a number that means something only in this copy of the game, such as an `EntityRef` or a `MeshId`, reads as something else on a player's: the build warns of it (`ABYSS076`). Hold a `NetPlayer`, a `Networked` id or a number of the game's own instead.
-- Up to 60 times a second, surely and in order. A copy moves in steps of what arrives, with nothing smoothed between them yet.
+- Instances of networked prefabs the server builds while it plays, and networked entities placed in a scene once the player has loaded the scene.
+- Values, as their bytes. An `EntityRef` names, on a player, the player's copy of the same entity, and nothing where that entity is not networked. Any other field holding a number that means something only in this copy of the game, such as a `MeshId`, reads as something else on a player's: the build warns of it (`ABYSS076`). Hold a `NetPlayer`, an `EntityRef` or a number of the game's own instead.
+- Up to 60 times a second, surely and in order.
+
+A player shows a copy's Transform a tenth of a second behind the server, gliding between the Transforms that arrive, so it moves smoothly however often they come. Its other values change as they arrive.
 
 A player's copies are despawned as its connection ends or it stops.
 

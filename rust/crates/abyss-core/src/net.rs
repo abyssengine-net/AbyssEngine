@@ -453,9 +453,16 @@ impl Network {
     }
 
     /// Copies `component` of each [`Networked`](replication::Networked) entity from a server to its
-    /// players, under `key`, the same in every copy of the game; see [`replication`].
-    pub fn replicate(&mut self, world: &World, component: ComponentId, key: u64) {
-        self.replication.copy(world, component, key);
+    /// players, under `key`, the same in every copy of the game, each field naming an entity at the
+    /// byte offsets `entities` crossing as that entity; see [`replication`].
+    pub fn replicate(
+        &mut self,
+        world: &World,
+        component: ComponentId,
+        key: u64,
+        entities: Vec<usize>,
+    ) {
+        self.replication.copy(world, component, key, entities);
     }
 
     /// A server's replication: what changed of its copied entities sent to its players, and
@@ -469,7 +476,7 @@ impl Network {
         if !self.replication.due(now) {
             return;
         }
-        let (changes, everything) = self.replication.compare(world);
+        let (changes, everything) = self.replication.compare(world, now);
         let server = udp.server();
         let connected: Vec<ClientId> =
             server.clients().filter(|player| Some(*player) != *host).collect();
@@ -492,7 +499,8 @@ impl Network {
     /// build and despawn told the C# with what [`receive`](Self::receive) read.
     pub fn replicate_in(&mut self, world: &mut World) {
         if matches!(self.role, Role::Client { .. }) {
-            self.replication.read(world, &mut self.received);
+            let now = self.now();
+            self.replication.read(world, &mut self.received, now);
         }
     }
 
@@ -677,15 +685,16 @@ impl crate::world::AbyssWorld {
         Ok(())
     }
 
-    /// Copies the component numbered `component` from a server to its players, under `key`; see
-    /// [`Network::replicate`].
+    /// Copies the component numbered `component` from a server to its players, under `key`, its
+    /// fields naming an entity at the byte offsets `entities`; see [`Network::replicate`].
     ///
     /// # Errors
     ///
     /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
-    pub fn net_replicate(&mut self, component: u32, key: u64) -> AbyssResult<()> {
+    pub fn net_replicate(&mut self, component: u32, key: u64, entities: &[u32]) -> AbyssResult<()> {
+        let entities = entities.iter().map(|&at| at as usize).collect();
         self.with_network(|network, world| {
-            network.replicate(world, ComponentId::new(component as usize), key);
+            network.replicate(world, ComponentId::new(component as usize), key, entities);
         })
     }
 

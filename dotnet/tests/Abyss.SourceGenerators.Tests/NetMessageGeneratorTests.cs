@@ -108,7 +108,7 @@ public sealed class NetMessageGeneratorTests
 
     /// <summary>
     /// A component a server copies to its players crosses as its bytes too, so a local number in it is warned of as one
-    /// in a message is; what every copy knows is not.
+    /// in a message is; what every copy knows is not, nor an entity, which replication names as its copy.
     /// </summary>
     [Fact]
     public void ALocalNumberInAReplicatedComponentIsWarnedOf()
@@ -120,13 +120,14 @@ public sealed class NetMessageGeneratorTests
             public partial struct Turret
             {
                 public EntityRef Target;
+                public MeshId Barrel;
                 public NetPlayer Owner;
                 public float Heat;
             }
             """, emit: false);
 
         Diagnostic warned = Assert.Single(diagnostics, diagnostic => diagnostic.Id == "ABYSS076");
-        Assert.StartsWith("'Target' in Turret holds a Abyss.Core.EntityRef", warned.GetMessage(), StringComparison.Ordinal);
+        Assert.StartsWith("'Barrel' in Turret holds a Abyss.Core.MeshId", warned.GetMessage(), StringComparison.Ordinal);
         Assert.Equal(DiagnosticSeverity.Warning, warned.Severity);
         Assert.DoesNotContain("ABYSS075", diagnostics.Select(diagnostic => diagnostic.Id));
         Assert.Empty(generated);

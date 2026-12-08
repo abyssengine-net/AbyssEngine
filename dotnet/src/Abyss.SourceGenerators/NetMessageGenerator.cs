@@ -15,7 +15,7 @@ namespace Abyss.SourceGenerators;
 /// A message crosses as its bytes, so it is to hold no reference (refused), and a field holding a number that means
 /// something only in this running copy of the game - a type marked <c>[ProcessLocal]</c>, or a field marked so - is
 /// warned of, since the other side reads it as something else. A component marked <c>[Replicated]</c> crosses the same
-/// way, and is warned of the same.
+/// way, and is warned of the same, but for an <c>EntityRef</c>, which replication names on the other side as its copy.
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class NetMessageGenerator : IIncrementalGenerator
@@ -25,6 +25,8 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
     private const string ProcessLocalName = "Abyss.Core.ProcessLocalAttribute";
 
     private const string ReplicatedName = "Abyss.Core.ReplicatedAttribute";
+
+    private const string EntityRefName = "Abyss.Core.EntityRef";
 
     /// <summary>How deep nested structs are looked in for a local number.</summary>
     private const int MaximumDepth = 8;
@@ -75,7 +77,7 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
         var diagnostics = new List<Diagnostic>();
         if (context.TargetSymbol is INamedTypeSymbol { TypeKind: TypeKind.Struct } type)
         {
-            WarnOfLocal(type, prefix: string.Empty, depth: 0, type, context.TargetNode.GetLocation(), diagnostics, Diagnostics.ReplicatedHoldsLocalNumber);
+            WarnOfLocal(type, prefix: string.Empty, depth: 0, type, context.TargetNode.GetLocation(), diagnostics, Diagnostics.ReplicatedHoldsLocalNumber, entitiesCross: true);
         }
 
         return new Result(string.Empty, null, diagnostics.ToImmutableArray());
@@ -110,19 +112,22 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
             .DefaultIfEmpty(ReliableOrdered)
             .First();
 
-        WarnOfLocal(type, prefix: string.Empty, depth: 0, type, location, diagnostics, Diagnostics.NetMessageHoldsLocalNumber);
+        WarnOfLocal(type, prefix: string.Empty, depth: 0, type, location, diagnostics, Diagnostics.NetMessageHoldsLocalNumber, entitiesCross: false);
 
         string? ns = type.ContainingNamespace is { IsGlobalNamespace: false } containing ? containing.ToDisplayString() : null;
         string hint = (ns is null ? string.Empty : ns + ".") + string.Join(".", nesting.Select(nest => nest.Name)) + ".netmessage.g.cs";
         return new Result(hint, Emit(ns, nesting, Fnv1a(type.ToDisplayString()), channel), diagnostics.ToImmutableArray());
     }
 
-    /// <summary>Warns of each field that holds a number of this running copy of the game alone, in nested structs too, with <paramref name="warning"/>.</summary>
-    private static void WarnOfLocal(INamedTypeSymbol type, string prefix, int depth, INamedTypeSymbol message, Location location, List<Diagnostic> diagnostics, DiagnosticDescriptor warning)
+    /// <summary>
+    /// Warns of each field that holds a number of this running copy of the game alone, in nested structs too, with
+    /// <paramref name="warning"/>; not of an <c>EntityRef</c> where <paramref name="entitiesCross"/>.
+    /// </summary>
+    private static void WarnOfLocal(INamedTypeSymbol type, string prefix, int depth, INamedTypeSymbol message, Location location, List<Diagnostic> diagnostics, DiagnosticDescriptor warning, bool entitiesCross)
     {
         foreach (IFieldSymbol field in type.GetMembers().OfType<IFieldSymbol>())
         {
-            if (field.IsStatic || field.IsConst)
+            if (field.IsStatic || field.IsConst || (entitiesCross && field.Type.ToDisplayString() == EntityRefName))
             {
                 continue;
             }
@@ -141,7 +146,7 @@ public sealed class NetMessageGenerator : IIncrementalGenerator
 
             if (depth < MaximumDepth && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } nested && nested.SpecialType == SpecialType.None)
             {
-                WarnOfLocal(nested, name + ".", depth + 1, message, location, diagnostics, warning);
+                WarnOfLocal(nested, name + ".", depth + 1, message, location, diagnostics, warning, entitiesCross);
             }
         }
     }

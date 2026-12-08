@@ -10,4 +10,4 @@ public sealed class ReplicatedAttribute : Attribute
 
 ## Remarks
 
-It crosses as its bytes, as a message does ([`NetMessageAttribute`](abyss.core.netmessageattribute.md)), so a field holding a number of this running copy of the game alone (a [`ProcessLocalAttribute`](abyss.core.processlocalattribute.md) one, such as an [`EntityRef`](abyss.core.entityref.md)) reads as something else on a player's. A player's own change to it stands until the server's next.
+It crosses as its bytes, as a message does ([`NetMessageAttribute`](abyss.core.netmessageattribute.md)), but for an [`EntityRef`](abyss.core.entityref.md), which names on a player's the player's copy of the entity, or none where the entity is not networked. Another field holding a number of this running copy of the game alone (a [`ProcessLocalAttribute`](abyss.core.processlocalattribute.md) one, such as a [`MeshId`](abyss.core.meshid.md)) reads as something else on a player's. A player's own change to it stands until the server's next.

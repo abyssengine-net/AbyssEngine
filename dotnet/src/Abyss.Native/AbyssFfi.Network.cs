@@ -82,10 +82,10 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_net_send(nint world, byte* bytes, uint length);
 
-    /// <summary>Copies a component of each networked entity from a server to its players, under a key the same in every copy of the game; with a key of 0, no longer.</summary>
+    /// <summary>Copies a component of each networked entity from a server to its players, under a key the same in every copy of the game, its fields naming an entity at the offsets given; with a key of 0, no longer.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_net_replicate(nint world, uint component, ulong key);
+    public static partial int abyss_net_replicate(nint world, uint component, ulong key, uint* entities, uint entitiesLength);
 
     /// <summary>Marks an entity just built as an instance of a prefab, by the prefab's identity's two halves, as one a server copies where its top is networked.</summary>
     [LibraryImport(Library)]

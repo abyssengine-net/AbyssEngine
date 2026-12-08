@@ -1006,7 +1006,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 219;
+    public const uint ExpectedAbiVersion = 220;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]

@@ -27,7 +27,7 @@ impl Side {
         let mut world = World::new();
         let health = world.register_component::<Health>();
         let mut side = Self { network, world, arrived: Vec::new() };
-        side.network.replicate(&side.world, health, HEALTH);
+        side.network.replicate(&side.world, health, HEALTH, Vec::new());
         side
     }
 
@@ -119,8 +119,8 @@ fn a_networked_instance_is_copied_and_follows_the_server() {
     frames(&mut [&mut server, &mut player], |sides| {
         sides[1].world.get::<Health>(copy) == Some(&Health(7))
             && sides[1].world.get::<Networked>(copy).unwrap().owner == me
+            && sides[1].world.get::<Transform>(copy).unwrap().translation.x == 9.0
     });
-    assert_eq!(player.world.get::<Transform>(copy).unwrap().translation.x, 9.0);
 
     server.world.entity_mut(made).remove::<Health>();
     frames(&mut [&mut server, &mut player], |sides| sides[1].world.get::<Health>(copy).is_none());
@@ -193,4 +193,153 @@ fn a_transform_crosses_as_ten_numbers() {
     assert_eq!(bytes.len(), 40);
     assert_eq!(transform_of(&bytes), Some(transform));
     assert_eq!(transform_of(&bytes[1..]), None);
+}
+
+/// A copy is shown a little behind the server, moving between the Transforms that arrive: a jump
+/// on the server is a glide on the player, ending where the server is.
+#[test]
+fn a_copy_glides_between_what_arrives() {
+    let (mut server, mut player) = joined();
+    let made =
+        server.world.spawn((Networked::default(), NetPrefab([7, 7]), Transform::default())).id();
+    frames(&mut [&mut server, &mut player], |sides| !spawned_on(sides[1]).is_empty());
+    let id = spawned_on(&player)[0].0;
+    let copy = build(&mut player, id);
+
+    // Long enough after the first that the two are far apart in time.
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_millis(200) {
+        server.frame();
+        player.frame();
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    server.world.get_mut::<Transform>(made).unwrap().translation.x = 10.0;
+
+    let mut seen = Vec::new();
+    frames(&mut [&mut server, &mut player], |sides| {
+        let x = sides[1].world.get::<Transform>(copy).unwrap().translation.x;
+        seen.push(x);
+        x == 10.0
+    });
+    assert!(seen.iter().any(|&x| x > 0.5 && x < 9.5), "it jumped: {seen:?}");
+    assert!(seen.windows(2).all(|pair| pair[1] >= pair[0]), "it went back: {seen:?}");
+}
+
+/// Between two Transforms, one is shown at a time between theirs, the first before it and the last
+/// after it.
+#[test]
+fn a_transform_is_shown_between_the_two_its_time_falls_between() {
+    let at = |x: f32| Transform::from_xyz(x, 0.0, 0.0);
+    let samples: VecDeque<(f64, Transform)> = [(1.0, at(0.0)), (2.0, at(10.0))].into();
+    assert_eq!(between(&samples, 1.5).translation.x, 5.0);
+    assert_eq!(between(&samples, 0.5).translation.x, 0.0);
+    assert_eq!(between(&samples, 3.0).translation.x, 10.0);
+    assert_eq!(between(&[(1.0, at(4.0))].into(), 9.0).translation.x, 4.0);
+}
+
+/// An entity's id in its scene, as the C# component of that name is: what a placed entity is found
+/// by.
+#[repr(C)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+struct SceneEntityId(u64);
+
+/// A scene of `path` in `side`'s world, with a networked door of `health` placed at id 42 in it,
+/// and something else at 43.
+fn door_in_scene(side: &mut Side, path: &str, health: u32) -> Entity {
+    let scene = side.world.spawn(crate::scene::Scene { path: path.to_owned() }).id();
+    side.world.spawn((crate::scene::InScene(scene), SceneEntityId(43), Transform::default()));
+    side.world
+        .spawn((
+            Networked::default(),
+            crate::scene::InScene(scene),
+            SceneEntityId(42),
+            Transform::default(),
+            Health(health),
+        ))
+        .id()
+}
+
+/// An entity placed in a scene is the player's own entity of the same scene and id: nothing is
+/// built for it, and it follows the server, and goes as the server despawns it.
+#[test]
+fn an_entity_placed_in_a_scene_is_the_players_own_of_that_place() {
+    let (mut server, mut player) = joined();
+    let door = door_in_scene(&mut server, "scenes/castle.scene", 3);
+    let theirs = door_in_scene(&mut player, "scenes/castle.scene", 1);
+    let elsewhere = door_in_scene(&mut player, "scenes/other.scene", 1);
+
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Health>(theirs) == Some(&Health(3))
+    });
+    assert!(spawned_on(&player).is_empty());
+    assert_eq!(player.world.get::<Health>(elsewhere), Some(&Health(1)));
+    let id = server.world.get::<Networked>(door).unwrap().id;
+    assert_eq!(player.world.get::<Networked>(theirs).unwrap().id, id);
+
+    server.world.get_mut::<Health>(door).unwrap().0 = 0;
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Health>(theirs) == Some(&Health(0))
+    });
+
+    server.world.despawn(door);
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].arrived.contains(&Arrived::Despawn(theirs.to_bits()))
+    });
+}
+
+/// A scene is named the same in every copy of the game: by its path inside the project's assets,
+/// whether a game loaded it by that or an editor by the whole path to its file.
+#[test]
+fn a_scene_is_named_by_its_path_inside_the_assets() {
+    assert_eq!(asset_path("scenes/castle.scene"), "scenes/castle.scene");
+    assert_eq!(asset_path(r"C:\Games\Castle\assets\scenes\castle.scene"), "scenes/castle.scene");
+    assert_eq!(asset_path("/home/me/castle/assets/scenes/castle.scene"), "scenes/castle.scene");
+}
+
+/// What a turret aims at: an entity, as a C# `EntityRef` holds one, and a number beside it.
+#[repr(C)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+struct Aim {
+    target: u64,
+    power: u64,
+}
+
+/// A field naming an entity crosses as that entity: a player's copy names the player's copy of the
+/// target, written as soon as that is built, and nothing where the target is not networked.
+#[test]
+fn an_entity_named_in_a_copied_value_is_the_players_copy_of_it() {
+    let (mut server, mut player) = joined();
+    for side in [&mut server, &mut player] {
+        let aim = side.world.register_component::<Aim>();
+        side.network.replicate(&side.world, aim, 0xA1, vec![0]);
+    }
+    let ship =
+        server.world.spawn((Networked::default(), NetPrefab([1, 0]), Transform::default())).id();
+    let rock = server.world.spawn(Transform::default()).id();
+    let turret = server
+        .world
+        .spawn((
+            Networked::default(),
+            NetPrefab([2, 0]),
+            Transform::default(),
+            Aim { target: ship.to_bits(), power: 5 },
+        ))
+        .id();
+    frames(&mut [&mut server, &mut player], |sides| spawned_on(sides[1]).len() == 2);
+    let id_of = |entity: Entity| server.world.get::<Networked>(entity).unwrap().id;
+    let (ship_id, turret_id) = (id_of(ship), id_of(turret));
+
+    // The turret is built before the ship it aims at: nothing named, until the ship is built.
+    let turret_copy = build(&mut player, turret_id);
+    assert_eq!(player.world.get::<Aim>(turret_copy), Some(&Aim { target: 0, power: 5 }));
+    let ship_copy = build(&mut player, ship_id);
+    assert_eq!(
+        player.world.get::<Aim>(turret_copy),
+        Some(&Aim { target: ship_copy.to_bits(), power: 5 })
+    );
+
+    server.world.get_mut::<Aim>(turret).unwrap().target = rock.to_bits();
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Aim>(turret_copy).unwrap().target == 0
+    });
 }

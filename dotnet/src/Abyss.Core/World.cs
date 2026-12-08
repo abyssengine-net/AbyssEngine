@@ -532,7 +532,7 @@ public sealed unsafe partial class World : IDisposable
             _serializesAllFields.Add(id);
         }
 
-        Replicated<T>(id, name ?? typeof(T).Name);
+        Replicated<T>(id, name ?? typeof(T).Name, fields, hints);
 
         if (_registered.TryAdd(typeof(T), id))
         {

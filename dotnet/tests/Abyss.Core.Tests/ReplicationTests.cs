@@ -13,6 +13,18 @@ public partial struct TestHull
     public int Health;
 }
 
+/// <summary>What a turret aims at, which a server copies to its players: an entity, and how hard.</summary>
+[AbyssComponent]
+[Replicated]
+public partial struct TestAim
+{
+    /// <summary>The entity aimed at.</summary>
+    public EntityRef Target;
+
+    /// <summary>How hard.</summary>
+    public int Power;
+}
+
 /// <summary>
 /// Replication as a game uses it: a server and a player in this process, over this machine's own network, the server
 /// building instances of a networked prefab and the player's copies following it.
@@ -66,6 +78,7 @@ public sealed class ReplicationTests : IDisposable
         world.Transform();
         world.GlobalTransform();
         TestHull.Register(world);
+        TestAim.Register(world);
         world.SceneLoader.Database = AssetDatabase.Open(_root);
         world.SceneLoader.Prefabs = new PrefabFolder(world.SceneLoader.Database);
         return world;
@@ -180,6 +193,51 @@ public sealed class ReplicationTests : IDisposable
         commands.Despawn(made);
         server.Apply(commands);
         Frames([server, player], () => Copies(player).Count == 0);
+    }
+
+    /// <summary>An entity a copied value names is, on a player, the player's copy of that entity.</summary>
+    [Fact]
+    public void AnEntityACopiedValueNamesIsThePlayersCopyOfIt()
+    {
+        World server = Game();
+        World player = Game();
+
+        // Entities of its own first, so a copy is never the number the server's entity is by chance.
+        CommandBuffer own = player.CreateCommandBuffer();
+        own.Spawn(player.CreateArchetype(player.Transform().Id), 16);
+        player.Apply(own);
+        server.Network.Serve(port: 0);
+        player.Network.Join($"127.0.0.1:{server.Network.Port}");
+        Frames([server, player], () => player.Network.Client.IsConnected);
+
+        PrefabId ship = server.LoadPrefab(Ship);
+        Frames([server], () => server.StateOf(ship) == AssetState.Loaded);
+        ulong target = server.Instantiate(ship, Vector3.Zero, Quaternion.Identity);
+        CommandBuffer commands = server.CreateCommandBuffer();
+        ulong turret = commands.Instantiate(ship, Vector3.UnitX, Quaternion.Identity);
+        commands.AddComponents(server.CreateArchetype(server.Component<TestAim>().Id), [turret]).GetSpan<TestAim>(0)[0] = new TestAim { Target = new EntityRef(target), Power = 3 };
+        server.Apply(commands);
+
+        Frames([server, player], () => AimOf(player) is { Power: 3, Target.Entity: not 0 });
+        ulong aimedAt = AimOf(player)!.Value.Target.Entity;
+        Assert.Equal(Vector3.Zero, Assert.Single(Copies(player), copy => copy.Entity == aimedAt).Position);
+        Assert.NotEqual(target, aimedAt);
+    }
+
+    private static TestAim? AimOf(World world)
+    {
+        using Query query = world.CreateQuery(world.Component<TestAim>().Read());
+        using var chunks = query.Resolve();
+        foreach (var chunk in chunks)
+        {
+            ReadOnlySpan<TestAim> aims = chunk.GetReadOnlySpan<TestAim>(0);
+            if (aims.Length > 0)
+            {
+                return aims[0];
+            }
+        }
+
+        return null;
     }
 
     /// <summary>A player's copies of its server's entities go as its connection ends.</summary>

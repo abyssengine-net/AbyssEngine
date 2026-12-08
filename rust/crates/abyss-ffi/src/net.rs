@@ -215,21 +215,28 @@ pub unsafe extern "C" fn abyss_net_send(
 }
 
 /// Copies the component numbered `component` of each networked entity from a server to its
-/// players, under `key`, the same in every copy of the game. See `abyss_core::net::replication`.
+/// players, under `key`, the same in every copy of the game; with a `key` of 0, no longer. The
+/// `entities_len` byte offsets at `entities` are its fields naming an entity, which cross as the
+/// entity. See `abyss_core::net::replication`.
 ///
 /// # Safety
 ///
-/// See [`abyss_world_create`].
+/// See [`abyss_world_create`]; `entities` must be null with `entities_len` zero, or valid for
+/// `entities_len` offsets.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_net_replicate(
     world: *mut AbyssWorldHandle,
     component: u32,
     key: u64,
+    entities: *const u32,
+    entities_len: u32,
 ) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.net_replicate(component, key)
+        // SAFETY: as above.
+        let entities = unsafe { slice_from(entities, entities_len, "entities") }?;
+        handle.world.net_replicate(component, key, entities)
     })
 }
 

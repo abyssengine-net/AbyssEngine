@@ -731,7 +731,7 @@ internal static class Diagnostics
     internal static readonly DiagnosticDescriptor ReplicatedHoldsLocalNumber = new(
         id: "ABYSS076",
         title: "A replicated component holds a number of this copy of the game alone",
-        messageFormat: "'{0}' in {1} holds a {2}, a number that means something only in this running copy of the game, so a player's copy reads it as something else or nothing: hold what every copy knows instead, such as a NetPlayer, a Networked id or a number of the game's own",
+        messageFormat: "'{0}' in {1} holds a {2}, a number that means something only in this running copy of the game, so a player's copy reads it as something else or nothing: hold what every copy knows instead, such as a NetPlayer, an EntityRef or a number of the game's own",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);

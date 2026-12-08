@@ -7,9 +7,10 @@ namespace Abyss.Core;
 /// as the server's has it, and keeps it so as the server changes it, adds it or takes it away.
 /// </summary>
 /// <remarks>
-/// It crosses as its bytes, as a message does (<see cref="NetMessageAttribute"/>), so a field holding a number of this
-/// running copy of the game alone (a <see cref="ProcessLocalAttribute"/> one, such as an <see cref="EntityRef"/>) reads
-/// as something else on a player's. A player's own change to it stands until the server's next.
+/// It crosses as its bytes, as a message does (<see cref="NetMessageAttribute"/>), but for an <see cref="EntityRef"/>,
+/// which names on a player's the player's copy of the entity, or none where the entity is not networked. Another field
+/// holding a number of this running copy of the game alone (a <see cref="ProcessLocalAttribute"/> one, such as a
+/// <see cref="MeshId"/>) reads as something else on a player's. A player's own change to it stands until the server's next.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Struct, Inherited = false)]
 public sealed class ReplicatedAttribute : Attribute;
@@ -42,17 +43,36 @@ public sealed partial class World
     /// <exception cref="InvalidOperationException">The managed mirror and the engine disagree about its layout.</exception>
     public ComponentType<Networked> Networked() => EngineComponent<Networked>("Networked");
 
-    /// <summary>Copies the component <paramref name="id"/> to a server's players where <typeparamref name="T"/> is marked <see cref="ReplicatedAttribute"/>, and no longer where it was and is not.</summary>
-    private unsafe void Replicated<T>(uint id, string name)
+    /// <summary>
+    /// Copies the component <paramref name="id"/> to a server's players where <typeparamref name="T"/> is marked
+    /// <see cref="ReplicatedAttribute"/>, each of its <paramref name="fields"/> a hint says names an entity crossing as that
+    /// entity; and no longer where it was and is not.
+    /// </summary>
+    private unsafe void Replicated<T>(uint id, string name, ReadOnlySpan<ComponentFieldSpec> fields, ReadOnlySpan<FieldHint> hints)
     {
         if (typeof(T).IsDefined(typeof(ReplicatedAttribute), inherit: false))
         {
             _replicated.Add(id);
-            Native.AbyssFfi.ThrowIfFailed(Native.AbyssFfi.abyss_net_replicate(_handle, id, GameNetwork.Fnv1a(name)));
+            var entities = new List<uint>();
+            foreach (FieldHint hint in hints)
+            {
+                foreach (ComponentFieldSpec field in fields)
+                {
+                    if (hint.Entity && field.Name == hint.Field)
+                    {
+                        entities.Add((uint)field.Offset);
+                    }
+                }
+            }
+
+            fixed (uint* offsets = entities.ToArray())
+            {
+                Native.AbyssFfi.ThrowIfFailed(Native.AbyssFfi.abyss_net_replicate(_handle, id, GameNetwork.Fnv1a(name), offsets, (uint)entities.Count));
+            }
         }
         else if (_replicated.Remove(id))
         {
-            Native.AbyssFfi.ThrowIfFailed(Native.AbyssFfi.abyss_net_replicate(_handle, id, 0));
+            Native.AbyssFfi.ThrowIfFailed(Native.AbyssFfi.abyss_net_replicate(_handle, id, 0, null, 0));
         }
     }
 }
