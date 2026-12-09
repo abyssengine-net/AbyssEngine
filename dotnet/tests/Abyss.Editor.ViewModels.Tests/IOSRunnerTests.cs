@@ -58,12 +58,12 @@ public sealed class IOSRunnerTests : IDisposable
     [Fact]
     public void DevicectlsListIsReadIntoTheDevicesItReaches()
     {
-        static string Device(string identifier, string name, string udid, string platform, string reality, string pairing, string tunnel, string developer) => $$"""
+        static string Device(string identifier, string name, string udid, string platform, string reality, string pairing, string tunnel, string developer, string transport = "localNetwork") => $$"""
             {
               "identifier" : "{{identifier}}",
               "deviceProperties" : { "name" : "{{name}}", "developerModeStatus" : "{{developer}}", "osVersionNumber" : "26.5" },
               "hardwareProperties" : { "udid" : "{{udid}}", "platform" : "{{platform}}", "reality" : "{{reality}}", "marketingName" : "{{name}} model", "deviceType" : "iPhone" },
-              "connectionProperties" : { "pairingState" : "{{pairing}}", "tunnelState" : "{{tunnel}}" }
+              "connectionProperties" : { "pairingState" : "{{pairing}}", "tunnelState" : "{{tunnel}}", "transportType" : "{{transport}}" }
             }
             """;
         string json = $$"""
@@ -73,6 +73,7 @@ public sealed class IOSRunnerTests : IDisposable
                 "devices" : [
                   {{Device("CD4C", "Jane's iPhone", "00008140-000271400A7B801C", "iOS", "physical", "paired", "unavailable", "disabled")}},
                   {{Device("AB12", "Jane's iPad", "00008103-0001", "iOS", "physical", "paired", "connected", "enabled")}},
+                  {{Device("EF34", "Red iPhone", "00008110-0004", "iOS", "physical", "paired", "disconnected", "enabled", "wired")}},
                   {{Device("WA7C", "Jane's Watch", "00008301-0002", "watchOS", "physical", "paired", "connected", "enabled")}},
                   {{Device("SIM1", "iPhone 17", "SIM-UDID", "iOS", "virtual", "paired", "connected", "enabled")}},
                   {{Device("NEW1", "A friend's iPhone", "00008140-0003", "iOS", "physical", "unpaired", "connected", "enabled")}}
@@ -87,9 +88,28 @@ public sealed class IOSRunnerTests : IDisposable
             [
                 new IOSDevice("CD4C", "Jane's iPhone", "00008140-000271400A7B801C", "Jane's iPhone model", Connected: false, DeveloperMode: false),
                 new IOSDevice("AB12", "Jane's iPad", "00008103-0001", "Jane's iPad model", Connected: true, DeveloperMode: true),
+                new IOSDevice("EF34", "Red iPhone", "00008110-0004", "Red iPhone model", Connected: false, DeveloperMode: true, Wired: true),
             ],
             devices);
         Assert.Empty(IOSRunner.Devices("""{ "result" : {} }"""));
+    }
+
+    /// <summary>
+    /// Where no device is reached, the one plugged in is named, and said to be locked where it is,
+    /// before one known elsewhere; with none plugged in, the first known; with none, none.
+    /// </summary>
+    [Fact]
+    public void ADeviceNotReachedIsNamedAsTheOnePluggedIn()
+    {
+        var away = new IOSDevice("CD4C", "Jane's iPhone", "PHONE", "iPhone 16e", Connected: false, DeveloperMode: true);
+        var plugged = new IOSDevice("EF34", "Red iPhone", "RED", "iPhone 14", Connected: false, DeveloperMode: true, Wired: true);
+
+        Assert.Equal("Red iPhone is locked: unlock it, then Build And Run again", IOSRunner.NotReached([away, plugged], locked: true));
+        Assert.Equal(
+            "Red iPhone is plugged in but not reached: unlock it and trust this Mac, then Build And Run again",
+            IOSRunner.NotReached([away, plugged], locked: false));
+        Assert.Equal("Jane's iPhone is not reached: plug it in by USB and unlock it, then Build And Run again", IOSRunner.NotReached([away], locked: false));
+        Assert.StartsWith("no iPhone or iPad is plugged in", IOSRunner.NotReached([], locked: false), StringComparison.Ordinal);
     }
 
     /// <summary>

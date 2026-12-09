@@ -182,6 +182,12 @@ public sealed class IOSSigningTests
 
         Assert.Equal("PHONE", IOSSigning.Prepare(Team, "net.abyssengine.orbit", [unplugged], udid => For(udid!), device => throw new InvalidOperationException("nothing is made")).Device);
 
+        // Reached by none, the one plugged in is signed for, locked as it may be, before one known elsewhere.
+        var locked = unplugged with { Identifier = "EF34", Name = "Red iPhone", Udid = "RED", Wired = true };
+        Assert.Equal("RED", IOSSigning.Prepare(Team, "net.abyssengine.orbit", [unplugged, locked], udid => For(udid!), device => throw new InvalidOperationException("nothing is made")).Device);
+        IOException lockedAway = Assert.Throws<IOException>(() => IOSSigning.Prepare(Team, "net.abyssengine.orbit", [unplugged, locked], _ => null, device => throw new InvalidOperationException("nothing is made")));
+        Assert.Contains("on Red iPhone", lockedAway.Message, StringComparison.Ordinal);
+
         IOException away = Assert.Throws<IOException>(() => IOSSigning.Prepare(Team, "net.abyssengine.orbit", [unplugged], _ => null, device => throw new InvalidOperationException("nothing is made")));
         Assert.Contains("plug it in", away.Message, StringComparison.Ordinal);
         Assert.Contains("no iPhone or iPad", Assert.Throws<IOException>(() => IOSSigning.Prepare(Team, "net.abyssengine.orbit", [], _ => null, _ => null)).Message, StringComparison.Ordinal);

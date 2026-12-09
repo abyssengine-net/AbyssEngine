@@ -259,7 +259,7 @@ public static class IOSSigning
         ArgumentNullException.ThrowIfNull(devices);
         ArgumentNullException.ThrowIfNull(signed);
         ArgumentNullException.ThrowIfNull(make);
-        IOSDevice? device = devices.FirstOrDefault(each => each.Connected) ?? devices.FirstOrDefault();
+        IOSDevice? device = devices.FirstOrDefault(each => each.Connected) ?? devices.FirstOrDefault(each => each.Wired) ?? devices.FirstOrDefault();
         if (signed(device?.Udid) is { } found)
         {
             return found;

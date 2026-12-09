@@ -28,7 +28,8 @@ public sealed record IOSSimulator(string Udid, string Name, string System, strin
 /// <param name="Model">What it is: <c>iPhone 16e</c>.</param>
 /// <param name="Connected">Whether this Mac reaches it now, plugged in or on its network.</param>
 /// <param name="DeveloperMode">Whether its Developer Mode is on, without which it starts no app a developer signed.</param>
-public sealed record IOSDevice(string Identifier, string Name, string Udid, string Model, bool Connected, bool DeveloperMode);
+/// <param name="Wired">Whether it is plugged in by USB, reached or not: a locked one is plugged in, and not reached.</param>
+public sealed record IOSDevice(string Identifier, string Name, string Udid, string Model, bool Connected, bool DeveloperMode, bool Wired = false);
 
 /// <summary>
 /// Build And Run for iOS: installs the app on a simulated iPhone or on a connected iPhone or iPad,
@@ -187,7 +188,8 @@ public sealed partial class IOSRunner : IDisposable
                 udid,
                 model,
                 Text(connection, "tunnelState") is { } tunnel && tunnel != "unavailable" && tunnel != "disconnected",
-                Text(properties, "developerModeStatus") == "enabled"));
+                Text(properties, "developerModeStatus") == "enabled",
+                Text(connection, "transportType") == "wired"));
         }
 
         return devices;
@@ -412,11 +414,20 @@ public sealed partial class IOSRunner : IDisposable
         try
         {
             IReadOnlyList<IOSDevice> devices = Devices(tools);
+            bool locked = false;
+            if (!devices.Any(each => each.Connected) && devices.FirstOrDefault(each => each.Wired) is { } plugged)
+            {
+                // A device plugged in that devicectl does not reach - locked, or not asked anything
+                // since it was - is asked something: that opens the way to it where it can, and
+                // says where it is locked ("the device was still locked").
+                (int asked, string output, string errors) = Ran(tools.Developer, ["devicectl", "device", "info", "details", "--device", plugged.Identifier], stop);
+                locked = asked != 0 && (output + errors).Contains("locked", StringComparison.OrdinalIgnoreCase);
+                devices = Devices(tools);
+            }
+
             if (devices.FirstOrDefault(device => device.Connected) is not { } device)
             {
-                Log.Write(LogSeverity.Error, Source, devices.Count == 0
-                    ? "no iPhone or iPad is plugged in to install the game on: plug one in by USB, unlock it and trust this Mac, then Build And Run again"
-                    : $"{devices[0].Name} is not reached: plug it in by USB and unlock it, then Build And Run again");
+                Log.Write(LogSeverity.Error, Source, NotReached(devices, locked));
                 return;
             }
 
@@ -445,6 +456,24 @@ public sealed partial class IOSRunner : IDisposable
         {
             // The next Build And Run, or the editor closing.
         }
+    }
+
+    /// <summary>
+    /// What Build And Run says where it reaches none of the <paramref name="devices"/>: the one
+    /// plugged in by name, <paramref name="locked"/> or not, before any this Mac knew elsewhere.
+    /// </summary>
+    internal static string NotReached(IReadOnlyList<IOSDevice> devices, bool locked)
+    {
+        if (devices.FirstOrDefault(each => each.Wired) is { } plugged)
+        {
+            return locked
+                ? $"{plugged.Name} is locked: unlock it, then Build And Run again"
+                : $"{plugged.Name} is plugged in but not reached: unlock it and trust this Mac, then Build And Run again";
+        }
+
+        return devices.Count == 0
+            ? "no iPhone or iPad is plugged in to install the game on: plug one in by USB, unlock it and trust this Mac, then Build And Run again"
+            : $"{devices[0].Name} is not reached: plug it in by USB and unlock it, then Build And Run again";
     }
 
     /// <summary>What a tool said went wrong, its lines in one, its errors first.</summary>

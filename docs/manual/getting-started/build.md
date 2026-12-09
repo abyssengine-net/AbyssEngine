@@ -177,7 +177,7 @@ On the Simulator, **Build And Run** starts an iPhone 16e if none is running. Gam
 3. Connect the device by USB, unlock it and trust this Mac.
 4. On the device, turn on **Developer Mode** under **Settings ▸ Privacy & Security**. It restarts and asks you to confirm.
 
-On the first build, Xcode makes any missing certificate or provisioning profile and registers the device. The app runs only on the devices its profile lists. It fills the screen under the notch too, so keep its UI in the [safe area](../ui/style-sheets.md#the-safe-area).
+Build And Run installs on the device plugged in, so keep it unlocked until the game starts: a locked device is named in the Console, and nothing is installed. On the first build, Xcode makes any missing certificate or provisioning profile and registers the device. The app runs only on the devices its profile lists. It fills the screen under the notch too, so keep its UI in the [safe area](../ui/style-sheets.md#the-safe-area).
 
 | Property | Description |
 | --- | --- |
