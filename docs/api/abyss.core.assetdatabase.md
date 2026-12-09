@@ -347,6 +347,33 @@ Writes down the bakers a model's meshes are baked by, keeping everything else it
 
 **Returns** Whether they are written; a complaint is in [`AssetDatabase.Notes`](abyss.core.assetdatabase.md#notes) where they could not be.
 
+### VideoTracksOf
+
+```csharp
+public IReadOnlyList<VideoTrackName> VideoTracksOf(string path)
+```
+
+A video's sound tracks, as the editor read them from its header and its sidecar keeps them: what the build names the keys of its tracks by, `Addresses.Cutscenes.Intro.Tracks.Music`, which it cannot read from the video itself. None for a video not read since, or with no sound.
+
+**Parameters**
+
+- `path`: A path relative to the root.
+
+### SetVideoTracks
+
+```csharp
+public bool SetVideoTracks(string path, IReadOnlyList<VideoTrackName> tracks)
+```
+
+Writes down a video's sound tracks, as its header lists them, keeping everything else its sidecar says; nothing is written where they are what it keeps already, so a video read again unchanged leaves its sidecar alone.
+
+**Parameters**
+
+- `path`: A path relative to the root.
+- `tracks`: Its sound tracks, in the file's order: [`VideoTrackName.Of`](abyss.core.videotrackname.md#of).
+
+**Returns** Whether they are written; a complaint is in [`AssetDatabase.Notes`](abyss.core.assetdatabase.md#notes) where they could not be.
+
 ### SetClipNames
 
 ```csharp

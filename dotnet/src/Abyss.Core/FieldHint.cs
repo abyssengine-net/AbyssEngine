@@ -251,6 +251,7 @@ public sealed record FieldHint(string Field)
                         "controller" => FieldAsset.Controller,
                         "ui" => FieldAsset.Ui,
                         "rendertexture" => FieldAsset.RenderTexture,
+                        "video" => FieldAsset.Video,
                         _ => FieldAsset.None,
                     }
                     : FieldAsset.None,
@@ -343,4 +344,7 @@ public enum FieldAsset
 
     /// <summary>A render texture: a camera's Target Texture.</summary>
     RenderTexture = 8,
+
+    /// <summary>A video: a Video Player's video.</summary>
+    Video = 9,
 }

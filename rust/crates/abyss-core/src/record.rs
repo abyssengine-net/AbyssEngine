@@ -36,8 +36,6 @@ mod avfoundation;
 #[cfg(target_os = "linux")]
 mod gst;
 #[cfg(windows)]
-mod mf;
-#[cfg(windows)]
 mod mp4;
 mod session;
 mod yuv;

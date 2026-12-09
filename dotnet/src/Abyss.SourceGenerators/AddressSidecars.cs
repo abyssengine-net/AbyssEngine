@@ -23,7 +23,11 @@ internal static class AddressSidecars
     internal const string Extension = ".abyss";
 
     /// <summary>What a sidecar says that a key is made of.</summary>
-    private sealed record Held(string Path, string? Id, string? Address, List<string> Labels, List<string> Clips, List<AddressMesh> Meshes, List<AddressMaterial> Materials, List<AddressShape> Shapes);
+    private sealed record Held(string Path, string? Id, string? Address, List<string> Labels, List<string> Clips, List<AddressMesh> Meshes, List<AddressMaterial> Materials, List<AddressShape> Shapes)
+    {
+        /// <summary>A video's sound tracks.</summary>
+        internal List<AddressTrack> Tracks { get; init; } = [];
+    }
 
     /// <summary>What the sidecars under <paramref name="assets"/> say; nothing where the assets are not named.</summary>
     internal static AddressProject Read(IEnumerable<(string Path, string? Text)> found, string? assets)
@@ -111,6 +115,7 @@ internal static class AddressSidecars
                 read.Entries.Add(new AddressEntry(address, item.Path, item.Id, kind.Kind, kind.Word, clips, meshes, materials)
                 {
                     Shapes = kind.Word == "Model" ? item.Shapes : Array.Empty<AddressShape>(),
+                    Tracks = kind.Kind == AddressKind.Video ? item.Tracks : Array.Empty<AddressTrack>(),
                 });
             }
         }
@@ -184,7 +189,7 @@ internal static class AddressSidecars
                 ? parsed.ToString("N")
                 : null;
             string? address = sidecar.TryGetValue("address", out object? said) && said is string given && given.Length > 0 ? given : null;
-            return new Held(relative, id, address, Strings(sidecar, "labels"), Strings(sidecar, "clips"), Meshes(sidecar), Materials(sidecar), Shapes(sidecar));
+            return new Held(relative, id, address, Strings(sidecar, "labels"), Strings(sidecar, "clips"), Meshes(sidecar), Materials(sidecar), Shapes(sidecar)) { Tracks = Tracks(sidecar) };
         }
         catch (FormatException)
         {
@@ -230,6 +235,24 @@ internal static class AddressSidecars
         }
 
         return shapes;
+    }
+
+    /// <summary>A video's sound tracks, as its sidecar keeps them: each by its name, its language and whether it plays by default.</summary>
+    private static List<AddressTrack> Tracks(Dictionary<string, object?> sidecar)
+    {
+        var tracks = new List<AddressTrack>();
+        if (sidecar.TryGetValue("tracks", out object? value) && value is List<object?> listed)
+        {
+            foreach (Dictionary<string, object?> track in listed.OfType<Dictionary<string, object?>>())
+            {
+                tracks.Add(new AddressTrack(
+                    track.TryGetValue("name", out object? name) && name is string named ? named : string.Empty,
+                    track.TryGetValue("language", out object? language) && language is string spoken ? spoken : string.Empty,
+                    track.TryGetValue("default", out object? plays) && plays is true));
+            }
+        }
+
+        return tracks;
     }
 
     /// <summary>A model's materials, as its sidecar keeps them: each by its label and its name.</summary>

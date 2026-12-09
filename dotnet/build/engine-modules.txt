@@ -83,3 +83,16 @@ ui abyss_ui_value
 3d abyss_fog_volume_set
 3d abyss_light
 3d abyss_light_set
+video abyss_video_add_sound
+video abyss_video_pause
+video abyss_video_play
+video abyss_video_play_file
+video abyss_video_remove_sound
+video abyss_video_resume
+video abyss_video_seek
+video abyss_video_set_track
+video abyss_video_status
+video abyss_video_stop
+video abyss_video_track
+video abyss_video_track_text
+video "VideoPlayer"

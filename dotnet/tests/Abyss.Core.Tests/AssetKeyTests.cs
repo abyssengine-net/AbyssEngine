@@ -362,6 +362,51 @@ public sealed class AssetKeyTests : IDisposable
     }
 
     /// <summary>
+    /// A video's sound tracks are kept in its sidecar, each by its name, its language and whether it plays by default,
+    /// read back as it is opened again and kept as its address is written; written again as they are, the sidecar is
+    /// not written again, and with none, the list is gone. Its key is a video's, named by its address as any other is.
+    /// </summary>
+    [Fact]
+    public void AVideosSoundTracksAreKeptInItsSidecar()
+    {
+        Write("cutscenes/intro.mp4");
+        AssetDatabase database = AssetDatabase.Open(_root);
+        VideoTrackName[] tracks = [new("Music", "und", true), new(string.Empty, "deu", false)];
+        Assert.Empty(database.VideoTracksOf("cutscenes/intro.mp4"));
+        Assert.True(database.SetVideoTracks("cutscenes/intro.mp4", tracks));
+        using (JsonDocument read = JsonDocument.Parse(SidecarText("cutscenes/intro.mp4")))
+        {
+            JsonElement[] written = [.. read.RootElement.GetProperty("tracks").EnumerateArray()];
+            Assert.Equal(["Music", string.Empty], written.Select(track => track.GetProperty("name").GetString()));
+            Assert.Equal([true, false], written.Select(track => track.GetProperty("default").GetBoolean()));
+        }
+
+        Assert.Equal(tracks, AssetDatabase.Open(_root).VideoTracksOf("cutscenes/intro.mp4"));
+        Assert.True(database.SetAddress("cutscenes/intro.mp4", new AssetAddress("cutscenes/intro.mp4")));
+        Assert.Equal(tracks, AssetDatabase.Open(_root).VideoTracksOf("cutscenes/intro.mp4"));
+        Assert.Equal("Addresses.Cutscenes.Intro", database.KeyOf("cutscenes/intro.mp4"));
+
+        string sidecar = AssetDatabase.SidecarFor(Path.Combine(_root, "cutscenes", "intro.mp4"));
+        File.SetLastWriteTimeUtc(sidecar, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        Assert.True(database.SetVideoTracks("cutscenes/intro.mp4", [.. tracks]));
+        Assert.Equal(new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc), File.GetLastWriteTimeUtc(sidecar));
+
+        Assert.True(database.SetVideoTracks("cutscenes/intro.mp4", []));
+        Assert.DoesNotContain("\"tracks\"", SidecarText("cutscenes/intro.mp4"), StringComparison.Ordinal);
+        Assert.Contains("\"address\"", SidecarText("cutscenes/intro.mp4"), StringComparison.Ordinal);
+
+        var described = new VideoDescription(2.5, 0, 0, [new VideoTrack("Music", "und", 2, 48_000, true, 1f, false)]);
+        Assert.Equal([new VideoTrackName("Music", "und", true)], VideoTrackName.Of(described));
+    }
+
+    /// <summary>A video is known by the same extensions everywhere: as a file the editor lists, and as a key the build writes.</summary>
+    [Fact]
+    public void AVideosExtensionsAreTheKeysToo()
+    {
+        Assert.Equal(VideoFiles.Extensions, AddressCodeNames.Videos);
+    }
+
+    /// <summary>
     /// A model's material's key loads what the model's prefab draws it as: the material file its
     /// Materials section gives it, by its name or, named nothing, by its label, found where it is now;
     /// and the model's own where it gives none.

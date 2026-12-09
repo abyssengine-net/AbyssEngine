@@ -310,6 +310,14 @@ public WorldTrails Trails { get; }
 
 Trails, as a game drives them from its code; see [`WorldTrails`](abyss.core.worldtrails.md).
 
+### Videos
+
+```csharp
+public WorldVideos Videos { get; }
+```
+
+The world's Video Players, from code: see [`WorldVideos`](abyss.core.worldvideos.md).
+
 ### SceneLoader
 
 ```csharp

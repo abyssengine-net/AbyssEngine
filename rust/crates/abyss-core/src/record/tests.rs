@@ -97,10 +97,10 @@ pub(in crate::record) mod windows_encoders {
     };
     use windows::core::HSTRING;
 
-    use super::super::mp4::Started;
     use super::super::{SoundSpec, VideoSpec, VideoWriter};
     use super::flat;
     use crate::error::AbyssError;
+    use crate::media_foundation::Started;
 
     fn folder(name: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!("abyss-record-{name}"));

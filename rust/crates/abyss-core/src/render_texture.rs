@@ -357,6 +357,20 @@ impl TargetTextures {
         self.unknown.remove(&file);
     }
 
+    /// The picture of the render texture `file` names, for what draws into it other than a
+    /// camera, such as a video; asked for where it is not read yet, and none until it is, or where
+    /// no render texture that can be read is the file.
+    #[cfg(feature = "video")]
+    pub(crate) fn picture_named(&mut self, file: [u8; 16]) -> Option<Handle<Image>> {
+        if let Some(handle) = self.landed.get(&file) {
+            return Some(handle.clone());
+        }
+        if !self.unknown.contains(&file) {
+            self.wanted.insert(file);
+        }
+        None
+    }
+
     /// Says the picture `id` was made as `file` says, with `twin` where it has mipmaps: kept the
     /// size the file says on the screen as it changes, drawn into by way of its twin, and drawn
     /// again by a camera drawing only when asked.

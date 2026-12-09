@@ -65,8 +65,6 @@
 
 #[cfg(feature = "audio")]
 use std::io::Cursor;
-#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
-use std::io::{Read, Seek, SeekFrom};
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
 #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
@@ -119,9 +117,9 @@ use crate::engine::EngineOwned;
 use crate::error::{AbyssError, AbyssResult};
 #[cfg(feature = "audio")]
 use crate::game::{GameMode, GamePlay};
-use crate::hint::{AssetRef, AudioBusRef, Range, Tooltip};
+use crate::hint::{AssetRef, AudioBusRef, EntitySlot, Range, Tooltip};
 #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
-use crate::pack::Pack;
+use crate::pack::{Pack, PackWindow};
 
 pub mod bus;
 pub mod effect;
@@ -315,7 +313,7 @@ impl AudioClip {
         offset: u64,
         stored: u64,
     ) -> AbyssResult<Self> {
-        let window = PackWindow { pack, start: offset, length: stored, at: 0 };
+        let window = PackWindow::new(pack, offset, stored);
         let probe = StreamingSoundData::from_media_source(window.clone())
             .map_err(|error| unreadable(name, &error))?;
         Ok(Self { duration: probe.duration().as_secs_f64(), data: ClipData::Packed(window) })
@@ -399,52 +397,13 @@ fn unreadable(name: &str, error: &FromFileError) -> AbyssError {
 
 /// A clip's bytes in a pack, read where they are: what Symphonia streams a packed clip from.
 #[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
-#[derive(Clone)]
-struct PackWindow {
-    pack: Arc<Pack>,
-    start: u64,
-    length: u64,
-    at: u64,
-}
-
-#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
-impl Read for PackWindow {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        let left = self.length.saturating_sub(self.at);
-        let wanted = buf.len().min(usize::try_from(left).unwrap_or(usize::MAX));
-        if wanted == 0 {
-            return Ok(0);
-        }
-        let read = self.pack.read_stored(self.start + self.at, &mut buf[..wanted])?;
-        self.at += read as u64;
-        Ok(read)
-    }
-}
-
-#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
-impl Seek for PackWindow {
-    fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
-        let at = match to {
-            SeekFrom::Start(at) => i128::from(at),
-            SeekFrom::End(by) => i128::from(self.length) + i128::from(by),
-            SeekFrom::Current(by) => i128::from(self.at) + i128::from(by),
-        };
-        if at < 0 {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "before the start"));
-        }
-        self.at = u64::try_from(at).unwrap_or(u64::MAX);
-        Ok(self.at)
-    }
-}
-
-#[cfg(all(feature = "audio", not(target_arch = "wasm32")))]
 impl symphonia::core::io::MediaSource for PackWindow {
     fn is_seekable(&self) -> bool {
         true
     }
 
     fn byte_len(&self) -> Option<u64> {
-        Some(self.length)
+        Some(self.len())
     }
 }
 
@@ -626,6 +585,15 @@ pub struct AudioSource {
     /// How far its volume falls to what it ends at.
     #[reflect(@Tooltip("Past this distance it falls off no further."))]
     pub max_distance: f32,
+    /// The Video Player it plays along with, by its entity's bits; 0 for none, as it plays by
+    /// itself. Along with one, it starts, holds, seeks and stops with the video, its clip heard
+    /// from where the video is, less [`video_start`](Self::video_start); see `crate::video`.
+    #[reflect(@EntitySlot)]
+    #[reflect(@Tooltip("The Video Player it plays along with: it starts, pauses, seeks and stops with the video. Drag it here from the Hierarchy."))]
+    pub video: u64,
+    /// Where in the video it plays along with its clip starts, in seconds.
+    #[reflect(@Tooltip("Where in the video its clip starts, in seconds."))]
+    pub video_start: f32,
 }
 
 impl Default for AudioSource {
@@ -645,6 +613,8 @@ impl Default for AudioSource {
             volume_rolloff: Rolloff::Logarithmic,
             min_distance: 1.0,
             max_distance: 500.0,
+            video: 0,
+            video_start: 0.0,
         }
     }
 }
@@ -717,10 +687,32 @@ pub enum Control {
     allow(dead_code, reason = "what is asked is let go of unread in a game built without sound")
 )]
 enum Request {
-    Play { sound: Sound, clip: ClipRef, place: Place, options: PlayOptions },
-    Control { sound: Sound, control: Control },
-    PlaySource { sound: Sound, entity: Entity },
-    Bus { bus: u64, change: bus::BusChange },
+    Play {
+        sound: Sound,
+        clip: ClipRef,
+        place: Place,
+        options: PlayOptions,
+    },
+    /// A video's sound, which its Video Player made and keeps the clock of; see `crate::video`.
+    #[cfg(all(feature = "audio", feature = "video"))]
+    PlayVideo {
+        sound: Sound,
+        data: crate::video::VideoSoundCell,
+        place: Place,
+        options: PlayOptions,
+    },
+    Control {
+        sound: Sound,
+        control: Control,
+    },
+    PlaySource {
+        sound: Sound,
+        entity: Entity,
+    },
+    Bus {
+        bus: u64,
+        change: bus::BusChange,
+    },
 }
 
 /// What has been asked of sound since the engine last played what was asked, and what each sound
@@ -736,6 +728,9 @@ struct Requested {
     next: u64,
     asked: Vec<Request>,
     states: HashMap<Sound, SoundState>,
+    /// How many seconds into its clip each sound watched is, as the last frame left it: those played
+    /// along with a video, kept in step with it (`crate::video`).
+    watched: HashMap<Sound, f64>,
     /// Each clip loaded, by its path, for a sound asked for by its path.
     by_path: HashMap<String, AssetId<AudioClip>>,
     /// Paths asked for that are not loaded yet, for the world to load.
@@ -773,6 +768,28 @@ impl AudioRequests {
         }
         requested.states.insert(sound, SoundState::Waiting);
         requested.asked.push(Request::Play { sound, clip, place, options });
+        sound
+    }
+
+    /// Asks for a video's sound, `data`, to be played from `place`, and says the sound it will be:
+    /// controlled as any other sound is, its clock kept by the Video Player that made it.
+    #[cfg(all(feature = "audio", feature = "video"))]
+    pub(crate) fn play_video(
+        &self,
+        data: crate::video::VideoSoundData,
+        place: Place,
+        options: PlayOptions,
+    ) -> Sound {
+        let mut requested = self.lock();
+        requested.next += 1;
+        let sound = Sound(requested.next);
+        requested.states.insert(sound, SoundState::Waiting);
+        requested.asked.push(Request::PlayVideo {
+            sound,
+            data: crate::video::VideoSoundCell::new(data),
+            place,
+            options,
+        });
         sound
     }
 
@@ -853,6 +870,35 @@ impl AudioRequests {
         }
     }
 
+    /// Watches `sound`: how many seconds into its clip it is is kept each frame, for
+    /// [`position`](Self::position), until it is over.
+    #[cfg(all(feature = "audio", feature = "video"))]
+    pub(crate) fn watch(&self, sound: Sound) {
+        self.lock().watched.insert(sound, 0.0);
+    }
+
+    /// How many seconds into its clip a sound [`watch`](Self::watch)ed is, as the last frame left it;
+    /// none for one not watched, or over.
+    #[cfg(all(feature = "audio", feature = "video"))]
+    pub(crate) fn position(&self, sound: Sound) -> Option<f64> {
+        self.lock().watched.get(&sound).copied()
+    }
+
+    /// Keeps where each watched sound is, as `heard` says; one it says nothing of - over, or not
+    /// played yet - waits while it is waiting and is let go of otherwise.
+    #[cfg_attr(not(feature = "audio"), allow(dead_code, reason = "no sound plays"))]
+    fn keep_watched(&self, heard: impl Fn(Sound) -> Option<f64>) {
+        let mut requested = self.lock();
+        let Requested { watched, states, .. } = &mut *requested;
+        watched.retain(|&sound, at| match heard(sound) {
+            Some(now) => {
+                *at = now;
+                true
+            }
+            None => states.get(&sound) == Some(&SoundState::Waiting),
+        });
+    }
+
     /// How far along a sound is.
     pub fn state(&self, sound: Sound) -> SoundState {
         self.lock().states.get(&sound).copied().unwrap_or_default()
@@ -885,6 +931,19 @@ impl AudioRequests {
 
     fn take(&self) -> Vec<Request> {
         std::mem::take(&mut self.lock().asked)
+    }
+
+    /// What sounds already asked for were asked to do since, taken with all else asked: for the
+    /// engine's own tests of what asks.
+    #[cfg(test)]
+    pub(crate) fn take_controls(&self) -> Vec<(Sound, Control)> {
+        self.take()
+            .into_iter()
+            .filter_map(|request| match request {
+                Request::Control { sound, control } => Some((sound, control)),
+                _ => None,
+            })
+            .collect()
     }
 
     #[cfg(feature = "audio")]
@@ -1011,6 +1070,9 @@ enum Played {
     Decoded(StaticSoundHandle),
     #[cfg(not(target_arch = "wasm32"))]
     Streamed(StreamingSoundHandle<FromFileError>),
+    /// A video's sound, which its player seeks and loops itself.
+    #[cfg(feature = "video")]
+    Video(crate::video::VideoControl),
 }
 
 #[cfg(feature = "audio")]
@@ -1020,6 +1082,16 @@ impl Played {
             Self::Decoded(handle) => handle.state(),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Streamed(handle) => handle.state(),
+            #[cfg(feature = "video")]
+            Self::Video(control) => {
+                if control.is_stopped() {
+                    PlaybackState::Stopped
+                } else if control.is_paused() {
+                    PlaybackState::Paused
+                } else {
+                    PlaybackState::Playing
+                }
+            }
         }
     }
 
@@ -1028,6 +1100,8 @@ impl Played {
             Self::Decoded(handle) => handle.stop(tween),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Streamed(handle) => handle.stop(tween),
+            #[cfg(feature = "video")]
+            Self::Video(control) => control.stop(),
         }
     }
 
@@ -1036,6 +1110,8 @@ impl Played {
             Self::Decoded(handle) => handle.pause(tween),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Streamed(handle) => handle.pause(tween),
+            #[cfg(feature = "video")]
+            Self::Video(control) => control.pause(),
         }
     }
 
@@ -1044,6 +1120,8 @@ impl Played {
             Self::Decoded(handle) => handle.resume(tween),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Streamed(handle) => handle.resume(tween),
+            #[cfg(feature = "video")]
+            Self::Video(control) => control.resume(),
         }
     }
 
@@ -1052,6 +1130,8 @@ impl Played {
             Self::Decoded(handle) => handle.set_volume(decibels(volume), tween),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Streamed(handle) => handle.set_volume(decibels(volume), tween),
+            #[cfg(feature = "video")]
+            Self::Video(control) => control.set_volume(volume),
         }
     }
 
@@ -1060,6 +1140,8 @@ impl Played {
             Self::Decoded(handle) => handle.set_playback_rate(rate, tween),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Streamed(handle) => handle.set_playback_rate(rate, tween),
+            #[cfg(feature = "video")]
+            Self::Video(control) => control.set_rate(rate.0),
         }
     }
 
@@ -1069,6 +1151,9 @@ impl Played {
             Self::Decoded(handle) => handle.set_panning(pan, tween),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Streamed(handle) => handle.set_panning(pan, tween),
+            // A video's tracks are heard as they were made.
+            #[cfg(feature = "video")]
+            Self::Video(_) => {}
         }
     }
 
@@ -1078,6 +1163,9 @@ impl Played {
             Self::Decoded(handle) => handle.position(),
             #[cfg(not(target_arch = "wasm32"))]
             Self::Streamed(handle) => handle.position(),
+            // Its player keeps its time.
+            #[cfg(feature = "video")]
+            Self::Video(_) => 0.0,
         }
     }
 
@@ -1089,6 +1177,9 @@ impl Played {
             (Self::Streamed(handle), true) => handle.set_loop_region(..),
             #[cfg(not(target_arch = "wasm32"))]
             (Self::Streamed(handle), false) => handle.set_loop_region(None),
+            // Its player loops it, and its sound with it.
+            #[cfg(feature = "video")]
+            (Self::Video(_), _) => {}
         }
     }
 }
@@ -1342,33 +1433,8 @@ impl AudioOutput {
         let pan = Panning(options.pan.clamp(-1.0, 1.0));
         let fade = (options.fade_in > 0.0).then(|| over(options.fade_in));
         let start = f64::from(options.start.max(0.0));
-        let mut gain = 1.0;
-
-        let mut track = match (place, at) {
-            (Place::Nowhere, _) => None,
-            (_, Some(at)) => {
-                gain = heard(&options, self.heard_from.distance(at));
-                let builder = SpatialTrackBuilder::new()
-                    .volume(decibels(gain))
-                    .persist_until_sounds_finish(true)
-                    .attenuation_function(None)
-                    .spatialization_strength(options.spatial_blend.clamp(0.0, 1.0));
-                let listener = self.listener_id();
-                match self.mix.track(options.bus).add_spatial_sub_track(
-                    listener,
-                    vector(at),
-                    builder,
-                ) {
-                    Ok(track) => Some(track),
-                    Err(_) => {
-                        bevy_log::warn!(
-                            "A sound was not played: Kira had no room for another in the world"
-                        );
-                        return false;
-                    }
-                }
-            }
-            (_, None) => return false,
+        let Some((mut track, gain)) = self.track_for(place, &options, at) else {
+            return false;
         };
 
         let played = match &clip.data {
@@ -1396,10 +1462,9 @@ impl AudioOutput {
                         StreamingSoundData::from_cursor(Cursor::new(bytes.clone()))
                     }
                     ClipData::File(path) => StreamingSoundData::from_file(path),
-                    ClipData::Packed(window) => StreamingSoundData::from_media_source(PackWindow {
-                        at: 0,
-                        ..window.clone()
-                    }),
+                    ClipData::Packed(window) => {
+                        StreamingSoundData::from_media_source(window.from_start())
+                    }
                     ClipData::Decoded(_) | ClipData::Missing => unreachable!("matched above"),
                 };
                 let data = match data {
@@ -1429,20 +1494,106 @@ impl AudioOutput {
         };
 
         match played {
-            Ok(mut handle) => {
-                // Started while the game's time stands still: held from its first sample.
-                let held_by_time = timed == 0.0;
-                if held_by_time {
-                    handle.pause(over(0.0));
-                }
-                self.sounds.insert(
-                    sound,
-                    Playing { handle, place, track, options, paused: false, held_by_time, gain },
-                );
+            Ok(handle) => {
+                self.keep(sound, handle, place, track, options, gain, timed);
                 true
             }
             Err(error) => {
                 bevy_log::warn!("A sound was not played: {error}");
+                false
+            }
+        }
+    }
+
+    /// The track a sound played from `place` plays on, and how much of it the track lets through:
+    /// none for one heard nowhere in the world, which plays on its bus as it is, and a spatial
+    /// sub-track of its bus for one in it, at `at`. None where it cannot be played: on an entity
+    /// with no place, or with Kira out of room for another track.
+    fn track_for(
+        &mut self,
+        place: Place,
+        options: &PlayOptions,
+        at: Option<Vec3>,
+    ) -> Option<(Option<SpatialTrackHandle>, f32)> {
+        match (place, at) {
+            (Place::Nowhere, _) => Some((None, 1.0)),
+            (_, Some(at)) => {
+                let gain = heard(options, self.heard_from.distance(at));
+                let builder = SpatialTrackBuilder::new()
+                    .volume(decibels(gain))
+                    .persist_until_sounds_finish(true)
+                    .attenuation_function(None)
+                    .spatialization_strength(options.spatial_blend.clamp(0.0, 1.0));
+                let listener = self.listener_id();
+                match self.mix.track(options.bus).add_spatial_sub_track(
+                    listener,
+                    vector(at),
+                    builder,
+                ) {
+                    Ok(track) => Some((Some(track), gain)),
+                    Err(_) => {
+                        bevy_log::warn!(
+                            "A sound was not played: Kira had no room for another in the world"
+                        );
+                        None
+                    }
+                }
+            }
+            (_, None) => None,
+        }
+    }
+
+    /// Keeps a sound that started, as `handle`; one started while the game's time stands still,
+    /// at `timed` zero, held from its first sample.
+    #[allow(clippy::too_many_arguments, reason = "what a playing sound is made of, once")]
+    fn keep(
+        &mut self,
+        sound: Sound,
+        mut handle: Played,
+        place: Place,
+        track: Option<SpatialTrackHandle>,
+        options: PlayOptions,
+        gain: f32,
+        timed: f64,
+    ) {
+        let held_by_time = timed == 0.0;
+        if held_by_time {
+            handle.pause(over(0.0));
+        }
+        self.sounds.insert(
+            sound,
+            Playing { handle, place, track, options, paused: false, held_by_time, gain },
+        );
+    }
+
+    /// Starts a video's sound, `data`, from `place` as `options` say, as [`start`](Self::start)
+    /// starts a clip's: on its bus, or on a track of its own in the world.
+    #[cfg(feature = "video")]
+    fn start_video(
+        &mut self,
+        sound: Sound,
+        data: crate::video::VideoSoundData,
+        place: Place,
+        options: PlayOptions,
+        at: Option<Vec3>,
+    ) -> bool {
+        let timed = self.time_of(options.bus);
+        let Some((mut track, gain)) = self.track_for(place, &options, at) else {
+            return false;
+        };
+        let played = match &mut track {
+            Some(track) => track.play(data),
+            None => self.mix.track(options.bus).play(data),
+        };
+        match played {
+            Ok(control) => {
+                control.set_volume(options.volume);
+                control.set_rate(rate(options.pitch, timed).0);
+                self.keep(sound, Played::Video(control), place, track, options, gain, timed);
+                true
+            }
+            Err(error) => {
+                bevy_log::warn!("A video's sound was not played: {error}");
                 false
             }
         }
@@ -1495,7 +1646,12 @@ impl AudioOutput {
         self.awake.retain(|entity| by_entity.contains_key(entity));
         if mode == GameMode::Playing {
             for (entity, source, _) in sources {
-                if source.play_on_awake && self.awake.insert(*entity) && source.clip != [0; 2] {
+                // One playing along with a video starts with it, not on its own.
+                if source.play_on_awake
+                    && source.video == 0
+                    && self.awake.insert(*entity)
+                    && source.clip != [0; 2]
+                {
                     requests.play_source(*entity);
                 }
             }
@@ -1555,6 +1711,24 @@ impl AudioOutput {
                         if started { SoundState::Playing } else { SoundState::Stopped },
                     );
                 }
+                #[cfg(feature = "video")]
+                Request::PlayVideo { sound, .. }
+                    if requests.state(sound) == SoundState::Stopped => {}
+                #[cfg(feature = "video")]
+                Request::PlayVideo { sound, data, place, options } => {
+                    let at = match place {
+                        Place::Nowhere => None,
+                        Place::At(at) => Some(at),
+                        Place::On(entity) => place_of(entity),
+                    };
+                    let started = data
+                        .take()
+                        .is_some_and(|data| self.start_video(sound, data, place, options, at));
+                    requests.set(
+                        sound,
+                        if started { SoundState::Playing } else { SoundState::Stopped },
+                    );
+                }
                 Request::Control { sound, control } if waiting_sounds.contains(&sound) => {
                     if matches!(control, Control::Stop(_)) {
                         waiting.retain(
@@ -1584,6 +1758,8 @@ impl AudioOutput {
             self.sounds.remove(&sound);
             requests.set(sound, SoundState::Stopped);
         }
+        requests
+            .keep_watched(|sound| self.sounds.get(&sound).map(|playing| playing.handle.position()));
 
         self.advance(seconds);
     }

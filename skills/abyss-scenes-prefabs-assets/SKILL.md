@@ -29,6 +29,7 @@ Beside every asset file, and beside a folder once it is ticked Addressable, ther
 - `guid`: the file's identity, 32 hex digits, made once. Scenes, prefabs, `.mat` files, `PrefabRef` fields and the generated keys find the file by its identity first.
 - `import`: the import settings that differ from the defaults.
 - For a model, `clips`, `meshes`, `materials` and `blendShapes`, which its import writes. The keys of its parts are made from these.
+- For a video, `tracks`, which the editor reads from its header. The keys of its sound tracks are made from these.
 - `address`, `labels` and `group` once the file is Addressable.
 
 Rules:

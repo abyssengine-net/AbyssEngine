@@ -422,6 +422,13 @@ public sealed partial class PackBuilder
             renderTextures.Add((path, database.IdOf(path)));
         }
 
+        List<(string Path, AssetGuid Id)> videos = [];
+        foreach (string path in _project.Videos)
+        {
+            listed.Add(path);
+            videos.Add((path, database.IdOf(path)));
+        }
+
         List<Clip> clips = [];
         foreach (string path in _project.AudioClips)
         {
@@ -817,6 +824,7 @@ public sealed partial class PackBuilder
             StyleSheets = styleSheets,
             Fonts = fonts,
             RenderTextures = renderTextures,
+            Videos = videos,
             Ui = ui,
             UiProblem = unthemed,
             Time = time,
@@ -1141,6 +1149,11 @@ public sealed partial class PackBuilder
         foreach ((string path, _) in plan.RenderTextures)
         {
             kinds[path] = AssetKind.RenderTexture;
+        }
+
+        foreach ((string path, _) in plan.Videos)
+        {
+            kinds[path] = AssetKind.Video;
         }
 
         var localized = new Dictionary<string, LocalizedAsset>(StringComparer.OrdinalIgnoreCase);
@@ -1882,6 +1895,22 @@ public sealed partial class PackBuilder
                     }
                 }
 
+                // Each video as it is, never compressed, copied in by the engine a piece at a time: the
+                // platform's decoder reads it from where it is in the pack, never whole.
+                foreach ((string path, AssetGuid id) in plan.Videos.Where(video => pack.Files.Contains(video.Path)))
+                {
+                    Step(path);
+                    try
+                    {
+                        writer.AddFile(id, 0, PackEntryKind.Video, path, plan.Database.OnDisk(path));
+                        held.Add(path);
+                    }
+                    catch (AbyssException refused)
+                    {
+                        notes.Add($"{path} could not be packed, so it is not in {pack.File}: {refused.Message}");
+                    }
+                }
+
                 // Each clip file as the engine reads it, each frame's image named where it is now.
                 foreach ((string path, AssetGuid id) in plan.AnimationClips.Where(clip => pack.Files.Contains(clip.Path)))
                 {
@@ -2374,6 +2403,9 @@ public sealed partial class PackBuilder
 
         /// <summary>A render texture's file, packed as it is: what the engine makes its picture by.</summary>
         RenderTexture,
+
+        /// <summary>A video, in its pack as it is, which the platform's decoder reads from where it is there.</summary>
+        Video,
     }
 
     /// <summary>What one pack is to hold: its group, its file's name, whether it is the main one, its files under the asset root and its shaders.</summary>
@@ -2417,7 +2449,7 @@ public sealed partial class PackBuilder
         AssetCatalog Catalog,
         List<(string Address, string First, List<string> Others)> Repeated)
     {
-        public int Pieces => Images.Count + Models.Count + Materials.Count + Clips.Count + Controllers.Count + AnimationClips.Count + Shaders.Count + Scenes.Count + 1 + (Settings is null ? 0 : 1) + (Player is null ? 0 : 1) + (Mix is null ? 0 : 1) + (Sorting is null ? 0 : 1) + (Input is null ? 0 : 1) + StyleSheets.Count + Fonts.Count + RenderTextures.Count + (Ui is null ? 0 : 1) + (Time is null ? 0 : 1) + (Downloads is null ? 0 : 1) + (Layers is null ? 0 : 1) + (Localization is null ? 0 : 1) + Strings.Count + Declared.Count + DataAssets.Count;
+        public int Pieces => Images.Count + Models.Count + Materials.Count + Clips.Count + Controllers.Count + AnimationClips.Count + Shaders.Count + Scenes.Count + 1 + (Settings is null ? 0 : 1) + (Player is null ? 0 : 1) + (Mix is null ? 0 : 1) + (Sorting is null ? 0 : 1) + (Input is null ? 0 : 1) + StyleSheets.Count + Fonts.Count + RenderTextures.Count + Videos.Count + (Ui is null ? 0 : 1) + (Time is null ? 0 : 1) + (Downloads is null ? 0 : 1) + (Layers is null ? 0 : 1) + (Localization is null ? 0 : 1) + Strings.Count + Declared.Count + DataAssets.Count;
 
         /// <summary>Every animator controller, by its path and identity.</summary>
         public List<(string Path, AssetGuid Id)> Controllers { get; init; } = [];
@@ -2457,6 +2489,9 @@ public sealed partial class PackBuilder
 
         /// <summary>Every render texture, by its path and identity.</summary>
         public List<(string Path, AssetGuid Id)> RenderTextures { get; init; } = [];
+
+        /// <summary>Every video, by its path and identity.</summary>
+        public List<(string Path, AssetGuid Id)> Videos { get; init; } = [];
 
         /// <summary>The game's interface's settings, where it has a <c>settings/ui.json</c> that could be read; null otherwise.</summary>
         public UiSettings? Ui { get; init; }

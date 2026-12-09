@@ -39,6 +39,8 @@
 //! - A sound clip: the settings it plays with, 16 bytes laid out as
 //!   [`crate::audio::AudioSettings`], then the file's own bytes (WAV, OGG Vorbis, MP3 or FLAC as
 //!   given), never compressed, so a streamed clip is read in place ([`audio_entry`]).
+//! - A video: its MP4 as it is, never compressed, so its decoder reads it in place, never whole
+//!   ([`PackWriter::add_file`], [`Pack::video_window`]).
 //! - The build's settings: the game's name, its window, and its scenes, the first of which a built
 //!   game opens: `settings/build.json`, as the project keeps it.
 
@@ -210,6 +212,9 @@ const HEADER: usize = 64;
 const ENTRY: usize = 96;
 const ALIGN: u64 = 64;
 
+/// How many bytes of a file [`PackWriter::add_file`] copies at a time.
+const COPY_PIECE: usize = 1 << 20;
+
 /// What an entry holds.
 #[repr(u32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -274,6 +279,9 @@ pub enum EntryKind {
     /// A render texture's file as it is, JSON of its size and how it is drawn: what the engine makes
     /// its picture by; see [`crate::render_texture`].
     RenderTexture = 22,
+    /// A video: its file's own bytes, never compressed, which the platform's decoder reads from
+    /// where they are ([`Pack::video_window`]); see [`crate::video`].
+    Video = 23,
 }
 
 impl EntryKind {
@@ -302,6 +310,7 @@ impl EntryKind {
             20 => Self::Strings,
             21 => Self::Localized,
             22 => Self::RenderTexture,
+            23 => Self::Video,
             _ => return None,
         })
     }
@@ -414,6 +423,74 @@ impl PackWriter {
         self.put(id, part, kind, name, bytes, dependencies, false)
     }
 
+    /// Adds the file at `path` as an entry kept as it is, as [`add_stored`](Self::add_stored)
+    /// does, copied a piece at a time, so a file of any size is never held whole: a video, which
+    /// its decoder reads from where it is.
+    ///
+    /// # Errors
+    ///
+    /// As [`add`](Self::add), and [`AbyssError::InvalidPack`] where the file cannot be read.
+    pub fn add_file(
+        &mut self,
+        id: FileId,
+        part: u32,
+        kind: EntryKind,
+        name: &str,
+        path: &Path,
+        dependencies: &[FileId],
+    ) -> AbyssResult<()> {
+        self.check_free(id, part, name)?;
+        let unread = |error: std::io::Error| {
+            AbyssError::InvalidPack(format!("{} could not be read: {error}", path.display()))
+        };
+        let mut source = File::open(path).map_err(unread)?;
+
+        self.pad()?;
+        let offset = self.at;
+        let mut hasher = blake3::Hasher::new();
+        let mut piece = vec![0; COPY_PIECE];
+        let mut length = 0u64;
+        loop {
+            let read = match std::io::Read::read(&mut source, &mut piece) {
+                Ok(0) => break,
+                Ok(read) => read,
+                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(error) => return Err(unread(error)),
+            };
+            hasher.update(&piece[..read]);
+            self.file.write_all(&piece[..read]).map_err(Self::failed)?;
+            length += read as u64;
+        }
+        self.at += length;
+        self.length += length;
+
+        let mut hash = [0; 16];
+        hash.copy_from_slice(&hasher.finalize().as_bytes()[..16]);
+        self.entries.push(Entry {
+            id,
+            part,
+            kind,
+            codec: Codec::Stored,
+            offset,
+            stored: length,
+            length,
+            hash,
+            name: name.to_owned(),
+            dependencies: dependencies.to_vec(),
+        });
+        Ok(())
+    }
+
+    /// Refuses an identity and part added already.
+    fn check_free(&self, id: FileId, part: u32, name: &str) -> AbyssResult<()> {
+        if self.entries.iter().any(|entry| entry.id == id && entry.part == part) {
+            return Err(AbyssError::InvalidPack(format!(
+                "{name} is part {part} of an asset that has one already"
+            )));
+        }
+        Ok(())
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn put(
         &mut self,
@@ -425,11 +502,7 @@ impl PackWriter {
         dependencies: &[FileId],
         compress: bool,
     ) -> AbyssResult<()> {
-        if self.entries.iter().any(|entry| entry.id == id && entry.part == part) {
-            return Err(AbyssError::InvalidPack(format!(
-                "{name} is part {part} of an asset that has one already"
-            )));
-        }
+        self.check_free(id, part, name)?;
 
         let compressed = if compress { lz4_flex::block::compress(bytes) } else { Vec::new() };
         let (codec, kept): (Codec, &[u8]) = if compress && compressed.len() < bytes.len() {
@@ -774,6 +847,13 @@ impl Pack {
         }
     }
 
+    /// Where a video is in the pack and how long, for one kept as it is, as every video is: what
+    /// its decoder reads it from. `None` for an entry that was compressed, or is no video.
+    pub fn video_window(&self, entry: &Entry) -> Option<(u64, u64)> {
+        (entry.kind == EntryKind::Video && entry.codec == Codec::Stored)
+            .then_some((entry.offset, entry.stored))
+    }
+
     /// Where a clip's sound is in the pack and how long, for one kept as it is: what a clip that is
     /// streamed is read from. `None` for an entry that was compressed, or is no clip.
     pub fn audio_window(&self, entry: &Entry) -> Option<(u64, u64)> {
@@ -785,6 +865,71 @@ impl Pack {
 
     fn broken(&self, entry: &Entry, why: &str) -> AbyssError {
         refused(&self.path, &format!("{} {why}", entry.name))
+    }
+}
+
+/// An entry's bytes in a pack kept as they are, read where they are, a piece at a time: what a
+/// streamed clip and a video are read from. Each copy reads from where it is on its own.
+#[derive(Clone, Debug)]
+pub struct PackWindow {
+    pack: Arc<Pack>,
+    start: u64,
+    length: u64,
+    at: u64,
+}
+
+impl PackWindow {
+    /// The `length` bytes from `start` in `pack`, read from their first.
+    pub fn new(pack: Arc<Pack>, start: u64, length: u64) -> Self {
+        Self { pack, start, length, at: 0 }
+    }
+
+    /// How many bytes it holds.
+    pub fn len(&self) -> u64 {
+        self.length
+    }
+
+    /// Whether it holds none.
+    pub fn is_empty(&self) -> bool {
+        self.length == 0
+    }
+
+    /// The same bytes, read from their first.
+    pub fn from_start(&self) -> Self {
+        Self { at: 0, ..self.clone() }
+    }
+
+    /// The pack they are in.
+    pub fn pack(&self) -> &Arc<Pack> {
+        &self.pack
+    }
+}
+
+impl std::io::Read for PackWindow {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let left = self.length.saturating_sub(self.at);
+        let wanted = buf.len().min(usize::try_from(left).unwrap_or(usize::MAX));
+        if wanted == 0 {
+            return Ok(0);
+        }
+        let read = self.pack.read_stored(self.start + self.at, &mut buf[..wanted])?;
+        self.at += read as u64;
+        Ok(read)
+    }
+}
+
+impl Seek for PackWindow {
+    fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
+        let at = match to {
+            SeekFrom::Start(at) => i128::from(at),
+            SeekFrom::End(by) => i128::from(self.length) + i128::from(by),
+            SeekFrom::Current(by) => i128::from(self.at) + i128::from(by),
+        };
+        if at < 0 {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "before the start"));
+        }
+        self.at = u64::try_from(at).unwrap_or(u64::MAX);
+        Ok(self.at)
     }
 }
 

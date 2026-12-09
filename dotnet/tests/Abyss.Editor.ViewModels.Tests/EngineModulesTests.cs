@@ -53,6 +53,19 @@ public sealed class EngineModulesTests
         Assert.Equal([EngineModules.Gamepads], EngineModules.Found(Built(Pack(false, "scenes/main.scene", "textures/hero.png"))));
     }
 
+    /// <summary>A game plays video where any pack holds one, and so sound, which a video's tracks play through.</summary>
+    [Fact]
+    public void AGameUsesVideoAndSoundWhereAPackHoldsAVideo()
+    {
+        Assert.Equal(
+            [EngineModules.Audio, EngineModules.Gamepads, EngineModules.Video],
+            EngineModules.Found(Built(Pack(false, "scenes/main.scene", "videos/intro.MP4"))));
+        Assert.Equal(
+            [EngineModules.Audio, EngineModules.Gamepads, EngineModules.Video],
+            EngineModules.Found(Built(Pack(false, "scenes/main.scene"), Pack(true, "cutscenes/end.m4v"))));
+        Assert.Equal([EngineModules.Gamepads], EngineModules.Found(Built(Pack(false, "videos/intro.mov"))));
+    }
+
     /// <summary>
     /// What the build wrote of the modules it built the executable with is read back, the last such
     /// line, and said in the log with what was left out.
@@ -66,11 +79,11 @@ public sealed class EngineModulesTests
         Assert.Null(EngineModules.Said("  Restored\n  abyss: built game.exe\n"));
 
         Assert.Equal(
-            "Orbit's executable has the engine's modules gamepads and ui, and is built without audio and 3d, as nothing in it uses them",
+            "Orbit's executable has the engine's modules gamepads and ui, and is built without audio, 3d and video, as nothing in it uses them",
             EngineModules.Told("Orbit", [EngineModules.Gamepads, EngineModules.Ui]));
-        Assert.Equal("Orbit's executable has the engine's modules audio, gamepads, ui and 3d", EngineModules.Told("Orbit", EngineModules.All));
+        Assert.Equal("Orbit's executable has the engine's modules audio, gamepads, ui, 3d and video", EngineModules.Told("Orbit", EngineModules.All));
         Assert.Equal(
-            "Orbit's executable has the engine's modules none, and is built without audio, gamepads, ui and 3d, as nothing in it uses them",
+            "Orbit's executable has the engine's modules none, and is built without audio, gamepads, ui, 3d and video, as nothing in it uses them",
             EngineModules.Told("Orbit", []));
     }
 

@@ -62,6 +62,9 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
     /// <summary>Whether it is a render texture, which a camera draws into and whose size the inspector edits.</summary>
     public bool IsRenderTexture => Flavor == AssetFlavor.RenderTexture;
 
+    /// <summary>Whether it is a video, which a Video Player plays.</summary>
+    public bool IsVideo => Flavor == AssetFlavor.Video;
+
     /// <summary>
     /// What a localized asset is, as its default's kind says - a localized image, sound or font - read
     /// from the file as the project is scanned, and again only once it has been written since; null
@@ -182,6 +185,7 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
         AssetFlavor.Text => ["Text"],
         AssetFlavor.StringTable => ["StringTable", "Strings"],
         AssetFlavor.Localized => ["Localized", "LocalizedAsset"],
+        AssetFlavor.Video => ["Video", "VideoClip"],
         _ => [],
     };
 
@@ -194,7 +198,7 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
     public bool Loadable => AssetPath is not null && Flavor is AssetFlavor.Image or AssetFlavor.Model or AssetFlavor.Prefab or AssetFlavor.Material or AssetFlavor.Scene or AssetFlavor.Audio;
 
     /// <summary>Whether the engine or the editor uses it: a file of a kind it reads, which the panel draws plainly rather than faint.</summary>
-    public bool Usable => Loadable || IsScript || IsShader || (IsController && AssetPath is not null) || (IsAnimationClip && AssetPath is not null) || (IsUiDocument && AssetPath is not null) || (IsStyleSheet && AssetPath is not null) || IsRust || IsWebScript || (IsDataAsset && AssetPath is not null) || (IsFont && AssetPath is not null) || (IsText && AssetPath is not null) || (IsStringTable && AssetPath is not null) || (IsLocalized && AssetPath is not null);
+    public bool Usable => Loadable || IsScript || IsShader || (IsController && AssetPath is not null) || (IsAnimationClip && AssetPath is not null) || (IsUiDocument && AssetPath is not null) || (IsStyleSheet && AssetPath is not null) || IsRust || IsWebScript || (IsDataAsset && AssetPath is not null) || (IsFont && AssetPath is not null) || (IsText && AssetPath is not null) || (IsStringTable && AssetPath is not null) || (IsLocalized && AssetPath is not null) || (IsVideo && AssetPath is not null);
 
     /// <summary>
     /// Whether there is anything to do with it from its row: open a prefab or a model on its own, a
@@ -206,9 +210,9 @@ public sealed class AssetEntryViewModel : ProjectItemViewModel
 
     /// <summary>
     /// Whether it opens in the system's program for its kind, as a double-click in the file manager opens
-    /// it: an image, a sound or a text file of the project's, to paint, edit or write it there.
+    /// it: an image, a sound, a video or a text file of the project's, to paint, edit, watch or write it there.
     /// </summary>
-    public bool OpensOutside => AssetPath is not null && Flavor is AssetFlavor.Image or AssetFlavor.Audio or AssetFlavor.Text;
+    public bool OpensOutside => AssetPath is not null && Flavor is AssetFlavor.Image or AssetFlavor.Audio or AssetFlavor.Video or AssetFlavor.Text;
 
     /// <summary>
     /// Whether this file is a prefab that can be built inside the scene that is open - a prefab, or a

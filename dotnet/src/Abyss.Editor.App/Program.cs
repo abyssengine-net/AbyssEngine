@@ -1424,6 +1424,9 @@ internal static partial class Program
                 editor.Clips.Sync();
                 editor.Models.Sync();
 
+                // And a video's sound tracks read again into its sidecar, for its keys.
+                editor.Project.SyncVideos();
+
                 // And a material's picture drawn again where an image it names was saved over.
                 editor.MaterialPictures.Sync();
 

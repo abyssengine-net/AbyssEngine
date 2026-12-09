@@ -168,6 +168,9 @@ pub fn enable_assets(app: &mut App, root: Option<&str>) {
     // And render textures, which a camera draws into in place of the screen, in a world with no
     // renderer as in a drawn one; see `crate::render_texture`.
     crate::render_texture::install(app);
+    // And Video Players, which a world with no renderer holds and saves as a drawn one does, and
+    // plays where it has the video module; see `crate::video`.
+    crate::video::install(app);
     // And Parallax 2D, which a world with no renderer holds and saves as a drawn one does; see
     // `crate::parallax`.
     crate::parallax::install(app);
@@ -374,6 +377,8 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // What fills a render texture with mipmaps, and leaves out a camera drawing into one only when
     // asked between; see `crate::render_texture`.
     crate::render_texture::install_rendering(app);
+    // What draws a video's picture into its render texture; see `crate::video`.
+    crate::video::install_rendering(app);
     // What draws a Parallax 2D layer where the game's camera would see it; see `crate::parallax`.
     crate::parallax::install_rendering(app);
     // What moves a following camera after its target, and shakes a camera; see

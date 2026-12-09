@@ -1186,6 +1186,9 @@ public sealed class ProjectViewModel
 
         // And the shaders' identities with the assets', which a scan of the assets has read already.
         ReadShaders();
+
+        // And each video's sound tracks, for its keys: one come since is read.
+        SyncVideos();
         Identified?.Invoke();
 
         Scanned?.Invoke();
@@ -1734,6 +1737,45 @@ public sealed class ProjectViewModel
     /// <summary>Every render texture under the assets, by its path there, in order: what a camera's Target Texture, a material's texture slot, a sprite and a UI image offer, and what a pack holds.</summary>
     public IReadOnlyList<string> RenderTextures =>
         AssetsWhere(entry => entry.IsRenderTexture);
+
+    /// <summary>Every video under the assets, by its path there, in order: what a Video Player's Video offers.</summary>
+    public IReadOnlyList<string> Videos =>
+        AssetsWhere(entry => entry.IsVideo);
+
+    /// <summary>Each video's length and the time it was written as its sound tracks were last read, by its path under the assets.</summary>
+    private readonly Dictionary<string, (long Length, DateTime Written)> _videosRead = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Reads the sound tracks of each video come or saved over since from its header into its sidecar: what the build
+    /// names the keys of its tracks by, <c>Addresses.Cutscenes.Intro.Tracks.Music</c>, which it cannot read from the video
+    /// itself. Nothing is decoded. A video that cannot be read keeps what its sidecar says, and its Inspector says why.
+    /// </summary>
+    public void SyncVideos()
+    {
+        if (_database.Root.Length == 0)
+        {
+            return;
+        }
+
+        foreach (string path in Videos)
+        {
+            var file = new FileInfo(_database.OnDisk(path));
+            if (!file.Exists || (_videosRead.TryGetValue(path, out (long Length, DateTime Written) read) && read == (file.Length, file.LastWriteTimeUtc)))
+            {
+                continue;
+            }
+
+            _videosRead[path] = (file.Length, file.LastWriteTimeUtc);
+            try
+            {
+                _database.SetVideoTracks(path, VideoTrackName.Of(VideoFiles.Describe(file.FullName)));
+            }
+            catch (Abyss.Native.AbyssException)
+            {
+                // Said where it is selected; its sidecar keeps the tracks read before.
+            }
+        }
+    }
 
     /// <summary>Every font under the assets, by its path there, in order: what a pack holds where a stylesheet names it.</summary>
     public IReadOnlyList<string> Fonts =>
@@ -3244,6 +3286,7 @@ public sealed class ProjectViewModel
             { IsShader: true } shader => new ShaderViewModel(shader.Path, InShaders(shader.Path), OnDisk(shader.Path), Variants, RequestOpen),
             { IsMaterial: true, AssetPath: { } material } => new MaterialFileViewModel(entry.Path, material, () => Shaders, ReadAsset, IdentityOf, PackageNameOf),
             { IsAudio: true, AssetPath: { } clip } when _database.Root.Length > 0 => new AudioClipViewModel(_database, entry.Path, clip, AudioApplied, Clips),
+            { IsVideo: true, AssetPath: not null } => new VideoFileViewModel(entry.Path, OnDisk(entry.Path)),
             { IsController: true, AssetPath: { } controller } => new ControllerFileViewModel(controller, OnDisk(entry.Path)),
             { IsAnimationClip: true, AssetPath: { } clip } => new AnimationClipFileViewModel(clip, OnDisk(entry.Path), change => ClipEdited?.Invoke(change)),
             { IsRenderTexture: true, AssetPath: { } texture } => new RenderTextureFileViewModel(texture, OnDisk(entry.Path), change => RenderTextureEdited?.Invoke(change)),
@@ -3284,7 +3327,7 @@ public sealed class ProjectViewModel
         if (inspected is not null
             && _database.Root.Length > 0
             && entry is { AssetPath: { } held }
-            && (entry.Flavor is AssetFlavor.Image or AssetFlavor.Model or AssetFlavor.Material or AssetFlavor.Prefab or AssetFlavor.Scene or AssetFlavor.Audio or AssetFlavor.Controller or AssetFlavor.AnimationClip or AssetFlavor.Localized or AssetFlavor.RenderTexture || entry.IsStringTable))
+            && (entry.Flavor is AssetFlavor.Image or AssetFlavor.Model or AssetFlavor.Material or AssetFlavor.Prefab or AssetFlavor.Scene or AssetFlavor.Audio or AssetFlavor.Controller or AssetFlavor.AnimationClip or AssetFlavor.Localized or AssetFlavor.RenderTexture or AssetFlavor.Video || entry.IsStringTable))
         {
             inspected.Address = new AddressViewModel(_database, held, _home);
         }

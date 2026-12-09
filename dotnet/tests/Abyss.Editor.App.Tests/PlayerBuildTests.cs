@@ -146,12 +146,16 @@ public sealed class PlayerBuildTests : IDisposable
         Assert.Equal("\"audio\", \"gamepads\", \"3d\"", Features("-p:AbyssEngineModulesFound=gamepads"));
         Assert.Equal("\"audio\", \"gamepads\", \"ui\", \"3d\"", Features("-p:AbyssEngineModulesFound=gamepads%3Bui"));
         Assert.Equal("\"audio\", \"3d\"", Features("-p:AbyssEngineModulesFound=none"));
-        Assert.Equal("\"audio\", \"gamepads\", \"ui\", \"3d\"", Features());
+        Assert.Equal("\"audio\", \"gamepads\", \"ui\", \"3d\", \"video\"", Features());
         Assert.Equal("\"ui\"", Features("-p:AbyssEngineModules=ui"));
 
         // A word inside a longer string is not the component's name.
         File.WriteAllBytes(library, [.. BitConverter.GetBytes("PointLights".Length), .. System.Text.Encoding.Unicode.GetBytes("PointLights\0")]);
         Assert.Equal("\"gamepads\"", Features("-p:AbyssEngineModulesFound=gamepads"));
+
+        // A video's sound plays through the engine's audio, so code that plays one has both.
+        File.WriteAllBytes(library, "\0abyss_video_play\0"u8.ToArray());
+        Assert.Equal("\"audio\", \"gamepads\", \"video\"", Features("-p:AbyssEngineModulesFound=gamepads"));
     }
 
     private Dictionary<string, string> Player(params string[] more) =>

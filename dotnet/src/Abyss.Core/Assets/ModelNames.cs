@@ -85,9 +85,26 @@ public sealed record BlendShapeName(string Name, int Index)
 }
 
 /// <summary>
+/// One of a video's sound tracks, as the video's sidecar keeps it for the key the build writes of it:
+/// <c>Addresses.Cutscenes.Intro.Tracks.Music</c>.
+/// </summary>
+/// <param name="Name">What the video calls it; empty for nothing.</param>
+/// <param name="Language">Its language as the video says it, <c>eng</c>; <c>und</c> or empty for none.</param>
+/// <param name="ByDefault">Whether it plays by default; the others start muted.</param>
+public sealed record VideoTrackName(string Name, string Language, bool ByDefault)
+{
+    /// <summary>Every sound track of a video, in its order, as <see cref="VideoFiles.Describe"/> reads them.</summary>
+    public static IReadOnlyList<VideoTrackName> Of(VideoDescription described)
+    {
+        ArgumentNullException.ThrowIfNull(described);
+        return [.. described.Tracks.Select(track => new VideoTrackName(track.Name, track.Language, track.PlaysByDefault))];
+    }
+}
+
+/// <summary>
 /// What a model's sidecar keeps of its import: its clips, its meshes' parts, its materials and its
 /// blend shapes, by their names, for the build's keys; and what packages bake of its meshes as it is
-/// imported.
+/// imported. A video's keeps its sound tracks the same way.
 /// </summary>
 /// <param name="Clips">Its clips' names, in the order its import found them.</param>
 /// <param name="Meshes">Its meshes' parts, in the order its import found them.</param>
@@ -103,11 +120,14 @@ internal sealed record ModelNames(IReadOnlyList<string> Clips, IReadOnlyList<Mes
     /// <summary>Its meshes' blend shapes, each once, in the order its import found them.</summary>
     internal IReadOnlyList<BlendShapeName> Shapes { get; init; } = [];
 
+    /// <summary>A video's sound tracks, in its order.</summary>
+    internal IReadOnlyList<VideoTrackName> Tracks { get; init; } = [];
+
     /// <summary>Whether it keeps nothing, which a sidecar then leaves out.</summary>
-    internal bool SaysNothing => Clips.Count == 0 && Meshes.Count == 0 && Materials.Count == 0 && Bakes.Count == 0 && Shapes.Count == 0;
+    internal bool SaysNothing => Clips.Count == 0 && Meshes.Count == 0 && Materials.Count == 0 && Bakes.Count == 0 && Shapes.Count == 0 && Tracks.Count == 0;
 
     /// <summary>Whether it keeps what <paramref name="other"/> does.</summary>
     internal bool Same(ModelNames other) =>
         Clips.SequenceEqual(other.Clips, StringComparer.Ordinal) && Meshes.SequenceEqual(other.Meshes) && Materials.SequenceEqual(other.Materials)
-        && Bakes.SequenceEqual(other.Bakes, StringComparer.Ordinal) && Shapes.SequenceEqual(other.Shapes);
+        && Bakes.SequenceEqual(other.Bakes, StringComparer.Ordinal) && Shapes.SequenceEqual(other.Shapes) && Tracks.SequenceEqual(other.Tracks);
 }

@@ -693,6 +693,67 @@ public sealed class AssetDatabase
     private ModelNames NamesOf(string source) => _named.GetValueOrDefault(source) ?? ModelNames.None;
 
     /// <summary>
+    /// A video's sound tracks, as the editor read them from its header and its sidecar keeps them: what
+    /// the build names the keys of its tracks by, <c>Addresses.Cutscenes.Intro.Tracks.Music</c>, which it
+    /// cannot read from the video itself. None for a video not read since, or with no sound.
+    /// </summary>
+    /// <param name="path">A path relative to the root.</param>
+    public IReadOnlyList<VideoTrackName> VideoTracksOf(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return NamesOf(Source(path)).Tracks;
+    }
+
+    /// <summary>
+    /// Writes down a video's sound tracks, as its header lists them, keeping everything else its
+    /// sidecar says; nothing is written where they are what it keeps already, so a video read again
+    /// unchanged leaves its sidecar alone.
+    /// </summary>
+    /// <param name="path">A path relative to the root.</param>
+    /// <param name="tracks">Its sound tracks, in the file's order: <see cref="VideoTrackName.Of"/>.</param>
+    /// <returns>Whether they are written; a complaint is in <see cref="Notes"/> where they could not be.</returns>
+    public bool SetVideoTracks(string path, IReadOnlyList<VideoTrackName> tracks)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(tracks);
+
+        string source = Source(path);
+        ModelNames was = NamesOf(source);
+        ModelNames names = was with { Tracks = [.. tracks] };
+        if (was.Same(names))
+        {
+            return true;
+        }
+
+        bool held = _named.ContainsKey(source);
+        if (names.SaysNothing)
+        {
+            _named.Remove(source);
+        }
+        else
+        {
+            _named[source] = names;
+        }
+
+        if (Set(source, SettingsOf(source), ClipsOf(source), MaterialsOf(source), AudioOf(source), SpritesOf(source)))
+        {
+            _keys = null;
+            return true;
+        }
+
+        if (held)
+        {
+            _named[source] = was;
+        }
+        else
+        {
+            _named.Remove(source);
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Writes down a model's clips by their names, as its import found them, keeping everything else
     /// its sidecar says; nothing is written where they are what it keeps already, so a model imported
     /// again unchanged leaves its sidecar alone.
@@ -725,7 +786,7 @@ public sealed class AssetDatabase
         ArgumentNullException.ThrowIfNull(materials);
 
         string source = Source(path);
-        var names = new ModelNames([.. clips], [.. meshes], [.. materials]) { Bakes = NamesOf(source).Bakes, Shapes = [.. shapes ?? []] };
+        var names = new ModelNames([.. clips], [.. meshes], [.. materials]) { Bakes = NamesOf(source).Bakes, Shapes = [.. shapes ?? []], Tracks = NamesOf(source).Tracks };
         if (NamesOf(source).Same(names))
         {
             return true;
@@ -1278,6 +1339,7 @@ public sealed class AssetDatabase
                     own.Add(new AddressEntry(address.Address, file, IdOf(file).ToString(), kind.Kind, kind.Word, ClipNamesOf(file), [.. MeshPartsOf(file).Select(part => new AddressMesh(part.Label, part.Mesh, part.Material))], [.. MaterialSlotsOf(file).Select(slot => new AddressMaterial(slot.Label, slot.Name))])
                     {
                         Shapes = [.. BlendShapesOf(file).Select(shape => new AddressShape(shape.Name, shape.Index))],
+                        Tracks = [.. VideoTracksOf(file).Select(track => new AddressTrack(track.Name, track.Language, track.ByDefault))],
                     });
                 }
             }
@@ -1691,9 +1753,24 @@ public sealed class AssetDatabase
             }
         }
 
-        return clips.Count == 0 && meshes.Count == 0 && materials.Count == 0 && bakes.Count == 0 && shapes.Count == 0
+        var tracks = new List<VideoTrackName>();
+        if (root.TryGetProperty("tracks", out JsonElement listedTracks) && listedTracks.ValueKind == JsonValueKind.Array)
+        {
+            foreach (JsonElement track in listedTracks.EnumerateArray())
+            {
+                if (track.ValueKind == JsonValueKind.Object)
+                {
+                    tracks.Add(new VideoTrackName(
+                        track.TryGetProperty("name", out JsonElement named) && named.ValueKind == JsonValueKind.String ? named.GetString()! : string.Empty,
+                        track.TryGetProperty("language", out JsonElement spoken) && spoken.ValueKind == JsonValueKind.String ? spoken.GetString()! : string.Empty,
+                        track.TryGetProperty("default", out JsonElement plays) && plays.ValueKind == JsonValueKind.True));
+                }
+            }
+        }
+
+        return clips.Count == 0 && meshes.Count == 0 && materials.Count == 0 && bakes.Count == 0 && shapes.Count == 0 && tracks.Count == 0
             ? ModelNames.None
-            : new ModelNames(clips, meshes, materials) { Bakes = bakes, Shapes = shapes };
+            : new ModelNames(clips, meshes, materials) { Bakes = bakes, Shapes = shapes, Tracks = tracks };
     }
 
     /// <summary>The version a sidecar says it is; zero for one that says none.</summary>
@@ -2304,6 +2381,23 @@ public sealed class AssetDatabase
                     writer.WriteStartObject();
                     writer.WriteString("name", shape.Name);
                     writer.WriteNumber("index", shape.Index);
+                    writer.WriteEndObject();
+                }
+
+                writer.WriteEndArray();
+            }
+
+            // A video's sound tracks, for their keys, each by its name, its language and whether it
+            // plays by default, as its header lists them.
+            if (named is { Tracks.Count: > 0 })
+            {
+                writer.WriteStartArray("tracks");
+                foreach (VideoTrackName track in named.Tracks)
+                {
+                    writer.WriteStartObject();
+                    writer.WriteString("name", track.Name);
+                    writer.WriteString("language", track.Language);
+                    writer.WriteBoolean("default", track.ByDefault);
                     writer.WriteEndObject();
                 }
 

@@ -1,5 +1,6 @@
 using Abyss.Core;
 using Abyss.Core.Scenes;
+using Abyss.Core.Tests;
 using Abyss.Editor.ViewModels;
 using Abyss.Tooling;
 
@@ -851,6 +852,140 @@ public sealed class PackBuilderTests : IDisposable
         World player = Ready(Path.Combine(_game, "player", "assets"));
         player.MountPack(Packed);
         Assert.Equal([1, 2, 3, 4], player.ReadFile(new FileRef(ground)));
+    }
+
+    /// <summary>
+    /// A video a scene's Video Player names goes into the pack as it is, never compressed, and nothing beside it; a
+    /// world with nothing but the pack finds it there and reads its length and its sound track from where it is.
+    /// </summary>
+    [Fact]
+    public void AVideoASceneNamesGoesIntoThePackAndIsFoundThere()
+    {
+        Directory.CreateDirectory(Path.Combine(Assets, "cutscenes"));
+        byte[] movie = TestMovies.Header(2.5, "Voices");
+        File.WriteAllBytes(Path.Combine(Assets, "cutscenes", "intro.mp4"), movie);
+        EditorViewModel editor = Editor(Ready(Assets), Assets);
+        AssetGuid intro = editor.Project.Database.IdOf("cutscenes/intro.mp4");
+        var level = new SceneDocument();
+        level.Entities.Add(new SceneEntity
+        {
+            Name = "Screen",
+            Components =
+            [
+                new SceneComponent { Name = "Transform", Fields = [] },
+                new SceneComponent
+                {
+                    Name = "VideoPlayer",
+                    Fields = [new SceneField("play_on_awake", [0]), SceneField.Referring("video", FieldAsset.Video, intro, "cutscenes/intro.mp4")],
+                },
+            ],
+        });
+        using (FileStream written = File.Create(Path.Combine(Assets, "scenes", "level.scene")))
+        {
+            SceneJson.Write(level, written);
+        }
+
+        editor.Show();
+        editor.Pack.Start(Packed);
+        Built(editor);
+        PackBuilt made = Assert.IsType<PackBuilt>(editor.Pack.Last);
+        Assert.True(made.Written is not null, string.Join("; ", made.Notes));
+        Assert.False(Directory.Exists(Path.Combine(Path.GetDirectoryName(Packed)!, "videos")));
+        using (Pack pack = Pack.Open(Packed))
+        {
+            (PackEntryKind kind, long length) = pack.Find("cutscenes/intro.mp4");
+            Assert.Equal((PackEntryKind.Video, movie.LongLength), (kind, length));
+            Assert.Equal(movie, pack.Read("cutscenes/intro.mp4"));
+        }
+
+        World player = Ready(Path.Combine(_game, "player", "assets"));
+        player.MountPack(Packed);
+        SceneId scene = player.SceneLoader.Load("scenes/level.scene", SceneMode.Additive);
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (waited.Elapsed < TimeSpan.FromSeconds(30) && player.SceneLoader.StateOf(scene) != SceneState.Active)
+        {
+            player.SceneLoader.Step();
+            player.Tick();
+            Thread.Sleep(1);
+        }
+
+        Assert.Equal(SceneState.Active, player.SceneLoader.StateOf(scene));
+        ulong screen = Assert.Single(player.EntitiesIn(scene));
+        for (int tick = 0; tick < 100 && player.Videos.TrackCountOf(screen) == 0; tick++)
+        {
+            player.RunBevyFrame();
+            player.Tick();
+        }
+
+        Assert.Equal(2.5, player.Videos.LengthOf(screen), 3);
+        VideoTrack voices = Assert.NotNull(player.Videos.TrackOf(screen, 0));
+        Assert.Equal(("Voices", "eng", true), (voices.Name, voices.Language, voices.PlaysByDefault));
+    }
+
+    /// <summary>
+    /// A video ticked Addressable has its sound tracks read into its sidecar as the project is scanned, for its key, and
+    /// goes into the pack though no scene names it; a world with nothing but the pack plays it on a Video Player by its
+    /// address and finds a track by its key. One in an add-on's group goes into the add-on, which brings it along.
+    /// </summary>
+    [Fact]
+    public void AnAddressableVideoIsPackedAndPlayedByItsKey()
+    {
+        Directory.CreateDirectory(Path.Combine(Assets, "cutscenes"));
+        File.WriteAllBytes(Path.Combine(Assets, "cutscenes", "intro.mp4"), TestMovies.Header(1.5, "Music", "Voices"));
+        File.WriteAllBytes(Path.Combine(Assets, "cutscenes", "bonus.mp4"), TestMovies.Header(1, "Music"));
+        var groups = new AddressableSettings();
+        groups.Add("Extras");
+        groups.AddOns.Add("Extras");
+        groups.Write(_game);
+        EditorViewModel editor = Editor(Ready(Assets), Assets);
+        AssetDatabase database = editor.Project.Database;
+        Assert.Equal([new VideoTrackName("Music", "eng", true), new VideoTrackName("Voices", "eng", false)], database.VideoTracksOf("cutscenes/intro.mp4"));
+        Assert.True(database.SetAddress("cutscenes/intro.mp4", new AssetAddress("intro")));
+        Assert.True(database.SetAddress("cutscenes/bonus.mp4", new AssetAddress("bonus", null, "Extras")));
+        Assert.Equal("Addresses.Intro", database.KeyOf("cutscenes/intro.mp4"));
+        AssetGuid intro = database.IdOf("cutscenes/intro.mp4");
+
+        editor.Show();
+        editor.Pack.Start(Packed);
+        Built(editor);
+        PackBuilt made = Assert.IsType<PackBuilt>(editor.Pack.Last);
+        Assert.True(made.Written is not null, string.Join("; ", made.Notes));
+        Assert.DoesNotContain(made.Notes, note => note.Contains("bonus.mp4", StringComparison.Ordinal));
+        using (Pack main = Pack.Open(Packed))
+        {
+            Assert.Equal(PackEntryKind.Video, main.Find("cutscenes/intro.mp4").Kind);
+            Assert.Equal(PackEntryKind.None, main.Find("cutscenes/bonus.mp4").Kind);
+        }
+
+        PackMade extras = Assert.Single(made.Packs, one => one.AddOn);
+        using (Pack addOn = Pack.Open(extras.File))
+        {
+            Assert.Equal(PackEntryKind.Video, addOn.Find("cutscenes/bonus.mp4").Kind);
+        }
+
+        World player = Ready(Path.Combine(_game, "player", "assets"));
+        player.MountPack(Packed);
+        var document = new SceneDocument();
+        document.Entities.Add(new SceneEntity
+        {
+            Name = "Screen",
+            Components =
+            [
+                new SceneComponent { Name = "Transform", Fields = [] },
+                new SceneComponent { Name = "VideoPlayer", Fields = [new SceneField("play_on_awake", [0])] },
+            ],
+        });
+        ulong screen = SceneFile.Apply(player, document).Entities[0];
+        player.Videos.Play(screen, new VideoAddress("intro"));
+        for (int tick = 0; tick < 100 && player.Videos.TrackCountOf(screen) == 0; tick++)
+        {
+            player.RunBevyFrame();
+            player.Tick();
+        }
+
+        Assert.Equal(1.5, player.Videos.LengthOf(screen), 3);
+        VideoTrack voices = Assert.NotNull(player.Videos.TrackOf(screen, new VideoTrackKey("Voices", 1, intro.ToString())));
+        Assert.Equal(("Voices", false), (voices.Name, voices.PlaysByDefault));
     }
 
     /// <summary>

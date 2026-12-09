@@ -77,7 +77,7 @@ public sealed class SaveWatcher : IDisposable
     /// which <see cref="ProjectWatcher"/>, hearing names alone, does not hear.
     /// </summary>
     public static IReadOnlyList<string> ImportedFiles { get; } =
-        [.. TextureImporter.Extensions.Concat(ModelImporter.Extensions).Concat([".bin", ".mtl"]).Concat(AudioImport.Extensions).Select(extension => "*" + extension)];
+        [.. TextureImporter.Extensions.Concat(ModelImporter.Extensions).Concat([".bin", ".mtl"]).Concat(AudioImport.Extensions).Concat(VideoFiles.Extensions).Select(extension => "*" + extension)];
 
     /// <summary>Whether the folder is being watched.</summary>
     public bool Watching => _watcher is not null;

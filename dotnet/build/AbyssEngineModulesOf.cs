@@ -96,6 +96,12 @@ public sealed class AbyssEngineModulesOf : Task
             }
         }
 
+        // A video's sound tracks are heard through the engine's audio.
+        if (used.Contains("video") && used.Add("audio"))
+        {
+            Log.LogMessage(MessageImportance.High, "abyss: the game uses the engine's audio, as its videos are heard through it");
+        }
+
         Modules = Items(all.Where(used.Contains));
         return true;
     }

@@ -99,6 +99,8 @@ pub mod log;
 #[cfg(target_os = "android")]
 pub mod logcat;
 pub mod material_values;
+#[cfg(all(windows, any(feature = "editor", feature = "video")))]
+mod media_foundation;
 pub mod model;
 pub mod native;
 pub mod net;
@@ -160,6 +162,7 @@ pub mod time;
 pub mod trail;
 pub mod tween;
 pub mod ui;
+pub mod video;
 pub mod volumetric;
 #[cfg(target_arch = "wasm32")]
 pub mod web;

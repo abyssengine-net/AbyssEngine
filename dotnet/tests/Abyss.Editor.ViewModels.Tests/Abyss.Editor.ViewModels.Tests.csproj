@@ -14,9 +14,10 @@
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- A test's models imported as the editor imports them, as the engine's own tests do it. -->
+  <!-- A test's models imported as the editor imports them, and its videos' headers, as the engine's own tests make them. -->
   <ItemGroup>
     <Compile Include="..\Abyss.Core.Tests\TestModels.cs" Link="TestModels.cs" />
+    <Compile Include="..\Abyss.Core.Tests\TestMovies.cs" Link="TestMovies.cs" />
   </ItemGroup>
 
   <ItemGroup>

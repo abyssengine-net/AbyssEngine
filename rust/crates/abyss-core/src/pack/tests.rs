@@ -93,6 +93,49 @@ fn an_entry_added_twice_is_refused() {
     assert!(matches!(again, Err(AbyssError::InvalidPack(why)) if why.contains("has one already")));
 }
 
+/// A file added as it is - larger than a piece of the copy - comes back whole, never compressed,
+/// though it would compress, its hash checked as any entry's is; a video's window is where its
+/// bytes are, read in place a piece at a time and sought. A file that cannot be read, or an
+/// identity and part added already, is refused.
+#[test]
+fn a_file_added_as_it_is_is_read_where_it_is() {
+    let scratch = Scratch::new("file");
+    let source = scratch.file("movie.mp4");
+    let bytes: Vec<u8> = (0..COPY_PIECE * 2 + 1000).map(|at| (at / 7) as u8).collect();
+    std::fs::write(&source, &bytes).unwrap();
+    let path = scratch.file(MAIN);
+    let mut writer = PackWriter::create(&path, [5; 16]).unwrap();
+    writer.add(id(1), 0, EntryKind::Scene, "scenes/first.scene", &[1, 2, 3], &[]).unwrap();
+    writer.add_file(id(2), 0, EntryKind::Video, "videos/movie.mp4", &source, &[]).unwrap();
+    let again = writer.add_file(id(2), 0, EntryKind::Video, "videos/movie.mp4", &source, &[]);
+    assert!(matches!(again, Err(AbyssError::InvalidPack(why)) if why.contains("has one already")));
+    let missing = writer.add_file(id(3), 0, EntryKind::Video, "x.mp4", &scratch.file("x.mp4"), &[]);
+    assert!(
+        matches!(missing, Err(AbyssError::InvalidPack(why)) if why.contains("could not be read"))
+    );
+    assert_eq!(writer.finish().unwrap().length, 3 + bytes.len() as u64);
+
+    let pack = Arc::new(Pack::open(&path).unwrap());
+    let video = pack.named("videos/movie.mp4").unwrap().clone();
+    assert_eq!(
+        (video.codec, video.length, video.offset % ALIGN),
+        (Codec::Stored, bytes.len() as u64, 0)
+    );
+    assert_eq!(pack.read(&video).unwrap(), bytes);
+    assert!(pack.video_window(pack.named("scenes/first.scene").unwrap()).is_none());
+
+    let (start, length) = pack.video_window(&video).unwrap();
+    let mut window = PackWindow::new(pack, start, length);
+    let mut read = Vec::new();
+    std::io::Read::read_to_end(&mut window, &mut read).unwrap();
+    assert_eq!(read, bytes);
+    window.seek(SeekFrom::End(-1000)).unwrap();
+    let mut tail = [0; 1000];
+    std::io::Read::read_exact(&mut window, &mut tail).unwrap();
+    assert_eq!(tail, bytes[bytes.len() - 1000..]);
+    assert!(window.seek(SeekFrom::Current(-(length as i64) - 1)).is_err());
+}
+
 /// A pack mounted over another answers first, for what both hold, and the one under it for the rest.
 #[test]
 fn a_pack_mounted_over_another_answers_first() {

@@ -1141,6 +1141,43 @@ internal sealed partial class Panels
         ImGui.TextUnformatted(value);
     }
 
+    /// <summary>A video's page: its length, its picture's size, and a row for each sound track by the number code sets it by.</summary>
+    private void DrawVideoFile(VideoFileViewModel file)
+    {
+        ImGui.PushID("video-file");
+        ImGui.TextUnformatted(Icons.FileVideo);
+        ImGui.SameLine();
+        ImGui.TextUnformatted(file.ShownName);
+        ImGui.SameLine();
+        Said(file.Kind);
+
+        if (file.Description is not { } video)
+        {
+            Said(file.Problem ?? string.Empty, WarningColor);
+            ImGui.PopID();
+            return;
+        }
+
+        Fact("Length", "How long it plays", VideoFileViewModel.LengthOf(video.Length));
+        if (video.Width > 0)
+        {
+            Fact("Size", "Its picture's width and height, in pixels", $"{video.Width} × {video.Height}");
+        }
+
+        for (int track = 0; track < video.Tracks.Count; track++)
+        {
+            VideoTrack sound = video.Tracks[track];
+            string name = sound.Name.Length > 0 ? sound.Name : "Sound";
+            string plays = sound.PlaysByDefault ? "plays by default" : "muted by default";
+            Fact(
+                $"Track {track}",
+                "A sound track, by the number world.Videos sets it by",
+                $"{name} ({VideoFileViewModel.DescriptionOf(sound)}), {plays}");
+        }
+
+        ImGui.PopID();
+    }
+
     /// <summary>
     /// A model's Animation section: Import Animation, its rig, and a row for each clip its import
     /// made - its name, its length and its Loop, and under its name its keys, its curves and the path

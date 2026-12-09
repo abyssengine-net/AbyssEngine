@@ -1363,3 +1363,29 @@ fn the_editors_output_plays_what_the_engine_makes_when_heard() {
     }
     assert_eq!(backend.queued(), 0, "not heard, nothing queued");
 }
+
+/// A watched sound keeps where it is, as each frame says, waits while its clip is on its way, and
+/// is let go of once it is over: what a sound played along with a video is kept in step by
+/// (`crate::video`).
+#[test]
+fn a_watched_sound_keeps_where_it_is_until_it_is_over() {
+    let requests = AudioRequests::default();
+    let sound =
+        requests.play(ClipRef::Path("music.ogg".into()), Place::Nowhere, PlayOptions::default());
+    assert_eq!(requests.position(sound), None);
+    requests.watch(sound);
+    assert_eq!(requests.position(sound), Some(0.0));
+
+    // Waiting for its clip, it is said nothing of and kept.
+    requests.keep_watched(|_| None);
+    assert_eq!(requests.position(sound), Some(0.0));
+
+    requests.set(sound, SoundState::Playing);
+    requests.keep_watched(|heard| (heard == sound).then_some(2.5));
+    assert_eq!(requests.position(sound), Some(2.5));
+
+    // Over: let go of.
+    requests.set(sound, SoundState::Stopped);
+    requests.keep_watched(|_| None);
+    assert_eq!(requests.position(sound), None);
+}

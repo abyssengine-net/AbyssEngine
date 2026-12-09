@@ -69,6 +69,18 @@ Where the asset of an identity is, or null for one the catalog does not list.
 
 - `id`
 
+### IdOf
+
+```csharp
+public AssetGuid IdOf(string path)
+```
+
+The identity of the asset at a path, or [`AssetGuid.None`](abyss.core.assetguid.md#none) for one the catalog does not list.
+
+**Parameters**
+
+- `path`: The asset's path, as the pack holds it.
+
 ### Addressed
 
 ```csharp

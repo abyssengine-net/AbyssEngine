@@ -22,8 +22,11 @@ public static class EngineModules
     /// <summary>3D: Bevy's renderer of meshes, lit by 3D lights, with the engine's sky, skybox, fog and 3D particles.</summary>
     public const string ThreeD = "3d";
 
+    /// <summary>Video: what plays the videos a game packs, decoded by the platform's own decoders, their sound through the engine's audio.</summary>
+    public const string Video = "video";
+
     /// <summary>Every module, in the build's order (<c>AbyssEngineModulesAll</c> in <c>dotnet/build/Abyss.Game.targets</c>).</summary>
-    public static IReadOnlyList<string> All { get; } = [Audio, Gamepads, Ui, ThreeD];
+    public static IReadOnlyList<string> All { get; } = [Audio, Gamepads, Ui, ThreeD, Video];
 
     /// <summary>What the build says before the modules it builds a game's executable with.</summary>
     private const string Building = "abyss: the engine's modules in this build: ";
@@ -86,15 +89,16 @@ public static class EngineModules
 
     /// <summary>
     /// The modules a game uses by what its packs hold, every pack an add-on too, in the build's order: audio
-    /// where any holds a sound clip; gamepads always; the interface where any holds a UI document, a style
+    /// where any holds a sound clip or a video, whose sound it plays; gamepads always; the interface where any holds a UI document, a style
     /// sheet or a font, which only the interface draws text in; 3D where any holds a model, or a scene or
-    /// prefab that needs it (<see cref="PackMade.Modules"/>).
+    /// prefab that needs it (<see cref="PackMade.Modules"/>); video where any holds a video.
     /// </summary>
     public static IReadOnlyList<string> Found(PackBuilt built)
     {
         ArgumentNullException.ThrowIfNull(built);
         List<string> found = [];
-        if (built.Packs.Any(pack => pack.Held.Any(AudioImport.IsAudio)))
+        bool videos = built.Packs.Any(pack => pack.Held.Any(VideoFiles.Is));
+        if (videos || built.Packs.Any(pack => pack.Held.Any(AudioImport.IsAudio)))
         {
             found.Add(Audio);
         }
@@ -108,6 +112,11 @@ public static class EngineModules
         if (built.Packs.Any(pack => pack.Modules.Contains(ThreeD) || pack.Held.Any(ModelImporter.IsModel)))
         {
             found.Add(ThreeD);
+        }
+
+        if (videos)
+        {
+            found.Add(Video);
         }
 
         return found;

@@ -656,6 +656,17 @@ public static unsafe partial class AbyssFfi
         byte* needed,
         uint neededCount);
 
+    /// <summary>Adds the file at <c>path</c> to a pack as it is, never compressed, copied a piece at a time: a video, read from where it is in the pack.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_pack_writer_add_file(
+        nint writer,
+        byte* id,
+        uint part,
+        uint kind,
+        string name,
+        string path);
+
     /// <summary>Adds an image to a pack: its KTX2 import, with the settings it was imported with.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

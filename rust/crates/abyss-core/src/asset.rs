@@ -36,6 +36,8 @@ mod rebind;
 mod render_textures;
 mod shaders;
 pub(crate) mod unread;
+#[cfg(feature = "video")]
+mod videos;
 
 pub use attach::{attach_material, attach_mesh, attach_meshes};
 pub use played::MaterialCopies;

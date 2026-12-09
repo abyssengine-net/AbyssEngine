@@ -511,6 +511,8 @@ impl AssetRegistry {
         self.settle_audio(world);
         self.settle_controllers(world);
         self.settle_render_textures(world);
+        #[cfg(feature = "video")]
+        self.settle_videos(world);
         self.settle_localized(world);
 
         for model in std::mem::take(&mut self.described_models) {

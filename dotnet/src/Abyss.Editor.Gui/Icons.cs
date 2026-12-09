@@ -213,6 +213,9 @@ public static class Icons
     /// <summary>Phosphor's <c>file-audio</c>: a sound clip in the project, in coral.</summary>
     public const string FileAudio = "\uEA20";
 
+    /// <summary>Phosphor's <c>file-video</c>: a video in the project.</summary>
+    public const string FileVideo = "";
+
     /// <summary>Phosphor's <c>file-css</c>, for a stylesheet.</summary>
     public const string FileCss = "\uEB34";
 

@@ -114,7 +114,7 @@ public sealed class GameBuilderTests : IDisposable
 
         // And which of the engine's modules its build says it has, and which it was built without.
         Assert.Equal([EngineModules.Gamepads, EngineModules.Ui], built.Modules);
-        Assert.Contains(said, entry => entry.Source == "build" && entry.Message == "Orbit the game's executable has the engine's modules gamepads and ui, and is built without audio and 3d, as nothing in it uses them");
+        Assert.Contains(said, entry => entry.Source == "build" && entry.Message == "Orbit the game's executable has the engine's modules gamepads and ui, and is built without audio, 3d and video, as nothing in it uses them");
     }
 
     /// <summary>

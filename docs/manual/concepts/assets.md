@@ -67,6 +67,7 @@ The build writes a typed **key** into your code for each addressable asset. `Add
 | `scenes/moons.scene` | `Addresses.Scenes.Moons` |
 | A clip `Run` of `characters/fox.glb` | `Addresses.Characters.Fox.Run` |
 | A material `Wood` of `models/door.gltf` | `Addresses.Models.Door.Materials.Wood` |
+| A sound track `Music` of `cutscenes/intro.mp4` | `Addresses.Cutscenes.Intro.Tracks.Music` |
 
 The Inspector shows an addressable asset's key under **Group**, ready to copy. Keys have types, such as `PrefabAddress` and `ClipAddress`, so passing a clip where a prefab goes doesn't compile. Loading by a string is build error `ABYSS026`.
 

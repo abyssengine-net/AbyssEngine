@@ -73,6 +73,9 @@ public enum AssetFlavor
 
     /// <summary>A render texture, <c>.rtex</c>: a picture a camera draws into, which a material, a sprite or a UI image shows; see <see cref="RenderTextureFile"/>.</summary>
     RenderTexture,
+
+    /// <summary>A video, <c>.mp4</c>, which a Video Player plays into a render texture; see <see cref="VideoFiles"/>.</summary>
+    Video,
 }
 
 /// <summary>What the editor knows about one asset it has asked for.</summary>
@@ -207,6 +210,11 @@ public sealed class AssetShelf
         if (AudioImport.IsAudio(path))
         {
             return AssetFlavor.Audio;
+        }
+
+        if (VideoFiles.Is(path))
+        {
+            return AssetFlavor.Video;
         }
 
         if (ControllerFiles.Is(path))

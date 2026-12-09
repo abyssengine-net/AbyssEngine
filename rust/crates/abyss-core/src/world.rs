@@ -1238,6 +1238,10 @@ mod input;
 mod inspection;
 mod scenes;
 mod structural;
+#[cfg(feature = "video")]
+mod video;
+#[cfg(feature = "video")]
+pub use video::{VideoStatus, VideoTrackStatus};
 #[cfg(test)]
 mod tests;
 #[cfg(feature = "ui")]

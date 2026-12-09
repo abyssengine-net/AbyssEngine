@@ -75,6 +75,12 @@ internal static class AddressCodeNames
     /// <summary>The type of what a model's key holds its blend shapes' keys under, inside the model's own type.</summary>
     internal const string BlendShapeKeys = "BlendShapeKeys";
 
+    /// <summary>What a video's key holds its sound tracks' keys under: <c>Addresses.Cutscenes.Intro.Tracks.Music</c>.</summary>
+    internal const string Tracks = "Tracks";
+
+    /// <summary>The type of what a video's key holds its sound tracks' keys under, inside the video's own type.</summary>
+    internal const string TrackKeys = "TrackKeys";
+
     /// <summary>The members every key has, which a clip of a model cannot be named: what it inherits.</summary>
     private static readonly string[] Inherited =
         ["Address", "Id", "ToString", "Equals", "GetHashCode", "GetType", "MemberwiseClone", "ReferenceEquals", "Finalize"];
@@ -84,6 +90,9 @@ internal static class AddressCodeNames
     private static readonly string[] Images = [".png", ".jpg", ".jpeg", ".bmp", ".tga", ".webp", ".hdr", ".exr", ".noise", ".texture"];
 
     private static readonly string[] Sounds = [".wav", ".ogg", ".mp3", ".flac"];
+
+    /// <summary>A video's extensions, as <c>VideoFiles.Extensions</c> has them; a test holds the two the same.</summary>
+    internal static readonly string[] Videos = [".mp4", ".m4v"];
 
     /// <summary>A localized asset's extension.</summary>
     internal const string Localized = ".localized";
@@ -119,6 +128,11 @@ internal static class AddressCodeNames
             return (AddressKind.Audio, "Sound");
         }
 
+        if (System.Array.IndexOf(Videos, extension) >= 0)
+        {
+            return (AddressKind.Video, "Video");
+        }
+
         switch (extension)
         {
             case ".prefab": return (AddressKind.Prefab, "Prefab");
@@ -138,6 +152,7 @@ internal static class AddressCodeNames
         AddressKind.Image => "ImageAddress",
         AddressKind.Audio => "AudioAddress",
         AddressKind.Shader => "ShaderAddress",
+        AddressKind.Video => "VideoAddress",
         _ => "SceneAddress",
     };
 
@@ -308,6 +323,41 @@ internal static class AddressCodeNames
         foreach (AddressShape shape in shapes)
         {
             named.Add((shape.Name, Free(Word(shape.Name), taken)));
+        }
+
+        return named;
+    }
+
+    /// <summary>
+    /// The members a video's sound tracks are named by under <c>Tracks</c>, in the file's order: each by
+    /// its name where no other track has it, <c>Music</c>; one whose name another has, by its name and
+    /// its language where that tells it apart, <c>DialogueDeu</c>, or its name and its number,
+    /// <c>Mono3</c>; one named nothing, or what every track is named, by its number, <c>Track0</c>. The
+    /// number is its place among the sound tracks, from 0, as the Inspector and <c>world.Videos</c> count.
+    /// </summary>
+    internal static System.Collections.Generic.List<(int Index, string Name)> TrackNames(System.Collections.Generic.IReadOnlyList<AddressTrack> tracks)
+    {
+        var taken = new System.Collections.Generic.HashSet<string>(Inherited, System.StringComparer.Ordinal) { TrackKeys };
+        var names = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.Ordinal);
+        var spoken = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.Ordinal);
+        foreach (AddressTrack track in tracks)
+        {
+            names[track.Name] = names.TryGetValue(track.Name, out int count) ? count + 1 : 1;
+            string pair = track.Name + "\n" + track.Language;
+            spoken[pair] = spoken.TryGetValue(pair, out int said) ? said + 1 : 1;
+        }
+
+        var named = new System.Collections.Generic.List<(int Index, string Name)>(tracks.Count);
+        for (int index = 0; index < tracks.Count; index++)
+        {
+            AddressTrack track = tracks[index];
+            string number = index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            bool told = track.Name.Length > 0 && (tracks.Count == 1 || names[track.Name] < tracks.Count);
+            string word = !told ? "Track" + number
+                : names[track.Name] == 1 ? Word(track.Name)
+                : track.Language.Length > 0 && track.Language != "und" && spoken[track.Name + "\n" + track.Language] == 1 ? Word(track.Name) + Word(track.Language).TrimStart('_')
+                : Word(track.Name) + number;
+            named.Add((index, Free(word, taken)));
         }
 
         return named;
@@ -568,6 +618,9 @@ internal enum AddressKind
 
     /// <summary>A shader, a game's or a package's, every one of which has a key: <c>LoadShader</c>.</summary>
     Shader,
+
+    /// <summary>A video, which a Video Player plays: <c>world.Videos.Play</c>.</summary>
+    Video,
 }
 
 /// <summary>An addressable file, as the build reads it from its sidecar.</summary>
@@ -597,7 +650,16 @@ internal sealed record AddressEntry(
 
     /// <summary>A shader's textures, by their names in it; empty for none.</summary>
     internal System.Collections.Generic.IReadOnlyList<string> Textures { get; init; } = System.Array.Empty<string>();
+
+    /// <summary>A video's sound tracks, in the file's order; empty for none.</summary>
+    internal System.Collections.Generic.IReadOnlyList<AddressTrack> Tracks { get; init; } = System.Array.Empty<AddressTrack>();
 }
+
+/// <summary>One of a video's sound tracks, as its sidecar keeps it: what the file calls it, its language, and whether it plays by default.</summary>
+/// <param name="Name">What the file calls it; empty for nothing.</param>
+/// <param name="Language">Its language as the file says it, <c>eng</c> or <c>en-US</c>; <c>und</c> or empty for none.</param>
+/// <param name="ByDefault">Whether it plays by default; the others start muted.</param>
+internal sealed record AddressTrack(string Name, string Language, bool ByDefault);
 
 /// <summary>A value a shader takes, as the build reads it from the shader: its name there, and the C# type that holds it.</summary>
 /// <param name="Name">What the shader calls it: <c>glow_color</c>.</param>
@@ -690,14 +752,21 @@ internal sealed class AddressClass
             (values, textures) = AddressCodeNames.ShaderNames(entry, type);
         }
 
-        Keys.Add(new AddressKey(entry, name, type, clips, meshes, materials, shapes) { Values = values, Textures = textures });
+        var tracks = new System.Collections.Generic.List<(int Index, string Name)>();
+        if (entry.Tracks.Count > 0)
+        {
+            type = AddressCodeNames.Free(name + AddressCodeNames.ModelType, _taken);
+            tracks = AddressCodeNames.TrackNames(entry.Tracks);
+        }
+
+        Keys.Add(new AddressKey(entry, name, type, clips, meshes, materials, shapes) { Values = values, Textures = textures, Tracks = tracks });
     }
 }
 
 /// <summary>A key as the build writes it.</summary>
 /// <param name="Entry">The file it loads.</param>
 /// <param name="Name">Its name in its class.</param>
-/// <param name="Type">A model's own type, carrying its clips, its meshes and its materials, or a shader's, carrying its values and textures; null for any other.</param>
+/// <param name="Type">A model's own type, carrying its clips, its meshes and its materials, a shader's, carrying its values and textures, or a video's, carrying its sound tracks; null for any other.</param>
 /// <param name="Clips">A model's clips, each by its name in the file and its member's name.</param>
 /// <param name="Meshes">A model's meshes' parts, each by its label and its member's name under <c>Meshes</c>.</param>
 /// <param name="Materials">A model's materials, each by its label and its member's name under <c>Materials</c>.</param>
@@ -716,4 +785,7 @@ internal sealed record AddressKey(
 
     /// <summary>A shader's textures, each by its name in the shader and its member's name.</summary>
     internal System.Collections.Generic.List<(string Texture, string Name)> Textures { get; init; } = [];
+
+    /// <summary>A video's sound tracks, each by its place among them and its member's name under <c>Tracks</c>.</summary>
+    internal System.Collections.Generic.List<(int Index, string Name)> Tracks { get; init; } = [];
 }

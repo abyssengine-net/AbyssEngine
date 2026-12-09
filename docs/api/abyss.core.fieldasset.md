@@ -21,3 +21,4 @@ public enum FieldAsset
 | `File` | 6 | A file of a package's own kind, as a [`FileRef`](abyss.core.fileref.md) holds it: which files is the hint's [`FieldHint.FileKind`](abyss.core.fieldhint.md#filekind). |
 | `Scene` | 7 | A scene, as a [`SceneRef`](abyss.core.sceneref.md) holds it. |
 | `RenderTexture` | 8 | A render texture: a camera's Target Texture. |
+| `Video` | 9 | A video: a Video Player's video. |

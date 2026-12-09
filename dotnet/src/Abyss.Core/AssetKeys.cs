@@ -152,6 +152,23 @@ public sealed class AudioAddress : AssetKey
     public static AudioAddress FromId(AssetGuid id) => new(Identified(id), id.ToString());
 }
 
+/// <summary>
+/// A video's key, which <see cref="WorldVideos.Play(ulong, VideoAddress)"/> plays on a Video Player. A video's own key,
+/// which the build writes, has its sound tracks on it: <c>Addresses.Cutscenes.Intro.Tracks.Music</c>.
+/// </summary>
+public class VideoAddress : AssetKey
+{
+    /// <inheritdoc cref="AssetKey(string, string?)"/>
+    public VideoAddress(string address, string? id = null)
+        : base(address, id)
+    {
+    }
+
+    /// <summary>The key of the file of the identity <paramref name="id"/>: one saved, made again.</summary>
+    /// <exception cref="ArgumentException">The identity is none.</exception>
+    public static VideoAddress FromId(AssetGuid id) => new(Identified(id), id.ToString());
+}
+
 /// <summary>A scene's key, which <see cref="SceneAccess.Load(SceneAddress, SceneMode, bool, ScenePace)"/> takes.</summary>
 public sealed class SceneAddress : AssetKey
 {

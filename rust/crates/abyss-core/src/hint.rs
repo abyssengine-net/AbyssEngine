@@ -167,14 +167,15 @@ pub struct FormerlySerializedAs(pub &'static str);
 pub struct ColorUsage(pub bool, pub bool);
 
 /// What kind of file a field of two `u64`s names by its identity: `"audio"`, a sound clip,
-/// `"prefab"`, a prefab or a model, `"controller"`, an animator controller, or `"ui"`, a UI
-/// document.
+/// `"prefab"`, a prefab or a model, `"controller"`, an animator controller, `"ui"`, a UI
+/// document, `"rendertexture"`, a render texture, or `"video"`, a video.
 /// `#[reflect(@AssetRef("audio"))]`. See the module docs.
 #[derive(Reflect, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AssetRef(pub &'static str);
 
 /// The kinds of file [`AssetRef`] can name.
-pub const ASSET_KINDS: [&str; 5] = ["audio", "prefab", "controller", "ui", "rendertexture"];
+pub const ASSET_KINDS: [&str; 6] =
+    ["audio", "prefab", "controller", "ui", "rendertexture", "video"];
 
 /// A `u64` field that names a bus of the game's mix by its identity, which the inspector shows as a
 /// list of the buses by their names: an Audio Source's Output. `#[reflect(@AudioBusRef)]`. See

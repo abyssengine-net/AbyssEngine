@@ -191,12 +191,17 @@ raw-window-handle = "0.6"
 # were sent elsewhere (`abyss-core/src/log.rs`, `attach_to_terminal`). The build winit already
 # depends on, its features among winit's but DPAPI's and the console's.
 windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
-# Windows' own encoders, through Media Foundation: the H.264 and AAC a video the editor records is
-# written in, into an MP4; see `abyss-core/src/record`. The build cpal, winit and wgpu already
-# depend on, so nothing new is compiled but its Media Foundation and COM. Media Foundation's
-# functions are loaded as a video is made, never imported, so an engine on a Windows without them
-# (the N editions) still loads; see `abyss-core/src/record/mf.rs`.
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_LibraryLoader"] }
+# Windows' own encoders and decoders, through Media Foundation: the H.264 and AAC a video the editor
+# records is written in, into an MP4 (`abyss-core/src/record`), and what a game's video is decoded
+# from (`abyss-core/src/video`), a position to seek to given as a PROPVARIANT. The build cpal, winit
+# and wgpu already depend on, so nothing new is compiled but its Media Foundation and COM. Media
+# Foundation's functions are loaded as a video is made or played, never imported, so an engine on a
+# Windows without them (the N editions) still loads; see `abyss-core/src/media_foundation.rs`.
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Variant"] }
+# What `windows`' `implement` macro names in the code it writes, for a COM object of the engine's
+# own: the stream a packed video is decoded from (`abyss-core/src/video/mf/stream.rs`). The crate
+# `windows` is built on, so nothing new is compiled.
+windows-core = "0.62"
 # macOS's own encoders, through AVFoundation: an `AVAssetWriter` writes the H.264 and AAC a video
 # the editor records is made of into an MP4, given its pictures as CoreVideo's pixel buffers and its
 # sound as CoreMedia's sample buffers; see `abyss-core/src/record/avfoundation.rs`. The `objc2` 0.6

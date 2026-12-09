@@ -154,7 +154,7 @@ pub use abyss_core::audio::{
 /// Bumped whenever an exported signature or a `#[repr(C)]` layout changes. The C# bindings check
 /// it once at load time, turning a mismatched `abyss_ffi` binary into a clear startup error
 /// rather than into memory corruption.
-pub const ABYSS_ABI_VERSION: u32 = 223;
+pub const ABYSS_ABI_VERSION: u32 = 224;
 
 /// One pair of systems that cannot be in flight at the same time.
 ///
@@ -633,6 +633,8 @@ mod materials;
 pub use materials::*;
 mod audio;
 pub use audio::*;
+mod video;
+pub use video::*;
 mod effects;
 pub use effects::*;
 mod two_d;

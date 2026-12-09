@@ -28,6 +28,7 @@ public sealed class AssetCatalog
     public const int Version = 1;
 
     private readonly Dictionary<AssetGuid, string> _byId = [];
+    private readonly Dictionary<string, AssetGuid> _byPath = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _byAddress = new(StringComparer.Ordinal);
 
     private AssetCatalog(IReadOnlyList<CatalogEntry> entries)
@@ -38,6 +39,7 @@ public sealed class AssetCatalog
             if (entry.Id.Known)
             {
                 _byId.TryAdd(entry.Id, entry.Path);
+                _byPath.TryAdd(entry.Path, entry.Id);
             }
 
             if (entry.Address is { } address)
@@ -76,6 +78,14 @@ public sealed class AssetCatalog
 
     /// <summary>Where the asset of an identity is, or null for one the catalog does not list.</summary>
     public string? PathOf(AssetGuid id) => _byId.TryGetValue(id, out string? path) ? path : null;
+
+    /// <summary>The identity of the asset at a path, or <see cref="AssetGuid.None"/> for one the catalog does not list.</summary>
+    /// <param name="path">The asset's path, as the pack holds it.</param>
+    public AssetGuid IdOf(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return _byPath.GetValueOrDefault(path);
+    }
 
     /// <summary>The asset an address names, the first by path where two have one; null for none.</summary>
     /// <param name="address">The address, matched exactly.</param>

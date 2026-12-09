@@ -474,6 +474,70 @@ public sealed class AddressGeneratorTests
     }
 
     /// <summary>
+    /// A video has a key of its own type, a <c>VideoAddress</c>, with a key for each of its sound tracks under
+    /// <c>Tracks</c>, a <c>VideoTrackKey</c> carrying the track's name, its place and the video's identity: a name
+    /// no other track has as it is, one another has with its language where that tells them apart or with its
+    /// number, and one named nothing, or what every track is named, by its number; a name its type holds
+    /// numbered. A video with no sound has a plain key.
+    /// </summary>
+    [Fact]
+    public void AVideosSoundTracksHaveKeysUnderItsOwn()
+    {
+        const string Intro = """
+            "tracks": [
+              { "name": "Music", "language": "und", "default": true },
+              { "name": "Dialogue", "language": "eng", "default": false },
+              { "name": "Dialogue", "language": "deu", "default": false },
+              { "name": "Mono", "language": "und", "default": false },
+              { "name": "Mono", "language": "und", "default": false },
+              { "name": "", "language": "fra", "default": false },
+              { "name": "TrackKeys", "language": "und", "default": false }
+            ]
+            """;
+        const string Outro = """
+            "tracks": [
+              { "name": "SoundHandler", "language": "eng", "default": true },
+              { "name": "SoundHandler", "language": "eng", "default": false }
+            ]
+            """;
+        const string code = """
+            namespace Space.Game;
+
+            public static class Probe
+            {
+                public static string Keys()
+                {
+                    global::Abyss.Core.VideoAddress intro = Addresses.Cutscenes.Intro;
+                    global::Abyss.Core.VideoTrackKey music = Addresses.Cutscenes.Intro.Tracks.Music;
+                    var tracks = Addresses.Cutscenes.Intro.Tracks;
+                    global::Abyss.Core.VideoAddress quiet = Addresses.Quiet;
+                    return string.Join("|", new[]
+                    {
+                        intro.Address, music.Name, music.Index.ToString(), music.Video,
+                        tracks.DialogueEng.Index.ToString(), tracks.DialogueDeu.Name, tracks.Mono3.Index.ToString(), tracks.Mono4.Index.ToString(),
+                        tracks.Track5.Index.ToString(), tracks.TrackKeys2.Name, Addresses.Cutscenes.Outro.Tracks.Track1.Index.ToString(), quiet.Address,
+                    });
+                }
+            }
+            """;
+        (Compilation output, string generated, IReadOnlyList<Diagnostic> diagnostics) = Run(
+            code,
+            [
+                Sidecar("cutscenes/intro.mp4", "f1000000000000000000000000000001", $$""" {{Intro}}, "address": "cutscenes/intro.mp4" """),
+                Sidecar("cutscenes/outro.mp4", "f1000000000000000000000000000002", $$""" {{Outro}}, "address": "cutscenes/outro.mp4" """),
+                Sidecar("quiet.m4v", "f1000000000000000000000000000003", """ "address": "quiet" """),
+            ]);
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+        Assert.Equal(
+            string.Join("|", "cutscenes/intro.mp4", "Music", "0", "f1000000000000000000000000000001", "1", "Dialogue", "3", "4", "5", "TrackKeys", "1", "quiet"),
+            Call(output, "Keys"));
+        Assert.Contains("/// <summary>Track 2: Dialogue, in deu; muted by default.</summary>", generated, StringComparison.Ordinal);
+        Assert.Contains("/// <summary>Track 0: Music; plays by default.</summary>", generated, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A model's meshes have keys under <c>Meshes</c> on its own, each part's by its label: a mesh
     /// drawn with one material by the mesh's name, each part of one drawn with several by the mesh's
     /// and the material's - the part's own label where it is drawn with the default - and a mesh named

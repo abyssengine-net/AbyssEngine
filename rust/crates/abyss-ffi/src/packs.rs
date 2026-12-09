@@ -547,6 +547,38 @@ pub unsafe extern "C" fn abyss_pack_writer_add(
     })
 }
 
+/// Adds the file at `path` to a pack as it is, never compressed, of kind `kind`, under the identity
+/// at `id` and `part`, at the path `name`: copied a piece at a time, so a file of any size is never
+/// held whole; a video, which its decoder reads from where it is in the pack.
+///
+/// # Safety
+///
+/// `writer` must be a live handle from [`abyss_pack_writer_create`] nothing else is using, `id`
+/// valid for reading sixteen bytes, and `name` and `path` null-terminated UTF-8 strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_pack_writer_add_file(
+    writer: *mut AbyssPackWriterHandle,
+    id: *const u8,
+    part: u32,
+    kind: u32,
+    name: *const c_char,
+    path: *const c_char,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let writer = unsafe { writer_arg(writer) }?;
+        // SAFETY: as above.
+        let id = unsafe { identity_arg(id, "id") }?;
+        // SAFETY: as above.
+        let name = unsafe { text_arg(name, "name") }?;
+        // SAFETY: as above.
+        let path = unsafe { text_arg(path, "path") }?;
+        let kind = abyss_core::pack::EntryKind::from_u32(kind)
+            .ok_or_else(|| AbyssError::InvalidPack(format!("{kind} is no kind of entry")))?;
+        writer.add_file(id, part, kind, name, std::path::Path::new(path), &[])
+    })
+}
+
 /// Adds an image to a pack: its KTX2 import, `length` bytes at `ktx2`, with the settings it was
 /// imported with; see `abyss_core::pack::image_entry`.
 ///

@@ -325,6 +325,10 @@ pub enum AbyssError {
     /// that names no machine, a socket the system will not give or can no longer read; the message
     /// says which. See `crate::net`.
     Network(String),
+    /// A video that cannot be played as it is asked: an entity with no Video Player, a sound track
+    /// it has not, or a platform the engine has no decoder on; the message says which. See
+    /// `crate::video`.
+    Video(String),
     /// An asset that exists and whose bytes have not arrived yet.
     ///
     /// **A fact about timing rather than a failure.** The id is real and usable - an entity can
@@ -467,6 +471,7 @@ impl AbyssError {
             Self::LeftOutOfBuild(..) => -104,
             Self::InvalidEncryption(_) => -105,
             Self::Network(_) => -106,
+            Self::Video(_) => -107,
             Self::AppIsDriving => -28,
             Self::AppExited => -29,
             Self::Panic => -99,
@@ -743,6 +748,7 @@ impl fmt::Display for AbyssError {
             Self::InvalidAudio(why) => write!(f, "{why}"),
             Self::InvalidEncryption(why) => write!(f, "{why}"),
             Self::Network(why) => write!(f, "{why}"),
+            Self::Video(why) => write!(f, "{why}"),
             Self::InvalidSortingLayers(why) => write!(f, "{why}"),
             Self::InvalidInputActions(why) => write!(f, "{why}"),
             Self::InvalidPlayerData(why) => write!(f, "{why}"),

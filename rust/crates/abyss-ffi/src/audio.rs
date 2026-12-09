@@ -38,6 +38,58 @@ pub const ABYSS_AUDIO_AT: u32 = 1;
 /// [`abyss_audio_play`]'s `place`: on `entity`, following it.
 pub const ABYSS_AUDIO_ON: u32 = 2;
 
+/// Where a sound is played from, as `place` says it (`ABYSS_AUDIO_NOWHERE` and on): at `position`,
+/// or on `entity`.
+///
+/// # Safety
+///
+/// `position` must be null or valid for reading three `f32`s, and must be for `ABYSS_AUDIO_AT`.
+pub(crate) unsafe fn place_of(
+    place: u32,
+    position: *const [f32; 3],
+    entity: u64,
+) -> AbyssResult<abyss_core::audio::Place> {
+    Ok(match place {
+        ABYSS_AUDIO_NOWHERE => abyss_core::audio::Place::Nowhere,
+        ABYSS_AUDIO_AT if !position.is_null() => {
+            // SAFETY: the caller guarantees `position` is valid for reading three.
+            abyss_core::audio::Place::at(unsafe { *position })
+        }
+        ABYSS_AUDIO_AT => return Err(AbyssError::NullArgument("position")),
+        ABYSS_AUDIO_ON => abyss_core::audio::Place::on(entity)?,
+        _ => return Err(AbyssError::InvalidAudio(format!("{place} is no place to play from"))),
+    })
+}
+
+/// How a sound is played, as `options` says: as a sound plays by default where it is null.
+///
+/// # Safety
+///
+/// `options` must be null or valid for reading an [`AbyssPlayOptions`].
+pub(crate) unsafe fn options_of(
+    options: *const AbyssPlayOptions,
+) -> AbyssResult<abyss_core::audio::PlayOptions> {
+    if options.is_null() {
+        return Ok(abyss_core::audio::PlayOptions::default());
+    }
+    // SAFETY: the caller guarantees `options` is valid for reading one.
+    let given = unsafe { *options };
+    Ok(abyss_core::audio::PlayOptions {
+        volume: given.volume,
+        pitch: given.pitch,
+        pan: given.pan,
+        looped: given.looped != 0,
+        fade_in: given.fade_in,
+        spatial_blend: given.spatial_blend,
+        min_distance: given.min_distance,
+        max_distance: given.max_distance,
+        rolloff: abyss_core::audio::Rolloff::from_code(given.rolloff)
+            .ok_or_else(|| AbyssError::InvalidAudio(format!("{} is no rolloff", given.rolloff)))?,
+        start: given.start,
+        bus: given.bus,
+    })
+}
+
 /// [`abyss_audio_control`]'s `control`: stop, fading out over `fade` seconds.
 pub const ABYSS_AUDIO_STOP: u32 = 0;
 /// [`abyss_audio_control`]'s `control`: pause, fading out over `fade` seconds.
@@ -466,39 +518,9 @@ pub unsafe extern "C" fn abyss_audio_play(
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
-        let place = match place {
-            ABYSS_AUDIO_NOWHERE => abyss_core::audio::Place::Nowhere,
-            ABYSS_AUDIO_AT if !position.is_null() => {
-                // SAFETY: the caller guarantees `position` is valid for reading three.
-                abyss_core::audio::Place::at(unsafe { *position })
-            }
-            ABYSS_AUDIO_AT => return Err(AbyssError::NullArgument("position")),
-            ABYSS_AUDIO_ON => abyss_core::audio::Place::on(entity)?,
-            _ => {
-                return Err(AbyssError::InvalidAudio(format!("{place} is no place to play from")));
-            }
-        };
-        let options = if options.is_null() {
-            abyss_core::audio::PlayOptions::default()
-        } else {
-            // SAFETY: the caller guarantees `options` is valid for reading one.
-            let given = unsafe { *options };
-            abyss_core::audio::PlayOptions {
-                volume: given.volume,
-                pitch: given.pitch,
-                pan: given.pan,
-                looped: given.looped != 0,
-                fade_in: given.fade_in,
-                spatial_blend: given.spatial_blend,
-                min_distance: given.min_distance,
-                max_distance: given.max_distance,
-                rolloff: abyss_core::audio::Rolloff::from_code(given.rolloff).ok_or_else(|| {
-                    AbyssError::InvalidAudio(format!("{} is no rolloff", given.rolloff))
-                })?,
-                start: given.start,
-                bus: given.bus,
-            }
-        };
+        // SAFETY: forwarded to the caller's obligations on `position` and `options`.
+        let (place, options) =
+            unsafe { (place_of(place, position, entity)?, options_of(options)?) };
         let sound = handle.world.play_audio(clip, place, options)?;
         // SAFETY: forwarded to the caller's obligation on `out_sound`.
         unsafe { write_out(out_sound, sound.0, "out_sound") }

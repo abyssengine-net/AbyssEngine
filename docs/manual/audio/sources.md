@@ -35,6 +35,8 @@ An **Audio Source** plays a clip from its entity. Choose **Entity ▸ Audio ▸ 
 | **Spatial Blend** | From 0 (the default), a 2D sound, to 1, a 3D sound that pans and falls off with distance. |
 | **Volume Rolloff** | **Logarithmic** falls fast near the sound, then slowly. **Linear** falls in a straight line to silence. |
 | **Min Distance**, **Max Distance** | Within the first, the sound is at full volume. Past the second, it gets no quieter. The defaults are 1 and 500. |
+| **Video** | A [Video Player](../graphics/videos.md#sound-kept-apart-from-the-video) it plays along with: it starts, pauses, seeks and stops with the video, whatever its Play On Awake says. |
+| **Video Start** | Where in the video its clip starts, in seconds. |
 
 When you select an Audio Source, the Scene panel draws its two distances as spheres, with dots you drag to change them.
 

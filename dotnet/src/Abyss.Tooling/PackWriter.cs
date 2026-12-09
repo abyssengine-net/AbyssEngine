@@ -63,6 +63,29 @@ public sealed unsafe class PackWriter : IDisposable
         }
     }
 
+    /// <summary>
+    /// Adds the file at <paramref name="path"/> as it is, never compressed, copied a piece at a time so a file of any size is
+    /// never held whole: a video, which its decoder reads from where it is in the pack.
+    /// </summary>
+    /// <param name="id">The asset's identity.</param>
+    /// <param name="part">Which of its entries: 0 for its only one.</param>
+    /// <param name="kind">What it holds.</param>
+    /// <param name="name">Its path, as a game asks for it.</param>
+    /// <param name="path">The file's whole path.</param>
+    /// <exception cref="AbyssException">An identity and part added already, or the file cannot be read or written.</exception>
+    public void AddFile(AssetGuid id, uint part, PackEntryKind kind, string name, string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ObjectDisposedException.ThrowIf(_handle == 0, this);
+
+        byte[] identity = Pack.Bytes(id);
+        fixed (byte* idBytes = identity)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_pack_writer_add_file(_handle, idBytes, part, (uint)kind, name, path));
+        }
+    }
+
     /// <summary>Adds an image: its KTX2 import, with the settings it was imported with, which say how it is read and sampled.</summary>
     /// <exception cref="AbyssException">An identity and part added already, or the bytes cannot be written.</exception>
     public void AddImage(AssetGuid id, uint part, string name, ImportSettings settings, ReadOnlySpan<byte> ktx2)

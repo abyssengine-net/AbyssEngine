@@ -139,6 +139,12 @@ public static class AddressesSource
                 continue;
             }
 
+            if (entry.Kind == AddressKind.Video)
+            {
+                Video(writer, key, access);
+                continue;
+            }
+
             writer.Line($"/// <summary>The key of {Escape(entry.Address)}, a <c>PrefabAddress</c> itself, its clips, its meshes and its materials.</summary>");
             writer.Line($"{access} sealed class {key.Type} : global::Abyss.Core.PrefabAddress");
             writer.Open();
@@ -214,6 +220,44 @@ public static class AddressesSource
             writer.Line($"{access} global::Abyss.Core.ShaderTexture {name} {{ get; }} = global::Abyss.Core.ShaderTexture.Of({Literal(texture)});");
         }
 
+        writer.Close();
+    }
+
+    /// <summary>A video's own type: a <c>VideoAddress</c> itself, with a key for each sound track under <c>Tracks</c>.</summary>
+    private static void Video(IndentedWriter writer, AddressKey key, string access)
+    {
+        AddressEntry entry = key.Entry;
+        writer.Line($"/// <summary>The key of {Escape(entry.Address)}, a <c>VideoAddress</c> itself, and of its sound tracks.</summary>");
+        writer.Line($"{access} sealed class {key.Type} : global::Abyss.Core.VideoAddress");
+        writer.Open();
+        writer.Line($"internal {key.Type}()");
+        writer.Indent();
+        writer.Line($": base({Literal(entry.Address)}, {Literal(entry.Id)})");
+        writer.Outdent();
+        writer.Open();
+        writer.Close();
+        writer.Blank();
+        writer.Line($"/// <summary>The sound tracks of {Escape(entry.Address)}, a key each, which mutes it or sets how loud it is on a Video Player playing it: <c>world.Videos.SetTrackMuted(player, {key.Name}.{AddressCodeNames.Tracks}.{key.Tracks[0].Name}, true)</c>.</summary>");
+        writer.Line($"{access} {AddressCodeNames.TrackKeys} {AddressCodeNames.Tracks} {{ get; }} = new();");
+        writer.Blank();
+        writer.Line($"/// <summary>The keys of the sound tracks of {Escape(entry.Address)}.</summary>");
+        writer.Line($"{access} sealed class {AddressCodeNames.TrackKeys}");
+        writer.Open();
+        writer.Line($"internal {AddressCodeNames.TrackKeys}()");
+        writer.Open();
+        writer.Close();
+        foreach ((int index, string name) in key.Tracks)
+        {
+            AddressTrack track = entry.Tracks[index];
+            string named = track.Name.Length > 0 ? Escape(track.Name) : "A track named nothing";
+            string language = track.Language.Length > 0 && track.Language != "und" ? $", in {Escape(track.Language)}" : string.Empty;
+            string plays = track.ByDefault ? "plays by default" : "muted by default";
+            writer.Blank();
+            writer.Line($"/// <summary>Track {index}: {named}{language}; {plays}.</summary>");
+            writer.Line($"{access} global::Abyss.Core.VideoTrackKey {name} {{ get; }} = new({Literal(track.Name)}, {index}, {Literal(entry.Id)});");
+        }
+
+        writer.Close();
         writer.Close();
     }
 

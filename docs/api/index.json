@@ -3550,6 +3550,54 @@
           "summary": "A member no two items of a list may share: on a member of a class a list holds, its value among the list's items; on a list of values, its items."
         },
         {
+          "page": "abyss.core.videoaddress",
+          "title": "VideoAddress",
+          "kind": "Class",
+          "summary": "A video's key, which WorldVideos.Play plays on a Video Player."
+        },
+        {
+          "page": "abyss.core.videodescription",
+          "title": "VideoDescription",
+          "kind": "Record",
+          "summary": "What a video file holds, as VideoFiles.Describe reads it."
+        },
+        {
+          "page": "abyss.core.videofiles",
+          "title": "VideoFiles",
+          "kind": "Class",
+          "summary": "Video files: an MP4, which a Video Player plays into a render texture."
+        },
+        {
+          "page": "abyss.core.videosound",
+          "title": "VideoSound",
+          "kind": "Record struct",
+          "summary": "A sound played along with a video, from WorldVideos.AddSound."
+        },
+        {
+          "page": "abyss.core.videostate",
+          "title": "VideoState",
+          "kind": "Enum",
+          "summary": "Whether a Video Player's video plays."
+        },
+        {
+          "page": "abyss.core.videotrack",
+          "title": "VideoTrack",
+          "kind": "Record struct",
+          "summary": "One of a video's sound tracks."
+        },
+        {
+          "page": "abyss.core.videotrackkey",
+          "title": "VideoTrackKey",
+          "kind": "Record struct",
+          "summary": "A sound track of a video, as the build writes a key of each from the video's sidecar: Addresses.Cutscenes.Intro.Tracks.Music, which WorldVideos mutes or sets by."
+        },
+        {
+          "page": "abyss.core.videotrackname",
+          "title": "VideoTrackName",
+          "kind": "Record",
+          "summary": "One of a video's sound tracks, as the video's sidecar keeps it for the key the build writes of it: Addresses.Cutscenes.Intro.Tracks.Music."
+        },
+        {
           "page": "abyss.core.webpage",
           "title": "WebPage",
           "kind": "Enum",
@@ -3674,6 +3722,12 @@
           "title": "WorldTrails",
           "kind": "Struct",
           "summary": "Trails as a game controls them from code: an entity's Trail enabled and disabled, cleared, given points, and read."
+        },
+        {
+          "page": "abyss.core.worldvideos",
+          "title": "WorldVideos",
+          "kind": "Struct",
+          "summary": "The world's Video Players, from code: their videos played, held, sought and stopped, their sound tracks muted and set, and sounds played along with them."
         }
       ]
     },

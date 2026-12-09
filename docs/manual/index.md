@@ -26,7 +26,7 @@ Abyss is a game engine built on Bevy. You write your game in C#, with Rust where
 | Topic | Pages |
 | --- | --- |
 | Scripting | [Systems and schedules](scripting/systems.md), [transforms](scripting/transforms.md), [layers](scripting/layers.md), [game lifecycle](scripting/lifecycle.md), [player preferences](scripting/preferences.md), [encryption](scripting/encryption.md), [random numbers and noise](scripting/random.md), [Rust and Bevy components](scripting/rust-components.md), [performance](scripting/performance.md) |
-| Graphics | [Cameras](graphics/cameras.md), [lights](graphics/lights.md), [meshes and materials](graphics/meshes-and-materials.md), [textures](graphics/textures.md), [render textures](graphics/render-textures.md), [models](graphics/models.md), [shaders](graphics/shaders.md), [window and display](graphics/display.md) |
+| Graphics | [Cameras](graphics/cameras.md), [lights](graphics/lights.md), [meshes and materials](graphics/meshes-and-materials.md), [textures](graphics/textures.md), [render textures](graphics/render-textures.md), [videos](graphics/videos.md), [models](graphics/models.md), [shaders](graphics/shaders.md), [window and display](graphics/display.md) |
 | 2D | [Sprites](2d/sprites.md), [tilemaps](2d/tilemaps.md), [2D lights](2d/lights-2d.md), [2D cameras](2d/cameras-2d.md) |
 | Animation and audio | [Animation clips](animation/clips.md), [the Animator](animation/animator.md), [tweens](animation/tweens.md), [audio sources](audio/sources.md), [buses and effects](audio/mixer.md) |
 | UI and input | [UI documents](ui/documents.md), [style sheets](ui/style-sheets.md), [UI from code](ui/binding.md), [input actions](input/actions.md), [keyboard, mouse and gamepads](input/devices.md) |

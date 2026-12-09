@@ -246,6 +246,9 @@ public static class AbyssStatus
     /// <summary>The network could not do what it was asked: a port another program serves on, an address that names no machine, a socket the system will not give or can no longer read.</summary>
     public const int Network = -106;
 
+    /// <summary>A video that cannot be played as asked: an entity with no Video Player, a sound track it has not, or a platform the engine has no decoder on.</summary>
+    public const int Video = -107;
+
     /// <summary>Vertex data could not describe a mesh; the message says how.</summary>
     public const int InvalidMesh = -34;
 
@@ -1006,7 +1009,7 @@ public static unsafe partial class AbyssFfi
     /// ABI version this binding was written against. Checked once at world creation so that a
     /// mismatched native library is a clear startup error rather than memory corruption.
     /// </summary>
-    public const uint ExpectedAbiVersion = 223;
+    public const uint ExpectedAbiVersion = 224;
 
     /// <summary>Returns the native library's ABI version.</summary>
     [LibraryImport(Library)]

@@ -435,10 +435,16 @@ public readonly unsafe struct WorldAudio(World world)
     /// <summary>Whether a sound is playing, or waiting for its clip to start.</summary>
     public bool IsPlaying(Sound sound) => StateOf(sound) is SoundState.Playing or SoundState.Waiting;
 
-    private Sound Played(AudioClipId clip, uint place, float* position, ulong entity, PlayOptions? options)
+    /// <summary>How a sound is played as the engine takes it: <paramref name="options"/>, or the defaults, its bus by its identity.</summary>
+    internal NativePlayOptions NativeOf(PlayOptions? options)
     {
         PlayOptions asked = options ?? new PlayOptions();
-        NativePlayOptions given = asked.Native(asked.Bus is { } name ? BusOrMaster(name) : AudioMix.Master);
+        return asked.Native(asked.Bus is { } name ? BusOrMaster(name) : AudioMix.Master);
+    }
+
+    private Sound Played(AudioClipId clip, uint place, float* position, ulong entity, PlayOptions? options)
+    {
+        NativePlayOptions given = NativeOf(options);
         ulong sound;
         lock (world.AudioLock)
         {

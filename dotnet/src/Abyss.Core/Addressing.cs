@@ -111,6 +111,37 @@ public sealed partial class World
         return PathByAddress(key.Address, key.Id);
     }
 
+    /// <summary>
+    /// The identity of the file a key names: its own, or, for a key made from an address alone, that of
+    /// the file the address is the path of - in the project's folders, and then in the packs mounted;
+    /// <see cref="AssetGuid.None"/> where no file has it.
+    /// </summary>
+    internal AssetGuid IdOf(AssetKey key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        if (key.Id.Known)
+        {
+            return key.Id;
+        }
+
+        string path = AssetDatabase.Source(PathByAddress(key.Address));
+        if (SceneLoader.Database.IdOf(path) is { Known: true } id && !Hidden(path))
+        {
+            return id;
+        }
+
+        for (int at = _catalogs.Count - 1; at >= 0; at--)
+        {
+            if (_catalogs[at].IdOf(path) is { Known: true } packed)
+            {
+                return packed;
+            }
+        }
+
+        return AssetGuid.None;
+    }
+
     /// <summary>Reads the catalog of a pack just mounted; one this build cannot read is said, and lists nothing.</summary>
     private void Catalog(Pack pack)
     {

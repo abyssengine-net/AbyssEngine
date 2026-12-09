@@ -73,6 +73,9 @@ public enum PackEntryKind : uint
 
     /// <summary>A render texture's file as it is, JSON of its size and how it is drawn, as <see cref="RenderTextureFile.ToJson"/> writes it: what the engine makes its picture by.</summary>
     RenderTexture = 22,
+
+    /// <summary>A video: its MP4 as it is, never compressed, which the platform's decoder reads from where it is in the pack, never whole.</summary>
+    Video = 23,
 }
 
 /// <summary>

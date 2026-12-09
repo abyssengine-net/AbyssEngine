@@ -59,13 +59,14 @@ public sealed class SaveWatcherTests : IDisposable
     }
 
     /// <summary>
-    /// What is watched is every kind the editor imports - each image, model and sound its importers take - and the
-    /// files a model reads beside it, a glTF's buffers and an OBJ's material library; nothing it writes itself.
+    /// What is watched is every kind the editor imports - each image, model and sound its importers take - the
+    /// files a model reads beside it, a glTF's buffers and an OBJ's material library, and a video, whose sound
+    /// tracks are read again into its sidecar; nothing it writes itself.
     /// </summary>
     [Fact]
     public void TheImportedFilesAreEveryKindTheEditorImports()
     {
-        string[] kinds = [.. TextureImporter.Extensions, .. ModelImporter.Extensions, ".bin", ".mtl", .. AudioImport.Extensions];
+        string[] kinds = [.. TextureImporter.Extensions, .. ModelImporter.Extensions, ".bin", ".mtl", .. AudioImport.Extensions, .. VideoFiles.Extensions];
         Assert.Equal(kinds.Select(kind => "*" + kind).Order(StringComparer.Ordinal), SaveWatcher.ImportedFiles.Order(StringComparer.Ordinal));
         Assert.DoesNotContain("*" + AssetDatabase.Sidecar, SaveWatcher.ImportedFiles);
     }

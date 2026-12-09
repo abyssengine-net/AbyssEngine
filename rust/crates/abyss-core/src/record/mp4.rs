@@ -18,54 +18,23 @@ use windows::Win32::Media::MediaFoundation::{
     MFVideoPrimaries_SMPTE170M, MFVideoTransFunc_709, MFVideoTransferMatrix_BT601,
     MFVideoTransferMatrix_BT709, eAVEncH264VProfile_High,
 };
-use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
 use windows::core::HSTRING;
 
-use super::mf::{Functions, failed, functions};
 use super::{Matrix, SoundSpec, VideoSpec, nv12};
 use crate::error::{AbyssError, AbyssResult};
+use crate::media_foundation::{Functions, Started, failed};
 
 /// AAC's bytes a second: 192 kilobits, the most Windows' encoder takes for two channels.
 const AAC_BYTES_PER_SECOND: u32 = 24_000;
 
 /// A call that failed as `what` was done, said as Media Foundation's.
 fn tried<T>(result: windows::core::Result<T>, what: &str) -> AbyssResult<T> {
-    result.map_err(|error| failed(what, &error))
+    result.map_err(|error| AbyssError::InvalidRecording(failed(what, &error)))
 }
 
-/// Media Foundation, and COM under it, started on the thread a video is written on, and stopped as
-/// it goes.
-pub(super) struct Started {
-    pub(super) functions: &'static Functions,
-    com: bool,
-}
-
-impl Started {
-    pub(super) fn new() -> AbyssResult<Self> {
-        let functions = functions()?;
-        // SAFETY: COM on this thread, in the multithreaded apartment Media Foundation's objects are
-        // used from: S_FALSE where it was already, and a refusal where the thread is in another,
-        // which is left as it is and not uninitialized.
-        let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
-        if let Err(error) = functions.startup() {
-            if com {
-                // SAFETY: once for the initialization above.
-                unsafe { CoUninitialize() };
-            }
-            return Err(error);
-        }
-        Ok(Self { functions, com })
-    }
-}
-
-impl Drop for Started {
-    fn drop(&mut self) {
-        self.functions.shutdown();
-        if self.com {
-            // SAFETY: once for the initialization `new` made.
-            unsafe { CoUninitialize() };
-        }
-    }
+/// What Media Foundation said as it failed, as a recording's error.
+fn said<T>(result: Result<T, String>) -> AbyssResult<T> {
+    result.map_err(AbyssError::InvalidRecording)
 }
 
 /// An MP4 being written: H.264 pictures given as RGBA, and AAC sound given as two channels of
@@ -75,10 +44,10 @@ pub struct VideoWriter {
     // Before `started`, so it is let go of before Media Foundation stops.
     writer: IMFSinkWriter,
     video: u32,
-    sound: Option<(u32, SoundSpec)>,
+    /// Each sound track's stream, its spec, and how many frames of it were written.
+    sounds: Vec<(u32, SoundSpec, u64)>,
     spec: VideoSpec,
     pictures: u64,
-    frames: u64,
     converted: Vec<u8>,
     samples: Vec<u8>,
     path: PathBuf,
@@ -94,23 +63,37 @@ impl VideoWriter {
     /// [`AbyssError::InvalidRecording`] for a spec or sound that cannot be made, a Windows without
     /// Media Foundation, a file that cannot be written, or an encoder that refuses them.
     pub fn create(path: &Path, spec: VideoSpec, sound: Option<SoundSpec>) -> AbyssResult<Self> {
+        Self::with_tracks(path, spec, sound.as_slice())
+    }
+
+    /// Opens `path` to write a video of `spec` with a sound track of each of `sounds`, as
+    /// [`create`](Self::create) does with one: a video of several, such as one language each, to
+    /// play back.
+    ///
+    /// # Errors
+    ///
+    /// As [`create`](Self::create).
+    pub(crate) fn with_tracks(
+        path: &Path,
+        spec: VideoSpec,
+        sounds: &[SoundSpec],
+    ) -> AbyssResult<Self> {
         spec.check()?;
-        if let Some(sound) = sound {
+        for sound in sounds {
             sound.check()?;
         }
 
-        let started = Started::new()?;
-        let opened = Self::open(&started, path, spec, sound, true)
-            .or_else(|_| Self::open(&started, path, spec, sound, false))?;
-        let (writer, video, sound) = opened;
+        let started = said(Started::new())?;
+        let opened = Self::open(&started, path, spec, sounds, true)
+            .or_else(|_| Self::open(&started, path, spec, sounds, false))?;
+        let (writer, video, sounds) = opened;
 
         Ok(Self {
             writer,
             video,
-            sound,
+            sounds,
             spec,
             pictures: 0,
-            frames: 0,
             converted: Vec::new(),
             samples: Vec::new(),
             path: path.to_owned(),
@@ -123,11 +106,11 @@ impl VideoWriter {
         started: &Started,
         path: &Path,
         spec: VideoSpec,
-        sound: Option<SoundSpec>,
+        sounds: &[SoundSpec],
         hardware: bool,
-    ) -> AbyssResult<(IMFSinkWriter, u32, Option<(u32, SoundSpec)>)> {
+    ) -> AbyssResult<(IMFSinkWriter, u32, Vec<(u32, SoundSpec, u64)>)> {
         let mf = started.functions;
-        let attributes = mf.attributes(2)?;
+        let attributes = said(mf.attributes(2))?;
         tried(
             // SAFETY: a key and a value on attributes alive for the call.
             unsafe {
@@ -140,15 +123,15 @@ impl VideoWriter {
         // SAFETY: as above.
         tried(unsafe { attributes.SetUINT32(&MF_LOW_LATENCY, 1) }, "ask for no delay")?;
 
-        let writer = mf.sink_writer(&HSTRING::from(path), &attributes)?;
+        let writer = said(mf.sink_writer(&HSTRING::from(path), &attributes))?;
         let video = add_video(mf, &writer, spec)?;
-        let sound = match sound {
-            Some(sound) => Some((add_sound(mf, &writer, sound)?, sound)),
-            None => None,
-        };
+        let sounds = sounds
+            .iter()
+            .map(|&sound| Ok((add_sound(mf, &writer, sound)?, sound, 0)))
+            .collect::<AbyssResult<Vec<_>>>()?;
         // SAFETY: every stream given its types.
         tried(unsafe { writer.BeginWriting() }, "begin writing")?;
-        Ok((writer, video, sound))
+        Ok((writer, video, sounds))
     }
 
     /// How many pictures it has been given.
@@ -196,7 +179,17 @@ impl VideoWriter {
     ///
     /// [`AbyssError::InvalidRecording`] for an encoder that refuses it.
     pub fn sound(&mut self, frames: &[[f32; 2]]) -> AbyssResult<()> {
-        let Some((stream, spec)) = self.sound else {
+        self.sound_of(0, frames)
+    }
+
+    /// Writes the next run of sound of the sound track at `track`, as [`sound`](Self::sound) does
+    /// of the first. Nothing where the video has no such track.
+    ///
+    /// # Errors
+    ///
+    /// As [`sound`](Self::sound).
+    pub(crate) fn sound_of(&mut self, track: usize, frames: &[[f32; 2]]) -> AbyssResult<()> {
+        let Some(&(stream, spec, written)) = self.sounds.get(track) else {
             return Ok(());
         };
         if frames.is_empty() {
@@ -213,10 +206,10 @@ impl VideoWriter {
         }
 
         let at = |frames: u64| (u128::from(frames) * 10_000_000 / u128::from(spec.rate)) as i64;
-        let end = self.frames + frames.len() as u64;
-        let (time, duration) = (at(self.frames), at(end) - at(self.frames));
+        let end = written + frames.len() as u64;
+        let (time, duration) = (at(written), at(end) - at(written));
         write(self.started.functions, &self.writer, stream, &self.samples, time, duration)?;
-        self.frames = end;
+        self.sounds[track].2 = end;
         Ok(())
     }
 
@@ -287,7 +280,7 @@ fn add_video(mf: &Functions, writer: &IMFSinkWriter, spec: VideoSpec) -> AbyssRe
         (&MF_MT_PIXEL_ASPECT_RATIO, pair(1, 1)),
     ];
 
-    let output = mf.media_type()?;
+    let output = said(mf.media_type())?;
     let mut numbers = colors(spec.matrix()).to_vec();
     numbers.push((&MF_MT_AVG_BITRATE, spec.bitrate));
     numbers.push((&MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_High.0 as u32));
@@ -300,7 +293,7 @@ fn add_video(mf: &Functions, writer: &IMFSinkWriter, spec: VideoSpec) -> AbyssRe
     // SAFETY: a media type alive for the call.
     let stream = tried(unsafe { writer.AddStream(&output) }, "add the video's stream")?;
 
-    let input = mf.media_type()?;
+    let input = said(mf.media_type())?;
     let mut numbers = colors(spec.matrix()).to_vec();
     numbers.push((&MF_MT_DEFAULT_STRIDE, spec.width));
     set(
@@ -319,7 +312,7 @@ fn add_video(mf: &Functions, writer: &IMFSinkWriter, spec: VideoSpec) -> AbyssRe
 
 /// The sound's stream: AAC written, sixteen-bit samples of two channels given.
 fn add_sound(mf: &Functions, writer: &IMFSinkWriter, sound: SoundSpec) -> AbyssResult<u32> {
-    let output = mf.media_type()?;
+    let output = said(mf.media_type())?;
     set(
         &output,
         &[(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio), (&MF_MT_SUBTYPE, &MFAudioFormat_AAC)],
@@ -334,7 +327,7 @@ fn add_sound(mf: &Functions, writer: &IMFSinkWriter, sound: SoundSpec) -> AbyssR
     // SAFETY: a media type alive for the call.
     let stream = tried(unsafe { writer.AddStream(&output) }, "add the sound's stream")?;
 
-    let input = mf.media_type()?;
+    let input = said(mf.media_type())?;
     set(
         &input,
         &[(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio), (&MF_MT_SUBTYPE, &MFAudioFormat_PCM)],
@@ -368,7 +361,7 @@ fn write(
     let length = u32::try_from(bytes.len()).map_err(|_| {
         AbyssError::InvalidRecording(format!("{} bytes are too many for a sample", bytes.len()))
     })?;
-    let buffer = mf.memory_buffer(length)?;
+    let buffer = said(mf.memory_buffer(length))?;
     let mut at = core::ptr::null_mut();
     // SAFETY: a buffer of `length` bytes, locked for the copy and unlocked after.
     unsafe {
@@ -378,7 +371,7 @@ fn write(
         tried(buffer.SetCurrentLength(length), "fill a buffer")?;
     }
 
-    let sample = mf.sample()?;
+    let sample = said(mf.sample())?;
     // SAFETY: a sample and a buffer alive for the calls, given to the writer, which keeps its own
     // references to what it still needs.
     unsafe {

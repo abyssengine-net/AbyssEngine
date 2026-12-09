@@ -2043,6 +2043,7 @@ internal sealed partial class Panels
         AssetFlavor.AnimationClip => Icons.FilmStrip,
         AssetFlavor.UiDocument => Icons.Layout,
         AssetFlavor.RenderTexture => Icons.MonitorPlay,
+        AssetFlavor.Video => Icons.FileVideo,
         AssetFlavor.StyleSheet => Icons.FileCss,
         AssetFlavor.StringTable => Icons.Translate,
         AssetFlavor.Localized => Icons.Globe,
