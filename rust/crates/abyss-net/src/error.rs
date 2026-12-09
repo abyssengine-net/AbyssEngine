@@ -31,6 +31,9 @@ pub enum DisconnectReason {
     /// The server takes only players with a connect token, and this one had none, or one that
     /// expired, was spent, or was made with another key; or it takes no tokens, and this one gave one.
     TokenRefused,
+    /// The system would not send to the other side: no way to it, or, on iOS, the player has not let
+    /// the game reach the local network.
+    Unreachable,
 }
 
 /// Possible errors that can occur in a channel.
@@ -78,6 +81,7 @@ impl fmt::Display for DisconnectReason {
                 fmt,
                 "the server refused the connect token: none, expired, spent or made with another key"
             ),
+            Unreachable => write!(fmt, "the system would not send to the other side"),
             ReceiveChannelError { channel_id, error } => {
                 write!(fmt, "receive channel {channel_id} with error: {error}")
             }

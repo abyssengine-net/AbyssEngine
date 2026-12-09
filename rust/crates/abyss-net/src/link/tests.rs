@@ -264,6 +264,94 @@ fn an_unanswered_player_asks_again_and_gives_up() {
     assert_eq!(client.status(), ClientStatus::Disconnected(DisconnectReason::TimedOut));
 }
 
+/// A player whose datagrams the system refuses - iOS asking whether the game may reach the local
+/// network - asks on past its timeout, and once they go, the server has its whole timeout to
+/// answer; refused for good, it gives up as unreachable.
+#[test]
+fn a_player_the_system_will_not_send_for_waits_for_it() {
+    let mut client = Client::new(setup(PROTOCOL), &[7; 32], Duration::ZERO);
+    let mut now = Duration::ZERO;
+    let mut asked = 0;
+    while now < Duration::from_secs(20) {
+        now += FRAME;
+        client.update(now);
+        let sent = client.take_datagrams().count();
+        asked += sent;
+        if sent > 0 {
+            client.sent(false);
+        }
+    }
+    assert_eq!(client.status(), ClientStatus::Connecting, "it waits for the system");
+    assert!(asked > 190, "it went on asking: {asked} times");
+
+    let allowed = now;
+    while now < allowed + Duration::from_millis(9_900) {
+        now += FRAME;
+        client.update(now);
+        if client.take_datagrams().count() > 0 {
+            client.sent(true);
+        }
+    }
+    assert_eq!(client.status(), ClientStatus::Connecting, "the server's ten seconds start now");
+    while now < allowed + Duration::from_secs(11) {
+        now += FRAME;
+        client.update(now);
+        client.take_datagrams().count();
+    }
+    assert_eq!(client.status(), ClientStatus::Disconnected(DisconnectReason::TimedOut));
+
+    // A game iOS stopped while its question was up, for longer than the wait: the first datagram it
+    // sends as it runs again is tried, not given up on, and going, the server has its timeout.
+    let mut stopped = Client::new(setup(PROTOCOL), &[9; 32], Duration::ZERO);
+    stopped.update(FRAME);
+    stopped.take_datagrams().count();
+    stopped.sent(false);
+    let back = Duration::from_secs(120);
+    stopped.update(back);
+    assert_eq!(stopped.status(), ClientStatus::Connecting, "the time it was stopped is not waited");
+    assert_eq!(stopped.take_datagrams().count(), 1, "it asks again as it runs");
+    stopped.sent(false);
+    stopped.update(back + Duration::from_millis(200));
+    assert_eq!(stopped.status(), ClientStatus::Connecting, "refused again, it waits on");
+    assert_eq!(stopped.take_datagrams().count(), 1);
+    stopped.sent(true);
+    stopped.update(back + Duration::from_millis(10_100));
+    assert_eq!(stopped.status(), ClientStatus::Connecting);
+
+    let mut refused = Client::new(setup(PROTOCOL), &[8; 32], Duration::ZERO);
+    let mut now = Duration::ZERO;
+    while now < Client::WAIT_FOR_SYSTEM + Duration::from_secs(1) {
+        now += FRAME;
+        refused.update(now);
+        if refused.take_datagrams().count() > 0 {
+            refused.sent(false);
+        }
+    }
+    assert_eq!(refused.status(), ClientStatus::Disconnected(DisconnectReason::Unreachable));
+}
+
+/// A player the system stops sending for - the local network taken from the game mid-play - is
+/// cut off as unreachable once the server has been silent for its timeout, not timed out.
+#[test]
+fn a_player_cut_off_by_the_system_is_unreachable() {
+    let mut net = Net::new(4);
+    let player = net.join(PROTOCOL, 7);
+    net.frames(3);
+    assert_eq!(net.clients[player].status(), ClientStatus::Connected(1));
+
+    net.running[player] = false;
+    let mut now = net.now;
+    let client = &mut net.clients[player];
+    while now < net.now + Duration::from_secs(11) {
+        now += FRAME;
+        client.update(now);
+        if client.take_datagrams().count() > 0 {
+            client.sent(false);
+        }
+    }
+    assert_eq!(client.status(), ClientStatus::Disconnected(DisconnectReason::Unreachable));
+}
+
 /// An answer that was lost is given again, to the same player: one player, one event.
 #[test]
 fn a_lost_answer_is_given_again() {

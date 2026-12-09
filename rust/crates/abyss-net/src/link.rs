@@ -695,6 +695,9 @@ pub struct Client {
     last_received: Duration,
     last_sent: Duration,
     last_request: Option<Duration>,
+    /// How long the system has refused every datagram sent to the server while the game ran, and
+    /// when it last refused one, as the transport says ([`sent`](Self::sent)); none while they go.
+    refused: Option<(Duration, Duration)>,
     outgoing: Vec<Vec<u8>>,
     /// What the last sealed datagram carried, opened.
     opened: Vec<u8>,
@@ -707,6 +710,16 @@ impl Client {
     /// How long a player gives a cookie back before it asks again: the server's answers lost, or
     /// the server started again.
     const RESPOND_FOR: Duration = Duration::from_secs(2);
+
+    /// How long a player still joining goes on asking while the system refuses to send to the
+    /// server, before it gives up, counted while the game runs: on iOS the system refuses until the
+    /// player answers whether the game may reach the local network (Apple's TN3179), and stops the
+    /// game while its question is up.
+    pub const WAIT_FOR_SYSTEM: Duration = Duration::from_secs(30);
+
+    /// The most of one gap between two refusals counted as waited: a longer one is a game that did
+    /// not run meanwhile, as iOS stops one while its question is up.
+    const REFUSALS_APART: Duration = Duration::from_secs(1);
 
     /// A player of a server open to anyone, which asks to join at its first
     /// [`update`](Self::update), its attempt and secret drawn from `random`, its clock at `now`.
@@ -758,6 +771,7 @@ impl Client {
             last_received: now,
             last_sent: now,
             last_request: None,
+            refused: None,
             outgoing: Vec::new(),
             opened: Vec::new(),
         }
@@ -866,6 +880,28 @@ impl Client {
         }
     }
 
+    /// What the system did with the datagrams the transport last sent: whether any went, or it
+    /// refused them all - no way to the server, or on iOS the game not let onto the local network.
+    /// While it refuses, a player still joining asks on for [`WAIT_FOR_SYSTEM`](Self::WAIT_FOR_SYSTEM)
+    /// rather than its timeout, and once they go, the server has its whole timeout to answer; a
+    /// connection that ends while it refuses ends [`Unreachable`](DisconnectReason::Unreachable).
+    pub fn sent(&mut self, went: bool) {
+        match (went, self.refused) {
+            (true, Some(_)) => {
+                self.refused = None;
+                if self.status == ClientStatus::Connecting {
+                    self.started = self.now;
+                }
+            }
+            (true, None) => {}
+            (false, None) => self.refused = Some((Duration::ZERO, self.now)),
+            (false, Some((waited, last))) => {
+                let apart = self.now.saturating_sub(last).min(Self::REFUSALS_APART);
+                self.refused = Some((waited + apart, self.now));
+            }
+        }
+    }
+
     /// Moves the clock on to `now`: asks to join, or gives the cookie back, again while unanswered,
     /// gives up after the timeout, and packs what is sent.
     pub fn update(&mut self, now: Duration) {
@@ -874,7 +910,15 @@ impl Client {
         match self.status {
             ClientStatus::Disconnected(_) => {}
             ClientStatus::Connecting => {
-                if now.saturating_sub(self.started) > self.setup.timeout {
+                if let Some((waited, _)) = self.refused {
+                    if waited > Self::WAIT_FOR_SYSTEM {
+                        self.status = ClientStatus::Disconnected(DisconnectReason::Unreachable);
+                        log::warn!(
+                            "the system would not send to the server: no way to it, or the game may not reach the local network"
+                        );
+                        return;
+                    }
+                } else if now.saturating_sub(self.started) > self.setup.timeout {
                     self.status = ClientStatus::Disconnected(DisconnectReason::TimedOut);
                     log::warn!("the server did not answer");
                     return;
@@ -909,8 +953,15 @@ impl Client {
                     return;
                 }
                 if now.saturating_sub(self.last_received) > self.setup.timeout {
-                    self.status = ClientStatus::Disconnected(DisconnectReason::TimedOut);
-                    log::warn!("nothing came from the server for too long");
+                    if self.refused.is_some() {
+                        self.status = ClientStatus::Disconnected(DisconnectReason::Unreachable);
+                        log::warn!(
+                            "the system stopped sending to the server: no way to it, or the game may no longer reach the local network"
+                        );
+                    } else {
+                        self.status = ClientStatus::Disconnected(DisconnectReason::TimedOut);
+                        log::warn!("nothing came from the server for too long");
+                    }
                     return;
                 }
                 let Some(sealer) = &mut self.sealer else {

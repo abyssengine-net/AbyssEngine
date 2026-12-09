@@ -27,7 +27,9 @@ A page served over https may open only `wss://`, which is encrypted by TLS. The 
 
 ## On phones
 
-iOS asks the player to allow the game onto their local network the first time it hosts or joins a game there, saying it is to play with other players on the network. A game that only joins servers on the internet is never asked. Android asks nothing.
+iOS asks the player to allow the game onto their local network the first time it joins a game there, saying it is to play with other players on the network. A game that hosts is not asked, and players on the network join it either way; a game that only joins servers on the internet is never asked. Android asks nothing.
+
+iOS stops the game while it asks, and a join waits for the answer: allowed, it goes on at once. A player who does not allow it, or turns it off later in **Settings > Privacy & Security > Local Network**, cannot reach a game on the network: the system refuses what the game sends, and after 30 seconds of that the join ends, or the game they play leaves, with `DisconnectReason` `Unreachable`. Tell them where to allow it, and let them try again.
 
 ## More players in the editor
 
@@ -114,7 +116,7 @@ schedule.Add("Chat", [], static context =>
 | `IsConnected`, `IsConnecting` | Whether the server took this player, or is still to answer. |
 | `Player` | The server's number for this player, the same on the server and every player's machine. |
 | `JustConnected`, `JustDisconnected` | Whether the connection began or ended this frame. |
-| `DisconnectReason` | Why it ended: the player left, was kicked, timed out, the server was full, plays another version, or its token was refused. |
+| `DisconnectReason` | Why it ended: the player left, was kicked, timed out, the server was full, plays another version, its token was refused, or the system would not send to the server (`Unreachable`: no way to it, or on iOS the local network not allowed). |
 | `Received<T>()` | The messages of kind `T` the server sent. |
 | `Send(message)` | Sends to the server. |
 | `Stats` | How this player's connection to the server is doing. |

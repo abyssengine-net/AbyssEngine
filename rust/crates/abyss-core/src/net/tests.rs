@@ -131,6 +131,24 @@ pub(super) fn served(hosts: bool) -> (Network, String) {
 
 /// A server and a player on this machine: the player joins, both are told, and messages cross
 /// both ways, one to the player and one to everyone.
+/// Every reason a connection ends crosses as `NetLeaveReason`'s number for it
+/// (`dotnet/src/Abyss.Core/Network.cs`), the system refusing to send among them.
+#[test]
+fn every_reason_crosses_as_its_csharp_number() {
+    for (why, number) in [
+        (DisconnectReason::DisconnectedByClient, 1),
+        (DisconnectReason::DisconnectedByServer, 2),
+        (DisconnectReason::TimedOut, 3),
+        (DisconnectReason::ServerFull, 4),
+        (DisconnectReason::OtherProtocol, 5),
+        (DisconnectReason::Transport, 6),
+        (DisconnectReason::TokenRefused, 7),
+        (DisconnectReason::Unreachable, 8),
+    ] {
+        assert_eq!(reason(why), number, "{why:?}");
+    }
+}
+
 #[test]
 fn a_player_joins_a_server_and_messages_cross() {
     let (mut server, address) = served(false);

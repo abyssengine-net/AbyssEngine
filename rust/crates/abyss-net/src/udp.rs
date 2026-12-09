@@ -8,13 +8,21 @@
 //! "the remote host was unreachable" for a datagram socket). Nothing is broken, and the next read
 //! goes on, so the read loop does.
 //!
+//! # A system that will not send
+//!
+//! The system may refuse a datagram: no way to its address, or on iOS a game the player has not
+//! let onto the local network, which it refuses while it asks them too (`EHOSTUNREACH` either way).
+//! Each address refused is said in the log once, and again once its datagrams go, not once a
+//! datagram. A player's transport tells its [`Client`] whether they went
+//! ([`Client::sent`]), so it waits for the player's answer and says why it ended.
+//!
 //! # A worse network, on purpose
 //!
 //! [`Conditions`] make a socket's sending worse than the network is, to try a game as players far
 //! away play it on one machine: each datagram held for a while before it goes, and a share of them
 //! lost, as the dice say.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::io;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::time::Duration;
@@ -100,12 +108,67 @@ impl Held {
     }
 }
 
-/// Sends `datagram` to `to` on `socket`; one the system will not send is said in the log and
-/// dropped, as a lost one.
-fn send_on(socket: &UdpSocket, to: SocketAddr, datagram: &[u8]) {
-    if let Err(error) = socket.send_to(datagram, to) {
-        log::warn!("a datagram to {to} was not sent: {error}");
+/// What became of a datagram handed to the system.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Sent {
+    /// It went.
+    Went,
+    /// The system refuses to send to its address (see the module's notes).
+    Refused,
+    /// It was not sent for another reason, such as a full buffer: lost, as a datagram can be.
+    Dropped,
+}
+
+/// The addresses the system will not send to, each said in the log once until a datagram to it
+/// goes again.
+#[derive(Debug, Default)]
+struct Refusals {
+    addresses: HashSet<SocketAddr>,
+}
+
+impl Refusals {
+    /// The most addresses kept: a server's players gone and never back would grow it for good, and
+    /// one said twice costs only a line.
+    const MOST: usize = 256;
+
+    /// Sends `datagram` to `to` on `socket`; one the system will not send is dropped, as a lost one.
+    fn send(&mut self, socket: &UdpSocket, to: SocketAddr, datagram: &[u8]) -> Sent {
+        let (sent, said) = self.note(to, socket.send_to(datagram, to));
+        match said {
+            Some(Said::NotSent(error)) => log::warn!("datagrams to {to} are not sent: {error}"),
+            Some(Said::GoAgain) => log::info!("datagrams to {to} go again"),
+            None => {}
+        }
+        sent
     }
+
+    /// What became of a datagram to `to`, by what the system said, and what is to be said of it.
+    fn note(&mut self, to: SocketAddr, result: io::Result<usize>) -> (Sent, Option<Said>) {
+        match result {
+            Ok(_) => (Sent::Went, self.addresses.remove(&to).then_some(Said::GoAgain)),
+            Err(error) => {
+                let sent = match error.kind() {
+                    io::ErrorKind::HostUnreachable
+                    | io::ErrorKind::NetworkUnreachable
+                    | io::ErrorKind::PermissionDenied => Sent::Refused,
+                    _ => Sent::Dropped,
+                };
+                if self.addresses.len() >= Self::MOST {
+                    self.addresses.clear();
+                }
+                (sent, self.addresses.insert(to).then_some(Said::NotSent(error)))
+            }
+        }
+    }
+}
+
+/// What the log is to say of an address's datagrams.
+#[derive(Debug)]
+enum Said {
+    /// The first not sent since they last went, and why.
+    NotSent(io::Error),
+    /// They go again.
+    GoAgain,
 }
 
 /// A seed for the dice, different each run.
@@ -123,16 +186,25 @@ pub struct UdpServer {
     server: Server,
     buffer: Vec<u8>,
     held: Held,
+    refusals: Refusals,
     #[cfg(not(target_arch = "wasm32"))]
     websockets: Option<WebSockets>,
 }
 
 /// Sends `datagram` to `to`: over its WebSocket for a player on one, over UDP for the rest.
 #[cfg(not(target_arch = "wasm32"))]
-fn route(socket: &UdpSocket, websockets: &mut Option<WebSockets>, to: SocketAddr, datagram: &[u8]) {
+fn route(
+    socket: &UdpSocket,
+    refusals: &mut Refusals,
+    websockets: &mut Option<WebSockets>,
+    to: SocketAddr,
+    datagram: &[u8],
+) {
     match websockets {
         Some(websockets) if crate::ws::is_marked(&to) => websockets.send(to, datagram),
-        _ => send_on(socket, to, datagram),
+        _ => {
+            refusals.send(socket, to, datagram);
+        }
     }
 }
 
@@ -151,6 +223,7 @@ impl UdpServer {
             server,
             buffer: vec![0; LARGEST],
             held: Held::new(seed()),
+            refusals: Refusals::default(),
             #[cfg(not(target_arch = "wasm32"))]
             websockets: None,
         })
@@ -180,16 +253,18 @@ impl UdpServer {
     pub fn simulate(&mut self, conditions: Conditions) {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let Self { socket, websockets, held, .. } = self;
-            held.make(conditions, |to, datagram| route(socket, websockets, to, datagram));
+            let Self { socket, refusals, websockets, held, .. } = self;
+            held.make(conditions, |to, datagram| route(socket, refusals, websockets, to, datagram));
             if let Some(websockets) = websockets {
                 websockets.flush();
             }
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let socket = &self.socket;
-            self.held.make(conditions, |to, datagram| send_on(socket, to, datagram));
+            let Self { socket, refusals, held, .. } = self;
+            held.make(conditions, |to, datagram| {
+                refusals.send(socket, to, datagram);
+            });
         }
     }
 
@@ -236,9 +311,9 @@ impl UdpServer {
         self.server.update(now);
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let Self { socket, websockets, held, server, .. } = self;
+            let Self { socket, refusals, websockets, held, server, .. } = self;
             held.pass(now, server.take_datagrams(), |to, datagram| {
-                route(socket, websockets, to, datagram);
+                route(socket, refusals, websockets, to, datagram);
             });
             if let Some(websockets) = websockets {
                 websockets.flush();
@@ -246,9 +321,9 @@ impl UdpServer {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let socket = &self.socket;
-            self.held.pass(now, self.server.take_datagrams(), |to, datagram| {
-                send_on(socket, to, datagram);
+            let Self { socket, refusals, held, server, .. } = self;
+            held.pass(now, server.take_datagrams(), |to, datagram| {
+                refusals.send(socket, to, datagram);
             });
         }
     }
@@ -273,6 +348,7 @@ pub struct UdpClient {
     server: SocketAddr,
     buffer: Vec<u8>,
     held: Held,
+    refusals: Refusals,
 }
 
 impl UdpClient {
@@ -288,14 +364,33 @@ impl UdpClient {
         };
         let socket = UdpSocket::bind(any)?;
         socket.set_nonblocking(true)?;
-        Ok(Self { socket, client, server, buffer: vec![0; LARGEST], held: Held::new(seed()) })
+        Ok(Self {
+            socket,
+            client,
+            server,
+            buffer: vec![0; LARGEST],
+            held: Held::new(seed()),
+            refusals: Refusals::default(),
+        })
     }
 
     /// Makes its sending `conditions`: a worse network, or with the default, the network as it is,
     /// what is held sent at once.
     pub fn simulate(&mut self, conditions: Conditions) {
-        let socket = &self.socket;
-        self.held.make(conditions, |to, datagram| send_on(socket, to, datagram));
+        let mut sent = Vec::new();
+        let Self { socket, refusals, held, .. } = self;
+        held.make(conditions, |to, datagram| sent.push(refusals.send(socket, to, datagram)));
+        self.tell(&sent);
+    }
+
+    /// Tells the player what the system did with what was just sent: whether any of it went, or
+    /// the system refused it all.
+    fn tell(&mut self, sent: &[Sent]) {
+        if sent.contains(&Sent::Went) {
+            self.client.sent(true);
+        } else if sent.contains(&Sent::Refused) {
+            self.client.sent(false);
+        }
     }
 
     /// The player, for what is sent and what arrived.
@@ -328,9 +423,11 @@ impl UdpClient {
     /// Moves the player's clock on to `now` and sends what it packed: what a frame does last.
     pub fn write(&mut self, now: Duration) {
         self.client.update(now);
-        let (socket, server) = (&self.socket, self.server);
-        let datagrams = self.client.take_datagrams().map(|datagram| (server, datagram));
-        self.held.pass(now, datagrams, |to, datagram| send_on(socket, to, datagram));
+        let mut sent = Vec::new();
+        let Self { socket, client, server, held, refusals, .. } = self;
+        let datagrams = client.take_datagrams().map(|datagram| (*server, datagram));
+        held.pass(now, datagrams, |to, datagram| sent.push(refusals.send(socket, to, datagram)));
+        self.tell(&sent);
     }
 
     /// Reads, then moves the clock on and sends: a frame with nothing in between.
@@ -378,6 +475,32 @@ mod tests {
         held.pass(Duration::from_secs(1), many, |_, _| arrived += 1);
         assert!((2800..3200).contains(&arrived), "{arrived} of 4000 arrived");
     }
+
+    /// An address the system will not send to is said once, not once a datagram, and again once
+    /// its datagrams go; a refusal is told apart from a datagram merely dropped.
+    #[test]
+    fn a_refused_address_is_said_once_until_it_goes_again() {
+        let (to, other): (SocketAddr, SocketAddr) =
+            ((Ipv4Addr::new(192, 168, 0, 20), 7777).into(), (Ipv4Addr::LOCALHOST, 7777).into());
+        let refused = || Err(io::Error::from(io::ErrorKind::HostUnreachable));
+        let mut refusals = Refusals::default();
+
+        let (sent, said) = refusals.note(to, refused());
+        assert_eq!(sent, Sent::Refused);
+        assert!(matches!(said, Some(Said::NotSent(_))));
+        for _ in 0..100 {
+            assert!(matches!(refusals.note(to, refused()), (Sent::Refused, None)));
+        }
+        assert!(matches!(refusals.note(other, refused()), (Sent::Refused, Some(_))), "its own");
+
+        assert!(matches!(refusals.note(to, Ok(40)), (Sent::Went, Some(Said::GoAgain))));
+        assert!(matches!(refusals.note(to, Ok(40)), (Sent::Went, None)));
+        assert!(matches!(refusals.note(to, refused()), (Sent::Refused, Some(_))), "said again");
+
+        let full = Err(io::Error::from(io::ErrorKind::WouldBlock));
+        assert!(matches!(refusals.note(other, full), (Sent::Dropped, None)));
+    }
+
     use crate::DefaultChannel;
     use crate::link::{ClientStatus, LinkSetup, ServerEvent};
 

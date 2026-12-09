@@ -129,7 +129,8 @@ pub enum NetMode {
     Host = 3,
 }
 
-/// Why a connection ended, as one byte of a batch.
+/// Why a connection ended, as one byte of a batch: `NetLeaveReason`'s number
+/// (`dotnet/src/Abyss.Core/Network.cs`).
 #[must_use]
 pub fn reason(why: DisconnectReason) -> u8 {
     match why {
@@ -139,6 +140,7 @@ pub fn reason(why: DisconnectReason) -> u8 {
         DisconnectReason::ServerFull => 4,
         DisconnectReason::OtherProtocol => 5,
         DisconnectReason::TokenRefused => 7,
+        DisconnectReason::Unreachable => 8,
         _ => 6,
     }
 }

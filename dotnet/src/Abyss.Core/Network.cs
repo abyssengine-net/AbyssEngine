@@ -92,6 +92,13 @@ public enum NetLeaveReason : byte
     /// made with another key; or the server takes anyone, and this player gave a token. See <see cref="NetToken"/>.
     /// </summary>
     TokenRefused = 7,
+
+    /// <summary>
+    /// The system would not send to the server: no way to it, or on iOS, the player has not let the game reach the local
+    /// network (Settings &gt; Privacy &amp; Security &gt; Local Network). A player still joining tries for 30 seconds of play
+    /// first, not counting the time iOS stops the game to ask the player.
+    /// </summary>
+    Unreachable = 8,
 }
 
 /// <summary>A player who left a server this frame, and why.</summary>

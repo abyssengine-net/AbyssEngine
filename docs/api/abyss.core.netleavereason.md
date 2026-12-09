@@ -20,3 +20,4 @@ public enum NetLeaveReason : byte
 | `OtherVersion` | 5 | The server plays another version of the game. |
 | `Failed` | 6 | The connection failed: what came could not be read. |
 | `TokenRefused` | 7 | The server takes only players with a connect token, and this one had none, or one that expired, was spent or was made with another key; or the server takes anyone, and this player gave a token. See [`NetToken`](abyss.core.nettoken.md). |
+| `Unreachable` | 8 | The system would not send to the server: no way to it, or on iOS, the player has not let the game reach the local network (Settings \> Privacy & Security \> Local Network). A player still joining tries for 30 seconds of play first, not counting the time iOS stops the game to ask the player. |
