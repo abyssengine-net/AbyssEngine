@@ -106,6 +106,8 @@ schedule.Add("Move my ship", [world.Networked().Read(), world.Transform().Write(
 });
 ```
 
+The server shows the entity a tenth of a second behind its owner, gliding between the Transforms that arrive, as a player shows the server's copies, and passes the owner's newest on to everyone else at once.
+
 The server takes a Transform only from the player who owns the entity, and trusts where that player says it is: right among friends, not where a player could cheat to win.
 
 ## What is copied

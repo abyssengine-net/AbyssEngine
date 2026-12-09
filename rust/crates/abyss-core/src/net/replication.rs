@@ -45,8 +45,10 @@
 //!
 //! An entity whose [`Networked::owner_moves`] is set is moved by its owner: the owner's copy keeps
 //! the Transform the owner gives it, and sends it to the server as it sends, at most [`RATE`] times
-//! a second, on [`OWNED`](super::OWNED), a channel of its own where only the newest is read. The
-//! server takes it for an entity the sender owns alone, and copies it to everyone else as any.
+//! a second, on [`OWNED`](super::OWNED), a channel of its own where only the newest is read, after
+//! its clock. The server takes it for an entity the sender owns alone: it shows the entity [`DELAY`]
+//! behind the owner, by the owner's clock, smoothed as a player shows a copy, and copies the newest
+//! to everyone else at once, so the others see it no later than a copy of the server's own.
 //!
 //! # Smoothed
 //!
@@ -197,6 +199,12 @@ struct Session {
     entities: HashMap<u64, Entity>,
     /// What players sent of the entities they move, by who sent it, to read into the world next.
     moves: Vec<(ClientId, abyss_net::Bytes)>,
+    /// The server's clock less each player's, in seconds, as their moves' stamps say.
+    clocks: HashMap<ClientId, f64>,
+    /// Each entity a player moves: who, and its Transforms, oldest first, each with its owner's time.
+    moved: HashMap<u64, (ClientId, VecDeque<(f64, Transform)>)>,
+    /// The newest Transform each entity a player moves came with: what the server copies of it.
+    newest: HashMap<u64, Transform>,
     /// This player's own number, as its server gave it.
     me: u64,
     /// Values a player wrote naming an entity it has not built yet, as they crossed, by the copy
@@ -295,7 +303,14 @@ impl Replication {
         let mut seen = HashSet::with_capacity(found.len());
         for (entity, networked, origin) in found {
             seen.insert(networked.id);
-            let values = self.copied_values(world, entity, networked);
+            let mut values = self.copied_values(world, entity, networked);
+            // An entity a player moves is copied where its owner has it now, not where the server
+            // shows it, a little behind.
+            if let Some(newest) = self.session.newest.get(&networked.id)
+                && let Some(value) = values.iter_mut().find(|(key, _)| *key == TRANSFORM_KEY)
+            {
+                value.1 = transform_bytes(newest);
+            }
             let session = &mut self.session;
             match session.sent.get_mut(&networked.id) {
                 None => {
@@ -511,14 +526,17 @@ impl Replication {
             .is_some_and(|networked| networked.owner_moves && networked.owner == me && me != 0)
     }
 
-    /// A player's moves of the copies it owns and moves, for the server: each the copy's number and
-    /// its Transform; empty where it moves none.
-    pub(super) fn moved(&self, world: &World) -> Vec<u8> {
+    /// A player's moves of the copies it owns and moves, for the server, `now` by its clock: that
+    /// clock (`f64`), then each the copy's number and its Transform; empty where it moves none.
+    pub(super) fn moved(&self, world: &World, now: Duration) -> Vec<u8> {
         let mut message = Vec::new();
         for (&id, &entity) in &self.session.live {
             if self.moves_here(world, entity)
                 && let Some(transform) = world.get::<Transform>(entity)
             {
+                if message.is_empty() {
+                    message.extend_from_slice(&now.as_secs_f64().to_bits().to_le_bytes());
+                }
                 message.extend_from_slice(&id.to_le_bytes());
                 message.extend_from_slice(&transform_bytes(transform));
             }
@@ -531,11 +549,21 @@ impl Replication {
         self.session.moves.push((player, message));
     }
 
-    /// A server's reading of what players sent of the entities they move: each Transform written
-    /// where the sender owns the entity and moves it, and left out elsewhere.
-    pub(super) fn take_moves(&mut self, world: &mut World) {
+    /// A server's reading of what players sent of the entities they move, `now` by its clock: each
+    /// Transform kept where the sender owns the entity and moves it, and left out elsewhere; and each
+    /// such entity shown where its owner had it [`DELAY`] ago.
+    pub(super) fn take_moves(&mut self, world: &mut World, now: Duration) {
         for (player, message) in std::mem::take(&mut self.session.moves) {
-            let (entries, _) = message.as_chunks::<48>();
+            let Some((stamp, rest)) = message.split_first_chunk::<8>() else {
+                continue;
+            };
+            let stamp = f64::from_bits(u64::from_le_bytes(*stamp));
+            let seen = now.as_secs_f64() - stamp;
+            let clock = self.session.clocks.entry(player).or_insert(seen);
+            // As a player reads the server's clock: the earliest arrival is the truer.
+            *clock = if seen < *clock { seen } else { *clock + (seen - *clock) * 0.02 };
+
+            let (entries, _) = rest.as_chunks::<48>();
             for entry in entries {
                 let (Some(id), Some(transform)) = (number_at(entry, 0), transform_of(&entry[8..]))
                 else {
@@ -547,14 +575,53 @@ impl Replication {
                 let owns = world
                     .get::<Networked>(entity)
                     .is_some_and(|networked| networked.owner_moves && networked.owner == player);
-                if owns
-                    && world.get::<Transform>(entity).is_some_and(|current| *current != transform)
-                    && let Some(mut current) = world.get_mut::<Transform>(entity)
-                {
-                    *current = transform;
+                if !owns {
+                    continue;
                 }
+                let (from, samples) = self.session.moved.entry(id).or_default();
+                if *from != player {
+                    samples.clear();
+                    *from = player;
+                }
+                samples.push_back((stamp, transform));
+                if samples.len() > SAMPLES {
+                    samples.pop_front();
+                }
+                self.session.newest.insert(id, transform);
             }
         }
+        self.glide(world, now);
+    }
+
+    /// Shows each entity a player moves where its owner had it [`DELAY`] ago, between the
+    /// Transforms that came; forgetting one no longer moved by the player that sent them.
+    fn glide(&mut self, world: &mut World, now: Duration) {
+        let Session { entities, moved, newest, clocks, .. } = &mut self.session;
+        moved.retain(|id, (from, samples)| {
+            let owned = entities.get(id).copied().filter(|&entity| {
+                world
+                    .get::<Networked>(entity)
+                    .is_some_and(|networked| networked.owner_moves && networked.owner == *from)
+            });
+            let Some(entity) = owned else {
+                newest.remove(id);
+                return false;
+            };
+            let Some(clock) = clocks.get(from) else {
+                return true;
+            };
+            let shown = now.as_secs_f64() - clock - DELAY;
+            while samples.len() >= 2 && samples[1].0 <= shown {
+                samples.pop_front();
+            }
+            let transform = between(samples, shown);
+            if world.get::<Transform>(entity).is_some_and(|current| *current != transform)
+                && let Some(mut current) = world.get_mut::<Transform>(entity)
+            {
+                *current = transform;
+            }
+            true
+        });
     }
 
     /// Keeps `transform` of the copy `id`, at the server's time of what is being read.

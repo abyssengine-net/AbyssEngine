@@ -384,16 +384,47 @@ fn an_owner_moves_its_own() {
     assert_eq!(server.world.get::<Transform>(kept).unwrap().translation.x, 0.0);
     assert_eq!(player.world.get::<Transform>(copies[0]).unwrap().translation.x, 5.0);
 
-    // The server moving it its own way, sent while the owner says nothing, does not move the owner's.
-    server.world.get_mut::<Transform>(ours).unwrap().translation.x = -3.0;
-    for _ in 0..20 {
+    // Moved on every frame, the owner's copy is where the owner put it after each: what the server
+    // sends of it, a little behind, never moves it back.
+    let mut x = 5.0;
+    for _ in 0..120 {
+        x += 0.05;
+        player.world.get_mut::<Transform>(copies[0]).unwrap().translation.x = x;
         server.frame();
+        player.frame();
+        assert_eq!(player.world.get::<Transform>(copies[0]).unwrap().translation.x, x);
         std::thread::sleep(Duration::from_millis(2));
     }
+}
+
+/// The server shows an entity a player moves a little behind the player, gliding between the
+/// Transforms that came: a jump on the owner's copy is a glide on the server, ending where the
+/// owner put it.
+#[test]
+fn a_server_glides_what_an_owner_moves() {
+    let (mut server, mut player) = joined();
+    let me = player.network.player();
+    let glider = Networked { id: 0, owner: me, owner_moves: true };
+    let made = server.world.spawn((glider, NetPrefab([1, 0]), Transform::default())).id();
+    frames(&mut [&mut server, &mut player], |sides| !spawned_on(sides[1]).is_empty());
+    let id = server.world.get::<Networked>(made).unwrap().id;
+    let copy = build(&mut player, id);
+
+    // Long enough after the first that the two are far apart in time.
     let started = Instant::now();
-    while started.elapsed() < Duration::from_millis(300) {
+    while started.elapsed() < Duration::from_millis(200) {
+        server.frame();
         player.frame();
         std::thread::sleep(Duration::from_millis(2));
     }
-    assert_eq!(player.world.get::<Transform>(copies[0]).unwrap().translation.x, 5.0);
+    player.world.get_mut::<Transform>(copy).unwrap().translation.x = 10.0;
+
+    let mut seen = Vec::new();
+    frames(&mut [&mut server, &mut player], |sides| {
+        let x = sides[0].world.get::<Transform>(made).unwrap().translation.x;
+        seen.push(x);
+        x == 10.0
+    });
+    assert!(seen.iter().any(|&x| x > 0.5 && x < 9.5), "it jumped: {seen:?}");
+    assert!(seen.windows(2).all(|pair| pair[1] >= pair[0]), "it went back: {seen:?}");
 }

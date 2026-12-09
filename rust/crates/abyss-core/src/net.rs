@@ -479,7 +479,7 @@ impl Network {
         let now = self.now();
         if let Role::Client { udp, .. } = &mut self.role {
             if self.replication.due(now) {
-                let moved = self.replication.moved(world);
+                let moved = self.replication.moved(world, now);
                 if !moved.is_empty() {
                     udp.client().send(OWNED, moved);
                 }
@@ -519,7 +519,10 @@ impl Network {
                 let (now, me) = (self.now(), self.player());
                 self.replication.read(world, &mut self.received, now, me);
             }
-            Role::Server { .. } => self.replication.take_moves(world),
+            Role::Server { .. } => {
+                let now = self.now();
+                self.replication.take_moves(world, now);
+            }
             Role::Off => {}
         }
     }
