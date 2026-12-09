@@ -2,18 +2,18 @@
 
 `world.Network` connects copies of a game: a server and the players who join it. A server and its players send each other messages, structs of the game's own, over channels that deliver them surely or not.
 
-For now the network runs over UDP on Windows, Linux, macOS, Android and iOS, not in a browser, and nothing it sends is encrypted: play on a LAN, or test. To copy entities from the server to its players, see [Replication](replication.md).
+For now the network runs over UDP on Windows, Linux, macOS, Android and iOS, not in a browser. Everything it sends is encrypted (see [Who may join](#who-may-join)). To copy entities from the server to its players, see [Replication](replication.md).
 
 ## Start and stop
 
 | Call | Description |
 | --- | --- |
-| `Host(port, maxPlayers)` | Serves and plays at once: a host. Its own player is one of `maxPlayers`. |
-| `Serve(port, maxPlayers)` | Serves with no player of its own: a dedicated server. |
-| `Join(address)` | Joins the server at an address, such as `192.168.1.20:7777` or `play.example.com`. |
+| `Host(port, maxPlayers, key)` | Serves and plays at once: a host. Its own player is one of `maxPlayers`. |
+| `Serve(port, maxPlayers, key)` | Serves with no player of its own: a dedicated server. |
+| `Join(address, token)` | Joins the server at an address, such as `192.168.1.20:7777` or `play.example.com`. |
 | `Stop()` | Stops, telling the other side. The game stops its network as it ends, too. |
 
-The port is 7777 unless you give one, and 0 asks the system for any free port, which `Port` then says. `IsServer`, `IsClient`, `IsHost` and `IsActive` say what the game is doing.
+The port is 7777 unless you give one, and 0 asks the system for any free port, which `Port` then says. The key and the token are for a server that takes only the players your backend lets in (see [Who may join](#who-may-join)). `IsServer`, `IsClient`, `IsHost` and `IsActive` say what the game is doing.
 
 A built game started with `--host`, `--serve` or `--join address` on its command line hosts, serves or joins by itself, before its code runs, on `--port` or 7777. Start a dedicated server with no window as `./SpaceRace --headless --serve` (see [Without a window](../graphics/display.md#without-a-window)). `world.Application.Arguments` is the whole command line, for options of the game's own.
 
@@ -102,7 +102,7 @@ schedule.Add("Chat", [], static context =>
 | `IsConnected`, `IsConnecting` | Whether the server took this player, or is still to answer. |
 | `Player` | The server's number for this player, the same on the server and every player's machine. |
 | `JustConnected`, `JustDisconnected` | Whether the connection began or ended this frame. |
-| `DisconnectReason` | Why it ended: the player left, was kicked, timed out, the server was full, or plays another version. |
+| `DisconnectReason` | Why it ended: the player left, was kicked, timed out, the server was full, plays another version, or its token was refused. |
 | `Received<T>()` | The messages of kind `T` the server sent. |
 | `Send(message)` | Sends to the server. |
 | `Stats` | How this player's connection to the server is doing. |
@@ -128,6 +128,54 @@ Ping.Text = $"{stats.RoundTripTime * 1000f:0} ms";
 
 A player and a server play together only when they are the same game, version and engine: Player's **Product Name** and **Version** (see [Player settings](../getting-started/build.md#player-settings)) and the engine's version. Another is refused, and the player's `DisconnectReason` is `OtherVersion`.
 
+## Who may join
+
+Everything a server and its players send each other is encrypted, and a packet changed on the way, or sent again by someone else, is dropped.
+
+A server started with no key takes anyone who plays the same version: a game on a home network, or among friends who know the address. To take only the players your game's backend lets in, give the server a `NetKey`, and have the backend give each player a `NetToken` made with it.
+
+```csharp
+// Made once, then kept by the server and the backend. Never put it in the game players have.
+NetKey key = NetKey.Generate();
+
+// The dedicated server.
+world.Network.Serve(key: key);
+
+// The backend, once the player has signed in. It sends token.ToArray() to the player.
+NetToken token = NetToken.Create(key, TimeSpan.FromMinutes(1), account: 42, data: "red"u8);
+
+// The player.
+world.Network.Join("play.example.com", NetToken.FromBytes(bytes));
+
+// The server, as the player joins.
+ulong account = context.Network.Server.AccountOf(player);
+ReadOnlySpan<byte> team = context.Network.Server.TokenDataOf(player);
+```
+
+| Member | Description |
+| --- | --- |
+| `NetKey.Generate()`, `FromBytes`, `ToArray` | A new key of 32 random bytes, and the same key kept and read back. |
+| `NetToken.Create(key, lifetime, account, data)` | A token for one player, good for `lifetime`, carrying an account number and up to 256 bytes of data. |
+| `NetToken.FromBytes`, `ToArray` | A token as the player receives it, and its bytes to send. |
+| `Server.AccountOf(player)`, `Server.TokenDataOf(player)` | The account and data in the token a player joined with. |
+
+A token works until it expires, and for one seat: once a player joins with it, it is spent until it expires, even after the player leaves. Make a new one each time a player joins. A player with no token, or one that expired, was spent or was made with another key, is refused, and its `DisconnectReason` is `TokenRefused`. A token lets its player into any server with the same key, so give each server its own key when a player must join only the server you sent them to.
+
+### Tokens from another language
+
+A backend that is not written in C# makes a token itself. A token is 446 bytes, numbers most significant byte first:
+
+| Bytes | Contents |
+| --- | --- |
+| 4 | `ABT1` |
+| 8 | When it expires, in seconds since 1970 (UTC). |
+| 32 | The player's key to the server: random bytes. |
+| 32 | The server's key to the player: random bytes. |
+| 24 | A random nonce. |
+| 346 | The sealed part. |
+
+The sealed part is XChaCha20-Poly1305 with the server's key and the nonce, such as libsodium's `crypto_aead_xchacha20poly1305_ietf_encrypt`. Its additional data is `ABT1` and the expiry's 8 bytes. What it seals is 330 bytes: the account (8 bytes), the two keys again, the data's length (2 bytes), and the data with zeros after it to 256 bytes. Its 16-byte tag follows.
+
 ## Build errors and warnings
 
 | Code | Cause |
@@ -144,6 +192,7 @@ Mark a number of your own that is valid only while the game runs, such as a hand
 - [NetServer](../../api/abyss.core.netserver.md) and [NetClient](../../api/abyss.core.netclient.md): the two sides.
 - [NetMessageAttribute](../../api/abyss.core.netmessageattribute.md): a struct sent as a message.
 - [NetStats](../../api/abyss.core.netstats.md): how a connection is doing.
+- [NetKey](../../api/abyss.core.netkey.md) and [NetToken](../../api/abyss.core.nettoken.md): who may join a server.
 - [ProcessLocalAttribute](../../api/abyss.core.processlocalattribute.md): a number of this running copy of the game alone.
 
 ## See also

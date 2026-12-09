@@ -86,6 +86,12 @@ public enum NetLeaveReason : byte
 
     /// <summary>The connection failed: what came could not be read.</summary>
     Failed = 6,
+
+    /// <summary>
+    /// The server takes only players with a connect token, and this one had none, or one that expired, was spent or was
+    /// made with another key; or the server takes anyone, and this player gave a token. See <see cref="NetToken"/>.
+    /// </summary>
+    TokenRefused = 7,
 }
 
 /// <summary>A player who left a server this frame, and why.</summary>
@@ -125,6 +131,12 @@ public readonly record struct Received<T>(NetPlayer From, T Message)
 /// arrived, though a frame may take no step or several. Who joined and left, and whether this player just connected,
 /// are read the same way. A player of another version of the game - another Product, Version or engine - is refused.
 /// </para>
+/// <para>
+/// Everything that crosses is encrypted, and a packet changed on the way or sent again by someone else is dropped. A
+/// server started with no key takes anyone who plays the same version: a game on a network at home, or among friends.
+/// One given a <see cref="NetKey"/> takes only players with a <see cref="NetToken"/> made with it, which the game's
+/// backend makes for each player it lets in.
+/// </para>
 /// </remarks>
 public sealed unsafe class GameNetwork
 {
@@ -146,6 +158,9 @@ public sealed unsafe class GameNetwork
 
     private readonly World _world;
     private readonly List<NetPlayer> _players = [];
+
+    /// <summary>The account and data of the connect token each player joined with, where it named or carried any.</summary>
+    private readonly Dictionary<ulong, (ulong Account, byte[] Data)> _tokens = [];
 
     /// <summary>What arrived this frame, for the frame's systems.</summary>
     private readonly Arrivals _forFrame = new();
@@ -215,9 +230,10 @@ public sealed unsafe class GameNetwork
     /// </summary>
     /// <param name="port">The port, on every network of this machine: <see cref="DefaultPort"/> unless it says; 0 for one the system picks.</param>
     /// <param name="maxPlayers">How many players at most, its own among them.</param>
+    /// <param name="key">Where it names one, only players with a <see cref="NetToken"/> made with it join; with none, anyone who plays the same version does.</param>
     /// <exception cref="ArgumentOutOfRangeException">A port outside 0 to 65535, or no room for a player.</exception>
     /// <exception cref="AbyssException"><see cref="AbyssStatus.Network"/> where the port is another program's.</exception>
-    public void Host(int port = DefaultPort, int maxPlayers = 8) => Start(port, maxPlayers, hosts: true);
+    public void Host(int port = DefaultPort, int maxPlayers = 8, NetKey? key = null) => Start(port, maxPlayers, hosts: true, key);
 
     /// <summary>
     /// Serves on <paramref name="port"/> for <paramref name="maxPlayers"/>, playing none of its own: a dedicated server.
@@ -225,22 +241,29 @@ public sealed unsafe class GameNetwork
     /// </summary>
     /// <param name="port">The port, on every network of this machine: <see cref="DefaultPort"/> unless it says; 0 for one the system picks.</param>
     /// <param name="maxPlayers">How many players at most.</param>
+    /// <param name="key">Where it names one, only players with a <see cref="NetToken"/> made with it join; with none, anyone who plays the same version does.</param>
     /// <exception cref="ArgumentOutOfRangeException">A port outside 0 to 65535, or no room for a player.</exception>
     /// <exception cref="AbyssException"><see cref="AbyssStatus.Network"/> where the port is another program's.</exception>
-    public void Serve(int port = DefaultPort, int maxPlayers = 8) => Start(port, maxPlayers, hosts: false);
+    public void Serve(int port = DefaultPort, int maxPlayers = 8, NetKey? key = null) => Start(port, maxPlayers, hosts: false, key);
 
     /// <summary>
     /// Joins the server at <paramref name="address"/> as a player: <see cref="NetClient.IsConnected"/> once it takes the
     /// player, <see cref="NetClient.JustDisconnected"/> where it refuses. What it did before is stopped first.
     /// </summary>
     /// <param name="address">A machine and a port - <c>192.168.1.20:7777</c>, <c>play.example.com</c> - <see cref="DefaultPort"/> where it names none.</param>
+    /// <param name="token">The token the game's backend made for this player, for a server that takes only players with one; none for a server that takes anyone.</param>
     /// <exception cref="ArgumentException">No address.</exception>
     /// <exception cref="AbyssException"><see cref="AbyssStatus.Network"/> where it names no machine.</exception>
-    public void Join(string address)
+    public void Join(string address, NetToken? token = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(address);
         Reset();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_join(_world.CheckedHandle, address, Protocol));
+        ReadOnlySpan<byte> bytes = token is null ? default : token.Bytes;
+        fixed (byte* pointer = bytes)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_join(_world.CheckedHandle, address, Protocol, pointer, (uint)bytes.Length));
+        }
+
         Refresh();
     }
 
@@ -289,13 +312,18 @@ public sealed unsafe class GameNetwork
         Reset();
     }
 
-    private void Start(int port, int maxPlayers, bool hosts)
+    private void Start(int port, int maxPlayers, bool hosts, NetKey? key)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(port);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(port, ushort.MaxValue);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxPlayers, 1);
         Reset();
-        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_serve(_world.CheckedHandle, (uint)port, (uint)maxPlayers, Protocol, hosts ? 1u : 0u));
+        ReadOnlySpan<byte> bytes = key is null ? default : key.Bytes;
+        fixed (byte* pointer = bytes)
+        {
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_serve(_world.CheckedHandle, (uint)port, (uint)maxPlayers, Protocol, hosts ? 1u : 0u, pointer, (uint)bytes.Length));
+        }
+
         Refresh();
     }
 
@@ -313,6 +341,7 @@ public sealed unsafe class GameNetwork
         _mode = 0;
         Port = 0;
         _players.Clear();
+        _tokens.Clear();
         _forFrame.Clear();
         _forSteps.Clear();
         _outgoingLength = 0;
@@ -418,10 +447,20 @@ public sealed unsafe class GameNetwork
             switch (batch[at])
             {
                 case JoinedKind:
-                    _players.Add(new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..])));
+                    ulong joined = BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..]);
+                    ulong account = BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 9)..]);
+                    int length = (int)BinaryPrimitives.ReadUInt32LittleEndian(batch[(at + 17)..]);
+                    _players.Add(new NetPlayer(joined));
+                    if (account != 0 || length > 0)
+                    {
+                        _tokens[joined] = (account, batch.Slice(at + 21, length).ToArray());
+                    }
+
                     break;
                 case LeftKind:
-                    _players.Remove(new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..])));
+                    ulong left = BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..]);
+                    _players.Remove(new NetPlayer(left));
+                    _tokens.Remove(left);
                     break;
                 case ConnectedKind:
                     Client.Connected(new NetPlayer(BinaryPrimitives.ReadUInt64LittleEndian(batch[(at + 1)..])));
@@ -584,6 +623,9 @@ public sealed unsafe class GameNetwork
 
     internal IReadOnlyList<NetPlayer> Players => _players;
 
+    /// <summary>The account and data of the connect token <paramref name="player"/> joined with; none and nothing where there was none.</summary>
+    internal (ulong Account, byte[] Data) TokenOf(NetPlayer player) => _tokens.GetValueOrDefault(player.Id, (0UL, []));
+
     internal ReadOnlySpan<NetPlayer> JoinedNow => CollectionsMarshal.AsSpan(Current.Joined);
 
     internal ReadOnlySpan<NetLeft> LeftNow => CollectionsMarshal.AsSpan(Current.Left);
@@ -605,7 +647,8 @@ public sealed unsafe class GameNetwork
     {
         ToServer => at + 13 + (int)BinaryPrimitives.ReadUInt32LittleEndian(batch[(at + 9)..]),
         ToClient => at + 5 + (int)BinaryPrimitives.ReadUInt32LittleEndian(batch[(at + 1)..]),
-        JoinedKind or ConnectedKind => at + 9,
+        JoinedKind => at + 21 + (int)BinaryPrimitives.ReadUInt32LittleEndian(batch[(at + 17)..]),
+        ConnectedKind => at + 9,
         LeftKind => at + 10,
         DisconnectedKind => at + 2,
         SpawnKind => at + 53,
@@ -750,6 +793,21 @@ public sealed class NetServer
 
     /// <summary>The players who left this frame, and why; in a fixed step, since the step before.</summary>
     public ReadOnlySpan<NetLeft> Left => _network.LeftNow;
+
+    /// <summary>
+    /// The account the <see cref="NetToken"/> <paramref name="player"/> joined with names: the game's backend's number for
+    /// them. 0 for a player of a server that takes anyone, a host's own, or one the server does not have.
+    /// </summary>
+    /// <param name="player">Who.</param>
+    public ulong AccountOf(NetPlayer player) => _network.TokenOf(player).Account;
+
+    /// <summary>
+    /// What the game's backend put in the <see cref="NetToken"/> <paramref name="player"/> joined with - a team, a match, a
+    /// name - for the server to know. Empty for a player of a server that takes anyone, a host's own, or one the server
+    /// does not have.
+    /// </summary>
+    /// <param name="player">Who.</param>
+    public ReadOnlySpan<byte> TokenDataOf(NetPlayer player) => _network.TokenOf(player).Data;
 
     /// <summary>How the connection to <paramref name="player"/> is doing; all zero for a host's own player, one the server does not have, or where the game does not serve.</summary>
     /// <param name="player">Who.</param>

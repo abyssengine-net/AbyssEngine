@@ -28,6 +28,9 @@ pub enum DisconnectReason {
     ServerFull,
     /// The server plays another game, or another version of this one: its protocol is not ours.
     OtherProtocol,
+    /// The server takes only players with a connect token, and this one had none, or one that
+    /// expired, was spent, or was made with another key; or it takes no tokens, and this one gave one.
+    TokenRefused,
 }
 
 /// Possible errors that can occur in a channel.
@@ -71,6 +74,10 @@ impl fmt::Display for DisconnectReason {
             TimedOut => write!(fmt, "nothing came from the other side for too long"),
             ServerFull => write!(fmt, "the server is full"),
             OtherProtocol => write!(fmt, "the server plays another version of the game"),
+            TokenRefused => write!(
+                fmt,
+                "the server refused the connect token: none, expired, spent or made with another key"
+            ),
             ReceiveChannelError { channel_id, error } => {
                 write!(fmt, "receive channel {channel_id} with error: {error}")
             }

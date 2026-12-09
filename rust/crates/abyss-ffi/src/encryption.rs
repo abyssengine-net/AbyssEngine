@@ -82,7 +82,7 @@ pub unsafe extern "C" fn abyss_random_fill(out: *mut u8, length: u32) -> i32 {
 ///
 /// `out` must be null with `length` zero, or valid for writing `length` bytes that nothing else
 /// reads or writes while the slice is used.
-unsafe fn slice_out<'a>(
+pub(crate) unsafe fn slice_out<'a>(
     out: *mut u8,
     length: u32,
     name: &'static str,

@@ -319,12 +319,12 @@ mod tests {
         let started = Instant::now();
         let mut server = UdpServer::bind(
             (Ipv4Addr::LOCALHOST, 0).into(),
-            Server::new(setup.clone(), 4, Duration::ZERO),
+            Server::new(setup.clone(), 4, None, &[1; 32], Duration::ZERO),
         )
         .unwrap();
         let address = server.local_addr().unwrap();
         let mut client =
-            UdpClient::connect(address, Client::new(setup, 9, Duration::ZERO)).unwrap();
+            UdpClient::connect(address, Client::new(setup, &[9; 32], Duration::ZERO)).unwrap();
         let channel: u8 = DefaultChannel::ReliableOrdered.into();
 
         let pump = |server: &mut UdpServer, client: &mut UdpClient| {

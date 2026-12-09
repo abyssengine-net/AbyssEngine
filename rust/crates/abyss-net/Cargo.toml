@@ -21,3 +21,9 @@ bytes = { workspace = true }
 # A packet's fields read and written in network byte order, as renet's packets are.
 octets = { workspace = true }
 log = { workspace = true }
+# A connection's datagrams sealed, a connect token's secrets sealed, and the keys of a server open to
+# anyone agreed with each player: see `src/secure.rs` and `src/token.rs`.
+chacha20poly1305 = { workspace = true }
+x25519-dalek = { workspace = true }
+# Keys drawn from the random bytes a caller gives, and from what two sides agreed.
+blake3 = { workspace = true }

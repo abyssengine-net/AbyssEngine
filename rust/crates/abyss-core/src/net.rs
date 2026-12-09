@@ -19,7 +19,7 @@
 //! | --- | --- |
 //! | [`TO_SERVER`] | the player it came from (`u64`), the message's length (`u32`), the message |
 //! | [`TO_CLIENT`] | the message's length (`u32`), the message |
-//! | [`JOINED`] | the player (`u64`) |
+//! | [`JOINED`] | the player (`u64`), the account its connect token named (`u64`, 0 for none), and the length (`u32`) and bytes of the data the token carried |
 //! | [`LEFT`] | the player (`u64`), why ([`reason`], `u8`) |
 //! | [`CONNECTED`] | this player's own number (`u64`) |
 //! | [`DISCONNECTED`] | why (`u8`) |
@@ -41,6 +41,12 @@
 //! ([`abyss_net::link::Server::reserve`]), whose messages never cross the network: what it sends
 //! the server is had back as the server's at the next [`Network::receive`], and what the server
 //! sends it as its own, a frame later, as from a player on the same machine.
+//!
+//! # Who may join
+//!
+//! Every connection is sealed ([`abyss_net::secure`]). A server given a key takes only players
+//! with a connect token made with it ([`make_token`]), which the game's backend hands its players;
+//! one with none takes anyone who plays the same protocol.
 
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::time::{Duration, Instant};
@@ -48,7 +54,8 @@ use std::time::{Duration, Instant};
 use abyss_net::link::{Client, ClientId, ClientStatus, LinkSetup, Server, ServerEvent};
 use abyss_net::udp::{Conditions, UdpClient, UdpServer};
 use abyss_net::{
-    Bytes, ChannelConfig, ConnectionConfig, DefaultChannel, DisconnectReason, NetworkInfo, SendType,
+    Bytes, ChannelConfig, ConnectToken, ConnectionConfig, DefaultChannel, DisconnectReason, Key,
+    MOST_TOKEN_DATA, NetworkInfo, SendType,
 };
 use bevy_ecs::component::ComponentId;
 use bevy_ecs::entity::Entity;
@@ -92,6 +99,9 @@ pub const OWNED: u8 = 5;
 /// The port a game serves on and joins when it says none.
 pub const DEFAULT_PORT: u16 = 7777;
 
+/// How long a connect token is, in bytes ([`make_token`]).
+pub const TOKEN_BYTES: usize = abyss_net::TOKEN_BYTES;
+
 /// The channels a message is sent on, as `abyss_net::DefaultChannel` numbers them.
 const CHANNELS: [u8; 4] = [0, 1, 2, 3];
 
@@ -119,6 +129,7 @@ pub fn reason(why: DisconnectReason) -> u8 {
         DisconnectReason::TimedOut => 3,
         DisconnectReason::ServerFull => 4,
         DisconnectReason::OtherProtocol => 5,
+        DisconnectReason::TokenRefused => 7,
         _ => 6,
     }
 }
@@ -205,7 +216,9 @@ impl Network {
     }
 
     /// Serves on `port` of every network for up to `max_players`, its own among them where it
-    /// `hosts`, taking players of `protocol` alone. Whatever it did before is stopped first.
+    /// `hosts`, taking players of `protocol` alone, and only those with a connect token made with
+    /// `key` where it has one; its secrets drawn from `random`, which the caller drew from the
+    /// platform. Whatever it did before is stopped first.
     ///
     /// # Errors
     ///
@@ -217,6 +230,8 @@ impl Network {
         max_players: u32,
         protocol: u64,
         hosts: bool,
+        key: Option<Key>,
+        random: &[u8; 32],
     ) -> AbyssResult<()> {
         if max_players == 0 {
             return Err(AbyssError::InvalidChoice(
@@ -228,7 +243,7 @@ impl Network {
         self.stop();
 
         let setup = LinkSetup { protocol, connection: connection(), ..LinkSetup::default() };
-        let mut server = Server::new(setup, remote as usize, Duration::ZERO);
+        let mut server = Server::new(setup, remote as usize, key, random, Duration::ZERO);
         let host = hosts.then(|| server.reserve());
         let address = SocketAddr::from(([0, 0, 0, 0], port));
         let mut udp = UdpServer::bind(address, server)
@@ -240,8 +255,7 @@ impl Network {
         self.role =
             Role::Server { udp: Box::new(udp), host, to_server: Vec::new(), to_host: Vec::new() };
         if let Some(host) = host {
-            self.told.push(JOINED);
-            self.told.extend_from_slice(&host.to_le_bytes());
+            joined(&mut self.told, host, 0, &[]);
             self.told.push(CONNECTED);
             self.told.extend_from_slice(&host.to_le_bytes());
             bevy_log::info!("hosting on port {port}, as player {host}");
@@ -252,19 +266,36 @@ impl Network {
     }
 
     /// Joins the server at `address` - `play.example.com:7777`, `192.168.1.20`, the port
-    /// [`DEFAULT_PORT`] where it names none - as a player of `protocol`, `nonce` its own random
-    /// number for this attempt. Whatever it did before is stopped first.
+    /// [`DEFAULT_PORT`] where it names none - as a player of `protocol`, with the connect `token`
+    /// the game's backend made where it has one; its attempt and secret drawn from `random`, which
+    /// the caller drew from the platform. Whatever it did before is stopped first.
     ///
     /// # Errors
     ///
     /// [`AbyssError::Network`] where the address names no machine, or the system will not give a
-    /// socket.
-    pub fn join(&mut self, address: &str, protocol: u64, nonce: u64) -> AbyssResult<()> {
+    /// socket; [`AbyssError::InvalidChoice`] for a token that is no connect token.
+    pub fn join(
+        &mut self,
+        address: &str,
+        protocol: u64,
+        token: Option<&[u8]>,
+        random: &[u8; 32],
+    ) -> AbyssResult<()> {
+        let token = match token {
+            Some(bytes) => Some(ConnectToken::read(bytes).ok_or_else(|| {
+                AbyssError::InvalidChoice("that is not a connect token".to_owned())
+            })?),
+            None => None,
+        };
         let server = resolved(address)?;
         self.stop();
 
         let setup = LinkSetup { protocol, connection: connection(), ..LinkSetup::default() };
-        let mut udp = UdpClient::connect(server, Client::new(setup, nonce, Duration::ZERO))
+        let client = match token {
+            Some(token) => Client::with_token(setup, token, random, Duration::ZERO),
+            None => Client::new(setup, random, Duration::ZERO),
+        };
+        let mut udp = UdpClient::connect(server, client)
             .map_err(|why| AbyssError::Network(format!("cannot join {address}: {why}")))?;
         udp.simulate(self.conditions);
         self.started = Some(Instant::now());
@@ -336,8 +367,9 @@ impl Network {
                 while let Some(event) = server.take_event() {
                     match event {
                         ServerEvent::Connected(player) => {
-                            self.received.push(JOINED);
-                            self.received.extend_from_slice(&player.to_le_bytes());
+                            let account = server.account(player).unwrap_or_default();
+                            let data = server.token_data(player).unwrap_or_default();
+                            joined(&mut self.received, player, account, data);
                         }
                         ServerEvent::Disconnected(player, why) => {
                             self.received.push(LEFT);
@@ -639,6 +671,41 @@ fn cut_short() -> AbyssError {
 }
 
 /// A batch, read from the front.
+/// A [`JOINED`] entry: `player`, the `account` its token named, and the `data` it carried.
+fn joined(batch: &mut Vec<u8>, player: ClientId, account: u64, data: &[u8]) {
+    batch.push(JOINED);
+    batch.extend_from_slice(&player.to_le_bytes());
+    batch.extend_from_slice(&account.to_le_bytes());
+    batch.extend_from_slice(&(data.len() as u32).to_le_bytes());
+    batch.extend_from_slice(data);
+}
+
+/// A connect token for a server with `key`, letting in the player whose `account` the game's
+/// backend names, carrying `data` of the backend's own to the server, good until `expires` (seconds
+/// since 1970 began, UTC); its secrets drawn from `random`, which the caller drew from the platform.
+/// See `abyss_net::token`.
+///
+/// # Errors
+///
+/// [`AbyssError::InvalidChoice`] for a key not 32 bytes long, or more data than a token carries.
+pub fn make_token(
+    key: &[u8],
+    account: u64,
+    data: &[u8],
+    expires: u64,
+    random: &[u8; 32],
+) -> AbyssResult<Vec<u8>> {
+    let key: Key = key.try_into().map_err(|_| {
+        AbyssError::InvalidChoice(format!("a key is 32 bytes long, not {}", key.len()))
+    })?;
+    abyss_net::make_token(&key, account, data, expires, random).ok_or_else(|| {
+        AbyssError::InvalidChoice(format!(
+            "a token carries {MOST_TOKEN_DATA} bytes of data at most, not {}",
+            data.len()
+        ))
+    })
+}
+
 struct Reader<'a>(&'a [u8]);
 
 impl<'a> Reader<'a> {

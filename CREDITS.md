@@ -118,6 +118,7 @@ Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright U
 | `wgpu-naga-bridge` | MIT OR Apache-2.0 |
 | `windows`, `windows-sys` | MIT OR Apache-2.0 |
 | `winit` | Apache-2.0 |
+| `x25519-dalek`, with `curve25519-dalek` | BSD-3-Clause |
 
 `bevy_flair` brings Servo's `cssparser`, `cssparser-color`, `cssparser-macros`, `dtoa-short` and
 `selectors` (MPL-2.0, unchanged). Every crate's license, transitive ones included, is in a built game's

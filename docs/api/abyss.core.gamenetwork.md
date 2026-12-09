@@ -14,6 +14,8 @@ Start it with [`GameNetwork.Host`](abyss.core.gamenetwork.md#host), [`GameNetwor
 
 The frame's systems and the fixed systems ([`Schedule.Fixed`](abyss.core.schedule.md#fixed)) each read what arrived once: a frame's systems in the frame it arrived, as it is gone the frame after, and the fixed systems in the first step after it arrived, though a frame may take no step or several. Who joined and left, and whether this player just connected, are read the same way. A player of another version of the game - another Product, Version or engine - is refused.
 
+Everything that crosses is encrypted, and a packet changed on the way or sent again by someone else is dropped. A server started with no key takes anyone who plays the same version: a game on a network at home, or among friends. One given a [`NetKey`](abyss.core.netkey.md) takes only players with a [`NetToken`](abyss.core.nettoken.md) made with it, which the game's backend makes for each player it lets in.
+
 ## Properties
 
 ### Server
@@ -101,7 +103,7 @@ The share of what this copy sends that a worse network made on purpose loses, 0 
 ### Host
 
 ```csharp
-public void Host(int port = 7777, int maxPlayers = 8)
+public void Host(int port = 7777, int maxPlayers = 8, NetKey? key = null)
 ```
 
 Serves on `port` and plays on it too: a host, its own player one of `maxPlayers`. What it did before is stopped first.
@@ -110,6 +112,7 @@ Serves on `port` and plays on it too: a host, its own player one of `maxPlayers`
 
 - `port`: The port, on every network of this machine: [`GameNetwork.DefaultPort`](abyss.core.gamenetwork.md#defaultport) unless it says; 0 for one the system picks.
 - `maxPlayers`: How many players at most, its own among them.
+- `key`: Where it names one, only players with a [`NetToken`](abyss.core.nettoken.md) made with it join; with none, anyone who plays the same version does.
 
 **Exceptions**
 
@@ -119,7 +122,7 @@ Serves on `port` and plays on it too: a host, its own player one of `maxPlayers`
 ### Serve
 
 ```csharp
-public void Serve(int port = 7777, int maxPlayers = 8)
+public void Serve(int port = 7777, int maxPlayers = 8, NetKey? key = null)
 ```
 
 Serves on `port` for `maxPlayers`, playing none of its own: a dedicated server. What it did before is stopped first.
@@ -128,6 +131,7 @@ Serves on `port` for `maxPlayers`, playing none of its own: a dedicated server. 
 
 - `port`: The port, on every network of this machine: [`GameNetwork.DefaultPort`](abyss.core.gamenetwork.md#defaultport) unless it says; 0 for one the system picks.
 - `maxPlayers`: How many players at most.
+- `key`: Where it names one, only players with a [`NetToken`](abyss.core.nettoken.md) made with it join; with none, anyone who plays the same version does.
 
 **Exceptions**
 
@@ -137,7 +141,7 @@ Serves on `port` for `maxPlayers`, playing none of its own: a dedicated server. 
 ### Join
 
 ```csharp
-public void Join(string address)
+public void Join(string address, NetToken? token = null)
 ```
 
 Joins the server at `address` as a player: [`NetClient.IsConnected`](abyss.core.netclient.md#isconnected) once it takes the player, [`NetClient.JustDisconnected`](abyss.core.netclient.md#justdisconnected) where it refuses. What it did before is stopped first.
@@ -145,6 +149,7 @@ Joins the server at `address` as a player: [`NetClient.IsConnected`](abyss.core.
 **Parameters**
 
 - `address`: A machine and a port - `192.168.1.20:7777`, `play.example.com` - [`GameNetwork.DefaultPort`](abyss.core.gamenetwork.md#defaultport) where it names none.
+- `token`: The token the game's backend made for this player, for a server that takes only players with one; none for a server that takes anyone.
 
 **Exceptions**
 

@@ -2140,6 +2140,12 @@
           "summary": "A player's side of the game's network: its connection, what the server sent, and what to send it."
         },
         {
+          "page": "abyss.core.netkey",
+          "title": "NetKey",
+          "kind": "Class",
+          "summary": "A server's key for connect tokens: NetKey.Length secret bytes that a server is given and the game's backend keeps, with which the backend makes each player it lets in a NetToken."
+        },
+        {
           "page": "abyss.core.netleavereason",
           "title": "NetLeaveReason",
           "kind": "Enum",
@@ -2174,6 +2180,12 @@
           "title": "NetStats",
           "kind": "Record struct",
           "summary": "How a connection is doing, as it measures itself; all zero where there is no connection, as for a host's own player."
+        },
+        {
+          "page": "abyss.core.nettoken",
+          "title": "NetToken",
+          "kind": "Class",
+          "summary": "A connect token: what lets a player join a server that takes only the players the game's backend lets in."
         },
         {
           "page": "abyss.core.networked",

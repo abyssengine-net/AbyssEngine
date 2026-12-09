@@ -34,11 +34,14 @@ pub struct AbyssNetStats {
 }
 
 /// Serves on `port` for up to `max_players`, a host's own player among them where `hosts` is
-/// non-zero, taking players of `protocol` alone. Whatever the network did before is stopped first.
+/// non-zero, taking players of `protocol` alone; and only those with a connect token made with the
+/// `key_length` bytes at `key`, 32 of them, where there are any. Whatever the network did before is
+/// stopped first.
 ///
 /// # Safety
 ///
-/// See [`abyss_world_create`].
+/// See [`abyss_world_create`]; `key` must be null with `key_length` zero, or valid for that many
+/// bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_net_serve(
     world: *mut AbyssWorldHandle,
@@ -46,38 +49,98 @@ pub unsafe extern "C" fn abyss_net_serve(
     max_players: u32,
     protocol: u64,
     hosts: u32,
+    key: *const u8,
+    key_length: u32,
 ) -> i32 {
     guard(|| {
         let Ok(port) = u16::try_from(port) else {
             return Err(AbyssError::InvalidChoice(format!("a port is 0 to 65535, not {port}")));
         };
         // SAFETY: forwarded to the caller's obligations.
+        let key = unsafe { slice_from(key, key_length, "key") }?;
+        let key = match key.len() {
+            0 => None,
+            _ => Some(key.try_into().map_err(|_| {
+                AbyssError::InvalidChoice(format!("a key is 32 bytes long, not {}", key.len()))
+            })?),
+        };
+        let mut random = [0u8; 32];
+        abyss_core::encryption::fill_random(&mut random)?;
+        // SAFETY: as above.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.network()?.serve(port, max_players, protocol, hosts != 0)
+        handle.world.network()?.serve(port, max_players, protocol, hosts != 0, key, &random)
     })
 }
 
 /// Joins the server at `address`, null-terminated UTF-8 - a machine and a port, the default port
-/// where it names none - as a player of `protocol`. Whatever the network did before is stopped
-/// first.
+/// where it names none - as a player of `protocol`, with the connect token of `token_length` bytes
+/// at `token` where there are any. Whatever the network did before is stopped first.
 ///
 /// # Safety
 ///
-/// See [`abyss_world_create`]; `address` must be a valid null-terminated string.
+/// See [`abyss_world_create`]; `address` must be a valid null-terminated string, and `token` null
+/// with `token_length` zero, or valid for that many bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_net_join(
     world: *mut AbyssWorldHandle,
     address: *const c_char,
     protocol: u64,
+    token: *const u8,
+    token_length: u32,
 ) -> i32 {
     guard(|| {
         // SAFETY: forwarded to the caller's obligations.
         let handle = unsafe { world_mut(world) }?;
         // SAFETY: as above.
         let address = unsafe { text_arg(address, "address") }?;
-        let mut nonce = [0u8; 8];
-        abyss_core::encryption::fill_random(&mut nonce)?;
-        handle.world.network()?.join(address, protocol, u64::from_le_bytes(nonce))
+        // SAFETY: as above.
+        let token = unsafe { slice_from(token, token_length, "token") }?;
+        let mut random = [0u8; 32];
+        abyss_core::encryption::fill_random(&mut random)?;
+        let token = (!token.is_empty()).then_some(token);
+        handle.world.network()?.join(address, protocol, token, &random)
+    })
+}
+
+/// Makes a connect token for a server with the `key_length` bytes at `key`, 32 of them, letting in
+/// the player whose `account` the game's backend names, carrying the `data_length` bytes at `data`
+/// to the server, good until `expires` (seconds since 1970 began, UTC), into the `out_length`
+/// bytes at `out`, which are `abyss_core::net::TOKEN_BYTES`. No world needed.
+///
+/// # Safety
+///
+/// `key`, `data` and `out` must each be null with its length zero, or valid for that many bytes,
+/// `out` for writing; `out` must not overlap `key` or `data`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_make_token(
+    key: *const u8,
+    key_length: u32,
+    account: u64,
+    data: *const u8,
+    data_length: u32,
+    expires: u64,
+    out: *mut u8,
+    out_length: u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let key = unsafe { slice_from(key, key_length, "key") }?;
+        // SAFETY: as above.
+        let data = unsafe { slice_from(data, data_length, "data") }?;
+        // SAFETY: as above.
+        let out = unsafe { super::encryption::slice_out(out, out_length, "out") }?;
+        if out.len() != abyss_core::net::TOKEN_BYTES {
+            return Err(AbyssError::InvalidChoice(format!(
+                "a token is {} bytes long, not {}",
+                abyss_core::net::TOKEN_BYTES,
+                out.len()
+            )));
+        }
+        let mut random = [0u8; 32];
+        abyss_core::encryption::fill_random(&mut random)?;
+        let token = abyss_core::net::make_token(key, account, data, expires, &random)?;
+        out.copy_from_slice(&token);
+        Ok(())
     })
 }
 

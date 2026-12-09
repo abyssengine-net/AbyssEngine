@@ -1,4 +1,4 @@
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use super::*;
 
@@ -10,6 +10,8 @@ pub(super) enum Arrived {
     ToServer(ClientId, Vec<u8>),
     ToClient(Vec<u8>),
     Joined(ClientId),
+    /// A player who joined with a connect token: the account it named, and the data it carried.
+    JoinedAs(ClientId, u64, Vec<u8>),
     Left(ClientId, u8),
     Connected(ClientId),
     Disconnected(u8),
@@ -30,7 +32,16 @@ pub(super) fn read(batch: &[u8]) -> Vec<Arrived> {
                 Arrived::ToServer(from, reader.message().unwrap().to_vec())
             }
             TO_CLIENT => Arrived::ToClient(reader.message().unwrap().to_vec()),
-            JOINED => Arrived::Joined(reader.number().unwrap()),
+            JOINED => {
+                let player = reader.number().unwrap();
+                let account = reader.number().unwrap();
+                let data = reader.message().unwrap();
+                if account == 0 && data.is_empty() {
+                    Arrived::Joined(player)
+                } else {
+                    Arrived::JoinedAs(player, account, data.to_vec())
+                }
+            }
             LEFT => Arrived::Left(reader.number().unwrap(), reader.byte().unwrap()),
             CONNECTED => Arrived::Connected(reader.number().unwrap()),
             DISCONNECTED => Arrived::Disconnected(reader.byte().unwrap()),
@@ -113,7 +124,7 @@ fn frames(
 
 pub(super) fn served(hosts: bool) -> (Network, String) {
     let mut server = Network::default();
-    server.serve(0, 4, PROTOCOL, hosts).unwrap();
+    server.serve(0, 4, PROTOCOL, hosts, None, &[1; 32]).unwrap();
     let address = format!("127.0.0.1:{}", server.port());
     (server, address)
 }
@@ -125,7 +136,7 @@ fn a_player_joins_a_server_and_messages_cross() {
     let (mut server, address) = served(false);
     assert_eq!(server.mode(), NetMode::Server);
     let mut player = Network::default();
-    player.join(&address, PROTOCOL, 11).unwrap();
+    player.join(&address, PROTOCOL, None, &[11; 32]).unwrap();
     assert_eq!(player.mode(), NetMode::Client);
 
     let joined = frames(&mut [&mut server, &mut player], |seen| {
@@ -161,7 +172,7 @@ fn a_connection_says_how_it_is_doing() {
     let (mut host, address) = served(true);
     let mut player = Network::default();
     assert!(player.stats(0).is_none());
-    player.join(&address, PROTOCOL, 13).unwrap();
+    player.join(&address, PROTOCOL, None, &[13; 32]).unwrap();
     frames(&mut [&mut host, &mut player], |seen| seen[1].contains(&Arrived::Connected(2)));
 
     let started = Instant::now();
@@ -207,7 +218,7 @@ fn a_host_plays_on_its_own_server() {
     );
 
     let mut player = Network::default();
-    player.join(&address, PROTOCOL, 12).unwrap();
+    player.join(&address, PROTOCOL, None, &[12; 32]).unwrap();
     frames(&mut [&mut host, &mut player], |seen| seen[1].contains(&Arrived::Connected(2)));
     assert_eq!(host.player_count(), 2);
 
@@ -230,8 +241,8 @@ fn stopping_is_told_the_other_side() {
     let (mut server, address) = served(false);
     let mut first = Network::default();
     let mut second = Network::default();
-    first.join(&address, PROTOCOL, 21).unwrap();
-    second.join(&address, PROTOCOL, 22).unwrap();
+    first.join(&address, PROTOCOL, None, &[21; 32]).unwrap();
+    second.join(&address, PROTOCOL, None, &[22; 32]).unwrap();
     frames(&mut [&mut server, &mut first, &mut second], |seen| {
         seen[1]
             .iter()
@@ -259,11 +270,49 @@ fn stopping_is_told_the_other_side() {
 fn a_player_of_another_version_is_refused() {
     let (mut server, address) = served(false);
     let mut player = Network::default();
-    player.join(&address, PROTOCOL + 1, 31).unwrap();
+    player.join(&address, PROTOCOL + 1, None, &[31; 32]).unwrap();
 
     let refused = frames(&mut [&mut server, &mut player], |seen| !seen[1].is_empty());
     assert_eq!(refused[1], [Arrived::Disconnected(reason(DisconnectReason::OtherProtocol))]);
     assert!(refused[0].is_empty());
+}
+
+/// A server with a key refuses a player with no token, saying why, and takes one with a token made
+/// with the key, as the account it names and with the data it carries. Bytes that are no token,
+/// and a token with more data than one carries, are refused as the call is made.
+#[test]
+fn a_server_with_a_key_takes_players_with_its_tokens() {
+    let key = [0x42; 32];
+    let mut server = Network::default();
+    server.serve(0, 4, PROTOCOL, false, Some(key), &[1; 32]).unwrap();
+    let address = format!("127.0.0.1:{}", server.port());
+
+    let mut stranger = Network::default();
+    stranger.join(&address, PROTOCOL, None, &[51; 32]).unwrap();
+    let refused = frames(&mut [&mut server, &mut stranger], |seen| !seen[1].is_empty());
+    assert_eq!(refused[1], [Arrived::Disconnected(reason(DisconnectReason::TokenRefused))]);
+
+    let expires = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() + 60;
+    let token = make_token(&key, 42, b"red team", expires, &[2; 32]).unwrap();
+    let mut player = Network::default();
+    player.join(&address, PROTOCOL, Some(&token), &[52; 32]).unwrap();
+    let joined = frames(&mut [&mut server, &mut player], |seen| {
+        !seen[0].is_empty() && seen[1].contains(&Arrived::Connected(1))
+    });
+    assert_eq!(joined[0], [Arrived::JoinedAs(1, 42, b"red team".to_vec())]);
+
+    assert!(matches!(
+        player.join(&address, PROTOCOL, Some(b"no token"), &[53; 32]),
+        Err(AbyssError::InvalidChoice(_))
+    ));
+    assert!(matches!(
+        make_token(&key[..31], 1, b"", expires, &[3; 32]),
+        Err(AbyssError::InvalidChoice(_))
+    ));
+    assert!(matches!(
+        make_token(&key, 1, &[0; 257], expires, &[3; 32]),
+        Err(AbyssError::InvalidChoice(_))
+    ));
 }
 
 /// A server lets a player go, and the player is told.
@@ -271,7 +320,7 @@ fn a_player_of_another_version_is_refused() {
 fn a_server_lets_a_player_go() {
     let (mut server, address) = served(false);
     let mut player = Network::default();
-    player.join(&address, PROTOCOL, 41).unwrap();
+    player.join(&address, PROTOCOL, None, &[41; 32]).unwrap();
     frames(&mut [&mut server, &mut player], |seen| seen[1].contains(&Arrived::Connected(1)));
 
     server.kick(1);
@@ -294,10 +343,13 @@ fn addresses_and_ports() {
 
     let (server, _) = served(false);
     let mut another = Network::default();
-    let taken = another.serve(server.port(), 4, PROTOCOL, false);
+    let taken = another.serve(server.port(), 4, PROTOCOL, false, None, &[1; 32]);
     assert!(matches!(taken, Err(AbyssError::Network(why)) if why.contains("cannot serve")));
     assert_eq!(another.mode(), NetMode::Off);
-    assert!(matches!(another.serve(0, 0, PROTOCOL, false), Err(AbyssError::InvalidChoice(_))));
+    assert!(matches!(
+        another.serve(0, 0, PROTOCOL, false, None, &[1; 32]),
+        Err(AbyssError::InvalidChoice(_))
+    ));
 }
 
 /// A batch cut short, of a kind no batch has, or naming no channel there is, is refused, and what
@@ -330,7 +382,7 @@ fn a_worse_network_holds_what_is_sent() {
     player.simulate(held);
     player.stop();
     assert_eq!(player.conditions(), held);
-    player.join(&address, PROTOCOL, 14).unwrap();
+    player.join(&address, PROTOCOL, None, &[14; 32]).unwrap();
     frames(&mut [&mut server, &mut player], |seen| seen[1].contains(&Arrived::Connected(1)));
 
     let started = Instant::now();

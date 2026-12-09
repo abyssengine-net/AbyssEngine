@@ -311,9 +311,13 @@ bytemuck = "1"
 # A game's data encrypted: XChaCha20-Poly1305 by RustCrypto (Apache-2.0 OR MIT), in pure Rust, so a
 # browser's game has it as every other does; its nonces from the platform's random bytes, through
 # getrandom (MIT OR Apache-2.0) everywhere but a browser, which asks the page. See
-# `abyss-core/src/encryption.rs`.
+# `abyss-core/src/encryption.rs`. A game's network seals its datagrams with it too (`abyss-net`).
 chacha20poly1305 = { version = "0.10.1", default-features = false }
 getrandom = "0.4"
+# A server open to anyone and each of its players agreeing their connection's keys: X25519 by
+# dalek-cryptography (BSD-3-Clause), in pure Rust as the cipher is; without its precomputed tables,
+# as a connection agrees once. See `abyss-net/src/secure.rs`.
+x25519-dalek = { version = "3.0", default-features = false, features = ["static_secrets", "zeroize"] }
 # Sound. Kira (MIT OR Apache-2.0) mixes and plays it, through cpal (Apache-2.0) to the platform's
 # output: sounds decoded whole or streamed, tracks a sound plays on, and spatial tracks that pan it
 # by where it is from a listener. It decodes WAV, OGG Vorbis, MP3 and FLAC through Symphonia

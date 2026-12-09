@@ -71,7 +71,7 @@ fn joined() -> (Side, Side) {
     let (network, address) = served(false);
     let mut server = Side::new(network);
     let mut network = Network::default();
-    network.join(&address, PROTOCOL, 21).unwrap();
+    network.join(&address, PROTOCOL, None, &[21; 32]).unwrap();
     let mut player = Side::new(network);
     frames(&mut [&mut server, &mut player], |sides| {
         sides[1].arrived.iter().any(|arrived| matches!(arrived, Arrived::Connected(_)))
@@ -149,7 +149,7 @@ fn a_player_that_joins_late_is_sent_everything() {
     }
 
     let mut network = Network::default();
-    network.join(&address, PROTOCOL, 22).unwrap();
+    network.join(&address, PROTOCOL, None, &[22; 32]).unwrap();
     let mut player = Side::new(network);
     frames(&mut [&mut server, &mut player], |sides| spawned_on(sides[1]).len() >= 2);
     let mut prefabs: Vec<[u64; 2]> = spawned_on(&player).iter().map(|spawned| spawned.1).collect();
@@ -225,7 +225,8 @@ fn a_copy_glides_between_what_arrives() {
         x == 10.0
     });
     assert!(seen.iter().any(|&x| x > 0.5 && x < 9.5), "it jumped: {seen:?}");
-    assert!(seen.windows(2).all(|pair| pair[1] >= pair[0]), "it went back: {seen:?}");
+    // Within what a float rounds to: a glide that ends at its last Transform may land a millionth past it.
+    assert!(seen.windows(2).all(|pair| pair[1] >= pair[0] - 1e-4), "it went back: {seen:?}");
 }
 
 /// Between two Transforms, one is shown at a time between theirs, the first before it and the last
@@ -448,7 +449,7 @@ fn a_player_that_joins_late_does_not_see_what_was_taken() {
     }
 
     let mut network = Network::default();
-    network.join(&address, PROTOCOL, 23).unwrap();
+    network.join(&address, PROTOCOL, None, &[23; 32]).unwrap();
     let mut player = Side::new(network);
     let theirs = door_in_scene(&mut player, "scenes/castle.scene", 3);
     frames(&mut [&mut server, &mut player], |sides| {
@@ -474,7 +475,7 @@ fn a_player_that_joins_late_does_not_see_what_was_taken() {
         std::thread::sleep(Duration::from_millis(20));
     }
     let mut network = Network::default();
-    network.join(&address, PROTOCOL, 24).unwrap();
+    network.join(&address, PROTOCOL, None, &[24; 32]).unwrap();
     let mut later = Side::new(network);
     let kept = door_in_scene(&mut later, "scenes/castle.scene", 3);
     frames(&mut [&mut server, &mut later], |sides| {

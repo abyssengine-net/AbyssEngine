@@ -42,15 +42,23 @@ public struct NativeNetStats
 
 public static unsafe partial class AbyssFfi
 {
-    /// <summary>Serves on a port for a number of players, a host's own among them where it hosts, taking players of one protocol alone.</summary>
+    /// <summary>Serves on a port for a number of players, a host's own among them where it hosts, taking players of one protocol alone, and only those with a connect token made with a key where there is one.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_net_serve(nint world, uint port, uint maxPlayers, ulong protocol, uint hosts);
+    public static partial int abyss_net_serve(nint world, uint port, uint maxPlayers, ulong protocol, uint hosts, byte* key, uint keyLength);
 
-    /// <summary>Joins the server at an address, a machine and a port, as a player of a protocol.</summary>
+    /// <summary>Joins the server at an address, a machine and a port, as a player of a protocol, with a connect token where there is one.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_net_join(nint world, string address, ulong protocol);
+    public static partial int abyss_net_join(nint world, string address, ulong protocol, byte* token, uint tokenLength);
+
+    /// <summary>How long a connect token is, in bytes: <c>abyss_core::net::TOKEN_BYTES</c>.</summary>
+    public const int NetTokenLength = 446;
+
+    /// <summary>Makes a connect token for a server with a key, for an account, carrying data, good until a time in seconds since 1970, into a place <see cref="NetTokenLength"/> long.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_make_token(byte* key, uint keyLength, ulong account, byte* data, uint dataLength, ulong expires, byte* output, uint outputLength);
 
     /// <summary>Stops serving or playing, telling the other side.</summary>
     [LibraryImport(Library)]

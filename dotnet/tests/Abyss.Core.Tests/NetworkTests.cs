@@ -179,6 +179,76 @@ public sealed class NetworkTests
         Assert.Empty(server.Network.Server.Players);
     }
 
+    /// <summary>
+    /// A server given a key refuses a player with no token, and one whose token was made with another key, telling them
+    /// why; a player with a token made with its key joins, the server reading the account and data the backend put in
+    /// it. A token is good for one seat: the same token again is refused.
+    /// </summary>
+    [Fact]
+    public void AServerWithAKeyTakesThePlayersItsTokensLetIn()
+    {
+        using World server = Game();
+        using World stranger = Game();
+        using World player = Game();
+        NetKey key = NetKey.Generate();
+        server.Network.Serve(port: 0, key: key);
+        string address = $"127.0.0.1:{server.Network.Port}";
+
+        stranger.Network.Join(address);
+        Frames([server, stranger], () => stranger.Network.Client.JustDisconnected);
+        Assert.Equal(NetLeaveReason.TokenRefused, stranger.Network.Client.DisconnectReason);
+        stranger.Network.Join(address, NetToken.Create(NetKey.Generate(), TimeSpan.FromMinutes(1), account: 7));
+        Frames([server, stranger], () => stranger.Network.Client.JustDisconnected);
+        Assert.Equal(NetLeaveReason.TokenRefused, stranger.Network.Client.DisconnectReason);
+        Assert.Empty(server.Network.Server.Players);
+
+        NetToken token = NetToken.Create(key, TimeSpan.FromMinutes(1), account: 42, data: "red team"u8);
+        NetToken handed = NetToken.FromBytes(token.ToArray());
+        player.Network.Join(address, handed);
+        Frames([server, player], () => player.Network.Client.IsConnected && server.Network.Server.Players.Count == 1);
+        NetPlayer joined = server.Network.Server.Players[0];
+        Assert.Equal(42UL, server.Network.Server.AccountOf(joined));
+        Assert.Equal("red team"u8.ToArray(), server.Network.Server.TokenDataOf(joined).ToArray());
+        Assert.Equal(0UL, server.Network.Server.AccountOf(new NetPlayer(99)));
+        Assert.True(server.Network.Server.TokenDataOf(new NetPlayer(99)).IsEmpty);
+
+        stranger.Network.Join(address, token);
+        Frames([server, stranger, player], () => stranger.Network.Client.JustDisconnected);
+        Assert.Equal(NetLeaveReason.TokenRefused, stranger.Network.Client.DisconnectReason);
+        Assert.Single(server.Network.Server.Players);
+    }
+
+    /// <summary>
+    /// A key is <see cref="NetKey.Length"/> bytes, kept and given back as they were; a token expires when it was made to,
+    /// carries <see cref="NetToken.MaxData"/> bytes at most, and is read back from its bytes alone. Neither shows its
+    /// bytes as text.
+    /// </summary>
+    [Fact]
+    public void KeysAndTokensAreCheckedAndKeptAsTheyAre()
+    {
+        NetKey key = NetKey.Generate();
+        Assert.Equal(key.ToArray(), NetKey.FromBytes(key.ToArray()).ToArray());
+        Assert.NotEqual(key.ToArray(), NetKey.Generate().ToArray());
+        Assert.Throws<ArgumentException>(() => NetKey.FromBytes(new byte[31]));
+        Assert.Equal("NetKey", key.ToString());
+
+        DateTimeOffset before = DateTimeOffset.UtcNow;
+        NetToken token = NetToken.Create(key, TimeSpan.FromMinutes(5));
+        Assert.Equal(NetToken.Length, token.ToArray().Length);
+        Assert.InRange(token.Expires, before.AddMinutes(5).AddSeconds(-1), DateTimeOffset.UtcNow.AddMinutes(5).AddSeconds(1));
+        Assert.StartsWith("NetToken until ", token.ToString(), StringComparison.Ordinal);
+        Assert.Equal(token.ToArray(), NetToken.FromBytes(token.ToArray()).ToArray());
+        Assert.NotEqual(token.ToArray(), NetToken.Create(key, TimeSpan.FromMinutes(5)).ToArray());
+
+        Assert.Equal(NetToken.Length, NetToken.Create(key, TimeSpan.FromSeconds(1), data: new byte[NetToken.MaxData]).ToArray().Length);
+        Assert.Throws<ArgumentException>(() => NetToken.Create(key, TimeSpan.FromSeconds(1), data: new byte[NetToken.MaxData + 1]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => NetToken.Create(key, TimeSpan.Zero));
+        Assert.Throws<FormatException>(() => NetToken.FromBytes(token.ToArray().AsSpan(1)));
+        byte[] other = token.ToArray();
+        other[0] = (byte)'X';
+        Assert.Throws<FormatException>(() => NetToken.FromBytes(other));
+    }
+
     /// <summary>Leaving is told the other side: a player that stops, and one the server kicks.</summary>
     [Fact]
     public void LeavingIsToldTheOtherSide()

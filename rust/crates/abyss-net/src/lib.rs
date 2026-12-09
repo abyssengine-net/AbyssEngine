@@ -11,6 +11,9 @@
 //!   game's protocol; the server answers, keeps each player's [`Connection`], and drops one that
 //!   has said nothing for a while. Sans-IO: it is handed the datagrams that arrived and the time,
 //!   and hands back the datagrams to send, so it runs the same over any transport.
+//! - **Sealing** ([`secure`], [`token`]): each connection's datagrams encrypted and signed with keys
+//!   of its own, agreed by X25519 with a server open to anyone, or from the connect token a game's
+//!   backend made for a server that takes only the players it lets in.
 //! - **Transports** ([`udp`]): a socket under a peer, moving its datagrams.
 //!
 //! Time is the caller's: a [`std::time::Duration`] since whatever it counts from, handed to every
@@ -23,10 +26,14 @@ mod packet;
 mod stats;
 
 pub mod link;
+pub mod secure;
+pub mod token;
 pub mod udp;
 
 pub use bytes::Bytes;
 pub use channel::{ChannelConfig, DefaultChannel, SendType};
 pub use connection::{Connection, ConnectionConfig, ConnectionStatus, NetworkInfo};
 pub use error::{ChannelError, DisconnectReason};
+pub use secure::Key;
+pub use token::{ConnectToken, MOST_TOKEN_DATA, TOKEN_BYTES, make_token};
 pub use udp::Conditions;

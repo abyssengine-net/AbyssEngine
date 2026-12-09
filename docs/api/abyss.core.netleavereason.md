@@ -19,3 +19,4 @@ public enum NetLeaveReason : byte
 | `ServerFull` | 4 | The server had no room for another player. |
 | `OtherVersion` | 5 | The server plays another version of the game. |
 | `Failed` | 6 | The connection failed: what came could not be read. |
+| `TokenRefused` | 7 | The server takes only players with a connect token, and this one had none, or one that expired, was spent or was made with another key; or the server takes anyone, and this player gave a token. See [`NetToken`](abyss.core.nettoken.md). |

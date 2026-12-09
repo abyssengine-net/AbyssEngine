@@ -36,6 +36,30 @@ The players who left this frame, and why; in a fixed step, since the step before
 
 ## Methods
 
+### AccountOf
+
+```csharp
+public ulong AccountOf(NetPlayer player)
+```
+
+The account the [`NetToken`](abyss.core.nettoken.md) `player` joined with names: the game's backend's number for them. 0 for a player of a server that takes anyone, a host's own, or one the server does not have.
+
+**Parameters**
+
+- `player`: Who.
+
+### TokenDataOf
+
+```csharp
+public ReadOnlySpan<byte> TokenDataOf(NetPlayer player)
+```
+
+What the game's backend put in the [`NetToken`](abyss.core.nettoken.md) `player` joined with - a team, a match, a name - for the server to know. Empty for a player of a server that takes anyone, a host's own, or one the server does not have.
+
+**Parameters**
+
+- `player`: Who.
+
 ### Stats
 
 ```csharp
