@@ -36,6 +36,20 @@ public sealed class OtherPlayersTests
         OtherPlayers.Stop();
     }
 
+    /// <summary>
+    /// A line of another player's log is said by its level: an error as an error, a warning as a warning, the rest as
+    /// information, without its time; a line of another shape whole, and a blank one not at all.
+    /// </summary>
+    [Fact]
+    public void AnotherPlayersLogIsSaidByItsLevel()
+    {
+        Assert.Equal((LogSeverity.Error, "abyss_core::net: the network stopped"), OtherPlayers.Read("2026-12-09T10:00:00.123456Z ERROR abyss_core::net: the network stopped"));
+        Assert.Equal((LogSeverity.Warning, "game: low on ammo"), OtherPlayers.Read("2026-12-09T10:00:00Z  WARN game: low on ammo"));
+        Assert.Equal((LogSeverity.Info, "abyss_net::link: joined the server as player 2"), OtherPlayers.Read("2026-12-09T10:00:00Z  INFO abyss_net::link: joined the server as player 2"));
+        Assert.Equal((LogSeverity.Info, "Unhandled exception. System.Exception: boom"), OtherPlayers.Read("Unhandled exception. System.Exception: boom"));
+        Assert.Null(OtherPlayers.Read("   "));
+    }
+
     /// <summary>The program is the assembly's name: an executable beside it on Windows, a file of no extension elsewhere.</summary>
     [Fact]
     public void TheProgramIsBesideTheAssembly()

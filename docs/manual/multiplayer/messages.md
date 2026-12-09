@@ -19,7 +19,7 @@ A built game started with `--host`, `--serve` or `--join address` on its command
 
 ## More players in the editor
 
-**Project Settings > Multiplayer** sets **Players in Play**, up to 4. With more than one, Play opens a window of the game for each other player, each a copy of it running on its own as the editor last built it, and Stop closes them.
+**Project Settings > Multiplayer** sets **Players in Play**, up to 4. With more than one, Play opens a window of the game for each other player, each a copy of it running on its own as the editor last built it, and Stop closes them. What each says in its log shows in **Logs**, from `player 2` on.
 
 With **Connect Automatically**, Play hosts by itself and every other window joins it, before the game's code runs, so every player is connected as the game starts. Turn it off for a game whose own menu hosts and joins.
 

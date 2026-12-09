@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using Abyss.Core;
 
 namespace Abyss.Editor.App;
@@ -12,9 +13,10 @@ namespace Abyss.Editor.App;
 /// Connected automatically, the editor's Play hosts on a port the system picks, and each copy is started joining it
 /// (<c>--join</c>, which a game's player takes before the game's code runs); otherwise each starts as a game on its own
 /// does, and the game's code hosts and joins. A copy is the game as it was last built, which the editor's Play plays
-/// too, its folder the project's.
+/// too, its folder the project's. What each says in its log is said in the editor's Logs, from <c>player 2</c> and on,
+/// the editor's own being the first.
 /// </remarks>
-internal static class OtherPlayers
+internal static partial class OtherPlayers
 {
     private const string Source = "play";
 
@@ -54,7 +56,14 @@ internal static class OtherPlayers
         for (int player = 0; player < others; player++)
         {
             // Its console is the editor's to keep closed: the game's window is the copy.
-            var start = new ProcessStartInfo(program) { WorkingDirectory = home, UseShellExecute = false, CreateNoWindow = true };
+            var start = new ProcessStartInfo(program)
+            {
+                WorkingDirectory = home,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
             if (join is not null)
             {
                 start.ArgumentList.Add("--join");
@@ -65,6 +74,12 @@ internal static class OtherPlayers
             {
                 if (Process.Start(start) is { } started)
                 {
+                    // The editor's own player is the first.
+                    string source = $"player {player + 2}";
+                    started.OutputDataReceived += (_, said) => Heard(source, said.Data);
+                    started.ErrorDataReceived += (_, said) => Heard(source, said.Data);
+                    started.BeginOutputReadLine();
+                    started.BeginErrorReadLine();
                     Running.Add(started);
                 }
             }
@@ -102,6 +117,45 @@ internal static class OtherPlayers
 
         Running.Clear();
     }
+
+    /// <summary>A line a player's copy wrote, said in the editor's Logs from <paramref name="source"/>; nothing for none.</summary>
+    private static void Heard(string source, string? line)
+    {
+        if (line is { Length: > 0 } && Read(line) is (LogSeverity severity, string message))
+        {
+            Log.Write(severity, source, message);
+        }
+    }
+
+    /// <summary>
+    /// What a line of a game's log says - its time, its level and then what it is about and says - as a severity and the
+    /// rest; a line of another shape whole, as information; null for a blank one.
+    /// </summary>
+    internal static (LogSeverity Severity, string Message)? Read(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line))
+        {
+            return null;
+        }
+
+        Match found = LogLine().Match(line);
+        if (!found.Success)
+        {
+            return (LogSeverity.Info, line.Trim());
+        }
+
+        LogSeverity severity = found.Groups[1].Value switch
+        {
+            "ERROR" => LogSeverity.Error,
+            "WARN" => LogSeverity.Warning,
+            _ => LogSeverity.Info,
+        };
+        return (severity, found.Groups[2].Value);
+    }
+
+    /// <summary>A line of a game's log: its time, its level, the rest.</summary>
+    [GeneratedRegex(@"^\S+\s+(TRACE|DEBUG|INFO|WARN|ERROR)\s+(.*)$")]
+    private static partial Regex LogLine();
 
     /// <summary>The program built beside a game's assembly: <c>Game.exe</c> beside <c>Game.dll</c>, or <c>Game</c> elsewhere than Windows.</summary>
     internal static string ProgramOf(string built) =>
