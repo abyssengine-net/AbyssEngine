@@ -379,7 +379,10 @@ impl Replication {
                 networked.owner = owner;
                 return false;
             }
-            world.get_entity(entity).is_ok()
+            // Kept while the entity is still to be built too: an instance of a prefab that is
+            // loading has its id reserved, not spawned, until the prefab loads (`crate::command`,
+            // `reserve`). Forgotten once the id names nothing.
+            world.entities().get(entity).is_ok()
         });
 
         // Every networked entity numbered first, so one under another is found by that one's.

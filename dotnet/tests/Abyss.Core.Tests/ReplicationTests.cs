@@ -245,6 +245,28 @@ public sealed class ReplicationTests : IDisposable
     }
 
     /// <summary>
+    /// An instance given to a player while its prefab still loads is theirs once it is built: a host's own player, which
+    /// joins as hosting starts, is given one before the game's prefabs have loaded.
+    /// </summary>
+    [Fact]
+    public void AnInstanceGivenWhileItsPrefabLoadsIsTheirsOnceBuilt()
+    {
+        World host = Game();
+        host.Network.Host(port: 0);
+        Frames([host], () => host.Network.Client.IsConnected);
+        NetPlayer own = host.Network.Client.Player;
+
+        PrefabId glider = host.LoadPrefab(Glider);
+        CommandBuffer commands = host.CreateCommandBuffer();
+        ulong made = commands.Instantiate(glider, Vector3.Zero, Quaternion.Identity);
+        host.Apply(commands);
+        host.Network.Server.SetOwner(made, own);
+        Assert.NotEqual(AssetState.Loaded, host.StateOf(glider));
+
+        Frames([host], () => Copies(host) is [{ Mark.Owner: var owner } built] && built.Entity == made && owner == own);
+    }
+
+    /// <summary>
     /// A player has the scenes its server has: one it lacks loaded beside its own, and unloaded as the server unloads it;
     /// a scene of its own the server never had stays.
     /// </summary>
