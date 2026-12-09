@@ -1221,7 +1221,13 @@ fn between(samples: &VecDeque<(f64, Transform)>, shown: f64) -> Transform {
     if shown <= from_time || to_time <= from_time {
         return from;
     }
-    let along = ((shown - from_time) / (to_time - from_time)).min(1.0) as f32;
+    let along = (shown - from_time) / (to_time - from_time);
+    if along >= 1.0 {
+        // The newer itself: a lerp all the way along lands a rounding off it, past it at times,
+        // and the next pair starts at it.
+        return to;
+    }
+    let along = along as f32;
     Transform {
         translation: from.translation.lerp(to.translation, along),
         rotation: from.rotation.slerp(to.rotation, along),

@@ -428,7 +428,9 @@ fn a_server_glides_what_an_owner_moves() {
         x == 10.0
     });
     assert!(seen.iter().any(|&x| x > 0.5 && x < 9.5), "it jumped: {seen:?}");
-    assert!(seen.windows(2).all(|pair| pair[1] >= pair[0]), "it went back: {seen:?}");
+    // Within a rounding: one pair's lerp near its end may come a float's step past where the next
+    // pair starts.
+    assert!(seen.windows(2).all(|pair| pair[1] >= pair[0] - 1e-4), "it went back: {seen:?}");
 }
 
 /// A place in a scene whose entity the server despawned before a player joined is told the
