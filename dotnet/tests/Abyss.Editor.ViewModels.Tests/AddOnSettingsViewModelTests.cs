@@ -304,6 +304,36 @@ public sealed class AddOnSettingsViewModelTests : IDisposable
         Assert.EndsWith("/web/index.html", addOns.RunOf(web)!.Value.Start, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A game built for a phone is told where its add-ons are while the Test Server serves them, the
+    /// server then answering the network: a device at this computer's address on it, the Simulator
+    /// at this computer's own; not while it does not serve them, nor for a build that made none.
+    /// </summary>
+    [Fact]
+    public void APhoneIsPointedAtTheServerOnTheNetwork()
+    {
+        string builds = Path.Combine(_game, GameBuilder.BuildsFolder);
+        string app = Path.Combine(builds, "ios", "Game.app");
+        Directory.CreateDirectory(app);
+        var ios = new GameBuilt(Path.Combine(builds, "ios"), app, null, []);
+
+        AddOnSettingsViewModel addOns = Page();
+        addOns.SetServe(true);
+        Assert.Null(addOns.ContentFor(ios, device: true));
+        Directory.CreateDirectory(Path.Combine(builds, "ios-addons"));
+
+        Assert.Equal($"{addOns.Server.Address!.ToString().TrimEnd('/')}/ios-addons/", addOns.ContentFor(ios, device: false));
+        Assert.True(addOns.Server.OnNetwork);
+        if (AddOnServer.ThisComputer() is { } here)
+        {
+            Assert.Equal($"http://{here}:{addOns.Server.Address.Port}/ios-addons/", addOns.ContentFor(ios, device: true));
+        }
+
+        addOns.SetServe(false);
+        Assert.Null(addOns.ContentFor(ios, device: false));
+        Assert.False(addOns.Server.Running);
+    }
+
     private AddOnSettingsViewModel Page(IEngineGateway? engine = null)
     {
         AddOnSettingsViewModel page = engine is null ? new AddOnSettingsViewModel() : new AddOnSettingsViewModel(engine);

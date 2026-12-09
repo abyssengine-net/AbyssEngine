@@ -17,7 +17,8 @@ namespace Abyss.Editor.ViewModels;
 /// <para>
 /// The Test Server is this computer's, kept in the project's cache folder (<see cref="TestingFile"/>),
 /// not the game's. Serve Add-ons has the editor's <see cref="Server"/> serve the game's <c>builds</c>
-/// folder, which Build And Run points the game at (<see cref="RunOf"/>); its Speed throttles each
+/// folder to the network, as a host does, which Build And Run points the game at (<see cref="RunOf"/>,
+/// <see cref="ContentFor"/>), a phone at this computer's address on it; its Speed throttles each
 /// add-on sent, including those Play downloads.
 /// </para>
 /// <para>
@@ -177,7 +178,7 @@ public sealed class AddOnSettingsViewModel : IDisposable
         }
     }
 
-    /// <summary>Whether Build And Run points the game it starts at the editor's <see cref="Server"/> for its add-ons, which serves the game's <c>builds</c> folder.</summary>
+    /// <summary>Whether Build And Run points the game it starts at the editor's <see cref="Server"/> for its add-ons, which serves the game's <c>builds</c> folder to the network.</summary>
     public bool Serve => _serve;
 
     /// <summary>How many bytes a second the Test Server sends an add-on at, and Play downloads one at: one of <see cref="Speeds"/>, 0 as fast as it can.</summary>
@@ -455,9 +456,7 @@ public sealed class AddOnSettingsViewModel : IDisposable
         string addOns = built.Pack?.AddOns is { Length: > 0 } made ? made : PackBuilder.AddOnsBeside(folder);
         bool web = executable.EndsWith(".html", StringComparison.OrdinalIgnoreCase);
 
-        // Each build is served beside its add-ons, from the folder holding them both.
-        string root = Path.GetDirectoryName(folder) ?? folder;
-        bool served = _serve && Directory.Exists(addOns) && Path.GetDirectoryName(Path.GetFullPath(addOns)) is { } beside && Same(beside, root);
+        (string root, bool served) = ServedFrom(folder, addOns);
         if (!web && !served)
         {
             return (executable, null);
@@ -477,6 +476,48 @@ public sealed class AddOnSettingsViewModel : IDisposable
         }
 
         return (executable, $"--content {address.ToString().TrimEnd('/')}{content}");
+    }
+
+    /// <summary>
+    /// Where a game built for a phone, or its simulator, downloads its add-ons from, for Build And
+    /// Run to give it as <c>--content</c>: the editor's <see cref="Server"/>, while <see cref="Serve"/>
+    /// is on and the build made add-ons, <c>http://192.168.1.20:8790/ios-addons/</c> at this
+    /// computer's address on the network for a <paramref name="device"/>, which cannot reach this
+    /// computer's own; null where the game downloads them as it ships, or the server could not be
+    /// reached.
+    /// </summary>
+    /// <param name="built">The game's build.</param>
+    /// <param name="device">Whether it plays on a device, not on this computer.</param>
+    public string? ContentFor(GameBuilt built, bool device)
+    {
+        ArgumentNullException.ThrowIfNull(built);
+        string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(built.Folder));
+        string addOns = built.Pack?.AddOns is { Length: > 0 } made ? made : PackBuilder.AddOnsBeside(folder);
+        (string root, bool served) = ServedFrom(folder, addOns);
+        if (!served || !Started(root))
+        {
+            return null;
+        }
+
+        if ((device ? Server.NetworkAddress : Server.Address) is not { } address)
+        {
+            Log.Write(LogSeverity.Warning, Source, "the game downloads its add-ons as it ships: this computer has no address on a network for the device to reach the editor's server at");
+            return null;
+        }
+
+        return $"{address.ToString().TrimEnd('/')}/{Uri.EscapeDataString(Path.GetFileName(addOns))}/";
+    }
+
+    /// <summary>
+    /// The folder a build of <paramref name="folder"/> is served from, beside its add-ons in
+    /// <paramref name="addOns"/>, and whether they are served: while <see cref="Serve"/> is on, and
+    /// they are there.
+    /// </summary>
+    private (string Root, bool Served) ServedFrom(string folder, string addOns)
+    {
+        string root = Path.GetDirectoryName(folder) ?? folder;
+        bool served = _serve && Directory.Exists(addOns) && Path.GetDirectoryName(Path.GetFullPath(addOns)) is { } beside && Same(beside, root);
+        return (root, served);
     }
 
     /// <summary>Stops the editor's server.</summary>
@@ -500,14 +541,14 @@ public sealed class AddOnSettingsViewModel : IDisposable
         Started(Path.Combine(_home, GameBuilder.BuildsFolder));
     }
 
-    /// <summary>Has the server serve <paramref name="root"/>, started where it was not; says whether it serves it.</summary>
+    /// <summary>Has the server serve <paramref name="root"/>, started where it was not, to the network while <see cref="Serve"/> is on; says whether it serves it.</summary>
     private bool Started(string root)
     {
         Server.Speed = _speed;
         Server.Slows = AddOnFile;
         try
         {
-            Server.Start(root);
+            Server.Start(root, network: _serve);
             return true;
         }
         catch (System.Net.Sockets.SocketException refused)

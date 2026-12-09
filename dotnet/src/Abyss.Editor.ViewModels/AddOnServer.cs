@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using Abyss.Core;
@@ -7,9 +8,10 @@ using Abyss.Core;
 namespace Abyss.Editor.ViewModels;
 
 /// <summary>
-/// The editor's add-on server: a folder (the game's <c>builds</c>) served to this computer only at
+/// The editor's add-on server: a folder (the game's <c>builds</c>) served at
 /// <c>http://127.0.0.1:8790/</c>, as a host serves a game's add-ons and web build, so they can be
-/// tried before uploading. Build And Run points the game at it.
+/// tried before uploading; to this computer only, or to the network too, where a phone or another
+/// computer reaches it at this computer's address. Build And Run points the game at it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -51,8 +53,18 @@ public sealed class AddOnServer : IDisposable
     /// <summary>Whether it answers.</summary>
     public bool Running => _listener is not null;
 
-    /// <summary>Where it answers, <c>http://127.0.0.1:8790/</c>; null while it does not.</summary>
+    /// <summary>Where it answers this computer, <c>http://127.0.0.1:8790/</c>; null while it does not.</summary>
     public Uri? Address { get; private set; }
+
+    /// <summary>Whether it answers the network too, not this computer alone.</summary>
+    public bool OnNetwork { get; private set; }
+
+    /// <summary>
+    /// Where a phone or another computer reaches it, at this computer's address on the network:
+    /// <c>http://192.168.1.20:8790/</c>; null while it answers this computer alone, or this computer
+    /// has no address on a network.
+    /// </summary>
+    public Uri? NetworkAddress { get; private set; }
 
     /// <summary>The folder it serves.</summary>
     public string Root
@@ -85,25 +97,46 @@ public sealed class AddOnServer : IDisposable
     /// <summary>Whether a file, by its whole path, is sent at <see cref="Speed"/>: every one, unless told otherwise.</summary>
     public Func<string, bool> Slows { get; set; } = _ => true;
 
-    /// <summary>Serves <paramref name="root"/> from now on, answering on <see cref="PreferredPort"/>, or the next free port, where it does not already.</summary>
+    /// <summary>
+    /// Serves <paramref name="root"/> from now on, answering on <see cref="PreferredPort"/>, or the
+    /// next free port, where it does not already; the network too where <paramref name="network"/>,
+    /// which one answering this computer alone is started again for, on its port where it can.
+    /// One answering the network goes on doing so.
+    /// </summary>
+    /// <param name="root">The folder served.</param>
+    /// <param name="network">Whether a phone or another computer on the network reaches it too: the first time, a firewall may ask whether the editor may take connections.</param>
     /// <exception cref="SocketException">No port near it is free.</exception>
-    public void Start(string root)
+    public void Start(string root, bool network = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(root);
 
         Root = root;
+        int preferred = PreferredPort;
         if (_listener is not null)
         {
-            return;
+            if (OnNetwork || !network)
+            {
+                return;
+            }
+
+            preferred = Address!.Port;
+            Stop();
         }
 
+        IPAddress on = network ? IPAddress.Any : IPAddress.Loopback;
         TcpListener? listener = null;
-        for (int port = PreferredPort; port < PreferredPort + 20 && listener is null; port++)
+        foreach (int port in Enumerable.Range(PreferredPort, 20).Prepend(preferred).Distinct())
         {
+            if (Answered(port))
+            {
+                continue;
+            }
+
             try
             {
-                listener = new TcpListener(IPAddress.Loopback, port);
+                listener = new TcpListener(on, port);
                 listener.Start();
+                break;
             }
             catch (SocketException)
             {
@@ -113,16 +146,67 @@ public sealed class AddOnServer : IDisposable
 
         if (listener is null)
         {
-            listener = new TcpListener(IPAddress.Loopback, 0);
+            listener = new TcpListener(on, 0);
             listener.Start();
         }
 
         _listener = listener;
         _stop = new CancellationTokenSource();
-        Address = new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/");
-        Log.Write(LogSeverity.Info, Source, $"serving {Root} at {Address}");
+        int answers = ((IPEndPoint)listener.LocalEndpoint).Port;
+        Address = new Uri($"http://127.0.0.1:{answers}/");
+        OnNetwork = network;
+        NetworkAddress = network && ThisComputer() is { } here ? new Uri($"http://{here}:{answers}/") : null;
+        Log.Write(LogSeverity.Info, Source, NetworkAddress is { } reached
+            ? $"serving {Root} at {Address}, and to the network at {reached}"
+            : $"serving {Root} at {Address}{(network ? ", and to the network, though this computer has no address on one" : string.Empty)}");
         CancellationToken stop = _stop.Token;
         _ = Task.Run(() => Serve(listener, stop));
+    }
+
+    /// <summary>
+    /// Whether something on this computer answers <paramref name="port"/> already: a macOS or a
+    /// Linux lets one server listen on every address and another on 127.0.0.1 alike, at one port,
+    /// and this computer's requests then reach the one on 127.0.0.1, so a port only bound to is not
+    /// one that is free.
+    /// </summary>
+    private static bool Answered(int port)
+    {
+        using var probe = new TcpClient();
+        try
+        {
+            return probe.ConnectAsync(IPAddress.Loopback, port).Wait(TimeSpan.FromMilliseconds(250));
+        }
+        catch (AggregateException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// This computer's address on its network, which a phone on it reaches: an IPv4 address of a
+    /// network that is up, not a loopback's or a tunnel's, one with a way out (a gateway) first, as
+    /// a VPN's or a virtual machine's adapter has none; null where there is none.
+    /// </summary>
+    public static IPAddress? ThisComputer()
+    {
+        try
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .Where(each => each.OperationalStatus == OperationalStatus.Up
+                    && each.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
+                .Select(each => each.GetIPProperties())
+                .SelectMany(properties => properties.UnicastAddresses
+                    .Where(unicast => unicast.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(unicast.Address)
+                        && !unicast.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal))
+                    .Select(unicast => (unicast.Address, OutOf: properties.GatewayAddresses.Any(gateway => !gateway.Address.Equals(IPAddress.Any)))))
+                .OrderByDescending(each => each.OutOf)
+                .Select(each => each.Address)
+                .FirstOrDefault();
+        }
+        catch (NetworkInformationException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Stops answering.</summary>
@@ -140,6 +224,8 @@ public sealed class AddOnServer : IDisposable
         _stop = null;
         Log.Write(LogSeverity.Info, Source, $"stopped serving at {Address}");
         Address = null;
+        NetworkAddress = null;
+        OnNetwork = false;
     }
 
     /// <summary>Stops answering, as <see cref="Stop"/> does.</summary>

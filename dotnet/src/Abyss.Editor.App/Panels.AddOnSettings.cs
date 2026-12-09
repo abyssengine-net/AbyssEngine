@@ -97,8 +97,8 @@ internal sealed partial class Panels
         }
 
         SettingsPlaced("addons-serve");
-        Tooltips.ForItem($"Serve the game's builds folder on this computer as a host serves it, and have Build And Run start the game downloading its add-ons from there, builds/{GamePlatform.Host.Folder}-addons as it is, before anything is uploaded. A build keeps the Content Address, so a shipped game never downloads from this computer. Kept on this computer only");
-        if (addOns.Serve && addOns.Server.Address is { } served)
+        Tooltips.ForItem($"Serve the game's builds folder from this computer as a host serves it, to the network too, so a phone reaches it, and have Build And Run start the game downloading its add-ons from there, builds/{GamePlatform.Host.Folder}-addons as it is, before anything is uploaded. A build keeps the Content Address, so a shipped game never downloads from this computer. Kept on this computer only");
+        if (addOns.Serve && (addOns.Server.NetworkAddress ?? addOns.Server.Address) is { } served)
         {
             ImGui.SameLine(label);
             Said(served.ToString());

@@ -95,6 +95,23 @@ public sealed class IOSRunnerTests : IDisposable
     }
 
     /// <summary>
+    /// A game is started in the Simulator or on a device with its command line after it, which the
+    /// tool hands the game: where its add-ons are, while the Test Server serves them.
+    /// </summary>
+    [Fact]
+    public void AGameIsStartedWithItsCommandLine()
+    {
+        string[] content = ["--content", "http://192.168.1.20:8790/ios-addons/"];
+        Assert.Equal(
+            ["simctl", "launch", "--terminate-running-process", "--stdout=out.log", "--stderr=err.log", "SIM1", "net.example.game", .. content],
+            IOSRunner.SimulatorLaunch("SIM1", "net.example.game", "out.log", "err.log", content));
+        Assert.Equal(
+            ["devicectl", "device", "process", "launch", "--console", "--terminate-existing", "--device", "EF34", "net.example.game", .. content],
+            IOSRunner.DeviceLaunch("EF34", "net.example.game", content));
+        Assert.EndsWith("net.example.game", IOSRunner.DeviceLaunch("EF34", "net.example.game", [])[^1], StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Where no device is reached, the one plugged in is named, and said to be locked where it is,
     /// before one known elsewhere; with none plugged in, the first known; with none, none.
     /// </summary>

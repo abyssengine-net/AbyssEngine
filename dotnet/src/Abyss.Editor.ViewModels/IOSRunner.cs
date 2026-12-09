@@ -76,7 +76,8 @@ public sealed partial class IOSRunner : IDisposable
     /// <param name="app">The app, its whole path.</param>
     /// <param name="identifier">Its bundle identifier, which the Simulator starts it by.</param>
     /// <param name="name">What the game is called, as the Console says it.</param>
-    public void Run(IOSTools tools, string app, string identifier, string name)
+    /// <param name="arguments">Its command line, such as <c>--content</c> and where to download its add-ons from; none for none.</param>
+    public void Run(IOSTools tools, string app, string identifier, string name, IReadOnlyList<string>? arguments = null)
     {
         ArgumentNullException.ThrowIfNull(tools);
         ArgumentException.ThrowIfNullOrEmpty(app);
@@ -91,7 +92,8 @@ public sealed partial class IOSRunner : IDisposable
             stop = _playing.Token;
         }
 
-        _ = Task.Run(() => Play(tools.Developer, app, identifier, name, stop), stop);
+        IReadOnlyList<string> given = arguments ?? [];
+        _ = Task.Run(() => Play(tools.Developer, app, identifier, name, given, stop), stop);
     }
 
     /// <inheritdoc/>
@@ -114,7 +116,8 @@ public sealed partial class IOSRunner : IDisposable
     /// <param name="app">The app, its whole path.</param>
     /// <param name="identifier">Its bundle identifier, which the device starts it by.</param>
     /// <param name="name">What the game is called, as the Console says it.</param>
-    public void RunOnDevice(IOSTools tools, string app, string identifier, string name)
+    /// <param name="arguments">Its command line, such as <c>--content</c> and where to download its add-ons from; none for none.</param>
+    public void RunOnDevice(IOSTools tools, string app, string identifier, string name, IReadOnlyList<string>? arguments = null)
     {
         ArgumentNullException.ThrowIfNull(tools);
         ArgumentException.ThrowIfNullOrEmpty(app);
@@ -129,7 +132,8 @@ public sealed partial class IOSRunner : IDisposable
             stop = _playing.Token;
         }
 
-        _ = Task.Run(() => PlayOnDevice(tools, app, identifier, name, stop), stop);
+        IReadOnlyList<string> given = arguments ?? [];
+        _ = Task.Run(() => PlayOnDevice(tools, app, identifier, name, given, stop), stop);
     }
 
     /// <summary>The iPhones and iPads this Mac knows, as <c>devicectl list devices</c> writes them to a JSON file, the stable way it says them to a program.</summary>
@@ -338,7 +342,7 @@ public sealed partial class IOSRunner : IDisposable
     }
 
     /// <summary>The whole of Build And Run in the Simulator, said in the Console as it goes.</summary>
-    private static void Play(string developer, string app, string identifier, string name, CancellationToken stop)
+    private static void Play(string developer, string app, string identifier, string name, IReadOnlyList<string> arguments, CancellationToken stop)
     {
         try
         {
@@ -384,7 +388,7 @@ public sealed partial class IOSRunner : IDisposable
 
             (int launched, string launchOutput, string launchErrors) = Ran(
                 developer,
-                ["simctl", "launch", "--terminate-running-process", $"--stdout={output}", $"--stderr={errors}", simulator.Udid, identifier],
+                SimulatorLaunch(simulator.Udid, identifier, output, errors, arguments),
                 stop);
 
             // "net.example.game: 12345", the game's process on this Mac.
@@ -409,7 +413,7 @@ public sealed partial class IOSRunner : IDisposable
     }
 
     /// <summary>The whole of Build And Run on a device, said in the Console as it goes.</summary>
-    private static void PlayOnDevice(IOSTools tools, string app, string identifier, string name, CancellationToken stop)
+    private static void PlayOnDevice(IOSTools tools, string app, string identifier, string name, IReadOnlyList<string> arguments, CancellationToken stop)
     {
         try
         {
@@ -446,7 +450,7 @@ public sealed partial class IOSRunner : IDisposable
             }
 
             Log.Write(LogSeverity.Info, Source, $"playing {name} on {device.Name}");
-            FollowConsole(tools.Developer, ["devicectl", "device", "process", "launch", "--console", "--terminate-existing", "--device", device.Identifier, identifier], name, device.Name, stop);
+            FollowConsole(tools.Developer, DeviceLaunch(device.Identifier, identifier, arguments), name, device.Name, stop);
         }
         catch (Exception failed) when (failed is IOException or Win32Exception or InvalidOperationException)
         {
@@ -475,6 +479,22 @@ public sealed partial class IOSRunner : IDisposable
             ? "no iPhone or iPad is plugged in to install the game on: plug one in by USB, unlock it and trust this Mac, then Build And Run again"
             : $"{devices[0].Name} is not reached: plug it in by USB and unlock it, then Build And Run again";
     }
+
+    /// <summary>
+    /// What <c>xcrun</c> is told to start the game <paramref name="identifier"/> on the simulated
+    /// <paramref name="simulator"/> with: its outputs to the two files, its command line after it,
+    /// which the Simulator hands the game.
+    /// </summary>
+    internal static string[] SimulatorLaunch(string simulator, string identifier, string output, string errors, IReadOnlyList<string> arguments) =>
+        ["simctl", "launch", "--terminate-running-process", $"--stdout={output}", $"--stderr={errors}", simulator, identifier, .. arguments];
+
+    /// <summary>
+    /// What <c>xcrun</c> is told to start the game <paramref name="identifier"/> on the
+    /// <paramref name="device"/> with: its console followed, its command line after it, which
+    /// <c>devicectl</c> hands the game.
+    /// </summary>
+    internal static string[] DeviceLaunch(string device, string identifier, IReadOnlyList<string> arguments) =>
+        ["devicectl", "device", "process", "launch", "--console", "--terminate-existing", "--device", device, identifier, .. arguments];
 
     /// <summary>What a tool said went wrong, its lines in one, its errors first.</summary>
     private static string Said(string errors, string output) =>

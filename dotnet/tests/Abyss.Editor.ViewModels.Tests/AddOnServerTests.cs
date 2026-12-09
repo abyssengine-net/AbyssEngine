@@ -138,6 +138,49 @@ public sealed class AddOnServerTests : IDisposable
     }
 
     /// <summary>
+    /// Asked to, it answers the network, a phone reaching it at this computer's address there,
+    /// and this computer still at its own; one answering this computer alone is started again for
+    /// the network on its port, and one answering the network goes on doing so, whatever it is
+    /// asked next, until it stops; and none takes a port another server answers.
+    /// </summary>
+    [Fact]
+    public async Task ItAnswersTheNetworkWhereAsked()
+    {
+        AddOnServer server = Started();
+        Assert.False(server.OnNetwork);
+        Assert.Null(server.NetworkAddress);
+        int port = server.Address!.Port;
+
+        server.Start(Builds, network: true);
+        Assert.True(server.OnNetwork);
+        Assert.Equal(port, server.Address!.Port);
+        Assert.Equal(_page, await _client.GetStringAsync(new Uri(server.Address, "web/index.html")));
+        if (AddOnServer.ThisComputer() is { } here)
+        {
+            Assert.Equal(new Uri($"http://{here}:{port}/"), server.NetworkAddress);
+            Assert.Equal(_page, await _client.GetStringAsync(new Uri(server.NetworkAddress!, "web/index.html")));
+        }
+
+        server.Start(Builds);
+        Assert.True(server.OnNetwork);
+        Assert.Equal(port, server.Address!.Port);
+
+        // A port another server on this computer answers is passed over, though the system would
+        // let one on every address share it with one on 127.0.0.1, either way round.
+        AddOnServer other = Started();
+        Assert.NotEqual(port, other.Address!.Port);
+        var everywhere = new AddOnServer();
+        _servers.Add(everywhere);
+        everywhere.Start(Builds, network: true);
+        Assert.NotEqual(other.Address.Port, everywhere.Address!.Port);
+        Assert.NotEqual(port, everywhere.Address.Port);
+
+        server.Stop();
+        Assert.False(server.OnNetwork);
+        Assert.Null(server.NetworkAddress);
+    }
+
+    /// <summary>
     /// This test's page where <paramref name="uri"/> answers with it, or null: nothing answering, or
     /// another server, which may have taken the port since.
     /// </summary>

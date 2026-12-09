@@ -255,13 +255,22 @@ internal static partial class Program
                 return;
             }
 
-            if (IOSBundle.ForDevice(ios))
+            // Its add-ons from the editor's server while it serves them: a device's at this
+            // computer's address on the network, as it cannot reach this computer's own.
+            bool device = IOSBundle.ForDevice(ios);
+            string[] commandLine = addOns.ContentFor(built, device) is { } content ? ["--content", content] : [];
+            if (commandLine.Length > 0)
             {
-                s_ios.RunOnDevice(xcode, ios, identifier, Path.GetFileNameWithoutExtension(ios));
+                Log.Write(LogSeverity.Info, IOSRunner.Source, $"the game downloads its add-ons from {commandLine[1]}");
+            }
+
+            if (device)
+            {
+                s_ios.RunOnDevice(xcode, ios, identifier, Path.GetFileNameWithoutExtension(ios), commandLine);
             }
             else
             {
-                s_ios.Run(xcode, ios, identifier, Path.GetFileNameWithoutExtension(ios));
+                s_ios.Run(xcode, ios, identifier, Path.GetFileNameWithoutExtension(ios), commandLine);
             }
 
             return;

@@ -152,6 +152,8 @@ The **Add-ons** list in the **Game** panel's top row sets how Play treats your a
 
 The **Test Server**, at the bottom of the **Add-ons** settings page, serves your `builds` folder at `http://127.0.0.1:8790/`. Tick **Serve Add-ons** to have **Build And Run** use it. **Speed** slows it and **To Download** to 16, 4 or 1 MB/s.
 
+While **Serve Add-ons** is ticked, the Test Server answers your network too, at this computer's address there, which the page shows, such as `http://192.168.1.20:8790/`. A phone or another computer on the same network can download from it, and **Build And Run** on an iPhone or iPad points the game at that address. The first time, your firewall may ask whether the editor may accept connections: allow it on private networks. On an iPhone, iOS asks whether the game may reach the local network the first time it does: allow it, then start the game again, as it reads its list of add-ons as it starts. Build And Run on Android doesn't point the game at the Test Server yet.
+
 ## Packages' assets
 
 A package's files work like your own. The engine names them by the package id, such as `acme.demo://models/rock.glb`, and its keys are in its namespace, such as `Acme.Demo.Addresses.Materials.Stone`. Use the switch at the left of the Project panel's bar to browse them.
