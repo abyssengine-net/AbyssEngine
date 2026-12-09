@@ -862,3 +862,108 @@ fn a_component_copied_later_reaches_a_player_that_joined_before() {
         sides[1].world.get::<Armor>(copy) == Some(&Armor(3))
     });
 }
+
+/// A level of more entities than a snapshot has room for reaches a player over several, none larger
+/// than [`BUDGET`]: what is on its way goes again in each, and what is new fills the rest.
+#[test]
+fn a_large_level_reaches_a_player_in_parts() {
+    let mut server = Side::new(Network::default());
+    server.network.replication.audience(&[ONE]);
+    for at in 0..1500 {
+        let entity = (
+            Networked::default(),
+            NetPrefab([1, 0]),
+            Transform::from_xyz(at as f32, 0.0, 0.0),
+            Health(at),
+        );
+        server.world.spawn(entity);
+    }
+
+    let mut snapshots = 0;
+    for second in 1..200 {
+        let replication = &mut server.network.replication;
+        let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(second));
+        let snapshot = replication.snapshot(ONE, &gathered);
+        if snapshot.is_empty() {
+            break;
+        }
+        snapshots += 1;
+        assert!(snapshot.len() <= BUDGET, "a snapshot of {} bytes", snapshot.len());
+        let number = abyss_net::bits::BitReader::new(&snapshot).varint().unwrap();
+        replication.read_by(ONE, number);
+    }
+    assert_eq!(server.network.replication.session.views[&ONE].known.len(), 1500);
+    assert!(snapshots > 3, "all of it in {snapshots} snapshots");
+}
+
+/// A player that joins a level of thousands of entities is sent every one: a snapshot of all of them
+/// at once would be more than a connection sends in a frame, and dropped every time.
+#[test]
+fn a_player_joining_a_large_level_is_sent_all_of_it() {
+    let (network, address) = served(false);
+    let mut server = Side::new(network);
+    for at in 0..2500 {
+        let entity = (
+            Networked::default(),
+            NetPrefab([1, 0]),
+            Transform::from_xyz(at as f32, 0.0, 0.0),
+            Health(at),
+        );
+        server.world.spawn(entity);
+    }
+    server.frame();
+
+    let mut network = Network::default();
+    network.join(&address, PROTOCOL, None, &[25; 32]).unwrap();
+    let mut player = Side::new(network);
+    let started = Instant::now();
+    while spawned_on(&player).len() < 2500 {
+        server.frame();
+        player.frame();
+        assert!(started.elapsed() < Duration::from_secs(10), "{} came", spawned_on(&player).len());
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+/// Where more changes every snapshot than there is room for, each entity takes its turn: those
+/// that waited longest go first, so none waits for ever behind the others.
+#[test]
+fn entities_that_waited_longest_go_first() {
+    let mut server = Side::new(Network::default());
+    server.network.replication.audience(&[ONE]);
+    let made: Vec<Entity> = (0..1000)
+        .map(|_| {
+            let entity = (Networked::default(), NetPrefab([1, 0]), Transform::default());
+            server.world.spawn(entity).id()
+        })
+        .collect();
+    let mut second = 0;
+    let mut hand_over = |server: &mut Side| {
+        second += 1;
+        let replication = &mut server.network.replication;
+        let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(second));
+        let snapshot = replication.snapshot(ONE, &gathered);
+        if !snapshot.is_empty() {
+            let number = abyss_net::bits::BitReader::new(&snapshot).varint().unwrap();
+            replication.read_by(ONE, number);
+        }
+        !snapshot.is_empty()
+    };
+    while hand_over(&mut server) {}
+
+    // All of them moving all the time: more than a snapshot holds.
+    for step in 1..=5 {
+        for &entity in &made {
+            server.world.get_mut::<Transform>(entity).unwrap().translation.x = step as f32;
+        }
+        hand_over(&mut server);
+    }
+    let known = &server.network.replication.session.views[&ONE].known;
+    let behind = known
+        .values()
+        .filter(|(_, values)| {
+            placement_of(values).is_none_or(|transform| transform.translation.x == 0.0)
+        })
+        .count();
+    assert_eq!(behind, 0, "{behind} never sent their moves");
+}

@@ -123,6 +123,8 @@ The server takes a Transform only from the player who owns the entity, and trust
 
 Replication copies state, not each change: a value that changes twice between two updates reaches players once, as its newer value. A lost update is made good by the next one rather than sent again, so a slow or lossy connection never holds back what comes after it. To tell players about something that happened, such as a hit or a pickup, send a message.
 
+A player that joins is sent everything, a part at a time when there is a lot, so a level with thousands of networked entities reaches it over a moment rather than all at once.
+
 A player shows a copy's Transform a tenth of a second behind the server, gliding between the Transforms that arrive, so it moves smoothly however often they come. Its other values change as they arrive.
 
 A player's copies are despawned as its connection ends or it stops.

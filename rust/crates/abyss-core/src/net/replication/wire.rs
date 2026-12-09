@@ -87,31 +87,43 @@ pub(super) fn snapshot(number: u64, time: f64, keys: &[u64], carried: &[Carried]
     writer.varint(order.len() as u64);
     let mut before = 0;
     for carried in order {
-        let id = carried.id();
-        let kind = match carried {
-            Carried::Spawned(..) => SPAWNED,
-            Carried::Changed(..) => CHANGED,
-            Carried::Removed(..) => REMOVED,
-            Carried::Despawned(..) => DESPAWNED,
-        };
-        writer.bits(kind, 2);
-        writer.varint(id - before);
-        before = id;
-        match carried {
-            Carried::Spawned(_, origin, values) => {
-                writer.bool(origin.scene);
-                writer.bits(origin.key[0], 64);
-                writer.bits(origin.key[1], 64);
-                put_values(&mut writer, keys, values);
-            }
-            Carried::Changed(_, values) => put_values(&mut writer, keys, values),
-            Carried::Removed(_, key) => {
-                writer.varint(keys.iter().position(|has| has == key).unwrap_or(keys.len()) as u64);
-            }
-            Carried::Despawned(_) => {}
-        }
+        put_entry(&mut writer, keys, carried, before);
+        before = carried.id();
     }
     writer.finish()
+}
+
+/// Writes `carried` as an entry, its entity's number less `before`.
+fn put_entry(writer: &mut BitWriter, keys: &[u64], carried: &Carried, before: u64) {
+    let kind = match carried {
+        Carried::Spawned(..) => SPAWNED,
+        Carried::Changed(..) => CHANGED,
+        Carried::Removed(..) => REMOVED,
+        Carried::Despawned(..) => DESPAWNED,
+    };
+    writer.bits(kind, 2);
+    writer.varint(carried.id() - before);
+    match carried {
+        Carried::Spawned(_, origin, values) => {
+            writer.bool(origin.scene);
+            writer.bits(origin.key[0], 64);
+            writer.bits(origin.key[1], 64);
+            put_values(writer, keys, values);
+        }
+        Carried::Changed(_, values) => put_values(writer, keys, values),
+        Carried::Removed(_, key) => {
+            writer.varint(keys.iter().position(|has| has == key).unwrap_or(keys.len()) as u64);
+        }
+        Carried::Despawned(_) => {}
+    }
+}
+
+/// How many bits `carried` takes in a snapshot whose values are named by `keys`, the entity's
+/// number taken whole: at least what it takes.
+pub(super) fn cost(keys: &[u64], carried: &Carried) -> usize {
+    let mut writer = BitWriter::new();
+    put_entry(&mut writer, keys, carried, 0);
+    writer.len_bits()
 }
 
 /// The snapshot `bytes` are, its values named by `keys`; nothing for one that names more keys than

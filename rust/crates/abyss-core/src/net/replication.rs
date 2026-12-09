@@ -205,7 +205,16 @@ struct View {
     /// What each snapshot sent since carried, oldest first, with its number. Each carries again what
     /// those before it did, as it was then, so the newest says what is still on its way.
     flight: VecDeque<(u64, Vec<Carried>)>,
+    /// The entities with something new for the player that did not fit a snapshot, each with how
+    /// many snapshots it has waited.
+    waiting: HashMap<u64, u32>,
 }
+
+/// How many bytes a snapshot takes at most, but for what it must carry again: about seven packets.
+/// A connection sends no more than its frame's bytes and drops an unreliable message larger than
+/// what is left (`abyss_net`'s unreliable channel), so a level of many entities reaches a player
+/// that joins over a few snapshots instead of never.
+pub const BUDGET: usize = 8 * 1024;
 
 /// How many snapshots a server keeps the contents of, unread: a player that reads none of a second's
 /// is answered as it reads the next.
@@ -474,6 +483,7 @@ impl Replication {
         };
         let mut spawning = HashSet::new();
         let mut touched = HashSet::new();
+        let mut despawning = HashSet::new();
         if let Some((_, carried)) = view.flight.back() {
             for carried in carried {
                 match carried {
@@ -486,18 +496,28 @@ impl Replication {
                     Carried::Removed(id, key) => {
                         touched.insert((*id, *key));
                     }
-                    Carried::Despawned(_) => {}
+                    Carried::Despawned(id) => {
+                        despawning.insert(*id);
+                    }
                 }
             }
         }
 
-        let mut carried = Vec::new();
+        // What is on its way goes again, as the player may have read it: `must`. What is new
+        // waits where there is no room for it, by entity: `fresh`.
+        let mut must = Vec::new();
+        let mut fresh: HashMap<u64, Vec<Carried>> = HashMap::new();
         for (id, origin, values) in &gathered.entities {
             let Some((_, known)) = view.known.get(id) else {
-                carried.push(Carried::Spawned(*id, *origin, values.clone()));
+                let spawned = Carried::Spawned(*id, *origin, values.clone());
+                if spawning.contains(id) {
+                    must.push(spawned);
+                } else {
+                    fresh.entry(*id).or_default().push(spawned);
+                }
                 continue;
             };
-            let changed: Values = values
+            let (again, new): (Values, Values) = values
                 .iter()
                 .filter(|(key, bytes)| {
                     touched.contains(&(*id, *key))
@@ -507,33 +527,70 @@ impl Replication {
                             .is_none_or(|(_, was)| was != bytes)
                 })
                 .cloned()
-                .collect();
-            if !changed.is_empty() {
-                carried.push(Carried::Changed(*id, changed));
+                .partition(|(key, _)| touched.contains(&(*id, *key)));
+            if !again.is_empty() {
+                must.push(Carried::Changed(*id, again));
+            }
+            if !new.is_empty() {
+                fresh.entry(*id).or_default().push(Carried::Changed(*id, new));
             }
             for (key, _) in known {
                 if !values.iter().any(|(has, _)| has == key) {
-                    carried.push(Carried::Removed(*id, *key));
+                    let removed = Carried::Removed(*id, *key);
+                    if touched.contains(&(*id, *key)) {
+                        must.push(removed);
+                    } else {
+                        fresh.entry(*id).or_default().push(removed);
+                    }
                 }
             }
         }
         let present: HashSet<u64> = gathered.entities.iter().map(|(id, _, _)| *id).collect();
-        let mut despawned: Vec<u64> = view
-            .known
-            .keys()
-            .chain(&spawning)
-            .filter(|id| !present.contains(id))
-            .copied()
+        for &id in view.known.keys().filter(|id| !present.contains(id)) {
+            if despawning.contains(&id) {
+                must.push(Carried::Despawned(id));
+            } else {
+                fresh.entry(id).or_default().push(Carried::Despawned(id));
+            }
+        }
+        // Spawned and gone before the player said it had it: it may have it.
+        for &id in
+            spawning.iter().filter(|id| !present.contains(id) && !view.known.contains_key(id))
+        {
+            must.push(Carried::Despawned(id));
+        }
+
+        // The rest of the room for what is new, the entities that waited longest first, and those
+        // that do not fit wait for the next snapshot. An entity is sent whole or not at all, and one
+        // larger than the room still goes where nothing else does.
+        let keys = wire::dictionary(&self.session.keys);
+        let mut room = BUDGET * 8;
+        room = room.saturating_sub(must.iter().map(|carried| wire::cost(&keys, carried)).sum());
+        let mut waiting: Vec<(u64, u32, Vec<Carried>, usize)> = fresh
+            .into_iter()
+            .map(|(id, carried)| {
+                let waited = view.waiting.get(&id).copied().unwrap_or(0) + 1;
+                let cost = carried.iter().map(|carried| wire::cost(&keys, carried)).sum();
+                (id, waited, carried, cost)
+            })
             .collect();
-        despawned.sort_unstable();
-        despawned.dedup();
-        carried.extend(despawned.into_iter().map(Carried::Despawned));
+        waiting.sort_unstable_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        let mut carried = must;
+        let mut still = HashMap::new();
+        for (id, waited, entries, cost) in waiting {
+            if cost <= room || carried.is_empty() {
+                room = room.saturating_sub(cost);
+                carried.extend(entries);
+            } else {
+                still.insert(id, waited);
+            }
+        }
+        view.waiting = still;
         if carried.is_empty() {
             return Vec::new();
         }
 
         view.sent += 1;
-        let keys = wire::dictionary(&self.session.keys);
         let message = wire::snapshot(view.sent, gathered.now, &keys, &carried);
         view.flight.push_back((view.sent, carried));
         if view.flight.len() > FLIGHT {
