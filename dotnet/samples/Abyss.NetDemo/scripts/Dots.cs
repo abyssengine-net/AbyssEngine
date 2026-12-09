@@ -131,19 +131,25 @@ public sealed class Dots : IPlugin
             network.Stop();
         }
 
-        // The server: a dot for each player who joins, theirs to move, gone as they leave.
+        // The server: a dot for each player, theirs to move, gone as they leave. For each player on the server that has
+        // none, not only those who joined this frame: a host's own player joins as it starts hosting, which a phone does
+        // before the field is loaded.
         if (network.IsServer && _loaded)
         {
-            foreach (NetPlayer joined in network.Server.Joined)
-            {
-                ulong dot = context.Commands.Instantiate(_dot, new Vector3(0f, 0.3f, 0f), Quaternion.Identity);
-                network.Server.SetOwner(dot, joined);
-                _dots[joined] = dot;
-            }
-
             foreach (NetLeft left in network.Server.Left)
             {
                 Forget(context, left.Player);
+            }
+
+            IReadOnlyList<NetPlayer> players = network.Server.Players;
+            for (int i = 0; i < players.Count; i++)
+            {
+                if (!_dots.ContainsKey(players[i]))
+                {
+                    ulong dot = context.Commands.Instantiate(_dot, new Vector3(0f, 0.3f, 0f), Quaternion.Identity);
+                    network.Server.SetOwner(dot, players[i]);
+                    _dots[players[i]] = dot;
+                }
             }
         }
         else if (!network.IsServer && _dots.Count > 0)

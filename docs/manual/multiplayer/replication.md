@@ -46,6 +46,8 @@ foreach (NetPlayer joined in network.Server.Joined)
 }
 ```
 
+A host's own player joins as hosting starts, which with `--host`, or hosting on the game's first frame, can be before the game is ready to build for it. Such a game builds, once it is ready, for each of `Server.Players` that has nothing yet.
+
 A player finds its own by its owner. Read `Networked` with `world.Networked()`:
 
 ```csharp
