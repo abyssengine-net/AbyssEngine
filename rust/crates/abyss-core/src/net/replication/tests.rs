@@ -5,6 +5,7 @@ use bevy_ecs::component::Component;
 use super::super::tests::{Arrived, PROTOCOL, read, served};
 use super::*;
 use crate::net::Network;
+use abyss_net::Conditions;
 
 /// A component of the game's, copied: as a C# component is, by its bytes.
 #[repr(C)]
@@ -537,4 +538,261 @@ fn a_player_is_told_the_scenes_the_server_has() {
     server.world.despawn(castle);
     frames(&mut [&mut server, &mut player], |sides| scenes(sides[1]).len() == 3);
     assert_eq!(scenes(&player)[2], ["scenes/cellar.scene"]);
+}
+
+/// A network losing `loss` of what either side sends, each datagram held `delay` first.
+fn worsen(sides: [&mut Side; 2], delay: u64, loss: f32) {
+    let conditions = Conditions { delay: Duration::from_millis(delay), loss };
+    for side in sides {
+        side.network.simulate(conditions);
+    }
+}
+
+/// A frame of both sides as the C# plays it: each copy the server spawned built, and each it
+/// despawned despawned, as told.
+fn play(server: &mut Side, player: &mut Side, built: &mut HashMap<u64, Entity>) {
+    server.frame();
+    player.frame();
+    for arrived in std::mem::take(&mut player.arrived) {
+        match arrived {
+            Arrived::Spawn(id, ..) => {
+                built.entry(id).or_insert_with(|| build(player, id));
+            }
+            Arrived::Despawn(bits) => {
+                let entity = Entity::from_bits(bits);
+                built.retain(|_, copy| *copy != entity);
+                player.world.despawn(entity);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Through a network losing a quarter of what is sent, a copy keeps up: a snapshot lost holds
+/// nothing back, as the next carries what it did, so the newest Transform a player has is never
+/// older than a few snapshots - never a resend's wait, as on a reliable channel.
+#[test]
+fn a_lost_snapshot_holds_nothing_back() {
+    let (mut server, mut player) = joined();
+    worsen([&mut server, &mut player], 20, 0.25);
+    let made =
+        server.world.spawn((Networked::default(), NetPrefab([1, 0]), Transform::default())).id();
+    frames(&mut [&mut server, &mut player], |sides| !spawned_on(sides[1]).is_empty());
+    let id = server.world.get::<Networked>(made).unwrap().id;
+    build(&mut player, id);
+
+    // Moved a step every frame for two seconds; each step's time kept, to tell how old the newest
+    // the player has is.
+    let mut stepped = vec![Instant::now()];
+    let mut worst = Duration::ZERO;
+    while stepped[0].elapsed() < Duration::from_secs(2) {
+        stepped.push(Instant::now());
+        server.world.get_mut::<Transform>(made).unwrap().translation.x = (stepped.len() - 1) as f32;
+        server.frame();
+        player.frame();
+        let newest =
+            player.network.replication.session.samples.get(&id).and_then(|samples| samples.back());
+        if let Some((_, transform)) = newest {
+            worst = worst.max(stepped[transform.translation.x as usize].elapsed());
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert!(worst < Duration::from_millis(250), "the newest was {worst:?} old");
+}
+
+/// What a player has is not sent again: once it read the snapshots that carried an entity, the
+/// server sends it nothing for that entity until something changes, and then that alone.
+#[test]
+fn what_a_player_has_is_not_sent_again() {
+    let (mut server, mut player) = joined();
+    let me = player.network.player();
+    let made = server
+        .world
+        .spawn((Networked::default(), NetPrefab([1, 0]), Transform::default(), Health(5)))
+        .id();
+    server.world.spawn((Networked::default(), NetPrefab([2, 0]), Transform::default()));
+    frames(&mut [&mut server, &mut player], |sides| {
+        spawned_on(sides[1]).len() == 2
+            && sides[0].network.replication.session.views[&me].flight.is_empty()
+    });
+
+    let replication = &mut server.network.replication;
+    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(100));
+    assert!(replication.snapshot(me, &gathered).is_empty());
+
+    server.world.get_mut::<Health>(made).unwrap().0 = 6;
+    let replication = &mut server.network.replication;
+    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(101));
+    let snapshot = replication.snapshot(me, &gathered);
+    let mut reader = Reader(&snapshot[8..]);
+    assert_eq!((reader.byte(), reader.number()), (Some(TIME), Some(101f64.to_bits())));
+    let id = server.world.get::<Networked>(made).unwrap().id;
+    assert_eq!((reader.byte(), reader.number()), (Some(CHANGED), Some(id)));
+    assert_eq!(read_values(&mut reader), Some(vec![(HEALTH, 6u32.to_le_bytes().to_vec())]));
+    assert_eq!(reader.byte(), None);
+}
+
+/// Through a network losing a third of what is sent, a player ends with what the server has: a
+/// value changed again and again, a component taken away, an entity despawned soon after it
+/// spawned.
+#[test]
+fn a_player_ends_with_what_the_server_has_through_loss() {
+    let (mut server, mut player) = joined();
+    worsen([&mut server, &mut player], 10, 0.33);
+    let kept = server
+        .world
+        .spawn((Networked::default(), NetPrefab([1, 0]), Transform::default(), Health(0)))
+        .id();
+    let mut built = HashMap::new();
+    for step in 1..=30 {
+        server.world.get_mut::<Health>(kept).unwrap().0 = step;
+        play(&mut server, &mut player, &mut built);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    let brief =
+        server.world.spawn((Networked::default(), NetPrefab([2, 0]), Transform::default())).id();
+    play(&mut server, &mut player, &mut built);
+    let brief_id = server.world.get::<Networked>(brief).unwrap().id;
+    server.world.despawn(brief);
+    let id = server.world.get::<Networked>(kept).unwrap().id;
+
+    let started = Instant::now();
+    loop {
+        play(&mut server, &mut player, &mut built);
+        let copy = built.get(&id).copied();
+        if copy.is_some_and(|copy| player.world.get::<Health>(copy) == Some(&Health(30))) {
+            break;
+        }
+        assert!(started.elapsed() < Duration::from_secs(5), "never came");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+
+    server.world.entity_mut(kept).remove::<Health>();
+    let started = Instant::now();
+    loop {
+        play(&mut server, &mut player, &mut built);
+        let copy = built[&id];
+        if player.world.get::<Health>(copy).is_none() && !built.contains_key(&brief_id) {
+            break;
+        }
+        assert!(started.elapsed() < Duration::from_secs(5), "never came");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+/// A place emptied is told every player reliably as well as its entity despawned: a player whose
+/// snapshots of the entity were all lost still empties its own there.
+#[test]
+fn a_place_emptied_is_told_every_player() {
+    let (mut server, _player) = joined();
+    let door = door_in_scene(&mut server, "scenes/castle.scene", 3);
+    let replication = &mut server.network.replication;
+    let (_, told) = replication.gather(&mut server.world, Duration::ZERO);
+    let mut gone = vec![GONE];
+    gone.extend_from_slice(&fnv1a("scenes/castle.scene").to_le_bytes());
+    gone.extend_from_slice(&42u64.to_le_bytes());
+    assert!(!told.windows(gone.len()).any(|bytes| bytes == gone));
+
+    server.world.despawn(door);
+    let replication = &mut server.network.replication;
+    let (_, told) = replication.gather(&mut server.world, Duration::from_millis(20));
+    assert!(told.windows(gone.len()).any(|bytes| bytes == gone));
+}
+
+/// The player a server copies to in [`snapshots_carry_what_is_now_until_read`].
+const ONE: ClientId = 7;
+
+/// The server compares at `seconds` and its snapshot for [`ONE`], if any, is read by the player,
+/// each copy it is told to build built and each it is told to despawn despawned: the snapshot's
+/// number and bytes.
+fn hand_over(
+    server: &mut Side,
+    player: &mut Side,
+    built: &mut HashMap<u64, Entity>,
+    seconds: u64,
+) -> Option<(u64, Vec<u8>)> {
+    let replication = &mut server.network.replication;
+    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(seconds));
+    let snapshot = replication.snapshot(ONE, &gathered);
+    if snapshot.is_empty() {
+        return None;
+    }
+    give(player, built, &snapshot, seconds);
+    Some((u64::from_le_bytes(snapshot[..8].try_into().unwrap()), snapshot))
+}
+
+/// The player reads `snapshot` at `seconds`, building and despawning as told.
+fn give(player: &mut Side, built: &mut HashMap<u64, Entity>, snapshot: &[u8], seconds: u64) {
+    let replication = &mut player.network.replication;
+    replication.snapshot_arrived(snapshot.to_vec().into());
+    let mut batch = Vec::new();
+    replication.read(&mut player.world, &mut batch, Duration::from_secs(seconds), ONE);
+    for arrived in read(&batch) {
+        match arrived {
+            Arrived::Spawn(id, ..) => {
+                built.entry(id).or_insert_with(|| build(player, id));
+            }
+            Arrived::Despawn(bits) => {
+                let entity = Entity::from_bits(bits);
+                built.retain(|_, copy| *copy != entity);
+                player.world.despawn(entity);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Until a player says it read a snapshot, each after it carries again what it did, as it is now:
+/// a value back to what the player had is sent as it is, an entity despawned before the player
+/// said it had it is despawned, and an entity sent whole again takes away what it no longer has.
+/// A snapshot older than one read is not read.
+#[test]
+fn snapshots_carry_what_is_now_until_read() {
+    let mut server = Side::new(Network::default());
+    let mut player = Side::new(Network::default());
+    let mut built = HashMap::new();
+    server.network.replication.audience(&[ONE]);
+    let made = server
+        .world
+        .spawn((Networked::default(), NetPrefab([1, 0]), Transform::default(), Health(5)))
+        .id();
+    let (first, _) = hand_over(&mut server, &mut player, &mut built, 1).unwrap();
+    server.network.replication.read_by(ONE, first);
+    let copy = built[&server.world.get::<Networked>(made).unwrap().id];
+    assert_eq!(player.world.get::<Health>(copy), Some(&Health(5)));
+
+    // 6 read but not said, then back to 5: what the player had, sent again all the same.
+    server.world.get_mut::<Health>(made).unwrap().0 = 6;
+    hand_over(&mut server, &mut player, &mut built, 2).unwrap();
+    assert_eq!(player.world.get::<Health>(copy), Some(&Health(6)));
+    server.world.get_mut::<Health>(made).unwrap().0 = 5;
+    let (back, _) = hand_over(&mut server, &mut player, &mut built, 3).unwrap();
+    assert_eq!(player.world.get::<Health>(copy), Some(&Health(5)));
+    server.network.replication.read_by(ONE, back);
+    assert!(hand_over(&mut server, &mut player, &mut built, 4).is_none());
+
+    // Spawned, read but not said, and despawned: despawned on the player too.
+    let brief =
+        server.world.spawn((Networked::default(), NetPrefab([2, 0]), Transform::default())).id();
+    hand_over(&mut server, &mut player, &mut built, 5).unwrap();
+    let brief_id = server.world.get::<Networked>(brief).unwrap().id;
+    assert!(built.contains_key(&brief_id));
+    server.world.despawn(brief);
+    hand_over(&mut server, &mut player, &mut built, 6).unwrap();
+    assert!(!built.contains_key(&brief_id));
+
+    // Spawned with Health, read but not said, and Health taken away: sent whole again without it.
+    let third = server
+        .world
+        .spawn((Networked::default(), NetPrefab([3, 0]), Transform::default(), Health(1)))
+        .id();
+    let (_, older) = hand_over(&mut server, &mut player, &mut built, 7).unwrap();
+    let third_copy = built[&server.world.get::<Networked>(third).unwrap().id];
+    assert_eq!(player.world.get::<Health>(third_copy), Some(&Health(1)));
+    server.world.entity_mut(third).remove::<Health>();
+    hand_over(&mut server, &mut player, &mut built, 8).unwrap();
+    assert_eq!(player.world.get::<Health>(third_copy), None);
+
+    give(&mut player, &mut built, &older, 9);
+    assert_eq!(player.world.get::<Health>(third_copy), None, "an older snapshot read");
 }

@@ -89,12 +89,17 @@ pub const DESPAWN: u8 = 10;
 /// The scenes this player's server has loaded, which it is to have too: see [`replication`].
 pub const SCENES_TOLD: u8 = 11;
 
-/// The channel replication crosses on, its own and reliable in order: see [`replication`].
+/// The channel what of replication must arrive in order crosses on, its own and reliable: see
+/// [`replication`].
 pub const REPLICATION: u8 = 4;
 
-/// The channel a player's moves of the entities it owns cross to the server on, only the newest
-/// read: see [`replication`].
+/// The channel a player's moves of the entities it owns cross to the server on, with the newest
+/// snapshot it read, only the newest read: see [`replication`].
 pub const OWNED: u8 = 5;
+
+/// The channel a server's snapshots of what it copies cross to each player on, which may lose one
+/// and reads only the newest: see [`replication`].
+pub const STATE: u8 = 6;
 
 /// The port a game serves on and joins when it says none.
 pub const DEFAULT_PORT: u16 = 7777;
@@ -410,6 +415,9 @@ impl Network {
                 while let Some(message) = client.receive_message(REPLICATION) {
                     self.replication.arrived(message);
                 }
+                while let Some(message) = client.receive_message(STATE) {
+                    self.replication.snapshot_arrived(message);
+                }
                 let status = client.status();
                 if status != *told {
                     match status {
@@ -552,21 +560,28 @@ impl Network {
         if !self.replication.due(now) {
             return;
         }
-        let (changes, everything) = self.replication.compare(world, now);
+        let (gathered, told) = self.replication.gather(world, now);
         let server = udp.server();
         let connected: Vec<ClientId> =
             server.clients().filter(|player| Some(*player) != *host).collect();
         let (have, joined) = self.replication.audience(&connected);
-        if !changes.is_empty() {
-            let changes = Bytes::from(changes);
+        if !told.is_empty() {
+            let told = Bytes::from(told);
             for player in have {
-                server.send(player, REPLICATION, changes.clone());
+                server.send(player, REPLICATION, told.clone());
             }
         }
-        if !everything.is_empty() {
-            let everything = Bytes::from(everything);
+        let welcome = self.replication.welcome();
+        if !welcome.is_empty() {
+            let welcome = Bytes::from(welcome);
             for player in joined {
-                server.send(player, REPLICATION, everything.clone());
+                server.send(player, REPLICATION, welcome.clone());
+            }
+        }
+        for player in connected {
+            let snapshot = self.replication.snapshot(player, &gathered);
+            if !snapshot.is_empty() {
+                server.send(player, STATE, snapshot);
             }
         }
     }
@@ -622,6 +637,11 @@ fn connection() -> ConnectionConfig {
     });
     channels.push(ChannelConfig {
         channel_id: OWNED,
+        max_memory_usage_bytes: 5 * 1024 * 1024,
+        send_type: SendType::UnreliableSequenced,
+    });
+    channels.push(ChannelConfig {
+        channel_id: STATE,
         max_memory_usage_bytes: 5 * 1024 * 1024,
         send_type: SendType::UnreliableSequenced,
     });

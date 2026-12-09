@@ -10,22 +10,34 @@
 //! # How it crosses
 //!
 //! As the server sends, at most [`RATE`] times a second, it compares each copied entity's values with
-//! those it last sent and sends what changed, as one message on [`REPLICATION`](super::REPLICATION),
-//! a reliable ordered channel of its own, to every player that has the rest; a player that joins is
-//! sent everything first. Comparing needs nothing of the world's change ticks, which a C# system's
-//! writes do not set.
+//! what each player has, as far as the player said, and sends the player what differs as a
+//! snapshot on [`STATE`](super::STATE), a channel of its own that may lose one and reads only the
+//! newest. A player says which snapshot it read last with what it sends the server
+//! ([`OWNED`](super::OWNED)), and the server takes it to have what that snapshot carried. Until it
+//! does, each snapshot carries again, as it is now, whatever the server sent since: a snapshot lost is
+//! made good by the next, and nothing waits for one sent again, as it would on a reliable channel. A
+//! player that joins has nothing, so it is sent everything; an entity that does not change costs
+//! nothing. Comparing needs nothing of the world's change ticks, which a C# system's writes do not
+//! set.
 //!
-//! A message is entries, a kind byte each, numbers little-endian:
+//! So a value is copied as it is, not each time it changed: one that changes twice between two
+//! snapshots crosses once, as the newer. What must arrive every time is a message.
+//!
+//! What a player must have in order - the scenes the server has loaded, the places whose entities
+//! it despawned - crosses on [`REPLICATION`](super::REPLICATION), reliable and in order.
+//!
+//! A snapshot is its number (`u64`), then entries; a message on `REPLICATION` is entries alone. An
+//! entry is a kind byte and what that kind carries, numbers little-endian:
 //!
 //! | Kind | Carries |
 //! | --- | --- |
-//! | [`SPAWNED`] | the entity's number (`u64`), where it comes from (`u8`: 0 a prefab, 1 a scene) and which (two `u64`s: the prefab's identity, or the key of the scene's path and the entity's id in it), how many values (`u32`), the values |
+//! | [`SPAWNED`] | the entity's number (`u64`), where it comes from (`u8`: 0 a prefab, 1 a scene) and which (two `u64`s: the prefab's identity, or the key of the scene's path and the entity's id in it), how many values (`u32`), and every value it has, so a player that has it already takes away those it lacks |
 //! | [`CHANGED`] | the entity's number, how many values, the values |
 //! | [`REMOVED`] | the entity's number, the component's key (`u64`) |
 //! | [`DESPAWNED`] | the entity's number |
 //! | [`TIME`] | when the server compared, in seconds of its clock (`f64`): first, and of what follows |
-//! | [`GONE`] | a place in a scene whose entity the server despawned: the key of the scene's path and the entity's id in it (`u64`s) |
-//! | [`SCENES`] | the scenes the server has loaded: how many (`u32`), and each one's path inside the assets, its length (`u32`) and its UTF-8 |
+//! | [`GONE`] | on `REPLICATION`: a place in a scene whose entity the server despawned, the key of the scene's path and the entity's id in it (`u64`s) |
+//! | [`SCENES`] | on `REPLICATION`: the scenes the server has loaded, how many (`u32`), and each one's path inside the assets, its length (`u32`) and its UTF-8 |
 //!
 //! A value is its component's key (`u64`), its length (`u32`) and its bytes: a C# component's as
 //! they are, but for each field naming an entity, which crosses as that entity's `Networked` id, 0
@@ -57,7 +69,7 @@
 //! An entity whose [`Networked::owner_moves`] is set is moved by its owner: the owner's copy keeps
 //! the Transform the owner gives it, and sends it to the server as it sends, at most [`RATE`] times
 //! a second, on [`OWNED`](super::OWNED), a channel of its own where only the newest is read, after
-//! its clock. The server takes it for an entity the sender owns alone: it shows the entity [`DELAY`]
+//! the number of the snapshot it read last and its clock. The server takes it for an entity the sender owns alone: it shows the entity [`DELAY`]
 //! behind the owner, by the owner's clock, smoothed as a player shows a copy, and copies the newest
 //! to everyone else at once, so the others see it no later than a copy of the server's own.
 //!
@@ -69,6 +81,7 @@
 //! clock is read off the stamps, as the earliest each could have arrived, drifting slowly later.
 //! Other values are written as they arrive.
 
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Duration;
 
@@ -169,11 +182,37 @@ struct Origin {
     key: [u64; 2],
 }
 
-/// What a server last sent of an entity.
-struct Sent {
-    origin: Origin,
-    values: Values,
+/// What a snapshot carried of one entity, which a player that read it has.
+#[derive(Clone, Debug)]
+enum Carried {
+    /// The entity, where it comes from, and every value it has.
+    Spawned(u64, Origin, Values),
+    /// Values of an entity the player has.
+    Changed(u64, Values),
+    /// A component taken off an entity the player has, by its key.
+    Removed(u64, u64),
+    /// An entity gone.
+    Despawned(u64),
 }
+
+/// What a server knows one player has of its entities, and what it sent the player since.
+#[derive(Default)]
+struct View {
+    /// The number of the last snapshot sent.
+    sent: u64,
+    /// The newest snapshot the player said it read.
+    read: u64,
+    /// The player's entities as of that snapshot, by their numbers: where each comes from, and
+    /// its values.
+    known: HashMap<u64, (Origin, Values)>,
+    /// What each snapshot sent since carried, oldest first, with its number. Each carries again what
+    /// those before it did, as it was then, so the newest says what is still on its way.
+    flight: VecDeque<(u64, Vec<Carried>)>,
+}
+
+/// How many snapshots a server keeps the contents of, unread: a player that reads none of a second's
+/// is answered as it reads the next.
+const FLIGHT: usize = 64;
 
 /// An entity the server spawned that a player has not built yet: the entity the C# made for it once
 /// it says, and the values to write as it is built.
@@ -189,17 +228,24 @@ struct Pending {
 struct Session {
     /// The server's number for the next entity.
     next_id: u64,
-    /// What the server last sent of each entity, by its number.
-    sent: HashMap<u64, Sent>,
-    /// The players sent everything, who are sent what changes.
-    synced: HashSet<ClientId>,
+    /// The server's entities copied as it last compared, by their numbers, with where each comes
+    /// from.
+    present: HashMap<u64, Origin>,
+    /// What each player has, as far as the server knows, and what it sent the player since.
+    views: HashMap<ClientId, View>,
     /// Owners the server gave entities, written as the entity has its `Networked`.
     owners: Vec<(Entity, u64)>,
     /// When the server last compared, by the network's clock.
     compared: Option<Duration>,
 
-    /// What arrived for a player, to read into the world.
+    /// What arrived for a player on the reliable channel, to read into the world.
     arrived: Vec<abyss_net::Bytes>,
+    /// The snapshots that arrived for a player, to read into the world.
+    snapshots: Vec<abyss_net::Bytes>,
+    /// The newest snapshot a player read.
+    read: u64,
+    /// Whether a player read a snapshot it has not said it read.
+    unsaid: bool,
     /// A player's entities built, by the server's numbers.
     live: HashMap<u64, Entity>,
     /// A player's entities spawned and not built yet.
@@ -230,6 +276,13 @@ struct Session {
     gone: HashSet<[u64; 2]>,
     /// The scenes a server last said it has loaded, by their paths inside the assets.
     scenes: Vec<String>,
+}
+
+/// A server's entities copied, as they are now: each one's number, where it comes from, and its
+/// values; and when, in seconds of the server's clock.
+pub(super) struct Gathered {
+    entities: Vec<(u64, Origin, Values)>,
+    now: f64,
 }
 
 /// What is copied, and what each side keeps of it while it plays.
@@ -285,9 +338,10 @@ impl Replication {
         due
     }
 
-    /// A server's comparison: what changed since it last compared, for the players that have the
-    /// rest, and everything, for those that join; either empty where there is nothing to say.
-    pub(super) fn compare(&mut self, world: &mut World, now: Duration) -> (Vec<u8>, Vec<u8>) {
+    /// A server's look at what it copies, `now` by the network's clock: each entity as it is now,
+    /// and what every player that has the rest is to be told reliably - the places whose entities
+    /// it despawned since, and the scenes it has, where they changed - empty where there is nothing.
+    pub(super) fn gather(&mut self, world: &mut World, now: Duration) -> (Gathered, Vec<u8>) {
         let session = &mut self.session;
         session.owners.retain(|&(entity, owner)| {
             if let Some(mut networked) = world.get_mut::<Networked>(entity) {
@@ -325,10 +379,8 @@ impl Replication {
             }
         }
 
-        let mut changes = Vec::new();
-        let mut seen = HashSet::with_capacity(found.len());
+        let mut entities = Vec::with_capacity(found.len());
         for (entity, networked, origin) in found {
-            seen.insert(networked.id);
             let mut values = self.copied_values(world, entity, networked);
             // An entity a player moves is copied where its owner has it now, not where the server
             // shows it, a little behind.
@@ -337,105 +389,253 @@ impl Replication {
             {
                 value.1 = transform_bytes(newest);
             }
-            let session = &mut self.session;
-            match session.sent.get_mut(&networked.id) {
-                None => {
-                    spawned(&mut changes, networked.id, origin, &values);
-                    session.sent.insert(networked.id, Sent { origin, values });
-                }
-                Some(sent) => {
-                    let changed: Values = values
-                        .iter()
-                        .filter(|(key, bytes)| {
-                            sent.values
-                                .iter()
-                                .find(|(had, _)| had == key)
-                                .is_none_or(|(_, was)| was != bytes)
-                        })
-                        .cloned()
-                        .collect();
-                    if !changed.is_empty() {
-                        changes.push(CHANGED);
-                        changes.extend_from_slice(&networked.id.to_le_bytes());
-                        put_values(&mut changes, &changed);
-                    }
-                    for (key, _) in &sent.values {
-                        if !values.iter().any(|(has, _)| has == key) {
-                            changes.push(REMOVED);
-                            changes.extend_from_slice(&networked.id.to_le_bytes());
-                            changes.extend_from_slice(&key.to_le_bytes());
-                        }
-                    }
-                    sent.values = values;
-                }
-            }
+            entities.push((networked.id, origin, values));
         }
 
         let session = &mut self.session;
+        let seen: HashSet<u64> = entities.iter().map(|(id, _, _)| *id).collect();
         session.entities.retain(|id, _| seen.contains(id));
+        let mut told = Vec::new();
         let gone = &mut session.gone;
-        session.sent.retain(|id, sent| {
+        // A place emptied stays so for every player: told as well as its entity despawned, for a
+        // player whose snapshots of the entity were lost has its own there.
+        session.present.retain(|id, origin| {
             let kept = seen.contains(id);
-            if !kept {
-                changes.push(DESPAWNED);
-                changes.extend_from_slice(&id.to_le_bytes());
-                if sent.origin.scene {
-                    gone.insert(sent.origin.key);
-                }
+            if !kept && origin.scene && gone.insert(origin.key) {
+                put_gone(&mut told, origin.key);
             }
             kept
         });
-
-        let mut everything = Vec::new();
-        for (id, sent) in &session.sent {
-            spawned(&mut everything, *id, sent.origin, &sent.values);
-        }
-        for place in &session.gone {
-            everything.push(GONE);
-            everything.extend_from_slice(&place[0].to_le_bytes());
-            everything.extend_from_slice(&place[1].to_le_bytes());
+        for (id, origin, _) in &entities {
+            session.present.insert(*id, *origin);
         }
 
         let scenes = loaded_scenes(world);
         if scenes != session.scenes {
-            put_scenes(&mut changes, &scenes);
+            put_scenes(&mut told, &scenes);
             session.scenes = scenes;
         }
-        if !session.scenes.is_empty() {
-            put_scenes(&mut everything, &session.scenes);
-        }
-        let now = now.as_secs_f64();
-        (stamped(now, changes), stamped(now, everything))
+        (Gathered { entities, now: now.as_secs_f64() }, told)
     }
 
-    /// The players a server's changes go to, of `connected`: those sent everything already. Those
-    /// that left are forgotten, and those that joined are taken as sent everything now.
+    /// What a player that joins is told reliably first: the places whose entities the server
+    /// despawned, and the scenes it has; empty where there are none.
+    pub(super) fn welcome(&self) -> Vec<u8> {
+        let mut message = Vec::new();
+        for place in &self.session.gone {
+            put_gone(&mut message, *place);
+        }
+        if !self.session.scenes.is_empty() {
+            put_scenes(&mut message, &self.session.scenes);
+        }
+        message
+    }
+
+    /// The players a server copies to, of `connected`: those it had, and those that joined, each
+    /// with nothing yet. Those that left are forgotten.
     pub(super) fn audience(&mut self, connected: &[ClientId]) -> (Vec<ClientId>, Vec<ClientId>) {
-        let synced = &mut self.session.synced;
-        synced.retain(|player| connected.contains(player));
+        let views = &mut self.session.views;
+        views.retain(|player, _| connected.contains(player));
         let mut joined = Vec::new();
         let mut have = Vec::new();
         for &player in connected {
-            if synced.insert(player) {
-                joined.push(player);
-            } else {
-                have.push(player);
+            match views.entry(player) {
+                Entry::Occupied(_) => have.push(player),
+                Entry::Vacant(vacant) => {
+                    vacant.insert(View::default());
+                    joined.push(player);
+                }
             }
         }
         (have, joined)
     }
 
-    /// Keeps a message that arrived for a player, to read into the world next.
+    /// The snapshot for `player` of what `gathered` says: each entity it lacks whole, what differs
+    /// of each it has, what was taken away, and again whatever the server sent it that it has not
+    /// said it read; empty where there is nothing to say.
+    pub(super) fn snapshot(&mut self, player: ClientId, gathered: &Gathered) -> Vec<u8> {
+        let Some(view) = self.session.views.get_mut(&player) else {
+            return Vec::new();
+        };
+        let mut spawning = HashSet::new();
+        let mut touched = HashSet::new();
+        if let Some((_, carried)) = view.flight.back() {
+            for carried in carried {
+                match carried {
+                    Carried::Spawned(id, _, _) => {
+                        spawning.insert(*id);
+                    }
+                    Carried::Changed(id, values) => {
+                        touched.extend(values.iter().map(|(key, _)| (*id, *key)));
+                    }
+                    Carried::Removed(id, key) => {
+                        touched.insert((*id, *key));
+                    }
+                    Carried::Despawned(_) => {}
+                }
+            }
+        }
+
+        let mut entries = Vec::new();
+        let mut carried = Vec::new();
+        for (id, origin, values) in &gathered.entities {
+            let Some((_, known)) = view.known.get(id) else {
+                spawned(&mut entries, *id, *origin, values);
+                carried.push(Carried::Spawned(*id, *origin, values.clone()));
+                continue;
+            };
+            let changed: Values = values
+                .iter()
+                .filter(|(key, bytes)| {
+                    touched.contains(&(*id, *key))
+                        || known
+                            .iter()
+                            .find(|(had, _)| had == key)
+                            .is_none_or(|(_, was)| was != bytes)
+                })
+                .cloned()
+                .collect();
+            if !changed.is_empty() {
+                entries.push(CHANGED);
+                entries.extend_from_slice(&id.to_le_bytes());
+                put_values(&mut entries, &changed);
+                carried.push(Carried::Changed(*id, changed));
+            }
+            for (key, _) in known {
+                if !values.iter().any(|(has, _)| has == key) {
+                    entries.push(REMOVED);
+                    entries.extend_from_slice(&id.to_le_bytes());
+                    entries.extend_from_slice(&key.to_le_bytes());
+                    carried.push(Carried::Removed(*id, *key));
+                }
+            }
+        }
+        let present: HashSet<u64> = gathered.entities.iter().map(|(id, _, _)| *id).collect();
+        let mut despawned: Vec<u64> = view
+            .known
+            .keys()
+            .chain(&spawning)
+            .filter(|id| !present.contains(id))
+            .copied()
+            .collect();
+        despawned.sort_unstable();
+        despawned.dedup();
+        for id in despawned {
+            entries.push(DESPAWNED);
+            entries.extend_from_slice(&id.to_le_bytes());
+            carried.push(Carried::Despawned(id));
+        }
+        if entries.is_empty() {
+            return entries;
+        }
+
+        view.sent += 1;
+        view.flight.push_back((view.sent, carried));
+        if view.flight.len() > FLIGHT {
+            view.flight.pop_front();
+        }
+        let stamped = stamped(gathered.now, entries);
+        let mut message = Vec::with_capacity(8 + stamped.len());
+        message.extend_from_slice(&view.sent.to_le_bytes());
+        message.extend_from_slice(&stamped);
+        message
+    }
+
+    /// `player` read the snapshot numbered `number`: it has what that snapshot carried, which
+    /// carried again what those before it did, so the server forgets those.
+    fn read_by(&mut self, player: ClientId, number: u64) {
+        let Some(view) = self.session.views.get_mut(&player) else {
+            return;
+        };
+        if number <= view.read {
+            return;
+        }
+        let Some(at) = view.flight.iter().position(|(sent, _)| *sent == number) else {
+            return;
+        };
+        let Some((_, carried)) = view.flight.drain(..=at).next_back() else {
+            return;
+        };
+        view.read = number;
+        for carried in carried {
+            match carried {
+                Carried::Spawned(id, origin, values) => {
+                    view.known.insert(id, (origin, values));
+                }
+                Carried::Changed(id, values) => {
+                    if let Some((_, known)) = view.known.get_mut(&id) {
+                        merge(known, values);
+                    }
+                }
+                Carried::Removed(id, key) => {
+                    if let Some((_, known)) = view.known.get_mut(&id) {
+                        known.retain(|(has, _)| *has != key);
+                    }
+                }
+                Carried::Despawned(id) => {
+                    view.known.remove(&id);
+                }
+            }
+        }
+    }
+
+    /// Keeps a message that arrived for a player on the reliable channel, to read into the world
+    /// next.
     pub(super) fn arrived(&mut self, message: abyss_net::Bytes) {
         self.session.arrived.push(message);
+    }
+
+    /// Keeps a snapshot that arrived for a player, to read into the world next.
+    pub(super) fn snapshot_arrived(&mut self, message: abyss_net::Bytes) {
+        self.session.snapshots.push(message);
     }
 
     /// A player's reading, `now` by the network's clock: what arrived written into the world, the
     /// entities to build or despawn told the C# in `batch`, and each copy moved on.
     pub(super) fn read(&mut self, world: &mut World, batch: &mut Vec<u8>, now: Duration, me: u64) {
         self.session.me = me;
-        let messages = std::mem::take(&mut self.session.arrived);
-        for message in &messages {
+        for message in std::mem::take(&mut self.session.arrived) {
+            self.entries(world, batch, now, &message);
+        }
+        for message in std::mem::take(&mut self.session.snapshots) {
+            let Some((number, entries)) = message.split_first_chunk::<8>() else {
+                continue;
+            };
+            // The channel reads only the newest; one older still is of a session before.
+            let number = u64::from_le_bytes(*number);
+            if number <= self.session.read {
+                continue;
+            }
+            self.session.read = number;
+            self.session.unsaid = true;
+            self.entries(world, batch, now, entries);
+        }
+
+        for (&id, pending) in &mut self.session.pending {
+            if pending.told {
+                continue;
+            }
+            pending.told = true;
+            let (position, rotation) = placement(&pending.values);
+            batch.push(super::SPAWN);
+            batch.extend_from_slice(&id.to_le_bytes());
+            batch.extend_from_slice(&pending.origin.key[0].to_le_bytes());
+            batch.extend_from_slice(&pending.origin.key[1].to_le_bytes());
+            for number in position.to_array().into_iter().chain(rotation.to_array()) {
+                batch.extend_from_slice(&number.to_le_bytes());
+            }
+        }
+
+        self.build(world);
+        self.resolve(world);
+        self.bury(world, batch);
+        self.smooth(world, now);
+    }
+
+    /// Reads the entries of `message` into the world, the entities to despawn told the C# in
+    /// `batch`, `now` by the network's clock.
+    fn entries(&mut self, world: &mut World, batch: &mut Vec<u8>, now: Duration, message: &[u8]) {
+        {
             let mut reader = Reader(message);
             while let Some(kind) = reader.byte() {
                 if kind == TIME {
@@ -488,8 +688,21 @@ impl Replication {
                         let Some(values) = read_values(&mut reader) else {
                             break;
                         };
+                        // Sent again until the player says it read it: every value it has, so one
+                        // it lacks now is taken away.
                         if let Some(&entity) = self.session.live.get(&id) {
+                            let lacking: Vec<u64> = self
+                                .copied
+                                .iter()
+                                .map(|copied| copied.key)
+                                .filter(|key| !values.iter().any(|(has, _)| has == key))
+                                .collect();
+                            for key in lacking {
+                                self.remove(world, entity, key);
+                            }
                             self.take(world, id, entity, values);
+                        } else if let Some(pending) = self.session.pending.get_mut(&id) {
+                            pending.values = values;
                         } else {
                             // One placed in a scene is the player's own, never built for it.
                             if origin.scene {
@@ -543,26 +756,6 @@ impl Replication {
                 }
             }
         }
-
-        for (&id, pending) in &mut self.session.pending {
-            if pending.told {
-                continue;
-            }
-            pending.told = true;
-            let (position, rotation) = placement(&pending.values);
-            batch.push(super::SPAWN);
-            batch.extend_from_slice(&id.to_le_bytes());
-            batch.extend_from_slice(&pending.origin.key[0].to_le_bytes());
-            batch.extend_from_slice(&pending.origin.key[1].to_le_bytes());
-            for number in position.to_array().into_iter().chain(rotation.to_array()) {
-                batch.extend_from_slice(&number.to_le_bytes());
-            }
-        }
-
-        self.build(world);
-        self.resolve(world);
-        self.bury(world, batch);
-        self.smooth(world, now);
     }
 
     /// Tells the C# to despawn this player's own entity at each place whose entity the server
@@ -624,21 +817,29 @@ impl Replication {
             .is_some_and(|networked| networked.owner_moves && networked.owner == me && me != 0)
     }
 
-    /// A player's moves of the copies it owns and moves, for the server, `now` by its clock: that
-    /// clock (`f64`), then each the copy's number and its Transform; empty where it moves none.
-    pub(super) fn moved(&self, world: &World, now: Duration) -> Vec<u8> {
-        let mut message = Vec::new();
+    /// What a player sends the server of replication, `now` by its clock: the newest snapshot it
+    /// read (`u64`), then, where it moves copies it owns, its clock (`f64`) and each copy's number
+    /// and Transform. Empty where it has read nothing new and moves nothing.
+    pub(super) fn moved(&mut self, world: &World, now: Duration) -> Vec<u8> {
+        let mut moves = Vec::new();
         for (&id, &entity) in &self.session.live {
             if self.moves_here(world, entity)
                 && let Some(transform) = world.get::<Transform>(entity)
             {
-                if message.is_empty() {
-                    message.extend_from_slice(&now.as_secs_f64().to_bits().to_le_bytes());
+                if moves.is_empty() {
+                    moves.extend_from_slice(&now.as_secs_f64().to_bits().to_le_bytes());
                 }
-                message.extend_from_slice(&id.to_le_bytes());
-                message.extend_from_slice(&transform_bytes(transform));
+                moves.extend_from_slice(&id.to_le_bytes());
+                moves.extend_from_slice(&transform_bytes(transform));
             }
         }
+        if moves.is_empty() && !self.session.unsaid {
+            return moves;
+        }
+        self.session.unsaid = false;
+        let mut message = Vec::with_capacity(8 + moves.len());
+        message.extend_from_slice(&self.session.read.to_le_bytes());
+        message.extend_from_slice(&moves);
         message
     }
 
@@ -647,12 +848,16 @@ impl Replication {
         self.session.moves.push((player, message));
     }
 
-    /// A server's reading of what players sent of the entities they move, `now` by its clock: each
-    /// Transform kept where the sender owns the entity and moves it, and left out elsewhere; and each
-    /// such entity shown where its owner had it [`DELAY`] ago.
+    /// A server's reading of what players sent, `now` by its clock: the snapshot each read last,
+    /// and each Transform of an entity it moves, kept where the sender owns the entity and moves it
+    /// and left out elsewhere; and each such entity shown where its owner had it [`DELAY`] ago.
     pub(super) fn take_moves(&mut self, world: &mut World, now: Duration) {
         for (player, message) in std::mem::take(&mut self.session.moves) {
-            let Some((stamp, rest)) = message.split_first_chunk::<8>() else {
+            let Some((read, rest)) = message.split_first_chunk::<8>() else {
+                continue;
+            };
+            self.read_by(player, u64::from_le_bytes(*read));
+            let Some((stamp, rest)) = rest.split_first_chunk::<8>() else {
                 continue;
             };
             let stamp = f64::from_bits(u64::from_le_bytes(*stamp));
@@ -999,6 +1204,13 @@ fn loaded_scenes(world: &mut World) -> Vec<String> {
     scenes.sort_unstable();
     scenes.dedup();
     scenes
+}
+
+/// Writes a [`GONE`] entry.
+fn put_gone(message: &mut Vec<u8>, place: [u64; 2]) {
+    message.push(GONE);
+    message.extend_from_slice(&place[0].to_le_bytes());
+    message.extend_from_slice(&place[1].to_le_bytes());
 }
 
 /// Writes a [`SCENES`] entry.

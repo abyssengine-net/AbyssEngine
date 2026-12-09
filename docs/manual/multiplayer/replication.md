@@ -119,7 +119,9 @@ The server takes a Transform only from the player who owns the entity, and trust
 - The instance's top entity alone. The rest of the instance is the prefab's on every side.
 - Instances of networked prefabs the server builds while it plays, and networked entities placed in a scene once the player has loaded the scene.
 - Values, as their bytes. An `EntityRef` names, on a player, the player's copy of the same entity, and nothing where that entity is not networked. Any other field holding a number that means something only in this copy of the game, such as a `MeshId`, reads as something else on a player's: the build warns of it (`ABYSS076`). Hold a `NetPlayer`, an `EntityRef` or a number of the game's own instead.
-- Up to 60 times a second, surely and in order.
+- Up to 60 times a second, and only what changed since what the player last received.
+
+Replication copies state, not each change: a value that changes twice between two updates reaches players once, as its newer value. A lost update is made good by the next one rather than sent again, so a slow or lossy connection never holds back what comes after it. To tell players about something that happened, such as a hit or a pickup, send a message.
 
 A player shows a copy's Transform a tenth of a second behind the server, gliding between the Transforms that arrive, so it moves smoothly however often they come. Its other values change as they arrive.
 
