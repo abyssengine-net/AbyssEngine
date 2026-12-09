@@ -75,6 +75,9 @@ public sealed class ProjectSettingsViewModel
     /// <summary>The category of the game's clock, <c>settings/time.json</c>; see <see cref="TimeSettingsViewModel"/>.</summary>
     public const string TimeCategory = "Time";
 
+    /// <summary>The category of how the editor plays a networked game, <c>settings/multiplayer.json</c>; see <see cref="MultiplayerSettingsViewModel"/>.</summary>
+    public const string MultiplayerCategory = "Multiplayer";
+
     /// <summary>The category of the game's interface as a whole, <c>settings/ui.json</c>; see <see cref="UiSettingsViewModel"/>.</summary>
     public const string UiCategory = "UI";
 
@@ -141,6 +144,9 @@ public sealed class ProjectSettingsViewModel
 
     /// <summary>What Time's fields are called, which the search finds it by.</summary>
     private static readonly string[] TimeFields = ["Fixed Timestep", "Maximum Allowed Timestep", "Time Scale", "Fixed Update", "Physics"];
+
+    /// <summary>What Multiplayer's fields are called, which the search finds it by.</summary>
+    private static readonly string[] MultiplayerFields = ["Players in Play", "Connect Automatically", "Network", "Host", "Join"];
 
     /// <summary>What UI's fields are called, which the search finds it by.</summary>
     private static readonly string[] UiFields = ["Theme", "Style Sheet", "Reference Resolution", "Match", "Scale With Screen"];
@@ -338,7 +344,7 @@ public sealed class ProjectSettingsViewModel
 
     /// <summary>The engine's own pages, each by its title and what its fields are called.</summary>
     private static (string Title, IReadOnlyList<string> Fields)[] EnginePages =>
-        [(PlayerCategory, PlayerFields), (InputCategory, InputFields), (LayersCategory, LayersFields), (TimeCategory, TimeFields), (UiCategory, UiFields), (LocalizationCategory, LocalizationFields), (AddOnsCategory, AddOnsFields), (ShaderVariantsCategory, ShaderVariantsFields), (VersionControlCategory, VersionControlFields), (ServicesCategory, ServicesFields)];
+        [(PlayerCategory, PlayerFields), (InputCategory, InputFields), (LayersCategory, LayersFields), (TimeCategory, TimeFields), (MultiplayerCategory, MultiplayerFields), (UiCategory, UiFields), (LocalizationCategory, LocalizationFields), (AddOnsCategory, AddOnsFields), (ShaderVariantsCategory, ShaderVariantsFields), (VersionControlCategory, VersionControlFields), (ServicesCategory, ServicesFields)];
 
     /// <summary>The rows the search finds; with <paramref name="folding"/>, without those under a folded page.</summary>
     private List<SettingsCategory> Listed(bool folding)

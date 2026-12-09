@@ -14,11 +14,11 @@ internal static class ProjectSettingsNames
     /// <summary>The files the engine keeps in a game's <c>settings</c> folder itself, and one it will.</summary>
     internal static readonly string[] ReservedFiles =
     [
-        "addons", "addressables", "audio", "build", "input", "layers", "localization", "packages", "player", "project", "shader-variants", "sorting", "tags", "time", "ui",
+        "addons", "addressables", "audio", "build", "input", "layers", "localization", "multiplayer", "packages", "player", "project", "shader-variants", "sorting", "tags", "time", "ui",
     ];
 
     /// <summary>The engine's own pages of Project Settings.</summary>
-    internal static readonly string[] ReservedTitles = ["Player", "Input", "Layers", "Time", "UI", "Localization", "Add-ons", "Shader Variants", "Version Control"];
+    internal static readonly string[] ReservedTitles = ["Player", "Input", "Layers", "Time", "Multiplayer", "UI", "Localization", "Add-ons", "Shader Variants", "Version Control"];
 
     /// <summary>The file a title's settings are kept in, without <c>.json</c>: <c>Physics 2D</c> is <c>physics-2d</c>.</summary>
     internal static string FileOf(string title)

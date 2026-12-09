@@ -2104,6 +2104,12 @@
           "summary": "What of the mouse a binding reads."
         },
         {
+          "page": "abyss.core.multiplayersettings",
+          "title": "MultiplayerSettings",
+          "kind": "Class",
+          "summary": "How the editor plays a networked game: settings/multiplayer.json beside its assets, edited on Project Settings' Multiplayer page, with how many players Play plays with and whether they connect by themselves."
+        },
+        {
           "page": "abyss.core.namecolumn",
           "title": "NameColumn",
           "kind": "Struct",

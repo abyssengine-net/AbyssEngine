@@ -699,6 +699,10 @@ internal static partial class Program
         // Its clock as Project Settings says, as the game may change its time scale, at Play and at Stop.
         play.Join(new PlayPart("The game's clock", PlayPhase.Settings, _ => editor.Time.Retell(), editor.Time.Retell));
 
+        // The players Project Settings' Multiplayer asks for besides the editor's, each a copy of the game in a window of
+        // its own, hosted and joined before the game's code runs where they connect by themselves; closed at Stop.
+        play.Join(new PlayPart("The game's other players", PlayPhase.Settings, notes => OtherPlayers.Start(world, editor.Multiplayer.Current, scripts.Built, editor.Project.Home, notes), OtherPlayers.Stop));
+
         // The settings its code declares, as their files say, which the snapshot Play takes keeps; at Stop, a
         // page's edit while it played included.
         play.Join(new PlayPart("The game's settings classes", PlayPhase.Settings, _ => editor.SettingsPages.Retell(), editor.SettingsPages.Retell));

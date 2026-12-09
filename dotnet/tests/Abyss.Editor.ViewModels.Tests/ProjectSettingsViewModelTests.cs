@@ -644,7 +644,7 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
     /// finds; what is nothing there finds nothing; an empty search finds everything and lights nothing.
     /// </summary>
     [Theory]
-    [InlineData("", "Player", "Input", "Layers", "Time", "UI", "Localization", "Add-ons", "Shader Variants", "Version Control", "Services")]
+    [InlineData("", "Player", "Input", "Layers", "Time", "Multiplayer", "UI", "Localization", "Add-ons", "Shader Variants", "Version Control", "Services")]
     [InlineData("content address", "Add-ons")]
     [InlineData("dlc", "Add-ons")]
     [InlineData("online project", "Services")]
@@ -658,7 +658,9 @@ public sealed class ProjectSettingsViewModelTests : IDisposable
     [InlineData("listen", "Input")]
     [InlineData("Dead Zone", "Input")]
     [InlineData("input", "Input")]
-    [InlineData("play", "Player")]
+    [InlineData("play", "Player", "Multiplayer")]
+    [InlineData("connect automatically", "Multiplayer")]
+    [InlineData("join", "Multiplayer")]
     [InlineData("COPYRIGHT", "Player")]
     [InlineData("  icon ", "Player")]
     [InlineData("notices", "Player")]

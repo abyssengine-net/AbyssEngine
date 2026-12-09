@@ -22,7 +22,7 @@ public partial struct Field
 /// <summary>
 /// Players on one field, each a dot. The server builds a dot for each player who joins and gives it to them; each player
 /// moves its own, and replication shows every dot to every player. H hosts, J joins this machine, Esc stops; or
-/// <c>--host</c>, <c>--serve</c> and <c>--join address</c> on the command line.
+/// <c>--host</c>, <c>--serve</c> and <c>--join address</c> on the command line, which the engine takes itself.
 /// </summary>
 public sealed class Dots : IPlugin
 {
@@ -50,25 +50,6 @@ public sealed class Dots : IPlugin
         schedule.Add("Load the field", [_world.Component<Field>().Read()], Load);
         schedule.Add("Play over the network", [_world.Networked().Read()], Play, structural: StructuralAccess.Everything);
         schedule.Add("Move my dot", [_world.Networked().Read(), _world.Transform().Write()], Move);
-    }
-
-    /// <summary>Starts the network as the command line says.</summary>
-    public void Started(World world)
-    {
-        List<string> arguments = [.. world.Application.Arguments];
-        int join = arguments.IndexOf("--join");
-        if (arguments.Contains("--host"))
-        {
-            world.Network.Host();
-        }
-        else if (arguments.Contains("--serve"))
-        {
-            world.Network.Serve();
-        }
-        else if (join >= 0)
-        {
-            world.Network.Join(join + 1 < arguments.Count ? arguments[join + 1] : "127.0.0.1");
-        }
     }
 
     /// <summary>The field's prefabs, loaded as the first frame finds the field.</summary>

@@ -283,6 +283,7 @@ public sealed class EditorViewModel
         Sorting = new SortingLayersViewModel(engine);
         Ui = new UiSettingsViewModel(engine, path => Project.IdentityOf(path));
         Time = new TimeSettingsViewModel(engine);
+        Multiplayer = new MultiplayerSettingsViewModel();
         AddOnSettings = new AddOnSettingsViewModel(engine) { DatabaseOf = () => Project.Database };
         Layers = new LayersViewModel(engine);
         Input = new InputActionsViewModel(engine);
@@ -555,6 +556,7 @@ public sealed class EditorViewModel
                 Sorting.Open(Project.Home);
                 Ui.Open(Project.Home);
                 Time.Open(Project.Home);
+                Multiplayer.Open(Project.Home);
                 AddOnSettings.Open(Project.Home);
                 Layers.Open(Project.Home);
                 SettingsPages.Open(Project.Home);
@@ -672,6 +674,9 @@ public sealed class EditorViewModel
 
     /// <summary>Project Settings' Time page: the game's fixed timestep, its largest frame and its time scale.</summary>
     public TimeSettingsViewModel Time { get; }
+
+    /// <summary>Project Settings' Multiplayer page: how many players Play plays with, and whether they connect by themselves.</summary>
+    public MultiplayerSettingsViewModel Multiplayer { get; }
 
     /// <summary>Project Settings' Add-ons page: the content address a built game downloads its add-ons from.</summary>
     public AddOnSettingsViewModel AddOnSettings { get; }

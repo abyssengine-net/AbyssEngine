@@ -215,6 +215,37 @@ public static class Player
     /// </summary>
     internal static int HeadlessFrameCap(TimeSettings time) => Math.Clamp((int)Math.Round(time.FixedRate), 1, GameDisplay.MostFrames);
 
+    /// <summary>
+    /// Starts the game's network as its command line says: <c>--join address</c> joins the server there, <c>--host</c>
+    /// hosts and <c>--serve</c> serves, on <c>--port</c> or <see cref="GameNetwork.DefaultPort"/>; nothing for none. One
+    /// that cannot start is said in the log, and the game plays on with no network.
+    /// </summary>
+    internal static void StartNetwork(World world, IReadOnlyList<string> args)
+    {
+        int port = int.TryParse(Named(args, "--port"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int given)
+            ? given
+            : GameNetwork.DefaultPort;
+        try
+        {
+            if (Named(args, "--join") is { Length: > 0 } address)
+            {
+                world.Network.Join(address);
+            }
+            else if (args.Contains("--host"))
+            {
+                world.Network.Host(port);
+            }
+            else if (args.Contains("--serve"))
+            {
+                world.Network.Serve(port);
+            }
+        }
+        catch (Exception refused) when (refused is Native.AbyssException or ArgumentException)
+        {
+            Log.Write(LogSeverity.Error, "network", $"the network the command line asks for could not start: {refused.Message}");
+        }
+    }
+
     /// <summary>The pack the command line names after <c>--pack</c>, wherever among its arguments; null for none.</summary>
     private static string? PackNamed(IReadOnlyList<string> args) => Named(args, "--pack");
 
@@ -444,6 +475,10 @@ public static class Player
         // Its languages and strings once the player's data is known, which may say the language
         // they chose last: the game starts in it, or in the one its settings pick.
         UseLocalization(world, start);
+
+        // Serving or joining as its command line says, before the game's code runs: how the editor's Play starts its
+        // other players, and a dedicated server.
+        StartNetwork(world, args);
 
         // The plugins its packages and the game name, which are what the editor plays too; and then
         // the game started, each plugin's BeforeFirstScene in turn, which the first scene waits for

@@ -513,6 +513,9 @@ public static class Icons
     /// <summary>Phosphor's <c>user-circle</c>, for the account the editor is signed in to the website as.</summary>
     public const string UserCircle = "\uE4C4";
 
+    /// <summary>Phosphor's <c>users-three</c>, for Project Settings' Multiplayer page.</summary>
+    public const string UsersThree = "\uE68E";
+
     /// <summary>Phosphor's <c>video-camera</c>, for a camera in the Scene panel and the Camera menu.</summary>
     public const string VideoCamera = "\uE4DA";
 

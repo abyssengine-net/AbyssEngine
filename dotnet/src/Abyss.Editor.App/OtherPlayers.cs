@@ -1,0 +1,109 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using Abyss.Core;
+
+namespace Abyss.Editor.App;
+
+/// <summary>
+/// The players Play plays with besides the editor's, as Project Settings' Multiplayer says: each a copy of the game in a
+/// window of its own, the program the editor last built of it, started as Play starts and closed at Stop.
+/// </summary>
+/// <remarks>
+/// Connected automatically, the editor's Play hosts on a port the system picks, and each copy is started joining it
+/// (<c>--join</c>, which a game's player takes before the game's code runs); otherwise each starts as a game on its own
+/// does, and the game's code hosts and joins. A copy is the game as it was last built, which the editor's Play plays
+/// too, its folder the project's.
+/// </remarks>
+internal static class OtherPlayers
+{
+    private const string Source = "play";
+
+    /// <summary>The copies running, which Stop and the editor's end close.</summary>
+    private static readonly List<Process> Running = [];
+
+    static OtherPlayers() => AppDomain.CurrentDomain.ProcessExit += (_, _) => Stop();
+
+    /// <summary>
+    /// Starts the players <paramref name="settings"/> asks for besides the editor's: the program built beside
+    /// <paramref name="built"/>, in the game's folder <paramref name="home"/>; hosting first where they connect by
+    /// themselves. What cannot be done goes in <paramref name="notes"/>.
+    /// </summary>
+    internal static void Start(World world, MultiplayerSettings settings, string? built, string home, ICollection<string> notes)
+    {
+        Stop();
+        int others = settings.PlayersInPlay - 1;
+        if (others < 1)
+        {
+            return;
+        }
+
+        string? program = built is null ? null : ProgramOf(built);
+        if (program is null || !File.Exists(program))
+        {
+            notes.Add("the game has not been built into a program yet, so it plays with no other players");
+            return;
+        }
+
+        string? join = null;
+        if (settings.ConnectAutomatically)
+        {
+            world.Network.Host(port: 0, maxPlayers: Math.Max(settings.PlayersInPlay, 8));
+            join = $"127.0.0.1:{world.Network.Port}";
+        }
+
+        for (int player = 0; player < others; player++)
+        {
+            // Its console is the editor's to keep closed: the game's window is the copy.
+            var start = new ProcessStartInfo(program) { WorkingDirectory = home, UseShellExecute = false, CreateNoWindow = true };
+            if (join is not null)
+            {
+                start.ArgumentList.Add("--join");
+                start.ArgumentList.Add(join);
+            }
+
+            try
+            {
+                if (Process.Start(start) is { } started)
+                {
+                    Running.Add(started);
+                }
+            }
+            catch (Win32Exception refused)
+            {
+                notes.Add($"another player could not be started: {refused.Message}");
+                return;
+            }
+        }
+
+        Log.Write(LogSeverity.Info, Source, join is null
+            ? $"{others} other {(others == 1 ? "player" : "players")} started, to host or join as the game says"
+            : $"{others} other {(others == 1 ? "player" : "players")} started, joining {join}");
+    }
+
+    /// <summary>Closes every copy started: what Stop does, and the editor as it ends.</summary>
+    internal static void Stop()
+    {
+        foreach (Process running in Running)
+        {
+            try
+            {
+                if (!running.HasExited)
+                {
+                    running.Kill(entireProcessTree: true);
+                }
+            }
+            catch (Exception gone) when (gone is InvalidOperationException or Win32Exception)
+            {
+                // Closed by the person already, or gone with its window.
+            }
+
+            running.Dispose();
+        }
+
+        Running.Clear();
+    }
+
+    /// <summary>The program built beside a game's assembly: <c>Game.exe</c> beside <c>Game.dll</c>, or <c>Game</c> elsewhere than Windows.</summary>
+    internal static string ProgramOf(string built) =>
+        OperatingSystem.IsWindows() ? Path.ChangeExtension(built, ".exe") : Path.ChangeExtension(built, null);
+}

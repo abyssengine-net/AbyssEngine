@@ -167,6 +167,13 @@ internal sealed partial class Panels
             return;
         }
 
+        if (settings.Category == ProjectSettingsViewModel.MultiplayerCategory)
+        {
+            DrawMultiplayerSettings(em);
+            ImGui.EndChild();
+            return;
+        }
+
         if (settings.Category == ProjectSettingsViewModel.UiCategory)
         {
             DrawUiSettings(em);
@@ -846,6 +853,7 @@ internal sealed partial class Panels
         ProjectSettingsViewModel.LayersCategory => Icons.Stack,
         ProjectSettingsViewModel.InputCategory => Icons.Keyboard,
         ProjectSettingsViewModel.TimeCategory => Icons.Timer,
+        ProjectSettingsViewModel.MultiplayerCategory => Icons.UsersThree,
         ProjectSettingsViewModel.UiCategory => Icons.AppWindow,
         ProjectSettingsViewModel.LocalizationCategory => Icons.Translate,
         ProjectSettingsViewModel.AddOnsCategory => Icons.PuzzlePiece,
@@ -1101,6 +1109,56 @@ internal sealed partial class Panels
         ImGui.SameLine(label);
         TimeNumber("time-scale", time.TimeScale, box, "%.6g", time.SetTimeScale);
 
+        ImGui.EndDisabled();
+    }
+
+    /// <summary>
+    /// Project Settings' Multiplayer: how many players the editor's Play plays with, and whether they connect by
+    /// themselves; see <see cref="MultiplayerSettingsViewModel"/>.
+    /// </summary>
+    private void DrawMultiplayerSettings(float em)
+    {
+        MultiplayerSettingsViewModel multiplayer = _editor.Multiplayer;
+        ImGui.TextUnformatted($"{Icons.UsersThree} {ProjectSettingsViewModel.MultiplayerCategory}");
+        ImGui.Separator();
+
+        if (!multiplayer.HasGame)
+        {
+            Said("No game is open: the editor's own scene plays with no one.");
+            return;
+        }
+
+        if (multiplayer.Problem is { } problem)
+        {
+            SaidWrapped(problem, WarningColor);
+        }
+
+        ImGui.BeginDisabled(multiplayer.WhyNot is not null);
+        float label = em * 13f;
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Players in Play");
+        Tooltips.ForItem("How many players Play plays with: the editor's own, and a window of the game for each other, which Stop closes");
+        ImGui.SameLine(label);
+        ImGui.SetNextItemWidth(em * 6f);
+        int players = multiplayer.PlayersInPlay;
+        if (ImGui.InputInt("##players-in-play", ref players, 1, 1))
+        {
+            multiplayer.SetPlayersInPlay(players);
+        }
+
+        ImGui.BeginDisabled(multiplayer.PlayersInPlay < 2);
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Connect Automatically");
+        Tooltips.ForItem("Play hosts by itself and every other window joins it, before the game's code runs. Off, the game's own code hosts and joins, as from a menu");
+        ImGui.SameLine(label);
+        bool connect = multiplayer.ConnectAutomatically;
+        if (ImGui.Checkbox("##connect-automatically", ref connect))
+        {
+            multiplayer.SetConnectAutomatically(connect);
+        }
+
+        ImGui.EndDisabled();
         ImGui.EndDisabled();
     }
 

@@ -15,22 +15,13 @@ For now the network runs over UDP on Windows, Linux, macOS, Android and iOS, not
 
 The port is 7777 unless you give one, and 0 asks the system for any free port, which `Port` then says. `IsServer`, `IsClient`, `IsHost` and `IsActive` say what the game is doing.
 
-```csharp
-public sealed class Lobby : IPlugin
-{
-    public void Build(Schedule schedule) { }
+A built game started with `--host`, `--serve` or `--join address` on its command line hosts, serves or joins by itself, before its code runs, on `--port` or 7777. Start a dedicated server with no window as `./SpaceRace --headless --serve` (see [Without a window](../graphics/display.md#without-a-window)). `world.Application.Arguments` is the whole command line, for options of the game's own.
 
-    public void Started(World world)
-    {
-        if (world.Application.Arguments.Contains("--serve"))
-        {
-            world.Network.Serve(port: 7777, maxPlayers: 16);
-        }
-    }
-}
-```
+## More players in the editor
 
-`world.Application.Arguments` is the command line a built game was started with. Start a dedicated server with no window as `./SpaceRace --headless --serve` (see [Without a window](../graphics/display.md#without-a-window)).
+**Project Settings > Multiplayer** sets **Players in Play**, up to 4. With more than one, Play opens a window of the game for each other player, each a copy of it running on its own as the editor last built it, and Stop closes them.
+
+With **Connect Automatically**, Play hosts by itself and every other window joins it, before the game's code runs, so every player is connected as the game starts. Turn it off for a game whose own menu hosts and joins.
 
 ## Messages
 
