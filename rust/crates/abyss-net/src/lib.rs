@@ -14,7 +14,8 @@
 //! - **Sealing** ([`secure`], [`token`]): each connection's datagrams encrypted and signed with keys
 //!   of its own, agreed by X25519 with a server open to anyone, or from the connect token a game's
 //!   backend made for a server that takes only the players it lets in.
-//! - **Transports** ([`udp`]): a socket under a peer, moving its datagrams.
+//! - **Transports** ([`udp`], [`ws`]): a socket under a peer, moving its datagrams: UDP, and
+//!   WebSockets for a browser's players, which a server listens for beside its UDP socket.
 //!
 //! Time is the caller's: a [`std::time::Duration`] since whatever it counts from, handed to every
 //! call that needs one, so a test runs any clock it likes.
@@ -30,6 +31,7 @@ pub mod link;
 pub mod secure;
 pub mod token;
 pub mod udp;
+pub mod ws;
 
 pub use bytes::Bytes;
 pub use channel::{ChannelConfig, DefaultChannel, SendType};

@@ -164,6 +164,40 @@ fn a_player_joins_a_server_and_messages_cross() {
     assert!(talked[1].contains(&Arrived::ToClient(b"where".to_vec())));
 }
 
+/// A server listens for WebSockets on the TCP port of its UDP port's number: a player that joins at
+/// a `ws://` address is taken over one, beside a player over UDP, and messages cross to both.
+#[test]
+fn a_player_joins_over_a_websocket_beside_one_over_udp() {
+    let (mut server, address) = served(false);
+    let mut by_udp = Network::default();
+    by_udp.join(&address, PROTOCOL, None, &[15; 32]).unwrap();
+    let mut by_web = Network::default();
+    by_web.join(&format!("ws://{address}"), PROTOCOL, None, &[16; 32]).unwrap();
+    assert_eq!(by_web.mode(), NetMode::Client);
+
+    frames(&mut [&mut server, &mut by_udp, &mut by_web], |seen| {
+        seen[1].iter().any(|arrived| matches!(arrived, Arrived::Connected(_)))
+            && seen[2].iter().any(|arrived| matches!(arrived, Arrived::Connected(_)))
+    });
+    assert_eq!(server.player_count(), 2);
+    let web = by_web.player();
+
+    by_web.send(&Sending::default().for_server(2, b"from a page").0).unwrap();
+    server.send(&Sending::default().for_all(0, 2, b"to everyone").0).unwrap();
+    let talked = frames(&mut [&mut server, &mut by_udp, &mut by_web], |seen| {
+        !seen[0].is_empty() && !seen[1].is_empty() && !seen[2].is_empty()
+    });
+    assert_eq!(talked[0], [Arrived::ToServer(web, b"from a page".to_vec())]);
+    assert_eq!(talked[1], [Arrived::ToClient(b"to everyone".to_vec())]);
+    assert_eq!(talked[2], [Arrived::ToClient(b"to everyone".to_vec())]);
+
+    // The server gone, its WebSocket player is told at once.
+    server.stop();
+    drop(server);
+    let gone = frames(&mut [&mut by_web], |seen| !seen[0].is_empty());
+    assert!(matches!(gone[0][..], [Arrived::Disconnected(_)]));
+}
+
 /// A server knows how its connection to each player is doing, and a player its connection to the
 /// server: a round trip measured once what one side sent is answered. A host's own player and a
 /// player the server does not have have no connection.

@@ -2,7 +2,7 @@
 
 `world.Network` connects copies of a game: a server and the players who join it. A server and its players send each other messages, structs of the game's own, over channels that deliver them surely or not.
 
-For now the network runs over UDP on Windows, Linux, macOS, Android and iOS, not in a browser. Everything it sends is encrypted (see [Who may join](#who-may-join)). To copy entities from the server to its players, see [Replication](replication.md).
+A server takes players over UDP on Windows, Linux, macOS, Android and iOS, and over WebSockets from a browser, so they all play together. Everything it sends is encrypted (see [Who may join](#who-may-join)). To copy entities from the server to its players, see [Replication](replication.md).
 
 ## Start and stop
 
@@ -10,12 +10,20 @@ For now the network runs over UDP on Windows, Linux, macOS, Android and iOS, not
 | --- | --- |
 | `Host(port, maxPlayers, key)` | Serves and plays at once: a host. Its own player is one of `maxPlayers`. |
 | `Serve(port, maxPlayers, key)` | Serves with no player of its own: a dedicated server. |
-| `Join(address, token)` | Joins the server at an address, such as `192.168.1.20:7777` or `play.example.com`. |
+| `Join(address, token)` | Joins the server at an address, such as `192.168.1.20:7777` or `play.example.com`, or a WebSocket's, such as `ws://play.example.com:7777`. |
 | `Stop()` | Stops, telling the other side. The game stops its network as it ends, too. |
 
 The port is 7777 unless you give one, and 0 asks the system for any free port, which `Port` then says. The key and the token are for a server that takes only the players your backend lets in (see [Who may join](#who-may-join)). `IsServer`, `IsClient`, `IsHost` and `IsActive` say what the game is doing.
 
 A built game started with `--host`, `--serve` or `--join address` on its command line hosts, serves or joins by itself, before its code runs, on `--port` or 7777. Start a dedicated server with no window as `./SpaceRace --headless --serve` (see [Without a window](../graphics/display.md#without-a-window)). `world.Application.Arguments` is the whole command line, for options of the game's own.
+
+## Players in a browser
+
+A browser has no UDP, so a server also listens for WebSockets on the TCP port of the same number, 7777 unless you give another. A game in a browser joins every address over a WebSocket: `Join("play.example.com")` there opens `ws://play.example.com:7777`. A desktop player can join over one too, with a `ws://` address.
+
+A game in a browser whose page is opened with `?join=` - `https://example.com/game/?join=play.example.com` - joins that server as it starts, as `--join` does on a desktop: a link that plays on a server.
+
+A page served over https may open only `wss://`, which is encrypted by TLS. The server speaks plain `ws://`, so put a proxy with a certificate in front of it, such as Caddy or nginx, that passes WebSockets on. A game in a browser joins, and cannot host or serve: a page cannot listen.
 
 ## More players in the editor
 

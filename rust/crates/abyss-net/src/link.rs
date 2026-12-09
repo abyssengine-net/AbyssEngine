@@ -950,6 +950,15 @@ impl Client {
         self.leave(DisconnectReason::DisconnectedByClient);
     }
 
+    /// The connection under it is gone - a WebSocket closed or failed - so the player is too, at
+    /// once rather than after its timeout.
+    pub fn lost(&mut self) {
+        if !matches!(self.status, ClientStatus::Disconnected(_)) {
+            self.status = ClientStatus::Disconnected(DisconnectReason::Transport);
+            log::warn!("the connection to the server was lost");
+        }
+    }
+
     fn leave(&mut self, reason: DisconnectReason) {
         if matches!(self.status, ClientStatus::Connected(_))
             && let Some(sealer) = &mut self.sealer

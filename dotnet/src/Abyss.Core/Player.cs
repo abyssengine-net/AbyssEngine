@@ -235,7 +235,7 @@ public static class Player
                 world.Network.Simulate(ping, loss);
             }
 
-            if (Named(args, "--join") is { Length: > 0 } address)
+            if ((Named(args, "--join") ?? PageJoins()) is { Length: > 0 } address)
             {
                 world.Network.Join(address);
             }
@@ -251,6 +251,27 @@ public static class Player
         catch (Exception refused) when (refused is Native.AbyssException or ArgumentException)
         {
             Log.Write(LogSeverity.Error, "network", $"the network the command line asks for could not start: {refused.Message}");
+        }
+    }
+
+    /// <summary>
+    /// The server a game in a browser joins as it starts, as its page's <c>?join=</c> names it - a link to play on a
+    /// server, as <c>--join</c> is on a desktop; null for none, or elsewhere than in a browser.
+    /// </summary>
+    private static string? PageJoins()
+    {
+        if (!Browser.IsHost)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JSCalls.Read(JSCalls.Call("#engine", "joinAddress", "[]"), JSCalls.ReadString);
+        }
+        catch (JSException)
+        {
+            return null;
         }
     }
 

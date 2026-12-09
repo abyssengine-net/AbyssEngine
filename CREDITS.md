@@ -113,6 +113,7 @@ Under the [Unicode License v3](https://www.unicode.org/license.txt), copyright U
 | `sys-locale` | MIT OR Apache-2.0 |
 | `tracing-log` | MIT |
 | `trash` | MIT |
+| `tungstenite` | MIT OR Apache-2.0 |
 | `ufbx` | MIT OR Unlicense |
 | `vorbis_rs` | BSD-3-Clause |
 | `wgpu-naga-bridge` | MIT OR Apache-2.0 |

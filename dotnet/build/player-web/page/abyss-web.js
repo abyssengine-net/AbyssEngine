@@ -348,6 +348,12 @@ scripts.set("#engine", {
     const given = new URLSearchParams(location.search).get("content");
     return given ? new URL(given, location.href).href : null;
   },
+
+  // The server the page was opened to join as the game starts - ?join=, what --join is to a game on
+  // a desktop - or null.
+  joinAddress() {
+    return new URLSearchParams(location.search).get("join") || null;
+  },
 });
 
 // Loads the game's scripts before the game starts, what its [JSImport] methods call there from its

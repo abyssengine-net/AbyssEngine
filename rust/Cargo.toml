@@ -318,6 +318,10 @@ getrandom = "0.4"
 # dalek-cryptography (BSD-3-Clause), in pure Rust as the cipher is; without its precomputed tables,
 # as a connection agrees once. See `abyss-net/src/secure.rs`.
 x25519-dalek = { version = "3.0", default-features = false, features = ["static_secrets", "zeroize"] }
+# A server's WebSockets, which a browser's players join over, and a desktop player's where it joins
+# over one: tungstenite (MIT OR Apache-2.0), its handshake and frames over the system's TCP, no TLS of
+# its own. Not in a browser, whose page has WebSockets. See `abyss-net/src/ws.rs`.
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 # Sound. Kira (MIT OR Apache-2.0) mixes and plays it, through cpal (Apache-2.0) to the platform's
 # output: sounds decoded whole or streamed, tracks a sound plays on, and spatial tracks that pan it
 # by where it is from a listener. It decodes WAV, OGG Vorbis, MP3 and FLAC through Symphonia

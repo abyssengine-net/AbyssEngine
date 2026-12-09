@@ -20,6 +20,8 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::time::Duration;
 
 use crate::link::{Client, Server};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::ws::WebSockets;
 
 /// The largest datagram read: more than any the engine sends, a packet of 1,400 bytes and its
 /// header ([`crate::link`]).
@@ -38,21 +40,21 @@ pub struct Conditions {
 /// What [`Conditions`] make of a socket's sending: the datagrams held, each with when it goes and
 /// where, and the dice that lose some.
 #[derive(Debug)]
-struct Held {
+pub(crate) struct Held {
     conditions: Conditions,
     waiting: VecDeque<(Duration, SocketAddr, Vec<u8>)>,
     dice: u64,
 }
 
 impl Held {
-    fn new(seed: u64) -> Self {
+    pub(crate) fn new(seed: u64) -> Self {
         // xorshift has no state of zero.
         Self { conditions: Conditions::default(), waiting: VecDeque::new(), dice: seed | 1 }
     }
 
     /// Sends `datagrams`, given `now`, as the conditions say - those lost left out, the rest held
     /// for the delay - and those held that are due; all in the order given.
-    fn pass(
+    pub(crate) fn pass(
         &mut self,
         now: Duration,
         datagrams: impl IntoIterator<Item = (SocketAddr, Vec<u8>)>,
@@ -88,7 +90,7 @@ impl Held {
     }
 
     /// Makes the network `conditions`; with no delay, what is held goes at once.
-    fn make(&mut self, conditions: Conditions, mut send: impl FnMut(SocketAddr, &[u8])) {
+    pub(crate) fn make(&mut self, conditions: Conditions, mut send: impl FnMut(SocketAddr, &[u8])) {
         self.conditions = conditions;
         if conditions.delay.is_zero() {
             for (_, to, datagram) in self.waiting.drain(..) {
@@ -113,13 +115,25 @@ fn seed() -> u64 {
         .map_or(0x9E37_79B9_7F4A_7C15, |since| since.as_nanos() as u64)
 }
 
-/// A server on a UDP socket.
+/// A server on a UDP socket, and on WebSockets where it listens for them too
+/// ([`listen_websockets`](Self::listen_websockets)), its players over either.
 #[derive(Debug)]
 pub struct UdpServer {
     socket: UdpSocket,
     server: Server,
     buffer: Vec<u8>,
     held: Held,
+    #[cfg(not(target_arch = "wasm32"))]
+    websockets: Option<WebSockets>,
+}
+
+/// Sends `datagram` to `to`: over its WebSocket for a player on one, over UDP for the rest.
+#[cfg(not(target_arch = "wasm32"))]
+fn route(socket: &UdpSocket, websockets: &mut Option<WebSockets>, to: SocketAddr, datagram: &[u8]) {
+    match websockets {
+        Some(websockets) if crate::ws::is_marked(&to) => websockets.send(to, datagram),
+        _ => send_on(socket, to, datagram),
+    }
 }
 
 impl UdpServer {
@@ -132,14 +146,51 @@ impl UdpServer {
     pub fn bind(address: SocketAddr, server: Server) -> io::Result<Self> {
         let socket = UdpSocket::bind(address)?;
         socket.set_nonblocking(true)?;
-        Ok(Self { socket, server, buffer: vec![0; LARGEST], held: Held::new(seed()) })
+        Ok(Self {
+            socket,
+            server,
+            buffer: vec![0; LARGEST],
+            held: Held::new(seed()),
+            #[cfg(not(target_arch = "wasm32"))]
+            websockets: None,
+        })
+    }
+
+    /// Listens for WebSockets too, on the TCP port of the UDP socket's number, or one the system
+    /// picks where that is taken: where a browser's players join, a page having no UDP. Where it
+    /// listens.
+    ///
+    /// # Errors
+    ///
+    /// The system's, where it gives no TCP port at all.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn listen_websockets(&mut self) -> io::Result<SocketAddr> {
+        let mut address = self.socket.local_addr()?;
+        let websockets = WebSockets::bind(address).or_else(|_| {
+            address.set_port(0);
+            WebSockets::bind(address)
+        })?;
+        let listening = websockets.local_addr()?;
+        self.websockets = Some(websockets);
+        Ok(listening)
     }
 
     /// Makes its sending `conditions`: a worse network, or with the default, the network as it is,
     /// what is held sent at once.
     pub fn simulate(&mut self, conditions: Conditions) {
-        let socket = &self.socket;
-        self.held.make(conditions, |to, datagram| send_on(socket, to, datagram));
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let Self { socket, websockets, held, .. } = self;
+            held.make(conditions, |to, datagram| route(socket, websockets, to, datagram));
+            if let Some(websockets) = websockets {
+                websockets.flush();
+            }
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let socket = &self.socket;
+            self.held.make(conditions, |to, datagram| send_on(socket, to, datagram));
+        }
     }
 
     /// Where the socket listens: the port the system picked, where it was asked to.
@@ -164,6 +215,11 @@ impl UdpServer {
     /// The system's, where the socket can no longer be read.
     pub fn read(&mut self, now: Duration) -> io::Result<()> {
         self.server.advance(now);
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(websockets) = &mut self.websockets {
+            let server = &mut self.server;
+            websockets.read(|from, datagram| server.receive(from, datagram));
+        }
         loop {
             match self.socket.recv_from(&mut self.buffer) {
                 Ok((length, from)) => self.server.receive(from, &self.buffer[..length]),
@@ -178,9 +234,23 @@ impl UdpServer {
     /// datagram the system will not send is said in the log and dropped, as a lost one.
     pub fn write(&mut self, now: Duration) {
         self.server.update(now);
-        let socket = &self.socket;
-        self.held
-            .pass(now, self.server.take_datagrams(), |to, datagram| send_on(socket, to, datagram));
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let Self { socket, websockets, held, server, .. } = self;
+            held.pass(now, server.take_datagrams(), |to, datagram| {
+                route(socket, websockets, to, datagram);
+            });
+            if let Some(websockets) = websockets {
+                websockets.flush();
+            }
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let socket = &self.socket;
+            self.held.pass(now, self.server.take_datagrams(), |to, datagram| {
+                send_on(socket, to, datagram);
+            });
+        }
     }
 
     /// Reads, then moves the clock on and sends: a frame with nothing in between.

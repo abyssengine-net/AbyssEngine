@@ -132,6 +132,10 @@ public readonly record struct Received<T>(NetPlayer From, T Message)
 /// are read the same way. A player of another version of the game - another Product, Version or engine - is refused.
 /// </para>
 /// <para>
+/// A server takes players over UDP, and over WebSockets on the TCP port of the same number, as a game in a browser has
+/// no UDP: desktop, mobile and browser players play together. A game in a browser joins, and cannot serve.
+/// </para>
+/// <para>
 /// Everything that crosses is encrypted, and a packet changed on the way or sent again by someone else is dropped. A
 /// server started with no key takes anyone who plays the same version: a game on a network at home, or among friends.
 /// One given a <see cref="NetKey"/> takes only players with a <see cref="NetToken"/> made with it, which the game's
@@ -250,7 +254,11 @@ public sealed unsafe class GameNetwork
     /// Joins the server at <paramref name="address"/> as a player: <see cref="NetClient.IsConnected"/> once it takes the
     /// player, <see cref="NetClient.JustDisconnected"/> where it refuses. What it did before is stopped first.
     /// </summary>
-    /// <param name="address">A machine and a port - <c>192.168.1.20:7777</c>, <c>play.example.com</c> - <see cref="DefaultPort"/> where it names none.</param>
+    /// <param name="address">
+    /// A machine and a port - <c>192.168.1.20:7777</c>, <c>play.example.com</c> - <see cref="DefaultPort"/> where it names
+    /// none, joined over UDP; or a WebSocket's, <c>ws://play.example.com:7777</c>. A game in a browser, which has no UDP,
+    /// joins every address over a WebSocket: <c>wss://</c> on a page served over https, which may open no other.
+    /// </param>
     /// <param name="token">The token the game's backend made for this player, for a server that takes only players with one; none for a server that takes anyone.</param>
     /// <exception cref="ArgumentException">No address.</exception>
     /// <exception cref="AbyssException"><see cref="AbyssStatus.Network"/> where it names no machine.</exception>

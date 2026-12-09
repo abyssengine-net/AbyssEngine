@@ -371,8 +371,18 @@ impl Drop for ConsoleLine {
     }
 }
 
+/// Whether the page was served over TLS, `https:`, so that it may open only `wss://` WebSockets.
+#[must_use]
+pub fn page_is_secure() -> bool {
+    PAGE_PROTOCOL.with(|protocol| protocol == "https:")
+}
+
 #[wasm_bindgen]
 extern "C" {
+    /// The page's scheme, as its location says: `https:` or `http:`.
+    #[wasm_bindgen(thread_local_v2, js_namespace = location, js_name = protocol)]
+    static PAGE_PROTOCOL: String;
+
     #[wasm_bindgen(js_namespace = console, js_name = log)]
     fn console_log(text: &str);
     #[wasm_bindgen(js_namespace = console, js_name = warn)]

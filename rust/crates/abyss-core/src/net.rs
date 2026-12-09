@@ -48,11 +48,15 @@
 //! with a connect token made with it ([`make_token`]), which the game's backend hands its players;
 //! one with none takes anyone who plays the same protocol.
 
+use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use bevy_platform::time::Instant;
 
 use abyss_net::link::{Client, ClientId, ClientStatus, LinkSetup, Server, ServerEvent};
 use abyss_net::udp::{Conditions, UdpClient, UdpServer};
+use abyss_net::ws::WsClient;
 use abyss_net::{
     Bytes, ChannelConfig, ConnectToken, ConnectionConfig, DefaultChannel, DisconnectReason, Key,
     MOST_TOKEN_DATA, NetworkInfo, SendType,
@@ -168,10 +172,47 @@ enum Role {
         to_host: Vec<Bytes>,
     },
     Client {
-        udp: Box<UdpClient>,
+        socket: Box<ClientSocket>,
         /// What of its status the C# has been told.
         told: ClientStatus,
     },
+}
+
+/// A player's socket: UDP, or a WebSocket - a browser's always, as a page has no UDP, and a desktop
+/// player's where the address it joins says `ws://`.
+enum ClientSocket {
+    Udp(UdpClient),
+    Web(WsClient),
+}
+
+impl ClientSocket {
+    fn client(&mut self) -> &mut Client {
+        match self {
+            Self::Udp(udp) => udp.client(),
+            Self::Web(web) => web.client(),
+        }
+    }
+
+    fn read(&mut self, now: Duration) -> io::Result<()> {
+        match self {
+            Self::Udp(udp) => udp.read(now),
+            Self::Web(web) => web.read(now),
+        }
+    }
+
+    fn write(&mut self, now: Duration) {
+        match self {
+            Self::Udp(udp) => udp.write(now),
+            Self::Web(web) => web.write(now),
+        }
+    }
+
+    fn simulate(&mut self, conditions: Conditions) {
+        match self {
+            Self::Udp(udp) => udp.simulate(conditions),
+            Self::Web(web) => web.simulate(conditions),
+        }
+    }
 }
 
 impl Network {
@@ -191,7 +232,7 @@ impl Network {
     pub fn player(&mut self) -> ClientId {
         match &mut self.role {
             Role::Server { host: Some(host), .. } => *host,
-            Role::Client { udp, .. } => match udp.client().status() {
+            Role::Client { socket, .. } => match socket.client().status() {
                 ClientStatus::Connected(id) => id,
                 _ => 0,
             },
@@ -243,6 +284,12 @@ impl Network {
                 "a server has room for one player at least".to_owned(),
             ));
         }
+        if cfg!(target_arch = "wasm32") {
+            return Err(AbyssError::Network(
+                "a game in a browser cannot serve, as a page cannot listen: it joins a server"
+                    .to_owned(),
+            ));
+        }
         // A host's own player takes one of the places.
         let remote = max_players - u32::from(hosts);
         self.stop();
@@ -255,6 +302,18 @@ impl Network {
             .map_err(|why| AbyssError::Network(format!("cannot serve on port {port}: {why}")))?;
         udp.simulate(self.conditions);
         let port = udp.local_addr().map_or(port, |address| address.port());
+        // A browser's players join over WebSockets, on the TCP port of the same number.
+        #[cfg(not(target_arch = "wasm32"))]
+        match udp.listen_websockets() {
+            Ok(at) if at.port() == port => {}
+            Ok(at) => bevy_log::warn!(
+                "TCP port {port} is taken, so a browser's players join on port {}",
+                at.port()
+            ),
+            Err(why) => bevy_log::warn!(
+                "no WebSockets are listened for, so a browser's players cannot join: {why}"
+            ),
+        }
 
         self.started = Some(Instant::now());
         self.role =
@@ -273,7 +332,9 @@ impl Network {
     /// Joins the server at `address` - `play.example.com:7777`, `192.168.1.20`, the port
     /// [`DEFAULT_PORT`] where it names none - as a player of `protocol`, with the connect `token`
     /// the game's backend made where it has one; its attempt and secret drawn from `random`, which
-    /// the caller drew from the platform. Whatever it did before is stopped first.
+    /// the caller drew from the platform. Over UDP, or over a WebSocket where the address says
+    /// `ws://` or `wss://`, and always in a browser ([`websocket_url`]). Whatever it did before is
+    /// stopped first.
     ///
     /// # Errors
     ///
@@ -292,7 +353,11 @@ impl Network {
             })?),
             None => None,
         };
-        let server = resolved(address)?;
+        let over_web = websocket_url(address);
+        let server = match over_web {
+            Some(_) => None,
+            None => Some(resolved(address)?),
+        };
         self.stop();
 
         let setup = LinkSetup { protocol, connection: connection(), ..LinkSetup::default() };
@@ -300,12 +365,22 @@ impl Network {
             Some(token) => Client::with_token(setup, token, random, Duration::ZERO),
             None => Client::new(setup, random, Duration::ZERO),
         };
-        let mut udp = UdpClient::connect(server, client)
-            .map_err(|why| AbyssError::Network(format!("cannot join {address}: {why}")))?;
-        udp.simulate(self.conditions);
+        let cannot = |why: io::Error| AbyssError::Network(format!("cannot join {address}: {why}"));
+        let (mut socket, joining) = match (over_web, server) {
+            (Some(url), _) => {
+                let seed = u64::from_le_bytes(random[24..].try_into().unwrap_or_default());
+                (ClientSocket::Web(WsClient::connect(&url, client, seed).map_err(cannot)?), url)
+            }
+            (None, Some(server)) => (
+                ClientSocket::Udp(UdpClient::connect(server, client).map_err(cannot)?),
+                server.to_string(),
+            ),
+            (None, None) => return Err(AbyssError::Network(format!("cannot join {address}"))),
+        };
+        socket.simulate(self.conditions);
         self.started = Some(Instant::now());
-        self.role = Role::Client { udp: Box::new(udp), told: ClientStatus::Connecting };
-        bevy_log::info!("joining {server}");
+        self.role = Role::Client { socket: Box::new(socket), told: ClientStatus::Connecting };
+        bevy_log::info!("joining {joining}");
         Ok(())
     }
 
@@ -321,10 +396,10 @@ impl Network {
                 udp.write(now);
                 bevy_log::info!("stopped serving");
             }
-            Role::Client { mut udp, .. } => {
-                udp.simulate(Conditions::default());
-                udp.client().disconnect();
-                udp.write(now);
+            Role::Client { mut socket, .. } => {
+                socket.simulate(Conditions::default());
+                socket.client().disconnect();
+                socket.write(now);
                 bevy_log::info!("left the server");
             }
         }
@@ -349,7 +424,7 @@ impl Network {
         match &mut self.role {
             Role::Off => None,
             Role::Server { udp, .. } => udp.server().network_info(player),
-            Role::Client { udp, .. } => Some(udp.client().network_info()),
+            Role::Client { socket, .. } => Some(socket.client().network_info()),
         }
     }
 
@@ -404,9 +479,9 @@ impl Network {
                 }
                 read
             }
-            Role::Client { udp, told } => {
-                let read = udp.read(now);
-                let client = udp.client();
+            Role::Client { socket, told } => {
+                let read = socket.read(now);
+                let client = socket.client();
                 for channel in CHANNELS {
                     while let Some(message) = client.receive_message(channel) {
                         entry(&mut self.received, TO_CLIENT, None, &message);
@@ -496,14 +571,14 @@ impl Network {
                     }
                     _ => {}
                 },
-                (Role::Client { udp, .. }, TO_SERVER) => udp.client().send(channel, message),
+                (Role::Client { socket, .. }, TO_SERVER) => socket.client().send(channel, message),
                 _ => {}
             }
         };
 
         match &mut self.role {
             Role::Server { udp, .. } => udp.write(now),
-            Role::Client { udp, .. } => udp.write(now),
+            Role::Client { socket, .. } => socket.write(now),
             Role::Off => {}
         }
         result
@@ -516,7 +591,7 @@ impl Network {
         self.conditions = conditions;
         match &mut self.role {
             Role::Server { udp, .. } => udp.simulate(conditions),
-            Role::Client { udp, .. } => udp.simulate(conditions),
+            Role::Client { socket, .. } => socket.simulate(conditions),
             Role::Off => {}
         }
     }
@@ -545,11 +620,11 @@ impl Network {
     /// nothing elsewhere. Sent with the next [`send`](Self::send).
     pub fn replicate_out(&mut self, world: &mut World) {
         let now = self.now();
-        if let Role::Client { udp, .. } = &mut self.role {
+        if let Role::Client { socket, .. } = &mut self.role {
             if self.replication.due(now) {
                 let moved = self.replication.moved(world, now);
                 if !moved.is_empty() {
-                    udp.client().send(OWNED, moved);
+                    socket.client().send(OWNED, moved);
                 }
             }
             return;
@@ -650,6 +725,29 @@ fn connection() -> ConnectionConfig {
         client_channels_config: channels,
         ..ConnectionConfig::default()
     }
+}
+
+/// The WebSocket a player joins `address` over, where it joins over one: an address that says
+/// `ws://` or `wss://` as it is; and in a browser, which has no UDP, any other at its port,
+/// [`DEFAULT_PORT`] where it names none, over `wss://` on a page served over TLS, which may open
+/// no other, and `ws://` elsewhere. None for one joined over UDP.
+fn websocket_url(address: &str) -> Option<String> {
+    let address = address.trim();
+    if address.starts_with("ws://") || address.starts_with("wss://") {
+        return Some(address.to_owned());
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let scheme = if crate::web::page_is_secure() { "wss" } else { "ws" };
+        let at = if has_port(address) {
+            address.to_owned()
+        } else {
+            format!("{address}:{DEFAULT_PORT}")
+        };
+        Some(format!("{scheme}://{at}"))
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    None
 }
 
 /// `address` as the first machine it names, a numbered one, or one its name finds: the port
