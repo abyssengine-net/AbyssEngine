@@ -363,6 +363,16 @@ mod tests {
         take_transform(&mut BitReader::new(&bytes)).unwrap()
     }
 
+    /// The angle from `a` to `b` in degrees, from how far apart their numbers are: two unit
+    /// rotations `t` apart differ by 2 sin(t / 4). `Quat::angle_between` takes the acos of their
+    /// dot product in f32, where a dot a float step or two below one already reads as 0.04 to
+    /// 0.06 degrees, whichever way the platform rounds it.
+    fn degrees_between(a: Quat, b: Quat) -> f64 {
+        let (a, b) = (a.as_dquat(), b.as_dquat());
+        let b = if a.dot(b) < 0.0 { -b } else { b };
+        (4.0 * ((a - b).length() / 2.0).min(1.0).asin()).to_degrees()
+    }
+
     /// A Transform crosses with its translation and scale as they are and its rotation within a
     /// hundredth of a degree, an unturned one unturned; in 18 bytes where its scale is one.
     #[test]
@@ -377,8 +387,9 @@ mod tests {
         let negated = -Quat::from_rotation_y(0.5);
         let backwards = Quat::from_axis_angle(Vec3::X, -3.0);
         for rotation in [negated, backwards] {
-            let off = turned(Transform::from_rotation(rotation)).rotation.angle_between(rotation);
-            assert!(off.to_degrees() < 0.01, "{} degrees off", off.to_degrees());
+            let off =
+                degrees_between(turned(Transform::from_rotation(rotation)).rotation, rotation);
+            assert!(off < 0.01, "{off} degrees off");
         }
         for (axis, angle) in
             [(Vec3::Y, 0.5), (Vec3::new(1.0, 2.0, -3.0).normalize(), -2.9), (Vec3::X, 3.0)]
@@ -388,7 +399,7 @@ mod tests {
                 Transform { translation: Vec3::ZERO, rotation, scale: Vec3::new(2.0, 1.0, 0.5) };
             let crossed = turned(transform);
             assert_eq!(crossed.scale, transform.scale);
-            let off = crossed.rotation.angle_between(rotation).to_degrees();
+            let off = degrees_between(crossed.rotation, rotation);
             assert!(off < 0.01, "{off} degrees off");
         }
         assert_eq!(turned(Transform::from_rotation(-Quat::IDENTITY)).rotation, Quat::IDENTITY);
