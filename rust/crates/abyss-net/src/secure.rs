@@ -31,8 +31,17 @@ pub type Key = [u8; 32];
 /// How long the tag that signs what is sealed is, in bytes.
 pub const TAG: usize = 16;
 
-/// How long a sealed datagram's number is, in bytes.
+/// The most bytes a sealed datagram's number takes. It takes as few as it needs, low first, and
+/// the high four bits of its datagram's kind say how many: a few bytes saved on every datagram.
 pub const SEQUENCE: usize = 8;
+
+/// Where a datagram's kind is: after the two bytes that say it is the engine's (`link::MAGIC`).
+const KIND_AT: usize = crate::link::MAGIC.len();
+
+/// How many bytes `sequence` takes, low first: 1 to [`SEQUENCE`].
+fn sequence_length(sequence: u64) -> usize {
+    (SEQUENCE - sequence.leading_zeros() as usize / 8).max(1)
+}
 
 /// How many of the newest datagrams' numbers a side remembers having opened.
 pub const REPLAY_WINDOW: usize = 256;
@@ -102,16 +111,21 @@ impl Sealer {
         Self { cipher: cipher(key), next: 0 }
     }
 
-    /// Seals `plaintext` onto `datagram`: its number, what it carries encrypted and the tag, which
-    /// signs everything `datagram` held before as well.
+    /// Seals `plaintext` onto `datagram`, whose kind is its third byte: its number, what it carries
+    /// encrypted and the tag, which signs everything `datagram` held before as well, the number's
+    /// length in the kind among it.
     pub(crate) fn seal_onto(&mut self, datagram: &mut Vec<u8>, plaintext: &[u8]) {
         let sequence = self.next;
         self.next += 1;
+        let length = sequence_length(sequence);
+        if let Some(kind) = datagram.get_mut(KIND_AT) {
+            *kind = (*kind & 0x0F) | ((length as u8) << 4);
+        }
         let signed = datagram.len();
-        datagram.extend_from_slice(&sequence.to_be_bytes());
+        datagram.extend_from_slice(&sequence.to_le_bytes()[..length]);
         datagram.extend_from_slice(plaintext);
         let (head, rest) = datagram.split_at_mut(signed);
-        match seal(&self.cipher, sequence, head, &mut rest[SEQUENCE..]) {
+        match seal(&self.cipher, sequence, head, &mut rest[length..]) {
             Some(tag) => datagram.extend_from_slice(&tag),
             // Nothing the other side would open.
             None => datagram.clear(),
@@ -139,14 +153,20 @@ impl Opener {
         signed: usize,
         into: &'a mut Vec<u8>,
     ) -> Option<&'a [u8]> {
+        let length = usize::from(*datagram.get(KIND_AT)? >> 4);
+        if !(1..=SEQUENCE).contains(&length) {
+            return None;
+        }
         let rest = datagram.get(signed..)?;
-        let sealed_len = rest.len().checked_sub(SEQUENCE + TAG)?;
-        let sequence = u64::from_be_bytes(rest[..SEQUENCE].try_into().ok()?);
+        let sealed_len = rest.len().checked_sub(length + TAG)?;
+        let mut number = [0u8; SEQUENCE];
+        number[..length].copy_from_slice(&rest[..length]);
+        let sequence = u64::from_le_bytes(number);
         if self.opened_already(sequence) {
             return None;
         }
 
-        let (sealed, tag) = rest[SEQUENCE..].split_at(sealed_len);
+        let (sealed, tag) = rest[length..].split_at(sealed_len);
         into.clear();
         into.extend_from_slice(sealed);
         if !open(&self.cipher, sequence, &datagram[..signed], into, tag) {
@@ -226,8 +246,9 @@ impl std::fmt::Debug for Exchange {
 mod tests {
     use super::*;
 
+    /// A datagram of the engine's of kind 4, carrying `plaintext` sealed.
     fn sealed(sealer: &mut Sealer, plaintext: &[u8]) -> Vec<u8> {
-        let mut datagram = b"head".to_vec();
+        let mut datagram = b"AB\x04".to_vec();
         sealer.seal_onto(&mut datagram, plaintext);
         datagram
     }
@@ -242,18 +263,30 @@ mod tests {
 
         let datagram = sealed(&mut sealer, b"hello");
         assert!(!datagram.windows(5).any(|bytes| bytes == b"hello"));
-        assert_eq!(opener.open(&datagram, 4, &mut into), Some(&b"hello"[..]));
-        assert_eq!(opener.open(&datagram, 4, &mut into), None, "opened already");
+        assert_eq!(opener.open(&datagram, 3, &mut into), Some(&b"hello"[..]));
+        assert_eq!(opener.open(&datagram, 3, &mut into), None, "opened already");
 
         let datagram = sealed(&mut sealer, b"again");
         for at in 0..datagram.len() {
             let mut changed = datagram.clone();
             changed[at] ^= 1;
-            assert_eq!(opener.open(&changed, 4, &mut into), None, "byte {at} changed");
+            assert_eq!(opener.open(&changed, 3, &mut into), None, "byte {at} changed");
         }
-        assert_eq!(Opener::new(&[2; 32]).open(&datagram, 4, &mut into), None);
-        assert_eq!(opener.open(&datagram[..datagram.len() - 1], 4, &mut into), None);
-        assert_eq!(opener.open(&datagram, 4, &mut into), Some(&b"again"[..]));
+        assert_eq!(Opener::new(&[2; 32]).open(&datagram, 3, &mut into), None);
+        assert_eq!(opener.open(&datagram[..datagram.len() - 1], 3, &mut into), None);
+        assert_eq!(opener.open(&datagram, 3, &mut into), Some(&b"again"[..]));
+    }
+
+    /// A number takes as few bytes as it needs: one up to 255, eight for the largest.
+    #[test]
+    fn a_number_takes_the_bytes_it_needs() {
+        assert_eq!(sequence_length(0), 1);
+        assert_eq!(sequence_length(255), 1);
+        assert_eq!(sequence_length(256), 2);
+        assert_eq!(sequence_length(u64::MAX), 8);
+        let mut sealer = Sealer::new(&[1; 32]);
+        assert_eq!(sealed(&mut sealer, b"").len(), 3 + 1 + TAG);
+        assert_eq!(sealed(&mut sealer, b"")[2], 0x14);
     }
 
     /// Datagrams open in any order within the window; one older than the window does not.
@@ -265,12 +298,12 @@ mod tests {
 
         let datagrams: Vec<Vec<u8>> =
             (0..300u32).map(|n| sealed(&mut sealer, &n.to_be_bytes())).collect();
-        assert!(opener.open(&datagrams[10], 4, &mut into).is_some());
-        assert!(opener.open(&datagrams[3], 4, &mut into).is_some());
-        assert!(opener.open(&datagrams[299], 4, &mut into).is_some());
-        assert!(opener.open(&datagrams[44], 4, &mut into).is_some(), "within the window");
-        assert!(opener.open(&datagrams[43], 4, &mut into).is_none(), "older than the window");
-        assert!(opener.open(&datagrams[10], 4, &mut into).is_none(), "opened already");
+        assert!(opener.open(&datagrams[10], 3, &mut into).is_some());
+        assert!(opener.open(&datagrams[3], 3, &mut into).is_some());
+        assert!(opener.open(&datagrams[299], 3, &mut into).is_some());
+        assert!(opener.open(&datagrams[44], 3, &mut into).is_some(), "within the window");
+        assert!(opener.open(&datagrams[43], 3, &mut into).is_none(), "older than the window");
+        assert!(opener.open(&datagrams[10], 3, &mut into).is_none(), "opened already");
     }
 
     /// Two sides agree the same keys, each from its own secret and the other's public part; and a

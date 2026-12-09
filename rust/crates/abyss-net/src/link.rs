@@ -21,7 +21,8 @@
 //! # A datagram
 //!
 //! Two bytes that say it is the engine's, [`MAGIC`], then its kind, then what that carries; a
-//! sealed one carries its number, what it carries encrypted, and the tag that signs it all.
+//! sealed one carries its number, in as few bytes as it needs, which the high bits of its kind's
+//! byte count, what it carries encrypted, and the tag that signs it all.
 //!
 //! | Kind | Sent by | Sealed | Carries |
 //! | --- | --- | --- | --- |
@@ -225,7 +226,7 @@ impl Server {
     /// Takes a datagram that came from `from`. What is not the engine's, is not sealed by the
     /// player at that address, or comes from no player and asks nothing, is dropped.
     pub fn receive(&mut self, from: SocketAddr, datagram: &[u8]) {
-        let Some((&kind, _)) = opened(datagram) else {
+        let Some((kind, _)) = opened(datagram) else {
             return;
         };
         match kind {
@@ -343,7 +344,7 @@ impl Server {
         let open = self.key.is_none();
         let public = if open { 32 } else { 0 };
         let signed = HEADER + 8 + public + cookie_bytes(open);
-        if datagram.len() != signed + SEQUENCE + TAG {
+        if !(signed + 1 + TAG..=signed + SEQUENCE + TAG).contains(&datagram.len()) {
             return;
         }
         let body = &datagram[HEADER..signed];
@@ -764,7 +765,7 @@ impl Client {
 
     /// Takes a datagram that came from the server.
     pub fn receive(&mut self, datagram: &[u8]) {
-        let Some((&kind, body)) = opened(datagram) else {
+        let Some((kind, body)) = opened(datagram) else {
             return;
         };
 
@@ -1032,10 +1033,11 @@ fn head(kind: u8, capacity: usize) -> Vec<u8> {
     datagram
 }
 
-/// A datagram's kind and body, or nothing for one that is not the engine's.
-fn opened(datagram: &[u8]) -> Option<(&u8, &[u8])> {
+/// A datagram's kind and body, or nothing for one that is not the engine's. A sealed datagram's
+/// kind byte says how long its number is in its high bits (`secure`), which are not its kind.
+fn opened(datagram: &[u8]) -> Option<(u8, &[u8])> {
     let rest = datagram.strip_prefix(&MAGIC)?;
-    rest.split_first()
+    rest.split_first().map(|(&kind, body)| (kind & 0x0F, body))
 }
 
 /// The eight bytes at `at` as a number, as they were written: most significant first.

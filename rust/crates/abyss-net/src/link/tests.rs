@@ -272,7 +272,7 @@ fn a_lost_answer_is_given_again() {
         // The server's first taking of the player is lost.
         let mut lost = false;
         net.lose = Box::new(move |_, datagram| {
-            let first = datagram[2] == ACCEPTED && !lost;
+            let first = datagram[2] & 0x0F == ACCEPTED && !lost;
             lost |= first;
             first
         });
@@ -372,11 +372,15 @@ fn token(key: &Key, account: u64, data: &[u8], expires_in: i64, random: u8) -> V
 
 /// The number a sealed datagram was sealed with: its nonce.
 fn sequence_of(datagram: &[u8]) -> Option<u64> {
-    match datagram[2] {
-        RESPONSE => number(datagram, datagram.len() - TAG - SEQUENCE),
-        ACCEPTED | PAYLOAD | KEEP_ALIVE | DISCONNECT => number(datagram, HEADER),
-        _ => None,
-    }
+    let length = usize::from(datagram[2] >> 4);
+    let at = match datagram[2] & 0x0F {
+        RESPONSE => datagram.len() - TAG - length,
+        ACCEPTED | PAYLOAD | KEEP_ALIVE | DISCONNECT => HEADER,
+        _ => return None,
+    };
+    let mut number = [0u8; 8];
+    number[..length].copy_from_slice(&datagram[at..at + length]);
+    Some(u64::from_le_bytes(number))
 }
 
 /// What crosses is sealed: a message's words are in no datagram either way, with a server open to
@@ -424,7 +428,7 @@ fn a_changed_repeated_or_made_up_datagram_is_dropped() {
     net.now += FRAME;
     net.clients[player].update(net.now);
     let sent: Vec<Vec<u8>> = net.clients[player].take_datagrams().collect();
-    let payload = sent.iter().find(|datagram| datagram[2] == PAYLOAD).unwrap();
+    let payload = sent.iter().find(|datagram| datagram[2] & 0x0F == PAYLOAD).unwrap();
     let mut changed = payload.clone();
     let last = changed.len() - 1;
     changed[last] ^= 1;
@@ -454,7 +458,7 @@ fn asked_and_answered(server: &mut Server, client: &mut Client) -> (Vec<u8>, Vec
     client.receive(&answers[0].1);
     client.update(FRAME * 2);
     let given_back: Vec<Vec<u8>> = client.take_datagrams().collect();
-    assert_eq!(given_back[0][2], RESPONSE);
+    assert_eq!(given_back[0][2] & 0x0F, RESPONSE);
     (answers[0].1.clone(), given_back[0].clone())
 }
 
@@ -547,7 +551,9 @@ fn a_token_takes_one_seat_and_stays_spent() {
     let caught: Vec<Vec<u8>> = net
         .crossed
         .iter()
-        .filter(|(to_server, datagram)| *to_server && matches!(datagram[2], REQUEST | RESPONSE))
+        .filter(|(to_server, datagram)| {
+            *to_server && matches!(datagram[2] & 0x0F, REQUEST | RESPONSE)
+        })
         .map(|(_, datagram)| datagram.clone())
         .collect();
     for datagram in &caught {
@@ -573,7 +579,7 @@ fn no_two_datagrams_a_side_seals_share_a_nonce() {
         let mut net = Net::serving(4, key);
         let losing = std::rc::Rc::new(std::cell::Cell::new(true));
         let lose = losing.clone();
-        net.lose = Box::new(move |_, datagram| lose.get() && datagram[2] == ACCEPTED);
+        net.lose = Box::new(move |_, datagram| lose.get() && datagram[2] & 0x0F == ACCEPTED);
         let player = match key {
             None => net.join(PROTOCOL, 7),
             Some(key) => net.join_with(&token(&key, 3, b"", 60, 1), 7),
@@ -593,7 +599,8 @@ fn no_two_datagrams_a_side_seals_share_a_nonce() {
         net.server.disconnect(1);
         net.frames(2);
 
-        let accepted = net.crossed.iter().filter(|(_, datagram)| datagram[2] == ACCEPTED).count();
+        let accepted =
+            net.crossed.iter().filter(|(_, datagram)| datagram[2] & 0x0F == ACCEPTED).count();
         assert!(accepted > 10, "taken {accepted} times");
         for to_server in [true, false] {
             let numbers: Vec<u64> = net
