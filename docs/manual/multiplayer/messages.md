@@ -25,6 +25,10 @@ A game in a browser whose page is opened with `?join=` - `https://example.com/ga
 
 A page served over https may open only `wss://`, which is encrypted by TLS. The server speaks plain `ws://`, so put a proxy with a certificate in front of it, such as Caddy or nginx, that passes WebSockets on. A game in a browser joins, and cannot host or serve: a page cannot listen.
 
+## On phones
+
+iOS asks the player to allow the game onto their local network the first time it hosts or joins a game there, saying it is to play with other players on the network. A game that only joins servers on the internet is never asked. Android asks nothing.
+
 ## More players in the editor
 
 **Project Settings > Multiplayer** sets **Players in Play**, up to 4. With more than one, Play opens a window of the game for each other player, each a copy of it running on its own as the editor last built it, and Stop closes them. What each says in its log shows in **Logs**, from `player 2` on.

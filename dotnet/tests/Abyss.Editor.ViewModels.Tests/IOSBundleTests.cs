@@ -95,6 +95,7 @@ public sealed class IOSBundleTests : IDisposable
         Assert.Contains("<string>© ", plist, StringComparison.Ordinal);
         Assert.Contains("<key>CFBundleVersion</key>\n\t<string>1</string>", plist, StringComparison.Ordinal);
         Assert.Contains("<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>", plist, StringComparison.Ordinal);
+        Assert.Contains("<key>NSLocalNetworkUsageDescription</key>\n\t<string>To play with other players on this network.</string>", plist, StringComparison.Ordinal);
 
         // The scene life cycle: one scene of the application's role, no delegate, not several.
         System.Xml.Linq.XElement root = System.Xml.Linq.XDocument.Parse(plist).Root!.Element("dict")!;

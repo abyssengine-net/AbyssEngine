@@ -457,6 +457,11 @@ public static class IOSBundle
             Entry("NSHumanReadableCopyright", copyright);
         }
 
+        // iOS blocks a game's traffic to the machines of the player's own network - hosting, or
+        // joining one by its address there - until the player allows it, which it asks with this
+        // reason, at the first such datagram. A game that never plays over a network is never asked.
+        Entry("NSLocalNetworkUsageDescription", "To play with other players on this network.");
+
         // UIKit's scene life cycle, which an app built with the iOS 27 SDK launches only with: one
         // scene, of no delegate of its own, which winit attaches its window to
         // (rust/patches/winit, src/platform_impl/ios/window.rs).

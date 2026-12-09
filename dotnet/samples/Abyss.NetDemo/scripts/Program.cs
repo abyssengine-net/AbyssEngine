@@ -7,7 +7,8 @@ namespace Abyss.NetDemo;
 /// dotnet run --project dotnet/samples/Abyss.NetDemo -- --join 127.0.0.1     // join it
 /// dotnet run --project dotnet/samples/Abyss.NetDemo -- --serve --headless   // a dedicated server
 /// </code>
-/// In the game, H hosts, J joins this machine, Esc stops; W, A, S, D or the arrows move the dot.
+/// In the game, H hosts, J joins this machine, Esc stops; W, A, S, D or the arrows move the dot. Built for the web, its
+/// page opened with <c>?join=address</c> joins that server over a WebSocket; on a phone, it hosts as it starts.
 /// </remarks>
 internal static class Program
 {

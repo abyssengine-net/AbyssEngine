@@ -52,6 +52,9 @@ public sealed class Dots : IPlugin
     /// <summary>This player's own dot, marked.</summary>
     private ulong _marked;
 
+    /// <summary>Whether a phone hosted as it started.</summary>
+    private bool _phoneHosted;
+
     /// <inheritdoc/>
     public void Build(Schedule schedule)
     {
@@ -102,6 +105,17 @@ public sealed class Dots : IPlugin
     {
         GameNetwork network = context.Network;
         InputState input = _world.ReadInput();
+
+        // A phone, with no keys to press and no command line, hosts as it starts: join it from a computer with
+        // --join and the phone's address on the network.
+        if (!_phoneHosted && (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()))
+        {
+            _phoneHosted = true;
+            if (!network.IsActive)
+            {
+                network.Host();
+            }
+        }
 
         // Started and stopped from the keyboard.
         if (!network.IsActive && input.WasPressed(Key.H))
