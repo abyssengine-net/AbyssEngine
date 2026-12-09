@@ -146,7 +146,7 @@ public sealed class ProjectSettingsViewModel
     private static readonly string[] TimeFields = ["Fixed Timestep", "Maximum Allowed Timestep", "Time Scale", "Fixed Update", "Physics"];
 
     /// <summary>What Multiplayer's fields are called, which the search finds it by.</summary>
-    private static readonly string[] MultiplayerFields = ["Players in Play", "Connect Automatically", "Network", "Host", "Join"];
+    private static readonly string[] MultiplayerFields = ["Players in Play", "Connect Automatically", "Simulated Ping", "Simulated Packet Loss", "Lag", "Network", "Host", "Join"];
 
     /// <summary>What UI's fields are called, which the search finds it by.</summary>
     private static readonly string[] UiFields = ["Theme", "Style Sheet", "Reference Resolution", "Match", "Scale With Screen"];

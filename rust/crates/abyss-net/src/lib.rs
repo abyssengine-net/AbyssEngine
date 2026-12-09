@@ -29,3 +29,4 @@ pub use bytes::Bytes;
 pub use channel::{ChannelConfig, DefaultChannel, SendType};
 pub use connection::{Connection, ConnectionConfig, ConnectionStatus, NetworkInfo};
 pub use error::{ChannelError, DisconnectReason};
+pub use udp::Conditions;

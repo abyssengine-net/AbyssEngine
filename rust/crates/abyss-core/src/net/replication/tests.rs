@@ -428,3 +428,112 @@ fn a_server_glides_what_an_owner_moves() {
     assert!(seen.iter().any(|&x| x > 0.5 && x < 9.5), "it jumped: {seen:?}");
     assert!(seen.windows(2).all(|pair| pair[1] >= pair[0]), "it went back: {seen:?}");
 }
+
+/// A place in a scene whose entity the server despawned before a player joined is told the
+/// player, which despawns its own there: a pickup taken stays taken for a player who comes later.
+/// One whose entity is back, its scene loaded again, is not.
+#[test]
+fn a_player_that_joins_late_does_not_see_what_was_taken() {
+    let (network, address) = served(false);
+    let mut server = Side::new(network);
+    let door = door_in_scene(&mut server, "scenes/castle.scene", 3);
+    for _ in 0..3 {
+        server.frame();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    server.world.despawn(door);
+    for _ in 0..3 {
+        server.frame();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+
+    let mut network = Network::default();
+    network.join(&address, PROTOCOL, 23).unwrap();
+    let mut player = Side::new(network);
+    let theirs = door_in_scene(&mut player, "scenes/castle.scene", 3);
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].arrived.contains(&Arrived::Despawn(theirs.to_bits()))
+    });
+
+    // The scene again on the server: the place has its entity, and is no longer gone.
+    let again = server
+        .world
+        .query::<(Entity, &crate::scene::Scene)>()
+        .iter(&server.world)
+        .next()
+        .unwrap()
+        .0;
+    server.world.spawn((
+        Networked::default(),
+        crate::scene::InScene(again),
+        SceneEntityId(42),
+        Transform::default(),
+    ));
+    for _ in 0..5 {
+        server.frame();
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let mut network = Network::default();
+    network.join(&address, PROTOCOL, 24).unwrap();
+    let mut later = Side::new(network);
+    let kept = door_in_scene(&mut later, "scenes/castle.scene", 3);
+    frames(&mut [&mut server, &mut later], |sides| {
+        sides[1].world.get::<Networked>(kept).unwrap().id != 0
+    });
+    assert!(!later.arrived.contains(&Arrived::Despawn(kept.to_bits())));
+}
+
+/// An entity placed in a scene the player has not loaded yet, despawned by the server, is despawned
+/// on the player once the scene loads there.
+#[test]
+fn a_place_taken_before_its_scene_loads_is_taken_once_it_does() {
+    let (mut server, mut player) = joined();
+    let door = door_in_scene(&mut server, "scenes/castle.scene", 3);
+    for _ in 0..10 {
+        server.frame();
+        player.frame();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    server.world.despawn(door);
+    for _ in 0..10 {
+        server.frame();
+        player.frame();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+
+    let theirs = door_in_scene(&mut player, "scenes/castle.scene", 3);
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].arrived.contains(&Arrived::Despawn(theirs.to_bits()))
+    });
+}
+
+/// The scenes a player is told the server has, each time they change: scene files alone, by their
+/// paths inside the assets, whatever path the server loaded them by.
+#[test]
+fn a_player_is_told_the_scenes_the_server_has() {
+    let (mut server, mut player) = joined();
+    let scenes = |side: &Side| -> Vec<Vec<String>> {
+        side.arrived
+            .iter()
+            .filter_map(|arrived| match arrived {
+                Arrived::Scenes(told) => Some(told.clone()),
+                _ => None,
+            })
+            .collect()
+    };
+    let castle =
+        server.world.spawn(crate::scene::Scene { path: "scenes/castle.scene".to_owned() }).id();
+    server.world.spawn(crate::scene::Scene { path: "ui/hud.uidoc".to_owned() });
+    frames(&mut [&mut server, &mut player], |sides| !scenes(sides[1]).is_empty());
+    assert_eq!(scenes(&player).last().unwrap(), &["scenes/castle.scene"]);
+
+    server
+        .world
+        .spawn(crate::scene::Scene { path: r"C:\Castle\assets\scenes\cellar.scene".to_owned() });
+    frames(&mut [&mut server, &mut player], |sides| scenes(sides[1]).len() == 2);
+    assert_eq!(scenes(&player)[1], ["scenes/castle.scene", "scenes/cellar.scene"]);
+
+    server.world.despawn(castle);
+    frames(&mut [&mut server, &mut player], |sides| scenes(sides[1]).len() == 3);
+    assert_eq!(scenes(&player)[2], ["scenes/cellar.scene"]);
+}

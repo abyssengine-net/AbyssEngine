@@ -36,6 +36,12 @@ public sealed class ReplicationTests : IDisposable
     /// <summary>A ship its owner moves.</summary>
     private const string Glider = "prefabs/glider.prefab";
 
+    /// <summary>A level the server loads.</summary>
+    private const string Castle = "scenes/castle.scene";
+
+    /// <summary>A scene a player loads of its own.</summary>
+    private const string Cellar = "scenes/cellar.scene";
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-replication-{Guid.NewGuid():N}");
     private readonly List<World> _worlds = [];
 
@@ -56,6 +62,13 @@ public sealed class ReplicationTests : IDisposable
         File.WriteAllText(Path.Combine(_root, Ship), SceneJson.ToJson(ship));
         ship.Entities[0].Components[0] = new SceneComponent { Name = "Networked", Fields = [new SceneField("owner_moves", [1])] };
         File.WriteAllText(Path.Combine(_root, Glider), SceneJson.ToJson(ship));
+        Directory.CreateDirectory(Path.Combine(_root, "scenes"));
+        foreach (string level in (string[])[Castle, Cellar])
+        {
+            var scene = new SceneDocument();
+            scene.Entities.Add(new SceneEntity { Id = 1, Name = Path.GetFileNameWithoutExtension(level) });
+            File.WriteAllText(Path.Combine(_root, level), SceneJson.ToJson(scene));
+        }
     }
 
     public void Dispose()
@@ -230,6 +243,31 @@ public sealed class ReplicationTests : IDisposable
 
         Frames([server, player], () => Copies(server) is [{ Position.X: 4f }]);
     }
+
+    /// <summary>
+    /// A player has the scenes its server has: one it lacks loaded beside its own, and unloaded as the server unloads it;
+    /// a scene of its own the server never had stays.
+    /// </summary>
+    [Fact]
+    public void APlayerHasTheScenesItsServerHas()
+    {
+        World server = Game();
+        World player = Game();
+        player.SceneLoader.Load(Cellar, SceneMode.Additive);
+        server.Network.Serve(port: 0);
+        SceneId castle = server.SceneLoader.Load(Castle);
+        Frames([server], () => server.SceneLoader.StateOf(castle) == SceneState.Active);
+
+        player.Network.Join($"127.0.0.1:{server.Network.Port}");
+        Frames([server, player], () => PathsOf(player).Contains(Castle));
+        Assert.Contains(Cellar, PathsOf(player));
+
+        server.SceneLoader.Unload(castle);
+        Frames([server, player], () => !PathsOf(player).Contains(Castle));
+        Assert.Contains(Cellar, PathsOf(player));
+    }
+
+    private static List<string> PathsOf(World world) => [.. world.Scenes().Select(world.ScenePath)];
 
     /// <summary>An entity a copied value names is, on a player, the player's copy of that entity.</summary>
     [Fact]

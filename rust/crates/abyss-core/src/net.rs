@@ -25,6 +25,7 @@
 //! | [`DISCONNECTED`] | why (`u8`) |
 //! | [`SPAWN`] | the server's number for an entity (`u64`), its prefab (two `u64`s), where it is (three `f32`s) and how it is turned (four) |
 //! | [`DESPAWN`] | the entity (`u64`) |
+//! | [`SCENES_TOLD`] | the length of what follows (`u32`): how many scenes the server has loaded (`u32`), and each one's path inside the assets, its length (`u32`) and its UTF-8 |
 //!
 //! What to send ([`Network::send`]):
 //!
@@ -45,7 +46,7 @@ use std::net::{SocketAddr, ToSocketAddrs};
 use std::time::{Duration, Instant};
 
 use abyss_net::link::{Client, ClientId, ClientStatus, LinkSetup, Server, ServerEvent};
-use abyss_net::udp::{UdpClient, UdpServer};
+use abyss_net::udp::{Conditions, UdpClient, UdpServer};
 use abyss_net::{
     Bytes, ChannelConfig, ConnectionConfig, DefaultChannel, DisconnectReason, NetworkInfo, SendType,
 };
@@ -78,6 +79,8 @@ pub const TO_ALL: u8 = 8;
 pub const SPAWN: u8 = 9;
 /// An entity a server copied to this player that it despawned.
 pub const DESPAWN: u8 = 10;
+/// The scenes this player's server has loaded, which it is to have too: see [`replication`].
+pub const SCENES_TOLD: u8 = 11;
 
 /// The channel replication crosses on, its own and reliable in order: see [`replication`].
 pub const REPLICATION: u8 = 4;
@@ -132,6 +135,8 @@ pub struct Network {
     told: Vec<u8>,
     /// What a server copies to its players, and what a player keeps of it.
     replication: replication::Replication,
+    /// The worse network it makes on purpose, kept across serving and joining.
+    conditions: Conditions,
 }
 
 #[derive(Default)]
@@ -226,8 +231,9 @@ impl Network {
         let mut server = Server::new(setup, remote as usize, Duration::ZERO);
         let host = hosts.then(|| server.reserve());
         let address = SocketAddr::from(([0, 0, 0, 0], port));
-        let udp = UdpServer::bind(address, server)
+        let mut udp = UdpServer::bind(address, server)
             .map_err(|why| AbyssError::Network(format!("cannot serve on port {port}: {why}")))?;
+        udp.simulate(self.conditions);
         let port = udp.local_addr().map_or(port, |address| address.port());
 
         self.started = Some(Instant::now());
@@ -258,8 +264,9 @@ impl Network {
         self.stop();
 
         let setup = LinkSetup { protocol, connection: connection(), ..LinkSetup::default() };
-        let udp = UdpClient::connect(server, Client::new(setup, nonce, Duration::ZERO))
+        let mut udp = UdpClient::connect(server, Client::new(setup, nonce, Duration::ZERO))
             .map_err(|why| AbyssError::Network(format!("cannot join {address}: {why}")))?;
+        udp.simulate(self.conditions);
         self.started = Some(Instant::now());
         self.role = Role::Client { udp: Box::new(udp), told: ClientStatus::Connecting };
         bevy_log::info!("joining {server}");
@@ -272,11 +279,14 @@ impl Network {
         match std::mem::take(&mut self.role) {
             Role::Off => {}
             Role::Server { mut udp, .. } => {
+                // Its goodbyes said at once, not held as a worse network would.
+                udp.simulate(Conditions::default());
                 udp.server().disconnect_all();
                 udp.write(now);
                 bevy_log::info!("stopped serving");
             }
             Role::Client { mut udp, .. } => {
+                udp.simulate(Conditions::default());
                 udp.client().disconnect();
                 udp.write(now);
                 bevy_log::info!("left the server");
@@ -457,6 +467,24 @@ impl Network {
             Role::Off => {}
         }
         result
+    }
+
+    /// Makes the network worse than it is, on purpose: each datagram this side sends held for
+    /// `conditions.delay` and a share of them lost, now and whenever it serves or joins; the default
+    /// for the network as it is.
+    pub fn simulate(&mut self, conditions: Conditions) {
+        self.conditions = conditions;
+        match &mut self.role {
+            Role::Server { udp, .. } => udp.simulate(conditions),
+            Role::Client { udp, .. } => udp.simulate(conditions),
+            Role::Off => {}
+        }
+    }
+
+    /// The worse network it makes on purpose; the default for none.
+    #[must_use]
+    pub fn conditions(&self) -> Conditions {
+        self.conditions
     }
 
     /// Copies `component` of each [`Networked`](replication::Networked) entity from a server to its
@@ -735,6 +763,23 @@ impl crate::world::AbyssWorld {
     pub fn net_bind(&mut self, id: u64, entity: u64) -> AbyssResult<()> {
         let entity = crate::world::entity_of(entity)?;
         self.with_network(|network, world| network.bind(world, id, entity))
+    }
+
+    /// Makes the network worse than it is, on purpose: each datagram sent held `delay` seconds and
+    /// a `loss` share of them, 0 to 1, lost; see [`Network::simulate`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::InvalidChoice`] for a delay outside 0 to 10 seconds or a loss outside 0 to 1, and
+    /// as [`try_bevy_world_mut`](Self::try_bevy_world_mut).
+    pub fn net_simulate(&mut self, delay: f32, loss: f32) -> AbyssResult<()> {
+        if !(0.0..=10.0).contains(&delay) || !(0.0..=1.0).contains(&loss) {
+            return Err(AbyssError::InvalidChoice(format!(
+                "a worse network holds what it sends 0 to 10 seconds and loses 0 to all of it, not {delay} s and {loss}"
+            )));
+        }
+        let conditions = Conditions { delay: Duration::from_secs_f32(delay), loss };
+        self.with_network(|network, _| network.simulate(conditions))
     }
 
     /// Gives a server's `entity` to the player `owner`; see [`Network::own`].

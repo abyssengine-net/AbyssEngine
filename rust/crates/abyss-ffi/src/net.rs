@@ -275,6 +275,25 @@ pub unsafe extern "C" fn abyss_net_bind(world: *mut AbyssWorldHandle, id: u64, e
     })
 }
 
+/// Makes the network worse than it is, on purpose: each datagram this side sends held `delay`
+/// seconds, 0 to 10, and a `loss` share of them, 0 to 1, lost; 0 and 0 for the network as it is.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_net_simulate(
+    world: *mut AbyssWorldHandle,
+    delay: f32,
+    loss: f32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.net_simulate(delay, loss)
+    })
+}
+
 /// Gives a server's `entity` to the player `owner`, as the server next sends what changed.
 ///
 /// # Safety

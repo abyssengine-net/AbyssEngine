@@ -97,6 +97,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_net_bind(nint world, ulong id, ulong entity);
 
+    /// <summary>Makes the network worse than it is, on purpose: each datagram sent held a delay, in seconds, and a share of them lost.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_net_simulate(nint world, float delay, float loss);
+
     /// <summary>Gives a server's entity to a player.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

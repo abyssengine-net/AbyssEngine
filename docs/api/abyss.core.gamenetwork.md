@@ -80,6 +80,22 @@ public ulong Protocol { get; }
 
 The number a player and its server agree on to play together, made of the game's Product, its Version and the engine's version: a player whose number differs is refused.
 
+### SimulatedPing
+
+```csharp
+public float SimulatedPing { get; private set; }
+```
+
+The time a worse network made on purpose adds to a round trip, in seconds; 0 for the network as it is. See [`GameNetwork.Simulate`](abyss.core.gamenetwork.md#simulate).
+
+### SimulatedLoss
+
+```csharp
+public float SimulatedLoss { get; private set; }
+```
+
+The share of what this copy sends that a worse network made on purpose loses, 0 to 1. See [`GameNetwork.Simulate`](abyss.core.gamenetwork.md#simulate).
+
 ## Methods
 
 ### Host
@@ -134,6 +150,25 @@ Joins the server at `address` as a player: [`NetClient.IsConnected`](abyss.core.
 
 - `ArgumentException`: No address.
 - `AbyssException`: `AbyssStatus.Network` where it names no machine.
+
+### Simulate
+
+```csharp
+public void Simulate(float ping, float loss)
+```
+
+Makes the network worse than it is, on purpose, to try the game on one machine as players far away would play it: what this copy sends held for half of `ping` - so a round trip between two copies that both make it is that much longer - and a `loss` share of it lost. Kept across hosting, serving and joining; 0 and 0 for the network as it is.
+
+**Parameters**
+
+- `ping`: Seconds more to a round trip, 0 to 20.
+- `loss`: The share of what is sent lost, 0 to 1.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: A ping outside 0 to 20 seconds, or a loss outside 0 to 1.
+
+The editor's Play makes it as Project Settings' Multiplayer says, and a built game as `--ping` and `--loss` on its command line do.
 
 ### Stop
 

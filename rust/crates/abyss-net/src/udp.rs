@@ -7,7 +7,14 @@
 //! back as unreachable - a player's game closed while the server still wrote to it (WSAECONNRESET,
 //! "the remote host was unreachable" for a datagram socket). Nothing is broken, and the next read
 //! goes on, so the read loop does.
+//!
+//! # A worse network, on purpose
+//!
+//! [`Conditions`] make a socket's sending worse than the network is, to try a game as players far
+//! away play it on one machine: each datagram held for a while before it goes, and a share of them
+//! lost, as the dice say.
 
+use std::collections::VecDeque;
 use std::io;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::time::Duration;
@@ -18,12 +25,101 @@ use crate::link::{Client, Server};
 /// header ([`crate::link`]).
 const LARGEST: usize = 1500;
 
+/// A network worse than the one there is: what a socket's sending is made, to try a game on one
+/// machine as players far away would play it. The default is the network as it is.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Conditions {
+    /// How long each datagram sent is held before it goes.
+    pub delay: Duration,
+    /// The share of datagrams sent that are lost, 0 to 1.
+    pub loss: f32,
+}
+
+/// What [`Conditions`] make of a socket's sending: the datagrams held, each with when it goes and
+/// where, and the dice that lose some.
+#[derive(Debug)]
+struct Held {
+    conditions: Conditions,
+    waiting: VecDeque<(Duration, SocketAddr, Vec<u8>)>,
+    dice: u64,
+}
+
+impl Held {
+    fn new(seed: u64) -> Self {
+        // xorshift has no state of zero.
+        Self { conditions: Conditions::default(), waiting: VecDeque::new(), dice: seed | 1 }
+    }
+
+    /// Sends `datagrams`, given `now`, as the conditions say - those lost left out, the rest held
+    /// for the delay - and those held that are due; all in the order given.
+    fn pass(
+        &mut self,
+        now: Duration,
+        datagrams: impl IntoIterator<Item = (SocketAddr, Vec<u8>)>,
+        mut send: impl FnMut(SocketAddr, &[u8]),
+    ) {
+        for (to, datagram) in datagrams {
+            if self.lost() {
+                continue;
+            }
+            if self.conditions.delay.is_zero() && self.waiting.is_empty() {
+                send(to, &datagram);
+            } else {
+                self.waiting.push_back((now + self.conditions.delay, to, datagram));
+            }
+        }
+        while self.waiting.front().is_some_and(|(due, ..)| *due <= now) {
+            if let Some((_, to, datagram)) = self.waiting.pop_front() {
+                send(to, &datagram);
+            }
+        }
+    }
+
+    /// Whether the next datagram is lost.
+    fn lost(&mut self) -> bool {
+        if self.conditions.loss <= 0.0 {
+            return false;
+        }
+        self.dice ^= self.dice << 13;
+        self.dice ^= self.dice >> 7;
+        self.dice ^= self.dice << 17;
+        let roll = (self.dice >> 11) as f64 / (1u64 << 53) as f64;
+        roll < f64::from(self.conditions.loss)
+    }
+
+    /// Makes the network `conditions`; with no delay, what is held goes at once.
+    fn make(&mut self, conditions: Conditions, mut send: impl FnMut(SocketAddr, &[u8])) {
+        self.conditions = conditions;
+        if conditions.delay.is_zero() {
+            for (_, to, datagram) in self.waiting.drain(..) {
+                send(to, &datagram);
+            }
+        }
+    }
+}
+
+/// Sends `datagram` to `to` on `socket`; one the system will not send is said in the log and
+/// dropped, as a lost one.
+fn send_on(socket: &UdpSocket, to: SocketAddr, datagram: &[u8]) {
+    if let Err(error) = socket.send_to(datagram, to) {
+        log::warn!("a datagram to {to} was not sent: {error}");
+    }
+}
+
+/// A seed for the dice, different each run.
+fn seed() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0x9E37_79B9_7F4A_7C15, |since| since.as_nanos() as u64)
+}
+
 /// A server on a UDP socket.
 #[derive(Debug)]
 pub struct UdpServer {
     socket: UdpSocket,
     server: Server,
     buffer: Vec<u8>,
+    held: Held,
 }
 
 impl UdpServer {
@@ -36,7 +132,14 @@ impl UdpServer {
     pub fn bind(address: SocketAddr, server: Server) -> io::Result<Self> {
         let socket = UdpSocket::bind(address)?;
         socket.set_nonblocking(true)?;
-        Ok(Self { socket, server, buffer: vec![0; LARGEST] })
+        Ok(Self { socket, server, buffer: vec![0; LARGEST], held: Held::new(seed()) })
+    }
+
+    /// Makes its sending `conditions`: a worse network, or with the default, the network as it is,
+    /// what is held sent at once.
+    pub fn simulate(&mut self, conditions: Conditions) {
+        let socket = &self.socket;
+        self.held.make(conditions, |to, datagram| send_on(socket, to, datagram));
     }
 
     /// Where the socket listens: the port the system picked, where it was asked to.
@@ -75,11 +178,9 @@ impl UdpServer {
     /// datagram the system will not send is said in the log and dropped, as a lost one.
     pub fn write(&mut self, now: Duration) {
         self.server.update(now);
-        for (to, datagram) in self.server.take_datagrams() {
-            if let Err(error) = self.socket.send_to(&datagram, to) {
-                log::warn!("a datagram to {to} was not sent: {error}");
-            }
-        }
+        let socket = &self.socket;
+        self.held
+            .pass(now, self.server.take_datagrams(), |to, datagram| send_on(socket, to, datagram));
     }
 
     /// Reads, then moves the clock on and sends: a frame with nothing in between.
@@ -101,6 +202,7 @@ pub struct UdpClient {
     client: Client,
     server: SocketAddr,
     buffer: Vec<u8>,
+    held: Held,
 }
 
 impl UdpClient {
@@ -116,7 +218,14 @@ impl UdpClient {
         };
         let socket = UdpSocket::bind(any)?;
         socket.set_nonblocking(true)?;
-        Ok(Self { socket, client, server, buffer: vec![0; LARGEST] })
+        Ok(Self { socket, client, server, buffer: vec![0; LARGEST], held: Held::new(seed()) })
+    }
+
+    /// Makes its sending `conditions`: a worse network, or with the default, the network as it is,
+    /// what is held sent at once.
+    pub fn simulate(&mut self, conditions: Conditions) {
+        let socket = &self.socket;
+        self.held.make(conditions, |to, datagram| send_on(socket, to, datagram));
     }
 
     /// The player, for what is sent and what arrived.
@@ -149,11 +258,9 @@ impl UdpClient {
     /// Moves the player's clock on to `now` and sends what it packed: what a frame does last.
     pub fn write(&mut self, now: Duration) {
         self.client.update(now);
-        for datagram in self.client.take_datagrams() {
-            if let Err(error) = self.socket.send_to(&datagram, self.server) {
-                log::warn!("a datagram to the server was not sent: {error}");
-            }
-        }
+        let (socket, server) = (&self.socket, self.server);
+        let datagrams = self.client.take_datagrams().map(|datagram| (server, datagram));
+        self.held.pass(now, datagrams, |to, datagram| send_on(socket, to, datagram));
     }
 
     /// Reads, then moves the clock on and sends: a frame with nothing in between.
@@ -173,6 +280,34 @@ mod tests {
     use std::time::Instant;
 
     use super::*;
+
+    /// Held datagrams go once their delay is over, in order; with no delay, at once; a share of them
+    /// lost as the loss says; and what is held goes at once as the delay is taken away.
+    #[test]
+    fn conditions_hold_and_lose_what_is_sent() {
+        let to: SocketAddr = (Ipv4Addr::LOCALHOST, 1).into();
+        let mut held = Held::new(7);
+        let mut sent = Vec::new();
+        held.pass(Duration::ZERO, [(to, vec![1])], |_, datagram| sent.push(datagram[0]));
+        assert_eq!(sent, [1]);
+
+        held.make(Conditions { delay: Duration::from_millis(100), loss: 0.0 }, |_, _| {});
+        held.pass(Duration::from_millis(10), [(to, vec![2]), (to, vec![3])], |_, datagram| {
+            sent.push(datagram[0])
+        });
+        held.pass(Duration::from_millis(50), [(to, vec![4])], |_, datagram| sent.push(datagram[0]));
+        assert_eq!(sent, [1]);
+        held.pass(Duration::from_millis(110), [], |_, datagram| sent.push(datagram[0]));
+        assert_eq!(sent, [1, 2, 3]);
+        held.make(Conditions::default(), |_, datagram| sent.push(datagram[0]));
+        assert_eq!(sent, [1, 2, 3, 4]);
+
+        held.make(Conditions { delay: Duration::ZERO, loss: 0.25 }, |_, _| {});
+        let mut arrived = 0;
+        let many = (0..4000).map(|_| (to, vec![0]));
+        held.pass(Duration::from_secs(1), many, |_, _| arrived += 1);
+        assert!((2800..3200).contains(&arrived), "{arrived} of 4000 arrived");
+    }
     use crate::DefaultChannel;
     use crate::link::{ClientStatus, LinkSetup, ServerEvent};
 

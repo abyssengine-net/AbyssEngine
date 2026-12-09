@@ -16,6 +16,8 @@ pub(super) enum Arrived {
     /// The server's number for an entity, its prefab, and where it is built and how turned.
     Spawn(u64, [u64; 2], [f32; 3], [f32; 4]),
     Despawn(u64),
+    /// The scenes the server has loaded, by their paths inside the assets.
+    Scenes(Vec<String>),
 }
 
 pub(super) fn read(batch: &[u8]) -> Vec<Arrived> {
@@ -43,6 +45,15 @@ pub(super) fn read(batch: &[u8]) -> Vec<Arrived> {
                 Arrived::Spawn(id, prefab, [x, y, z], [rx, ry, rz, rw])
             }
             DESPAWN => Arrived::Despawn(reader.number().unwrap()),
+            SCENES_TOLD => {
+                let mut told = Reader(reader.message().unwrap());
+                let count = told.word().unwrap();
+                Arrived::Scenes(
+                    (0..count)
+                        .map(|_| String::from_utf8(told.message().unwrap().to_vec()).unwrap())
+                        .collect(),
+                )
+            }
             other => panic!("no entry of kind {other}"),
         });
     }
@@ -306,4 +317,34 @@ fn a_wrong_batch_is_refused() {
         Err(AbyssError::InvalidChoice(_))
     ));
     assert_eq!(read(server.receive().unwrap()), [Arrived::ToServer(1, b"kept".to_vec())]);
+}
+
+/// A worse network made on purpose holds what each side sends: a round trip as long as both sides'
+/// delays at least, kept across a stop and a join.
+#[test]
+fn a_worse_network_holds_what_is_sent() {
+    let held = Conditions { delay: Duration::from_millis(50), loss: 0.0 };
+    let (mut server, address) = served(false);
+    server.simulate(held);
+    let mut player = Network::default();
+    player.simulate(held);
+    player.stop();
+    assert_eq!(player.conditions(), held);
+    player.join(&address, PROTOCOL, 14).unwrap();
+    frames(&mut [&mut server, &mut player], |seen| seen[1].contains(&Arrived::Connected(1)));
+
+    let started = Instant::now();
+    loop {
+        for side in [&mut server, &mut player] {
+            side.receive().unwrap();
+            side.send(&Sending::default().for_server(2, b"hello").0).unwrap();
+        }
+        let measured = player.stats(0).unwrap().rtt;
+        if measured > 0.0 {
+            assert!(measured >= 0.09, "a round trip of {measured} s through 100 ms of delay");
+            break;
+        }
+        assert!(started.elapsed() < Duration::from_secs(5), "no round trip measured");
+        std::thread::sleep(Duration::from_millis(2));
+    }
 }

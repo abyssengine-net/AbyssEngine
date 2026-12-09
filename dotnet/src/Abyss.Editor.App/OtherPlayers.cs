@@ -33,6 +33,7 @@ internal static partial class OtherPlayers
     internal static void Start(World world, MultiplayerSettings settings, string? built, string home, ICollection<string> notes)
     {
         Stop();
+        world.Network.Simulate(settings.SimulatedPing / 1000f, settings.SimulatedLoss / 100f);
         int others = settings.PlayersInPlay - 1;
         if (others < 1)
         {
@@ -68,6 +69,14 @@ internal static partial class OtherPlayers
             {
                 start.ArgumentList.Add("--join");
                 start.ArgumentList.Add(join);
+            }
+
+            if (settings.SimulatedPing > 0 || settings.SimulatedLoss > 0)
+            {
+                start.ArgumentList.Add("--ping");
+                start.ArgumentList.Add(settings.SimulatedPing.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                start.ArgumentList.Add("--loss");
+                start.ArgumentList.Add(settings.SimulatedLoss.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
 
             try

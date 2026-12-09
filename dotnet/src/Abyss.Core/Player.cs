@@ -217,8 +217,9 @@ public static class Player
 
     /// <summary>
     /// Starts the game's network as its command line says: <c>--join address</c> joins the server there, <c>--host</c>
-    /// hosts and <c>--serve</c> serves, on <c>--port</c> or <see cref="GameNetwork.DefaultPort"/>; nothing for none. One
-    /// that cannot start is said in the log, and the game plays on with no network.
+    /// hosts and <c>--serve</c> serves, on <c>--port</c> or <see cref="GameNetwork.DefaultPort"/>; nothing for none. With
+    /// <c>--ping milliseconds</c> and <c>--loss percent</c>, over a worse network made on purpose
+    /// (<see cref="GameNetwork.Simulate"/>). One that cannot start is said in the log, and the game plays on with no network.
     /// </summary>
     internal static void StartNetwork(World world, IReadOnlyList<string> args)
     {
@@ -227,6 +228,13 @@ public static class Player
             : GameNetwork.DefaultPort;
         try
         {
+            float ping = Number(Named(args, "--ping")) / 1000f;
+            float loss = Number(Named(args, "--loss")) / 100f;
+            if (ping > 0f || loss > 0f)
+            {
+                world.Network.Simulate(ping, loss);
+            }
+
             if (Named(args, "--join") is { Length: > 0 } address)
             {
                 world.Network.Join(address);
@@ -245,6 +253,10 @@ public static class Player
             Log.Write(LogSeverity.Error, "network", $"the network the command line asks for could not start: {refused.Message}");
         }
     }
+
+    /// <summary>A whole number the command line gives, 0 for none or one that is not.</summary>
+    private static int Number(string? given) =>
+        int.TryParse(given, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int number) ? number : 0;
 
     /// <summary>The pack the command line names after <c>--pack</c>, wherever among its arguments; null for none.</summary>
     private static string? PackNamed(IReadOnlyList<string> args) => Named(args, "--pack");

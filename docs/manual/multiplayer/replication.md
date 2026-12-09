@@ -20,7 +20,11 @@ Each player builds its own instance of the same prefab, where the server placed 
 
 ## In a scene
 
-An entity placed in a scene, such as a door or a pickup, can be networked too: add **Networked** to it in the scene. Every copy of the game that loads the scene has the entity already, so nothing is built for it. Each player's entity at the same place in the same scene follows the server's, and goes as the server despawns it, as a pickup taken does.
+An entity placed in a scene, such as a door or a pickup, can be networked too: add **Networked** to it in the scene. Every copy of the game that loads the scene has the entity already, so nothing is built for it. Each player's entity at the same place in the same scene follows the server's, and goes as the server despawns it, as a pickup taken does. A player who joins later, or loads the scene later, finds it gone too.
+
+## The server's levels
+
+Players are in the server's levels. As the server loads a scene, each player loads it too, beside its own scenes, and as the server unloads one, each player unloads it. So a level change is the server's alone to make: load the next level on the server, and every player follows. A scene a player loads of its own, such as its interface, the server never had, so it stays.
 
 ## Who it belongs to
 

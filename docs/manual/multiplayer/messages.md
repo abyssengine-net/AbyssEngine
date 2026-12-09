@@ -23,6 +23,8 @@ A built game started with `--host`, `--serve` or `--join address` on its command
 
 With **Connect Automatically**, Play hosts by itself and every other window joins it, before the game's code runs, so every player is connected as the game starts. Turn it off for a game whose own menu hosts and joins.
 
+**Simulated Ping** and **Simulated Packet Loss** make Play's network worse on purpose, every player's, to try the game as players far away would play it: milliseconds more to each round trip, and the percent of packets lost. A game makes the same with `world.Network.Simulate(ping, loss)`, and a built game with `--ping 150 --loss 5` on its command line.
+
 ## Messages
 
 Mark a `partial` struct `[NetMessage]` to send it. It crosses as its bytes, so it holds numbers, `bool`s, vectors, enums, fixed texts and structs of these, but no `string`, array or class.

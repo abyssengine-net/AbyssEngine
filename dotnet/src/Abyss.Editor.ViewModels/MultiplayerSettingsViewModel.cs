@@ -35,6 +35,12 @@ public sealed class MultiplayerSettingsViewModel
     /// <summary>Whether, with more than one player, the editor's Play hosts by itself and every other window joins it.</summary>
     public bool ConnectAutomatically => _settings.ConnectAutomatically;
 
+    /// <summary>Milliseconds a worse network made on purpose adds to each round trip in Play.</summary>
+    public int SimulatedPing => _settings.SimulatedPing;
+
+    /// <summary>The percent of packets a worse network made on purpose loses in Play.</summary>
+    public int SimulatedLoss => _settings.SimulatedLoss;
+
     /// <summary>The settings as they are now, for Play to start with: a copy.</summary>
     public MultiplayerSettings Current => _settings.Copy();
 
@@ -79,6 +85,32 @@ public sealed class MultiplayerSettingsViewModel
         }
 
         _settings.ConnectAutomatically = connect;
+        Write();
+    }
+
+    /// <summary>Adds <paramref name="milliseconds"/> to each round trip in Play, held to 0 to <see cref="MultiplayerSettings.LongestPing"/>.</summary>
+    public void SetSimulatedPing(int milliseconds)
+    {
+        int held = Math.Clamp(milliseconds, 0, MultiplayerSettings.LongestPing);
+        if (WhyNot is not null || held == _settings.SimulatedPing)
+        {
+            return;
+        }
+
+        _settings.SimulatedPing = held;
+        Write();
+    }
+
+    /// <summary>Loses <paramref name="percent"/> of the packets in Play, held to 0 to <see cref="MultiplayerSettings.MostLoss"/>.</summary>
+    public void SetSimulatedLoss(int percent)
+    {
+        int held = Math.Clamp(percent, 0, MultiplayerSettings.MostLoss);
+        if (WhyNot is not null || held == _settings.SimulatedLoss)
+        {
+            return;
+        }
+
+        _settings.SimulatedLoss = held;
         Write();
     }
 

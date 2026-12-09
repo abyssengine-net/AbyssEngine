@@ -701,7 +701,11 @@ internal static partial class Program
 
         // The players Project Settings' Multiplayer asks for besides the editor's, each a copy of the game in a window of
         // its own, hosted and joined before the game's code runs where they connect by themselves; closed at Stop.
-        play.Join(new PlayPart("The game's other players", PlayPhase.Settings, notes => OtherPlayers.Start(world, editor.Multiplayer.Current, scripts.Built, editor.Project.Home, notes), OtherPlayers.Stop));
+        play.Join(new PlayPart("The game's other players", PlayPhase.Settings, notes => OtherPlayers.Start(world, editor.Multiplayer.Current, scripts.Built, editor.Project.Home, notes), () =>
+        {
+            OtherPlayers.Stop();
+            world.Network.Simulate(0f, 0f);
+        }));
 
         // The settings its code declares, as their files say, which the snapshot Play takes keeps; at Stop, a
         // page's edit while it played included.

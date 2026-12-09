@@ -24,6 +24,8 @@
 //! | [`REMOVED`] | the entity's number, the component's key (`u64`) |
 //! | [`DESPAWNED`] | the entity's number |
 //! | [`TIME`] | when the server compared, in seconds of its clock (`f64`): first, and of what follows |
+//! | [`GONE`] | a place in a scene whose entity the server despawned: the key of the scene's path and the entity's id in it (`u64`s) |
+//! | [`SCENES`] | the scenes the server has loaded: how many (`u32`), and each one's path inside the assets, its length (`u32`) and its UTF-8 |
 //!
 //! A value is its component's key (`u64`), its length (`u32`) and its bytes: a C# component's as
 //! they are, but for each field naming an entity, which crosses as that entity's `Networked` id, 0
@@ -40,6 +42,15 @@
 //! server despawned is told the C# as a [`DESPAWN`](super::DESPAWN) entry, which despawns it as a
 //! command would, an instance not yet built among them. An entity placed in a scene is found
 //! among the player's own once its scene has loaded, nothing built, and is despawned the same way.
+//! A place whose entity the server despawned is told a player that joins later too, and the
+//! player's own there is despawned once its scene has it: a pickup taken stays taken.
+//!
+//! # Scenes
+//!
+//! The server says which scenes it has loaded - their files, `.scene`, by their paths inside the
+//! assets - as they change, and to a player that joins. A player hands the list to the C# as a
+//! [`SCENES_TOLD`](super::SCENES_TOLD) batch entry, which loads the scenes it lacks and unloads those
+//! the server no longer has, so the players are in the server's levels.
 //!
 //! # Moved by its owner
 //!
@@ -123,6 +134,10 @@ pub const REMOVED: u8 = 3;
 pub const DESPAWNED: u8 = 4;
 /// When the server compared.
 pub const TIME: u8 = 5;
+/// A place in a scene whose entity the server despawned.
+pub const GONE: u8 = 6;
+/// The scenes the server has loaded.
+pub const SCENES: u8 = 7;
 
 /// A [`SPAWNED`] entity's origin: a prefab, or a place in a scene.
 const FROM_PREFAB: u8 = 0;
@@ -210,6 +225,11 @@ struct Session {
     /// Values a player wrote naming an entity it has not built yet, as they crossed, by the copy
     /// and the component's key: written again as it is built.
     unresolved: HashMap<(Entity, u64), Vec<u8>>,
+    /// Places in scenes whose entities the server despawned: what a server tells a player that
+    /// joins, and a player despawns its own at.
+    gone: HashSet<[u64; 2]>,
+    /// The scenes a server last said it has loaded, by their paths inside the assets.
+    scenes: Vec<String>,
 }
 
 /// What is copied, and what each side keeps of it while it plays.
@@ -298,6 +318,12 @@ impl Replication {
             found.push((entity, *networked, origin));
             session.entities.insert(networked.id, entity);
         }
+        // A place with an entity again - its scene loaded again - is no longer gone.
+        for (_, _, origin) in &found {
+            if origin.scene {
+                session.gone.remove(&origin.key);
+            }
+        }
 
         let mut changes = Vec::new();
         let mut seen = HashSet::with_capacity(found.len());
@@ -347,11 +373,15 @@ impl Replication {
 
         let session = &mut self.session;
         session.entities.retain(|id, _| seen.contains(id));
-        session.sent.retain(|id, _| {
+        let gone = &mut session.gone;
+        session.sent.retain(|id, sent| {
             let kept = seen.contains(id);
             if !kept {
                 changes.push(DESPAWNED);
                 changes.extend_from_slice(&id.to_le_bytes());
+                if sent.origin.scene {
+                    gone.insert(sent.origin.key);
+                }
             }
             kept
         });
@@ -359,6 +389,20 @@ impl Replication {
         let mut everything = Vec::new();
         for (id, sent) in &session.sent {
             spawned(&mut everything, *id, sent.origin, &sent.values);
+        }
+        for place in &session.gone {
+            everything.push(GONE);
+            everything.extend_from_slice(&place[0].to_le_bytes());
+            everything.extend_from_slice(&place[1].to_le_bytes());
+        }
+
+        let scenes = loaded_scenes(world);
+        if scenes != session.scenes {
+            put_scenes(&mut changes, &scenes);
+            session.scenes = scenes;
+        }
+        if !session.scenes.is_empty() {
+            put_scenes(&mut everything, &session.scenes);
         }
         let now = now.as_secs_f64();
         (stamped(now, changes), stamped(now, everything))
@@ -401,6 +445,35 @@ impl Replication {
                     self.clock(f64::from_bits(bits), now);
                     continue;
                 }
+                if kind == SCENES {
+                    let Some(count) = reader.word() else {
+                        break;
+                    };
+                    let mut told = Vec::with_capacity(count.min(64) as usize);
+                    for _ in 0..count {
+                        let Some(path) = reader.message() else {
+                            break;
+                        };
+                        told.push(path.to_vec());
+                    }
+                    let mut entry = Vec::new();
+                    entry.extend_from_slice(&(told.len() as u32).to_le_bytes());
+                    for path in &told {
+                        entry.extend_from_slice(&(path.len() as u32).to_le_bytes());
+                        entry.extend_from_slice(path);
+                    }
+                    batch.push(super::SCENES_TOLD);
+                    batch.extend_from_slice(&(entry.len() as u32).to_le_bytes());
+                    batch.extend_from_slice(&entry);
+                    continue;
+                }
+                if kind == GONE {
+                    let (Some(scene), Some(entity)) = (reader.number(), reader.number()) else {
+                        break;
+                    };
+                    self.session.gone.insert([scene, entity]);
+                    continue;
+                }
                 let Some(id) = reader.number() else {
                     break;
                 };
@@ -419,6 +492,9 @@ impl Replication {
                             self.take(world, id, entity, values);
                         } else {
                             // One placed in a scene is the player's own, never built for it.
+                            if origin.scene {
+                                self.session.gone.remove(&origin.key);
+                            }
                             let told = origin.scene;
                             let pending = Pending { origin, entity: None, told, values };
                             self.session.pending.insert(id, pending);
@@ -448,9 +524,15 @@ impl Replication {
                         self.session.samples.remove(&id);
                         let gone = match self.session.live.remove(&id) {
                             Some(entity) => Some(entity),
-                            None => {
-                                self.session.pending.remove(&id).and_then(|pending| pending.entity)
-                            }
+                            None => match self.session.pending.remove(&id) {
+                                // Placed in a scene this player has not loaded yet: despawned once it has.
+                                Some(Pending { origin, entity: None, .. }) if origin.scene => {
+                                    self.session.gone.insert(origin.key);
+                                    None
+                                }
+                                Some(pending) => pending.entity,
+                                None => None,
+                            },
                         };
                         if let Some(entity) = gone {
                             batch.push(super::DESPAWN);
@@ -479,7 +561,23 @@ impl Replication {
 
         self.build(world);
         self.resolve(world);
+        self.bury(world, batch);
         self.smooth(world, now);
+    }
+
+    /// Tells the C# to despawn this player's own entity at each place whose entity the server
+    /// despawned, once its scene has it.
+    fn bury(&mut self, world: &mut World, batch: &mut Vec<u8>) {
+        if self.session.gone.is_empty() {
+            return;
+        }
+        for (entity, origin) in placed(world) {
+            let built = self.session.live.values().any(|&live| live == entity);
+            if !built && self.session.gone.contains(&origin.key) {
+                batch.push(super::DESPAWN);
+                batch.extend_from_slice(&entity.to_bits().to_le_bytes());
+            }
+        }
     }
 
     /// Writes again each value that named an entity not built then, now that it may be.
@@ -886,6 +984,30 @@ fn asset_path(path: &str) -> String {
     match path.rfind("/assets/") {
         Some(at) => path[at + "/assets/".len()..].to_owned(),
         None => path,
+    }
+}
+
+/// The scenes a world has loaded, each by its file's path inside the assets, in order: scene files
+/// alone, as an interface is kept in a scene of its own too, which each copy loads itself.
+fn loaded_scenes(world: &mut World) -> Vec<String> {
+    let mut scenes: Vec<String> = world
+        .query::<&Scene>()
+        .iter(world)
+        .filter(|scene| scene.path.to_ascii_lowercase().ends_with(".scene"))
+        .map(|scene| asset_path(&scene.path))
+        .collect();
+    scenes.sort_unstable();
+    scenes.dedup();
+    scenes
+}
+
+/// Writes a [`SCENES`] entry.
+fn put_scenes(message: &mut Vec<u8>, scenes: &[String]) {
+    message.push(SCENES);
+    message.extend_from_slice(&(scenes.len() as u32).to_le_bytes());
+    for path in scenes {
+        message.extend_from_slice(&(path.len() as u32).to_le_bytes());
+        message.extend_from_slice(path.as_bytes());
     }
 }
 

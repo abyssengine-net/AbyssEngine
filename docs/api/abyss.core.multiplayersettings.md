@@ -10,7 +10,7 @@ public sealed class MultiplayerSettings
 
 ## Remarks
 
-With more than one player, Play opens a window of the game for each player besides the editor's, each a copy of it running on its own, and Stop closes them. Connected automatically, the editor's Play hosts and every other window joins it, before the game's code runs; otherwise the game's own code hosts and joins, as from a menu. It is the editor's alone: a built game never reads it.
+With more than one player, Play opens a window of the game for each player besides the editor's, each a copy of it running on its own, and Stop closes them. Connected automatically, the editor's Play hosts and every other window joins it, before the game's code runs; otherwise the game's own code hosts and joins, as from a menu. A simulated ping and packet loss make Play's network worse on purpose, every player's. It is the editor's alone: a built game never reads it.
 
 ## Properties
 
@@ -29,6 +29,22 @@ public bool ConnectAutomatically { get; set; }
 ```
 
 Whether, with more than one player, the editor's Play hosts by itself and every other window joins it.
+
+### SimulatedPing
+
+```csharp
+public int SimulatedPing { get; set; }
+```
+
+Milliseconds a worse network made on purpose adds to each round trip in Play, 0 to [`MultiplayerSettings.LongestPing`](abyss.core.multiplayersettings.md#longestping); 0 for none.
+
+### SimulatedLoss
+
+```csharp
+public int SimulatedLoss { get; set; }
+```
+
+The percent of packets a worse network made on purpose loses in Play, 0 to [`MultiplayerSettings.MostLoss`](abyss.core.multiplayersettings.md#mostloss); 0 for none.
 
 ## Methods
 
@@ -138,3 +154,19 @@ public const int MostPlayers = 4
 ```
 
 The most players the editor plays with at once: its own and three windows beside it.
+
+### LongestPing
+
+```csharp
+public const int LongestPing = 2000
+```
+
+The longest simulated ping, in milliseconds.
+
+### MostLoss
+
+```csharp
+public const int MostLoss = 50
+```
+
+The most packets a simulated network loses, in percent.

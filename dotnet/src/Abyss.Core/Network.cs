@@ -142,6 +142,7 @@ public sealed unsafe class GameNetwork
     internal const byte ToAll = 8;
     private const byte SpawnKind = 9;
     private const byte DespawnKind = 10;
+    private const byte ScenesToldKind = 11;
 
     private readonly World _world;
     private readonly List<NetPlayer> _players = [];
@@ -167,6 +168,12 @@ public sealed unsafe class GameNetwork
 
     /// <summary>Owners a server gave its entities this frame, told the engine as it sends.</summary>
     private readonly List<(ulong Entity, NetPlayer Owner)> _owners = [];
+
+    /// <summary>The scenes this player loaded as its server has them, by their paths inside the assets.</summary>
+    private readonly Dictionary<string, SceneId> _followed = new(StringComparer.Ordinal);
+
+    /// <summary>The scenes the server last said it has, by their paths inside the assets.</summary>
+    private List<string> _serverScenes = [];
 
     internal GameNetwork(World world)
     {
@@ -237,6 +244,39 @@ public sealed unsafe class GameNetwork
         Refresh();
     }
 
+    /// <summary>The time a worse network made on purpose adds to a round trip, in seconds; 0 for the network as it is. See <see cref="Simulate"/>.</summary>
+    public float SimulatedPing { get; private set; }
+
+    /// <summary>The share of what this copy sends that a worse network made on purpose loses, 0 to 1. See <see cref="Simulate"/>.</summary>
+    public float SimulatedLoss { get; private set; }
+
+    /// <summary>
+    /// Makes the network worse than it is, on purpose, to try the game on one machine as players far away would play it: what
+    /// this copy sends held for half of <paramref name="ping"/> - so a round trip between two copies that both make it is
+    /// that much longer - and a <paramref name="loss"/> share of it lost. Kept across hosting, serving and joining; 0 and 0
+    /// for the network as it is.
+    /// </summary>
+    /// <remarks>The editor's Play makes it as Project Settings' Multiplayer says, and a built game as <c>--ping</c> and <c>--loss</c> on its command line do.</remarks>
+    /// <param name="ping">Seconds more to a round trip, 0 to 20.</param>
+    /// <param name="loss">The share of what is sent lost, 0 to 1.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A ping outside 0 to 20 seconds, or a loss outside 0 to 1.</exception>
+    public void Simulate(float ping, float loss)
+    {
+        if (!(ping >= 0f && ping <= 20f))
+        {
+            throw new ArgumentOutOfRangeException(nameof(ping), ping, "A simulated ping is 0 to 20 seconds.");
+        }
+
+        if (!(loss >= 0f && loss <= 1f))
+        {
+            throw new ArgumentOutOfRangeException(nameof(loss), loss, "A simulated loss is 0 to 1.");
+        }
+
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_simulate(_world.CheckedHandle, ping / 2f, loss));
+        SimulatedPing = ping;
+        SimulatedLoss = loss;
+    }
+
     /// <summary>Stops serving or playing, telling the other side; nothing where it is doing neither.</summary>
     public void Stop()
     {
@@ -277,6 +317,8 @@ public sealed unsafe class GameNetwork
         _forSteps.Clear();
         _outgoingLength = 0;
         _owners.Clear();
+        _followed.Clear();
+        _serverScenes = [];
         Client.Reset();
         DespawnCopies();
         foreach (PrefabId prefab in _prefabs.Values)
@@ -328,6 +370,7 @@ public sealed unsafe class GameNetwork
         var batch = new ReadOnlySpan<byte>(bytes, (int)length);
         Told(batch);
         Copied(batch);
+        Followed(batch);
         _forFrame.Add(batch);
 
         // Kept only where steps are taken to read it: a game of no fixed clock would keep it all.
@@ -431,6 +474,87 @@ public sealed unsafe class GameNetwork
         }
     }
 
+    /// <summary>
+    /// The scenes the server has loaded, which this player is to have too, as what arrived says: each it lacks loaded beside
+    /// its own, and each the server no longer has unloaded. A scene of the player's own the server never had is left alone.
+    /// </summary>
+    private void Followed(ReadOnlySpan<byte> batch)
+    {
+        for (int at = 0; at < batch.Length; at = Next(batch, at))
+        {
+            if (batch[at] != ScenesToldKind)
+            {
+                continue;
+            }
+
+            ReadOnlySpan<byte> told = batch.Slice(at + 5, (int)BinaryPrimitives.ReadUInt32LittleEndian(batch[(at + 1)..]));
+            int count = (int)BinaryPrimitives.ReadUInt32LittleEndian(told);
+            var scenes = new List<string>(count);
+            for (int read = 4, scene = 0; scene < count; scene++)
+            {
+                int length = (int)BinaryPrimitives.ReadUInt32LittleEndian(told[read..]);
+                scenes.Add(System.Text.Encoding.UTF8.GetString(told.Slice(read + 4, length)));
+                read += 4 + length;
+            }
+
+            Follow(scenes);
+        }
+    }
+
+    /// <summary>Loads the scenes in <paramref name="scenes"/> this player lacks, and unloads those the server had and no longer has.</summary>
+    private void Follow(List<string> scenes)
+    {
+        var mine = new Dictionary<string, SceneId>(StringComparer.Ordinal);
+        foreach (SceneId scene in _world.Scenes())
+        {
+            string path = _world.ScenePath(scene);
+            if (path.EndsWith(".scene", StringComparison.OrdinalIgnoreCase))
+            {
+                mine.TryAdd(AssetPath(path), scene);
+            }
+        }
+
+        foreach (string path in scenes)
+        {
+            if (!mine.ContainsKey(path) && !_followed.ContainsKey(path))
+            {
+                _followed[path] = _world.SceneLoader.Load(path, SceneMode.Additive);
+            }
+        }
+
+        foreach (string path in _serverScenes)
+        {
+            if (scenes.Contains(path))
+            {
+                continue;
+            }
+
+            if (mine.TryGetValue(path, out SceneId had))
+            {
+                _world.SceneLoader.Unload(had);
+            }
+            else if (_followed.TryGetValue(path, out SceneId asked))
+            {
+                _world.SceneLoader.Unload(asked);
+            }
+
+            _followed.Remove(path);
+        }
+
+        _serverScenes = scenes;
+    }
+
+    /// <summary>
+    /// A scene's path as every copy of the game names it: inside the project's <c>assets</c> folder, with forward slashes,
+    /// as <c>abyss_core::net::replication</c> names it; an editor may name a scene by the whole path to its file.
+    /// </summary>
+    internal static string AssetPath(string path)
+    {
+        string forward = path.Replace('\\', '/');
+        int at = forward.LastIndexOf("/assets/", StringComparison.Ordinal);
+        return at < 0 ? forward : forward[(at + "/assets/".Length)..];
+    }
+
     /// <summary>Despawns every entity this player made of its server's: the connection is over.</summary>
     private void DespawnCopies()
     {
@@ -486,6 +610,7 @@ public sealed unsafe class GameNetwork
         DisconnectedKind => at + 2,
         SpawnKind => at + 53,
         DespawnKind => at + 9,
+        ScenesToldKind => at + 5 + (int)BinaryPrimitives.ReadUInt32LittleEndian(batch[(at + 1)..]),
         _ => batch.Length,
     };
 

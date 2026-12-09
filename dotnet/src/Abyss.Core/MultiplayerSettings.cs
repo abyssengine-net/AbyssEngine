@@ -9,8 +9,9 @@ namespace Abyss.Core;
 /// <remarks>
 /// With more than one player, Play opens a window of the game for each player besides the editor's, each a copy of it
 /// running on its own, and Stop closes them. Connected automatically, the editor's Play hosts and every other window
-/// joins it, before the game's code runs; otherwise the game's own code hosts and joins, as from a menu. It is the
-/// editor's alone: a built game never reads it.
+/// joins it, before the game's code runs; otherwise the game's own code hosts and joins, as from a menu. A simulated
+/// ping and packet loss make Play's network worse on purpose, every player's. It is the editor's alone: a built game
+/// never reads it.
 /// </remarks>
 public sealed class MultiplayerSettings
 {
@@ -31,6 +32,18 @@ public sealed class MultiplayerSettings
 
     /// <summary>Whether, with more than one player, the editor's Play hosts by itself and every other window joins it.</summary>
     public bool ConnectAutomatically { get; set; } = true;
+
+    /// <summary>The longest simulated ping, in milliseconds.</summary>
+    public const int LongestPing = 2000;
+
+    /// <summary>The most packets a simulated network loses, in percent.</summary>
+    public const int MostLoss = 50;
+
+    /// <summary>Milliseconds a worse network made on purpose adds to each round trip in Play, 0 to <see cref="LongestPing"/>; 0 for none.</summary>
+    public int SimulatedPing { get; set; }
+
+    /// <summary>The percent of packets a worse network made on purpose loses in Play, 0 to <see cref="MostLoss"/>; 0 for none.</summary>
+    public int SimulatedLoss { get; set; }
 
     /// <summary>Where a game keeps it: <c>settings/multiplayer.json</c> in its folder.</summary>
     public static string FileIn(string game) => Path.Combine(game, BuildSettings.FolderName, FileName);
@@ -69,6 +82,16 @@ public sealed class MultiplayerSettings
                 settings.ConnectAutomatically = connect.GetBoolean();
             }
 
+            if (root.TryGetProperty("simulatedPing", out JsonElement ping))
+            {
+                settings.SimulatedPing = Math.Clamp(ping.GetInt32(), 0, LongestPing);
+            }
+
+            if (root.TryGetProperty("simulatedLoss", out JsonElement loss))
+            {
+                settings.SimulatedLoss = Math.Clamp(loss.GetInt32(), 0, MostLoss);
+            }
+
             return settings;
         }
         catch (Exception refused) when (refused is JsonException or InvalidOperationException or FormatException)
@@ -86,6 +109,8 @@ public sealed class MultiplayerSettings
             writer.WriteNumber("abyssMultiplayer", CurrentVersion);
             writer.WriteNumber("playersInPlay", PlayersInPlay);
             writer.WriteBoolean("connectAutomatically", ConnectAutomatically);
+            writer.WriteNumber("simulatedPing", SimulatedPing);
+            writer.WriteNumber("simulatedLoss", SimulatedLoss);
             writer.WriteEndObject();
         }, JsonFiles.Escaped);
     }

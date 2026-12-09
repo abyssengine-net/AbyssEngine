@@ -46,6 +46,12 @@ public sealed class MultiplayerSettingsViewModelTests : IDisposable
         MultiplayerSettings written = MultiplayerSettings.Read(_game);
         Assert.Equal((3, false), (written.PlayersInPlay, written.ConnectAutomatically));
 
+        multiplayer.SetSimulatedPing(5000);
+        multiplayer.SetSimulatedLoss(-3);
+        Assert.Equal((2000, 0), (multiplayer.SimulatedPing, multiplayer.SimulatedLoss));
+        multiplayer.SetSimulatedLoss(10);
+        Assert.Equal(10, MultiplayerSettings.Read(_game).SimulatedLoss);
+
         MultiplayerSettings played = multiplayer.Current;
         multiplayer.SetPlayersInPlay(9);
         Assert.Equal(4, multiplayer.PlayersInPlay);

@@ -1159,6 +1159,34 @@ internal sealed partial class Panels
         }
 
         ImGui.EndDisabled();
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Simulated Ping");
+        Tooltips.ForItem("Milliseconds more to each round trip in Play, half held on each side, to try the game as players far away would play it");
+        ImGui.SameLine(label);
+        ImGui.SetNextItemWidth(em * 6f);
+        int ping = multiplayer.SimulatedPing;
+        if (ImGui.InputInt("##simulated-ping", ref ping, 10, 100))
+        {
+            multiplayer.SetSimulatedPing(ping);
+        }
+
+        ImGui.SameLine();
+        Said("ms");
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Simulated Packet Loss");
+        Tooltips.ForItem("The percent of the packets each player sends that are lost in Play");
+        ImGui.SameLine(label);
+        ImGui.SetNextItemWidth(em * 6f);
+        int loss = multiplayer.SimulatedLoss;
+        if (ImGui.InputInt("##simulated-loss", ref loss, 1, 5))
+        {
+            multiplayer.SetSimulatedLoss(loss);
+        }
+
+        ImGui.SameLine();
+        Said("%");
         ImGui.EndDisabled();
     }
 
