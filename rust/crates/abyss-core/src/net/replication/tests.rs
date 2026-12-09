@@ -624,12 +624,11 @@ fn what_a_player_has_is_not_sent_again() {
     let replication = &mut server.network.replication;
     let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(101));
     let snapshot = replication.snapshot(me, &gathered);
-    let mut reader = Reader(&snapshot[8..]);
-    assert_eq!((reader.byte(), reader.number()), (Some(TIME), Some(101f64.to_bits())));
+    let keys = wire::dictionary(&replication.session.keys);
+    let read = wire::snapshot_of(&snapshot, &keys).unwrap();
+    assert_eq!(read.time, 101.0);
     let id = server.world.get::<Networked>(made).unwrap().id;
-    assert_eq!((reader.byte(), reader.number()), (Some(CHANGED), Some(id)));
-    assert_eq!(read_values(&mut reader), Some(vec![(HEALTH, 6u32.to_le_bytes().to_vec())]));
-    assert_eq!(reader.byte(), None);
+    assert_eq!(read.carried, [Carried::Changed(id, vec![(HEALTH, 6u32.to_le_bytes().to_vec())])]);
 }
 
 /// Through a network losing a third of what is sent, a player ends with what the server has: a
@@ -712,13 +711,16 @@ fn hand_over(
     seconds: u64,
 ) -> Option<(u64, Vec<u8>)> {
     let replication = &mut server.network.replication;
-    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(seconds));
+    let (gathered, told) = replication.gather(&mut server.world, Duration::from_secs(seconds));
     let snapshot = replication.snapshot(ONE, &gathered);
+    // What the reliable channel carries - the component keys among it - comes first.
+    player.network.replication.arrived(told.into());
     if snapshot.is_empty() {
         return None;
     }
     give(player, built, &snapshot, seconds);
-    Some((u64::from_le_bytes(snapshot[..8].try_into().unwrap()), snapshot))
+    let number = abyss_net::bits::BitReader::new(&snapshot).varint().unwrap();
+    Some((number, snapshot))
 }
 
 /// The player reads `snapshot` at `seconds`, building and despawning as told.
@@ -795,4 +797,68 @@ fn snapshots_carry_what_is_now_until_read() {
 
     give(&mut player, &mut built, &older, 9);
     assert_eq!(player.world.get::<Health>(third_copy), None, "an older snapshot read");
+}
+
+/// A snapshot is small: an entity that moved costs under 20 bytes - its number, which values, and
+/// its Transform packed - and one whose component of the game's changed a number a few bytes.
+#[test]
+fn a_snapshot_is_small() {
+    let mut server = Side::new(Network::default());
+    server.network.replication.audience(&[ONE]);
+    let made: Vec<Entity> = (0..20)
+        .map(|_| {
+            let entity = (Networked::default(), NetPrefab([1, 0]), Transform::default(), Health(5));
+            server.world.spawn(entity).id()
+        })
+        .collect();
+    let replication = &mut server.network.replication;
+    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(1));
+    replication.snapshot(ONE, &gathered);
+    replication.read_by(ONE, 1);
+
+    for (at, &entity) in made.iter().enumerate() {
+        let mut transform = server.world.get_mut::<Transform>(entity).unwrap();
+        transform.translation = Vec3::new(at as f32, 1.5, -3.25);
+        transform.rotation = Quat::from_rotation_y(at as f32 * 0.1);
+    }
+    let replication = &mut server.network.replication;
+    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(2));
+    let moved = replication.snapshot(ONE, &gathered);
+    assert!(moved.len() <= 4 + 20 * 20, "{} bytes for 20 moved", moved.len());
+    replication.read_by(ONE, 2);
+
+    for &entity in &made {
+        server.world.get_mut::<Health>(entity).unwrap().0 = 6;
+    }
+    let replication = &mut server.network.replication;
+    let (gathered, _) = replication.gather(&mut server.world, Duration::from_secs(3));
+    let changed = replication.snapshot(ONE, &gathered);
+    assert!(changed.len() <= 4 + 20 * 5, "{} bytes for 20 changed", changed.len());
+}
+
+/// Armor: a component of the game's copied only from a time after a player joined.
+#[repr(C)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+struct Armor(u8);
+
+/// A component the server starts to copy after a player joined reaches it: the server tells the
+/// player the key its values cross under before a snapshot names it, or the snapshot is read once
+/// the key has come.
+#[test]
+fn a_component_copied_later_reaches_a_player_that_joined_before() {
+    let (mut server, mut player) = joined();
+    let made =
+        server.world.spawn((Networked::default(), NetPrefab([1, 0]), Transform::default())).id();
+    frames(&mut [&mut server, &mut player], |sides| !spawned_on(sides[1]).is_empty());
+    let copy = build(&mut player, server.world.get::<Networked>(made).unwrap().id);
+
+    const ARMOR: u64 = 0xA4;
+    for side in [&mut server, &mut player] {
+        let armor = side.world.register_component::<Armor>();
+        side.network.replicate(&side.world, armor, ARMOR, Vec::new());
+    }
+    server.world.entity_mut(made).insert(Armor(3));
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Armor>(copy) == Some(&Armor(3))
+    });
 }

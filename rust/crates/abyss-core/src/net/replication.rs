@@ -26,24 +26,21 @@
 //! What a player must have in order - the scenes the server has loaded, the places whose entities
 //! it despawned - crosses on [`REPLICATION`](super::REPLICATION), reliable and in order.
 //!
-//! A snapshot is its number (`u64`), then entries; a message on `REPLICATION` is entries alone. An
-//! entry is a kind byte and what that kind carries, numbers little-endian:
+//! A snapshot is packed in bits, each number in as few as it needs (`wire`): what an entity that
+//! moved costs is its number, which values, and its Transform in 18 bytes. A message on
+//! `REPLICATION` is entries, a kind byte each and what that kind carries, numbers little-endian:
 //!
 //! | Kind | Carries |
 //! | --- | --- |
-//! | [`SPAWNED`] | the entity's number (`u64`), where it comes from (`u8`: 0 a prefab, 1 a scene) and which (two `u64`s: the prefab's identity, or the key of the scene's path and the entity's id in it), how many values (`u32`), and every value it has, so a player that has it already takes away those it lacks |
-//! | [`CHANGED`] | the entity's number, how many values, the values |
-//! | [`REMOVED`] | the entity's number, the component's key (`u64`) |
-//! | [`DESPAWNED`] | the entity's number |
-//! | [`TIME`] | when the server compared, in seconds of its clock (`f64`): first, and of what follows |
-//! | [`GONE`] | on `REPLICATION`: a place in a scene whose entity the server despawned, the key of the scene's path and the entity's id in it (`u64`s) |
-//! | [`SCENES`] | on `REPLICATION`: the scenes the server has loaded, how many (`u32`), and each one's path inside the assets, its length (`u32`) and its UTF-8 |
+//! | [`GONE`] | a place in a scene whose entity the server despawned: the key of the scene's path and the entity's id in it (`u64`s) |
+//! | [`SCENES`] | the scenes the server has loaded: how many (`u32`), and each one's path inside the assets, its length (`u32`) and its UTF-8 |
+//! | [`KEYS`] | the keys of the components the server copies, in the order it first did: how many (`u32`), and each (`u64`) |
 //!
-//! A value is its component's key (`u64`), its length (`u32`) and its bytes: a C# component's as
-//! they are, but for each field naming an entity, which crosses as that entity's `Networked` id, 0
-//! for one not networked; and a Transform as ten `f32`s - translation, rotation, scale - as Bevy's
-//! layout of it is the compiler's to choose. A player names the entity it has for that id, and,
-//! where it has not built it yet, writes the value again once it has.
+//! A value is kept as its component's key and bytes: a C# component's as they are, but for each
+//! field naming an entity, which crosses as that entity's `Networked` id, 0 for one not networked;
+//! and a Transform as ten `f32`s - translation, rotation, scale - as Bevy's layout of it is the
+//! compiler's to choose. A player names the entity it has for that id, and, where it has not built
+//! it yet, writes the value again once it has.
 //!
 //! # On a player
 //!
@@ -69,7 +66,7 @@
 //! An entity whose [`Networked::owner_moves`] is set is moved by its owner: the owner's copy keeps
 //! the Transform the owner gives it, and sends it to the server as it sends, at most [`RATE`] times
 //! a second, on [`OWNED`](super::OWNED), a channel of its own where only the newest is read, after
-//! the number of the snapshot it read last and its clock. The server takes it for an entity the sender owns alone: it shows the entity [`DELAY`]
+//! the number of the snapshot it read last and its clock, packed as a snapshot is. The server takes it for an entity the sender owns alone: it shows the entity [`DELAY`]
 //! behind the owner, by the owner's clock, smoothed as a player shows a copy, and copies the newest
 //! to everyone else at once, so the others see it no later than a copy of the server's own.
 //!
@@ -137,24 +134,12 @@ pub const DELAY: f64 = 0.1;
 /// How many Transforms a player keeps of a copy at most.
 const SAMPLES: usize = 64;
 
-/// An entity the server spawned, with everything copied of it.
-pub const SPAWNED: u8 = 1;
-/// What changed of an entity.
-pub const CHANGED: u8 = 2;
-/// A component an entity no longer has.
-pub const REMOVED: u8 = 3;
-/// An entity the server despawned.
-pub const DESPAWNED: u8 = 4;
-/// When the server compared.
-pub const TIME: u8 = 5;
 /// A place in a scene whose entity the server despawned.
 pub const GONE: u8 = 6;
 /// The scenes the server has loaded.
 pub const SCENES: u8 = 7;
-
-/// A [`SPAWNED`] entity's origin: a prefab, or a place in a scene.
-const FROM_PREFAB: u8 = 0;
-const FROM_SCENE: u8 = 1;
+/// The session's component keys a snapshot names its values by.
+pub const KEYS: u8 = 8;
 
 /// The key of a [`Networked`]'s value.
 pub const NETWORKED_KEY: u64 = 1;
@@ -183,7 +168,7 @@ struct Origin {
 }
 
 /// What a snapshot carried of one entity, which a player that read it has.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 enum Carried {
     /// The entity, where it comes from, and every value it has.
     Spawned(u64, Origin, Values),
@@ -193,6 +178,18 @@ enum Carried {
     Removed(u64, u64),
     /// An entity gone.
     Despawned(u64),
+}
+
+impl Carried {
+    /// The entity's number.
+    fn id(&self) -> u64 {
+        match self {
+            Carried::Spawned(id, ..)
+            | Carried::Changed(id, _)
+            | Carried::Removed(id, _)
+            | Carried::Despawned(id) => *id,
+        }
+    }
 }
 
 /// What a server knows one player has of its entities, and what it sent the player since.
@@ -276,6 +273,12 @@ struct Session {
     gone: HashSet<[u64; 2]>,
     /// The scenes a server last said it has loaded, by their paths inside the assets.
     scenes: Vec<String>,
+    /// The keys of the components a server copies, in the order it first did, which a snapshot
+    /// names values by after `Networked` and Transform (`wire::dictionary`): a server's, only ever
+    /// added to, or those a player was told.
+    keys: Vec<u64>,
+    /// How many of the keys a server told its players.
+    keys_told: usize,
 }
 
 /// A server's entities copied, as they are now: each one's number, where it comes from, and its
@@ -415,6 +418,15 @@ impl Replication {
             put_scenes(&mut told, &scenes);
             session.scenes = scenes;
         }
+        for copied in &self.copied {
+            if !session.keys.contains(&copied.key) {
+                session.keys.push(copied.key);
+            }
+        }
+        if session.keys.len() > session.keys_told {
+            put_keys(&mut told, &session.keys);
+            session.keys_told = session.keys.len();
+        }
         (Gathered { entities, now: now.as_secs_f64() }, told)
     }
 
@@ -427,6 +439,9 @@ impl Replication {
         }
         if !self.session.scenes.is_empty() {
             put_scenes(&mut message, &self.session.scenes);
+        }
+        if !self.session.keys.is_empty() {
+            put_keys(&mut message, &self.session.keys);
         }
         message
     }
@@ -476,11 +491,9 @@ impl Replication {
             }
         }
 
-        let mut entries = Vec::new();
         let mut carried = Vec::new();
         for (id, origin, values) in &gathered.entities {
             let Some((_, known)) = view.known.get(id) else {
-                spawned(&mut entries, *id, *origin, values);
                 carried.push(Carried::Spawned(*id, *origin, values.clone()));
                 continue;
             };
@@ -496,16 +509,10 @@ impl Replication {
                 .cloned()
                 .collect();
             if !changed.is_empty() {
-                entries.push(CHANGED);
-                entries.extend_from_slice(&id.to_le_bytes());
-                put_values(&mut entries, &changed);
                 carried.push(Carried::Changed(*id, changed));
             }
             for (key, _) in known {
                 if !values.iter().any(|(has, _)| has == key) {
-                    entries.push(REMOVED);
-                    entries.extend_from_slice(&id.to_le_bytes());
-                    entries.extend_from_slice(&key.to_le_bytes());
                     carried.push(Carried::Removed(*id, *key));
                 }
             }
@@ -520,24 +527,18 @@ impl Replication {
             .collect();
         despawned.sort_unstable();
         despawned.dedup();
-        for id in despawned {
-            entries.push(DESPAWNED);
-            entries.extend_from_slice(&id.to_le_bytes());
-            carried.push(Carried::Despawned(id));
-        }
-        if entries.is_empty() {
-            return entries;
+        carried.extend(despawned.into_iter().map(Carried::Despawned));
+        if carried.is_empty() {
+            return Vec::new();
         }
 
         view.sent += 1;
+        let keys = wire::dictionary(&self.session.keys);
+        let message = wire::snapshot(view.sent, gathered.now, &keys, &carried);
         view.flight.push_back((view.sent, carried));
         if view.flight.len() > FLIGHT {
             view.flight.pop_front();
         }
-        let stamped = stamped(gathered.now, entries);
-        let mut message = Vec::with_capacity(8 + stamped.len());
-        message.extend_from_slice(&view.sent.to_le_bytes());
-        message.extend_from_slice(&stamped);
         message
     }
 
@@ -595,20 +596,22 @@ impl Replication {
     pub(super) fn read(&mut self, world: &mut World, batch: &mut Vec<u8>, now: Duration, me: u64) {
         self.session.me = me;
         for message in std::mem::take(&mut self.session.arrived) {
-            self.entries(world, batch, now, &message);
+            self.told(batch, &message);
         }
+        let keys = wire::dictionary(&self.session.keys);
         for message in std::mem::take(&mut self.session.snapshots) {
-            let Some((number, entries)) = message.split_first_chunk::<8>() else {
+            // One naming keys not told yet is read once they are: the server sends it again.
+            let Some(snapshot) = wire::snapshot_of(&message, &keys) else {
                 continue;
             };
             // The channel reads only the newest; one older still is of a session before.
-            let number = u64::from_le_bytes(*number);
-            if number <= self.session.read {
+            if snapshot.number <= self.session.read {
                 continue;
             }
-            self.session.read = number;
+            self.session.read = snapshot.number;
             self.session.unsaid = true;
-            self.entries(world, batch, now, entries);
+            self.clock(snapshot.time, now);
+            self.apply(world, batch, snapshot.carried);
         }
 
         for (&id, pending) in &mut self.session.pending {
@@ -632,20 +635,13 @@ impl Replication {
         self.smooth(world, now);
     }
 
-    /// Reads the entries of `message` into the world, the entities to despawn told the C# in
-    /// `batch`, `now` by the network's clock.
-    fn entries(&mut self, world: &mut World, batch: &mut Vec<u8>, now: Duration, message: &[u8]) {
-        {
-            let mut reader = Reader(message);
-            while let Some(kind) = reader.byte() {
-                if kind == TIME {
-                    let Some(bits) = reader.number() else {
-                        break;
-                    };
-                    self.clock(f64::from_bits(bits), now);
-                    continue;
-                }
-                if kind == SCENES {
+    /// Reads what arrived on the reliable channel: the scenes the server has, told the C# in `batch`,
+    /// the places whose entities it despawned, and the session's component keys.
+    fn told(&mut self, batch: &mut Vec<u8>, message: &[u8]) {
+        let mut reader = Reader(message);
+        while let Some(kind) = reader.byte() {
+            match kind {
+                SCENES => {
                     let Some(count) = reader.word() else {
                         break;
                     };
@@ -665,94 +661,95 @@ impl Replication {
                     batch.push(super::SCENES_TOLD);
                     batch.extend_from_slice(&(entry.len() as u32).to_le_bytes());
                     batch.extend_from_slice(&entry);
-                    continue;
                 }
-                if kind == GONE {
+                GONE => {
                     let (Some(scene), Some(entity)) = (reader.number(), reader.number()) else {
                         break;
                     };
                     self.session.gone.insert([scene, entity]);
-                    continue;
                 }
-                let Some(id) = reader.number() else {
-                    break;
-                };
-                match kind {
-                    SPAWNED => {
-                        let (Some(from), Some(low), Some(high)) =
-                            (reader.byte(), reader.number(), reader.number())
-                        else {
-                            break;
-                        };
-                        let origin = Origin { scene: from == FROM_SCENE, key: [low, high] };
-                        let Some(values) = read_values(&mut reader) else {
-                            break;
-                        };
-                        // Sent again until the player says it read it: every value it has, so one
-                        // it lacks now is taken away.
-                        if let Some(&entity) = self.session.live.get(&id) {
-                            let lacking: Vec<u64> = self
-                                .copied
-                                .iter()
-                                .map(|copied| copied.key)
-                                .filter(|key| !values.iter().any(|(has, _)| has == key))
-                                .collect();
-                            for key in lacking {
-                                self.remove(world, entity, key);
-                            }
-                            self.take(world, id, entity, values);
-                        } else if let Some(pending) = self.session.pending.get_mut(&id) {
-                            pending.values = values;
-                        } else {
-                            // One placed in a scene is the player's own, never built for it.
-                            if origin.scene {
-                                self.session.gone.remove(&origin.key);
-                            }
-                            let told = origin.scene;
-                            let pending = Pending { origin, entity: None, told, values };
-                            self.session.pending.insert(id, pending);
-                        }
+                KEYS => {
+                    let Some(count) = reader.word() else {
+                        break;
+                    };
+                    let keys: Option<Vec<u64>> = (0..count).map(|_| reader.number()).collect();
+                    let Some(keys) = keys else {
+                        break;
+                    };
+                    // Only ever added to: an older list is a part of this one.
+                    if keys.len() > self.session.keys.len() {
+                        self.session.keys = keys;
                     }
-                    CHANGED => {
-                        let Some(values) = read_values(&mut reader) else {
-                            break;
-                        };
-                        if let Some(&entity) = self.session.live.get(&id) {
-                            self.take(world, id, entity, values);
-                        } else if let Some(pending) = self.session.pending.get_mut(&id) {
-                            merge(&mut pending.values, values);
-                        }
-                    }
-                    REMOVED => {
-                        let Some(key) = reader.number() else {
-                            break;
-                        };
-                        if let Some(&entity) = self.session.live.get(&id) {
+                }
+                _ => break,
+            }
+        }
+    }
+
+    /// Reads what a snapshot carried into the world, the entities to despawn told the C# in
+    /// `batch`.
+    fn apply(&mut self, world: &mut World, batch: &mut Vec<u8>, carried: Vec<Carried>) {
+        for carried in carried {
+            match carried {
+                Carried::Spawned(id, origin, values) => {
+                    // Sent again until the player says it read it: every value it has, so one it
+                    // lacks now is taken away.
+                    if let Some(&entity) = self.session.live.get(&id) {
+                        let lacking: Vec<u64> = self
+                            .copied
+                            .iter()
+                            .map(|copied| copied.key)
+                            .filter(|key| !values.iter().any(|(has, _)| has == key))
+                            .collect();
+                        for key in lacking {
                             self.remove(world, entity, key);
-                        } else if let Some(pending) = self.session.pending.get_mut(&id) {
-                            pending.values.retain(|(has, _)| *has != key);
                         }
-                    }
-                    DESPAWNED => {
-                        self.session.samples.remove(&id);
-                        let gone = match self.session.live.remove(&id) {
-                            Some(entity) => Some(entity),
-                            None => match self.session.pending.remove(&id) {
-                                // Placed in a scene this player has not loaded yet: despawned once it has.
-                                Some(Pending { origin, entity: None, .. }) if origin.scene => {
-                                    self.session.gone.insert(origin.key);
-                                    None
-                                }
-                                Some(pending) => pending.entity,
-                                None => None,
-                            },
-                        };
-                        if let Some(entity) = gone {
-                            batch.push(super::DESPAWN);
-                            batch.extend_from_slice(&entity.to_bits().to_le_bytes());
+                        self.take(world, id, entity, values);
+                    } else if let Some(pending) = self.session.pending.get_mut(&id) {
+                        pending.values = values;
+                    } else {
+                        // One placed in a scene is the player's own, never built for it.
+                        if origin.scene {
+                            self.session.gone.remove(&origin.key);
                         }
+                        let told = origin.scene;
+                        let pending = Pending { origin, entity: None, told, values };
+                        self.session.pending.insert(id, pending);
                     }
-                    _ => break,
+                }
+                Carried::Changed(id, values) => {
+                    if let Some(&entity) = self.session.live.get(&id) {
+                        self.take(world, id, entity, values);
+                    } else if let Some(pending) = self.session.pending.get_mut(&id) {
+                        merge(&mut pending.values, values);
+                    }
+                }
+                Carried::Removed(id, key) => {
+                    if let Some(&entity) = self.session.live.get(&id) {
+                        self.remove(world, entity, key);
+                    } else if let Some(pending) = self.session.pending.get_mut(&id) {
+                        pending.values.retain(|(has, _)| *has != key);
+                    }
+                }
+                Carried::Despawned(id) => {
+                    self.session.samples.remove(&id);
+                    let gone = match self.session.live.remove(&id) {
+                        Some(entity) => Some(entity),
+                        None => match self.session.pending.remove(&id) {
+                            // Placed in a scene this player has not loaded yet: despawned once it
+                            // has.
+                            Some(Pending { origin, entity: None, .. }) if origin.scene => {
+                                self.session.gone.insert(origin.key);
+                                None
+                            }
+                            Some(pending) => pending.entity,
+                            None => None,
+                        },
+                    };
+                    if let Some(entity) = gone {
+                        batch.push(super::DESPAWN);
+                        batch.extend_from_slice(&entity.to_bits().to_le_bytes());
+                    }
                 }
             }
         }
@@ -821,26 +818,20 @@ impl Replication {
     /// read (`u64`), then, where it moves copies it owns, its clock (`f64`) and each copy's number
     /// and Transform. Empty where it has read nothing new and moves nothing.
     pub(super) fn moved(&mut self, world: &World, now: Duration) -> Vec<u8> {
-        let mut moves = Vec::new();
-        for (&id, &entity) in &self.session.live {
-            if self.moves_here(world, entity)
-                && let Some(transform) = world.get::<Transform>(entity)
-            {
-                if moves.is_empty() {
-                    moves.extend_from_slice(&now.as_secs_f64().to_bits().to_le_bytes());
-                }
-                moves.extend_from_slice(&id.to_le_bytes());
-                moves.extend_from_slice(&transform_bytes(transform));
-            }
-        }
+        let mut moves: Vec<(u64, Transform)> = self
+            .session
+            .live
+            .iter()
+            .filter(|&(_, &entity)| self.moves_here(world, entity))
+            .filter_map(|(&id, &entity)| Some((id, *world.get::<Transform>(entity)?)))
+            .collect();
         if moves.is_empty() && !self.session.unsaid {
-            return moves;
+            return Vec::new();
         }
         self.session.unsaid = false;
-        let mut message = Vec::with_capacity(8 + moves.len());
-        message.extend_from_slice(&self.session.read.to_le_bytes());
-        message.extend_from_slice(&moves);
-        message
+        moves.sort_unstable_by_key(|(id, _)| *id);
+        let moved = (!moves.is_empty()).then_some((now.as_secs_f64(), &moves[..]));
+        wire::moves(self.session.read, moved)
     }
 
     /// Keeps what `player` sent of the entities it moves, to read into the world next.
@@ -853,25 +844,19 @@ impl Replication {
     /// and left out elsewhere; and each such entity shown where its owner had it [`DELAY`] ago.
     pub(super) fn take_moves(&mut self, world: &mut World, now: Duration) {
         for (player, message) in std::mem::take(&mut self.session.moves) {
-            let Some((read, rest)) = message.split_first_chunk::<8>() else {
+            let Some((read, moved)) = wire::moves_of(&message) else {
                 continue;
             };
-            self.read_by(player, u64::from_le_bytes(*read));
-            let Some((stamp, rest)) = rest.split_first_chunk::<8>() else {
+            self.read_by(player, read);
+            let Some((stamp, moved)) = moved else {
                 continue;
             };
-            let stamp = f64::from_bits(u64::from_le_bytes(*stamp));
             let seen = now.as_secs_f64() - stamp;
             let clock = self.session.clocks.entry(player).or_insert(seen);
             // As a player reads the server's clock: the earliest arrival is the truer.
             *clock = if seen < *clock { seen } else { *clock + (seen - *clock) * 0.02 };
 
-            let (entries, _) = rest.as_chunks::<48>();
-            for entry in entries {
-                let (Some(id), Some(transform)) = (number_at(entry, 0), transform_of(&entry[8..]))
-                else {
-                    continue;
-                };
+            for (id, transform) in moved {
                 let Some(&entity) = self.session.entities.get(&id) else {
                     continue;
                 };
@@ -1120,18 +1105,6 @@ impl Replication {
     }
 }
 
-/// `entries` after a [`TIME`] entry of `now`; nothing where there are none.
-fn stamped(now: f64, entries: Vec<u8>) -> Vec<u8> {
-    if entries.is_empty() {
-        return entries;
-    }
-    let mut message = Vec::with_capacity(9 + entries.len());
-    message.push(TIME);
-    message.extend_from_slice(&now.to_bits().to_le_bytes());
-    message.extend_from_slice(&entries);
-    message
-}
-
 /// The Transform `samples` say at the server's time `shown`: between the first two where it falls
 /// between them, the first before it, the last after it.
 fn between(samples: &VecDeque<(f64, Transform)>, shown: f64) -> Transform {
@@ -1230,33 +1203,13 @@ fn fnv1a(text: &str) -> u64 {
     })
 }
 
-/// Writes a [`SPAWNED`] entry.
-fn spawned(message: &mut Vec<u8>, id: u64, origin: Origin, values: &[(u64, Vec<u8>)]) {
-    message.push(SPAWNED);
-    message.extend_from_slice(&id.to_le_bytes());
-    message.push(if origin.scene { FROM_SCENE } else { FROM_PREFAB });
-    message.extend_from_slice(&origin.key[0].to_le_bytes());
-    message.extend_from_slice(&origin.key[1].to_le_bytes());
-    put_values(message, values);
-}
-
-fn put_values(message: &mut Vec<u8>, values: &[(u64, Vec<u8>)]) {
-    message.extend_from_slice(&(values.len() as u32).to_le_bytes());
-    for (key, bytes) in values {
+/// Writes a [`KEYS`] entry: the session's keys of the components copied, in order.
+fn put_keys(message: &mut Vec<u8>, keys: &[u64]) {
+    message.push(KEYS);
+    message.extend_from_slice(&(keys.len() as u32).to_le_bytes());
+    for key in keys {
         message.extend_from_slice(&key.to_le_bytes());
-        message.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
-        message.extend_from_slice(bytes);
     }
-}
-
-fn read_values(reader: &mut Reader<'_>) -> Option<Values> {
-    let count = reader.word()?;
-    let mut values = Vec::with_capacity(count.min(64) as usize);
-    for _ in 0..count {
-        let key = reader.number()?;
-        values.push((key, reader.message()?.to_vec()));
-    }
-    Some(values)
 }
 
 /// `newer` over `values`: each value replaced, or added.
@@ -1310,3 +1263,4 @@ fn number_at(bytes: &[u8], at: usize) -> Option<u64> {
 
 #[cfg(test)]
 mod tests;
+mod wire;

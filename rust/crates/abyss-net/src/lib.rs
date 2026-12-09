@@ -25,6 +25,7 @@ mod error;
 mod packet;
 mod stats;
 
+pub mod bits;
 pub mod link;
 pub mod secure;
 pub mod token;
