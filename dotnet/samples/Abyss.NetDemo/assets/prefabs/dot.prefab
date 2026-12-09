@@ -16,10 +16,27 @@
       ],
       "metallic": 0,
       "roughness": 0.5
+    },
+    {
+      "name": "Cube",
+      "kind": "mesh"
+    },
+    {
+      "name": "chalk",
+      "kind": "material",
+      "color": [
+        0.95,
+        0.95,
+        0.95,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 0.6
     }
   ],
   "entities": [
     {
+      "id": 1,
       "name": "Dot",
       "mesh": "Sphere",
       "material": "paint",
@@ -31,6 +48,25 @@
       "components": {
         "Networked": {
           "owner_moves": true
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Pointer",
+      "parent": 0,
+      "mesh": "Cube",
+      "material": "chalk",
+      "transform": {
+        "translation.x": 0.9,
+        "scale.x": 0.3,
+        "scale.y": 0.3,
+        "scale.z": 0.3
+      },
+      "components": {
+        "Networked": {},
+        "Abyss.NetDemo.Spin": {
+          "Speed": 3
         }
       }
     }

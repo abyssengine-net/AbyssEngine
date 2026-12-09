@@ -13,8 +13,10 @@
 //!
 //! The kinds, in order of their numbers from 0:
 //!
-//! - spawned: whether placed in a scene (1 bit); the prefab's identity, or the key of the scene's
-//!   path and the entity's id there (two 64-bit numbers); every value it has;
+//! - spawned: how a player has it (2 bits: built as a prefab's instance, placed in a scene, or a
+//!   part of another's copy); the prefab's identity, the key of the scene's path and of the place
+//!   in it, or the number of the entity it is under and the key of the place under it (two 64-bit
+//!   numbers); every value it has;
 //! - changed: values;
 //! - removed: the component's place among the keys (a variable-length number);
 //! - despawned: nothing more.
@@ -44,7 +46,9 @@
 use abyss_net::bits::{BitReader, BitWriter};
 use bevy_math::{Quat, Vec3};
 
-use super::{Carried, NETWORKED_KEY, Origin, TRANSFORM_KEY, Values, transform_bytes, transform_of};
+use super::{
+    Carried, Kind, NETWORKED_KEY, Origin, TRANSFORM_KEY, Values, transform_bytes, transform_of,
+};
 use crate::engine::Transform;
 
 /// How many bits each of a rotation's three smallest numbers takes: about two thousandths of a
@@ -105,7 +109,14 @@ fn put_entry(writer: &mut BitWriter, keys: &[u64], carried: &Carried, before: u6
     writer.varint(carried.id() - before);
     match carried {
         Carried::Spawned(_, origin, values) => {
-            writer.bool(origin.scene);
+            writer.bits(
+                match origin.kind {
+                    Kind::Prefab => 0,
+                    Kind::Scene => 1,
+                    Kind::Under => 2,
+                },
+                2,
+            );
             writer.bits(origin.key[0], 64);
             writer.bits(origin.key[1], 64);
             put_values(writer, keys, values);
@@ -143,8 +154,12 @@ pub(super) fn snapshot_of(bytes: &[u8], keys: &[u64]) -> Option<Snapshot> {
         before = id;
         carried.push(match kind {
             SPAWNED => {
-                let scene = reader.bool()?;
-                let origin = Origin { scene, key: [reader.bits(64)?, reader.bits(64)?] };
+                let kind = match reader.bits(2)? {
+                    0 => Kind::Prefab,
+                    1 => Kind::Scene,
+                    _ => Kind::Under,
+                };
+                let origin = Origin { kind, key: [reader.bits(64)?, reader.bits(64)?] };
                 Carried::Spawned(id, origin, take_values(&mut reader, keys, id)?)
             }
             CHANGED => Carried::Changed(id, take_values(&mut reader, keys, id)?),
@@ -384,7 +399,7 @@ mod tests {
     #[test]
     fn a_snapshot_is_read_as_it_was_written() {
         let keys = dictionary(&[0xBEEF]);
-        let place = Origin { scene: true, key: [7, u64::MAX] };
+        let place = Origin { kind: Kind::Under, key: [7, u64::MAX] };
         let transform = Transform::from_xyz(1.0, 2.0, 3.0);
         let networked = [9u64.to_le_bytes(), 4u64.to_le_bytes()].concat();
         let carried = vec![

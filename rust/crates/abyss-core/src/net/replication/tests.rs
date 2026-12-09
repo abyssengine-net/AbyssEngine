@@ -687,9 +687,9 @@ fn a_place_emptied_is_told_every_player() {
     let door = door_in_scene(&mut server, "scenes/castle.scene", 3);
     let replication = &mut server.network.replication;
     let (_, told) = replication.gather(&mut server.world, Duration::ZERO);
-    let mut gone = vec![GONE];
+    let mut gone = vec![GONE, IN_SCENE];
     gone.extend_from_slice(&fnv1a("scenes/castle.scene").to_le_bytes());
-    gone.extend_from_slice(&42u64.to_le_bytes());
+    gone.extend_from_slice(&place_key(&[42]).to_le_bytes());
     assert!(!told.windows(gone.len()).any(|bytes| bytes == gone));
 
     server.world.despawn(door);
@@ -966,4 +966,160 @@ fn entities_that_waited_longest_go_first() {
         })
         .count();
     assert_eq!(behind, 0, "{behind} never sent their moves");
+}
+
+/// An instance of a prefab with parts under its top, each at its id in the prefab, networked or not,
+/// with a Health: as a server's instance is built, its top numbered by its prefab, or as a player's
+/// is, by `bind`, where the server's number is given.
+fn instance(
+    side: &mut Side,
+    prefab: [u64; 2],
+    bound: Option<u64>,
+    parts: &[(u64, bool, u32)],
+) -> (Entity, Vec<Entity>) {
+    let top = side
+        .world
+        .spawn((Networked::default(), NetPrefab(prefab), Transform::default(), SceneEntityId(1)))
+        .id();
+    let parts = parts
+        .iter()
+        .map(|&(id, networked, health)| {
+            let mut part = side.world.spawn((
+                SceneEntityId(id),
+                Transform::default(),
+                Health(health),
+                bevy_ecs::hierarchy::ChildOf(top),
+            ));
+            if networked {
+                part.insert(Networked::default());
+            }
+            part.id()
+        })
+        .collect();
+    if let Some(id) = bound {
+        side.network.bind(&mut side.world, id, top);
+    }
+    (top, parts)
+}
+
+/// A part of a networked prefab's instance marked Networked is copied into the player's copy of the
+/// instance, found there by its place: its values follow the server's, and it goes as the server
+/// despawns it. A part not marked is not copied. The instance despawned whole is told the C# alone,
+/// its parts going with it.
+#[test]
+fn a_networked_part_of_an_instance_is_copied_into_the_players_copy() {
+    let (mut server, mut player) = joined();
+    let layout = [(5, true, 3), (6, false, 9), (7, true, 4)];
+    let (top, parts) = instance(&mut server, [8, 8], None, &layout);
+    frames(&mut [&mut server, &mut player], |sides| !spawned_on(sides[1]).is_empty());
+    assert_eq!(spawned_on(&player).len(), 1, "only the instance is built");
+    let top_id = server.world.get::<Networked>(top).unwrap().id;
+    let blank = [(5, true, 0), (6, false, 0), (7, true, 0)];
+    let (copy, copies) = instance(&mut player, [8, 8], Some(top_id), &blank);
+
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Health>(copies[0]) == Some(&Health(3))
+            && sides[1].world.get::<Health>(copies[2]) == Some(&Health(4))
+    });
+    assert_eq!(player.world.get::<Health>(copies[1]), Some(&Health(0)), "not networked");
+    let part_id = server.world.get::<Networked>(parts[0]).unwrap().id;
+    assert_eq!(player.world.get::<Networked>(copies[0]).unwrap().id, part_id);
+
+    server.world.get_mut::<Health>(parts[0]).unwrap().0 = 30;
+    server.world.get_mut::<Transform>(parts[2]).unwrap().translation.y = 2.0;
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Health>(copies[0]) == Some(&Health(30))
+            && sides[1].world.get::<Transform>(copies[2]).unwrap().translation.y == 2.0
+    });
+
+    server.world.despawn(parts[0]);
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].arrived.contains(&Arrived::Despawn(copies[0].to_bits()))
+    });
+    player.world.despawn(copies[0]);
+
+    server.world.despawn(top);
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].arrived.contains(&Arrived::Despawn(copy.to_bits()))
+    });
+    assert!(!player.arrived.contains(&Arrived::Despawn(copies[2].to_bits())));
+}
+
+/// The parts of two instances of one prefab, at the same id in it, are each the part of its own
+/// instance's copy.
+#[test]
+fn parts_of_two_instances_are_told_apart() {
+    let (mut server, mut player) = joined();
+    let (first, _) = instance(&mut server, [8, 8], None, &[(5, true, 1)]);
+    let (second, _) = instance(&mut server, [8, 8], None, &[(5, true, 2)]);
+    frames(&mut [&mut server, &mut player], |sides| spawned_on(sides[1]).len() == 2);
+    let ids = [first, second].map(|top| server.world.get::<Networked>(top).unwrap().id);
+    let copies = ids.map(|id| instance(&mut player, [8, 8], Some(id), &[(5, true, 0)]).1[0]);
+
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Health>(copies[0]) == Some(&Health(1))
+            && sides[1].world.get::<Health>(copies[1]) == Some(&Health(2))
+    });
+}
+
+/// Two instances of one prefab placed in a scene, their tops not networked, each with a networked
+/// part at the same id: each part is found on the player by the ids from the scene's top down.
+#[test]
+fn parts_of_instances_placed_in_a_scene_are_told_apart() {
+    let (mut server, mut player) = joined();
+    let place = |side: &mut Side, healths: [u32; 2]| -> [Entity; 2] {
+        let scene =
+            side.world.spawn(crate::scene::Scene { path: "scenes/yard.scene".to_owned() }).id();
+        [10, 11].map(|top_id| {
+            let top = side
+                .world
+                .spawn((crate::scene::InScene(scene), SceneEntityId(top_id), Transform::default()))
+                .id();
+            let health = healths[(top_id - 10) as usize];
+            side.world
+                .spawn((
+                    Networked::default(),
+                    crate::scene::InScene(scene),
+                    SceneEntityId(5),
+                    Transform::default(),
+                    Health(health),
+                    bevy_ecs::hierarchy::ChildOf(top),
+                ))
+                .id()
+        })
+    };
+    place(&mut server, [1, 2]);
+    let theirs = place(&mut player, [0, 0]);
+
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].world.get::<Health>(theirs[0]) == Some(&Health(1))
+            && sides[1].world.get::<Health>(theirs[1]) == Some(&Health(2))
+    });
+}
+
+/// A part of an instance the server despawned before a player joined is despawned on the player's
+/// copy of the instance too, once built: a wheel shot off stays off.
+#[test]
+fn a_part_taken_before_a_player_joined_stays_taken() {
+    let (network, address) = served(false);
+    let mut server = Side::new(network);
+    let (top, parts) = instance(&mut server, [8, 8], None, &[(5, true, 1), (6, true, 2)]);
+    for _ in 0..3 {
+        server.frame();
+    }
+    server.world.despawn(parts[0]);
+    for _ in 0..3 {
+        server.frame();
+    }
+
+    let mut network = Network::default();
+    network.join(&address, PROTOCOL, None, &[26; 32]).unwrap();
+    let mut player = Side::new(network);
+    frames(&mut [&mut server, &mut player], |sides| !spawned_on(sides[1]).is_empty());
+    let top_id = server.world.get::<Networked>(top).unwrap().id;
+    let (_, copies) = instance(&mut player, [8, 8], Some(top_id), &[(5, true, 0), (6, true, 0)]);
+    frames(&mut [&mut server, &mut player], |sides| {
+        sides[1].arrived.contains(&Arrived::Despawn(copies[0].to_bits()))
+            && sides[1].world.get::<Health>(copies[1]) == Some(&Health(2))
+    });
 }

@@ -85,9 +85,10 @@ use std::time::Duration;
 use abyss_net::link::ClientId;
 use bevy_ecs::component::{Component, ComponentId};
 use bevy_ecs::entity::Entity;
+use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::query::{With, Without};
 use bevy_ecs::reflect::ReflectComponent;
-use bevy_ecs::world::World;
+use bevy_ecs::world::{Mut, World};
 use bevy_math::{Quat, Vec3};
 use bevy_reflect::Reflect;
 use bevy_reflect::std_traits::ReflectDefault;
@@ -141,6 +142,10 @@ pub const SCENES: u8 = 7;
 /// The session's component keys a snapshot names its values by.
 pub const KEYS: u8 = 8;
 
+/// Where a [`GONE`] place is: in a scene, or under a networked entity.
+const IN_SCENE: u8 = 0;
+const UNDER: u8 = 1;
+
 /// The key of a [`Networked`]'s value.
 pub const NETWORKED_KEY: u64 = 1;
 /// The key of a Transform's value.
@@ -159,12 +164,26 @@ struct Copied {
 /// An entity's values, each its component's key and bytes.
 type Values = Vec<(u64, Vec<u8>)>;
 
-/// Where an entity comes from, the same in every copy of the game: a prefab by its identity's two
-/// halves, or a place in a scene by the key of the scene's path and the entity's id there.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Where an entity comes from, the same in every copy of the game: what a player finds or builds
+/// its copy by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 struct Origin {
-    scene: bool,
+    kind: Kind,
+    /// A prefab's identity, by its two halves; or what the place is under, and the place.
     key: [u64; 2],
+}
+
+/// How a player has its copy of an entity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Kind {
+    /// Built, as an instance of a prefab.
+    Prefab,
+    /// Its own, placed in a scene it loaded too: the key of the scene's path, and of the place
+    /// ([`place_key`]) from the scene's top down.
+    Scene,
+    /// Its own, a part of a copy of the networked entity above it: that entity's number, and the key
+    /// of the place under it.
+    Under,
 }
 
 /// What a snapshot carried of one entity, which a player that read it has.
@@ -277,9 +296,9 @@ struct Session {
     /// Values a player wrote naming an entity it has not built yet, as they crossed, by the copy
     /// and the component's key: written again as it is built.
     unresolved: HashMap<(Entity, u64), Vec<u8>>,
-    /// Places in scenes whose entities the server despawned: what a server tells a player that
-    /// joins, and a player despawns its own at.
-    gone: HashSet<[u64; 2]>,
+    /// The places whose entities the server despawned, in scenes or under its entities: what a
+    /// server tells a player that joins, and a player despawns its own at.
+    gone: HashSet<Origin>,
     /// The scenes a server last said it has loaded, by their paths inside the assets.
     scenes: Vec<String>,
     /// The keys of the components a server copies, in the order it first did, which a snapshot
@@ -363,32 +382,39 @@ impl Replication {
             world.get_entity(entity).is_ok()
         });
 
-        let mut origins: Vec<(Entity, Origin)> = world
-            .query_filtered::<(Entity, &NetPrefab), With<Networked>>()
-            .iter(world)
-            .map(|(entity, prefab)| (entity, Origin { scene: false, key: prefab.0 }))
-            .collect();
-        origins.extend(placed(world));
-
-        let mut found: Vec<(Entity, Networked, Origin)> = Vec::with_capacity(origins.len());
-        for (entity, origin) in origins {
-            let Some(mut networked) = world.get_mut::<Networked>(entity) else {
-                continue;
-            };
+        // Every networked entity numbered first, so one under another is found by that one's.
+        let mut numbered: Vec<Mut<Networked>> = Vec::new();
+        for networked in world.query::<&mut Networked>().iter_mut(world) {
+            numbered.push(networked);
+        }
+        for networked in &mut numbered {
             if networked.id == 0 {
                 session.next_id += 1;
                 networked.id = session.next_id;
             } else {
                 session.next_id = session.next_id.max(networked.id);
             }
-            found.push((entity, *networked, origin));
+        }
+        drop(numbered);
+
+        let mut origins: Vec<(Entity, Origin)> = world
+            .query_filtered::<(Entity, &NetPrefab), With<Networked>>()
+            .iter(world)
+            .map(|(entity, prefab)| (entity, Origin { kind: Kind::Prefab, key: prefab.0 }))
+            .collect();
+        origins.extend(identify(world));
+
+        let mut found: Vec<(Entity, Networked, Origin)> = Vec::with_capacity(origins.len());
+        for (entity, origin) in origins {
+            let Some(&networked) = world.get::<Networked>(entity) else {
+                continue;
+            };
+            found.push((entity, networked, origin));
             session.entities.insert(networked.id, entity);
         }
         // A place with an entity again - its scene loaded again - is no longer gone.
         for (_, _, origin) in &found {
-            if origin.scene {
-                session.gone.remove(&origin.key);
-            }
+            session.gone.remove(origin);
         }
 
         let mut entities = Vec::with_capacity(found.len());
@@ -410,14 +436,21 @@ impl Replication {
         let mut told = Vec::new();
         let gone = &mut session.gone;
         // A place emptied stays so for every player: told as well as its entity despawned, for a
-        // player whose snapshots of the entity were lost has its own there.
+        // player whose snapshots of the entity were lost has its own there. A part of an entity
+        // despawned whole goes with it, and is no place emptied.
         session.present.retain(|id, origin| {
             let kept = seen.contains(id);
-            if !kept && origin.scene && gone.insert(origin.key) {
-                put_gone(&mut told, origin.key);
+            let emptied = match origin.kind {
+                Kind::Prefab => false,
+                Kind::Scene => true,
+                Kind::Under => seen.contains(&origin.key[0]),
+            };
+            if !kept && emptied && gone.insert(*origin) {
+                put_gone(&mut told, *origin);
             }
             kept
         });
+        gone.retain(|place| place.kind != Kind::Under || seen.contains(&place.key[0]));
         for (id, origin, _) in &entities {
             session.present.insert(*id, *origin);
         }
@@ -443,8 +476,8 @@ impl Replication {
     /// despawned, and the scenes it has; empty where there are none.
     pub(super) fn welcome(&self) -> Vec<u8> {
         let mut message = Vec::new();
-        for place in &self.session.gone {
-            put_gone(&mut message, *place);
+        for &place in &self.session.gone {
+            put_gone(&mut message, place);
         }
         if !self.session.scenes.is_empty() {
             put_scenes(&mut message, &self.session.scenes);
@@ -720,10 +753,13 @@ impl Replication {
                     batch.extend_from_slice(&entry);
                 }
                 GONE => {
-                    let (Some(scene), Some(entity)) = (reader.number(), reader.number()) else {
+                    let (Some(kind), Some(above), Some(place)) =
+                        (reader.byte(), reader.number(), reader.number())
+                    else {
                         break;
                     };
-                    self.session.gone.insert([scene, entity]);
+                    let kind = if kind == UNDER { Kind::Under } else { Kind::Scene };
+                    self.session.gone.insert(Origin { kind, key: [above, place] });
                 }
                 KEYS => {
                     let Some(count) = reader.word() else {
@@ -746,6 +782,7 @@ impl Replication {
     /// Reads what a snapshot carried into the world, the entities to despawn told the C# in
     /// `batch`.
     fn apply(&mut self, world: &mut World, batch: &mut Vec<u8>, carried: Vec<Carried>) {
+        let mut dying = Vec::new();
         for carried in carried {
             match carried {
                 Carried::Spawned(id, origin, values) => {
@@ -765,12 +802,13 @@ impl Replication {
                     } else if let Some(pending) = self.session.pending.get_mut(&id) {
                         pending.values = values;
                     } else {
-                        // One placed in a scene is the player's own, never built for it.
-                        if origin.scene {
-                            self.session.gone.remove(&origin.key);
+                        // One placed in a scene, or a part of a copy, is the player's own, never
+                        // built for it.
+                        let own = origin.kind != Kind::Prefab;
+                        if own {
+                            self.session.gone.remove(&origin);
                         }
-                        let told = origin.scene;
-                        let pending = Pending { origin, entity: None, told, values };
+                        let pending = Pending { origin, entity: None, told: own, values };
                         self.session.pending.insert(id, pending);
                     }
                 }
@@ -793,34 +831,42 @@ impl Replication {
                     let gone = match self.session.live.remove(&id) {
                         Some(entity) => Some(entity),
                         None => match self.session.pending.remove(&id) {
-                            // Placed in a scene this player has not loaded yet: despawned once it
-                            // has.
-                            Some(Pending { origin, entity: None, .. }) if origin.scene => {
-                                self.session.gone.insert(origin.key);
+                            // Its own, not found yet - its scene not loaded, or the copy it is a
+                            // part of not built: despawned once it is.
+                            Some(Pending { origin, entity: None, .. })
+                                if origin.kind != Kind::Prefab =>
+                            {
+                                self.session.gone.insert(origin);
                                 None
                             }
                             Some(pending) => pending.entity,
                             None => None,
                         },
                     };
-                    if let Some(entity) = gone {
-                        batch.push(super::DESPAWN);
-                        batch.extend_from_slice(&entity.to_bits().to_le_bytes());
-                    }
+                    dying.extend(gone);
                 }
+            }
+        }
+
+        // A part of an entity despawned whole goes with it, and one gone already is not told.
+        for &entity in &dying {
+            let whole_goes = ancestors(world, entity).any(|above| dying.contains(&above));
+            if !whole_goes && world.get_entity(entity).is_ok() {
+                batch.push(super::DESPAWN);
+                batch.extend_from_slice(&entity.to_bits().to_le_bytes());
             }
         }
     }
 
     /// Tells the C# to despawn this player's own entity at each place whose entity the server
-    /// despawned, once its scene has it.
+    /// despawned, once its scene or the copy it is a part of has it.
     fn bury(&mut self, world: &mut World, batch: &mut Vec<u8>) {
         if self.session.gone.is_empty() {
             return;
         }
-        for (entity, origin) in placed(world) {
+        for (entity, origin) in identify(world) {
             let built = self.session.live.values().any(|&live| live == entity);
-            if !built && self.session.gone.contains(&origin.key) {
+            if !built && self.session.gone.contains(&origin) {
                 batch.push(super::DESPAWN);
                 batch.extend_from_slice(&entity.to_bits().to_le_bytes());
             }
@@ -1026,13 +1072,13 @@ impl Replication {
             .session
             .pending
             .values()
-            .any(|pending| pending.origin.scene && pending.entity.is_none())
+            .any(|pending| pending.origin.kind != Kind::Prefab && pending.entity.is_none())
         {
-            let places: HashMap<[u64; 2], Entity> =
-                placed(world).into_iter().map(|(entity, origin)| (origin.key, entity)).collect();
+            let places: HashMap<Origin, Entity> =
+                identify(world).into_iter().map(|(entity, origin)| (origin, entity)).collect();
             for pending in self.session.pending.values_mut() {
-                if pending.origin.scene && pending.entity.is_none() {
-                    pending.entity = places.get(&pending.origin.key).copied();
+                if pending.origin.kind != Kind::Prefab && pending.entity.is_none() {
+                    pending.entity = places.get(&pending.origin).copied();
                 }
             }
         }
@@ -1180,9 +1226,13 @@ fn between(samples: &VecDeque<(f64, Transform)>, shown: f64) -> Transform {
     }
 }
 
-/// Each networked entity placed in a scene, not built as a prefab's instance, with its place: what a
-/// player finds its copy by. One whose scene has no path, or that has no id in it, is left out.
-fn placed(world: &mut World) -> Vec<(Entity, Origin)> {
+/// Each networked entity not built as an instance's top, with where a player finds its copy: under
+/// the nearest networked entity above it, by the ids of those between, or else in its scene, by the
+/// ids from the scene's top down; each id the one its document gave it (`SceneEntityId`). The ids
+/// on the way tell apart the parts of two instances of one prefab, whose own ids are the same. One
+/// with no id somewhere on the way - added while the game plays - or under a networked entity
+/// with no number yet, is left out.
+fn identify(world: &mut World) -> Vec<(Entity, Origin)> {
     let Some(id_component) = world
         .components()
         .iter_registered()
@@ -1193,22 +1243,54 @@ fn placed(world: &mut World) -> Vec<(Entity, Origin)> {
     else {
         return Vec::new();
     };
-    let members: Vec<(Entity, Entity)> = world
-        .query_filtered::<(Entity, &InScene), (With<Networked>, Without<NetPrefab>)>()
+    let candidates: Vec<Entity> = world
+        .query_filtered::<Entity, (With<Networked>, Without<NetPrefab>)>()
         .iter(world)
-        .map(|(entity, member)| (entity, member.scene()))
         .collect();
-    members
+    candidates
         .into_iter()
-        .filter_map(|(entity, scene)| {
-            let path = &world.get::<Scene>(scene)?.path;
-            let value = world.entity(entity).get_by_id(id_component).ok()?;
-            // SAFETY: the pointer is to a live value of a component 8 bytes long, which nothing
-            // writes while the world is borrowed here.
-            let id = unsafe { value.as_ptr().cast::<u64>().read_unaligned() };
-            Some((entity, Origin { scene: true, key: [fnv1a(&asset_path(path)), id] }))
+        .filter_map(|entity| {
+            let mut ids = Vec::new();
+            let mut at = entity;
+            loop {
+                let found = world.entity(at);
+                let value = found.get_by_id(id_component).ok()?;
+                // SAFETY: the pointer is to a live value of a component 8 bytes long, which
+                // nothing writes while the world is borrowed here.
+                ids.push(unsafe { value.as_ptr().cast::<u64>().read_unaligned() });
+                let Some(parent) = found.get::<ChildOf>().map(ChildOf::parent) else {
+                    let scene = world.entity(entity).get::<InScene>()?.scene();
+                    let path = &world.get::<Scene>(scene)?.path;
+                    ids.reverse();
+                    let key = [fnv1a(&asset_path(path)), place_key(&ids)];
+                    return Some((entity, Origin { kind: Kind::Scene, key }));
+                };
+                if let Some(above) = world.get::<Networked>(parent) {
+                    if above.id == 0 {
+                        return None;
+                    }
+                    ids.reverse();
+                    let key = [above.id, place_key(&ids)];
+                    return Some((entity, Origin { kind: Kind::Under, key }));
+                }
+                at = parent;
+            }
         })
         .collect()
+}
+
+/// The key of a place: the ids from the top down, FNV-1a over their bytes.
+fn place_key(ids: &[u64]) -> u64 {
+    ids.iter().flat_map(|id| id.to_le_bytes()).fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+/// The entities above `entity`, nearest first.
+fn ancestors(world: &World, entity: Entity) -> impl Iterator<Item = Entity> + '_ {
+    std::iter::successors(world.get::<ChildOf>(entity).map(ChildOf::parent), |&above| {
+        world.get::<ChildOf>(above).map(ChildOf::parent)
+    })
 }
 
 /// A scene's path as every copy of the game names it: inside the project's `assets` folder, with
@@ -1237,10 +1319,11 @@ fn loaded_scenes(world: &mut World) -> Vec<String> {
 }
 
 /// Writes a [`GONE`] entry.
-fn put_gone(message: &mut Vec<u8>, place: [u64; 2]) {
+fn put_gone(message: &mut Vec<u8>, place: Origin) {
     message.push(GONE);
-    message.extend_from_slice(&place[0].to_le_bytes());
-    message.extend_from_slice(&place[1].to_le_bytes());
+    message.push(if place.kind == Kind::Under { UNDER } else { IN_SCENE });
+    message.extend_from_slice(&place.key[0].to_le_bytes());
+    message.extend_from_slice(&place.key[1].to_le_bytes());
 }
 
 /// Writes a [`SCENES`] entry.

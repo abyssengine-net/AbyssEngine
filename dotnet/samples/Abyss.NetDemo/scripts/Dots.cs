@@ -19,6 +19,15 @@ public partial struct Field
     public PrefabRef MyDot;
 }
 
+/// <summary>A part of a dot the server swings around it: a networked part of a networked prefab, so every player sees it swing.</summary>
+[AbyssComponent]
+[StructLayout(LayoutKind.Sequential)]
+public partial struct Spin
+{
+    /// <summary>How fast it swings, in radians a second.</summary>
+    public float Speed;
+}
+
 /// <summary>
 /// Players on one field, each a dot. The server builds a dot for each player who joins and gives it to them; each player
 /// moves its own, and replication shows every dot to every player. H hosts, J joins this machine, Esc stops; or
@@ -50,6 +59,28 @@ public sealed class Dots : IPlugin
         schedule.Add("Load the field", [_world.Component<Field>().Read()], Load);
         schedule.Add("Play over the network", [_world.Networked().Read()], Play, structural: StructuralAccess.Everything);
         schedule.Add("Move my dot", [_world.Networked().Read(), _world.Transform().Write()], Move);
+        schedule.Add("Swing the pointers", [_world.Component<Spin>().Read(), _world.Transform().Write()], Swing);
+    }
+
+    /// <summary>The server swings each dot's pointer around it; replication shows every player where.</summary>
+    private static void Swing(SystemContext context)
+    {
+        if (!context.Network.IsServer)
+        {
+            return;
+        }
+
+        foreach (Chunk chunk in context.Chunks)
+        {
+            ReadOnlySpan<Spin> spins = chunk.GetReadOnlySpan<Spin>(0);
+            Span<Transform> transforms = chunk.GetSpan<Transform>(1);
+            for (int i = 0; i < spins.Length; i++)
+            {
+                var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, spins[i].Speed * context.DeltaTime);
+                transforms[i].Translation = Vector3.Transform(transforms[i].Translation, turn);
+                transforms[i].Rotation = turn * transforms[i].Rotation;
+            }
+        }
     }
 
     /// <summary>The field's prefabs, loaded as the first frame finds the field.</summary>

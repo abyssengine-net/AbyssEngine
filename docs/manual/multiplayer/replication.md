@@ -116,8 +116,9 @@ The server takes a Transform only from the player who owns the entity, and trust
 
 ## What is copied
 
-- The instance's top entity alone. The rest of the instance is the prefab's on every side.
+- The instance's top entity, and each entity under it that has its own `Networked`, such as a tank's turret: its Transform, which is where it is on its parent, and its `[Replicated]` components. The rest of the instance is the prefab's on every side, so a character's bones, animated on each player, cost nothing.
 - Instances of networked prefabs the server builds while it plays, and networked entities placed in a scene once the player has loaded the scene.
+- A networked part is found on each player by the ids its prefab file gives the entities above it, which the editor writes as it saves. A part the game adds while it plays is not copied. Each part has its own `Owner` and **Owner Moves**, and a part the server despawns stays despawned for players who join later.
 - Values, as their bytes. An `EntityRef` names, on a player, the player's copy of the same entity, and nothing where that entity is not networked. Any other field holding a number that means something only in this copy of the game, such as a `MeshId`, reads as something else on a player's: the build warns of it (`ABYSS076`). Hold a `NetPlayer`, an `EntityRef` or a number of the game's own instead.
 - Up to 60 times a second, and only what changed since what the player last received.
 
