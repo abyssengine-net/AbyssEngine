@@ -7,12 +7,10 @@
 //! player typed. Its spans count Java's UTF-16 units, as a Java `String`'s indices do.
 //!
 //! What the activity tells as it happens comes on its UI thread and is kept for the game's next
-//! frame (`AbyssActivity.abyssKeyboard` and `abyssEditorAction`,
-//! `dotnet/build/android/AbyssActivity.java`): how far up the keyboard reaches, and its action key
-//! (Done) pressed, which submits the field and closes the keyboard.
+//! frame (`crate::android::keyboard` and `editor_actions`): how far up the keyboard reaches, and
+//! its action key (Done) pressed, which submits the field and closes the keyboard.
 
-use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use bevy_android::android_activity::input::{
     ImeOptions, InputType, TextInputAction, TextInputState, TextSpan,
@@ -29,62 +27,8 @@ use crate::ui::controls::{
     self, TypedInto, UiNumberContent, UiNumberField, UiTextContent, UiTextField,
 };
 
-/// How far up from the bottom of the game's view the keyboard reaches, in its pixels, where it is
-/// sliding to and how far along, as the activity last told: kept as one value, so a frame never
-/// reads one of them from a newer telling than the others ([`told`]).
-static COVERED: AtomicU64 = AtomicU64::new(told(0, 0, 1.0));
-
-/// How far up the keyboard reaches and where it slides to, each in 16 bits, then how far along its
-/// slide it is, as one value for [`COVERED`].
-const fn told(covered: i32, to: i32, progress: f32) -> u64 {
-    (height(covered) << 48) | (height(to) << 32) | progress.to_bits() as u64
-}
-
-/// A height in pixels as 16 bits: none below none, and no more than 16 bits hold.
-const fn height(pixels: i32) -> u64 {
-    if pixels < 0 {
-        0
-    } else if pixels > 0xFFFF {
-        0xFFFF
-    } else {
-        pixels as u64
-    }
-}
-
-/// How far up the keyboard reaches now, where it slides to, and how far along: [`told`] undone.
-fn heard(covered: u64) -> (f32, f32, f32) {
-    ((covered >> 48) as f32, ((covered >> 32) & 0xFFFF) as f32, f32::from_bits(covered as u32))
-}
-
-/// How many times the keyboard's action key has been pressed.
-static ACTIONS: AtomicU32 = AtomicU32::new(0);
-
 /// A field was pressed while the keyboard was closed, and the keyboard is shown again for it.
 static REOPEN: AtomicBool = AtomicBool::new(false);
-
-/// `AbyssActivity.abyssKeyboard`, its static native method: how far up from the bottom of the
-/// game's view the keyboard reaches, in its pixels, 0 as it closes; where it is sliding to; and how
-/// far along its slide it is, along its own curve, 1 while it is still.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_net_abyssengine_AbyssActivity_abyssKeyboard(
-    _env: *mut c_void,
-    _class: *mut c_void,
-    covered: i32,
-    to: i32,
-    progress: f32,
-) {
-    COVERED.store(told(covered, to, progress), Ordering::Relaxed);
-}
-
-/// `AbyssActivity.abyssEditorAction`, its static native method: the keyboard's action key pressed.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_net_abyssengine_AbyssActivity_abyssEditorAction(
-    _env: *mut c_void,
-    _class: *mut c_void,
-    _action: i32,
-) {
-    ACTIONS.fetch_add(1, Ordering::Relaxed);
-}
 
 pub(super) fn install(app: &mut bevy_app::App) {
     app.add_systems(bevy_app::First, measure);
@@ -97,7 +41,7 @@ pub(super) fn install(app: &mut bevy_app::App) {
 /// How far up the keyboard reaches and where it slides to, in logical pixels, and how far along.
 fn measure(windows: Query<&Window, With<PrimaryWindow>>, mut keyboard: ResMut<ScreenKeyboard>) {
     let scale = windows.single().map_or(1.0, |window| window.scale_factor()).max(f32::EPSILON);
-    let (covered, to, progress) = heard(COVERED.load(Ordering::Relaxed));
+    let (covered, to, progress) = crate::android::keyboard();
     keyboard.set_if_neq(ScreenKeyboard { bottom: covered / scale, to: to / scale, progress });
 }
 
@@ -133,7 +77,7 @@ fn mirror(world: &mut World, mut mirror: Local<Mirror>) {
             field: focused,
             read: Some(said_by(&app.text_input_state())),
             told: None,
-            actions: ACTIONS.load(Ordering::Relaxed),
+            actions: crate::android::editor_actions(),
         };
         if let Some(field) = focused {
             ask_for(app, world, field);
@@ -151,7 +95,7 @@ fn mirror(world: &mut World, mut mirror: Local<Mirror>) {
         app.show_soft_input(false);
     }
 
-    let actions = ACTIONS.load(Ordering::Relaxed);
+    let actions = crate::android::editor_actions();
     if actions != mirror.actions {
         mirror.actions = actions;
         controls::submit_field(world, field);
@@ -283,7 +227,7 @@ fn put(world: &mut World, field: Entity, said: &Said) {
 /// the player closed keeps focus, and Bevy turns the input method on only as focus comes
 /// (bevy_winit 0.20.1, `src/system.rs:532-534`).
 fn show_again(press: On<PointerPress>, fields: Query<(), TypedInto>) {
-    if fields.contains(press.event_target()) && heard(COVERED.load(Ordering::Relaxed)).0 == 0.0 {
+    if fields.contains(press.event_target()) && crate::android::keyboard().0 == 0.0 {
         REOPEN.store(true, Ordering::Relaxed);
     }
 }
