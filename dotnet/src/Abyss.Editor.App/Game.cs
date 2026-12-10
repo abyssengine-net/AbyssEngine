@@ -711,6 +711,53 @@ internal sealed class GameProject : IPlayerPublisher
         }
 
         start.Environment["DEVELOPER_DIR"] = ios.Tools.Developer;
+        return Actool(start);
+    }
+
+    /// <summary>
+    /// Compiles a Mac app's icon of Apple's newer layers with Xcode's <c>actool</c>, an Xcode's that
+    /// has it (<see cref="IOSBuildSupport.IconCompiler()"/>): into <paramref name="output"/>, for a
+    /// Mac, the oldest macOS a game runs on the oldest it is for, and what it adds to
+    /// <c>Info.plist</c> written to <paramref name="partial"/>; null where this Mac has no Xcode.
+    /// </summary>
+    public IReadOnlyList<string>? CompileMacIcon(string icon, string output, string partial)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(icon);
+        ArgumentException.ThrowIfNullOrEmpty(output);
+        ArgumentException.ThrowIfNullOrEmpty(partial);
+
+        if (IOSBuildSupport.IconCompiler() is not { } developer)
+        {
+            return null;
+        }
+
+        var start = new ProcessStartInfo("/usr/bin/xcrun")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+
+        foreach (string argument in (string[])[
+            "actool", icon, "--compile", output,
+            "--platform", "macosx",
+            "--minimum-deployment-target", MacBundle.MinimumSystem,
+            "--target-device", "mac",
+            "--app-icon", MacBundle.GlassIconName,
+            "--output-partial-info-plist", partial,
+            "--output-format", "human-readable-text", "--errors", "--warnings"])
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        start.Environment["DEVELOPER_DIR"] = developer;
+        return Actool(start);
+    }
+
+    /// <summary>Runs Xcode's <c>actool</c> as <paramref name="start"/> says, and what went wrong, in its words; empty where nothing did.</summary>
+    private static IReadOnlyList<string> Actool(ProcessStartInfo start)
+    {
         try
         {
             Ran compiled = Run(start, CancellationToken.None, "actool could not be started: Xcode has it");

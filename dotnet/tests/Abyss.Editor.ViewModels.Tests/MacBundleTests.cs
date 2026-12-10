@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using System.Text.Json;
 using Abyss.Core;
 using Abyss.Editor.ViewModels;
 
@@ -120,6 +121,47 @@ public sealed class MacBundleTests : IDisposable
         Assert.Equal("Mine", Said("NSHumanReadableCopyright"));
         Assert.Contains("<key>NSHighResolutionCapable</key>\n\t<true/>", plist, StringComparison.Ordinal);
         Assert.EndsWith("</dict>\n</plist>\n", plist, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A Mac icon of Apple's newer layers is written as Icon Composer writes one: <c>AppIcon.icon</c>,
+    /// its layers' images in <c>Assets</c>, its <c>icon.json</c> saying the foreground in front, of
+    /// glass, the background's image behind it, not, both on the color, for a Mac alone; a layer not
+    /// given has no group; and it is written again in place of the one before.
+    /// </summary>
+    [Fact]
+    public void AnIconOfNewerLayersIsWrittenAsIconComposerWritesOne()
+    {
+        byte[] front = [1, 2, 3];
+        byte[] back = [4, 5];
+        string icon = MacBundle.GlassIcon(_folder, back, 0x1D2A44FF, front);
+        Assert.Equal(Path.Combine(_folder, "AppIcon.icon"), icon);
+        Assert.Equal(front, File.ReadAllBytes(Path.Combine(icon, "Assets", "foreground.png")));
+        Assert.Equal(back, File.ReadAllBytes(Path.Combine(icon, "Assets", "background.png")));
+
+        static JsonElement[] Groups(string icon, out JsonElement root)
+        {
+            using JsonDocument said = JsonDocument.Parse(File.ReadAllText(Path.Combine(icon, "icon.json")));
+            root = said.RootElement.Clone();
+            return [.. root.GetProperty("groups").EnumerateArray()];
+        }
+
+        static JsonElement Layer(JsonElement group) => Assert.Single(group.GetProperty("layers").EnumerateArray());
+
+        JsonElement[] groups = Groups(icon, out JsonElement root);
+        Assert.Equal("srgb:0.11373,0.16471,0.26667,1.00000", root.GetProperty("fill").GetProperty("solid").GetString());
+        Assert.Equal("macOS", Assert.Single(root.GetProperty("supported-platforms").GetProperty("squares").EnumerateArray()).GetString());
+        Assert.Equal(2, groups.Length);
+        Assert.Equal("foreground.png", Layer(groups[0]).GetProperty("image-name").GetString());
+        Assert.True(Layer(groups[0]).GetProperty("glass").GetBoolean());
+        Assert.Equal("background.png", Layer(groups[1]).GetProperty("image-name").GetString());
+        Assert.False(Layer(groups[1]).GetProperty("glass").GetBoolean());
+
+        icon = MacBundle.GlassIcon(_folder, null, 0xFFFFFFFF, front);
+        Assert.False(File.Exists(Path.Combine(icon, "Assets", "background.png")), "the one before is gone");
+        groups = Groups(icon, out root);
+        Assert.Equal("foreground.png", Layer(Assert.Single(groups)).GetProperty("image-name").GetString());
+        Assert.Equal("srgb:1.00000,1.00000,1.00000,1.00000", root.GetProperty("fill").GetProperty("solid").GetString());
     }
 
     /// <summary>

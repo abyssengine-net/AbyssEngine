@@ -1,6 +1,9 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Security;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Abyss.Core;
 
 namespace Abyss.Editor.ViewModels;
@@ -23,6 +26,12 @@ namespace Abyss.Editor.ViewModels;
 /// Dock use; without one in Player, the app has macOS's default.
 /// </para>
 /// <para>
+/// On a Mac with Xcode the build gives it the same layers as an icon of Apple's newer layers too,
+/// which macOS 26 shows with Liquid Glass, the <c>.icns</c> staying for the macOS before it: an Icon
+/// Composer file (<see cref="GlassIcon"/>) that Xcode's <c>actool</c> compiles into
+/// <c>Contents/Resources/Assets.car</c>, named by <c>CFBundleIconName</c>.
+/// </para>
+/// <para>
 /// The caller signs it afterward (<see cref="IPlayerPublisher.Sign"/>): ad hoc, which Apple Silicon
 /// requires to run anything. Notarization, which a downloaded game needs to open without a warning,
 /// needs a developer's own Apple account and comes later.
@@ -35,6 +44,15 @@ public static class MacBundle
 
     /// <summary>The oldest macOS a game built here runs on: what .NET's runtime asks for.</summary>
     public const string MinimumSystem = "12.0";
+
+    /// <summary>What an app's icon of Apple's newer layers is called, as Xcode calls its own: its Icon Composer file's name, and <c>CFBundleIconName</c>.</summary>
+    public const string GlassIconName = "AppIcon";
+
+    /// <summary>The asset catalog Xcode's <c>actool</c> compiles that icon into, in <c>Contents/Resources</c>.</summary>
+    public const string AssetCatalog = "Assets.car";
+
+    /// <summary>How many pixels square each of that icon's layers is: its canvas, which is the plate's whole.</summary>
+    public const int GlassSize = 1024;
 
     /// <summary>The sizes its icon is made at, in pixels: each an entry of its own, or two, at twice its size for a Retina screen.</summary>
     public static IReadOnlyList<int> IconSizes { get; } = [16, 32, 64, 128, 256, 512, 1024];
@@ -177,6 +195,55 @@ public static class MacBundle
 
         plist.Append("</dict>\n</plist>\n");
         return plist.ToString();
+    }
+
+    /// <summary>
+    /// Writes a Mac app's icon of Apple's newer layers into <paramref name="folder"/> as Icon
+    /// Composer writes one, and says where it is: <c>AppIcon.icon</c>, its <c>icon.json</c> and its
+    /// layers' images, the foreground in front, of glass, a background's image behind it, not, both
+    /// on <paramref name="color"/>, for a Mac alone. One written there before goes first.
+    /// </summary>
+    /// <param name="folder">Where it goes.</param>
+    /// <param name="background">The background's image, <see cref="GlassSize"/> square, as a PNG (<see cref="LayeredIcon.MacLayerPng"/>); null for <paramref name="color"/> alone.</param>
+    /// <param name="color">What is under the layers, <c>0xRRGGBBAA</c>, opaque.</param>
+    /// <param name="foreground">The foreground's image, as the background's; null for none.</param>
+    /// <exception cref="IOException">It could not be written.</exception>
+    public static string GlassIcon(string folder, byte[]? background, uint color, byte[]? foreground)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(folder);
+
+        string icon = Path.Combine(folder, GlassIconName + ".icon");
+        if (Directory.Exists(icon))
+        {
+            Directory.Delete(icon, recursive: true);
+        }
+
+        string assets = Directory.CreateDirectory(Path.Combine(icon, "Assets")).FullName;
+        var groups = new JsonArray();
+        foreach ((string name, byte[]? image, bool glass) in (ReadOnlySpan<(string, byte[]?, bool)>)[("foreground", foreground, true), ("background", background, false)])
+        {
+            if (image is null)
+            {
+                continue;
+            }
+
+            File.WriteAllBytes(Path.Combine(assets, name + ".png"), image);
+            groups.Add((JsonNode)new JsonObject
+            {
+                ["layers"] = new JsonArray(new JsonObject { ["glass"] = glass, ["image-name"] = name + ".png", ["name"] = name }),
+            });
+        }
+
+        // Icon Composer's colors: a color space, then red, green, blue and alpha, five places each.
+        string Part(int shift) => (((color >> shift) & 0xFF) / 255.0).ToString("F5", CultureInfo.InvariantCulture);
+        var said = new JsonObject
+        {
+            ["fill"] = new JsonObject { ["solid"] = $"srgb:{Part(24)},{Part(16)},{Part(8)},1.00000" },
+            ["groups"] = groups,
+            ["supported-platforms"] = new JsonObject { ["squares"] = new JsonArray("macOS") },
+        };
+        File.WriteAllText(Path.Combine(icon, "icon.json"), said.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n", new UTF8Encoding(false));
+        return icon;
     }
 
     /// <summary>

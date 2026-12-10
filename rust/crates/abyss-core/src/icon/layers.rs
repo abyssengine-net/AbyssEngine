@@ -7,6 +7,10 @@
 //! sides the superellipse |x|^5 + |y|^5 = 1, a shadow under it, the background filling it and the
 //! foreground over it, both clipped by its curve ([`mac`]).
 //!
+//! From macOS 26 an app's icon may be layers too, which macOS shows with Liquid Glass: an Icon
+//! Composer file of the same layers, each the plate's whole ([`mac_layer`]), compiled by Xcode's
+//! `actool` where a Mac has it, beside the picture above for the macOS before it.
+//!
 //! **Android** cuts an adaptive icon to the launcher's own shape itself, from two layers of 108 dp
 //! each, the middle 72 dp shown; the build writes each layer at each density ([`android_layer`])
 //! and the launcher composes them. [`android_preview`] shows them as a launcher does, clipped by a
@@ -102,6 +106,21 @@ pub fn mac_pixels(
     } else {
         image::imageops::resize(&canvas, size, size, FilterType::Lanczos3)
     })
+}
+
+/// One layer of a Mac app's icon of Apple's newer layers, `size` pixels square, as a PNG, for an
+/// Icon Composer file Xcode's `actool` compiles for macOS 26's Liquid Glass: the image at `source`
+/// filling it as a background, or fitted in it as a foreground, its shape kept, in its middle - as
+/// [`mac`] puts each on the plate, whose whole that file's canvas is, cut by macOS itself.
+///
+/// # Errors
+///
+/// As [`mac`].
+pub fn mac_layer(source: &Path, size: u32, foreground: bool) -> AbyssResult<Vec<u8>> {
+    check(size)?;
+    let made =
+        if foreground { fitted(source, size)? } else { layer(Background::Image(source), size)? };
+    encode(&made, source)
 }
 
 /// An icon for an iOS app of `size` pixels square, as a PNG of red, green and blue alone:

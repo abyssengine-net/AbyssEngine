@@ -640,12 +640,54 @@ public sealed class GameBuilderTests : IDisposable
         Assert.Contains("<string>net.abyss-samples.orbit</string>", plist, StringComparison.Ordinal);
         Assert.Contains("<string>2.0.1</string>", plist, StringComparison.Ordinal);
 
+        // Its icon of Apple's newer layers too, the Default Icon behind none, compiled before the app
+        // is signed: the catalog in the app, named by CFBundleIconName, the flat .icns staying its file.
+        Assert.Equal(["glass icon", "signed"], publisher.Steps);
+        (string json, string[] images) = Assert.Single(publisher.GlassIcons);
+        Assert.Equal(["background.png"], images);
+        Assert.Contains("\"glass\": false", json, StringComparison.Ordinal);
+        Assert.Contains("\"solid\": \"srgb:1.00000,1.00000,1.00000,1.00000\"", json, StringComparison.Ordinal);
+        Assert.Equal("a catalog", File.ReadAllText(Path.Combine(app, "Contents", "Resources", MacBundle.AssetCatalog)));
+        Assert.False(File.Exists(Path.Combine(app, "Contents", "Resources", "AppIcon.icns")), "actool's own flat icon is left out");
+        Assert.Contains("<key>CFBundleIconName</key>\n\t<string>AppIcon</string>", plist, StringComparison.Ordinal);
+        Assert.Contains("<key>CFBundleIconFile</key>\n\t<string>Orbit.icns</string>", plist, StringComparison.Ordinal);
+        Assert.DoesNotContain("<string>AppIcon</string>\n\t<key>CFBundleIconFile</key>", plist, StringComparison.Ordinal);
+
         // Again: the app made afresh, what the build put beside it moved in.
         editor.Build.StartDefault();
         Assert.True(Built(editor).Succeeded);
         Assert.Equal(["Orbit.app"], Directory.EnumerateFileSystemEntries(folder).Select(Path.GetFileName));
         Assert.True(File.Exists(Path.Combine(app, "Contents", "Resources", Pack.Main)));
         Assert.Equal(2, publisher.Signed.Count);
+    }
+
+    /// <summary>
+    /// On a Mac with no Xcode a Mac app keeps its flat icon alone, said; and a game with no icon is
+    /// given none of Apple's newer layers either, nor asked to compile one.
+    /// </summary>
+    [Fact]
+    public void AMacWithNoXcodeGivesAnAppItsFlatIconAlone()
+    {
+        File.Copy(Logo(256), Path.Combine(Assets, "logo.png"));
+        new PlayerSettings { Product = "Orbit", Icon = new SettingsImage("logo.png", AssetGuid.None), MacBundleIdentifier = "net.abyss-samples.orbit" }.Write(_game);
+        EditorViewModel editor = Editor();
+        editor.Build.Profile = BuildProfiles.For(GamePlatform.Mac);
+        var publisher = new Publisher { Platform = GamePlatform.Mac, NoXcode = true };
+        editor.Build.Publisher = publisher;
+        editor.Build.StartDefault();
+        GameBuilt built = Built(editor);
+
+        string app = Path.Combine(_game, "builds", "macos", "Orbit.app");
+        Assert.True(built.Succeeded, string.Join("; ", built.Errors));
+        Assert.Contains("the app has no Liquid Glass icon for macOS 26, only its flat one, as this Mac has no Xcode, whose actool compiles it", built.Notes);
+        Assert.False(File.Exists(Path.Combine(app, "Contents", "Resources", MacBundle.AssetCatalog)));
+        Assert.DoesNotContain("CFBundleIconName", File.ReadAllText(Path.Combine(app, "Contents", "Info.plist")), StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(app, "Contents", "Resources", "Orbit.icns")));
+
+        new PlayerSettings { Product = "Orbit", MacBundleIdentifier = "net.abyss-samples.orbit" }.Write(_game);
+        editor.Build.StartDefault();
+        Assert.True(Built(editor).Succeeded);
+        Assert.Single(publisher.GlassIcons);
     }
 
     /// <summary>
@@ -1890,6 +1932,28 @@ public sealed class GameBuilderTests : IDisposable
 
         /// <summary>What it says went wrong compiling an icon; nothing unless a test says.</summary>
         public string? IconProblem { get; set; }
+
+        /// <summary>What each Mac icon of Apple's newer layers it was asked to compile said, its <c>icon.json</c>, with its images' names.</summary>
+        public List<(string Json, string[] Images)> GlassIcons { get; } = [];
+
+        /// <summary>Whether it says this Mac has no Xcode to compile a Mac icon with.</summary>
+        public bool NoXcode { get; init; }
+
+        public IReadOnlyList<string>? CompileMacIcon(string icon, string output, string partial)
+        {
+            GlassIcons.Add((File.ReadAllText(Path.Combine(icon, "icon.json")), [.. Directory.EnumerateFiles(Path.Combine(icon, "Assets")).Select(Path.GetFileName).Order().OfType<string>()]));
+            Steps.Add("glass icon");
+            if (NoXcode)
+            {
+                return null;
+            }
+
+            // As actool writes them: the catalog, its own flat icon beside it, and the partial plist.
+            File.WriteAllText(Path.Combine(output, MacBundle.AssetCatalog), "a catalog");
+            File.WriteAllText(Path.Combine(output, MacBundle.GlassIconName + ".icns"), "actool's flat icon");
+            File.WriteAllText(partial, "<plist version=\"1.0\"><dict><key>CFBundleIconFile</key><string>AppIcon</string><key>CFBundleIconName</key><string>AppIcon</string></dict></plist>");
+            return [];
+        }
 
         /// <summary>The archives it was asked to export, each with what its options said.</summary>
         public List<(string Archive, string Options)> Exported { get; } = [];

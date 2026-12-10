@@ -293,8 +293,11 @@ public static class IOSBundle
     /// <summary>
     /// Adds to the app's <c>Info.plist</c> what Xcode's <c>actool</c> wrote of the icon it compiled
     /// into the app, its partial <c>Info.plist</c> <paramref name="partial"/>: the icon set's name and
-    /// files, for an iPhone and an iPad. A key the app's says already is left as it is.
+    /// files, for an iPhone and an iPad; or a Mac app's icon's name. A key the app's says already is
+    /// left as it is.
     /// </summary>
+    /// <param name="app">The folder the app's <c>Info.plist</c> is in: an iOS app itself, a Mac app's <c>Contents</c>.</param>
+    /// <param name="partial">The partial <c>Info.plist</c>, its whole path.</param>
     /// <exception cref="IOException">Either could not be read, or the app's could not be written.</exception>
     /// <exception cref="System.Xml.XmlException">The partial one is no plist.</exception>
     public static void AddToInfoPlist(string app, string partial)

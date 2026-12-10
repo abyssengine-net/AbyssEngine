@@ -58,6 +58,28 @@ public sealed class IOSBuildSupportTests : IDisposable
         Assert.Equal("27.0", IOSBuildSupport.Find(null, null, [newer], out _)?.Sdk);
     }
 
+    /// <summary>
+    /// A Mac icon of Apple's newer layers is compiled by the first Xcode with <c>actool</c>, of the
+    /// one <c>DEVELOPER_DIR</c> names, <c>xcode-select</c>'s and those installed, no iOS platform
+    /// needed; the Command Line Tools, which have none, are passed over, and with no Xcode there is none.
+    /// </summary>
+    [Fact]
+    public void AMacIconIsCompiledByTheFirstXcodeWithActool()
+    {
+        string tools = Directory.CreateDirectory(Path.Combine(_root, "CommandLineTools")).FullName;
+        string bare = Path.Combine(_root, "Xcode-bare.app");
+        Directory.CreateDirectory(Developer(bare));
+        string xcode = Path.Combine(_root, "Xcode.app");
+        string actool = Path.Combine(Developer(xcode), "usr", "bin", "actool");
+        Directory.CreateDirectory(Path.GetDirectoryName(actool)!);
+        File.WriteAllText(actool, "actool");
+
+        Assert.Equal(Developer(xcode), IOSBuildSupport.IconCompiler(null, tools, [bare, xcode]));
+        Assert.Equal(Developer(xcode), IOSBuildSupport.IconCompiler(Developer(xcode), tools, []));
+        Assert.Null(IOSBuildSupport.IconCompiler(null, tools, [bare]));
+        Assert.Null(IOSBuildSupport.IconCompiler(string.Empty, null, []));
+    }
+
     /// <summary>With no Xcode at all, the build asks for one, from the App Store, with its iOS platform.</summary>
     [Fact]
     public void WithNoXcodeTheBuildAsksForOne()

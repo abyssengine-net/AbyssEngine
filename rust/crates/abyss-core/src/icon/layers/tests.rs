@@ -108,6 +108,25 @@ fn an_ios_icon_is_shown_cut_by_its_rounded_shape() {
     assert_eq!(shown.get_pixel(1, 64)[3], 255);
 }
 
+/// A Mac layer of Apple's newer layers is a background's image filling it, stretched to the square
+/// as the plate takes it, or a foreground's fitted in it, its shape kept, clear around it.
+#[test]
+fn a_mac_layer_fills_it_or_is_fitted_in_it() {
+    let root = folder("mac-layer");
+    let wide = root.join("wide.png");
+    RgbaImage::from_pixel(64, 32, Rgba([30, 90, 200, 255])).save(&wide).unwrap();
+
+    let background = decoded(&mac_layer(&wide, 256, false).unwrap());
+    assert_eq!((background.width(), background.height()), (256, 256));
+    assert!(near(background.get_pixel(128, 4).0, [30, 90, 200, 255]), "filling it to the top");
+
+    let foreground = decoded(&mac_layer(&wide, 256, true).unwrap());
+    assert_eq!(foreground.get_pixel(128, 4).0[3], 0, "clear above it");
+    assert!(near(foreground.get_pixel(128, 128).0, [30, 90, 200, 255]), "in its middle");
+    assert!(near(foreground.get_pixel(2, 128).0, [30, 90, 200, 255]), "as wide as the square");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// An Android layer is its image filling the layer at a density's size; a game's own square icon,
 /// inset, fills the middle 72 dp the launcher shows, its edge carried out to the layer's.
 #[test]

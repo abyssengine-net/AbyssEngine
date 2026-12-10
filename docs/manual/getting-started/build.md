@@ -83,6 +83,8 @@ Open **Edit ▸ Project Settings… ▸ Player**, or click **Player Settings…*
 
 These platforms cut an icon to their own shape, so each tab has an **Icon** of layers. Until you set a layer, the **Default Icon** fills the shape. On iOS, clear areas become white.
 
+On a Mac with Xcode, a macOS build also gives the app a Liquid Glass icon made of the same layers, which macOS 26 shows. The foreground becomes glass over the background. Older macOS shows the flat icon. Without Xcode, the app has only the flat icon, and the build says so.
+
 | Layer | Description |
 | --- | --- |
 | **Background** | An image that fills the shape, or a color. |

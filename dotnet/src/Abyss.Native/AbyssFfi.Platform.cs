@@ -344,6 +344,11 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_icon_ios_pixels(string? background, uint color, string? foreground, uint size, byte* output, uint capacity);
 
+    /// <summary>One layer of a Mac app's icon of Apple's newer layers, as a PNG, the image filling it, or <c>foreground</c> not 0 fitted in it.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_icon_mac_layer_png(string path, uint size, uint foreground, byte* output, uint capacity, uint* outWritten);
+
     /// <summary>One layer of an Android app's adaptive icon at one density's size, as a PNG, <c>inset</c> not 0 to fill its middle 72 dp.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

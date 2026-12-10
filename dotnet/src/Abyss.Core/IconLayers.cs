@@ -87,6 +87,22 @@ public static class LayeredIcon
         return pixels;
     }
 
+    /// <summary>
+    /// One layer of a Mac app's icon of Apple's newer layers, <paramref name="size"/> pixels square,
+    /// as a PNG, for the Icon Composer file Xcode compiles for macOS 26's Liquid Glass: a background's
+    /// image filling it, or a foreground's fitted in it, its shape kept, as <see cref="MacPng"/> puts
+    /// each on the plate, whose whole the file's canvas is.
+    /// </summary>
+    /// <exception cref="AbyssException">The image cannot be read, or the size is none an icon has.</exception>
+    public static unsafe byte[] MacLayerPng(string path, int size, bool foreground)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+
+        return World.CallForBytes(
+            (output, capacity, written) => AbyssFfi.abyss_icon_mac_layer_png(path, (uint)size, foreground ? 1u : 0u, output, capacity, written),
+            nameof(AbyssFfi.abyss_icon_mac_layer_png));
+    }
+
     /// <summary>The size an iOS app's icon is made at, in pixels: the one image Xcode makes every size an iPhone and an iPad show from.</summary>
     public const int IOSSize = 1024;
 

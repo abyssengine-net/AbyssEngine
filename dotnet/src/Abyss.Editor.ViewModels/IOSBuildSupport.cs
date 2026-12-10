@@ -86,6 +86,26 @@ public static class IOSBuildSupport
     }
 
     /// <summary>
+    /// The Developer folder of an Xcode on this Mac whose <c>actool</c> compiles a Mac app's icon of
+    /// Apple's newer layers; null where there is none, as with the Command Line Tools alone. Looked
+    /// for where <see cref="Find(out IReadOnlyList{string})"/> looks, with no iOS platform needed.
+    /// </summary>
+    public static string? IconCompiler() =>
+        IconCompiler(Environment.GetEnvironmentVariable("DEVELOPER_DIR"), Selected(), Installed("/Applications"));
+
+    /// <summary>
+    /// The first of <paramref name="environment"/>'s, <paramref name="selected"/>'s and each of
+    /// <paramref name="applications"/>' Developer folders that has <c>actool</c>; null for none.
+    /// </summary>
+    internal static string? IconCompiler(string? environment, string? selected, IEnumerable<string> applications)
+    {
+        ArgumentNullException.ThrowIfNull(applications);
+
+        IEnumerable<string?> folders = [environment, selected, .. applications.Select(app => Path.Combine(app, "Contents", "Developer"))];
+        return folders.OfType<string>().FirstOrDefault(folder => folder.Length > 0 && File.Exists(Path.Combine(folder, "usr", "bin", "actool")));
+    }
+
+    /// <summary>
     /// The version of the SDKs for iOS and the Simulator in a Developer folder, as each SDK's
     /// <c>SDKSettings.json</c> says it; null where either is not there, as in the Command Line Tools.
     /// </summary>

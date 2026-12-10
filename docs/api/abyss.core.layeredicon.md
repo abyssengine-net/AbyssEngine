@@ -58,6 +58,24 @@ The same icon as [`LayeredIcon.MacPng`](abyss.core.layeredicon.md#macpng) makes,
 
 - `AbyssException`: As [`LayeredIcon.MacPng`](abyss.core.layeredicon.md#macpng).
 
+### MacLayerPng
+
+```csharp
+public static byte[] MacLayerPng(string path, int size, bool foreground)
+```
+
+One layer of a Mac app's icon of Apple's newer layers, `size` pixels square, as a PNG, for the Icon Composer file Xcode compiles for macOS 26's Liquid Glass: a background's image filling it, or a foreground's fitted in it, its shape kept, as [`LayeredIcon.MacPng`](abyss.core.layeredicon.md#macpng) puts each on the plate, whose whole the file's canvas is.
+
+**Parameters**
+
+- `path`
+- `size`
+- `foreground`
+
+**Exceptions**
+
+- `AbyssException`: The image cannot be read, or the size is none an icon has.
+
 ### IOSPng
 
 ```csharp

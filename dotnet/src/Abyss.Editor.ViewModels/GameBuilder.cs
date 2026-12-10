@@ -134,6 +134,19 @@ public interface IPlayerPublisher
     IReadOnlyList<string> Sign(string app, string? entitlements = null, string? identity = null) => [];
 
     /// <summary>
+    /// Compiles a Mac app's icon of Apple's newer layers, an Icon Composer file
+    /// (<see cref="MacBundle.GlassIcon"/>), with Xcode's <c>actool</c> into <paramref name="output"/>:
+    /// <c>Assets.car</c>, which macOS 26 shows with Liquid Glass, and what it adds to
+    /// <c>Info.plist</c> written to <paramref name="partial"/>; nothing, unless a publisher says.
+    /// </summary>
+    /// <remarks>Called off the interface thread, once the app is made and before it is signed, as its signature covers the icon.</remarks>
+    /// <param name="icon">The Icon Composer file, <c>AppIcon.icon</c>, its whole path.</param>
+    /// <param name="output">Where <c>actool</c> writes what it compiles, its whole path, which is there.</param>
+    /// <param name="partial">Where <c>actool</c> writes what it adds to <c>Info.plist</c>, its whole path.</param>
+    /// <returns>Null where this Mac has no Xcode to compile it, the app keeping its flat icon; otherwise what went wrong, which does not stop the build; empty where nothing did.</returns>
+    IReadOnlyList<string>? CompileMacIcon(string icon, string output, string partial) => [];
+
+    /// <summary>
     /// Signs an iOS app for a device: by <paramref name="identity"/>, with the entitlements of
     /// <paramref name="entitlements"/>, as its provisioning profile grants them; nothing, unless a
     /// publisher says.
@@ -1091,6 +1104,8 @@ public sealed class GameBuilder
                 return new PlayerPublished(null, [$"the app could not be made: {refused.Message}"], published.Took) { Notes = notes };
             }
 
+            notes = [.. notes, .. GlassIconFor(publisher, app, home, database, overrides).Select(why => $"the app has no Liquid Glass icon for macOS 26, only its flat one, as {why}")];
+
             // Signed by the team's certificate where the profile names a team, so the Keychain keeps
             // its protected preferences' key from one version to the next; ad hoc otherwise, and the
             // game keeps the key in the player's folder.
@@ -1568,6 +1583,68 @@ public sealed class GameBuilder
         }
 
         return MacBundle.Make(folder, name, player, icons);
+    }
+
+    /// <summary>
+    /// Gives a Mac app its icon of Apple's newer layers, which macOS 26 shows with Liquid Glass, where
+    /// its Player has an icon: its macOS layers, or its Default Icon behind none, written as an Icon
+    /// Composer file in the editor's cache beside the game (<see cref="MacBundle.GlassIcon"/>),
+    /// compiled by <paramref name="publisher"/> into the app's <c>Assets.car</c>, and what that adds
+    /// to <c>Info.plist</c> added, its flat <c>.icns</c> staying the icon's file. Says what went wrong,
+    /// which leaves the app its flat icon alone, each as the end of a sentence.
+    /// </summary>
+    private static IReadOnlyList<string> GlassIconFor(IPlayerPublisher publisher, string app, string home, AssetDatabase database, BuildOverrides? overrides)
+    {
+        try
+        {
+            PlayerSettings player = (overrides ?? BuildOverrides.None).PlayerOf(home, database);
+            if (player.MacIcon.For(player.Icon, out _) is not { } layers)
+            {
+                return [];
+            }
+
+            string work = Path.Combine(home, TextureCache.FolderName, "build", "mac-icon");
+            if (Directory.Exists(work))
+            {
+                Directory.Delete(work, recursive: true);
+            }
+
+            string compiled = Directory.CreateDirectory(Path.Combine(work, "compiled")).FullName;
+            string Of(SettingsImage image) => Path.Combine(database.Root, image.Path);
+            string icon = MacBundle.GlassIcon(
+                work,
+                layers.Background is { } background ? LayeredIcon.MacLayerPng(Of(background), MacBundle.GlassSize, foreground: false) : null,
+                layers.ColorValue,
+                layers.Foreground is { } foreground ? LayeredIcon.MacLayerPng(Of(foreground), MacBundle.GlassSize, foreground: true) : null);
+            string partial = Path.Combine(work, "partial.plist");
+            if (publisher.CompileMacIcon(icon, compiled, partial) is not { } problems)
+            {
+                return ["this Mac has no Xcode, whose actool compiles it"];
+            }
+
+            if (problems.Count > 0)
+            {
+                return [.. problems.Select(problem => $"it could not be compiled: {problem}")];
+            }
+
+            // The catalog alone: actool's own .icns beside it is the layers flattened at fewer sizes
+            // than the app's, which stays its file for the macOS before 26.
+            string catalog = Path.Combine(compiled, MacBundle.AssetCatalog);
+            if (File.Exists(catalog))
+            {
+                File.Copy(catalog, Path.Combine(app, "Contents", "Resources", MacBundle.AssetCatalog), overwrite: true);
+                if (File.Exists(partial))
+                {
+                    IOSBundle.AddToInfoPlist(Path.Combine(app, "Contents"), partial);
+                }
+            }
+
+            return [];
+        }
+        catch (Exception unmade) when (unmade is Native.AbyssException or IOException or FormatException or UnauthorizedAccessException or System.Xml.XmlException)
+        {
+            return [$"it could not be made: {unmade.Message}"];
+        }
     }
 
     /// <summary>

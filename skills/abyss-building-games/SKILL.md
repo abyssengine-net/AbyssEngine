@@ -39,7 +39,7 @@ Each file starts with its format key (`"abyssBuild": 1`, `"abyssPlayer": 1`). Ke
 
 ## Code with the .NET SDK
 
-Every computer needs the .NET SDK 10 and Rust (rustup). To build an executable it also needs: Visual Studio C++ Build Tools 17 on Windows; Xcode Command Line Tools on macOS; on Linux, `pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-dev clang zlib1g-dev`.
+Every computer needs the .NET SDK 10 and Rust (rustup). To build an executable it also needs: Visual Studio C++ Build Tools 17 on Windows; Xcode Command Line Tools on macOS (with the whole Xcode, a macOS app also gets a Liquid Glass icon of its Mac icon layers, which macOS 26 shows); on Linux, `pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-dev clang zlib1g-dev`.
 
 ```shell
 dotnet build    # in the game folder: compiles the C#, puts back the packages settings/packages.json lists

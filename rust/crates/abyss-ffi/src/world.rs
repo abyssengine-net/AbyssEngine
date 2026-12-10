@@ -611,6 +611,34 @@ pub unsafe extern "C" fn abyss_icon_ios_pixels(
     })
 }
 
+/// Makes one layer of a Mac app's icon of Apple's newer layers, `size` pixels square, as a PNG: the
+/// image at `path` filling it, or, `foreground` not 0, fitted in it, its shape kept; see
+/// `abyss_core::icon::layers::mac_layer`. Its bytes go to `out` as [`abyss_icon_png`]'s do.
+///
+/// # Safety
+///
+/// `path` must be a valid null-terminated UTF-8 string, `out` null or valid for writing `capacity`
+/// bytes, and `out_written` valid for writing a `u32`.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_icon_mac_layer_png(
+    path: *const c_char,
+    size: u32,
+    foreground: u32,
+    out: *mut u8,
+    capacity: u32,
+    out_written: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligation on `path`.
+        let path = unsafe { text_arg(path, "path") }?;
+        let bytes =
+            abyss_core::icon::layers::mac_layer(std::path::Path::new(path), size, foreground != 0)?;
+        // SAFETY: forwarded to the caller's obligations on the buffer and the out pointer.
+        unsafe { write_bytes(&bytes, out, capacity, out_written) }
+    })
+}
+
 /// Makes one layer of an Android app's adaptive icon at one density's size, as a PNG: the image at
 /// `path` filling it, or, `inset` not 0, filling the middle 72 dp a launcher shows; see
 /// `abyss_core::icon::layers::android_layer`. Its bytes go to `out` as [`abyss_icon_png`]'s do.
