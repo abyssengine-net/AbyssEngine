@@ -903,6 +903,18 @@ impl PackWindow {
     pub fn pack(&self) -> &Arc<Pack> {
         &self.pack
     }
+
+    /// The file the pack is read from - the archive it is kept in, for one in an archive - and
+    /// where these bytes start in it: what a decoder that opens the file itself, and is given an
+    /// offset and a length, reads them from.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn in_file(&self) -> (PathBuf, u64) {
+        let named = self.pack.path.to_string_lossy();
+        let file = named
+            .split_once(IN_ARCHIVE)
+            .map_or_else(|| self.pack.path.clone(), |(archive, _)| PathBuf::from(archive));
+        (file, self.pack.file.start + self.start)
+    }
 }
 
 impl std::io::Read for PackWindow {

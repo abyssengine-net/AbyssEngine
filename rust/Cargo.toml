@@ -202,6 +202,11 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Media
 # own: the stream a packed video is decoded from (`abyss-core/src/video/mf/stream.rs`). The crate
 # `windows` is built on, so nothing new is compiled.
 windows-core = "0.62"
+# Android's own decoders and extractor, for a game's video (`abyss-core/src/video/android.rs`): the
+# `ndk` and `ndk-sys` winit's Android activity already builds, their media bindings turned on, which
+# link `libmediandk.so`, part of every Android the engine runs on.
+ndk = { version = "0.9", default-features = false, features = ["media", "api-level-26"] }
+ndk-sys = { version = "0.6", features = ["media"] }
 # macOS's and iOS's own encoders and decoders, through AVFoundation: an `AVAssetWriter` writes the
 # H.264 and AAC a video the editor records is made of into an MP4, given its pictures as CoreVideo's
 # pixel buffers and its sound as CoreMedia's sample buffers (`abyss-core/src/record/avfoundation.rs`);

@@ -101,6 +101,8 @@ dependencies = [
  "lz4_flex",
  "mint",
  "naga",
+ "ndk",
+ "ndk-sys",
  "nonmax",
  "objc2 0.6.4",
  "objc2-av-foundation",

@@ -14,9 +14,9 @@
 //!
 //! # Decoding
 //!
-//! Each platform's own decoders, never one the engine ships: Media Foundation on Windows (`mf`) and
-//! AVFoundation on macOS and iOS (`apple`), reading a file of the project's, or a built game's video
-//! from where it is in its pack.
+//! Each platform's own decoders, never one the engine ships: Media Foundation on Windows (`mf`),
+//! AVFoundation on macOS and iOS (`apple`) and MediaCodec on Android (`android`), reading a file of
+//! the project's, or a built game's video from where it is in its pack.
 //! The platform has paid for the codecs and decodes on its hardware where it can. A decoder gives
 //! pictures as NV12 - a plane of brightness and a plane of color at half the size each way, what
 //! H.264 holds and every platform's decoders give - which the GPU turns into colors as it draws
@@ -24,6 +24,8 @@
 
 pub mod mp4;
 
+#[cfg(all(target_os = "android", feature = "video"))]
+mod android;
 #[cfg(all(any(target_os = "macos", target_os = "ios"), feature = "video"))]
 mod apple;
 #[cfg(feature = "video")]
@@ -32,7 +34,10 @@ mod feed;
 mod follow;
 #[cfg(all(windows, feature = "video"))]
 mod mf;
-#[cfg(all(not(any(windows, target_os = "macos", target_os = "ios")), feature = "video"))]
+#[cfg(all(
+    not(any(windows, target_os = "macos", target_os = "ios", target_os = "android")),
+    feature = "video"
+))]
 mod none;
 #[cfg(feature = "video")]
 mod picture;
@@ -43,13 +48,18 @@ mod sound;
 #[cfg(all(test, any(windows, target_os = "macos"), feature = "editor"))]
 mod testing;
 
+#[cfg(all(target_os = "android", feature = "video"))]
+use android::Decoder;
 #[cfg(all(any(target_os = "macos", target_os = "ios"), feature = "video"))]
 use apple::Decoder;
 #[cfg(all(feature = "video", feature = "audio"))]
 pub use follow::Followers;
 #[cfg(all(windows, feature = "video"))]
 use mf::Decoder;
-#[cfg(all(not(any(windows, target_os = "macos", target_os = "ios")), feature = "video"))]
+#[cfg(all(
+    not(any(windows, target_os = "macos", target_os = "ios", target_os = "android")),
+    feature = "video"
+))]
 use none::Decoder;
 #[cfg(feature = "video")]
 pub use player::{VideoFile, VideoFiles, VideoState, Videos};
