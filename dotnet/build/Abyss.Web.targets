@@ -155,11 +155,32 @@
     runtime gives the compiler its copy of each twice, from lib and native-hidden.
   -->
   <Target Name="AbyssWebSockets" BeforeTargets="WriteIlcRspFileForCompilation" Condition="'$(AbyssPlayer)' == 'true' AND '$(AbyssPlayerWeb)' == 'true'">
-    <ItemGroup>
+    <ItemGroup Condition="'$(AbyssSdk)' == 'true'">
       <_AbyssWebSockets Include="$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'lib', 'web', 'System.Net.WebSockets.dll'))" />
       <_AbyssWebSockets Include="$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'lib', 'web', 'System.Net.WebSockets.Client.dll'))" />
     </ItemGroup>
-    <Error Condition="!Exists('%(_AbyssWebSockets.FullPath)')" Text="The engine's WebSockets for the web, '%(_AbyssWebSockets.FullPath)', are missing from its SDK." />
+    <Error Condition="'$(AbyssSdk)' == 'true' AND !Exists('%(_AbyssWebSockets.FullPath)')" Text="The engine's WebSockets for the web, '%(_AbyssWebSockets.FullPath)', are missing from its SDK." />
+
+    <!--
+      A game built against the repository builds them itself, as the SDK's pack builds them: for .NET
+      with no runtime of their own, not the game's wasi-wasm, so the publish's own properties are left
+      out. Restored first, as nothing the game references names them; a new session id makes MSBuild
+      read the projects again after their restore.
+    -->
+    <ItemGroup Condition="'$(AbyssSdk)' != 'true'">
+      <_AbyssWebSocketsProject Include="$(MSBuildThisFileDirectory)../src/Abyss.Web.WebSockets/Abyss.Web.WebSockets.csproj" />
+      <_AbyssWebSocketsProject Include="$(MSBuildThisFileDirectory)../src/Abyss.Web.WebSockets.Client/Abyss.Web.WebSockets.Client.csproj" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_AbyssWebSocketsLeftOut>RuntimeIdentifier;SelfContained;PublishTrimmed;PublishAot;NativeLib;InvariantGlobalization;_IsPublishing;AbyssPlayer;AbyssPlayerWeb</_AbyssWebSocketsLeftOut>
+    </PropertyGroup>
+    <MSBuild Condition="'$(AbyssSdk)' != 'true'" Projects="@(_AbyssWebSocketsProject)" Targets="Restore"
+             Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+             RemoveProperties="$(_AbyssWebSocketsLeftOut)" />
+    <MSBuild Condition="'$(AbyssSdk)' != 'true'" Projects="@(_AbyssWebSocketsProject)" Targets="Build"
+             Properties="Configuration=$(Configuration)" RemoveProperties="$(_AbyssWebSocketsLeftOut)">
+      <Output TaskParameter="TargetOutputs" ItemName="_AbyssWebSockets" />
+    </MSBuild>
     <ItemGroup>
       <IlcReference Remove="@(IlcReference)" Condition="'%(Filename)' == 'System.Net.WebSockets' OR '%(Filename)' == 'System.Net.WebSockets.Client'" />
       <IlcReference Include="@(_AbyssWebSockets)" />
