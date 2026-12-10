@@ -2,7 +2,11 @@
 //! packed video's bytes where they are in the pack (`stream`), its picture decoded into NV12 and
 //! each of its sound tracks into floats. Each stream is read on its own, so a track that is ahead
 //! never holds the others up. Its objects are used on the thread it was opened on, as COM's are.
+//!
+//! Its picture is decoded on the GPU where it can be (`gpu`), and copied back into the processor's
+//! memory as it is read, so it is drawn as one decoded on the processor is.
 
+mod gpu;
 mod stream;
 
 use windows::Win32::Media::MediaFoundation::{
@@ -10,7 +14,8 @@ use windows::Win32::Media::MediaFoundation::{
     IMFSourceReader, MF_BYTESTREAM_CONTENT_TYPE, MF_MT_AUDIO_AVG_BYTES_PER_SECOND,
     MF_MT_AUDIO_BITS_PER_SAMPLE, MF_MT_AUDIO_BLOCK_ALIGNMENT, MF_MT_AUDIO_NUM_CHANNELS,
     MF_MT_AUDIO_SAMPLES_PER_SECOND, MF_MT_DEFAULT_STRIDE, MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE,
-    MF_MT_MINIMUM_DISPLAY_APERTURE, MF_MT_SUBTYPE, MF_SOURCE_READER_ALL_STREAMS,
+    MF_MT_MINIMUM_DISPLAY_APERTURE, MF_MT_SUBTYPE, MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS,
+    MF_SOURCE_READER_ALL_STREAMS, MF_SOURCE_READER_D3D_MANAGER,
     MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING, MF_SOURCE_READER_MEDIASOURCE,
     MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED, MF_SOURCE_READERF_ENDOFSTREAM,
     MF_SOURCE_READERF_ERROR, MFAudioFormat_Float, MFMediaType_Audio, MFMediaType_Video,
@@ -25,6 +30,12 @@ use crate::media_foundation::{Started, failed};
 
 /// Media Foundation's unit of time: 100 nanoseconds.
 const UNITS: f64 = 10_000_000.0;
+
+/// The smallest picture decoded on the GPU, in pixels across and down. One smaller costs the
+/// processor next to nothing to decode, and a GPU's decoder can lose the first pictures of a very
+/// small one: an NVIDIA GeForce RTX 5080 (driver 32.0.16.2101) gave a 64 x 48 video's from its
+/// ninth on, where 160 x 120 came whole.
+const GPU_FROM: (u32, u32) = (320, 240);
 
 /// A call that failed as `what` was done, said as Media Foundation's.
 fn tried<T>(result: windows::core::Result<T>, what: &str) -> Result<T, String> {
@@ -64,6 +75,10 @@ pub(crate) struct Decoder {
     picture: Option<PictureStream>,
     /// Each of the file's sound tracks, in the file's order: none for one Windows does not decode.
     sounds: Vec<Option<SoundStream>>,
+    /// The GPU its picture is decoded on, where it is: kept, after the reader, which is let go of
+    /// first, so the device outlives every decoder using it.
+    #[cfg_attr(not(test), expect(dead_code, reason = "kept for as long as the reader"))]
+    gpu: Option<gpu::Gpu>,
     /// Last, so the reader is let go of before Media Foundation stops.
     _started: Started,
 }
@@ -84,15 +99,53 @@ impl Decoder {
     /// What says why: a Windows without Media Foundation, a file it cannot read, or a picture it
     /// has no decoder for.
     pub(crate) fn open(source: &VideoSource, file_channels: &[u16]) -> Result<Self, String> {
-        let started = Started::new()?;
+        Self::open_on(source, file_channels, true)
+    }
+
+    /// [`open`](Self::open), its picture decoded on the GPU where `on_gpu` and the GPU can, and
+    /// otherwise on the processor: where the GPU's device cannot be made, a reader is refused with
+    /// it, or its picture is smaller than [`GPU_FROM`], the video is opened again without it.
+    fn open_on(source: &VideoSource, file_channels: &[u16], on_gpu: bool) -> Result<Self, String> {
+        if on_gpu {
+            let started = Started::new()?;
+            if let Some(gpu) = gpu::Gpu::new(started.functions)
+                && let Ok(decoder) = Self::opened(source, file_channels, Some(gpu), started)
+                && decoder
+                    .picture_size()
+                    .is_some_and(|(width, height)| width >= GPU_FROM.0 && height >= GPU_FROM.1)
+            {
+                return Ok(decoder);
+            }
+        }
+        Self::opened(source, file_channels, None, Started::new()?)
+    }
+
+    fn opened(
+        source: &VideoSource,
+        file_channels: &[u16],
+        gpu: Option<gpu::Gpu>,
+        started: Started,
+    ) -> Result<Self, String> {
         let mf = started.functions;
-        let attributes = mf.attributes(1)?;
+        let attributes = mf.attributes(3)?;
         // Whatever the decoder gives, turned into NV12 where it is not already, such as a picture
         // of ten bits a channel.
         // SAFETY: a key and a value on attributes alive for the call.
         let asked =
             unsafe { attributes.SetUINT32(&MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING, 1) };
         tried(asked, "ask to convert pictures")?;
+        if let Some(gpu) = &gpu {
+            // The decoders given the GPU's device, and the reader let choose the decoders a GPU's
+            // maker installs, which it otherwise passes over (`mfreadwrite.h`).
+            // SAFETY: keys and values on attributes alive for the calls; the reader holds a
+            // reference of the manager.
+            let given = unsafe {
+                attributes.SetUnknown(&MF_SOURCE_READER_D3D_MANAGER, &gpu.manager).and_then(|()| {
+                    attributes.SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, 1)
+                })
+            };
+            tried(given, "decode on the GPU")?;
+        }
         let reader = match source {
             VideoSource::File(path) => {
                 mf.source_reader(&HSTRING::from(path.as_path()), &attributes)?
@@ -189,7 +242,13 @@ impl Decoder {
             found.reverse();
         }
         let sounds = found.into_iter().map(|(_, stream)| stream).collect();
-        Ok(Self { reader, picture, sounds, _started: started })
+        Ok(Self { reader, picture, sounds, gpu, _started: started })
+    }
+
+    /// Whether its picture is decoded with the GPU's device.
+    #[cfg(test)]
+    fn on_gpu(&self) -> bool {
+        self.gpu.is_some()
     }
 
     /// Each of its sound tracks, in the file's order: none for one Windows does not decode.
@@ -417,9 +476,11 @@ fn contiguous(sample: &IMFSample) -> Result<Vec<u8>, String> {
 /// A decoded picture's shown part, copied out of its buffer with no padding.
 fn picture_of(sample: &IMFSample, layout: Layout, time: f64) -> Result<Picture, String> {
     // SAFETY: as in `contiguous`; a two-dimensional buffer says its own row pitch, which can be
-    // wider than the type says, and a plain one is laid out as the type says.
+    // wider than the type says, and a plain one is laid out as the type says. A picture on the GPU
+    // is copied into the processor's memory as it is locked, laid out as its texture is.
     unsafe {
         let buffer: IMFMediaBuffer = tried(sample.ConvertToContiguousBuffer(), "read a picture")?;
+        let rows = gpu::texture_rows(&buffer).unwrap_or(layout.rows) as usize;
         let mut at = core::ptr::null_mut();
         let (pitch, locked2d) = match buffer.cast::<IMF2DBuffer>() {
             Ok(flat) => {
@@ -440,7 +501,7 @@ fn picture_of(sample: &IMFSample, layout: Layout, time: f64) -> Result<Picture, 
             let start = at.add((top + row) * pitch + left);
             luma.extend_from_slice(core::slice::from_raw_parts(start, width));
         }
-        let planes = at.add(layout.rows as usize * pitch);
+        let planes = at.add(rows * pitch);
         let mut chroma = Vec::with_capacity(chroma_width * height.div_ceil(2));
         for row in 0..height.div_ceil(2) {
             let start = planes.add((top / 2 + row) * pitch + left / 2 * 2);

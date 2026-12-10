@@ -196,8 +196,10 @@ windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Globali
 # from (`abyss-core/src/video`), a position to seek to given as a PROPVARIANT. The build cpal, winit
 # and wgpu already depend on, so nothing new is compiled but its Media Foundation and COM. Media
 # Foundation's functions are loaded as a video is made or played, never imported, so an engine on a
-# Windows without them (the N editions) still loads; see `abyss-core/src/media_foundation.rs`.
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Variant"] }
+# Windows without them (the N editions) still loads; see `abyss-core/src/media_foundation.rs`. And
+# the Direct3D 11 device a video is decoded on the GPU with, and its textures' sizes, `d3d11.dll`
+# loaded the same way; see `abyss-core/src/video/mf/gpu.rs`.
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi_Common", "Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Variant"] }
 # What `windows`' `implement` macro names in the code it writes, for a COM object of the engine's
 # own: the stream a packed video is decoded from (`abyss-core/src/video/mf/stream.rs`). The crate
 # `windows` is built on, so nothing new is compiled.

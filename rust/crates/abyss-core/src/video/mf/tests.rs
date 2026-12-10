@@ -3,9 +3,11 @@
 
 use std::sync::Arc;
 
-use super::{Decoder, listed_in_reverse};
+use super::{Decoder, gpu, listed_in_reverse};
 use crate::asset::index::FileId;
+use crate::media_foundation::Started;
 use crate::pack::{EntryKind, Pack, PackWindow, PackWriter};
+use crate::record::{VideoSpec, VideoWriter};
 use crate::video::mp4;
 use crate::video::testing::{
     BLUE, FPS, HEIGHT, RATE, RED, Scratch, WIDTH, average, loudness, near, write,
@@ -20,6 +22,7 @@ fn a_video_s_picture_and_every_sound_track_are_decoded() {
 
     let mut decoder = open(&VideoSource::File(path.clone()));
     assert_eq!(decoder.picture_size(), Some((WIDTH, HEIGHT)));
+    assert!(!decoder.on_gpu(), "a picture this small is decoded on the processor");
     let tracks = decoder.sound_tracks();
     assert_eq!(tracks, [Some(SoundTrack { channels: 2, rate: RATE }); 2]);
 
@@ -153,6 +156,77 @@ fn a_packed_video_decodes_from_where_it_is_in_its_pack() {
     decoder.seek(0.0).unwrap();
     let start = decoder.picture().unwrap().unwrap();
     assert!(start.time.abs() < 0.05 && near(average(&start), RED, 12.0));
+}
+
+/// A picture as big as a film's, whose 1080 rows a decoder lays out as 1088, decodes on the GPU,
+/// where there is one, to what the processor decodes: the same pictures, each copied out from
+/// under its texture's padding, its top red and its bottom blue to the last row.
+#[test]
+fn a_picture_decoded_on_the_gpu_is_the_one_decoded_on_the_processor() {
+    let scratch = Scratch::new("gpu");
+    let path = scratch.0.join("film.mp4");
+    let (width, height) = (1920u32, 1080u32);
+    let spec = VideoSpec { width, height, fps: FPS, bitrate: 4_000_000 };
+    let mut writer = VideoWriter::create(&path, spec, None).unwrap();
+    let rgba: Vec<u8> = (0..height)
+        .flat_map(|row| {
+            let color = if row < height / 2 { [255, 0, 0, 255] } else { [0, 0, 255, 255] };
+            (0..width).flat_map(move |_| color)
+        })
+        .collect();
+    for _ in 0..10 {
+        writer.picture(&rgba, width as usize * 4).unwrap();
+    }
+    writer.finish().unwrap();
+
+    let source = VideoSource::File(path);
+    let mut on_gpu = Decoder::open_on(&source, &[], true).unwrap();
+    let mut on_processor = Decoder::open_on(&source, &[], false).unwrap();
+    let started = Started::new().unwrap();
+    if gpu::Gpu::new(started.functions).is_some() {
+        assert!(on_gpu.on_gpu(), "a GPU's device was made, yet the reader would not take it");
+    }
+    assert!(!on_processor.on_gpu());
+    assert_eq!(on_gpu.picture_size(), Some((width, height)));
+
+    let mut count = 0;
+    while let Some(picture) = on_gpu.picture().unwrap() {
+        let wanted = on_processor.picture().unwrap().expect("as many pictures either way");
+        assert_eq!((picture.width, picture.height), (width, height));
+        assert!((picture.time - wanted.time).abs() < 1e-3);
+        assert_eq!(picture.luma.len(), wanted.luma.len());
+        assert_eq!(picture.chroma.len(), wanted.chroma.len());
+        let apart = |found: &[u8], wanted: &[u8]| {
+            found.iter().zip(wanted).map(|(a, b)| f64::from(a.abs_diff(*b))).sum::<f64>()
+                / found.len() as f64
+        };
+        assert!(apart(&picture.luma, &wanted.luma) < 1.0);
+        assert!(apart(&picture.chroma, &wanted.chroma) < 1.0);
+        // Rows of color, each a blue and a red byte for two pixels across: the first is the red
+        // top's and the last the blue bottom's, in BT.709's limited range, which a picture this
+        // big is written in.
+        let row = width as usize;
+        let colors = |row: &[u8]| {
+            let pairs = row.len() / 2;
+            let sum = |skip| row.iter().skip(skip).step_by(2).map(|&b| f64::from(b)).sum::<f64>();
+            [sum(0) / pairs as f64, sum(1) / pairs as f64]
+        };
+        let (first, last) =
+            (colors(&picture.chroma[..row]), colors(&picture.chroma[picture.chroma.len() - row..]));
+        assert!(near([0.0, first[0], first[1]], [0.0, 102.0, 240.0], 8.0), "{first:?}");
+        assert!(near([0.0, last[0], last[1]], [0.0, 240.0, 118.0], 8.0), "{last:?}");
+        count += 1;
+    }
+    assert_eq!(count, 10);
+    assert!(on_processor.picture().unwrap().is_none());
+
+    // And again from the start, as a video that loops goes round.
+    on_gpu.seek(0.0).unwrap();
+    on_processor.seek(0.0).unwrap();
+    let (again, wanted) =
+        (on_gpu.picture().unwrap().unwrap(), on_processor.picture().unwrap().unwrap());
+    assert!(again.time.abs() < 0.05);
+    assert_eq!((again.luma.len(), again.chroma.len()), (wanted.luma.len(), wanted.chroma.len()));
 }
 
 /// Opens a video as a game does: its sound tracks' channels as the engine reads them itself.

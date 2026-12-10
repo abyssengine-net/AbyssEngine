@@ -42,6 +42,8 @@ type CreateByteStream = unsafe extern "system" fn(*mut c_void, *mut *mut c_void)
 #[cfg(feature = "video")]
 type CreateStreamReader =
     unsafe extern "system" fn(*mut c_void, *mut c_void, *mut *mut c_void) -> HRESULT;
+#[cfg(feature = "video")]
+type CreateDeviceManager = unsafe extern "system" fn(*mut u32, *mut *mut c_void) -> HRESULT;
 
 /// Each function, found in `mfplat.dll` and `mfreadwrite.dll`, as their documentation declares it
 /// (`mfapi.h` and `mfreadwrite.h`, as the `windows` crate 0.62.2 binds them in
@@ -63,6 +65,8 @@ pub(crate) struct Functions {
     create_byte_stream: CreateByteStream,
     #[cfg(feature = "video")]
     create_stream_reader: CreateStreamReader,
+    #[cfg(feature = "video")]
+    create_device_manager: CreateDeviceManager,
 }
 
 /// The functions, loaded once, or why they could not be.
@@ -117,6 +121,8 @@ fn load() -> Result<Functions, String> {
         create_byte_stream: found(platform, b"MFCreateMFByteStreamOnStream\0")?,
         #[cfg(feature = "video")]
         create_stream_reader: found(readwrite, b"MFCreateSourceReaderFromByteStream\0")?,
+        #[cfg(feature = "video")]
+        create_device_manager: found(platform, b"MFCreateDXGIDeviceManager\0")?,
     })
 }
 
@@ -278,5 +284,17 @@ impl Functions {
             (self.create_stream_reader)(stream.as_raw(), attributes.as_raw(), &raw mut out)
         };
         made(result, out, "open the video to read it")
+    }
+
+    /// A manager a Direct3D device is handed to a reader's decoders by, and the token it is given
+    /// the device with.
+    #[cfg(feature = "video")]
+    pub(crate) fn device_manager(
+        &self,
+    ) -> Result<(windows::Win32::Media::MediaFoundation::IMFDXGIDeviceManager, u32), String> {
+        let (mut out, mut token) = (core::ptr::null_mut(), 0u32);
+        // SAFETY: out pointers for the token and the object made.
+        let result = unsafe { (self.create_device_manager)(&raw mut token, &raw mut out) };
+        Ok((made(result, out, "make a device manager")?, token))
     }
 }
