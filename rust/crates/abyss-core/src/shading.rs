@@ -610,8 +610,9 @@ impl Plugin for ShadingPlugin {
             app.insert_resource(DefaultPrepass(bevy));
         }
 
-        // And Bevy's shadows' module, the same asset by its path, for a browser to change.
-        #[cfg(target_arch = "wasm32")]
+        // And Bevy's shadows' module, the same asset by its path, for a browser to change; a game
+        // without 3D has none, as it lights nothing.
+        #[cfg(all(target_arch = "wasm32", feature = "3d"))]
         if let Some(server) = app.world().get_resource::<bevy_asset::AssetServer>() {
             let shadows = server.load::<Shader>("embedded://bevy_pbr/render/shadows.wesl");
             app.insert_resource(BevyShadows(shadows));
@@ -621,14 +622,14 @@ impl Plugin for ShadingPlugin {
 }
 
 /// Bevy's shadows' module, held until it has loaded and been given without soft shadows.
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", feature = "3d"))]
 #[derive(bevy_ecs::resource::Resource)]
 struct BevyShadows(Handle<Shader>);
 
 /// Gives a browser Bevy's shadows' module without soft shadows ([`variants::without_soft_shadows`])
 /// as soon as it has loaded, before anything lit is drawn, so the lighting of Bevy's own surface
 /// compiles there as a game's own shaders, compiled so as the game was built, do. Once.
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", feature = "3d"))]
 fn without_soft_shadows_in_a_browser(
     mut commands: bevy_ecs::system::Commands,
     shadows: Option<bevy_ecs::system::Res<BevyShadows>>,
