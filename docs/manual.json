@@ -97,6 +97,7 @@
           "pages": [
             { "path": "ui/documents", "title": "UI documents and controls" },
             { "path": "ui/style-sheets", "title": "Style sheets" },
+            { "path": "ui/rich-text", "title": "Rich text and text effects" },
             { "path": "ui/binding", "title": "UI from code" }
           ]
         },

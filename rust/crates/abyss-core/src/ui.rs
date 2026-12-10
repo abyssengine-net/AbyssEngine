@@ -87,6 +87,8 @@ pub mod panel;
 #[cfg(feature = "ui")]
 pub mod pointer;
 #[cfg(feature = "ui")]
+pub mod rich_text;
+#[cfg(feature = "ui")]
 pub mod rules;
 #[cfg(feature = "ui")]
 pub mod scrollbar;
@@ -107,6 +109,8 @@ pub mod sound;
 pub mod style;
 #[cfg(feature = "ui")]
 pub mod template;
+#[cfg(feature = "ui")]
+pub mod text_effects;
 #[cfg(feature = "ui")]
 pub(crate) mod visibility;
 
@@ -245,6 +249,19 @@ pub(crate) fn install(app: &mut App) {
     opacity::install(app);
     // What an element does to the picture behind it: CSS's `backdrop-filter`, and liquid glass.
     backdrop::install(app);
+    // Tags in a text shown as spans, once the language and the sheets have said what it is and how
+    // it looks, before it is measured; and its letters moved and revealed once it is laid out. See
+    // [`rich_text`] and [`text_effects`].
+    text_effects::install(app);
+    app.add_systems(
+        bevy_app::PostUpdate,
+        (rich_text::show, text_effects::restart)
+            .chain()
+            .after(localized::fill)
+            .after(bevy_flair::style::StyleSystems::ApplyComputedProperties)
+            .before(bevy_ui::UiSystems::Content),
+    );
+    app.add_systems(bevy_app::PostUpdate, text_effects::look.after(bevy_ui::UiSystems::PostLayout));
     visibility::install(app);
     interpolate::install(app);
     origin::install(app);
@@ -469,6 +486,16 @@ pub(crate) fn install_rendering(app: &mut App) {
     // An element faded as it is drawn, and a hard shadow's edge smoothed; see [`opacity`] and
     // [`shadow`].
     opacity::install_rendering(app);
+    // Each letter of a moving text moved, colored and faded as it is extracted, before it is faded
+    // with its element; see [`text_effects`].
+    if let Some(render) = app.get_sub_app_mut(bevy_render::RenderApp) {
+        render.add_systems(
+            bevy_render::ExtractSchedule,
+            text_effects::apply_looks
+                .after(bevy_ui_render::RenderUiSystems::ExtractText)
+                .before(opacity::fade_extracted),
+        );
+    }
     shadow::install_rendering(app);
     scrollbar::install_rendering(app);
     // The interface's boxes and shadows drawn by shaders of the engine's; see [`shaders`].

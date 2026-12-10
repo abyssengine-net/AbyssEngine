@@ -453,6 +453,21 @@ public sealed class UiElement
     /// <summary>Whether it was pressed down by the mouse since the frame before, let go of or not: asked from a system as a key is.</summary>
     public bool WasPressed => Exists && _ui!.WasPressed(Entity);
 
+    /// <summary>Whether its typewriter (<c>-abyss-text-reveal</c>) showed its last letter since the frame before: when a "next" arrow can appear.</summary>
+    public bool WasTextRevealed => Exists && _ui!.WasTextRevealed(Entity);
+
+    /// <summary>Whether all of its text is shown: its typewriter has shown its last letter, or it has none.</summary>
+    public bool TextRevealed => !Exists || _ui!.World.UiTextRevealed(Entity);
+
+    /// <summary>Shows all of its text at once where its typewriter is revealing it, as a player skipping a line asks; <see cref="WasTextRevealed"/> says so as it is next drawn.</summary>
+    public void RevealText()
+    {
+        if (Exists)
+        {
+            _ui!.World.RevealUiText(Entity);
+        }
+    }
+
     /// <summary>Whether it has the interface's focus: what the keyboard and the gamepad press.</summary>
     public bool Focused => Exists && _ui!.World.UiFocus(0) == Entity;
 

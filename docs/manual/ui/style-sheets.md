@@ -46,7 +46,7 @@ Rules use CSS property names. Lengths are in `px`, `%`, `vw`, `vh`, `vmin`, `vma
 | Layout | `display`, `flex-direction`, `justify-content`, `width`, `margin`, `padding`, `gap` |
 | Border | `border`, `border-radius`, `outline` |
 | Fill | `background-color`, gradients, shadows |
-| Text | `color`, `font-size`, `font-family`, `text-align` |
+| Text | `color`, `font-size`, `font-family`, `text-align`, and the engine's [text effects and typewriter](rich-text.md#properties) |
 | Transform | `translate`, `scale`, `rotate`, `transform-origin` |
 | Visibility | `opacity`, `visibility` |
 | Behind | `backdrop-filter` |

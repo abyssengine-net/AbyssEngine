@@ -1164,6 +1164,44 @@ pub unsafe extern "C" fn abyss_ui_set_value(
     })
 }
 
+/// Writes to `out_revealed` whether an element's typewriter has shown its last letter: one if it
+/// has, or it has no typewriter, zero if not. See `abyss_core::ui::text_effects::revealed`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out_revealed` must be valid for writing.
+#[module("ui")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_ui_text_revealed(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    out_revealed: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let revealed = handle.world.ui_text_revealed(entity)?;
+        // SAFETY: forwarded to the caller's obligation on `out_revealed`.
+        unsafe { write_out(out_revealed, u32::from(revealed), "out_revealed") }
+    })
+}
+
+/// Shows all of an element's text at once where its typewriter is revealing it; it says it is
+/// revealed as it is next drawn. See `abyss_core::ui::text_effects::reveal_all`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[module("ui")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_ui_reveal_text(world: *mut AbyssWorldHandle, entity: u64) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.reveal_ui_text(entity)
+    })
+}
+
 /// Writes to `out_password` whether a text field shows a bullet for each character: one if it
 /// does, zero if not. See `abyss_core::ui::controls::password_of`.
 ///

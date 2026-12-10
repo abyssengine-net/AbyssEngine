@@ -29,7 +29,7 @@ Abyss is a game engine built on Bevy. You write your game in C#, with Rust where
 | Graphics | [Cameras](graphics/cameras.md), [lights](graphics/lights.md), [meshes and materials](graphics/meshes-and-materials.md), [textures](graphics/textures.md), [render textures](graphics/render-textures.md), [videos](graphics/videos.md), [models](graphics/models.md), [shaders](graphics/shaders.md), [window and display](graphics/display.md) |
 | 2D | [Sprites](2d/sprites.md), [tilemaps](2d/tilemaps.md), [2D lights](2d/lights-2d.md), [2D cameras](2d/cameras-2d.md) |
 | Animation and audio | [Animation clips](animation/clips.md), [the Animator](animation/animator.md), [tweens](animation/tweens.md), [audio sources](audio/sources.md), [buses and effects](audio/mixer.md) |
-| UI and input | [UI documents](ui/documents.md), [style sheets](ui/style-sheets.md), [UI from code](ui/binding.md), [input actions](input/actions.md), [keyboard, mouse and gamepads](input/devices.md) |
+| UI and input | [UI documents](ui/documents.md), [style sheets](ui/style-sheets.md), [rich text and text effects](ui/rich-text.md), [UI from code](ui/binding.md), [input actions](input/actions.md), [keyboard, mouse and gamepads](input/devices.md) |
 | Effects | [Particle Emitter](effects/particle-emitter.md), [Trail](effects/trail.md), [Line](effects/line.md), [Particle Force Field](effects/force-field.md) |
 | Physics and navigation | [Physics 2D](physics-2d/bodies.md), [Physics 3D](physics-3d/bodies.md), [Navigation](navigation/navmeshes.md) |
 | Multiplayer | [Servers, players and messages](multiplayer/messages.md), [Replication](multiplayer/replication.md) |

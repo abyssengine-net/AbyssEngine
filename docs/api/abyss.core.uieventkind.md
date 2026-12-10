@@ -20,3 +20,4 @@ public enum UiEventKind : uint
 | `Submitted` | 6 | A text field was submitted: the UI map's Submit while it had focus. |
 | `Canceled` | 7 | A modal document heard the UI map's Cancel: the event is its top element's. |
 | `Pressed` | 8 | A button was pressed down by the mouse's left button, before it is let go of anywhere: what a slot of an inventory picks a stack up on. A press from the keyboard or a gamepad is a click alone. |
+| `Revealed` | 9 | A text's typewriter showed its last letter (`-abyss-text-reveal`). |

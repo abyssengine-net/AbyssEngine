@@ -77,6 +77,22 @@ public bool WasPressed { get; }
 
 Whether it was pressed down by the mouse since the frame before, let go of or not: asked from a system as a key is.
 
+### WasTextRevealed
+
+```csharp
+public bool WasTextRevealed { get; }
+```
+
+Whether its typewriter (`-abyss-text-reveal`) showed its last letter since the frame before: when a "next" arrow can appear.
+
+### TextRevealed
+
+```csharp
+public bool TextRevealed { get; }
+```
+
+Whether all of its text is shown: its typewriter has shown its last letter, or it has none.
+
 ### Focused
 
 ```csharp
@@ -549,6 +565,14 @@ public bool Unbind()
 ```
 
 Lets go of its binding, leaving it as it is; whether it had one.
+
+### RevealText
+
+```csharp
+public void RevealText()
+```
+
+Shows all of its text at once where its typewriter is revealing it, as a player skipping a line asks; [`UiElement.WasTextRevealed`](abyss.core.uielement.md#wastextrevealed) says so as it is next drawn.
 
 ### SetOptions
 

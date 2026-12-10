@@ -72,6 +72,8 @@ pub mod ui_event_kind {
     /// A button was pressed down by the pointer's primary button, before it is let go of anywhere:
     /// what a slot of an inventory picks a stack up on, as the genre has it.
     pub const PRESSED: u32 = 8;
+    /// A text's typewriter showed its last letter (`super::super::text_effects`).
+    pub const REVEALED: u32 = 9;
 }
 
 /// The resolution a game's interface is laid out for; see `super::pointer`'s notes.

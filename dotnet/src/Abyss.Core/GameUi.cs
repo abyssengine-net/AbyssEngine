@@ -31,6 +31,9 @@ public enum UiEventKind : uint
 
     /// <summary>A button was pressed down by the mouse's left button, before it is let go of anywhere: what a slot of an inventory picks a stack up on. A press from the keyboard or a gamepad is a click alone.</summary>
     Pressed = 8,
+
+    /// <summary>A text's typewriter showed its last letter (<c>-abyss-text-reveal</c>).</summary>
+    Revealed = 9,
 }
 
 /// <summary>Laid out as <c>abyss_core::ui::UiEvent</c> is, which is checked at startup.</summary>
@@ -123,6 +126,7 @@ public sealed unsafe class GameUi
     private readonly Dictionary<ulong, UiBinding> _bindings = [];
     private readonly HashSet<ulong> _clicked = [];
     private readonly HashSet<ulong> _pressed = [];
+    private readonly HashSet<ulong> _revealed = [];
 
     /// <summary>Whether the world has no interface at all: one with no assets, which shows nothing.</summary>
     private bool _none;
@@ -282,6 +286,8 @@ public sealed unsafe class GameUi
 
     internal bool WasPressed(ulong entity) => _pressed.Contains(entity);
 
+    internal bool WasTextRevealed(ulong entity) => _revealed.Contains(entity);
+
     /// <summary>Whether <paramref name="type"/> is a UI document's class, an instance of whose document an element can be given; see <see cref="Register{T}"/>.</summary>
     internal bool IsTemplate(Type type) => _documents.TryGetValue(type, out AssetGuid document) && _classes.ContainsKey(document);
 
@@ -312,6 +318,7 @@ public sealed unsafe class GameUi
             _ = World.UiEvents();
             _clicked.Clear();
             _pressed.Clear();
+        _revealed.Clear();
             return;
         }
 
@@ -486,6 +493,7 @@ public sealed unsafe class GameUi
         _bindings.Clear();
         _clicked.Clear();
         _pressed.Clear();
+        _revealed.Clear();
     }
 
     private void Show()
@@ -964,6 +972,7 @@ public sealed unsafe class GameUi
     {
         _clicked.Clear();
         _pressed.Clear();
+        _revealed.Clear();
         bool letGo = false;
         foreach (UiEventRecord happened in World.UiEvents())
         {
@@ -998,6 +1007,10 @@ public sealed unsafe class GameUi
         else if (kind == UiEventKind.Pressed)
         {
             _pressed.Add(entity);
+        }
+        else if (kind == UiEventKind.Revealed)
+        {
+            _revealed.Add(entity);
         }
 
         bool letGo = false;
@@ -1248,6 +1261,22 @@ public sealed unsafe partial class World
     {
         ThrowIfDisposed();
         AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_simulate_click(_handle, entity));
+    }
+
+    /// <summary>Whether an element's typewriter has shown its last letter, which one with none has.</summary>
+    internal bool UiTextRevealed(ulong entity)
+    {
+        ThrowIfDisposed();
+        uint revealed;
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_text_revealed(_handle, entity, &revealed));
+        return revealed != 0;
+    }
+
+    /// <summary>Shows all of an element's text at once where its typewriter is revealing it.</summary>
+    internal void RevealUiText(ulong entity)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_reveal_text(_handle, entity));
     }
 
     internal void SetUiText(ulong entity, scoped ReadOnlySpan<byte> utf8)

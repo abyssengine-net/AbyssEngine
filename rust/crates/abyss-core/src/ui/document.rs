@@ -395,7 +395,8 @@ pub fn text_of(world: &World, entity: Entity) -> AbyssResult<Option<String>> {
         });
         return Ok(Some(if digits { super::entry::latin_digits(&text) } else { text }));
     }
-    Ok(found.get::<bevy_ui::widget::Text>().map(|text| text.0.clone()))
+    // As written, tags and all, where it shows them as spans; see [`super::rich_text`].
+    Ok(super::rich_text::written(world, entity))
 }
 
 /// Gives an element `text`, making it a text element where it was none and one filled from the
@@ -416,9 +417,17 @@ pub fn set_text(world: &mut World, entity: Entity, text: &str) -> AbyssResult<()
         }
         return Ok(());
     }
+    // The same words again are no change, as written with their tags, which the element shows as
+    // spans: a typewriter is not started again by a game giving the same line each frame.
+    let same = found.get_ref::<bevy_ui::widget::Text>().is_some_and(|written| {
+        let shown = found.get::<super::rich_text::MarkupShown>();
+        super::rich_text::written_as(shown, &written.0, written.last_changed()) == text
+    });
+    if same {
+        return Ok(());
+    }
     match found.get_mut::<bevy_ui::widget::Text>() {
-        Some(mut written) if written.0 != text => text.clone_into(&mut written.0),
-        Some(_) => {}
+        Some(mut written) => text.clone_into(&mut written.0),
         None => {
             found.insert(bevy_ui::widget::Text::new(text));
         }

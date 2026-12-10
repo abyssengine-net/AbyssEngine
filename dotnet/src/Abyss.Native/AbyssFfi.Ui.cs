@@ -150,6 +150,16 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_sheet_value_problem(nint world, byte* css, uint cssLength, byte* value, uint valueLength, byte* output, uint capacity, uint* outWritten);
 
+    /// <summary>Writes to <paramref name="outRevealed"/> whether an element's typewriter has shown its last letter: one if it has, or it has no typewriter, zero if not.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_ui_text_revealed(nint world, ulong entity, uint* outRevealed);
+
+    /// <summary>Shows all of an element's text at once where its typewriter is revealing it; it says it is revealed as it is next drawn.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_ui_reveal_text(nint world, ulong entity);
+
     /// <summary>Presses an element as a click on it would: for a test of a game's interface.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

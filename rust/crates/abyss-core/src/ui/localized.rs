@@ -80,6 +80,7 @@ pub(crate) fn fill(
         Option<Ref<LocalizedArguments>>,
         &mut Text,
         Option<&mut WrittenText>,
+        Option<&super::rich_text::MarkupShown>,
     )>,
 ) {
     let Some(localization) = localization else {
@@ -87,10 +88,12 @@ pub(crate) fn fill(
     };
     let all = *told != Some(localization.version());
     *told = Some(localization.version());
-    for (entity, localized, arguments, mut text, kept) in &mut texts {
+    for (entity, localized, arguments, mut text, kept, markup) in &mut texts {
+        // What it says, its tags too where it shows them as spans (`super::rich_text`).
+        let says = super::rich_text::written_as(markup, &text.0, text.last_changed()).to_owned();
         // Written over since it was filled, or never filled: what it says is its words now.
         let rewritten = match &kept {
-            Some(kept) => text.is_changed() && text.0 != kept.shown,
+            Some(kept) => text.is_changed() && says != kept.shown,
             None => true,
         };
         if !(all
@@ -102,10 +105,10 @@ pub(crate) fn fill(
         }
         let written = match &kept {
             Some(kept) if !rewritten => kept.written.clone(),
-            _ => text.0.clone(),
+            _ => says.clone(),
         };
         let shown = said(&localization, &localized, arguments.as_deref(), &written);
-        if text.0 != shown {
+        if says != shown {
             text.0.clone_from(&shown);
         }
         let version = localization.version();

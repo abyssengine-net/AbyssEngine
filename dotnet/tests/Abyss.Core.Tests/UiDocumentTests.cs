@@ -421,6 +421,41 @@ public sealed class UiDocumentTests : IDisposable
     /// What a document's class awaits as it hears its document comes back to the engine thread
     /// between frames while its game plays, as a flow's code does; and never once the game stopped.
     /// </summary>
+    /// <summary>
+    /// A text given tags reads back as written, tags and all, though the engine shows them as
+    /// formatting; with no typewriter it is all shown, and asking it to reveal itself changes
+    /// nothing; an element that is not there is as good as revealed.
+    /// </summary>
+    [Fact]
+    public void ATextsTagsReadBackAsWrittenAndATextWithNoTypewriterIsRevealed()
+    {
+        File.WriteAllText(Path.Combine(_root, "ui", "main menu.ui"), UiDocumentFiles.New(MenuPath));
+        SceneDocument written = SceneJson.Parse(File.ReadAllText(Path.Combine(_root, "ui", "main menu.ui")));
+        ulong Id(string name) => written.Entities.Single(entity => entity.Name == name).Id!.Value;
+
+        World world = Game();
+        Menu? made = null;
+        world.Ui.Register(world.SceneLoader.Database!.IdOf(MenuPath), () => made = new Menu(Id("Screen")));
+        ShowOn(world, MenuPath);
+        Until(world, () => made is { Root: not 0 } && world.Ui.ShownCount == 1);
+
+        UiElement label = made!.ElementOf(Id("Label"));
+        label.SetText("Press <b>Space</b> to <wave speed=2>jump</wave>");
+        Frame(world);
+        Assert.Equal("Press <b>Space</b> to <wave speed=2>jump</wave>", label.Text);
+        Assert.True(label.TextRevealed);
+        label.RevealText();
+        Frame(world);
+        Assert.True(label.TextRevealed);
+        Assert.False(label.WasTextRevealed);
+        Assert.Equal("Press <b>Space</b> to <wave speed=2>jump</wave>", label.Text);
+
+        UiElement gone = made.ElementOf(12345);
+        Assert.True(gone.TextRevealed);
+        Assert.False(gone.WasTextRevealed);
+        gone.RevealText();
+    }
+
     [Fact]
     public void AHandlersAwaitComesBackToTheEngineThreadWhileTheGamePlays()
     {

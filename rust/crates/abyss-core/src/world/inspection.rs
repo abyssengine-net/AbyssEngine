@@ -672,13 +672,16 @@ impl AbyssWorld {
         }
 
         // And a localized text's words as they were written, not as the language in use fills
-        // them; see `crate::ui::localized`.
+        // them, and a text's tags, which it shows as spans; see `crate::ui::localized` and
+        // `crate::ui::rich_text`.
         #[cfg(feature = "ui")]
         if world.components().component_id::<bevy_ui::widget::Text>() == Some(id)
             && let Some(written) = crate::ui::localized::written(world, entity)
+                .map(str::to_owned)
+                .or_else(|| crate::ui::rich_text::written(world, entity))
             && let Some(said) = values.iter_mut().find(|(path, _)| path == "0")
         {
-            said.1 = serde_json::to_string(written).unwrap_or_default();
+            said.1 = serde_json::to_string(&written).unwrap_or_default();
         }
 
         Ok(values)

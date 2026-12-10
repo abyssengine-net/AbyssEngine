@@ -529,6 +529,36 @@ impl AbyssWorld {
         crate::ui::controls::value_of(self.ui_world()?, entity)
     }
 
+    /// Whether an element's typewriter has shown its last letter, which one with none has; see
+    /// [`crate::ui::text_effects::revealed`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::EntityNotFound`] for an element that is gone, and as
+    /// [`show_ui_document`](Self::show_ui_document).
+    pub fn ui_text_revealed(&mut self, entity: u64) -> AbyssResult<bool> {
+        let entity = entity_of(entity)?;
+        let world = self.ui_world()?;
+        world.get_entity(entity).map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?;
+        Ok(crate::ui::text_effects::revealed(world, entity))
+    }
+
+    /// Shows all of an element's text at once where its typewriter is revealing it; see
+    /// [`crate::ui::text_effects::reveal_all`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::EntityNotFound`] for an element that is gone, and as
+    /// [`show_ui_document`](Self::show_ui_document).
+    pub fn reveal_ui_text(&mut self, entity: u64) -> AbyssResult<()> {
+        let entity = entity_of(entity)?;
+        let world = self.ui_world()?;
+        world.get_entity(entity).map_err(|_| AbyssError::EntityNotFound(entity.to_bits()))?;
+        crate::ui::text_effects::reveal_all(world, entity);
+        self.invalidate();
+        Ok(())
+    }
+
     /// Sets the value an element holds; see [`crate::ui::controls::set_value`].
     ///
     /// # Errors
