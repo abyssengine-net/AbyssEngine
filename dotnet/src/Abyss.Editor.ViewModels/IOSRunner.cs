@@ -501,16 +501,19 @@ public sealed partial class IOSRunner : IDisposable
         string.Join(" ", (errors + "\n" + output).Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>
-    /// Runs <c>devicectl</c>'s launch with the game's console, saying each line it writes in the
-    /// Console until the game ends, or it is told to stop: then <c>devicectl</c> is killed rather
-    /// than asked to end, as a signal it is sent it hands the game, which goes on playing.
+    /// How <c>devicectl</c>'s launch with the game's console is started, with the Xcode named: its
+    /// outputs read, and an input of its own, which <c>--console</c> hands the game. Given the
+    /// editor's, it starts nothing where that is closed, or a socket with nothing at its other end,
+    /// as from a shell that is gone: error 10002, "Bad file descriptor" or "Invalid argument". It
+    /// is given an empty one, which ends at once.
     /// </summary>
-    private static void FollowConsole(string developer, string[] arguments, string name, string device, CancellationToken stop)
+    internal static ProcessStartInfo ConsoleStart(string developer, IReadOnlyList<string> arguments)
     {
         var start = new ProcessStartInfo("/usr/bin/xcrun")
         {
             UseShellExecute = false,
             CreateNoWindow = true,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
@@ -520,7 +523,18 @@ public sealed partial class IOSRunner : IDisposable
         }
 
         start.Environment["DEVELOPER_DIR"] = developer;
-        using Process launch = Process.Start(start) ?? throw new IOException("devicectl could not be started");
+        return start;
+    }
+
+    /// <summary>
+    /// Runs <c>devicectl</c>'s launch with the game's console, saying each line it writes in the
+    /// Console until the game ends, or it is told to stop: then <c>devicectl</c> is killed rather
+    /// than asked to end, as a signal it is sent it hands the game, which goes on playing.
+    /// </summary>
+    private static void FollowConsole(string developer, string[] arguments, string name, string device, CancellationToken stop)
+    {
+        using Process launch = Process.Start(ConsoleStart(developer, arguments)) ?? throw new IOException("devicectl could not be started");
+        launch.StandardInput.Close();
         using CancellationTokenRegistration stopping = stop.Register(() => ToolProcess.End(launch));
         // Both outputs are read at once, standard error's on a thread of the process's own.
         var console = new DeviceConsole(name, device);
@@ -610,8 +624,19 @@ public sealed partial class IOSRunner : IDisposable
 
             // The innermost reason, the last, is the plainest of Apple's errors nested in each other.
             string? why = said.Where(line => line.StartsWith(Reason, StringComparison.Ordinal)).Select(line => line[Reason.Length..]).LastOrDefault()
+                ?? Innermost(said)
                 ?? said.Where(line => line.StartsWith("ERROR: ", StringComparison.Ordinal)).Select(line => line["ERROR: ".Length..]).FirstOrDefault();
             return (LogSeverity.Error, $"{name} could not be started on {device}: {why ?? "devicectl said nothing of why"}");
+        }
+
+        /// <summary>
+        /// The innermost of the errors <c>devicectl</c> wrote nested in each other, each after a line
+        /// of dashes, by its first line, which describes it; null where it wrote none nested.
+        /// </summary>
+        private static string? Innermost(string[] said)
+        {
+            int last = Array.FindLastIndex(said, line => line.Length > 0 && line.All(sign => sign == '-'));
+            return last >= 0 && last + 1 < said.Length ? said[last + 1] : null;
         }
     }
 

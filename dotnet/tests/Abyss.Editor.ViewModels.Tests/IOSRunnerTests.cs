@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Abyss.Core;
 using Abyss.Editor.ViewModels;
 
@@ -202,7 +203,8 @@ public sealed class IOSRunnerTests : IDisposable
 
     /// <summary>
     /// A game <c>devicectl</c> could not launch: nothing it wrote said as it came, and at its end,
-    /// for a locked device, that it is locked, else the innermost reason Apple gave, else its error.
+    /// for a locked device, that it is locked, else the innermost reason Apple gave, else the
+    /// innermost error, else its error.
     /// </summary>
     [Fact]
     public void ALaunchRefusedIsSaidPlainlyAtItsEnd()
@@ -220,6 +222,12 @@ public sealed class IOSRunnerTests : IDisposable
                            BSErrorCodeDescription = Locked
                            NSLocalizedFailureReason = Unable to launch net.abyssengine.orbit because the device was not, or could not be, unlocked.
             """;
+        // Started with its input a socket with nothing at its other end.
+        const string Unexplained = """
+            ERROR: The application failed to launch. (com.apple.dt.CoreDeviceError error 10002 (0x2712))
+                   ----------------------------------------
+                       The operation couldn’t be completed. Invalid argument (NSPOSIXErrorDomain error 22 (0x16))
+            """;
         static (LogSeverity, string) Ended(string said)
         {
             var console = new IOSRunner.DeviceConsole("Orbit", "Jane's iPhone");
@@ -236,9 +244,32 @@ public sealed class IOSRunnerTests : IDisposable
             (LogSeverity.Error, "Orbit could not be started on Jane's iPhone: Unable to launch net.abyssengine.orbit because the device was not, or could not be, unlocked."),
             Ended(Locked.Replace("BSErrorCodeDescription = Locked", "BSErrorCodeDescription = Busy", StringComparison.Ordinal)));
         Assert.Equal(
+            (LogSeverity.Error, "Orbit could not be started on Jane's iPhone: The operation couldn’t be completed. Invalid argument (NSPOSIXErrorDomain error 22 (0x16))"),
+            Ended(Unexplained));
+        Assert.Equal(
             (LogSeverity.Error, "Orbit could not be started on Jane's iPhone: The application failed to launch. (com.apple.dt.CoreDeviceError error 10002 (0x2712))"),
             Ended("ERROR: The application failed to launch. (com.apple.dt.CoreDeviceError error 10002 (0x2712))"));
         Assert.Equal((LogSeverity.Error, "Orbit could not be started on Jane's iPhone: devicectl said nothing of why"), Ended(string.Empty));
+    }
+
+    /// <summary>
+    /// <c>devicectl</c>'s launch is given an input of its own, which its console hands the game, as
+    /// it starts no game with the editor's where that is closed or a socket with nothing at its
+    /// other end; its outputs read, with the Xcode named.
+    /// </summary>
+    [Fact]
+    public void DevicectlIsGivenAnInputOfItsOwn()
+    {
+        string[] launch = IOSRunner.DeviceLaunch("9F1C", "net.abyssengine.orbit", []);
+        ProcessStartInfo start = IOSRunner.ConsoleStart("/Applications/Xcode.app/Contents/Developer", launch);
+
+        Assert.True(start.RedirectStandardInput);
+        Assert.True(start.RedirectStandardOutput);
+        Assert.True(start.RedirectStandardError);
+        Assert.False(start.UseShellExecute);
+        Assert.Equal("/usr/bin/xcrun", start.FileName);
+        Assert.Equal(launch, start.ArgumentList);
+        Assert.Equal("/Applications/Xcode.app/Contents/Developer", start.Environment["DEVELOPER_DIR"]);
     }
 
     /// <summary>
