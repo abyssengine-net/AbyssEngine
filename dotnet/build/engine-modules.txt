@@ -83,10 +83,6 @@ ui abyss_ui_value
 3d abyss_fog_volume_set
 3d abyss_light
 3d abyss_light_set
-video abyss_record_finished
-video abyss_record_start
-video abyss_record_state
-video abyss_record_stop
 video abyss_video_add_sound
 video abyss_video_pause
 video abyss_video_play

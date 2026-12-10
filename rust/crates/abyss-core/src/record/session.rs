@@ -1,5 +1,5 @@
-//! A video being recorded: what the Game view draws, or a built game's window, read back each
-//! frame, the game's sound captured as it is made, and both handed to a thread that encodes them.
+//! A video being recorded: what the Game view draws read back each frame, the game's sound
+//! captured as it is made, and both handed to a thread that encodes them.
 //!
 //! # Its frames
 //!
@@ -10,16 +10,6 @@
 //! (`sync_readbacks`, `:275-292`), so the thread writes them by number. A copy's rows are as long
 //! as the GPU copied them, a multiple of 256 bytes, and an odd-length side is cut one pixel
 //! short.
-//!
-//! # A built game's window
-//!
-//! A built game has no Game view: its cameras draw into its window's own texture, which nothing
-//! can read back. So it records its primary window by Bevy's screenshot of it, one a picture: the
-//! cameras draw into a texture of the screenshot's for that frame, which is copied back and then
-//! drawn into the window (bevy_render 0.20.1, `src/view/window/screenshot.rs:322-415` and
-//! `:647-694`). Its rows come back as long as the picture, and its colors in the window's order,
-//! blue first on most platforms, which the thread turns round. The editor never records its own
-//! window, only the Game view.
 //!
 //! # Steady, or as it plays
 //!
@@ -34,13 +24,9 @@
 //! faster than the video's rate is skipped, and a video frame no frame fell in repeats the one
 //! before. Its sound is what the game's track produced while playing.
 //!
-//! A built game plays its sound through Kira's own output, which the engine cannot fill a frame
-//! at a time (`crate::audio`), so it records sound only as it plays: a steady video with sound is
-//! refused there.
-//!
 //! **Paused**, a video waits: its time stands still with the game's, and nothing is kept.
 
-#[cfg(any(windows, target_os = "macos", target_os = "ios", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use std::collections::BTreeMap;
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -52,18 +38,13 @@ use bevy_app::App;
 use bevy_asset::Handle;
 use bevy_ecs::prelude::*;
 use bevy_image::Image;
-use bevy_math::UVec2;
 use bevy_render::gpu_readback::{Readback, ReadbackComplete};
-use bevy_render::render_resource::TextureFormat;
-use bevy_render::view::screenshot::{Screenshot, ScreenshotCaptured};
 use bevy_time::TimeUpdateStrategy;
-use bevy_window::{PrimaryWindow, Window};
 
 use super::{Quality, SOUND_RATES, SoundSpec, VideoSpec, bitrate};
 
 #[cfg(test)]
 mod tests;
-#[cfg(feature = "audio")]
 use crate::audio::AudioOutput;
 use crate::engine::EngineOwned;
 use crate::error::{AbyssError, AbyssResult};
@@ -125,12 +106,12 @@ pub enum State {
 
 /// What the thread is handed.
 #[cfg_attr(
-    not(any(windows, target_os = "macos", target_os = "ios", target_os = "linux")),
-    allow(dead_code, reason = "videos are encoded on Windows, macOS, iOS and Linux alone")
+    not(any(windows, target_os = "macos", target_os = "linux")),
+    allow(dead_code, reason = "videos are encoded on Windows, macOS and Linux alone")
 )]
 enum Message {
-    /// Picture `index`, its rows `stride` bytes long, blue first where `bgra`.
-    Picture { index: u64, bytes: Vec<u8>, stride: usize, bgra: bool },
+    /// Picture `index`, its rows `stride` bytes long.
+    Picture { index: u64, bytes: Vec<u8>, stride: usize },
     /// Pictures from `from` up to `to` are the one before them again.
     Repeat { from: u64, to: u64 },
     /// The next run of sound, two channels a frame.
@@ -145,28 +126,18 @@ pub struct Recordings {
     finished: Arc<Mutex<VecDeque<Finished>>>,
 }
 
-/// What a video's pictures are of.
-#[derive(Clone)]
-enum Source {
-    /// The image the Game view's cameras draw into, read back.
-    View(Handle<Image>),
-    /// A built game's primary window, by Bevy's screenshot of it, and its size in pixels as the
-    /// video started: a picture of another size is the one before again.
-    Window(Entity, UVec2),
-}
-
 /// A video being recorded.
 struct Recording {
     id: u32,
-    source: Source,
-    /// How many rows its copies are: the picture's height, one more than the video's where that
+    /// The image the Game view's cameras draw into, read back.
+    view: Handle<Image>,
+    /// How many rows its copies are: the Game view's height, one more than the video's where that
     /// is odd.
     rows: u32,
     spec: VideoSpec,
     steady: bool,
     sound: bool,
     /// The rate the game's sound is made at.
-    #[cfg_attr(not(feature = "editor"), allow(dead_code, reason = "steady sound is the editor's"))]
     rate: u32,
     /// The pictures asked for so far: the next one's number.
     asked: u64,
@@ -175,7 +146,6 @@ struct Recording {
     clock: Duration,
     read_at: Option<Instant>,
     /// At a steady rate: the frames of sound made so far, and when the next frame is due.
-    #[cfg_attr(not(feature = "editor"), allow(dead_code, reason = "steady sound is the editor's"))]
     made: u64,
     due: Option<Instant>,
     /// The copies asked for and not yet back.
@@ -204,49 +174,29 @@ pub fn install_rendering(app: &mut App) {
     app.add_observer(copied);
 }
 
-/// Starts recording what the Game view draws as `request` says - in a built game, which has none,
-/// its window - and gives the number [`take_finished`] will say it by.
+/// Starts recording what the Game view draws as `request` says, and gives the number
+/// [`take_finished`] will say it by.
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidRecording`] where one is being recorded already, with nothing to record,
-/// at a rate it cannot be made at, steady with sound in a built game, with nowhere to write it, or
-/// where the platform cannot encode it.
+/// [`AbyssError::InvalidRecording`] where one is being recorded already, with no Game view, at a
+/// rate it cannot be made at, with nowhere to write it, or where the platform cannot encode it.
 pub fn start(world: &mut World, request: Request) -> AbyssResult<u32> {
-    start_of(world, request, !cfg!(feature = "editor"))
-}
-
-/// [`start`], recording the primary window where there is no Game view when `window` is set, as
-/// in a built game: the editor's window is its own, never the game's.
-fn start_of(world: &mut World, request: Request, window: bool) -> AbyssResult<u32> {
     let refused = |why: String| AbyssError::InvalidRecording(why);
     if world.get_resource::<Recordings>().is_some_and(|recordings| recordings.now.is_some()) {
         return Err(refused("a video is being recorded already".into()));
     }
 
-    let view = world.get_resource::<GameView>().and_then(GameView::shown).map(|t| t.handle.clone());
-    let (source, size) = match view {
-        Some(view) => {
-            let size = world
-                .get_resource::<bevy_asset::Assets<Image>>()
-                .and_then(|images| images.get(&view))
-                .map(Image::size)
-                .ok_or_else(|| refused("the Game view has no picture yet".into()))?;
-            (Source::View(view), size)
-        }
-        None if window => {
-            let (entity, size) = world
-                .query_filtered::<(Entity, &Window), With<PrimaryWindow>>()
-                .iter(world)
-                .next()
-                .map(|(entity, window)| {
-                    (entity, UVec2::new(window.physical_width(), window.physical_height()))
-                })
-                .ok_or_else(|| refused("there is no window to record".into()))?;
-            (Source::Window(entity, size), size)
-        }
-        None => return Err(refused("there is no Game view to record".into())),
-    };
+    let view = world
+        .get_resource::<GameView>()
+        .and_then(GameView::shown)
+        .map(|target| target.handle.clone())
+        .ok_or_else(|| refused("there is no Game view to record".into()))?;
+    let size = world
+        .get_resource::<bevy_asset::Assets<Image>>()
+        .and_then(|images| images.get(&view))
+        .map(|image| image.size())
+        .ok_or_else(|| refused("the Game view has no picture yet".into()))?;
     let (width, height) = (size.x & !1, size.y & !1);
     let spec = VideoSpec {
         width,
@@ -256,12 +206,11 @@ fn start_of(world: &mut World, request: Request, window: bool) -> AbyssResult<u3
     };
     spec.check()?;
 
-    if request.steady && request.sound && !cfg!(feature = "editor") && sound_rate(world).is_some() {
-        return Err(refused(
-            "a built game's sound is recorded only as it plays: record it steady without sound, or with sound as it plays".into(),
-        ));
-    }
-    let rate = if request.sound { sound_rate(world) } else { None };
+    let rate = if request.sound {
+        world.get_non_send_mut::<AudioOutput>().map(|mut audio| audio.rate())
+    } else {
+        None
+    };
     let sound = rate.map(|rate| SoundSpec {
         rate: if SOUND_RATES.contains(&rate) { rate } else { SOUND_RATE },
     });
@@ -300,16 +249,18 @@ fn start_of(world: &mut World, request: Request, window: bool) -> AbyssResult<u3
     } else {
         None
     };
-    if request.sound {
-        listen(world, true);
-    }
-    if request.steady {
-        step_sound(world, true);
+    if let Some(mut audio) = world.get_non_send_mut::<AudioOutput>() {
+        if request.sound {
+            audio.listen(true);
+        }
+        if request.steady {
+            audio.set_stepped(true, true);
+        }
     }
 
     world.resource_mut::<Recordings>().now = Some(Recording {
         id,
-        source,
+        view,
         rows: size.y,
         spec,
         steady: request.steady,
@@ -349,60 +300,20 @@ pub fn stop(world: &mut World) {
     if let Some(was) = clock_was {
         world.insert_resource(was);
     }
-    if steady {
-        step_sound(world, false);
-    }
-    if sound {
-        // What it heard up to now is the video's, the rest of it nobody's.
-        let mut heard = Vec::new();
-        take_heard(world, &mut heard);
-        listen(world, false);
-        if let Some(recording) = world.resource_mut::<Recordings>().now.as_mut() {
-            recording.heard.extend(heard);
+    if let Some(mut audio) = world.get_non_send_mut::<AudioOutput>() {
+        if steady {
+            audio.set_stepped(false, false);
+        }
+        if sound {
+            // What it heard up to now is the video's, the rest of it nobody's.
+            let mut heard = Vec::new();
+            audio.take_heard(&mut heard);
+            audio.listen(false);
+            if let Some(recording) = world.resource_mut::<Recordings>().now.as_mut() {
+                recording.heard.extend(heard);
+            }
         }
     }
-}
-
-/// The rate the game's sound is made at, where it has sound.
-fn sound_rate(world: &mut World) -> Option<u32> {
-    #[cfg(feature = "audio")]
-    return world.get_non_send_mut::<AudioOutput>().map(|mut audio| audio.rate());
-    #[cfg(not(feature = "audio"))]
-    {
-        let _ = world;
-        None
-    }
-}
-
-/// Starts copying the game's sound as it is made, or stops.
-fn listen(world: &mut World, on: bool) {
-    #[cfg(feature = "audio")]
-    if let Some(mut audio) = world.get_non_send_mut::<AudioOutput>() {
-        audio.listen(on);
-    }
-    #[cfg(not(feature = "audio"))]
-    let _ = (world, on);
-}
-
-/// Adds the game's sound copied since it was last taken to `out`.
-fn take_heard(world: &mut World, out: &mut Vec<[f32; 2]>) {
-    #[cfg(feature = "audio")]
-    if let Some(mut audio) = world.get_non_send_mut::<AudioOutput>() {
-        audio.take_heard(out);
-    }
-    #[cfg(not(feature = "audio"))]
-    let _ = (world, out);
-}
-
-/// Has the game's sound made a frame at a time, as a steady video makes it, or no longer: in the
-/// editor alone, whose output the engine fills (`crate::audio`).
-fn step_sound(world: &mut World, stepped: bool) {
-    #[cfg(feature = "editor")]
-    if let Some(mut audio) = world.get_non_send_mut::<AudioOutput>() {
-        audio.set_stepped(stepped, stepped);
-    }
-    #[cfg(not(feature = "editor"))]
-    let _ = (world, stepped);
 }
 
 /// Whether a video is being recorded, and how many seconds of it have been kept.
@@ -459,45 +370,10 @@ fn copied(
     let bytes = std::mem::take(&mut copy.event_mut().data);
     let stride = bytes.len() / (recording.rows as usize).max(1);
     let message = if stride >= recording.spec.width as usize * 4 {
-        Message::Picture { index: ask.index, bytes, stride, bgra: false }
+        Message::Picture { index: ask.index, bytes, stride }
     } else {
         // A copy of a picture of another size: the one before it again.
         Message::Repeat { from: ask.index, to: ask.index + 1 }
-    };
-    send(recording, message);
-}
-
-/// A screenshot of a built game's window is back: handed to the thread as the picture it was asked
-/// for, or the one before again where the window has changed size since the video started or its
-/// colors are in a form the encoders do not take.
-fn window_copied(
-    mut copy: On<ScreenshotCaptured>,
-    asked: Query<&Asked>,
-    mut recordings: ResMut<Recordings>,
-) {
-    let Ok(ask) = asked.get(copy.event().entity) else {
-        return;
-    };
-    let Some(recording) = recordings.now.as_mut().filter(|recording| recording.id == ask.recording)
-    else {
-        return;
-    };
-    recording.reading = recording.reading.saturating_sub(1);
-    let Source::Window(_, size) = recording.source else {
-        return;
-    };
-
-    let image = &mut copy.event_mut().image;
-    let order = match image.texture_descriptor.format {
-        TextureFormat::Rgba8Unorm | TextureFormat::Rgba8UnormSrgb => Some(false),
-        TextureFormat::Bgra8Unorm | TextureFormat::Bgra8UnormSrgb => Some(true),
-        _ => None,
-    };
-    let message = match (order, image.data.take()) {
-        (Some(bgra), Some(bytes)) if image.size() == size => {
-            Message::Picture { index: ask.index, bytes, stride: size.x as usize * 4, bgra }
-        }
-        _ => Message::Repeat { from: ask.index, to: ask.index + 1 },
     };
     send(recording, message);
 }
@@ -557,19 +433,16 @@ fn keep(world: &mut World) {
     let asked = picture_now(recording, playing).map(|index| {
         recording.reading += 1;
         recording.asked = index + 1;
-        (recording.id, recording.source.clone(), index, recording.steady)
+        (recording.id, recording.view.clone(), index, recording.steady)
     });
 
-    if let Some((id, source, index, steady)) = asked {
-        let ask = (Asked { recording: id, index }, EngineOwned, Name::new("Video picture"));
-        match source {
-            Source::View(view) => {
-                world.spawn((Readback::texture(view), ask));
-            }
-            Source::Window(window, _) => {
-                world.spawn((Screenshot::window(window), ask)).observe(window_copied);
-            }
-        }
+    if let Some((id, view, index, steady)) = asked {
+        world.spawn((
+            Readback::texture(view),
+            Asked { recording: id, index },
+            EngineOwned,
+            Name::new("Video picture"),
+        ));
         if steady {
             make_sound(world);
             hold(world);
@@ -612,14 +485,7 @@ fn slot(clock: Duration, fps: u32, asked: u64) -> Option<(u64, Option<(u64, u64)
     Some((index, (index > asked).then_some((asked, index))))
 }
 
-/// At a steady rate: makes as much of the game's sound as the pictures asked for so far last, in
-/// the editor, whose output the engine fills.
-#[cfg(not(feature = "editor"))]
-fn make_sound(_world: &mut World) {}
-
-/// At a steady rate: makes as much of the game's sound as the pictures asked for so far last, in
-/// the editor, whose output the engine fills.
-#[cfg(feature = "editor")]
+/// At a steady rate: makes as much of the game's sound as the pictures asked for so far last.
 fn make_sound(world: &mut World) {
     let Some(recording) = world.resource::<Recordings>().now.as_ref().map(|now| {
         (u64::from(now.rate) * now.asked / u64::from(now.spec.fps), now.made, now.sound)
@@ -646,7 +512,9 @@ fn make_sound(world: &mut World) {
 /// silence, which would put the sound after it ahead of its pictures by as long.
 fn take_sound(world: &mut World, playing: bool) {
     let mut heard = Vec::new();
-    take_heard(world, &mut heard);
+    if let Some(mut audio) = world.get_non_send_mut::<AudioOutput>() {
+        audio.take_heard(&mut heard);
+    }
     if heard.is_empty() || !playing {
         return;
     }
@@ -685,13 +553,13 @@ fn encode(
     finished: &Arc<Mutex<VecDeque<Finished>>>,
     failed: &Arc<Mutex<Option<String>>>,
 ) {
-    #[cfg(any(windows, target_os = "macos", target_os = "ios", target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     let opened = super::VideoWriter::create(&path, spec, sound);
-    #[cfg(not(any(windows, target_os = "macos", target_os = "ios", target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     let opened: AbyssResult<()> = Err(AbyssError::InvalidRecording(
-        "videos are recorded on Windows, macOS, iOS and Linux alone".into(),
+        "videos are recorded on Windows, macOS and Linux alone".into(),
     ));
-    #[cfg(not(any(windows, target_os = "macos", target_os = "ios", target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     let _ = (spec, sound, rate);
 
     let mut writer = match opened {
@@ -705,7 +573,7 @@ fn encode(
         }
     };
 
-    #[cfg(any(windows, target_os = "macos", target_os = "ios", target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     {
         let mut resample = sound.filter(|sound| sound.rate != rate).map(|_| Resample::new(rate));
         let mut waiting: BTreeMap<u64, Option<(Vec<u8>, usize)>> = BTreeMap::new();
@@ -720,12 +588,7 @@ fn encode(
 
         for message in from_engine {
             match message {
-                Message::Picture { index, mut bytes, stride, bgra } => {
-                    if bgra {
-                        for pixel in bytes.as_chunks_mut::<4>().0 {
-                            pixel.swap(0, 2);
-                        }
-                    }
+                Message::Picture { index, bytes, stride } => {
                     waiting.insert(index, Some((bytes, stride)));
                 }
                 Message::Repeat { from, to } => {
@@ -773,15 +636,15 @@ fn encode(
             failed: error,
         });
     }
-    #[cfg(not(any(windows, target_os = "macos", target_os = "ios", target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     let _ = (&mut writer, from_engine, finished, failed, id, path);
 }
 
 /// Sound at one rate brought to another, a run at a time, each frame between two of the source's
 /// a line between them: for an output at a rate the encoder does not take, 96 kHz say.
 #[cfg_attr(
-    not(any(windows, target_os = "macos", target_os = "ios", target_os = "linux")),
-    allow(dead_code, reason = "videos are encoded on Windows, macOS, iOS and Linux alone")
+    not(any(windows, target_os = "macos", target_os = "linux")),
+    allow(dead_code, reason = "videos are encoded on Windows, macOS and Linux alone")
 )]
 struct Resample {
     from: u32,
@@ -791,8 +654,8 @@ struct Resample {
 }
 
 #[cfg_attr(
-    not(any(windows, target_os = "macos", target_os = "ios", target_os = "linux")),
-    allow(dead_code, reason = "videos are encoded on Windows, macOS, iOS and Linux alone")
+    not(any(windows, target_os = "macos", target_os = "linux")),
+    allow(dead_code, reason = "videos are encoded on Windows, macOS and Linux alone")
 )]
 impl Resample {
     fn new(from: u32) -> Self {

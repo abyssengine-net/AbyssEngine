@@ -122,7 +122,7 @@ pub mod prepare;
 pub mod preview;
 pub mod primitive;
 pub mod profile;
-#[cfg(feature = "video")]
+#[cfg(feature = "editor")]
 pub mod record;
 #[cfg(feature = "editor")]
 pub mod recycle;

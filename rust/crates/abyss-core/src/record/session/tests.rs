@@ -1,5 +1,5 @@
-//! A video of the Game view, or a built game's window, recorded frame by frame, Bevy's copies of
-//! its picture handed in as a drawing world would hand them, out of order where it may.
+//! A video of the Game view recorded frame by frame, Bevy's copies of its picture handed in as a
+//! drawing world would hand them, out of order where it may.
 
 // What the writing tests share, which run on Windows and macOS alone.
 #![cfg_attr(
@@ -15,14 +15,11 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::system::RunSystemOnce;
 use bevy_image::Image;
 use bevy_render::gpu_readback::{Readback, ReadbackComplete};
-use bevy_render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use bevy_render::view::screenshot::{Screenshot, ScreenshotCaptured};
 use bevy_time::TimeUpdateStrategy;
-use bevy_window::{PrimaryWindow, Window};
 
 use super::{
     Asked, Finished, Recordings, Request, Resample, State, ask_once, copied, keep, next_finished,
-    slot, start, start_of, state, stop, take_finished,
+    slot, start, state, stop, take_finished,
 };
 use crate::error::AbyssError;
 use crate::game::{GameMode, GamePlay};
@@ -163,86 +160,6 @@ fn a_steady_video_is_each_frame_of_the_game_view_in_order() {
     assert_eq!(read.pictures.len(), 8);
     for (index, (_, top, bottom)) in read.pictures.iter().enumerate() {
         let want = color(index as u64);
-        assert!(near(*top, want, 24) && near(*bottom, want, 24), "picture {index}: {top:?}");
-    }
-    let _ = std::fs::remove_dir_all(&root);
-}
-
-/// A world with no Game view on show, as a built game's has none, and a primary window `width` by
-/// `height` pixels.
-fn world_with_window(width: u32, height: u32) -> World {
-    let mut world = World::new();
-    world.init_resource::<Assets<Image>>();
-    world.init_resource::<GameView>();
-    let mut window = Window::default();
-    window.resolution.set_physical_resolution(width, height);
-    world.spawn((window, PrimaryWindow));
-    world.init_resource::<Recordings>();
-    world.add_observer(copied);
-    world
-}
-
-/// Bevy's screenshot of a window `width` by `height` all in `color(index)`, blue first as most
-/// platforms' windows hold their colors.
-fn screenshot_of(index: u64, width: u32, height: u32) -> Image {
-    let [r, g, b] = color(index);
-    Image::new(
-        Extent3d { width, height, depth_or_array_layers: 1 },
-        TextureDimension::D2,
-        [b, g, r, 255].repeat(width as usize * height as usize),
-        TextureFormat::Bgra8UnormSrgb,
-        bevy_asset::RenderAssetUsages::MAIN_WORLD,
-    )
-}
-
-/// A built game, which has no Game view, records its window: a screenshot of it a picture, its
-/// colors turned round from the window's order, and a screenshot of another size, the window
-/// having changed since the video started, the picture before again. The editor, whose window is
-/// its own, records the Game view or nothing.
-#[cfg(any(windows, target_os = "macos"))]
-#[test]
-fn a_built_game_records_its_window() {
-    #[cfg(target_os = "macos")]
-    use crate::record::tests::macos_encoders::{near, read_back};
-    #[cfg(windows)]
-    use crate::record::tests::windows_encoders::{near, read_back};
-
-    let root = folder("window");
-    let path = root.join("window.mp4");
-    let mut world = world_with_window(64, 48);
-    let refused = start_of(&mut world, request(root.join("editor.mp4"), true), false);
-    assert!(
-        matches!(&refused, Err(AbyssError::InvalidRecording(why)) if why.contains("Game view")),
-        "{refused:?}"
-    );
-
-    let id = start_of(&mut world, request(path.clone(), true), true).unwrap();
-    for _ in 0..4 {
-        frame(&mut world);
-    }
-    let asked = asks(&mut world);
-    assert_eq!(asked.iter().map(|&(_, index)| index).collect::<Vec<_>>(), [0, 1, 2, 3]);
-    let shots = world.query_filtered::<Entity, With<Screenshot>>().iter(&world).count();
-    assert_eq!(shots, 4, "a screenshot a picture");
-    assert_eq!(world.query_filtered::<Entity, With<Readback>>().iter(&world).count(), 0);
-
-    for &(entity, index) in asked.iter().rev() {
-        let image =
-            if index == 2 { screenshot_of(index, 32, 24) } else { screenshot_of(index, 64, 48) };
-        world.trigger(ScreenshotCaptured { entity, image });
-        world.flush();
-    }
-    stop(&mut world);
-    frame(&mut world);
-    assert_eq!(state(&world).0, State::Idle);
-
-    let done = finished(&world);
-    assert_eq!(done, Finished { id, path: path.clone(), pictures: 4, failed: None });
-    let read = read_back(&path);
-    let wanted = [color(0), color(1), color(1), color(3)];
-    assert_eq!(read.pictures.len(), 4);
-    for (index, (_, top, bottom)) in read.pictures.iter().enumerate() {
-        let want = wanted[index];
         assert!(near(*top, want, 24) && near(*bottom, want, 24), "picture {index}: {top:?}");
     }
     let _ = std::fs::remove_dir_all(&root);

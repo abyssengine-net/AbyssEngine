@@ -2,8 +2,6 @@
 
 A Video Player plays an MP4 into a render texture, which a material, a sprite or a UI image shows. Use one for an intro, a cutscene, a TV in a room or a menu's moving background. Its sound plays through the game's audio, on a bus of the mix and from where the player is, and pauses with the game.
 
-A game can also [record itself](#record-the-game) as an MP4, so players can keep and share a clip.
-
 ## Play a video
 
 1. Put the `.mp4` in the project's `assets` folder.
@@ -103,35 +101,6 @@ if (world.Videos.StateOf(intro) == VideoState.Ended)
     world.SceneLoader.Load(Scenes.Menu);
 }
 ```
-
-## Record the game
-
-`world.StartRecording` records what the game's window shows, with its sound, into an MP4. In the editor it records the **Game** view, as its [Record button](../editor/game-view.md#videos) does.
-
-```csharp
-string path = Path.Combine(world.Preferences.Folder!, "clips", "last.mp4");
-world.StartRecording(path, fps: 30, RecordingQuality.Medium, steady: false, sound: true);
-// ...later:
-world.StopRecording();
-// ...each frame after, until the file is written:
-if (world.FinishedRecording() is { } clip)
-{
-    ShowShareButton(clip.Written ? clip.Path : null);
-}
-```
-
-| Argument | Description |
-| --- | --- |
-| `path` | The MP4 to write. Its folder is created. Save clips in `world.Preferences.Folder` (see [Player preferences](../scripting/preferences.md)), where every platform lets a game write. |
-| `fps` | Pictures a second, up to 240. |
-| `quality` | `Low`, `Medium` or `High`: how many bits a second the pictures take. |
-| `steady` | Steps the game's clock one picture at a time, so the video is smooth however long a frame takes, and the game may run slower. Off, the game is recorded as it plays, dropping or repeating pictures. |
-| `sound` | Keeps the game's sound, after its buses and before the master volume. |
-
-- The window's size when recording starts is the video's size. A frame drawn after the window changes size, such as a phone turning, repeats the picture before it.
-- A built game records its sound only as it plays, so `steady` with `sound` throws there. Record steady videos with sound from the editor.
-- `world.Recording()` says whether a recording is running, and how many seconds it has kept. A recording takes a copy of each frame from the GPU, so expect it to cost some frame time, more at large window sizes.
-- Games record on Windows (Media Foundation), macOS and iOS (AVFoundation) and Linux (GStreamer). Recording on Android and the web isn't supported yet.
 
 ## Formats and platforms
 

@@ -1,5 +1,5 @@
-//! Videos of the game: what the editor's Game view draws, or a built game's window, frame by
-//! frame, and the game's sound, written by the platform's own encoders.
+//! Videos of the game the editor records: what the Game view draws, frame by frame, and the
+//! game's sound, written by the platform's own encoders.
 //!
 //! # What is written
 //!
@@ -8,10 +8,9 @@
 //! platform. On Windows, Media Foundation's, on the GPU where there is one; its functions are
 //! loaded when a video is made rather than imported, so an engine on a Windows without them (the
 //! N editions, without the Media Feature Pack) still loads, and says so when a video is requested.
-//! On macOS and iOS, AVFoundation's asset writer. On Linux, GStreamer's, loaded the same way: an
-//! MP4 where the system has an H.264 and an AAC encoder, and otherwise a WebM of VP9 video and Opus
-//! sound, which every browser, VLC and most sites accept, with no patents; see `gst`. On Android
-//! and in a browser, none yet.
+//! On macOS, AVFoundation's asset writer. On Linux, GStreamer's, loaded the same way: an MP4 where
+//! the system has an H.264 and an AAC encoder, and otherwise a WebM of VP9 video and Opus sound,
+//! which every browser, VLC and most sites accept, with no patents; see `gst`.
 //!
 //! # Frames as video stores them
 //!
@@ -32,7 +31,7 @@
 //! takes ([`SOUND_RATES`]); each frame and each run of sound gets its timestamp from how many came
 //! before it, so the two stay in sync however unevenly they arrive.
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_os = "macos")]
 mod avfoundation;
 #[cfg(target_os = "linux")]
 mod gst;
@@ -44,7 +43,7 @@ mod yuv;
 #[cfg(test)]
 mod tests;
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_os = "macos")]
 pub use avfoundation::VideoWriter;
 #[cfg(target_os = "linux")]
 pub use gst::VideoWriter;

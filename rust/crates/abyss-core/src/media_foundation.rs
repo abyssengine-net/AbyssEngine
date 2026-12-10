@@ -1,4 +1,4 @@
-//! Media Foundation, Windows' own encoders and decoders: what a video of the game is recorded with
+//! Media Foundation, Windows' own encoders and decoders: what the editor records a video with
 //! (`crate::record`) and what a game plays one with (`crate::video`).
 //!
 //! Its functions are loaded from Windows' own folder as a video is first made or played rather

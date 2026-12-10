@@ -13,8 +13,9 @@ rust-version.workspace = true
 # beside PNG a texture's source may be in — the platform's trash, a game's icon made for its
 # executable, the asset preview, and the Scene panel's grid, draw modes, outlines and marks, and the
 # Game view's screenshots, which go to the clipboard as pictures, as nothing else the engine copies
-# does. On by default, for this crate's own tests; `abyss-ffi` asks for it for the library the
-# editor loads. See `src/lib.rs`.
+# does, and its videos, encoded by the platform's own encoders (Media Foundation on Windows,
+# AVFoundation on macOS). On by default, for this crate's own tests; `abyss-ffi` asks for it for the
+# library the editor loads. See `src/lib.rs`.
 default = ["editor", "audio", "gamepads", "ui", "3d", "video"]
 # The engine's modules, each left out of a game's executable that uses nothing of it, and with it
 # the crates and systems it is made of: a game is built with only what it uses, so a small game is a
@@ -46,12 +47,8 @@ ui = [
 3d = []
 # Video: an MP4 played into a render texture, decoded by the platform's own decoders - Media
 # Foundation on Windows, AVFoundation on macOS and iOS, MediaCodec on Android - its sound through
-# the engine's audio where that module is in too; see `src/video.rs`. And videos of the game
-# recorded, the editor's Game view or a built game's window, encoded by the platform's own encoders
-# - Media Foundation, AVFoundation, GStreamer on Linux, loaded as a video is made; see
-# `src/record.rs`.
+# the engine's audio where that module is in too; see `src/video.rs`.
 video = [
-    "dep:libloading",
     "dep:windows",
     "dep:windows-core",
     "dep:rtrb",
@@ -250,7 +247,7 @@ objc2-core-media = { workspace = true, optional = true }
 objc2-core-video = { workspace = true, optional = true }
 objc2-core-audio-types = { workspace = true, optional = true }
 
-# GStreamer, loaded as a video is recorded; see `src/record/gst.rs`. And glibc's
+# GStreamer, loaded as a video the editor records is made; see `src/record/gst.rs`. And glibc's
 # locale calls, for how the system writes numbers; see `src/localization/system.rs`.
 [target.'cfg(target_os = "linux")'.dependencies]
 libloading = { workspace = true, optional = true }

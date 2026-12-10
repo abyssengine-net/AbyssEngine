@@ -70,19 +70,18 @@ pub unsafe extern "C" fn abyss_screenshot_finished(
     })
 }
 
-/// Starts recording a video of the game as the Game view draws it - its window, in a built game -
-/// into the MP4 at `path`, its folder made: `fps` pictures a second, of `quality` - 0 Low,
-/// 1 Medium, 2 High - its clock stepped a picture at a time where `steady` is not zero and read as
-/// it plays where it is, and the game's sound kept beside where `sound` is not zero, which a built
-/// game keeps only as it plays. Writes the number [`abyss_record_finished`] says it by to
-/// `out_id`. Fails with the code for `AbyssError::InvalidRecording`, saying why, where it cannot be
-/// recorded. See `abyss_core::record`.
+/// Starts recording a video of the game as the Game view draws it, into the MP4 at `path`, its
+/// folder made: `fps` pictures a second, of `quality` - 0 Low, 1 Medium, 2 High - its clock stepped
+/// a picture at a time where `steady` is not zero and read as it plays where it is, and the game's
+/// sound kept beside where `sound` is not zero. Writes the number [`abyss_record_finished`] says it
+/// by to `out_id`. Fails with the code for `AbyssError::InvalidRecording`, saying why, where it
+/// cannot be recorded. See `abyss_core::record`.
 ///
 /// # Safety
 ///
 /// See [`abyss_world_create`]; `path` must be a valid null-terminated UTF-8 string, and `out_id`
 /// valid for writing a `u32`.
-#[module("video")]
+#[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_record_start(
     world: *mut AbyssWorldHandle,
@@ -127,7 +126,7 @@ pub unsafe extern "C" fn abyss_record_start(
 /// # Safety
 ///
 /// See [`abyss_world_create`].
-#[module("video")]
+#[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_record_stop(world: *mut AbyssWorldHandle) -> i32 {
     guard(|| {
@@ -143,7 +142,7 @@ pub unsafe extern "C" fn abyss_record_stop(world: *mut AbyssWorldHandle) -> i32 
 /// # Safety
 ///
 /// See [`abyss_world_create`]; each `out_` pointer must be valid for writing its value.
-#[module("video")]
+#[editor_only]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abyss_record_state(
     world: *mut AbyssWorldHandle,
@@ -176,7 +175,7 @@ pub unsafe extern "C" fn abyss_record_state(
 ///
 /// See [`abyss_world_create`]; `out_path` must be null or valid for writing `capacity` bytes, and
 /// each other `out_` pointer valid for writing its value.
-#[module("video")]
+#[editor_only]
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments, reason = "a C ABI takes each value it writes by its pointer")]
 pub unsafe extern "C" fn abyss_record_finished(
@@ -219,7 +218,7 @@ pub unsafe extern "C" fn abyss_record_finished(
 /// # Safety
 ///
 /// As [`abyss_record_finished`]'s on each pointer.
-#[cfg(feature = "video")]
+#[cfg(feature = "editor")]
 #[allow(clippy::too_many_arguments, reason = "as abyss_record_finished's")]
 pub(crate) unsafe fn write_finished(
     next: Option<&abyss_core::record::Finished>,

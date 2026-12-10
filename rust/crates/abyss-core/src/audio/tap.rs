@@ -1,4 +1,4 @@
-//! What a video being recorded hears of the game: its track's sound, copied as Kira mixes it.
+//! What a video the editor records hears of the game: its track's sound, copied as Kira mixes it.
 //!
 //! An effect, the last on the game's track ([`TapBuilder`]): Kira runs a track's effects on all it
 //! has mixed - every sound of the game's and every bus under it - before the track's own volume
@@ -6,12 +6,10 @@
 //! Mute Audio does to what is heard, and none of the editor's own. It copies only while a video
 //! is recorded ([`Tap::listen`]), into a queue the audio thread writes and the engine reads
 //! without either waiting (`rtrb`); what the queue has no room for is counted, so the video keeps
-//! its time with as much silence. Kira tells it the rate it mixes at, as it is made and as the
-//! output changes (kira 0.12.5, `src/effect.rs:40-43`), which a game playing through Kira's own
-//! output has no other way to know.
+//! its time with as much silence.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use kira::Frame;
 use kira::effect::{Effect, EffectBuilder};
@@ -28,8 +26,6 @@ struct Shared {
     listening: AtomicBool,
     /// Frames it had no room for since they were last counted.
     dropped: AtomicU64,
-    /// The rate Kira mixes at, in frames a second; 0 until it says.
-    rate: AtomicU32,
 }
 
 /// Makes the tap's effect, for a track's builder, and the tap the engine reads it by.
@@ -42,11 +38,8 @@ pub(crate) struct TapBuilder {
 impl TapBuilder {
     pub(crate) fn new() -> Self {
         let (producer, consumer) = RingBuffer::new(ROOM);
-        let shared = Arc::new(Shared {
-            listening: AtomicBool::new(false),
-            dropped: AtomicU64::new(0),
-            rate: AtomicU32::new(0),
-        });
+        let shared =
+            Arc::new(Shared { listening: AtomicBool::new(false), dropped: AtomicU64::new(0) });
         Self { shared, producer, consumer }
     }
 }
@@ -67,14 +60,6 @@ struct TapEffect {
 }
 
 impl Effect for TapEffect {
-    fn init(&mut self, sample_rate: u32, _internal_buffer_size: usize) {
-        self.shared.rate.store(sample_rate, Ordering::Release);
-    }
-
-    fn on_change_sample_rate(&mut self, sample_rate: u32) {
-        self.shared.rate.store(sample_rate, Ordering::Release);
-    }
-
     fn process(&mut self, input: &mut [Frame], _dt: f64, _info: &Info) {
         if !self.shared.listening.load(Ordering::Acquire) {
             return;
@@ -104,15 +89,6 @@ impl Tap {
         while self.consumer.pop().is_ok() {}
         self.shared.dropped.store(0, Ordering::Relaxed);
         self.shared.listening.store(on, Ordering::Release);
-    }
-
-    /// The rate Kira mixes the game's sound at, in frames a second, once it has said.
-    #[cfg_attr(
-        all(feature = "editor", not(target_arch = "wasm32")),
-        allow(dead_code, reason = "the editor's own output says its rate")
-    )]
-    pub(crate) fn rate(&self) -> Option<u32> {
-        Some(self.shared.rate.load(Ordering::Acquire)).filter(|&rate| rate > 0)
     }
 
     /// Adds what it has copied since it was last read to `out`, two channels a frame, and as much

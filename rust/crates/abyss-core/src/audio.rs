@@ -127,7 +127,7 @@ pub mod effect;
 pub mod import;
 #[cfg(all(feature = "editor", not(target_arch = "wasm32")))]
 mod output;
-#[cfg(all(feature = "audio", feature = "video"))]
+#[cfg(feature = "editor")]
 mod tap;
 
 #[cfg(test)]
@@ -1227,8 +1227,8 @@ pub struct AudioOutput {
     heard_from: Vec3,
     /// The game's time scale the sounds that follow it were last given.
     time_scale: f64,
-    /// What a video being recorded hears of the game; see [`tap`].
-    #[cfg(feature = "video")]
+    /// What a video the editor records hears of the game; see [`tap`].
+    #[cfg(feature = "editor")]
     tap: tap::Tap,
     /// Whether the engine makes the sound itself, a pass at a time, for a video at a steady rate.
     #[cfg(feature = "editor")]
@@ -1258,9 +1258,9 @@ impl AudioOutput {
         };
 
         let failed = |what: &str| AbyssError::InvalidAudio(format!("Kira had no room for {what}"));
-        #[cfg_attr(not(feature = "video"), allow(unused_mut))]
+        #[cfg_attr(not(feature = "editor"), allow(unused_mut))]
         let mut track = TrackBuilder::new().sub_track_capacity(512).sound_capacity(512);
-        #[cfg(feature = "video")]
+        #[cfg(feature = "editor")]
         let tap = track.add_effect(tap::TapBuilder::new());
         let mut game = with_manager!(&mut output, manager => manager.add_sub_track(track))
             .map_err(|_| failed("the game's track"))?;
@@ -1282,7 +1282,7 @@ impl AudioOutput {
             awake: HashSet::new(),
             muted: false,
             time_scale: 1.0,
-            #[cfg(feature = "video")]
+            #[cfg(feature = "editor")]
             tap,
             #[cfg(feature = "editor")]
             stepped: false,
@@ -1330,29 +1330,28 @@ impl AudioOutput {
         self.sounds.len()
     }
 
-    /// Starts copying the game's sound for a video being recorded, from nothing, or stops; see
-    /// [`tap`].
-    #[cfg(feature = "video")]
+    /// Starts copying the game's sound for a video the editor records, from nothing, or stops;
+    /// see [`tap`].
+    #[cfg(feature = "editor")]
     pub fn listen(&mut self, on: bool) {
         self.tap.listen(on);
     }
 
     /// Adds the game's sound copied since this was last asked to `out`, two channels a frame, and
     /// says how many frames it added; see [`tap`].
-    #[cfg(feature = "video")]
+    #[cfg(feature = "editor")]
     pub fn take_heard(&mut self, out: &mut Vec<[f32; 2]>) -> usize {
         self.tap.take(out)
     }
 
-    /// The rate the game's sound is made at, in frames a second: the editor's output's, and
-    /// Kira's as it told the tap where a game plays through Kira's own.
-    #[cfg(feature = "video")]
+    /// The rate the game's sound is made at, in frames a second.
+    #[cfg(feature = "editor")]
     pub fn rate(&mut self) -> u32 {
         match &mut self.output {
-            #[cfg(all(feature = "editor", not(target_arch = "wasm32")))]
+            #[cfg(not(target_arch = "wasm32"))]
             Output::Device(manager) => manager.backend_mut().rate(),
-            #[cfg(not(all(feature = "editor", not(target_arch = "wasm32"))))]
-            Output::Device(_) => self.tap.rate().unwrap_or(SILENT_RATE),
+            #[cfg(target_arch = "wasm32")]
+            Output::Device(_) => SILENT_RATE,
             Output::Silent(_) => SILENT_RATE,
         }
     }
