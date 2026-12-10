@@ -57,7 +57,8 @@ pub(super) use android::{keep, kept, unwrap};
 )))]
 pub(super) use none::{keep, kept, unwrap};
 
-/// A key of [`KEY`] bytes, or why `bytes` are none.
+/// A key of [`KEY`] bytes, or why `bytes` are none: what a platform's own store gave back.
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "android"))]
 fn key_of(bytes: &[u8]) -> Result<[u8; KEY], String> {
     bytes
         .try_into()
