@@ -42,10 +42,20 @@ public struct NativeNetStats
 
 public static unsafe partial class AbyssFfi
 {
-    /// <summary>Serves on a port for a number of players, a host's own among them where it hosts, taking players of one protocol alone, and only those with a connect token made with a key where there is one.</summary>
+    /// <summary><see cref="abyss_net_serve"/>'s <c>how</c>: a host's own player plays on it.</summary>
+    public const uint NetHosts = 1;
+
+    /// <summary><see cref="abyss_net_serve"/>'s <c>how</c>: it serves on this computer's own address alone, which a firewall asks nothing of.</summary>
+    public const uint NetHereOnly = 2;
+
+    /// <summary>
+    /// Serves on a port for a number of players, a host's own among them and on this computer alone as <c>how</c> says
+    /// (<see cref="NetHosts"/>, <see cref="NetHereOnly"/>), taking players of one protocol alone, and only those with a
+    /// connect token made with a key where there is one.
+    /// </summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial int abyss_net_serve(nint world, uint port, uint maxPlayers, ulong protocol, uint hosts, byte* key, uint keyLength);
+    public static partial int abyss_net_serve(nint world, uint port, uint maxPlayers, ulong protocol, uint how, byte* key, uint keyLength);
 
     /// <summary>Joins the server at an address, a machine and a port, as a player of a protocol, with a connect token where there is one.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]

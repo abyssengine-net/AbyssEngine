@@ -159,6 +159,8 @@ pub struct Network {
     replication: replication::Replication,
     /// The worse network it makes on purpose, kept across serving and joining.
     conditions: Conditions,
+    /// Whether it serves this computer's players alone; see [`serve_here_only`](Self::serve_here_only).
+    here_only: bool,
 }
 
 #[derive(Default)]
@@ -263,7 +265,8 @@ impl Network {
         }
     }
 
-    /// Serves on `port` of every network for up to `max_players`, its own among them where it
+    /// Serves on `port` of every network - of this computer alone where
+    /// [`serve_here_only`](Self::serve_here_only) said so - for up to `max_players`, its own among them where it
     /// `hosts`, taking players of `protocol` alone, and only those with a connect token made with
     /// `key` where it has one; its secrets drawn from `random`, which the caller drew from the
     /// platform. Whatever it did before is stopped first.
@@ -299,7 +302,8 @@ impl Network {
         let setup = LinkSetup { protocol, connection: connection(), ..LinkSetup::default() };
         let mut server = Server::new(setup, remote as usize, key, random, Duration::ZERO);
         let host = hosts.then(|| server.reserve());
-        let address = SocketAddr::from(([0, 0, 0, 0], port));
+        let address =
+            SocketAddr::from((if self.here_only { [127, 0, 0, 1] } else { [0, 0, 0, 0] }, port));
         let mut udp = UdpServer::bind(address, server)
             .map_err(|why| AbyssError::Network(format!("cannot serve on port {port}: {why}")))?;
         udp.simulate(self.conditions);
@@ -602,6 +606,13 @@ impl Network {
     #[must_use]
     pub fn conditions(&self) -> Conditions {
         self.conditions
+    }
+
+    /// Serves on this computer's own address alone from the next time it serves, where
+    /// `here_only`, so only players on this computer join: what the engine's own tests serve on,
+    /// as a firewall asks nothing of a server no other computer reaches. Every network otherwise.
+    pub fn serve_here_only(&mut self, here_only: bool) {
+        self.here_only = here_only;
     }
 
     /// Copies `component` of each [`Networked`](replication::Networked) entity from a server to its

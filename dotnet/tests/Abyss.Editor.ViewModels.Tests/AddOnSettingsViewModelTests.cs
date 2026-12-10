@@ -8,6 +8,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// written as each is changed; the Test Server, kept on this computer; the project's add-ons Play
 /// has; and what Build And Run starts.
 /// </summary>
+[Collection(TestServerPorts.Name)]
 public sealed class AddOnSettingsViewModelTests : IDisposable
 {
     private static readonly AssetGuid Game = new(Guid.Parse("2b4d6f8a0c1e4a3b5d7f9e1c3a5b7d90"));

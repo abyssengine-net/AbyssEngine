@@ -2,6 +2,13 @@
 
 use super::*;
 
+/// [`abyss_net_serve`]'s `how`: a host's own player plays on it.
+pub const ABYSS_NET_HOSTS: u32 = 1;
+
+/// [`abyss_net_serve`]'s `how`: it serves on this computer's own address alone, so only players on
+/// this computer join, and a firewall asks nothing.
+pub const ABYSS_NET_HERE_ONLY: u32 = 2;
+
 /// What the network is doing, as one record: its mode (`abyss_core::net::NetMode`), the port a
 /// server listens on, this player's own number (0 for none) and how many players a server has.
 #[repr(C)]
@@ -33,8 +40,9 @@ pub struct AbyssNetStats {
     pub received_per_second: f32,
 }
 
-/// Serves on `port` for up to `max_players`, a host's own player among them where `hosts` is
-/// non-zero, taking players of `protocol` alone; and only those with a connect token made with the
+/// Serves on `port` for up to `max_players`, a host's own player among them where `how` has
+/// [`ABYSS_NET_HOSTS`], on this computer's own address alone where it has [`ABYSS_NET_HERE_ONLY`],
+/// taking players of `protocol` alone; and only those with a connect token made with the
 /// `key_length` bytes at `key`, 32 of them, where there are any. Whatever the network did before is
 /// stopped first.
 ///
@@ -48,7 +56,7 @@ pub unsafe extern "C" fn abyss_net_serve(
     port: u32,
     max_players: u32,
     protocol: u64,
-    hosts: u32,
+    how: u32,
     key: *const u8,
     key_length: u32,
 ) -> i32 {
@@ -68,7 +76,9 @@ pub unsafe extern "C" fn abyss_net_serve(
         abyss_core::encryption::fill_random(&mut random)?;
         // SAFETY: as above.
         let handle = unsafe { world_mut(world) }?;
-        handle.world.network()?.serve(port, max_players, protocol, hosts != 0, key, &random)
+        let mut network = handle.world.network()?;
+        network.serve_here_only(how & ABYSS_NET_HERE_ONLY != 0);
+        network.serve(port, max_players, protocol, how & ABYSS_NET_HOSTS != 0, key, &random)
     })
 }
 

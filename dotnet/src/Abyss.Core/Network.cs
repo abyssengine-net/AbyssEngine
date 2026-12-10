@@ -154,6 +154,12 @@ public sealed unsafe class GameNetwork
     /// <summary>The port a game serves on, and joins at, where it says none.</summary>
     public const int DefaultPort = 7777;
 
+    /// <summary>
+    /// Whether every world of this process serves on this computer's own address alone, so only players on this computer
+    /// join: what the engine's own tests serve on, as a firewall asks nothing of a server no other computer reaches.
+    /// </summary>
+    internal static bool ServesHereOnly { get; set; }
+
     // A batch's kinds, as abyss_core::net numbers them.
     internal const byte ToServer = 1;
     internal const byte ToClient = 2;
@@ -336,7 +342,8 @@ public sealed unsafe class GameNetwork
         ReadOnlySpan<byte> bytes = key is null ? default : key.Bytes;
         fixed (byte* pointer = bytes)
         {
-            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_serve(_world.CheckedHandle, (uint)port, (uint)maxPlayers, Protocol, hosts ? 1u : 0u, pointer, (uint)bytes.Length));
+            uint how = (hosts ? AbyssFfi.NetHosts : 0u) | (ServesHereOnly ? AbyssFfi.NetHereOnly : 0u);
+            AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_net_serve(_world.CheckedHandle, (uint)port, (uint)maxPlayers, Protocol, how, pointer, (uint)bytes.Length));
         }
 
         Refresh();

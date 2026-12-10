@@ -122,8 +122,15 @@ fn frames(
     }
 }
 
+/// A network that serves this computer alone, which a firewall asks nothing of.
+pub(super) fn here() -> Network {
+    let mut network = Network::default();
+    network.serve_here_only(true);
+    network
+}
+
 pub(super) fn served(hosts: bool) -> (Network, String) {
-    let mut server = Network::default();
+    let mut server = here();
     server.serve(0, 4, PROTOCOL, hosts, None, &[1; 32]).unwrap();
     let address = format!("127.0.0.1:{}", server.port());
     (server, address)
@@ -335,7 +342,7 @@ fn a_player_of_another_version_is_refused() {
 #[test]
 fn a_server_with_a_key_takes_players_with_its_tokens() {
     let key = [0x42; 32];
-    let mut server = Network::default();
+    let mut server = here();
     server.serve(0, 4, PROTOCOL, false, Some(key), &[1; 32]).unwrap();
     let address = format!("127.0.0.1:{}", server.port());
 
@@ -394,7 +401,9 @@ fn addresses_and_ports() {
     assert!(matches!(resolved("no such machine.invalid"), Err(AbyssError::Network(_))));
 
     let (server, _) = served(false);
-    let mut another = Network::default();
+    let Role::Server { udp, .. } = &server.role else { panic!("it serves") };
+    assert!(udp.local_addr().unwrap().ip().is_loopback(), "on this computer alone, as asked");
+    let mut another = here();
     let taken = another.serve(server.port(), 4, PROTOCOL, false, None, &[1; 32]);
     assert!(matches!(taken, Err(AbyssError::Network(why)) if why.contains("cannot serve")));
     assert_eq!(another.mode(), NetMode::Off);

@@ -60,6 +60,13 @@ public sealed class AddOnServer : IDisposable
     public bool OnNetwork { get; private set; }
 
     /// <summary>
+    /// Where every server of this process listens as it answers the network: every address of this computer's. This
+    /// computer's own address keeps them from the network, which a firewall asks nothing of: what the editor's tests
+    /// listen on.
+    /// </summary>
+    internal static IPAddress Everywhere { get; set; } = IPAddress.Any;
+
+    /// <summary>
     /// Where a phone or another computer reaches it, at this computer's address on the network:
     /// <c>http://192.168.1.20:8790/</c>; null while it answers this computer alone, or this computer
     /// has no address on a network.
@@ -123,7 +130,7 @@ public sealed class AddOnServer : IDisposable
             Stop();
         }
 
-        IPAddress on = network ? IPAddress.Any : IPAddress.Loopback;
+        IPAddress on = network ? Everywhere : IPAddress.Loopback;
         TcpListener? listener = null;
         foreach (int port in Enumerable.Range(PreferredPort, 20).Prepend(preferred).Distinct())
         {

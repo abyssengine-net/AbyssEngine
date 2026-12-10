@@ -358,7 +358,11 @@ impl UdpClient {
     ///
     /// The system's, where it gives no socket.
     pub fn connect(server: SocketAddr, client: Client) -> io::Result<Self> {
+        // On this computer alone for a server on it, which no firewall asks about, as Windows'
+        // does of a socket open to the network; on every address for one elsewhere.
         let any: SocketAddr = match server {
+            SocketAddr::V4(at) if at.ip().is_loopback() => (Ipv4Addr::LOCALHOST, 0).into(),
+            SocketAddr::V6(at) if at.ip().is_loopback() => (Ipv6Addr::LOCALHOST, 0).into(),
             SocketAddr::V4(_) => (Ipv4Addr::UNSPECIFIED, 0).into(),
             SocketAddr::V6(_) => (Ipv6Addr::UNSPECIFIED, 0).into(),
         };
@@ -518,6 +522,8 @@ mod tests {
         let address = server.local_addr().unwrap();
         let mut client =
             UdpClient::connect(address, Client::new(setup, &[9; 32], Duration::ZERO)).unwrap();
+        // On this computer's own address, as its server is: no firewall asks about it.
+        assert!(client.socket.local_addr().unwrap().ip().is_loopback());
         let channel: u8 = DefaultChannel::ReliableOrdered.into();
 
         let pump = |server: &mut UdpServer, client: &mut UdpClient| {

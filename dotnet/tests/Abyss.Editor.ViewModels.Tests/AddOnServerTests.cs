@@ -11,6 +11,7 @@ namespace Abyss.Editor.ViewModels.Tests;
 /// nothing outside the folder served; slowed down to its speed, only the files it is told to; on the
 /// next port where its own is taken, and stopped.
 /// </summary>
+[Collection(TestServerPorts.Name)]
 public sealed class AddOnServerTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"abyss-add-on-server-{Guid.NewGuid():N}");
@@ -138,8 +139,8 @@ public sealed class AddOnServerTests : IDisposable
     }
 
     /// <summary>
-    /// Asked to, it answers the network, a phone reaching it at this computer's address there,
-    /// and this computer still at its own; one answering this computer alone is started again for
+    /// Asked to, it answers the network, saying this computer's address there for a phone, and
+    /// this computer still at its own; one answering this computer alone is started again for
     /// the network on its port, and one answering the network goes on doing so, whatever it is
     /// asked next, until it stops; and none takes a port another server answers.
     /// </summary>
@@ -155,18 +156,18 @@ public sealed class AddOnServerTests : IDisposable
         Assert.True(server.OnNetwork);
         Assert.Equal(port, server.Address!.Port);
         Assert.Equal(_page, await _client.GetStringAsync(new Uri(server.Address, "web/index.html")));
+        // Where a phone reaches it; the tests' servers listen on this computer alone (TestProcess), so it is said, not asked.
         if (AddOnServer.ThisComputer() is { } here)
         {
             Assert.Equal(new Uri($"http://{here}:{port}/"), server.NetworkAddress);
-            Assert.Equal(_page, await _client.GetStringAsync(new Uri(server.NetworkAddress!, "web/index.html")));
         }
 
         server.Start(Builds);
         Assert.True(server.OnNetwork);
         Assert.Equal(port, server.Address!.Port);
 
-        // A port another server on this computer answers is passed over, though the system would
-        // let one on every address share it with one on 127.0.0.1, either way round.
+        // A port another server on this computer answers is passed over: in the editor, the system
+        // would let one on every address share it with one on 127.0.0.1, either way round.
         AddOnServer other = Started();
         Assert.NotEqual(port, other.Address!.Port);
         var everywhere = new AddOnServer();
