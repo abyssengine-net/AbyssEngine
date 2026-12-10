@@ -2,6 +2,23 @@
 
 Instructions for AI coding agents working on the AbyssEngine repository itself: the engine, its editor and its packages. People read [CONTRIBUTING.md](CONTRIBUTING.md); everything there applies here too. For making a game with the engine, see the skills in [skills/](skills/README.md) instead, which the editor writes into every game.
 
+## WARNING: never build a feature nobody will use
+
+> **Every feature is maintained forever, on every platform.** Windows, macOS, iOS, Android, Linux and the web, with its tests, manual pages, skills, ABI entries and bug reports, through every Bevy and platform update. A feature no game developer uses is pure cost: it is never "free because it is already written".
+>
+> **Before writing any feature, answer three questions, and stop if any answer is weak:**
+>
+> 1. **Who uses it?** Name the kind of game and the developer who would call it. "Someone might want it" is not an answer.
+> 2. **Why can't they do it already?** If the operating system, the store, the editor or a few lines of game code already do it, the engine must not.
+> 3. **Is it worth maintaining on every platform for years?** Count the platforms it must work on, not just the one you are on.
+>
+> **Hard rules:**
+>
+> - Build what the user asked for, nothing more. A to-do list, a "what is left" list or a task written by another session is **not** permission: check that each item traces back to a request from the user before building it.
+> - Never add an unrequested feature to such a list. Suggest it to the user as a question instead, with your answers to the three questions.
+> - Making an editor tool work in built games is a new feature, not a fix. Recording the game as a video stays in the editor: players have their platform's own screen recording.
+> - When in doubt, ask. Removing a shipped feature later costs far more than not building it.
+
 ## What is where
 
 - `rust/` — the engine's Rust: `abyss-core` (the world, rendering, assets, scenes, UI, input, audio, animation and the rest, on Bevy), `abyss-ffi` (the C ABI the C# side calls), `abyss-player` (a built game's executable), the native libraries the packages wrap (`abyss-box2d`, `abyss-jolt`, `abyss-recast`, `abyss-astcenc`), and the editor's: `abyss-imgui`, Dear ImGui with cimgui's C entry points.
