@@ -9,7 +9,7 @@ namespace Abyss.Core;
 /// <remarks>
 /// <para>
 /// One content address serves every platform: <see cref="PlatformToken"/> in it is replaced by the
-/// platform's build folder name (<c>win64</c>, <c>macos</c>, <c>linux64</c>, <c>web</c>), so
+/// platform's build folder name (<c>win64</c>, <c>macos</c>, <c>linux64</c>, <c>web</c>, <c>android</c>, <c>ios</c>), so
 /// <c>builds/win64-addons</c> uploads to <c>https://cdn.example.com/knight/win64/</c> as is. Without one,
 /// a game downloads nothing and attaches only the add-ons on the computer. With Checked on start, the
 /// game reads the list in the background at startup, which lists add-ons made after it shipped and
@@ -58,12 +58,20 @@ public sealed class AddOnSettings
 
     /// <summary>
     /// The name of the folder a build for the platform the game runs on is made in, which
-    /// <see cref="PlatformToken"/> gives way to: <c>win64</c>, <c>macos</c>, <c>linux64</c> or <c>web</c>.
+    /// <see cref="PlatformToken"/> gives way to: <c>win64</c>, <c>macos</c>, <c>linux64</c>, <c>web</c>,
+    /// <c>android</c> or <c>ios</c>.
     /// </summary>
-    public static string Platform =>
-        Browser.IsHost ? "web"
-        : OperatingSystem.IsWindows() ? "win64"
-        : OperatingSystem.IsMacOS() ? "macos"
+    public static string Platform => Browser.IsHost ? "web" : PlatformOf(OperatingSystem.IsOSPlatform);
+
+    /// <summary>
+    /// The build folder of the system <paramref name="runsOn"/> says the game runs on, asked by .NET's
+    /// names of systems (<see cref="OperatingSystem.IsOSPlatform"/>); Linux's where it is none of the others.
+    /// </summary>
+    internal static string PlatformOf(Func<string, bool> runsOn) =>
+        runsOn("android") ? "android"
+        : runsOn("ios") ? "ios"
+        : runsOn("windows") ? "win64"
+        : runsOn("macos") ? "macos"
         : "linux64";
 
     /// <summary>Where a game keeps it: <c>settings/addons.json</c> in its folder.</summary>

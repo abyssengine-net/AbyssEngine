@@ -249,6 +249,21 @@ public sealed class AddOnDownloadTests : IDisposable
     }
 
     /// <summary>
+    /// Each system a game runs on names its add-ons' folder as its build's is named: a phone's own,
+    /// not the desktop it is built like; this computer's as it is.
+    /// </summary>
+    [Fact]
+    public void EachSystemReadsTheFolderItsBuildIsMadeIn()
+    {
+        Assert.Equal("android", AddOnSettings.PlatformOf(system => system == "android"));
+        Assert.Equal("ios", AddOnSettings.PlatformOf(system => system == "ios"));
+        Assert.Equal("win64", AddOnSettings.PlatformOf(system => system == "windows"));
+        Assert.Equal("macos", AddOnSettings.PlatformOf(system => system == "macos"));
+        Assert.Equal("linux64", AddOnSettings.PlatformOf(system => system == "linux"));
+        Assert.Equal(OperatingSystem.IsWindows() ? "win64" : OperatingSystem.IsMacOS() ? "macos" : "linux64", AddOnSettings.Platform);
+    }
+
+    /// <summary>
     /// The content address as each platform and version reads it, its tokens given way to the
     /// platform's folder and the game's version; add-ons named with their hash, each version reading a
     /// list of its own, unless asked to be named plainly, when every version reads one; and what is
@@ -260,8 +275,7 @@ public sealed class AddOnDownloadTests : IDisposable
     {
         var settings = new AddOnSettings { Address = " https://cdn.example.com/knight/{platform} " };
         Assert.Equal(new Uri("https://cdn.example.com/knight/win64/"), settings.AddressFor("win64", "1.2.3"));
-        Assert.Equal(new Uri("https://cdn.example.com/knight/web/"), settings.AddressFor("web", "1.2.3"));
-        Assert.True(settings.HashedNames);
+        Assert.Equal(new Uri("https://cdn.example.com/knight/web/"), settings.AddressFor("web", "1.2.3"));        Assert.True(settings.HashedNames);
         Assert.Equal("catalog_1.2.3.json", settings.ListFor("1.2.3"));
         Assert.Null(settings.WhyNot("1.2.3-beta+2"));
         Assert.Equal("Player's Version, 1.0 beta, names its list or its address, and is no file's name: letters, digits, dots, dashes, underscores and plus signs", settings.WhyNot("1.0 beta"));

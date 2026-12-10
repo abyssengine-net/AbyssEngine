@@ -10,7 +10,7 @@ public sealed class AddOnSettings
 
 ## Remarks
 
-One content address serves every platform: [`AddOnSettings.PlatformToken`](abyss.core.addonsettings.md#platformtoken) in it is replaced by the platform's build folder name (`win64`, `macos`, `linux64`, `web`), so `builds/win64-addons` uploads to `https://cdn.example.com/knight/win64/` as is. Without one, a game downloads nothing and attaches only the add-ons on the computer. With Checked on start, the game reads the list in the background at startup, which lists add-ons made after it shipped and newer builds of existing ones.
+One content address serves every platform: [`AddOnSettings.PlatformToken`](abyss.core.addonsettings.md#platformtoken) in it is replaced by the platform's build folder name (`win64`, `macos`, `linux64`, `web`, `android`, `ios`), so `builds/win64-addons` uploads to `https://cdn.example.com/knight/win64/` as is. Without one, a game downloads nothing and attaches only the add-ons on the computer. With Checked on start, the game reads the list in the background at startup, which lists add-ons made after it shipped and newer builds of existing ones.
 
 With names hashed ([`AddOnSettings.HashedNames`](abyss.core.addonsettings.md#hashednames)), each add-on is hosted as `levels_3f9a1c2bd4e5f607.abypack`, a name no other build of it has, and each game version reads its own list, named by Player's Version (`catalog_1.23.1.json`). So a host's cache never serves an old add-on for a new one, add-ons can be uploaded before the list naming them, every version's lists and add-ons live in one place, an add-on two versions share is stored once, and restoring an older list restores the add-ons it named. With plain names, each is hosted as `levels.abypack` and every version reads [`AddOnList.FileName`](abyss.core.addonlist.md#filename). On the player's computer an add-on keeps its plain name either way.
 
@@ -46,7 +46,7 @@ Whether each add-on is named on the host with its hash, `levels_3f9a1c2bd4e5f607
 public static string Platform { get; }
 ```
 
-The name of the folder a build for the platform the game runs on is made in, which [`AddOnSettings.PlatformToken`](abyss.core.addonsettings.md#platformtoken) gives way to: `win64`, `macos`, `linux64` or `web`.
+The name of the folder a build for the platform the game runs on is made in, which [`AddOnSettings.PlatformToken`](abyss.core.addonsettings.md#platformtoken) gives way to: `win64`, `macos`, `linux64`, `web`, `android` or `ios`.
 
 ## Methods
 
