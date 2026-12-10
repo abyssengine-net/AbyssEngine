@@ -16,7 +16,9 @@
 //!
 //! Each platform's own decoders, never one the engine ships: Media Foundation on Windows (`mf`),
 //! AVFoundation on macOS and iOS (`apple`) and MediaCodec on Android (`android`), reading a file of
-//! the project's, or a built game's video from where it is in its pack.
+//! the project's, or a built game's video from where it is in its pack. GStreamer on Linux (`gst`)
+//! and a browser's WebCodecs (`web`) are handed the samples one at a time, which the engine reads
+//! from the file itself (`demux`).
 //! The platform has paid for the codecs and decodes on its hardware where it can. A decoder gives
 //! pictures as NV12 - a plane of brightness and a plane of color at half the size each way, what
 //! H.264 holds and every platform's decoders give - which the GPU turns into colors as it draws
@@ -28,14 +30,29 @@ pub mod mp4;
 mod android;
 #[cfg(all(any(target_os = "macos", target_os = "ios"), feature = "video"))]
 mod apple;
+#[cfg(all(any(target_arch = "wasm32", target_os = "linux", test), feature = "video"))]
+#[cfg_attr(
+    not(any(target_arch = "wasm32", target_os = "linux")),
+    allow(dead_code, reason = "tested everywhere, used where the engine reads the samples itself")
+)]
+mod demux;
 #[cfg(feature = "video")]
 mod feed;
 #[cfg(all(feature = "video", feature = "audio"))]
 mod follow;
+#[cfg(all(target_os = "linux", feature = "video"))]
+mod gst;
 #[cfg(all(windows, feature = "video"))]
 mod mf;
 #[cfg(all(
-    not(any(windows, target_os = "macos", target_os = "ios", target_os = "android")),
+    not(any(
+        windows,
+        target_os = "macos",
+        target_os = "ios",
+        target_os = "android",
+        target_os = "linux",
+        target_arch = "wasm32"
+    )),
     feature = "video"
 ))]
 mod none;
@@ -47,6 +64,8 @@ mod player;
 mod sound;
 #[cfg(all(test, any(windows, target_os = "macos"), feature = "editor"))]
 mod testing;
+#[cfg(all(target_arch = "wasm32", feature = "video"))]
+mod web;
 
 #[cfg(all(target_os = "android", feature = "video"))]
 use android::Decoder;
@@ -54,10 +73,19 @@ use android::Decoder;
 use apple::Decoder;
 #[cfg(all(feature = "video", feature = "audio"))]
 pub use follow::Followers;
+#[cfg(all(target_os = "linux", feature = "video"))]
+use gst::Decoder;
 #[cfg(all(windows, feature = "video"))]
 use mf::Decoder;
 #[cfg(all(
-    not(any(windows, target_os = "macos", target_os = "ios", target_os = "android")),
+    not(any(
+        windows,
+        target_os = "macos",
+        target_os = "ios",
+        target_os = "android",
+        target_os = "linux",
+        target_arch = "wasm32"
+    )),
     feature = "video"
 ))]
 use none::Decoder;
@@ -65,6 +93,8 @@ use none::Decoder;
 pub use player::{VideoFile, VideoFiles, VideoState, Videos};
 #[cfg(all(feature = "video", feature = "audio"))]
 pub(crate) use sound::{VideoControl, VideoSoundCell, VideoSoundData};
+#[cfg(all(target_arch = "wasm32", feature = "video"))]
+use web::Decoder;
 
 use bevy_app::App;
 use bevy_ecs::prelude::*;

@@ -3,12 +3,9 @@
 //!
 //! # Loaded, never linked
 //!
-//! GStreamer's libraries are opened when a video is made (`libloading`), as Windows' Media
+//! GStreamer's libraries are opened when a video is made (`crate::gstreamer`), as Windows' Media
 //! Foundation is, so an editor on a Linux without them still runs, and says what to install when
-//! a video is requested. Of its stable 1.x ABI, only what is called is looked up, and two of its
-//! structures are read and written where its headers lay them out on a 64-bit system: a buffer's
-//! timestamps (`gst/gstbuffer.h`, `struct _GstBuffer`, after its 64-byte `GstMiniObject` and its
-//! pool) and a message's type (`gst/gstmessage.h`, `struct _GstMessage`, after its mini object).
+//! a video is requested.
 //!
 //! # Which encoders
 //!
@@ -32,44 +29,17 @@
 //! source holds back what it is given, so frames and sound arriving far apart wait in the pipeline
 //! for each other rather than one blocking the thread feeding the other.
 
-#[cfg(not(target_pointer_width = "64"))]
-compile_error!("a buffer's times are written where a 64-bit GStreamer keeps them");
-
-use std::ffi::{CStr, CString, c_char, c_int, c_uint, c_void};
+use std::ffi::{CString, c_char};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
-use std::sync::OnceLock;
 
 use super::{Matrix, SoundSpec, VideoSpec, nv12};
 use crate::error::{AbyssError, AbyssResult};
-
-type Ptr = *mut c_void;
-
-/// GLib's error: its message, after its domain and code (`glib/gerror.h`).
-#[repr(C)]
-pub(super) struct GError {
-    domain: u32,
-    code: c_int,
-    message: *mut c_char,
-}
-
-/// Where a buffer keeps its presentation time, its decoding time and its duration.
-const BUFFER_PTS: usize = 72;
-const BUFFER_DTS: usize = 80;
-const BUFFER_DURATION: usize = 88;
-
-/// Where a message keeps its type.
-const MESSAGE_TYPE: usize = 64;
-
-/// GStreamer's `GstState`s this asks for, its `GstStateChangeReturn` for a failure, its
-/// `GstMessageType`s for the end of a stream and an error, and its `GST_CLOCK_TIME_NONE`.
-const STATE_NULL: c_int = 1;
-const STATE_PLAYING: c_int = 4;
-const STATE_CHANGE_FAILURE: c_int = 0;
-const MESSAGE_EOS: c_uint = 1;
-const MESSAGE_ERROR: c_uint = 1 << 1;
-const CLOCK_TIME_NONE: u64 = u64::MAX;
+use crate::gstreamer::{
+    BUFFER_DTS, BUFFER_DURATION, BUFFER_PTS, CLOCK_TIME_NONE, Gst, MISSING, Ptr,
+    STATE_CHANGE_FAILURE, STATE_NULL, STATE_PLAYING,
+};
 
 /// How long a video may take to be finished once it has been given everything: a slow encoder's
 /// last pictures, and the file closed.
@@ -85,146 +55,11 @@ const NO_ENCODER: &str = "GStreamer has no encoder a video is recorded with: ins
      plugins (gst-plugins-good on Arch, gstreamer1.0-plugins-good on Ubuntu), which write a WebM \
      of VP9";
 
-/// GStreamer's functions this calls, looked up once, and its libraries, kept open for them.
-pub(super) struct Gst {
-    init_check: unsafe extern "C" fn(*mut c_int, *mut *mut *mut c_char, *mut *mut GError) -> c_int,
-    pub(super) parse_launch: unsafe extern "C" fn(*const c_char, *mut *mut GError) -> Ptr,
-    pub(super) bin_get_by_name: unsafe extern "C" fn(Ptr, *const c_char) -> Ptr,
-    pub(super) set_state: unsafe extern "C" fn(Ptr, c_int) -> c_int,
-    get_bus: unsafe extern "C" fn(Ptr) -> Ptr,
-    pop_filtered: unsafe extern "C" fn(Ptr, u64, c_uint) -> Ptr,
-    parse_error: unsafe extern "C" fn(Ptr, *mut *mut GError, *mut *mut c_char),
-    pub(super) mini_object_unref: unsafe extern "C" fn(Ptr),
-    pub(super) object_unref: unsafe extern "C" fn(Ptr),
-    buffer_new_allocate: unsafe extern "C" fn(Ptr, usize, Ptr) -> Ptr,
-    buffer_fill: unsafe extern "C" fn(Ptr, usize, *const c_void, usize) -> usize,
-    factory_find: unsafe extern "C" fn(*const c_char) -> Ptr,
-    push_buffer: unsafe extern "C" fn(Ptr, Ptr) -> c_int,
-    end_of_stream: unsafe extern "C" fn(Ptr) -> c_int,
-    pub(super) object_set: unsafe extern "C" fn(Ptr, *const c_char, ...),
-    error_free: unsafe extern "C" fn(*mut GError),
-    free: unsafe extern "C" fn(Ptr),
-    _libraries: Vec<libloading::Library>,
-}
-
-/// GStreamer, started once for the whole process; why not, where it cannot be.
+/// GStreamer, started once for the whole process (`crate::gstreamer`); why not, where it cannot be.
 pub(super) fn gst() -> AbyssResult<&'static Gst> {
-    static LOADED: OnceLock<Result<Gst, String>> = OnceLock::new();
-    LOADED.get_or_init(load).as_ref().map_err(|why| AbyssError::InvalidRecording(why.clone()))
-}
-
-/// A function of `library`'s, by its name with its nul.
-fn find<T: Copy>(library: &libloading::Library, name: &str) -> Result<T, String> {
-    // SAFETY: each is looked up as the type GStreamer's and GLib's headers declare it.
-    let symbol: libloading::Symbol<T> = unsafe { library.get(name.as_bytes()) }
-        .map_err(|error| format!("GStreamer has no {}: {error}", name.trim_end_matches('\0')))?;
-    Ok(*symbol)
-}
-
-fn load() -> Result<Gst, String> {
-    // SAFETY: GLib's and GStreamer's libraries, whose loading runs no code of the caller's.
-    let open = |name: &str| unsafe { libloading::Library::new(name) }.map_err(|_| NO_GSTREAMER);
-    let glib = open("libglib-2.0.so.0")?;
-    let gobject = open("libgobject-2.0.so.0")?;
-    let core = open("libgstreamer-1.0.so.0")?;
-    let app = open("libgstapp-1.0.so.0")?;
-
-    let gst = Gst {
-        init_check: find(&core, "gst_init_check\0")?,
-        parse_launch: find(&core, "gst_parse_launch\0")?,
-        bin_get_by_name: find(&core, "gst_bin_get_by_name\0")?,
-        set_state: find(&core, "gst_element_set_state\0")?,
-        get_bus: find(&core, "gst_element_get_bus\0")?,
-        pop_filtered: find(&core, "gst_bus_timed_pop_filtered\0")?,
-        parse_error: find(&core, "gst_message_parse_error\0")?,
-        mini_object_unref: find(&core, "gst_mini_object_unref\0")?,
-        object_unref: find(&core, "gst_object_unref\0")?,
-        buffer_new_allocate: find(&core, "gst_buffer_new_allocate\0")?,
-        buffer_fill: find(&core, "gst_buffer_fill\0")?,
-        factory_find: find(&core, "gst_element_factory_find\0")?,
-        push_buffer: find(&app, "gst_app_src_push_buffer\0")?,
-        end_of_stream: find(&app, "gst_app_src_end_of_stream\0")?,
-        object_set: find(&gobject, "g_object_set\0")?,
-        error_free: find(&glib, "g_error_free\0")?,
-        free: find(&glib, "g_free\0")?,
-        _libraries: vec![glib, gobject, core, app],
-    };
-
-    let mut error = null_mut();
-    // SAFETY: no arguments; safe to call from any thread, and again.
-    if unsafe { (gst.init_check)(null_mut(), null_mut(), &mut error) } == 0 {
-        return Err(format!("GStreamer did not start: {}", gst.taken(error)));
-    }
-    Ok(gst)
-}
-
-impl Gst {
-    /// An error's message, the error let go of.
-    pub(super) fn taken(&self, error: *mut GError) -> String {
-        if error.is_null() {
-            return "it did not say why".into();
-        }
-        // SAFETY: an error GLib made, its message a nul-terminated string or none.
-        unsafe {
-            let message = (*error).message;
-            let said = if message.is_null() {
-                "it did not say why".into()
-            } else {
-                CStr::from_ptr(message).to_string_lossy().into_owned()
-            };
-            (self.error_free)(error);
-            said
-        }
-    }
-
-    /// Whether GStreamer has an element of `name`.
-    fn has(&self, name: &str) -> bool {
-        let Ok(name) = CString::new(name) else {
-            return false;
-        };
-        // SAFETY: a nul-terminated name; the factory found is let go of.
-        unsafe {
-            let factory = (self.factory_find)(name.as_ptr());
-            if factory.is_null() {
-                return false;
-            }
-            (self.object_unref)(factory);
-            true
-        }
-    }
-
-    /// The error a pipeline's bus holds, or `waiting` nanoseconds' wait for one; the end of its
-    /// stream, where it ended instead, is none.
-    pub(super) fn error_of(&self, pipeline: Ptr, waiting: u64, end_too: bool) -> Option<String> {
-        // SAFETY: a pipeline GStreamer made; what is taken of its bus is let go of.
-        unsafe {
-            let bus = (self.get_bus)(pipeline);
-            if bus.is_null() {
-                return Some("its pipeline has no bus".into());
-            }
-            let wanted = if end_too { MESSAGE_ERROR | MESSAGE_EOS } else { MESSAGE_ERROR };
-            let message = (self.pop_filtered)(bus, waiting, wanted);
-            (self.object_unref)(bus);
-            if message.is_null() {
-                return end_too.then(|| "it was not finished in time".into());
-            }
-
-            let kind = message.cast::<u8>().add(MESSAGE_TYPE).cast::<c_uint>().read_unaligned();
-            let error = if kind & MESSAGE_ERROR != 0 {
-                let mut error = null_mut();
-                let mut debug = null_mut();
-                (self.parse_error)(message, &mut error, &mut debug);
-                if !debug.is_null() {
-                    (self.free)(debug.cast());
-                }
-                Some(self.taken(error))
-            } else {
-                None
-            };
-            (self.mini_object_unref)(message);
-            error
-        }
-    }
+    crate::gstreamer::gst().map_err(|why| {
+        AbyssError::InvalidRecording(if why == MISSING { NO_GSTREAMER.into() } else { why })
+    })
 }
 
 /// What a video is made of: its container, the extension its file takes, and how its pictures

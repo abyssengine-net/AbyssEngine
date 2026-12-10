@@ -105,8 +105,18 @@ if (world.Videos.StateOf(intro) == VideoState.Ended)
 ## Formats and platforms
 
 - An MP4 (`.mp4` or `.m4v`) with H.264 pictures and AAC sound plays everywhere videos play. H.265 and other formats play where the platform has a decoder for them.
-- Videos are decoded by the platform's own decoders, on its hardware where it can. They play on Windows, decoded by Media Foundation, on macOS and iOS, decoded by AVFoundation, and on Android, decoded by MediaCodec. On an N edition of Windows, install the Media Feature Pack.
-- A video is never loaded whole, so it can be as long as you need. A build puts each video in its pack as it is, uncompressed, and the game plays it from there, add-ons included.
+- Videos are decoded by the platform's own decoders, on its hardware where it can:
+
+  | Platform | Decoded by | Notes |
+  | --- | --- | --- |
+  | Windows | Media Foundation | On an N edition of Windows, install the Media Feature Pack. |
+  | macOS, iOS | AVFoundation | |
+  | Android | MediaCodec | |
+  | Linux | GStreamer | Players need GStreamer with its base, good and libav plugins (`gstreamer1.0-libav` on Ubuntu, `gst-libav` on Arch). Most desktops have them; a game without them says what to install. |
+  | Web | The browser (WebCodecs) | Plays in Chrome, Edge, Firefox 130 and later, and Safari 26 and later, on a page served over HTTPS. Safari 16.4 to 18 plays the pictures without sound. |
+
+- On Linux and the web, a fragmented MP4, one written to be streamed in pieces, doesn't play: save it again as one piece, such as with `ffmpeg -i in.mp4 -c copy out.mp4`.
+- A video is never loaded whole, so it can be as long as you need. A build puts each video in its pack as it is, uncompressed, and the game plays it from there, add-ons included. On the web, the page downloads the game's packs before it starts, videos included, so keep a web game's videos short and small.
 
 ## See also
 

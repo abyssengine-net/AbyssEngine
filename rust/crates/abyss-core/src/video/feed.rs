@@ -20,12 +20,25 @@
 //! Each sound track heard is written into a ring of its own, which the engine's audio reads as it
 //! plays; one not heard is not decoded. A seek comes with new rings, so nothing from before it is
 //! heard.
+//!
+//! # In a browser
+//!
+//! A page has one thread, and its decoders answer later, between frames. So there the decoder's
+//! side runs a few steps each frame, as the player asks what was told, and goes on only with what
+//! its decoder has ready (`Decoder::picture_ready`, `Decoder::sound_ready`).
 
 use std::collections::VecDeque;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::Arc;
+use std::sync::Mutex;
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender, TrySendError};
-use std::sync::{Arc, Mutex};
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::mpsc::RecvTimeoutError;
+use std::sync::mpsc::{self, Receiver, Sender, SyncSender, TrySendError};
+#[cfg(not(target_arch = "wasm32"))]
 use std::thread::JoinHandle;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
 use super::{Decoder, Picture, Run, SoundTrack, VideoSource};
@@ -35,7 +48,13 @@ pub(crate) const PICTURES_AHEAD: usize = 4;
 
 /// How long the thread waits for something to do when it has nothing, in milliseconds: well
 /// under a picture's time.
+#[cfg(not(target_arch = "wasm32"))]
 const IDLE: u64 = 2;
+
+/// The most steps a browser's decoding side takes in a frame: enough to hand over every picture
+/// ahead and a run of each sound track, which take a step each.
+#[cfg(target_arch = "wasm32")]
+const STEPS: usize = 32;
 
 /// A picture on its way to being shown: the seek it follows and the lap it is of.
 #[derive(Debug)]
@@ -80,8 +99,14 @@ pub(crate) struct Feed {
     /// takes them.
     pictures: Mutex<Receiver<Decoded>>,
     told: Mutex<Receiver<Told>>,
+    #[cfg(not(target_arch = "wasm32"))]
     stop: Arc<AtomicBool>,
+    #[cfg(not(target_arch = "wasm32"))]
     thread: Option<JoinHandle<()>>,
+    /// In a browser: the decoder's side and what it is asked, run a few steps each frame; none
+    /// once it has stopped.
+    #[cfg(target_arch = "wasm32")]
+    worker: Mutex<Option<(Worker, Receiver<Asked>)>>,
 }
 
 impl Feed {
@@ -98,6 +123,41 @@ impl Feed {
         let (asked, asks) = mpsc::channel();
         let (sender, pictures) = mpsc::sync_channel(PICTURES_AHEAD);
         let (teller, told) = mpsc::channel();
+        #[cfg(target_arch = "wasm32")]
+        {
+            let worker = Worker::open(&source, &channels, rings, clock, looping, sender, teller);
+            Self {
+                asked,
+                pictures: Mutex::new(pictures),
+                told: Mutex::new(told),
+                worker: Mutex::new(worker.map(|worker| (worker, asks))),
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        Self::spawn(
+            (source, channels, rings, clock, looping),
+            (asked, asks),
+            (sender, pictures),
+            (teller, told),
+        )
+    }
+
+    /// Starts the thread that decodes the video, as [`Self::start`] says, with the channels it is
+    /// asked, hands pictures over and tells by.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[allow(clippy::type_complexity, reason = "the feed's parts, each made once by start")]
+    fn spawn(
+        (source, channels, rings, clock, looping): (
+            VideoSource,
+            Vec<u16>,
+            Vec<Option<Ring>>,
+            Option<usize>,
+            bool,
+        ),
+        (asked, asks): (Sender<Asked>, Receiver<Asked>),
+        (sender, pictures): (SyncSender<Decoded>, Receiver<Decoded>),
+        (teller, told): (Sender<Told>, Receiver<Told>),
+    ) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let stopping = stop.clone();
         let thread = std::thread::Builder::new()
@@ -129,9 +189,34 @@ impl Feed {
         self.pictures.lock().map_err(|_| mpsc::TryRecvError::Disconnected)?.try_recv()
     }
 
-    /// The next thing the thread told, where it told one.
+    /// The next thing the thread told, where it told one. In a browser, the decoder's side takes
+    /// its steps for the frame first.
     pub(crate) fn next_told(&self) -> Option<Told> {
+        #[cfg(target_arch = "wasm32")]
+        self.pump();
         self.told.lock().ok()?.try_recv().ok()
+    }
+
+    /// In a browser: the decoder's side does what it was asked and hands over what its decoder has
+    /// ready, a few steps; stopped where it fails, as the thread elsewhere.
+    #[cfg(target_arch = "wasm32")]
+    fn pump(&self) {
+        let Ok(mut worker) = self.worker.lock() else {
+            return;
+        };
+        let Some((working, asks)) = worker.as_mut() else {
+            return;
+        };
+        for _ in 0..STEPS {
+            match working.step(asks) {
+                Ok(true) => {}
+                Ok(false) => break,
+                Err(()) => {
+                    *worker = None;
+                    break;
+                }
+            }
+        }
     }
 
     /// Loops at the end from now, or not.
@@ -140,6 +225,7 @@ impl Feed {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Drop for Feed {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
@@ -254,25 +340,12 @@ impl Worker {
         })
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn run(&mut self, asks: &Receiver<Asked>, stop: &AtomicBool) {
         while !stop.load(Ordering::Relaxed) {
-            let mut worked = false;
-            loop {
-                match asks.try_recv() {
-                    Ok(asked) => {
-                        if self.ask(asked).is_err() {
-                            return;
-                        }
-                        worked = true;
-                    }
-                    Err(mpsc::TryRecvError::Empty) => break,
-                    Err(mpsc::TryRecvError::Disconnected) => return,
-                }
-            }
-            match self.work() {
-                Ok(done) => worked |= done,
-                Err(()) => return,
-            }
+            let Ok(worked) = self.step(asks) else {
+                return;
+            };
             if !worked {
                 // Nothing to do until what is shown and heard makes room, or a seek.
                 match asks.recv_timeout(Duration::from_millis(IDLE)) {
@@ -286,6 +359,23 @@ impl Worker {
                 }
             }
         }
+    }
+
+    /// Does all the main thread asked, then decodes and hands over what there is room for: whether
+    /// it did anything. An error stops it, told why.
+    fn step(&mut self, asks: &Receiver<Asked>) -> Result<bool, ()> {
+        let mut worked = false;
+        loop {
+            match asks.try_recv() {
+                Ok(asked) => {
+                    self.ask(asked)?;
+                    worked = true;
+                }
+                Err(mpsc::TryRecvError::Empty) => break,
+                Err(mpsc::TryRecvError::Disconnected) => return Err(()),
+            }
+        }
+        Ok(self.work()? | worked)
     }
 
     /// Does what the main thread asked. An error stops the thread, told why.
@@ -363,6 +453,10 @@ impl Worker {
         if self.picture_ended {
             return Ok(false);
         }
+        #[cfg(target_arch = "wasm32")]
+        if !self.decoder.picture_ready() {
+            return Ok(false);
+        }
         let (seek, lap) = (self.seek, self.lap);
         match self.decoder.picture() {
             Err(why) => {
@@ -414,6 +508,10 @@ impl Worker {
             }
             // Read ahead while the ring is less than half full.
             if track.ended || ring.slots() < ring.buffer().capacity() / 2 {
+                continue;
+            }
+            #[cfg(target_arch = "wasm32")]
+            if !self.decoder.sound_ready(index) {
                 continue;
             }
             worked = true;

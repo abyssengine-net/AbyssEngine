@@ -73,6 +73,8 @@ pub mod game;
 pub mod game_gizmos;
 #[cfg(feature = "editor")]
 pub mod gizmo;
+#[cfg(all(target_os = "linux", any(feature = "editor", feature = "video")))]
+pub(crate) mod gstreamer;
 pub mod handle;
 pub mod hint;
 #[cfg(feature = "editor")]

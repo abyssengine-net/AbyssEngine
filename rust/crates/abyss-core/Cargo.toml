@@ -46,9 +46,13 @@ ui = [
 # render passes and its shaders, are not installed, and so not linked.
 3d = []
 # Video: an MP4 played into a render texture, decoded by the platform's own decoders - Media
-# Foundation on Windows, AVFoundation on macOS and iOS, MediaCodec on Android - its sound through
-# the engine's audio where that module is in too; see `src/video.rs`.
+# Foundation on Windows, AVFoundation on macOS and iOS, MediaCodec on Android, GStreamer on Linux
+# (loaded as a video is played), a browser's WebCodecs - its sound through the engine's audio where
+# that module is in too; see `src/video.rs`.
 video = [
+    "dep:js-sys",
+    "dep:wasm-bindgen-futures",
+    "dep:libloading",
     "dep:windows",
     "dep:windows-core",
     "dep:rtrb",
@@ -247,17 +251,21 @@ objc2-core-media = { workspace = true, optional = true }
 objc2-core-video = { workspace = true, optional = true }
 objc2-core-audio-types = { workspace = true, optional = true }
 
-# GStreamer, loaded as a video the editor records is made; see `src/record/gst.rs`. And glibc's
+# GStreamer, loaded as a video the editor records is made and as a game's video is played; see
+# `src/gstreamer.rs`. And glibc's
 # locale calls, for how the system writes numbers; see `src/localization/system.rs`.
 [target.'cfg(target_os = "linux")'.dependencies]
 libloading = { workspace = true, optional = true }
 libc = { workspace = true }
 
-# In a browser: the page's clock for the time of day, and what calls the page. Which API Bevy's
-# renderer draws through there is `webgl2` or `webgpu`, above. See `src/web.rs`.
+# In a browser: the page's clock for the time of day, and what calls the page, its decoders among
+# it for a video (`src/video/web.rs`). Which API Bevy's renderer draws through there is `webgl2` or
+# `webgpu`, above. See `src/web.rs`.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 web-time = { workspace = true }
 wasm-bindgen = { workspace = true }
+js-sys = { workspace = true, optional = true }
+wasm-bindgen-futures = { workspace = true, optional = true }
 
 # On Android: the window and its events through Google's GameActivity (androidx.games
 # games-activity 4.4.0, which the build's Gradle project names), with the on-screen keyboard's

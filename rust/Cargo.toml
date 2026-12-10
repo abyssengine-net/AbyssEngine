@@ -173,6 +173,10 @@ web-time = "1"
 # What a game in a browser calls the page through, for the console its log is written to: the
 # version Bevy's own crates call the browser through, so this names it rather than adding it.
 wasm-bindgen = "0.2"
+# JavaScript's own types and a promise awaited from Rust, for the browser's decoders a video plays
+# through (`abyss-core/src/video/web.rs`): the versions wgpu and winit already depend on.
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
 # `Vec3`, `Quat` and `Affine3A`, which are what a transform is made of.
 bevy_math = { version = "0.20", default-features = false, features = ["std"] }
 # The curves an animation and a transition sample, and the shapes a pick casts a ray at and a

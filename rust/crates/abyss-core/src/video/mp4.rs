@@ -70,6 +70,9 @@ pub enum Mp4Error {
     NoMovie,
     /// A box is shorter than it says, or than what it should hold: `what` names it.
     Malformed(&'static str),
+    /// It is made to be streamed in pieces, each with its own samples' tables, which the engine
+    /// does not read where it reads the samples itself (`samples`).
+    Fragmented,
 }
 
 impl std::fmt::Display for Mp4Error {
@@ -78,6 +81,12 @@ impl std::fmt::Display for Mp4Error {
             Self::Io(why) => write!(f, "it could not be read: {why}"),
             Self::NoMovie => write!(f, "it has no movie header, so it is no MP4 or was cut off"),
             Self::Malformed(what) => write!(f, "its {what} is malformed"),
+            Self::Fragmented => write!(
+                f,
+                "it is a fragmented MP4, made to be streamed in pieces, which this platform does \
+                 not play: save it again as one piece, such as with `ffmpeg -i in.mp4 -c copy \
+                 out.mp4`"
+            ),
         }
     }
 }
@@ -100,6 +109,16 @@ const MOST_MOVIE: u64 = 256 << 20;
 ///
 /// [`Mp4Error`] where `source` cannot be read or holds no MP4.
 pub fn read(source: &mut (impl Read + Seek)) -> Result<Mp4Info, Mp4Error> {
+    movie_of(&movie(source)?)
+}
+
+/// The body of `source`'s movie header (`moov`), wherever it is in the file, for
+/// [`samples::of`] to read a track's samples from.
+///
+/// # Errors
+///
+/// [`Mp4Error`] where `source` cannot be read or holds no MP4.
+pub(crate) fn movie(source: &mut (impl Read + Seek)) -> Result<Vec<u8>, Mp4Error> {
     let end = source.seek(SeekFrom::End(0))?;
     let mut at = 0u64;
     while at + 8 <= end {
@@ -125,7 +144,7 @@ pub fn read(source: &mut (impl Read + Seek)) -> Result<Mp4Info, Mp4Error> {
             let mut movie = vec![0u8; usize::try_from(length - header).unwrap_or(0)];
             source.seek(SeekFrom::Start(at + header))?;
             source.read_exact(&mut movie)?;
-            return movie_of(&movie);
+            return Ok(movie);
         }
         at += length;
     }
@@ -218,7 +237,7 @@ fn seconds(duration: u64, scale: u32, ones: u64) -> f64 {
 }
 
 /// The movie a `moov`'s body describes.
-fn movie_of(moov: &[u8]) -> Result<Mp4Info, Mp4Error> {
+pub(crate) fn movie_of(moov: &[u8]) -> Result<Mp4Info, Mp4Error> {
     let header = needed(moov, b"mvhd", "movie header")?.body;
     // mvhd: version and flags, then times, the time scale and the duration, in 32 bits each in
     // version 0 and the times and duration in 64 in version 1.
@@ -375,6 +394,8 @@ fn three_letters(packed: u16) -> String {
         "und".to_string()
     }
 }
+
+pub mod samples;
 
 #[cfg(test)]
 mod tests;

@@ -1,8 +1,10 @@
 # The engine's tests on Linux x64, for a computer with none: what the Build workflow's Linux runner
 # installs to build the engine, what winit opens a window with, Mesa's software Vulkan (lavapipe)
 # for Bevy to draw with no GPU, Xvfb for a screen, GStreamer's base and good plugins, which a video
-# the editor records is written with (a Steam Deck has the same), Pango and a font, which the
-# editor's splash draws its text with, and .NET's SDK. Run by tools/test-linux.ps1.
+# the editor records is written with (a Steam Deck has the same), and its libav and bad plugins,
+# whose H.264 and AAC decoders a game's video is played with and whose OpenH264 and AAC encoders the
+# video tests make their videos with, Pango and a font, which the editor's splash draws its text
+# with, and .NET's SDK. Run by tools/test-linux.ps1.
 #
 # Debian 13: the newest glibc, which the editor's interface library, built here, must still not need
 # (dotnet/tests/Abyss.DearImGui.Tests). Run as a user, not root, whom a file's permissions do not
@@ -13,7 +15,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-dev \
         libxcursor1 libxrandr2 libxi6 libxkbcommon-x11-0 libx11-xcb1 \
         mesa-vulkan-drivers libvulkan1 xvfb xauth \
-        gstreamer1.0-plugins-base gstreamer1.0-plugins-good libpangocairo-1.0-0 fonts-dejavu-core \
+        gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav \
+        gstreamer1.0-plugins-bad libpangocairo-1.0-0 fonts-dejavu-core \
         cmake clang git git-lfs ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 
