@@ -3,13 +3,22 @@
 //! from NV12 into colors as it is (`picture.wgsl`). Drawn in the render graph before the cameras,
 //! so whatever shows the texture shows that frame's picture.
 //!
-//! A render texture with mipmaps is drawn into only by cameras, through their twin, so a video
-//! draws into one without; one with is passed over, said once in the log.
+//! A render texture with mipmaps is drawn into at its first level, through a view of that level
+//! alone, as a render attachment is one level; Bevy's downsampler then makes the rest from it, for
+//! every video's picture at once, before the cameras that show them draw
+//! (`crate::render_texture`). A picture that cannot be drawn into is passed over, said once in
+//! the log.
+
+#[cfg(test)]
+mod tests;
 
 use std::collections::{HashMap, HashSet};
 
 use bevy_app::{App, Plugin};
 use bevy_asset::{AssetId, Assets, Handle};
+use bevy_core_pipeline::mip_generation::{
+    MipGenerationJobs, MipGenerationPhaseId, MipGenerationPipelines, generate_mips_for_phase,
+};
 use bevy_ecs::prelude::*;
 use bevy_image::Image;
 use bevy_render::render_asset::RenderAssets;
@@ -34,6 +43,11 @@ use super::player::{Drawn, DrawnPicture};
 /// The shader that turns a picture's NV12 into colors as it draws it.
 const PICTURE_SHADER: Handle<Shader> =
     bevy_asset::uuid_handle!("6a1f3e2c-8b4d-4c7a-9e15-2d7f0b8c3a64");
+
+/// The mipmap phase every video's picture is made in, once all are drawn. The cameras' and the UI
+/// panels' phases are their entities' indices (`crate::render_texture`, `crate::ui::panel`), and no
+/// index is `u32::MAX` (bevy_ecs 0.20.1, `src/entity/mod.rs:151`, a `NonMaxU32`).
+const VIDEO_PHASE: MipGenerationPhaseId = MipGenerationPhaseId(u32::MAX);
 
 /// The pictures to draw this frame, as the render world is given them.
 #[derive(Resource, Default)]
@@ -99,7 +113,7 @@ struct Uploaded {
 #[derive(Resource, Default)]
 struct Uploads {
     players: HashMap<Entity, Uploaded>,
-    /// The render textures said in the log as having mipmaps, each once.
+    /// The render textures said in the log as not to be drawn into, each once.
     passed_over: HashSet<AssetId<Image>>,
 }
 
@@ -164,8 +178,25 @@ fn init_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
     commands.insert_resource(PicturePipeline { layout, sampler });
 }
 
-fn extract(mut extracted: ResMut<Extracted>, drawn: Extract<Res<Drawn>>) {
+/// Takes the pictures to draw, and asks for the mipmaps of each render texture with them.
+fn extract(
+    mut extracted: ResMut<Extracted>,
+    drawn: Extract<Res<Drawn>>,
+    images: Extract<Res<Assets<Image>>>,
+    jobs: Option<ResMut<MipGenerationJobs>>,
+) {
     extracted.0.clone_from(&drawn.pictures);
+    let Some(mut jobs) = jobs else {
+        return;
+    };
+    for drawn in &drawn.pictures {
+        if images
+            .get(drawn.target)
+            .is_some_and(|image| image.texture_descriptor.mip_level_count > 1)
+        {
+            jobs.add(VIDEO_PHASE, drawn.target);
+        }
+    }
 }
 
 /// Writes each new picture into its player's textures, made again at a new size, and works out
@@ -219,19 +250,29 @@ fn upload(
         let Some(target) = images.get(drawn.target) else {
             continue;
         };
-        if !target.texture_descriptor.usage.contains(TextureUsages::RENDER_ATTACHMENT) {
+        let Some(level) = first_level(target.texture_descriptor.usage) else {
             if uploads.passed_over.insert(drawn.target) {
                 bevy_log::warn!(
-                    "A Video Player draws into a render texture with mipmaps, which only a camera draws into: turn off its Mipmaps"
+                    "A Video Player draws into a picture that cannot be drawn into: give it a render texture"
                 );
             }
             continue;
-        }
+        };
         let key = PictureKey { format: target.texture_descriptor.format, bt709: size.1 >= 720 };
         let id = pipelines.specialize(&cache, &pipeline, key);
-        let view = target.texture.create_view(&TextureViewDescriptor::default());
+        let view = target.texture.create_view(&level);
         uploaded.draw = Some((id, view));
     }
+}
+
+/// The view of a picture a video is drawn into, made with `usage`: its first level, the only one
+/// a render attachment may have; none where it cannot be drawn into.
+fn first_level(usage: TextureUsages) -> Option<TextureViewDescriptor<'static>> {
+    usage.contains(TextureUsages::RENDER_ATTACHMENT).then(|| TextureViewDescriptor {
+        base_mip_level: 0,
+        mip_level_count: Some(1),
+        ..TextureViewDescriptor::default()
+    })
 }
 
 /// A player's textures and what binds them, for pictures of `size`.
@@ -287,8 +328,15 @@ fn write(
     );
 }
 
-/// Draws each player's picture over its render texture.
-fn draw(uploads: Res<Uploads>, cache: Res<PipelineCache>, mut ctx: RenderContext) {
+/// Draws each player's picture over its render texture, then makes the mipmaps of those with them.
+fn draw(
+    uploads: Res<Uploads>,
+    cache: Res<PipelineCache>,
+    jobs: Option<Res<MipGenerationJobs>>,
+    mip_pipelines: Option<Res<MipGenerationPipelines>>,
+    images: Res<RenderAssets<GpuImage>>,
+    mut ctx: RenderContext,
+) {
     for uploaded in uploads.players.values() {
         let Some((id, view)) = &uploaded.draw else {
             continue;
@@ -313,5 +361,8 @@ fn draw(uploads: Res<Uploads>, cache: Res<PipelineCache>, mut ctx: RenderContext
         pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &uploaded.group, &[]);
         pass.draw(0..3, 0..1);
+    }
+    if let (Some(jobs), Some(mip_pipelines)) = (jobs, mip_pipelines) {
+        generate_mips_for_phase(VIDEO_PHASE, &jobs, &cache, &mip_pipelines, &images, &mut ctx);
     }
 }

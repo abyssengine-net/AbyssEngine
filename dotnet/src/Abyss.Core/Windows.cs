@@ -740,23 +740,25 @@ public sealed unsafe partial class World
     }
 
     /// <summary>
-    /// Starts recording a video of the game as the Game view draws it, to the MP4 at
-    /// <paramref name="path"/>, creating its folder, or a WebM beside it on a Linux without an MP4 encoder
-    /// (<see cref="FinishedRecording"/>): <paramref name="fps"/> frames a second at
+    /// Starts recording a video of the game as the Game view draws it - in a built game, its window - to the
+    /// MP4 at <paramref name="path"/>, creating its folder, or a WebM beside it on a Linux without an MP4
+    /// encoder (<see cref="FinishedRecording"/>): <paramref name="fps"/> frames a second at
     /// <paramref name="quality"/>, with the game clock stepped one frame at a time when
     /// <paramref name="steady"/> (smooth however long a frame takes) or read as it plays otherwise, and the
-    /// game's sound included when <paramref name="sound"/>. Editor only: a game's executable is built
-    /// without it.
+    /// game's sound included when <paramref name="sound"/>.
     /// </summary>
     /// <remarks>
-    /// The Game view's current size is used, so keep it until <see cref="StopRecording"/>;
-    /// <see cref="FinishedRecording"/> reports when the file is written.
+    /// The Game view's or the window's current size is used: a frame drawn at another size repeats the one
+    /// before, so keep it until <see cref="StopRecording"/>. <see cref="FinishedRecording"/> reports when the
+    /// file is written. Recorded on Windows, macOS, iOS and Linux, with the platform's own encoders; not yet
+    /// on Android or the web. A built game keeps its sound only as it plays, so a steady video with sound is
+    /// refused there.
     /// </remarks>
     /// <returns>The number <see cref="FinishedRecording"/> reports it by.</returns>
     /// <exception cref="AbyssException">
     /// <see cref="AbyssStatus.InvalidRecording"/>, with the reason, when it cannot record: a recording is
-    /// already running, there is no Game view, the rate is unsupported, there is nowhere to write, or the
-    /// platform has no encoder.
+    /// already running, there is no Game view or window, the rate is unsupported, a built game is asked for
+    /// steady sound, there is nowhere to write, or the platform has no encoder.
     /// </exception>
     public uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound)
     {

@@ -33,12 +33,14 @@
 //!
 //! # With mipmaps
 //!
-//! A camera cannot draw into a texture with more than one level, as a render attachment is one
-//! level of one layer. So a picture with mipmaps has a [`twin`] of one level that its cameras draw
-//! into, which is copied into the picture's first level once drawn, and Bevy's downsampler makes
-//! the other levels from it, in the camera's turn, as a UI panel's picture is filled
-//! (`crate::ui::panel`). Both are 16 bits a channel, which the downsampler writes. Where the
-//! device cannot run the downsampler, the picture is made without mipmaps.
+//! A camera cannot draw into a texture with more than one level, as Bevy makes its target a view
+//! of the whole texture and a render attachment is one level of one layer. So a picture with
+//! mipmaps has a [`twin`] of one level that its cameras draw into, which is copied into the
+//! picture's first level once drawn, and Bevy's downsampler makes the other levels from it, in the
+//! camera's turn, as a UI panel's picture is filled (`crate::ui::panel`). Both are 16 bits a
+//! channel, which the downsampler writes. A Video Player, which makes its own view, draws into the
+//! first level itself (`crate::video`). Where the device cannot run the downsampler, the picture is
+//! made without mipmaps.
 //!
 //! # Seen by its own camera
 //!
@@ -202,8 +204,7 @@ impl RenderTextureFile {
 
 /// A picture `size` pixels across and down for a camera to draw into and a material to show, as
 /// `file` says it holds and is sampled. Its pixels are only on the GPU: nothing of it is read back.
-/// With mipmaps it has every level down to a pixel, and is filled from its [`twin`] rather than
-/// drawn into.
+/// With mipmaps it has every level down to a pixel, and a camera fills it from its [`twin`].
 pub fn picture(file: &RenderTextureFile, size: UVec2) -> Image {
     let format = if file.mipmaps {
         MIPPED_FORMAT
@@ -220,8 +221,9 @@ pub fn picture(file: &RenderTextureFile, size: UVec2) -> Image {
     );
     if file.mipmaps {
         image.texture_descriptor.mip_level_count = size.max_element().max(1).ilog2() + 1;
-        // Its first level copied into, and the downsampler's writes into the rest.
-        image.texture_descriptor.usage = TextureUsages::TEXTURE_BINDING
+        // Its first level copied or drawn into, and the downsampler's writes into the rest.
+        image.texture_descriptor.usage = TextureUsages::RENDER_ATTACHMENT
+            | TextureUsages::TEXTURE_BINDING
             | TextureUsages::STORAGE_BINDING
             | TextureUsages::COPY_SRC
             | TextureUsages::COPY_DST;

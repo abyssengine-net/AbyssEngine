@@ -7087,7 +7087,7 @@ The oldest screenshot taken since this was last asked - its number and whether i
 public uint StartRecording(string path, uint fps, RecordingQuality quality, bool steady, bool sound)
 ```
 
-Starts recording a video of the game as the Game view draws it, to the MP4 at `path`, creating its folder, or a WebM beside it on a Linux without an MP4 encoder ([`World.FinishedRecording`](abyss.core.world.md#finishedrecording)): `fps` frames a second at `quality`, with the game clock stepped one frame at a time when `steady` (smooth however long a frame takes) or read as it plays otherwise, and the game's sound included when `sound`. Editor only: a game's executable is built without it.
+Starts recording a video of the game as the Game view draws it - in a built game, its window - to the MP4 at `path`, creating its folder, or a WebM beside it on a Linux without an MP4 encoder ([`World.FinishedRecording`](abyss.core.world.md#finishedrecording)): `fps` frames a second at `quality`, with the game clock stepped one frame at a time when `steady` (smooth however long a frame takes) or read as it plays otherwise, and the game's sound included when `sound`.
 
 **Parameters**
 
@@ -7101,9 +7101,9 @@ Starts recording a video of the game as the Game view draws it, to the MP4 at `p
 
 **Exceptions**
 
-- `AbyssException`: `AbyssStatus.InvalidRecording`, with the reason, when it cannot record: a recording is already running, there is no Game view, the rate is unsupported, there is nowhere to write, or the platform has no encoder.
+- `AbyssException`: `AbyssStatus.InvalidRecording`, with the reason, when it cannot record: a recording is already running, there is no Game view or window, the rate is unsupported, a built game is asked for steady sound, there is nowhere to write, or the platform has no encoder.
 
-The Game view's current size is used, so keep it until [`World.StopRecording`](abyss.core.world.md#stoprecording); [`World.FinishedRecording`](abyss.core.world.md#finishedrecording) reports when the file is written.
+The Game view's or the window's current size is used: a frame drawn at another size repeats the one before, so keep it until [`World.StopRecording`](abyss.core.world.md#stoprecording). [`World.FinishedRecording`](abyss.core.world.md#finishedrecording) reports when the file is written. Recorded on Windows, macOS, iOS and Linux, with the platform's own encoders; not yet on Android or the web. A built game keeps its sound only as it plays, so a steady video with sound is refused there.
 
 ### StopRecording
 

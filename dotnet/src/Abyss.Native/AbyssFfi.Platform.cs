@@ -291,7 +291,7 @@ public static unsafe partial class AbyssFfi
     public static partial int abyss_screenshot_finished(nint world, uint* outId, int* outKept, int* outTaken);
 
     /// <summary>
-    /// Starts recording a video of the game as the Game view draws it into the MP4 at <paramref name="path"/>: so many pictures a
+    /// Starts recording a video of the game as the Game view draws it, or a built game's window, into the MP4 at <paramref name="path"/>: so many pictures a
     /// second, of a quality (0 Low, 1 Medium, 2 High), its clock stepped where <paramref name="steady"/> is not zero, its sound kept
     /// where <paramref name="sound"/> is not zero; its number to <paramref name="outId"/>.
     /// </summary>

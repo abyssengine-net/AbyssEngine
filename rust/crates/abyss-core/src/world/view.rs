@@ -132,14 +132,15 @@ impl AbyssWorld {
         Ok(crate::capture::take_finished(self.try_bevy_world()?))
     }
 
-    /// Starts recording a video of the game as the Game view draws it and gives the number
+    /// Starts recording a video of the game as the Game view draws it, or a built game's window,
+    /// and gives the number
     /// [`finished_recording`](Self::finished_recording) will say it by; see
     /// [`crate::record::start`].
     ///
     /// # Errors
     ///
     /// [`AbyssError::NoRenderer`] in a world that draws nothing, and as [`crate::record::start`].
-    #[cfg(feature = "editor")]
+    #[cfg(feature = "video")]
     pub fn start_recording(&mut self, request: crate::record::Request) -> AbyssResult<u32> {
         if self.render_entities.is_none() {
             return Err(AbyssError::NoRenderer);
@@ -154,7 +155,7 @@ impl AbyssWorld {
     /// # Errors
     ///
     /// As [`try_bevy_world_mut`](Self::try_bevy_world_mut).
-    #[cfg(feature = "editor")]
+    #[cfg(feature = "video")]
     pub fn stop_recording(&mut self) -> AbyssResult<()> {
         crate::record::stop(self.try_bevy_world_mut()?);
         Ok(())
@@ -166,7 +167,7 @@ impl AbyssWorld {
     /// # Errors
     ///
     /// As [`try_bevy_world`](Self::try_bevy_world).
-    #[cfg(feature = "editor")]
+    #[cfg(feature = "video")]
     pub fn recording(&self) -> AbyssResult<(crate::record::State, f64)> {
         Ok(crate::record::state(self.try_bevy_world()?))
     }
@@ -177,7 +178,7 @@ impl AbyssWorld {
     /// # Errors
     ///
     /// As [`try_bevy_world`](Self::try_bevy_world).
-    #[cfg(feature = "editor")]
+    #[cfg(feature = "video")]
     pub fn finished_recording(&self) -> AbyssResult<Option<crate::record::Finished>> {
         Ok(crate::record::take_finished(self.try_bevy_world()?))
     }
@@ -188,7 +189,7 @@ impl AbyssWorld {
     /// # Errors
     ///
     /// As [`try_bevy_world`](Self::try_bevy_world).
-    #[cfg(feature = "editor")]
+    #[cfg(feature = "video")]
     pub fn next_finished_recording(&self) -> AbyssResult<Option<crate::record::Finished>> {
         Ok(crate::record::next_finished(self.try_bevy_world()?))
     }

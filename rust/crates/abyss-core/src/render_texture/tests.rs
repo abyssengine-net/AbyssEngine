@@ -410,7 +410,7 @@ fn a_render_texture_with_mipmaps_is_drawn_into_by_way_of_its_twin() {
     );
     let usage = made.texture_descriptor.usage;
     assert!(usage.contains(TextureUsages::STORAGE_BINDING | TextureUsages::COPY_DST));
-    assert!(!usage.contains(TextureUsages::RENDER_ATTACHMENT), "a camera draws into its twin");
+    assert!(usage.contains(TextureUsages::RENDER_ATTACHMENT), "a video draws into its first level");
 
     let twin = drawn_into(&world, camera).unwrap();
     assert_ne!(twin, picture);

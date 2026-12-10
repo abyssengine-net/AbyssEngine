@@ -416,8 +416,8 @@ pub fn enable_rendering(app: &mut App, spec: &RenderSpec) -> RenderEntities {
     // What draws the Project panel's pictures of materials; see `crate::thumbnail`.
     #[cfg(feature = "editor")]
     crate::thumbnail::install_rendering(app);
-    // What records an editor's videos of the Game view; see `crate::record`.
-    #[cfg(feature = "editor")]
+    // What records videos of the Game view, or of a built game's window; see `crate::record`.
+    #[cfg(feature = "video")]
     crate::record::install_rendering(app);
     // The render world on a thread of its own: a frame is drawn while the next one's game world
     // runs, the two meeting only to copy what is drawn across (bevy_render 0.20.1,
