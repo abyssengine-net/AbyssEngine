@@ -4,7 +4,9 @@
 //! names), and the activity loads `libmain.so`, this player with the game's C# and Rust in one
 //! library, and calls its `android_main` on a dedicated thread: the game's `main`. So the C# gets
 //! the command line an executable would, with the pack named where the APK stores it
-//! (`abyss_core::pack::IN_ARCHIVE`), read in place with nothing extracted.
+//! (`abyss_core::pack::IN_ARCHIVE`), read in place with nothing extracted, and after it what the
+//! intent that started the activity gave, as Build And Run gives the address of the add-ons it
+//! serves.
 //!
 //! The APK is found from this library's own code address: Android maps a library it loads from
 //! the APK, as the build stores them, from the APK itself. Installed from an App Bundle, that APK
@@ -26,6 +28,10 @@ use bevy_android::android_activity::AndroidApp;
 
 /// Where the build puts the game's pack in its APK.
 const PACK: &str = "assets/game.abypack";
+
+/// The string array extra of the intent that started the game holding more of its command line,
+/// as Build And Run starts it (`AndroidRunner.ArgumentsExtra` in the editor).
+const ARGUMENTS: &str = "abyss.arguments";
 
 unsafe extern "C" {
     /// .NET's cryptography's start on Android, its library's own `JNI_OnLoad` where it is a library
@@ -86,9 +92,14 @@ fn android_main(app: AndroidApp) {
     };
     let apk = crate::apk::holding_assets(&apk);
     let pack = format!("{}{}{PACK}", apk.display(), abyss_core::pack::IN_ARCHIVE);
-    let arguments: Vec<CString> = ["game", "--pack", &pack]
-        .iter()
-        .map(|argument| CString::new(*argument).expect("no zero in it"))
+    let given = abyss_core::java::intent_strings(ARGUMENTS).unwrap_or_else(|error| {
+        eprintln!("player: what the game was started with is not read: {error:?}");
+        Vec::new()
+    });
+    let arguments: Vec<CString> = ["game".to_owned(), "--pack".to_owned(), pack]
+        .into_iter()
+        .chain(given)
+        .filter_map(|argument| CString::new(argument).ok())
         .collect();
     let code = crate::call_game(&arguments);
     println!("player: the game ended with {code}");

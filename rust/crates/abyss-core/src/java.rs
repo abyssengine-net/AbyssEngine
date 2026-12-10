@@ -29,6 +29,8 @@ use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
+#[cfg(target_os = "android")]
+use jni::objects::JObjectArray;
 use jni::objects::{JByteArray, JClass, JObject, JString};
 use jni::refs::Global;
 use jni::signature::{JavaType, Primitive, RuntimeMethodSignature};
@@ -558,6 +560,68 @@ fn class_of<'local>(env: &mut Env<'local>, name: &str) -> jni::errors::Result<JC
     let class = load(env, name)?;
     kept.insert(name.to_owned(), env.new_global_ref(&class)?);
     Ok(class)
+}
+
+/// The strings of the array extra `name` of the intent that started the activity: what launched
+/// the game gave it, as Build And Run gives `--content` (`am start --esa`); none with no such
+/// extra, or no activity.
+///
+/// # Errors
+///
+/// [`CallError::NoJava`] with no VM, and [`CallError::Thrown`] where Java threw.
+#[cfg(target_os = "android")]
+pub fn intent_strings(name: &str) -> Result<Vec<String>, CallError> {
+    let vm = vm().ok_or(CallError::NoJava)?;
+    let app = bevy_android::ANDROID_APP.get().ok_or(CallError::NoJava)?;
+    vm.attach_current_thread(|env| -> Result<Vec<String>, CallError> {
+        env.with_local_frame(8, |env| -> Result<Vec<String>, CallError> {
+            intent_strings_in(env, app.activity_as_ptr(), name).map_err(|error| {
+                CallError::Thrown(thrown(env).unwrap_or_else(|| error.to_string()))
+            })
+        })
+    })
+}
+
+/// [`intent_strings`] of `activity`, on a thread Java knows, in a frame of the caller's.
+#[cfg(target_os = "android")]
+fn intent_strings_in(
+    env: &mut Env,
+    activity: *mut c_void,
+    name: &str,
+) -> jni::errors::Result<Vec<String>> {
+    // SAFETY: a global reference to the activity, which android-activity holds while the game
+    // runs; a `JObject` deletes nothing as it is dropped.
+    let activity = unsafe { JObject::from_raw(env, activity.cast()) };
+    let intent = env
+        .call_method(&activity, jni_str!("getIntent"), jni_sig!("()Landroid/content/Intent;"), &[])?
+        .l()?;
+    if intent.is_null() {
+        return Ok(Vec::new());
+    }
+    let key = env.new_string(name)?;
+    let found = env
+        .call_method(
+            &intent,
+            jni_str!("getStringArrayExtra"),
+            jni_sig!("(Ljava/lang/String;)[Ljava/lang/String;"),
+            &[JValue::Object(&key)],
+        )?
+        .l()?;
+    if found.is_null() {
+        return Ok(Vec::new());
+    }
+    // SAFETY: what `getStringArrayExtra` returns is a String[], a local reference of the caller's
+    // frame, which `found` gives up its claim to.
+    let array: JObjectArray<JString> =
+        unsafe { JObjectArray::<JString>::from_raw(env, found.into_raw().cast()) };
+    let mut strings = Vec::new();
+    for at in 0..array.len(env)? {
+        let item = array.get_element(env, at)?;
+        if !item.is_null() {
+            strings.push(item.try_to_string(env)?);
+        }
+    }
+    Ok(strings)
 }
 
 /// Loads `name` through the activity's class loader, which holds the app's classes.

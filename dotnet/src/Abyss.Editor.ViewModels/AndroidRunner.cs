@@ -46,6 +46,9 @@ public sealed class AndroidRunner : IDisposable
     /// <summary>The activity a game's APK starts at, the engine's.</summary>
     public const string Activity = "net.abyssengine.AbyssActivity";
 
+    /// <summary>The string array extra of the intent that starts the game that the player reads more of its command line from, as <c>abyss_player</c>'s Android start does.</summary>
+    public const string ArgumentsExtra = "abyss.arguments";
+
     private readonly Lock _lock = new();
     private CancellationTokenSource? _playing;
 
@@ -57,11 +60,16 @@ public sealed class AndroidRunner : IDisposable
     /// <param name="apk">The APK, its whole path.</param>
     /// <param name="package">Its package name, which Android starts it by.</param>
     /// <param name="name">What the game is called, as the Console says it.</param>
-    public void Run(AndroidTools tools, string apk, string package, string name)
+    /// <param name="arguments">
+    /// More of the game's command line, such as <c>--content</c> and the editor's server: an address on this computer
+    /// is reached from the phone through adb (<see cref="Reversed"/>).
+    /// </param>
+    public void Run(AndroidTools tools, string apk, string package, string name, IReadOnlyList<string>? arguments = null)
     {
         ArgumentNullException.ThrowIfNull(tools);
         ArgumentException.ThrowIfNullOrEmpty(apk);
         ArgumentException.ThrowIfNullOrEmpty(package);
+        IReadOnlyList<string> told = arguments ?? [];
 
         CancellationToken stop;
         lock (_lock)
@@ -72,7 +80,43 @@ public sealed class AndroidRunner : IDisposable
             stop = _playing.Token;
         }
 
-        _ = Task.Run(() => Play(tools.Adb, apk, package, name, stop), stop);
+        _ = Task.Run(() => Play(tools.Adb, apk, package, name, told, stop), stop);
+    }
+
+    /// <summary>
+    /// What <c>adb shell</c> starts the game with: its activity, and <paramref name="arguments"/> as the string array extra
+    /// <see cref="ArgumentsExtra"/>, which <c>am</c> reads split at commas, a comma inside one escaped, the whole quoted for
+    /// the phone's shell, which runs what adb gives it as one line.
+    /// </summary>
+    public static IReadOnlyList<string> StartCommand(string package, IReadOnlyList<string> arguments)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(package);
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        List<string> command = ["shell", "am", "start", "-n", $"{package}/{Activity}"];
+        if (arguments.Count > 0)
+        {
+            string joined = string.Join(",", arguments.Select(argument => argument.Replace(",", "\\,", StringComparison.Ordinal)));
+            command.AddRange(["--esa", ArgumentsExtra, $"'{joined.Replace("'", "'\\''", StringComparison.Ordinal)}'"]);
+        }
+
+        return command;
+    }
+
+    /// <summary>
+    /// The ports of this computer that <paramref name="arguments"/> name a server at, <c>http://127.0.0.1:8790/</c>: what adb
+    /// makes the phone's own (<c>adb reverse</c>), so the game reaches the editor's server by USB, with no network between
+    /// them and no firewall asking.
+    /// </summary>
+    public static IReadOnlyList<int> Reversed(IReadOnlyList<string> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        return [.. arguments
+            .Select(argument => Uri.TryCreate(argument, UriKind.Absolute, out Uri? address) ? address : null)
+            .OfType<Uri>()
+            .Where(address => address.IsLoopback && !address.IsDefaultPort)
+            .Select(address => address.Port)
+            .Distinct()];
     }
 
     /// <summary>Stops following the game started last; the game goes on playing on the phone.</summary>
@@ -154,7 +198,7 @@ public sealed class AndroidRunner : IDisposable
     }
 
     /// <summary>The whole of Build And Run on the phone, said in the Console as it goes.</summary>
-    private static void Play(string adb, string apk, string package, string name, CancellationToken stop)
+    private static void Play(string adb, string apk, string package, string name, IReadOnlyList<string> arguments, CancellationToken stop)
     {
         try
         {
@@ -186,8 +230,18 @@ public sealed class AndroidRunner : IDisposable
                 return;
             }
 
+            // A server on this computer the game is told of, the phone's own at the same port.
+            foreach (int port in Reversed(arguments))
+            {
+                (int reversed, string _, string reverseErrors) = Ran(adb, [.. on, "reverse", $"tcp:{port}", $"tcp:{port}"], stop);
+                if (reversed != 0)
+                {
+                    Log.Write(LogSeverity.Warning, Source, $"{device.Model} cannot reach port {port} of this computer through adb, so the game cannot reach the editor's server there: {reverseErrors.Trim()}");
+                }
+            }
+
             Ran(adb, [.. on, "shell", "am", "force-stop", package], stop);
-            (int started, string startOutput, string startErrors) = Ran(adb, [.. on, "shell", "am", "start", "-n", $"{package}/{Activity}"], stop);
+            (int started, string startOutput, string startErrors) = Ran(adb, [.. on, .. StartCommand(package, arguments)], stop);
             if (started != 0 || startOutput.Contains("Error", StringComparison.Ordinal))
             {
                 Log.Write(LogSeverity.Error, Source, $"{name} was installed on {device.Model} but could not be started: {(startErrors + " " + startOutput).Trim()}");

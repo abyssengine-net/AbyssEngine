@@ -233,7 +233,15 @@ internal static partial class Program
                 return;
             }
 
-            s_android.Run(android.Tools, apk, android.Package, Path.GetFileNameWithoutExtension(apk));
+            // Its add-ons from the editor's server while it serves them, at this computer's own
+            // address, which adb makes the phone's too: by USB, with no network between them.
+            string[] commandLine = addOns.ContentFor(built, device: false) is { } content ? ["--content", content] : [];
+            if (commandLine.Length > 0)
+            {
+                Log.Write(LogSeverity.Info, AndroidRunner.Source, $"the game downloads its add-ons from {commandLine[1]}, which the phone reaches through adb");
+            }
+
+            s_android.Run(android.Tools, apk, android.Package, Path.GetFileNameWithoutExtension(apk), commandLine);
             return;
         }
 
