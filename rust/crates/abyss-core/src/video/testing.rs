@@ -1,5 +1,5 @@
-//! Videos the tests write with Windows' own encoder (`crate::record`) to read back: a second of red
-//! then a second of blue, a tone on one sound track and silence on another.
+//! Videos the tests write with the platform's own encoder (`crate::record`) to read back: a second
+//! of red then a second of blue, a tone on one sound track and silence on another.
 
 use std::path::{Path, PathBuf};
 

@@ -105,7 +105,7 @@ if (world.Videos.StateOf(intro) == VideoState.Ended)
 ## Formats and platforms
 
 - An MP4 (`.mp4` or `.m4v`) with H.264 pictures and AAC sound plays everywhere videos play. H.265 and other formats play where the platform has a decoder for them.
-- Videos are decoded by the platform's own decoders, on its hardware where it can. They play on Windows, decoded by Media Foundation. On an N edition of Windows, install the Media Feature Pack.
+- Videos are decoded by the platform's own decoders, on its hardware where it can. They play on Windows, decoded by Media Foundation, and on macOS and iOS, decoded by AVFoundation. On an N edition of Windows, install the Media Feature Pack.
 - A video is never loaded whole, so it can be as long as you need. A build puts each video in its pack as it is, uncompressed, and the game plays it from there, add-ons included.
 
 ## See also

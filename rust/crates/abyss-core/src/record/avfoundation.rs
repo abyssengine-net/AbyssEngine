@@ -78,7 +78,8 @@ pub struct VideoWriter {
     writer: Retained<AVAssetWriter>,
     video: Retained<AVAssetWriterInput>,
     adaptor: Retained<AVAssetWriterInputPixelBufferAdaptor>,
-    sound: Option<Sound>,
+    /// Each sound track's input, in the file's order.
+    sounds: Vec<Sound>,
     spec: VideoSpec,
     pictures: u64,
     converted: Vec<u8>,
@@ -103,8 +104,23 @@ impl VideoWriter {
     /// [`AbyssError::InvalidRecording`] for a spec or sound that cannot be made, a file that cannot
     /// be written, or an encoder that refuses them.
     pub fn create(path: &Path, spec: VideoSpec, sound: Option<SoundSpec>) -> AbyssResult<Self> {
+        Self::with_tracks(path, spec, sound.as_slice())
+    }
+
+    /// Opens `path` to write a video of `spec` with a sound track of each of `sounds`, as
+    /// [`create`](Self::create) does with one: a video of several, such as one language each, to
+    /// play back.
+    ///
+    /// # Errors
+    ///
+    /// As [`create`](Self::create).
+    pub(crate) fn with_tracks(
+        path: &Path,
+        spec: VideoSpec,
+        sounds: &[SoundSpec],
+    ) -> AbyssResult<Self> {
         spec.check()?;
-        if let Some(sound) = sound {
+        for sound in sounds {
             sound.check()?;
         }
         let text = path.to_str().ok_or_else(|| {
@@ -134,10 +150,10 @@ impl VideoWriter {
             })?;
 
             let (video, adaptor) = add_video(&writer, spec)?;
-            let sound = match sound {
-                Some(sound) => Some(add_sound(&writer, sound)?),
-                None => None,
-            };
+            let sounds = sounds
+                .iter()
+                .map(|sound| add_sound(&writer, *sound))
+                .collect::<AbyssResult<_>>()?;
 
             // SAFETY: every input added; once.
             if !unsafe { writer.startWriting() } {
@@ -150,7 +166,7 @@ impl VideoWriter {
                 writer,
                 video,
                 adaptor,
-                sound,
+                sounds,
                 spec,
                 pictures: 0,
                 converted: Vec::new(),
@@ -215,7 +231,17 @@ impl VideoWriter {
     ///
     /// [`AbyssError::InvalidRecording`] for an encoder that refuses it.
     pub fn sound(&mut self, frames: &[[f32; 2]]) -> AbyssResult<()> {
-        let Some(sound) = &mut self.sound else {
+        self.sound_of(0, frames)
+    }
+
+    /// Writes the next run of sound of the sound track at `track`, as [`sound`](Self::sound) does
+    /// of the first. Nothing where the video has no such track.
+    ///
+    /// # Errors
+    ///
+    /// As [`sound`](Self::sound).
+    pub(crate) fn sound_of(&mut self, track: usize, frames: &[[f32; 2]]) -> AbyssResult<()> {
+        let Some(sound) = self.sounds.get_mut(track) else {
             return Ok(());
         };
         if frames.is_empty() {
@@ -260,7 +286,7 @@ impl VideoWriter {
             // SAFETY: once each, after its last sample.
             unsafe {
                 self.video.markAsFinished();
-                if let Some(sound) = &self.sound {
+                for sound in &self.sounds {
                     sound.input.markAsFinished();
                 }
             }

@@ -46,9 +46,23 @@ ui = [
 # render passes and its shaders, are not installed, and so not linked.
 3d = []
 # Video: an MP4 played into a render texture, decoded by the platform's own decoders - Media
-# Foundation on Windows - its sound through the engine's audio where that module is in too; see
-# `src/video.rs`.
-video = ["dep:windows", "dep:windows-core", "dep:rtrb"]
+# Foundation on Windows, AVFoundation on macOS and iOS - its sound through the engine's audio where
+# that module is in too; see `src/video.rs`.
+video = [
+    "dep:windows",
+    "dep:windows-core",
+    "dep:rtrb",
+    "dep:objc2",
+    "dep:block2",
+    "dep:dispatch2",
+    "dep:objc2-foundation",
+    "dep:objc2-core-foundation",
+    "dep:objc2-av-foundation",
+    "dep:objc2-avf-audio",
+    "dep:objc2-core-media",
+    "dep:objc2-core-video",
+    "dep:objc2-core-audio-types",
+]
 # In a browser, the API Bevy's renderer draws through: chosen as the engine is compiled, as Bevy
 # chooses it (bevy_render 0.19.1, `src/settings.rs:71-82`), so a game for the web is built once for
 # each and its page loads the one the browser has. WebGL2, through wgpu's WebGL backend, each crate
@@ -216,11 +230,13 @@ windows-sys = { workspace = true }
 windows = { workspace = true, optional = true }
 windows-core = { workspace = true, optional = true }
 
-# AVFoundation's asset writer and what it is given, for a video the editor records; see
-# `src/record/avfoundation.rs`.
-[target.'cfg(target_os = "macos")'.dependencies]
+# AVFoundation's asset writer and what it is given, for a video the editor records (macOS); and its
+# asset reader and what it gives, for a video a game plays (macOS and iOS). See
+# `src/record/avfoundation.rs` and `src/video/apple.rs`.
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 objc2 = { workspace = true, optional = true }
 block2 = { workspace = true, optional = true }
+dispatch2 = { workspace = true, optional = true }
 objc2-foundation = { workspace = true, optional = true }
 objc2-core-foundation = { workspace = true, optional = true }
 objc2-av-foundation = { workspace = true, optional = true }
@@ -257,11 +273,6 @@ bevy_world_serialization = { workspace = true }
 # Only for the tests of calls into Java (`src/java.rs`), which start a JVM of their own on the
 # desktop, the JDK's at JAVA_HOME.
 jni = { workspace = true, features = ["invocation"] }
-
-# AVFoundation's asset reader, which the tests read a video the editor wrote back with.
-[target.'cfg(target_os = "macos")'.dev-dependencies]
-objc2-av-foundation = { workspace = true, features = ["AVAsset", "AVAssetReader", "AVAssetReaderOutput", "AVAssetTrack"] }
-objc2-core-media = { workspace = true, features = ["objc2-core-video"] }
 
 # The math calls of Rust's standard library defined to call glibc's first versions of them on Linux,
 # built by build.rs from native/glibc_floor.c.

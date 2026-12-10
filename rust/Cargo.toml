@@ -202,19 +202,22 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Media
 # own: the stream a packed video is decoded from (`abyss-core/src/video/mf/stream.rs`). The crate
 # `windows` is built on, so nothing new is compiled.
 windows-core = "0.62"
-# macOS's own encoders, through AVFoundation: an `AVAssetWriter` writes the H.264 and AAC a video
-# the editor records is made of into an MP4, given its pictures as CoreVideo's pixel buffers and its
-# sound as CoreMedia's sample buffers; see `abyss-core/src/record/avfoundation.rs`. The `objc2` 0.6
-# and `block2` 0.6 wgpu and cpal already depend on, and the 0.3.2 bindings of each framework made
-# with them, `objc2-foundation`, `objc2-core-foundation` and `objc2-core-audio-types` already among
-# them; nothing but what is called is turned on.
+# macOS's and iOS's own encoders and decoders, through AVFoundation: an `AVAssetWriter` writes the
+# H.264 and AAC a video the editor records is made of into an MP4, given its pictures as CoreVideo's
+# pixel buffers and its sound as CoreMedia's sample buffers (`abyss-core/src/record/avfoundation.rs`);
+# an `AVAssetReader` decodes a video a game plays, its bytes given by an asset resource loader's
+# delegate on a dispatch queue of its own (`abyss-core/src/video/apple.rs`). The `objc2` 0.6,
+# `block2` 0.6 and `dispatch2` 0.3 wgpu and cpal already depend on, and the 0.3.2 bindings of each
+# framework made with them, `objc2-foundation`, `objc2-core-foundation` and `objc2-core-audio-types`
+# already among them; nothing but what is called is turned on.
 objc2 = { version = "0.6", default-features = false, features = ["std"] }
 block2 = { version = "0.6", default-features = false, features = ["std"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSError", "NSObject", "NSString", "NSURL", "NSValue"] }
+dispatch2 = { version = "0.3", default-features = false, features = ["std", "objc2"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSError", "NSObject", "NSString", "NSURL", "NSValue"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFBase", "CFString"] }
-objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-media", "objc2-core-video", "AVAssetWriter", "AVAssetWriterInput", "AVMediaFormat", "AVVideoSettings"] }
+objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "dispatch2", "objc2-core-media", "objc2-core-video", "AVAsset", "AVAssetReader", "AVAssetReaderOutput", "AVAssetResourceLoader", "AVAssetTrack", "AVAssetWriter", "AVAssetWriterInput", "AVMediaFormat", "AVVideoSettings"] }
 objc2-avf-audio = { version = "0.3", default-features = false, features = ["std", "AVAudioSettings"] }
-objc2-core-media = { version = "0.3", default-features = false, features = ["std", "objc2-core-audio-types", "CMBase", "CMBlockBuffer", "CMFormatDescription", "CMSampleBuffer", "CMTime"] }
+objc2-core-media = { version = "0.3", default-features = false, features = ["std", "objc2-core-audio-types", "objc2-core-video", "CMBase", "CMBlockBuffer", "CMFormatDescription", "CMSampleBuffer", "CMTime", "CMTimeRange"] }
 objc2-core-video = { version = "0.3", default-features = false, features = ["std", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVPixelBufferPool", "CVReturn"] }
 objc2-core-audio-types = { version = "0.3", default-features = false, features = ["std", "CoreAudioBaseTypes"] }
 # GStreamer, Linux's own media framework, loaded as a video the editor records is made, never linked,
