@@ -307,6 +307,12 @@ pub(crate) fn install(app: &mut App) {
         bevy_app::PreUpdate,
         bevy_input_focus::InputFocusSystems::Dispatch.run_if(pointer::game_has_keyboard),
     );
+    // And what an input method composes, as its keys: an editor's own field composed into while the
+    // game does not have the keyboard is not the game's field's.
+    app.configure_sets(
+        bevy_app::PreUpdate,
+        bevy_ui_widgets::ImeSystems::HandleEvents.run_if(pointer::game_has_keyboard),
+    );
     // A panel engaged let go of before a modal document holds the game, so it finds the maps as the
     // game had them; one engaged by Submit after Bevy hands the keys to what has focus, so the
     // Enter that engages it presses nothing on it too (see [`panel`]).

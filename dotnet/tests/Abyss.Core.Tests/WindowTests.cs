@@ -193,6 +193,25 @@ public sealed class WindowTests
     }
 
     /// <summary>
+    /// The input method is asked for in a window and turned off again, and nothing is composed in a
+    /// window no method has composed in; a primary that does not exist is false and null, as the
+    /// pointer's shape is, while off is always there to ask for.
+    /// </summary>
+    [Fact]
+    public void TheInputMethodIsAskedForInAWindow()
+    {
+        using World world = Painting();
+        WindowId window = world.SpawnWindow(0, 0, 100, 100);
+
+        Assert.True(world.SetInputMethod(window, new System.Numerics.Vector2(40f, 73f)));
+        Assert.Null(world.CompositionOf(window));
+        Assert.True(world.SetInputMethod(null));
+
+        Assert.False(world.SetInputMethod(WindowId.Primary, System.Numerics.Vector2.Zero));
+        Assert.Null(world.CompositionOf(WindowId.Primary));
+    }
+
+    /// <summary>
     /// The pointer over a window is held and let go, and saying either twice is no change; a
     /// primary that does not exist is false and null, as the shape's is.
     /// </summary>

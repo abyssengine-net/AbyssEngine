@@ -6870,6 +6870,37 @@ Sets the shape the pointer takes over a window.
 
 Each window keeps its own and the platform shows the one under the pointer, so an interface spread over several windows tells each the same shape. The same shape again changes nothing, so it can be said every frame. False, not an exception, where there is no such window, as [`World.WindowStateOf`](abyss.core.world.md#windowstateof) returns null.
 
+### SetInputMethod
+
+```csharp
+public bool SetInputMethod(WindowId? window, Vector2 caret = default)
+```
+
+Turns the platform's input method on in a window for a text field the caller draws, or off.
+
+**Parameters**
+
+- `window`
+- `caret`
+
+An input method is how Japanese, Chinese and Korean are typed: it composes what is typed until it commits it. With it on, what it composes is the caller's to show at its caret ([`World.CompositionOf`](abyss.core.world.md#compositionof)), and what it commits is typed ([`World.ReadWindowText`](abyss.core.world.md#readwindowtext), [`World.ReadText`](abyss.core.world.md#readtext)); with it off, keys type as they are. What it offers is listed under `caret`, in the window's logical pixels from its top left.
+
+On in one window, it is off in every other; null turns it off. A text field in a UI document turns it on for itself. False, not an exception, where there is no such window.
+
+### CompositionOf
+
+```csharp
+public InputComposition? CompositionOf(WindowId window)
+```
+
+What an input method is composing in a window, or null while it composes nothing there or there is no such window.
+
+**Parameters**
+
+- `window`
+
+As the last [`World.ReadWindowText`](abyss.core.world.md#readwindowtext) left it, which reads what the method did.
+
 ### CursorOf
 
 ```csharp

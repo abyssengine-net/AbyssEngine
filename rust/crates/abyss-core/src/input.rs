@@ -496,11 +496,36 @@ fn mouse_bits<'a>(buttons: impl Iterator<Item = &'a bevy_input::mouse::MouseButt
 /// Whatever could leave that record wrong across frames (focus leaving with Ctrl held, its
 /// release never seen) is corrected after every read from what Bevy says is held, which it clears
 /// when focus is lost (bevy_input 0.20.1, `src/keyboard.rs:199`).
+///
+/// # An input method's text
+///
+/// What a Japanese, Chinese or Korean input method composes is not typed until it commits it, and
+/// then it arrives as one message of the method's own, not as keys (winit 0.30.13,
+/// `src/platform_impl/macos/view.rs:393-413`); it is typed here as any text is. What it is still
+/// composing is kept per window ([`TextStream::composition`]), for an interface to show at its caret
+/// as the platform's own text fields do. Keys and a method's messages are in buffers of their own,
+/// so the order between them within a frame is lost: what a method commits comes first, as the key
+/// that commits it is the method's, and a key typed after it is the next thing typed.
 #[derive(Default)]
 pub struct TextStream {
     cursor: bevy_ecs::message::MessageCursor<bevy_input::keyboard::KeyboardInput>,
+    methods: bevy_ecs::message::MessageCursor<bevy_window::Ime>,
     characters: Vec<u32>,
+    composing: Vec<Composition>,
     held: u8,
+}
+
+/// What an input method is composing in a window and has not typed yet: Japanese's kana before they
+/// are made kanji, a Korean syllable before it is finished. See [`TextStream`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Composition {
+    /// The window it is composed in.
+    pub window: bevy_ecs::entity::Entity,
+    /// What it is so far, never empty.
+    pub text: String,
+    /// The part of it the method's caret or its selection is on, as byte offsets into `text`; none
+    /// where the method shows none.
+    pub caret: Option<(usize, usize)>,
 }
 
 /// The keys that decide whether a character is text, one bit each.
@@ -540,6 +565,31 @@ impl TextStream {
         use bevy_input::keyboard::KeyboardInput;
 
         self.characters.clear();
+
+        // An input method's first; see the type's docs.
+        if let Some(methods) = world.get_resource::<bevy_ecs::message::Messages<bevy_window::Ime>>()
+        {
+            for event in self.methods.read(methods) {
+                match event {
+                    bevy_window::Ime::Preedit { window, value, cursor } => {
+                        Self::compose(&mut self.composing, *window, value, *cursor);
+                    }
+                    bevy_window::Ime::Commit { window, value } => {
+                        Self::compose(&mut self.composing, *window, "", None);
+                        self.characters.extend(
+                            value
+                                .chars()
+                                .filter(|character| !is_control(*character))
+                                .map(u32::from),
+                        );
+                    }
+                    bevy_window::Ime::Disabled { window } => {
+                        Self::compose(&mut self.composing, *window, "", None);
+                    }
+                    bevy_window::Ime::Enabled { .. } => {}
+                }
+            }
+        }
 
         let Some(messages) = world.get_resource::<bevy_ecs::message::Messages<KeyboardInput>>()
         else {
@@ -596,6 +646,25 @@ impl TextStream {
     /// What the last [`read`](Self::read) returned, without advancing.
     pub fn characters(&self) -> &[u32] {
         &self.characters
+    }
+
+    /// What an input method is composing in `window` as of the last [`read`](Self::read); none
+    /// while it composes nothing there.
+    pub fn composition(&self, window: bevy_ecs::entity::Entity) -> Option<&Composition> {
+        self.composing.iter().find(|composing| composing.window == window)
+    }
+
+    /// Keeps `text` as what is composed in `window`, or nothing for an empty one.
+    fn compose(
+        composing: &mut Vec<Composition>,
+        window: bevy_ecs::entity::Entity,
+        text: &str,
+        caret: Option<(usize, usize)>,
+    ) {
+        composing.retain(|kept| kept.window != window);
+        if !text.is_empty() {
+            composing.push(Composition { window, text: text.to_owned(), caret });
+        }
     }
 
     /// Lets go of what the last read gave, read for nobody: what a game that does not have the
@@ -1086,6 +1155,52 @@ mod tests {
 
         assert_eq!(stream.read(&world), &[KeyEvent { key: Key::Z as u32, down: 1 }]);
         assert!(stream.read(&world).is_empty(), "and each is reported once");
+    }
+
+    /// What an input method commits is typed, before the keys of the same frame, its control
+    /// characters left out; what it is composing is nothing typed, and is kept for its window until
+    /// it commits it, clears it or is turned off there, each window's its own.
+    #[test]
+    fn an_input_methods_commit_is_typed_and_what_it_composes_is_kept_per_window() {
+        use bevy_window::Ime;
+
+        let mut world = World::new();
+        world.insert_resource(bevy_ecs::message::Messages::<KeyboardInput>::default());
+        world.insert_resource(bevy_ecs::message::Messages::<Ime>::default());
+        let (main, panel) = (world.spawn_empty().id(), world.spawn_empty().id());
+        let method = |world: &mut World, ime: Ime| {
+            world.resource_mut::<bevy_ecs::message::Messages<Ime>>().write(ime);
+        };
+        let mut stream = TextStream::default();
+
+        method(&mut world, Ime::Enabled { window: main });
+        method(
+            &mut world,
+            Ime::Preedit { window: main, value: "にほん".into(), cursor: Some((9, 9)) },
+        );
+        method(&mut world, Ime::Preedit { window: panel, value: "ni hao".into(), cursor: None });
+        assert!(stream.read(&world).is_empty(), "nothing is typed while it composes");
+        assert_eq!(
+            stream.composition(main),
+            Some(&Composition { window: main, text: "にほん".into(), caret: Some((9, 9)) })
+        );
+        assert_eq!(
+            stream.composition(panel).map(|composed| composed.text.as_str()),
+            Some("ni hao")
+        );
+
+        method(&mut world, Ime::Preedit { window: main, value: String::new(), cursor: None });
+        method(&mut world, Ime::Commit { window: main, value: "日本\n".into() });
+        write(&mut world, "x", KeyCode::KeyX);
+        let typed: Vec<char> =
+            stream.read(&world).iter().filter_map(|code| char::from_u32(*code)).collect();
+        assert_eq!(typed, vec!['日', '本', 'x']);
+        assert_eq!(stream.composition(main), None);
+        assert!(stream.composition(panel).is_some(), "another window's is its own");
+
+        method(&mut world, Ime::Disabled { window: panel });
+        assert!(stream.read(&world).is_empty());
+        assert_eq!(stream.composition(panel), None);
     }
 
     /// A headless world has nothing to type into and says so rather than failing.

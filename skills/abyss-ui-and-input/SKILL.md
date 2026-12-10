@@ -166,7 +166,7 @@ Hand-editing `settings/input.json` (an action added to the Player map's `actions
 
 ## Devices, cursor and touch
 
-- `Key` names a physical position under its US-layout name (`Key.W` is the same place on every layout). For typed text, use a text field or `world.ReadText()`.
+- `Key` names a physical position under its US-layout name (`Key.W` is the same place on every layout). For typed text, use a text field or `world.ReadText()`; a text field your own code draws turns on the input method that Japanese, Chinese and Korean are typed with by `world.SetInputMethod(window, caret)`, and shows `world.CompositionOf(window)` at its caret.
 - To read the keyboard and mouse directly: `InputState state = world.ReadInput();` then `state.IsDown(Key.W)`, `state.WasPressed(Key.Escape)` or `state.MousePressed.HasFlag(MouseButtons.Left)`. In the editor these read even when the Game panel lacks focus, while actions read only while it has focus. Prefer actions.
 - Gamepads are read only through actions, and every connected pad drives player 0. Buttons are named by position: `South` is A on one pad and Cross on another.
 - There is no touch API in C#. The first finger is the mouse: its pointer and its left button. So taps press UI and drive `Click` and `Point`. To make controls bigger on touch screens, style `.touch .button`. `world.Ui.Touch` reads or overrides whether the screen counts as touch.

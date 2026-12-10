@@ -1660,6 +1660,12 @@
           "summary": "One way of driving an action, and what is done to its value; see Bind for making one."
         },
         {
+          "page": "abyss.core.inputcomposition",
+          "title": "InputComposition",
+          "kind": "Record struct",
+          "summary": "What an input method is composing in a window and has not typed yet, as World.CompositionOf says it."
+        },
+        {
           "page": "abyss.core.inputdevice",
           "title": "InputDevice",
           "kind": "Record struct",

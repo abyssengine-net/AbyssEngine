@@ -184,6 +184,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
 
         gui.InstallViewports(options);
         gui.InstallClipboard(options.Clipboard);
+        gui.InstallInputMethod();
         return gui;
     }
 
@@ -278,8 +279,10 @@ public sealed unsafe partial class GuiRuntime : IDisposable
 
         // Escape closes the popups on top once all that is drawn has had its chance to hear it.
         Popups.CloseOnEscape();
+        DrawComposition();
         Wrap();
         ImGui.Render();
+        TellInputMethod();
         ServeTextures();
         Flatten(ImGui.GetDrawData());
 
@@ -315,6 +318,7 @@ public sealed unsafe partial class GuiRuntime : IDisposable
         ImGui.DestroyContext(_context);
         _context = IntPtr.Zero;
         RemoveClipboard();
+        RemoveInputMethod();
 
         _sections?.Dispose();
         _sections = null;

@@ -207,6 +207,66 @@ pub unsafe extern "C" fn abyss_window_set_cursor(
     })
 }
 
+/// Turns the platform's input method on in a window - zero for the primary, or a secondary window's
+/// id - for a text field the caller draws itself, its caret at `x`, `y` in the window's logical
+/// pixels; or off in every window where `on` is zero.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_window_set_input_method(
+    world: *mut AbyssWorldHandle,
+    id: u64,
+    on: u32,
+    x: f32,
+    y: f32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        handle.world.set_input_method((on != 0).then_some(id), x, y)
+    })
+}
+
+/// Writes what an input method is composing in a window - zero for the primary, or a secondary
+/// window's id - as the last read of the windows' text left it: its UTF-8 to `out` where it fits in
+/// `capacity`, how many bytes it is to `out_written`, none for nothing composed, and the byte
+/// offsets its caret or selection is between to the two carets, both -1 where it shows none.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `out` must be null or valid for writing `capacity` bytes, and
+/// `out_written` and the two carets valid for writing a `u32` and an `i32` each.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_window_composition(
+    world: *mut AbyssWorldHandle,
+    id: u64,
+    out: *mut u8,
+    capacity: u32,
+    out_written: *mut u32,
+    out_caret_start: *mut i32,
+    out_caret_end: *mut i32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        let composed = handle.world.window_composition(id)?;
+        let text = composed.map_or("", |composed| composed.text.as_str());
+        let (start, end) =
+            composed.and_then(|composed| composed.caret).map_or((-1, -1), |(start, end)| {
+                (i32::try_from(start).unwrap_or(i32::MAX), i32::try_from(end).unwrap_or(i32::MAX))
+            });
+
+        // SAFETY: forwarded to the caller's obligations on the three outs and the buffer.
+        unsafe {
+            write_out(out_caret_start, start, "out_caret_start")?;
+            write_out(out_caret_end, end, "out_caret_end")?;
+            write_bytes(text.as_bytes(), out, capacity, out_written)
+        }
+    })
+}
+
 /// Writes the pointer's shape over a window: zero for the primary, or a secondary window's id.
 ///
 /// # Safety

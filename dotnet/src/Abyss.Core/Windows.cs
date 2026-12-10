@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
 using Abyss.Native;
@@ -21,6 +22,16 @@ public readonly record struct WindowId(ulong Value)
     /// <summary>Whether this is the primary window.</summary>
     public bool IsPrimary => Value == 0;
 }
+
+/// <summary>What an input method is composing in a window and has not typed yet, as <see cref="World.CompositionOf"/> says it.</summary>
+/// <remarks>
+/// Japanese's kana before they are made kanji, a Korean syllable before it is finished: shown at the
+/// caret by whoever draws the text field, and typed once the method commits it.
+/// </remarks>
+/// <param name="Text">What it is so far, never empty.</param>
+/// <param name="CaretStart">Where in <paramref name="Text"/> the method's caret or selection starts, in UTF-16 units; -1 where it shows none.</param>
+/// <param name="CaretEnd">Where it ends: <paramref name="CaretStart"/> again for a caret; -1 where it shows none.</param>
+public readonly record struct InputComposition(string Text, int CaretStart, int CaretEnd);
 
 /// <summary>How good a recorded video's pictures are: how many bits a second they take. Mirrors <c>abyss_core::record::Quality</c>.</summary>
 public enum RecordingQuality : uint
@@ -401,6 +412,84 @@ public sealed unsafe partial class World
         AbyssFfi.ThrowIfFailed(status, nameof(AbyssFfi.abyss_window_set_cursor));
         return true;
     }
+
+    /// <summary>Turns the platform's input method on in a window for a text field the caller draws, or off.</summary>
+    /// <remarks>
+    /// <para>
+    /// An input method is how Japanese, Chinese and Korean are typed: it composes what is typed until
+    /// it commits it. With it on, what it composes is the caller's to show at its caret
+    /// (<see cref="CompositionOf"/>), and what it commits is typed (<see cref="ReadWindowText"/>,
+    /// <see cref="ReadText"/>); with it off, keys type as they are. What it offers is listed under
+    /// <paramref name="caret"/>, in the window's logical pixels from its top left.
+    /// </para>
+    /// <para>
+    /// On in one window, it is off in every other; null turns it off. A text field in a UI document
+    /// turns it on for itself. False, not an exception, where there is no such window.
+    /// </para>
+    /// </remarks>
+    public bool SetInputMethod(WindowId? window, Vector2 caret = default)
+    {
+        ThrowIfDisposed();
+
+        int status = AbyssFfi.abyss_window_set_input_method(
+            _handle, window?.Value ?? 0, window is null ? 0u : 1u, caret.X, caret.Y);
+
+        if (status == AbyssStatus.WindowNotFound)
+        {
+            return false;
+        }
+
+        AbyssFfi.ThrowIfFailed(status, nameof(AbyssFfi.abyss_window_set_input_method));
+        return true;
+    }
+
+    /// <summary>What an input method is composing in a window, or null while it composes nothing there or there is no such window.</summary>
+    /// <remarks>As the last <see cref="ReadWindowText"/> left it, which reads what the method did.</remarks>
+    public InputComposition? CompositionOf(WindowId window)
+    {
+        ThrowIfDisposed();
+
+        Span<byte> held = stackalloc byte[256];
+        uint written;
+        int start;
+        int end;
+        int status;
+        fixed (byte* buffer = held)
+        {
+            status = AbyssFfi.abyss_window_composition(_handle, window.Value, buffer, (uint)held.Length, &written, &start, &end);
+        }
+
+        if (status == AbyssStatus.WindowNotFound)
+        {
+            return null;
+        }
+
+        AbyssFfi.ThrowIfFailed(status, nameof(AbyssFfi.abyss_window_composition));
+        if (written == 0)
+        {
+            return null;
+        }
+
+        // Longer than a composition usually is: asked again with room for it.
+        byte[]? longer = null;
+        if (written > held.Length)
+        {
+            longer = new byte[written];
+            fixed (byte* buffer = longer)
+            {
+                AbyssFfi.ThrowIfFailed(
+                    AbyssFfi.abyss_window_composition(_handle, window.Value, buffer, written, &written, &start, &end),
+                    nameof(AbyssFfi.abyss_window_composition));
+            }
+        }
+
+        ReadOnlySpan<byte> utf8 = longer is null ? held[..(int)written] : longer.AsSpan(0, (int)Math.Min(written, (uint)longer.Length));
+        return new InputComposition(Encoding.UTF8.GetString(utf8), Units(utf8, start), Units(utf8, end));
+    }
+
+    /// <summary>How many UTF-16 units the first <paramref name="at"/> bytes of <paramref name="utf8"/> are; -1 for none.</summary>
+    private static int Units(ReadOnlySpan<byte> utf8, int at) =>
+        at < 0 ? -1 : Encoding.UTF8.GetCharCount(utf8[..Math.Min(at, utf8.Length)]);
 
     /// <summary>The shape the pointer takes over a window, or null if there is no such window.</summary>
     public CursorShape? CursorOf(WindowId window)

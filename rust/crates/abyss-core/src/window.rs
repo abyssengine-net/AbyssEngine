@@ -124,6 +124,17 @@ pub fn open_window(app: &mut App, spec: &WindowSpec) {
     // A window is put where its client area was asked to be, its frame around it, the primary
     // where it was last as a window opened beside it is; see `place_clients`.
     app.add_systems(bevy_app::Last, place_clients);
+
+    // The input method where a text field of the caller's own drawing asked for it, after a game's
+    // text field puts its caret in the primary; see `set_input_method`.
+    {
+        use bevy_ecs::schedule::IntoScheduleConfigs;
+        let applying = apply_input_method
+            .run_if(bevy_ecs::schedule::common_conditions::resource_exists::<InputMethod>);
+        #[cfg(feature = "ui")]
+        let applying = applying.after(bevy_ui_widgets::ImeSystems::UpdatePosition);
+        app.add_systems(bevy_app::PostUpdate, applying);
+    }
     if let Some(placing) = placing {
         let world = app.world_mut();
         let found = world
@@ -1209,11 +1220,84 @@ fn system_cursor(shape: u32) -> Option<bevy_window::SystemCursorIcon> {
 }
 
 /// The window an id names: zero for the primary, otherwise a secondary window's.
-fn any_window(world: &bevy_ecs::world::World, id: u64) -> AbyssResult<bevy_ecs::entity::Entity> {
+pub(crate) fn any_window(
+    world: &bevy_ecs::world::World,
+    id: u64,
+) -> AbyssResult<bevy_ecs::entity::Entity> {
     if id == 0 {
         primary_window(world).ok_or(AbyssError::WindowNotFound(0))
     } else {
         secondary(world, id)
+    }
+}
+
+/// The window the platform's input method was asked for in, with the caret under which it shows
+/// what it offers, in the window's logical pixels from its top left; see [`set_input_method`].
+#[derive(bevy_ecs::resource::Resource, Default)]
+struct InputMethod {
+    wanted: Option<(bevy_ecs::entity::Entity, bevy_math::Vec2)>,
+}
+
+/// Turns the platform's input method on in one of the engine's windows, for a text field the caller
+/// draws itself, with its caret at `caret`, and off in every other; `None` turns it off.
+///
+/// `id` is zero for the primary or a secondary window's id. What the method composes is shown by
+/// the caller ([`crate::input::TextStream::composition`]) and typed as it commits it. Once asked,
+/// it is this that turns the method on or off in every window, each frame after a game's text field
+/// turns it on in the primary, which it keeps there while the game has the keyboard
+/// (`apply_input_method`).
+///
+/// # Errors
+///
+/// [`AbyssError::WindowNotFound`] for an id that names no window.
+pub fn set_input_method(
+    world: &mut bevy_ecs::world::World,
+    id: Option<u64>,
+    caret: bevy_math::Vec2,
+) -> AbyssResult<()> {
+    let wanted = match id {
+        Some(id) => Some((any_window(world, id)?, caret)),
+        None => None,
+    };
+
+    match world.get_resource_mut::<InputMethod>() {
+        Some(mut method) if method.wanted != wanted => method.wanted = wanted,
+        Some(_) => {}
+        None if wanted.is_some() => world.insert_resource(InputMethod { wanted }),
+        None => {}
+    }
+
+    Ok(())
+}
+
+/// The input method on in the window it was asked for in, its caret where it was said, and off in
+/// every other, but the primary where a game's text field has it on and the game has the keyboard:
+/// Bevy turns it on there or off each frame before this, as a field has focus (bevy_ui_widgets
+/// 0.20.1, `src/text_input.rs:624-653`), and the platform is told after this (bevy_winit 0.20.1,
+/// `src/system.rs:532-541`, in `Last`). Without the interface module nothing turns it on for a
+/// game.
+fn apply_input_method(
+    method: bevy_ecs::system::Res<InputMethod>,
+    actions: Option<bevy_ecs::system::Res<crate::input::actions::InputActions>>,
+    mut windows: bevy_ecs::system::Query<(
+        bevy_ecs::entity::Entity,
+        &mut bevy_window::Window,
+        bevy_ecs::query::Has<bevy_window::PrimaryWindow>,
+    )>,
+) {
+    let game = actions.is_none_or(|actions| actions.gate().keyboard_mouse);
+    for (entity, mut window, primary) in &mut windows {
+        let caret = method.wanted.filter(|(at, _)| *at == entity).map(|(_, caret)| caret);
+        let field = cfg!(feature = "ui") && primary && game && window.ime_enabled;
+        let on = caret.is_some() || field;
+        if window.ime_enabled != on {
+            window.ime_enabled = on;
+        }
+        if let Some(caret) = caret
+            && window.ime_position != caret
+        {
+            window.ime_position = caret;
+        }
     }
 }
 
@@ -1627,6 +1711,70 @@ mod tests {
         assert!(placing.is_none());
         assert!(window.visible);
         assert_eq!(window.internal.take_maximize_request(), Some(true));
+    }
+
+    /// The input method is on in the window it was asked for in, its caret where it was said, and
+    /// off in every other; the primary keeps it where a game's text field turned it on while the
+    /// game has the keyboard, and not while it does not; off in every window once it is no longer
+    /// asked for; and nothing is done where it was never asked for.
+    #[test]
+    fn the_input_method_is_on_where_it_was_asked_for() {
+        use crate::input::actions::{InputActions, InputGate};
+        use bevy_ecs::system::RunSystemOnce;
+        use bevy_math::Vec2;
+
+        let mut world = bevy_ecs::world::World::new();
+        let primary = world.spawn((Window::default(), bevy_window::PrimaryWindow)).id();
+        let panel =
+            spawn_secondary(&mut world, (0, 0), (640, 480), 0, "Inspector").expect("a real size");
+        let on = |world: &bevy_ecs::world::World, window| {
+            world.get::<Window>(window).expect("a window").ime_enabled
+        };
+        let run = |world: &mut bevy_ecs::world::World| {
+            if world.contains_resource::<InputMethod>() {
+                world.run_system_once(apply_input_method).expect("it runs");
+            }
+        };
+
+        set_input_method(&mut world, None, Vec2::ZERO).expect("off is always there");
+        assert!(!world.contains_resource::<InputMethod>(), "never asked for, nothing is done");
+
+        set_input_method(&mut world, Some(panel.to_bits()), Vec2::new(40.0, 73.0))
+            .expect("a secondary window");
+        run(&mut world);
+        assert!(on(&world, panel) && !on(&world, primary));
+        assert_eq!(
+            world.get::<Window>(panel).expect("a window").ime_position,
+            Vec2::new(40.0, 73.0)
+        );
+
+        // A game's text field turns it on in the primary before this, every frame.
+        world.get_mut::<Window>(primary).expect("a window").ime_enabled = true;
+        run(&mut world);
+        assert_eq!(on(&world, primary), cfg!(feature = "ui"));
+        world.insert_resource(InputActions::default());
+        world.resource_mut::<InputActions>().set_gate(InputGate {
+            keyboard_mouse: false,
+            pads: true,
+            picture: None,
+            cursor: false,
+        });
+        world.get_mut::<Window>(primary).expect("a window").ime_enabled = true;
+        run(&mut world);
+        assert!(!on(&world, primary), "not while the game does not have the keyboard");
+
+        set_input_method(&mut world, Some(0), Vec2::new(5.0, 6.0)).expect("the primary");
+        run(&mut world);
+        assert!(on(&world, primary) && !on(&world, panel));
+
+        set_input_method(&mut world, None, Vec2::ZERO).expect("off is always there");
+        run(&mut world);
+        assert!(!on(&world, primary) && !on(&world, panel));
+
+        assert!(matches!(
+            set_input_method(&mut world, Some(12_345), Vec2::ZERO),
+            Err(AbyssError::WindowNotFound(12_345))
+        ));
     }
 
     /// A torn-off panel's window, opened hidden, is shown when it is asked to be - on Windows and

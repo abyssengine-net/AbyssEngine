@@ -41,6 +41,8 @@ foreach (KeyEvent pressed in world.ReadKeys())
 
 `world.ReadText()` returns the text typed since the last call, as Unicode code points in order. It handles key repeat, dead keys and input methods. Enter, Tab and Backspace aren't included, so read them as keys. A [text field](../ui/documents.md#ui-text-field) in a UI document reads typing for you.
 
+Japanese, Chinese and Korean are typed with the system's input method, which composes text before it types it. A text field in a UI document turns it on while it has focus. For a text field your own code draws, call `world.SetInputMethod(window, caret)` while it has focus, with the caret in the window's logical pixels, and `world.SetInputMethod(null)` when it loses focus. `world.CompositionOf(window)` returns what the method is composing, for you to show at the caret. Once the player confirms it, `ReadText` returns it.
+
 ### Files dropped on the window
 
 `world.ReadFileDrops()` lists the files dragged over or dropped on the game window since the last call. Each `FileDrop` has a `Path` and a `Kind`: `Hovered`, `Dropped` or `Canceled`.

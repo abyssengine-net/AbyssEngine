@@ -135,6 +135,7 @@ Until a language's strings are downloaded, they fall back as **Missing strings**
 
 ## Notes
 
+- Type Japanese, Chinese and Korean in the editor's text boxes with your system's input method, as in any other program. What it is composing shows at the caret, and the list it offers opens under the line. Number and password boxes turn it off. On a Mac, a Korean syllable still being composed when you press Enter is dropped.
 - The editor can't draw Hindi and the other Indic scripts, Sinhala, Burmese or Khmer, so their cells show boxes. Write those strings in a spreadsheet and import it. They work in the game with a font that has them.
 
 ## In the Scripting API

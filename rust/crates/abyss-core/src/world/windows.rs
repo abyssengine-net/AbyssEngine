@@ -197,6 +197,28 @@ impl AbyssWorld {
         crate::window::cursor(self.try_bevy_world()?, id)
     }
 
+    /// Turns the platform's input method on in a window, for a text field the caller draws itself,
+    /// its caret at `x`, `y` in the window's logical pixels; `None` turns it off. See
+    /// [`crate::window::set_input_method`].
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::WindowNotFound`] for an id that names no window.
+    pub fn set_input_method(&mut self, id: Option<u64>, x: f32, y: f32) -> AbyssResult<()> {
+        crate::window::set_input_method(self.try_bevy_world_mut()?, id, bevy_math::Vec2::new(x, y))
+    }
+
+    /// What an input method is composing in a window, as the last read of the windows' text left
+    /// it ([`read_window_text`](Self::read_window_text)); none while it composes nothing there.
+    ///
+    /// # Errors
+    ///
+    /// [`AbyssError::WindowNotFound`] for an id that names no window.
+    pub fn window_composition(&self, id: u64) -> AbyssResult<Option<&crate::input::Composition>> {
+        let window = crate::window::any_window(self.try_bevy_world()?, id)?;
+        Ok(self.text.composition(window))
+    }
+
     /// Hides the pointer over a window and holds it there, or lets go of it where it was taken.
     ///
     /// See [`crate::window::capture_cursor`].

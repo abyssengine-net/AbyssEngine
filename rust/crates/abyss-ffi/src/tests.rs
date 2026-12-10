@@ -3147,6 +3147,41 @@ fn a_second_window_crosses_the_abi() {
         assert_eq!(shape, text);
         assert_eq!(abyss_window_set_cursor(world, 0, text), AbyssError::WindowNotFound(0).code());
 
+        // The input method asked for in it and off again, nothing composed in it, and no primary
+        // to ask it in, though off is always there to ask.
+        let (mut written, mut start, mut end) = (u32::MAX, 0, 0);
+        assert_eq!(abyss_window_set_input_method(world, id, 1, 40.0, 73.0), ABYSS_OK);
+        assert_eq!(
+            abyss_window_composition(
+                world,
+                id,
+                core::ptr::null_mut(),
+                0,
+                &mut written,
+                &mut start,
+                &mut end
+            ),
+            ABYSS_OK
+        );
+        assert_eq!((written, start, end), (0, -1, -1));
+        assert_eq!(abyss_window_set_input_method(world, 0, 0, 0.0, 0.0), ABYSS_OK);
+        assert_eq!(
+            abyss_window_set_input_method(world, 0, 1, 0.0, 0.0),
+            AbyssError::WindowNotFound(0).code()
+        );
+        assert_eq!(
+            abyss_window_composition(
+                world,
+                0,
+                core::ptr::null_mut(),
+                0,
+                &mut written,
+                &mut start,
+                &mut end
+            ),
+            AbyssError::WindowNotFound(0).code()
+        );
+
         // The pointer held over it and let go; and no primary to hold it over.
         let mut captured = u32::MAX;
         assert_eq!(abyss_window_capture_cursor(world, id, 1), ABYSS_OK);

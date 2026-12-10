@@ -311,6 +311,16 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_window_set_cursor(nint world, ulong id, uint shape);
 
+    /// <summary>Turns the platform's input method on in a window, zero for the primary, for a text field the caller draws; or off in every window.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_window_set_input_method(nint world, ulong id, uint on, float x, float y);
+
+    /// <summary>What an input method is composing in a window, zero for the primary: its UTF-8, and the byte offsets of its caret, -1 for none.</summary>
+    [LibraryImport(Library)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_window_composition(nint world, ulong id, byte* outText, uint capacity, uint* outWritten, int* outCaretStart, int* outCaretEnd);
+
     /// <summary>The pointer's shape over a window: zero for the primary.</summary>
     [LibraryImport(Library)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
