@@ -5,7 +5,7 @@ Class in `Abyss.Core`, from `Abyss.Core`.
 An image's key, which [`AssetAccess.LoadImage`](abyss.core.assetaccess.md#loadimage) takes.
 
 ```csharp
-public sealed class ImageAddress : AssetKey
+public class ImageAddress : AssetKey
 ```
 
 ## Constructors

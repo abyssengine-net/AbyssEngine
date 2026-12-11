@@ -362,10 +362,10 @@ What a package's importer of a file is set to, its settings' fields as a JSON ob
 ### MadeOf
 
 ```csharp
-public IReadOnlyList<(string Label, ImportedKind Kind)> MadeOf(string path)
+public IReadOnlyList<MadeAsset> MadeOf(string path)
 ```
 
-What a package's or the game's importer made of a file the last time it imported it, by label and kind, in order, as its sidecar keeps them: what its key is the kind of. None for a file not imported by one.
+What a package's or the game's importer made of a file the last time it imported it, in order, as its sidecar keeps them: what its keys are made of. None for a file not imported by one.
 
 **Parameters**
 
@@ -374,7 +374,7 @@ What a package's or the game's importer made of a file the last time it imported
 ### SetMade
 
 ```csharp
-public bool SetMade(string path, IReadOnlyList<(string Label, ImportedKind Kind)> made)
+public bool SetMade(string path, IReadOnlyList<MadeAsset> made)
 ```
 
 Writes down what an importer made of a file, keeping everything else its sidecar says; nothing is written where it is what it keeps already.
@@ -382,7 +382,7 @@ Writes down what an importer made of a file, keeping everything else its sidecar
 **Parameters**
 
 - `path`: A path relative to the root.
-- `made`: What it made, by label and kind, in order.
+- `made`: What it made, in order.
 
 **Returns** Whether it is written; a complaint is in [`AssetDatabase.Notes`](abyss.core.assetdatabase.md#notes) where it could not be.
 

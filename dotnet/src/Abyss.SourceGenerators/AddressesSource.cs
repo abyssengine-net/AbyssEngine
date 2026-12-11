@@ -145,6 +145,12 @@ public static class AddressesSource
                 continue;
             }
 
+            if (entry.Kind == AddressKind.Image)
+            {
+                Image(writer, key, access);
+                continue;
+            }
+
             writer.Line($"/// <summary>The key of {Escape(entry.Address)}, a <c>PrefabAddress</c> itself, its clips, its meshes and its materials.</summary>");
             writer.Line($"{access} sealed class {key.Type} : global::Abyss.Core.PrefabAddress");
             writer.Open();
@@ -188,6 +194,94 @@ public static class AddressesSource
             Body(writer, inner, access);
             writer.Close();
         }
+    }
+
+    /// <summary>
+    /// A sliced image's own type, or an imported file's whose import made an image first: an
+    /// <c>ImageAddress</c> itself, with a key for each of its slices, and for each image the import made.
+    /// </summary>
+    private static void Image(IndentedWriter writer, AddressKey key, string access)
+    {
+        AddressEntry entry = key.Entry;
+        writer.Line($"/// <summary>The key of {Escape(entry.Address)}, an <c>ImageAddress</c> itself{(key.Slices.Count > 0 ? ", its slices" : string.Empty)}{(key.Images.Count > 0 ? ", and the images its import made" : string.Empty)}.</summary>");
+        writer.Line($"{access} sealed class {key.Type} : global::Abyss.Core.ImageAddress");
+        writer.Open();
+        writer.Line($"internal {key.Type}()");
+        writer.Indent();
+        writer.Line($": base({Literal(entry.Address)}, {Literal(entry.Id)})");
+        writer.Outdent();
+        writer.Open();
+        writer.Close();
+        if (key.Slices.Count > 0)
+        {
+            Slices(writer, key.Name, entry.Address, entry.Id, key.Slices, access);
+        }
+
+        if (key.Images.Count > 0)
+        {
+            writer.Blank();
+            writer.Line($"/// <summary>The images the import of {Escape(entry.Address)} made, a key each: <c>context.Assets.LoadImage({key.Name}.{AddressCodeNames.ImageParts}.{key.Images[0].Name})</c>.</summary>");
+            writer.Line($"{access} {AddressCodeNames.ImageKeys} {AddressCodeNames.ImageParts} {{ get; }} = new();");
+            writer.Blank();
+            writer.Line($"/// <summary>The keys of the images the import of {Escape(entry.Address)} made.</summary>");
+            writer.Line($"{access} sealed class {AddressCodeNames.ImageKeys}");
+            writer.Open();
+            writer.Line($"internal {AddressCodeNames.ImageKeys}()");
+            writer.Open();
+            writer.Close();
+            foreach (AddressImageKey image in key.Images)
+            {
+                string address = entry.Address + "#" + image.Label;
+                writer.Blank();
+                writer.Line($"/// <summary>{Escape(image.Label)}: {Escape(address)}.</summary>");
+                if (image.Type is not { } type)
+                {
+                    writer.Line($"{access} global::Abyss.Core.ImageAddress {image.Name} {{ get; }} = new({Literal(address)}, {Literal(entry.Id)});");
+                    continue;
+                }
+
+                writer.Line($"{access} {type} {image.Name} {{ get; }} = new();");
+                writer.Blank();
+                writer.Line($"/// <summary>The key of {Escape(address)}, an <c>ImageAddress</c> itself, and its slices.</summary>");
+                writer.Line($"{access} sealed class {type} : global::Abyss.Core.ImageAddress");
+                writer.Open();
+                writer.Line($"internal {type}()");
+                writer.Indent();
+                writer.Line($": base({Literal(address)}, {Literal(entry.Id)})");
+                writer.Outdent();
+                writer.Open();
+                writer.Close();
+                Slices(writer, image.Name, address, entry.Id, image.Slices, access);
+                writer.Close();
+            }
+
+            writer.Close();
+        }
+
+        writer.Close();
+    }
+
+    /// <summary>A sliced image's slices' keys, under <c>Slices</c> on its own.</summary>
+    private static void Slices(IndentedWriter writer, string name, string address, string id, IReadOnlyList<(string Slice, string Name)> slices, string access)
+    {
+        writer.Blank();
+        writer.Line($"/// <summary>The slices of {Escape(address)}, a key each: <c>context.World.SetSpriteImage(entity, {name}.{AddressCodeNames.Slices}.{slices[0].Name})</c>.</summary>");
+        writer.Line($"{access} {AddressCodeNames.SliceKeys} {AddressCodeNames.Slices} {{ get; }} = new();");
+        writer.Blank();
+        writer.Line($"/// <summary>The keys of the slices of {Escape(address)}.</summary>");
+        writer.Line($"{access} sealed class {AddressCodeNames.SliceKeys}");
+        writer.Open();
+        writer.Line($"internal {AddressCodeNames.SliceKeys}()");
+        writer.Open();
+        writer.Close();
+        foreach ((string slice, string member) in slices)
+        {
+            writer.Blank();
+            writer.Line($"/// <summary>{Escape(slice)}, a slice of {Escape(address)}.</summary>");
+            writer.Line($"{access} global::Abyss.Core.SliceAddress {member} {{ get; }} = new({Literal(address)}, {Literal(slice)}, {Literal(id)});");
+        }
+
+        writer.Close();
     }
 
     /// <summary>A shader's own type: a <c>ShaderAddress</c> itself, with a key for each value and each texture it takes.</summary>

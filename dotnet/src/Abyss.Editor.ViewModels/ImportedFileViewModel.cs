@@ -43,6 +43,13 @@ public sealed class ImportedFileViewModel : InspectedFileViewModel, IImportSetti
     /// <inheritdoc/>
     public override string Path { get; }
 
+    /// <summary>What it made that is picked out, by its label, as picking it or a slice of it in the Project panel does; null for none.</summary>
+    public string? Focused { get; set; }
+
+    /// <summary>An image the import made, its size, settings and slices as kept beside it; null for none of that label, or one not kept.</summary>
+    public ImportedImageInfo? ImageOf(string label) =>
+        _database.IdOf(Asset) is { Known: true } id ? _imports.Cache.ImageOf(id, label, $"{Asset}#{label}") : null;
+
     /// <summary>The file, by its path under the asset root.</summary>
     public string Asset { get; }
 

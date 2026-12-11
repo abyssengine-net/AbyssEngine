@@ -2,7 +2,7 @@
 
 Class in `Abyss.Core`, from `Abyss.Core`.
 
-What an importer is given of the file it imports, and what it makes of it: where the file is, what it reads beside it, and the assets it makes, each under a label of the file's (`font.fnt#Font`).
+What an importer is given of the file it imports, and what it makes of it: where the file is, what it reads beside it, and the assets it makes, each under a label of the file's (`font.fnt#Font`). The first it makes is the file's own: what the file's path names, and the kind of its key.
 
 ```csharp
 public sealed class ImportContext
@@ -76,6 +76,23 @@ Makes a font of `font`'s letters, named `file#label`: the file's first is what a
 
 - `label`: What it is called among what the file makes: letters, digits, dashes and underscores.
 - `font`: Its letters.
+
+**Exceptions**
+
+- `ArgumentException`: The label is not one, or the file makes one of that label already.
+
+### AddImage
+
+```csharp
+public void AddImage(string label, ImportedImage image)
+```
+
+Makes an image of `image`, named `file#label`: a texture as any image file is, imported as its settings say, and where it is sliced a sprite sheet whose every slice a sprite can draw. The file's first is what the file's path names.
+
+**Parameters**
+
+- `label`: What it is called among what the file makes: letters, digits, dashes and underscores.
+- `image`: Its pixels, its settings and its slices, as they are when the import ends.
 
 **Exceptions**
 

@@ -125,7 +125,7 @@ public sealed class MaterialAddress : AssetKey
 }
 
 /// <summary>An image's key, which <see cref="AssetAccess.LoadImage(ImageAddress)"/> takes.</summary>
-public sealed class ImageAddress : AssetKey
+public class ImageAddress : AssetKey
 {
     /// <inheritdoc cref="AssetKey(string, string?)"/>
     public ImageAddress(string address, string? id = null)
@@ -136,6 +136,34 @@ public sealed class ImageAddress : AssetKey
     /// <summary>The key of the file of the identity <paramref name="id"/>: one saved, made again.</summary>
     /// <exception cref="ArgumentException">The identity is none.</exception>
     public static ImageAddress FromId(AssetGuid id) => new(Identified(id), id.ToString());
+}
+
+/// <summary>
+/// The key of a slice of an image cut into sprites, which <see cref="World.SetSpriteImage(ulong, SliceAddress)"/>
+/// takes: its image's key, and the slice's name. A sliced image's own key, which the build writes, has
+/// its slices on it: <c>Addresses.Hero.Slices.Run0</c>.
+/// </summary>
+public sealed class SliceAddress : AssetKey
+{
+    /// <summary>A key for the slice called <paramref name="slice"/> of the image at <paramref name="address"/>.</summary>
+    /// <param name="address">What its image is loaded by: <c>sprites/hero</c>, <c>sprites/hero#Sheet</c>.</param>
+    /// <param name="slice">What the slice is called: <c>Run0</c>.</param>
+    /// <param name="id">The identity of its image's file, as its sidecar writes it; null for none.</param>
+    public SliceAddress(string address, string slice, string? id = null)
+        : base(address, id)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(slice);
+        Slice = slice;
+    }
+
+    /// <summary>What the slice is called.</summary>
+    public string Slice { get; }
+
+    /// <summary>Its image's key.</summary>
+    public ImageAddress Image => new(Address, Id.Known ? Id.ToString() : null);
+
+    /// <inheritdoc/>
+    public override string ToString() => $"{Address}, {Slice}";
 }
 
 /// <summary>

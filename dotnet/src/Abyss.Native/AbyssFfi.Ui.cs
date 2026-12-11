@@ -271,6 +271,21 @@ public static unsafe partial class AbyssFfi
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_image_font_build(string spec, string output);
 
+    /// <summary>Writes the size of the picture file at <c>path</c>, read from what it says before its pixels. No world; any thread.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_picture_size(string path, uint* outWidth, uint* outHeight);
+
+    /// <summary>Writes the picture file at <c>path</c> as its pixels, four bytes each, to <c>output</c>, which holds exactly as many as its size makes. No world; any thread.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_picture_pixels(string path, byte* output, ulong capacity);
+
+    /// <summary>Writes <c>pixels</c>, <c>width</c> by <c>height</c>, four bytes each, to the file <c>path</c> as a PNG. No world; any thread.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_picture_write_png(string path, byte* pixels, ulong length, uint width, uint height);
+
     /// <summary>Says the font imported from the project's file <c>path</c> is kept at <c>kept</c>, so a sheet naming the file reads it, and has it read again where it has been read.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

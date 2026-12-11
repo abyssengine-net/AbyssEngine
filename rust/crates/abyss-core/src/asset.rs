@@ -33,6 +33,8 @@ pub mod material_binary;
 pub mod material_file;
 mod meshes;
 mod models;
+#[cfg(feature = "editor")]
+pub mod pictures;
 mod played;
 mod rebind;
 mod render_textures;

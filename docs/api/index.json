@@ -1695,6 +1695,18 @@
           "summary": "What the GPU is given of an imported texture."
         },
         {
+          "page": "abyss.core.importedimage",
+          "title": "ImportedImage",
+          "kind": "Class",
+          "summary": "An image an importer makes (ImportContext.AddImage): its pixels, how it is imported - as a texture's settings say, with each platform's compression as for any texture - and, for a sprite sheet, the slices it is cut into."
+        },
+        {
+          "page": "abyss.core.importedimageinfo",
+          "title": "ImportedImageInfo",
+          "kind": "Record",
+          "summary": "What the editor keeps of an image an importer made, beside it in the cache: its size, the settings it was imported with, and what a sprite draws of it - what the world is told, the Inspector shows and a build packs it with."
+        },
+        {
           "page": "abyss.core.importedkind",
           "title": "ImportedKind",
           "kind": "Enum",
@@ -2077,6 +2089,12 @@
           "title": "Loops",
           "kind": "Class",
           "summary": "How many times a tween goes, where it goes on and on."
+        },
+        {
+          "page": "abyss.core.madeasset",
+          "title": "MadeAsset",
+          "kind": "Record",
+          "summary": "Something an import made, as the file's sidecar keeps it: its label, its kind, and an image's slices by their names, in order - what its keys are made of where the file is addressable."
         },
         {
           "page": "abyss.core.mapname",
@@ -3205,6 +3223,12 @@
           "title": "SimulatedGamepad",
           "kind": "Class",
           "summary": "A gamepad that is not there, for a test of a game's input: what it is written as pressing is read on the next frame."
+        },
+        {
+          "page": "abyss.core.sliceaddress",
+          "title": "SliceAddress",
+          "kind": "Class",
+          "summary": "The key of a slice of an image cut into sprites, which World.SetSpriteImage takes: its image's key, and the slice's name."
         },
         {
           "page": "abyss.core.snapshotrestore",

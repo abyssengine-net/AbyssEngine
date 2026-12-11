@@ -60,6 +60,18 @@ internal static class AddressCodeNames
     /// <summary>What a model's key holds its meshes' keys under: <c>Addresses.Models.Door.Meshes.Frame</c>.</summary>
     internal const string Meshes = "Meshes";
 
+    /// <summary>What a sliced image's own key keeps its slices' keys under: <c>Addresses.Hero.Slices.Run0</c>.</summary>
+    internal const string Slices = "Slices";
+
+    /// <summary>The class of a sliced image's slices' keys.</summary>
+    internal const string SliceKeys = "SliceKeys";
+
+    /// <summary>What an imported file's own key keeps the keys of the images its import made under: <c>Addresses.Hero.Images.Sheet</c>.</summary>
+    internal const string ImageParts = "Images";
+
+    /// <summary>The class of an imported file's images' keys.</summary>
+    internal const string ImageKeys = "ImageKeys";
+
     /// <summary>The type of what a model's key holds its meshes' keys under, inside the model's own type.</summary>
     internal const string MeshKeys = "MeshKeys";
 
@@ -159,6 +171,7 @@ internal static class AddressCodeNames
     internal static (AddressKind Kind, string Word)? KindOfMade(string? made) => made switch
     {
         "Font" => (AddressKind.Font, "Font"),
+        "Image" => (AddressKind.Image, "Image"),
         _ => null,
     };
 
@@ -526,6 +539,26 @@ internal static class AddressCodeNames
     }
 
     /// <summary>The names the labels are written as, each once, in order: <c>Animals</c>.</summary>
+    /// <summary>
+    /// Names in the order given, each written as a word and made free of the others and of what every
+    /// key and <paramref name="kept"/> have: a sliced image's slices, an imported file's images.
+    /// </summary>
+    internal static System.Collections.Generic.List<(string Given, string Name)> InOrder(System.Collections.Generic.IEnumerable<string> names, string kept)
+    {
+        var taken = new System.Collections.Generic.HashSet<string>(Inherited, System.StringComparer.Ordinal) { kept, Slices, SliceKeys, ImageParts, ImageKeys };
+        var named = new System.Collections.Generic.List<(string, string)>();
+        var met = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+        foreach (string name in names)
+        {
+            if (met.Add(name))
+            {
+                named.Add((name, Free(Word(name), taken)));
+            }
+        }
+
+        return named;
+    }
+
     internal static System.Collections.Generic.List<(string Label, string Name)> LabelNames(System.Collections.Generic.IEnumerable<string> labels)
     {
         var sorted = new System.Collections.Generic.List<string>(new System.Collections.Generic.HashSet<string>(labels, System.StringComparer.Ordinal));
@@ -676,7 +709,18 @@ internal sealed record AddressEntry(
 
     /// <summary>A video's sound tracks, in the file's order; empty for none.</summary>
     internal System.Collections.Generic.IReadOnlyList<AddressTrack> Tracks { get; init; } = System.Array.Empty<AddressTrack>();
+
+    /// <summary>A sliced image's slices, by their names in order: an image file's, or the image an import made first's; empty for none.</summary>
+    internal System.Collections.Generic.IReadOnlyList<string> Slices { get; init; } = System.Array.Empty<string>();
+
+    /// <summary>The images an importer made of the file, in order, each by its label and its slices' names; empty for none.</summary>
+    internal System.Collections.Generic.IReadOnlyList<AddressImage> Images { get; init; } = System.Array.Empty<AddressImage>();
 }
+
+/// <summary>An image an importer made of a file, as its sidecar keeps it: what a load takes after <c>#</c>, and its slices' names.</summary>
+/// <param name="Label"><c>Sheet</c>.</param>
+/// <param name="Slices">Its slices' names, in order; empty for none.</param>
+internal sealed record AddressImage(string Label, System.Collections.Generic.IReadOnlyList<string> Slices);
 
 /// <summary>One of a video's sound tracks, as its sidecar keeps it: what the file calls it, its language, and whether it plays by default.</summary>
 /// <param name="Name">What the file calls it; empty for nothing.</param>
@@ -782,7 +826,20 @@ internal sealed class AddressClass
             tracks = AddressCodeNames.TrackNames(entry.Tracks);
         }
 
-        Keys.Add(new AddressKey(entry, name, type, clips, meshes, materials, shapes) { Values = values, Textures = textures, Tracks = tracks });
+        var slices = new System.Collections.Generic.List<(string Slice, string Name)>();
+        var images = new System.Collections.Generic.List<AddressImageKey>();
+        if (entry.Kind == AddressKind.Image && (entry.Slices.Count > 0 || entry.Images.Count > 0))
+        {
+            type = AddressCodeNames.Free(name + AddressCodeNames.ModelType, _taken);
+            slices = AddressCodeNames.InOrder(entry.Slices, AddressCodeNames.SliceKeys);
+            foreach ((string label, string member) in AddressCodeNames.InOrder(System.Linq.Enumerable.Select(entry.Images, image => image.Label), AddressCodeNames.ImageKeys))
+            {
+                AddressImage image = System.Linq.Enumerable.First(entry.Images, found => found.Label == label);
+                images.Add(new AddressImageKey(label, member, image.Slices.Count > 0 ? member + "Image" : null, AddressCodeNames.InOrder(image.Slices, AddressCodeNames.SliceKeys)));
+            }
+        }
+
+        Keys.Add(new AddressKey(entry, name, type, clips, meshes, materials, shapes) { Values = values, Textures = textures, Tracks = tracks, Slices = slices, Images = images });
     }
 }
 
@@ -803,6 +860,11 @@ internal sealed record AddressKey(
     System.Collections.Generic.List<(string Label, string Name)> Materials,
     System.Collections.Generic.List<(string Shape, string Name)> Shapes)
 {
+    /// <summary>A sliced image's slices, each by its name and its member's name under <c>Slices</c>.</summary>
+    internal System.Collections.Generic.IReadOnlyList<(string Slice, string Name)> Slices { get; init; } = System.Array.Empty<(string, string)>();
+
+    /// <summary>The images an importer made of the file, each by its label, its member's name under <c>Images</c>, its own type where it is sliced, and its slices.</summary>
+    internal System.Collections.Generic.IReadOnlyList<AddressImageKey> Images { get; init; } = System.Array.Empty<AddressImageKey>();
     /// <summary>A shader's values, each by its name in the shader, its member's name and its C# type.</summary>
     internal System.Collections.Generic.List<(string Value, string Name, string Type)> Values { get; init; } = [];
 
@@ -812,3 +874,10 @@ internal sealed record AddressKey(
     /// <summary>A video's sound tracks, each by its place among them and its member's name under <c>Tracks</c>.</summary>
     internal System.Collections.Generic.List<(int Index, string Name)> Tracks { get; init; } = [];
 }
+
+/// <summary>An image an importer made of a file, as its key is written: its label, its member's name, its own type where it is sliced, and its slices' names.</summary>
+/// <param name="Label">What a load takes after <c>#</c>: <c>Sheet</c>.</param>
+/// <param name="Name">Its member's name under <c>Images</c>.</param>
+/// <param name="Type">Its own type, carrying its slices; null for one not sliced, an <c>ImageAddress</c>.</param>
+/// <param name="Slices">Its slices, each by its name and its member's name.</param>
+internal sealed record AddressImageKey(string Label, string Name, string? Type, System.Collections.Generic.IReadOnlyList<(string Slice, string Name)> Slices);

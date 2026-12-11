@@ -24,7 +24,7 @@ What the editor asks of an import: the file, its settings, and where what it mak
 - `Path`: The file's path, as the project names its assets.
 - `FullPath`: The file's whole path on the disk.
 - `Settings`: The bytes of its settings, as long as their struct; empty for an importer with none.
-- `Artifacts`: Where what it makes is written: each as `stem.label.ttf` there.
+- `Artifacts`: Where what it makes is written: each as `stem.label` and its kind's extension there.
 - `Stem`: What what it makes is named after: its identity.
 
 ## Properties
@@ -67,7 +67,7 @@ The bytes of its settings, as long as their struct; empty for an importer with n
 public string Artifacts { get; init; }
 ```
 
-Where what it makes is written: each as `stem.label.ttf` there.
+Where what it makes is written: each as `stem.label` and its kind's extension there.
 
 ### Stem
 

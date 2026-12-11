@@ -2140,8 +2140,15 @@ internal sealed partial class Panels
     /// anything else, and for an image imported as a Cubemap or a 3D texture, which nothing but a sky
     /// or a fog volume draws.
     /// </summary>
-    private string? DraggedImage =>
-        _dragging is [AssetEntryViewModel { Flavor: AssetFlavor.Image, AssetPath: { } path }] && !_editor.Project.IsCubemap(path) && !_editor.Project.IsVolume(path) ? path : null;
+    private string? DraggedImage => _dragging switch
+    {
+        [AssetEntryViewModel { Flavor: AssetFlavor.Image, AssetPath: { } path }] when !_editor.Project.IsCubemap(path) && !_editor.Project.IsVolume(path) => path,
+        [ImportedPartViewModel { Kind: ImportedKind.Image, Reference: { } made }] => made,
+
+        // A file an importer made an image of first is that image, as its path names it.
+        [AssetEntryViewModel { Flavor: AssetFlavor.Imported, AssetPath: { } file } entry] when _editor.Project.ImportedOf(entry) is [ImportedPartViewModel { Kind: ImportedKind.Image }, ..] => file,
+        _ => null,
+    };
 
     /// <summary>The one image imported as a 3D texture being dragged from the Project panel, by its path under the asset root: what a fog volume takes; null for anything else.</summary>
     private string? DraggedVolume =>
@@ -2156,7 +2163,7 @@ internal sealed partial class Panels
 
     /// <summary>The slice the Project panel is dragging, alone, with its image's path under the asset root; null for anything else.</summary>
     private (string Image, SpriteSlice Slice)? DraggedSlice =>
-        _dragging is [SliceEntryViewModel { Image.AssetPath: { } path } slice] ? (path, slice.Slice) : null;
+        _dragging is [SliceEntryViewModel { ImagePath: { } path } slice] ? (path, slice.Slice) : null;
 
     /// <summary>
     /// Images and slices the Project panel is dragging together, two or more and nothing else: the
@@ -2179,8 +2186,11 @@ internal sealed partial class Panels
                     case AssetEntryViewModel { Flavor: AssetFlavor.Image, AssetPath: { } image }:
                         frames.Add(new DraggedFrame(image, null));
                         break;
-                    case SliceEntryViewModel { Image.AssetPath: { } sliced } slice:
+                    case SliceEntryViewModel { ImagePath: { } sliced } slice:
                         frames.Add(new DraggedFrame(sliced, slice.Slice));
+                        break;
+                    case ImportedPartViewModel { Kind: ImportedKind.Image, Reference: { } made }:
+                        frames.Add(new DraggedFrame(made, null));
                         break;
                     default:
                         return null;

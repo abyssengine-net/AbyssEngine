@@ -268,7 +268,7 @@ public sealed class ProjectViewModel
 
     /// <summary>The file or folder <paramref name="item"/> is on the disk: a slice's image, a model's part's model, or itself.</summary>
     private static ProjectItemViewModel FileOf(ProjectItemViewModel item) =>
-        item is SliceEntryViewModel slice ? slice.Image : item is ModelPartViewModel part ? part.Model : item;
+        item is SliceEntryViewModel slice ? slice.Image : item is FilePartViewModel part ? part.File : item;
 
     /// <summary>The files found in the top-level folders, in path order.</summary>
     public ReadOnlyObservableCollection<AssetEntryViewModel> Entries { get; }
@@ -388,6 +388,20 @@ public sealed class ProjectViewModel
         {
             return MaterialPictures?.PictureOf(material) is { } picture
                 ? Thumbnails.Of(item.Path, picture.File, picture.Version, smooth: true)
+                : null;
+        }
+
+        // An image an importer made is drawn from its PNG in the cache, read again as it is imported again.
+        (AssetEntryViewModel? made, string? label, (int, int, int, int)? cut) = item switch
+        {
+            ImportedPartViewModel { Kind: Abyss.Core.ImportedKind.Image } part => (part.File, part.Label, ((int, int, int, int)?)null),
+            SliceEntryViewModel { Label: { } sliced } slice => (slice.Image, sliced, (slice.Slice.X, slice.Slice.Y, slice.Slice.Width, slice.Slice.Height)),
+            _ => (null, null, null),
+        };
+        if (made is { AssetPath: { } imported } && label is not null)
+        {
+            return Files is { Cache.Root.Length: > 0 } files
+                ? Thumbnails.Of(item.Path, files.Cache.SourceOf(_database.IdOf(imported), label), files.VersionOf(imported).ToString(System.Globalization.CultureInfo.InvariantCulture), cut)
                 : null;
         }
 
@@ -628,7 +642,7 @@ public sealed class ProjectViewModel
     internal ProjectItemViewModel? At(string path) =>
         _byPath.TryGetValue(path, out AssetEntryViewModel? file) ? file
         : _sliceItems.TryGetValue(path, out SliceEntryViewModel? slice) ? slice
-        : _partItems.TryGetValue(path, out ModelPartViewModel? part) ? part
+        : _partItems.TryGetValue(path, out FilePartViewModel? part) ? part
         : FolderAt(path);
 
     /// <summary>
@@ -692,7 +706,7 @@ public sealed class ProjectViewModel
     /// a slice, which is not a file.
     /// </summary>
     private IReadOnlyList<ProjectItemViewModel> Them(ProjectItemViewModel? item) =>
-        item is null ? Outermost([.. _picks.Where(picked => picked is not (SliceEntryViewModel or ModelPartViewModel))]) : item is SliceEntryViewModel or ModelPartViewModel ? [] : [item];
+        item is null ? Outermost([.. _picks.Where(picked => picked is not (SliceEntryViewModel or FilePartViewModel))]) : item is SliceEntryViewModel or FilePartViewModel ? [] : [item];
 
     /// <summary>The images and models opened in the Project panel, their slices or parts shown beside them, by their paths under the asset root.</summary>
     private readonly HashSet<string> _unfolded = new(StringComparer.OrdinalIgnoreCase);
@@ -730,7 +744,7 @@ public sealed class ProjectViewModel
         if (!open)
         {
             // What was picked of its slices or its parts goes with them.
-            List<ProjectItemViewModel> kept = [.. _picks.Where(picked => !(picked is SliceEntryViewModel slice && ReferenceEquals(slice.Image, file)) && !(picked is ModelPartViewModel part && ReferenceEquals(part.Model, file)))];
+            List<ProjectItemViewModel> kept = [.. _picks.Where(picked => !(picked is SliceEntryViewModel slice && ReferenceEquals(slice.Image, file)) && !(picked is FilePartViewModel part && ReferenceEquals(part.File, file)))];
             if (kept.Count != _picks.Count)
             {
                 Pick(kept, kept.Count > 0 ? kept[^1].Path : string.Empty);
@@ -900,7 +914,7 @@ public sealed class ProjectViewModel
                 Unfold(file, true);
             }
 
-            found = _contents.OfType<SliceEntryViewModel>().FirstOrDefault(each => ReferenceEquals(each.Image, file) && each.Slice.Id == id) ?? found;
+            found = _contents.OfType<SliceEntryViewModel>().FirstOrDefault(each => ReferenceEquals(each.Image, file) && !each.Imported && each.Slice.Id == id) ?? found;
         }
 
         Pinged = found;
@@ -1058,7 +1072,7 @@ public sealed class ProjectViewModel
                 Picked = file;
                 RequestAction(file);
                 break;
-            case SliceEntryViewModel { Image.AssetPath: { } image } slice:
+            case SliceEntryViewModel { Imported: false, Image.AssetPath: { } image } slice:
                 SliceOpened?.Invoke(image, slice.Slice.Id);
                 break;
         }
@@ -1788,6 +1802,10 @@ public sealed class ProjectViewModel
     /// Every font under the assets, by its path there, in order: what a pack holds where a stylesheet
     /// names it. A file an importer made a font of is one (<see cref="FileImports.FontOf"/>).
     /// </summary>
+    public IReadOnlyList<string> ImportedImages =>
+        AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind == ImportedKind.Image) == true);
+
+    /// <summary>Every font: each font file, and each file an importer made a font of first, by its path under the assets.</summary>
     public IReadOnlyList<string> Fonts =>
         AssetsWhere(entry => entry.IsFont || (entry.Flavor == AssetFlavor.Imported && Files?.FontOf(entry.AssetPath!) is not null));
 
@@ -2036,6 +2054,7 @@ public sealed class ProjectViewModel
         null => WhyNotRenamed(Picked),
         SliceEntryViewModel => "A slice is renamed in the Sprite Editor",
         ModelPartViewModel => "A part of a model is named in the model's own file",
+        ImportedPartViewModel => "What an importer made of a file is named by its importer",
         FolderViewModel { Depth: < 2 } => $"{item.Name} is a top-level folder of the project, which is not renamed here",
         _ => null,
     };
@@ -3112,10 +3131,15 @@ public sealed class ProjectViewModel
         {
             yield return part;
         }
+
+        foreach (ProjectItemViewModel made in ImportedOf(file))
+        {
+            yield return made;
+        }
     }
 
     /// <summary>The model parts shown so far, by their paths, kept so what is picked of them stays picked as the contents are worked out again.</summary>
-    private readonly Dictionary<string, ModelPartViewModel> _partItems = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FilePartViewModel> _partItems = new(StringComparer.Ordinal);
 
     /// <summary>Each model's parts as its import last said them, by its path, with the import's version they were read at.</summary>
     private readonly Dictionary<string, (int Version, IReadOnlyList<ModelPartViewModel> Parts)> _parts = new(StringComparer.OrdinalIgnoreCase);
@@ -3174,12 +3198,115 @@ public sealed class ProjectViewModel
         return parts;
     }
 
-    /// <summary>Whether a file opens in the Project panel to show what it holds beside it: an image cut into slices, or a model with parts.</summary>
+    /// <summary>Whether a file opens in the Project panel to show what it holds beside it: an image cut into slices, a model with parts, or a file an importer made something of.</summary>
     /// <param name="file">The file.</param>
     public bool CanUnfold(AssetEntryViewModel file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        return SlicesOf(file).Count > 0 || PartsOf(file).Count > 0;
+        return SlicesOf(file).Count > 0 || PartsOf(file).Count > 0 || ImportedOf(file).Count > 0;
+    }
+
+    /// <summary>Each image an importer made, by its path, <c>sprites/hero.ase#Sheet</c>: what a sprite's or an image's slot offers beside the image files.</summary>
+    public IReadOnlyList<string> ImportedImageParts =>
+        [.. Entries.Where(entry => entry.Flavor == AssetFlavor.Imported).SelectMany(ImportedOf).OfType<ImportedPartViewModel>()
+            .Where(part => part.Kind == Abyss.Core.ImportedKind.Image && part.Reference is not null).Select(part => part.Reference!)];
+
+    /// <summary>
+    /// What an image is cut into, by its path: an image file's slices as its sidecar keeps them, or an
+    /// image an importer made's as its import made them.
+    /// </summary>
+    /// <param name="image">The image, by its path under the assets: <c>sprites/hero.png</c>, <c>sprites/hero.ase#Sheet</c>.</param>
+    public Abyss.Core.SpriteSheet SheetOf(string image) =>
+        ImportedImageAt(image)?.Picture?.Sheet ?? _database.SpritesOf(image);
+
+    /// <summary>What an image is cut into where it is a sprite cut into slices, as <see cref="SheetOf"/> gives it; null for any other.</summary>
+    /// <param name="image">The image, by its path under the assets.</param>
+    public Abyss.Core.SpriteSheet? SlicedSheetOf(string image) => ImportedImageAt(image) is { } made
+        ? made.Picture is { Sheet.Cut: true } picture ? picture.Sheet : null
+        : _database.SettingsOf(image).TextureType == Abyss.Core.ImportTextureType.Sprite && _database.SpritesOf(image) is { Cut: true } sheet ? sheet : null;
+
+    /// <summary>The file an image's pixels are read from, its whole path: an image file itself, or the PNG an image an importer made is kept as.</summary>
+    /// <param name="image">The image, by its path under the assets.</param>
+    public string PictureFileOf(string image) =>
+        ImportedImageAt(image) is { File.AssetPath: { } file } made && Files is { Cache.Root.Length: > 0 } files
+            ? files.Cache.SourceOf(_database.IdOf(file), made.Label)
+            : _database.OnDisk(image);
+
+    /// <summary>The image an importer made that <paramref name="image"/> names, <c>sprites/hero.ase#Sheet</c>; null for any other path.</summary>
+    private ImportedPartViewModel? ImportedImageAt(string image)
+    {
+        if (AssetDatabase.Label(image) is not { } label)
+        {
+            return null;
+        }
+
+        string file = AssetDatabase.Source(image);
+        return Entries.FirstOrDefault(entry => entry.Flavor == AssetFlavor.Imported && string.Equals(entry.AssetPath, file, StringComparison.OrdinalIgnoreCase)) is { } entry
+            ? ImportedOf(entry).OfType<ImportedPartViewModel>().FirstOrDefault(part => part.Kind == Abyss.Core.ImportedKind.Image && part.Label == label)
+            : null;
+    }
+
+    /// <summary>Each imported file's parts and slices as its import last said them, by its path, with the import's version they were read at.</summary>
+    private readonly Dictionary<string, (int Version, IReadOnlyList<ProjectItemViewModel> Items)> _imported = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>What an importer made of the file the panel names <paramref name="path"/>, <c>assets/art/hero.ase</c>, as <see cref="ImportedOf(AssetEntryViewModel)"/> gives it; none for a file not there.</summary>
+    public IReadOnlyList<ProjectItemViewModel> ImportedOf(string path) =>
+        _byPath.TryGetValue(path, out AssetEntryViewModel? file) ? ImportedOf(file) : [];
+
+    /// <summary>
+    /// What a package's or the game's importer made of a file, as its import last said: each thing it
+    /// made, an image's slices after it; none for any other file, or one not imported yet. Read again
+    /// only when the file is imported again.
+    /// </summary>
+    /// <param name="file">The file.</param>
+    public IReadOnlyList<ProjectItemViewModel> ImportedOf(AssetEntryViewModel file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        if (file is not { Flavor: AssetFlavor.Imported, AssetPath: { } path } || Files is not { } imports)
+        {
+            return [];
+        }
+
+        int version = imports.VersionOf(path);
+        if (_imported.TryGetValue(path, out (int Version, IReadOnlyList<ProjectItemViewModel> Items) known) && known.Version == version
+            && known.Items.All(item => item is FilePartViewModel part ? ReferenceEquals(part.File, file) : item is SliceEntryViewModel slice && ReferenceEquals(slice.Image, file)))
+        {
+            return known.Items;
+        }
+
+        List<ProjectItemViewModel> items = [];
+        AssetGuid id = _database.IdOf(path);
+        foreach ((string label, Abyss.Core.ImportedKind kind) in imports.Imported(path)?.Outputs ?? [])
+        {
+            Abyss.Core.ImportedImageInfo? image = kind == Abyss.Core.ImportedKind.Image ? imports.Cache.ImageOf(id, label, $"{path}#{label}") : null;
+            var part = new ImportedPartViewModel(file, label, kind, image);
+            _partItems[part.Path] = part;
+            items.Add(part);
+            if (image is { Settings.TextureType: Abyss.Core.ImportTextureType.Sprite, Sheet.Cut: true })
+            {
+                foreach (Abyss.Core.SpriteSlice cut in image.Sheet.Slices)
+                {
+                    var slice = new SliceEntryViewModel(file, label, cut);
+                    _sliceItems[slice.Path] = slice;
+                    items.Add(slice);
+                }
+            }
+        }
+
+        _imported[path] = (version, items);
+        return items;
+    }
+
+    /// <summary>The file an importer made <paramref name="label"/> of, as its Inspector shows it, that picked out in it.</summary>
+    private InspectedFileViewModel? Inspect(AssetEntryViewModel file, string label)
+    {
+        InspectedFileViewModel? inspected = Inspect(file);
+        if (inspected is ImportedFileViewModel imported)
+        {
+            imported.Focused = label;
+        }
+
+        return inspected;
     }
 
     /// <summary>The model a part is of, as its Inspector shows it, the part picked in it: a clip on its timeline, or the part's own section.</summary>
@@ -3212,8 +3339,10 @@ public sealed class ProjectViewModel
     private InspectedFileViewModel? Inspect() => _picks switch
     {
         [AssetEntryViewModel file] => Inspect(file),
+        [SliceEntryViewModel { Label: { } label } slice] => Inspect(slice.Image, label),
         [SliceEntryViewModel slice] => Inspect(slice.Image),
         [ModelPartViewModel part] => Inspect(part),
+        [ImportedPartViewModel part] => Inspect(part.File, part.Label),
         [FolderViewModel folder] when _database.Root.Length > 0 && AssetPathOf(folder.Path) is { } asset => new FolderInspectionViewModel(_database, folder.Path, asset, _home),
         [] or [FolderViewModel] => null,
         _ when PickedFiles(AssetFlavor.Image) is { } images => new ImportsViewModel(images),

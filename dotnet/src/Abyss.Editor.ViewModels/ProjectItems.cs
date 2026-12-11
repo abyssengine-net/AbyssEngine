@@ -54,19 +54,99 @@ public sealed class SliceEntryViewModel : ProjectItemViewModel
     {
         Image = image;
         Slice = slice;
+        ImagePath = image.AssetPath;
     }
 
-    /// <summary>The image it is a slice of.</summary>
+    /// <summary>A slice of an image an importer made of <paramref name="file"/>, the one it labels <paramref name="label"/>.</summary>
+    internal SliceEntryViewModel(AssetEntryViewModel file, string label, Abyss.Core.SpriteSlice slice)
+        : base($"{file.Path}#{label}#{slice.IdText}", slice.Name)
+    {
+        Image = file;
+        Slice = slice;
+        Label = label;
+        ImagePath = file.AssetPath is { } asset ? $"{asset}#{label}" : null;
+    }
+
+    /// <summary>The file it is a slice of: the image, or the file an importer made its image of.</summary>
     public AssetEntryViewModel Image { get; }
 
     /// <summary>The slice.</summary>
     public Abyss.Core.SpriteSlice Slice { get; }
 
+    /// <summary>The label of the image an importer made it of, among what it made of <see cref="Image"/>; null for a slice of an image file.</summary>
+    public string? Label { get; }
+
+    /// <summary>
+    /// What a sprite names its image by: the image's path under the assets, <c>sprites/hero.png</c>, or
+    /// the part of a file an importer made, <c>sprites/hero.ase#Sheet</c>; null for a file outside them.
+    /// </summary>
+    public string? ImagePath { get; }
+
+    /// <summary>Whether its image is one an importer made, which the importer cuts, not the Sprite Editor.</summary>
+    public bool Imported => Label is not null;
+
     /// <inheritdoc/>
     public override bool IsFolder => false;
 
     /// <inheritdoc/>
-    public override string Report => $"{Name}, a slice of {Image.Name}, {Slice.Width} by {Slice.Height}";
+    public override string Report => $"{Name}, a slice of {(Label is { } label ? $"{Image.Name}#{label}" : Image.Name)}, {Slice.Width} by {Slice.Height}";
+}
+
+/// <summary>
+/// Something of a file shown beside it once it is opened in the Project panel, as an image's slices
+/// are: a part of a model's file (<see cref="ModelPartViewModel"/>), or what an importer made of a
+/// file (<see cref="ImportedPartViewModel"/>). Not a file: the file is renamed, moved and taken away,
+/// never what is in it.
+/// </summary>
+public abstract class FilePartViewModel : ProjectItemViewModel
+{
+    private protected FilePartViewModel(AssetEntryViewModel file, string path, string name)
+        : base(path, name)
+    {
+        File = file;
+    }
+
+    /// <summary>The file it is of.</summary>
+    public AssetEntryViewModel File { get; }
+
+    /// <summary>What a slot names it by, its file's path under the assets and its key; null for what no slot takes, or a file outside the assets.</summary>
+    public abstract string? Reference { get; }
+
+    /// <inheritdoc/>
+    public override bool IsFolder => false;
+}
+
+/// <summary>
+/// What a package's or the game's importer made of a file - an image, a font - shown beside the file
+/// once it is opened in the Project panel, an image's slices after it. Picked, the file's Inspector
+/// shows it; an image dragged onto a sprite's or an interface's slot is the image it draws.
+/// </summary>
+public sealed class ImportedPartViewModel : FilePartViewModel
+{
+    internal ImportedPartViewModel(AssetEntryViewModel file, string label, Abyss.Core.ImportedKind kind, Abyss.Core.ImportedImageInfo? image)
+        : base(file, $"{file.Path}#{label}", label)
+    {
+        Label = label;
+        Kind = kind;
+        Picture = image;
+    }
+
+    /// <summary>What the import calls it among what it made: <c>Sheet</c>.</summary>
+    public string Label { get; }
+
+    /// <summary>What it is.</summary>
+    public Abyss.Core.ImportedKind Kind { get; }
+
+    /// <summary>An image's size, settings and slices, as its import kept them; null for anything else, or one not kept.</summary>
+    public Abyss.Core.ImportedImageInfo? Picture { get; }
+
+    /// <summary>What a slot names it by: <c>sprites/hero.ase#Sheet</c>.</summary>
+    public override string? Reference => File.AssetPath is { } file ? $"{file}#{Label}" : null;
+
+    /// <inheritdoc/>
+    public override string Report => Picture is { } image
+        ? $"{Name}, an image of {File.Name}, {image.Width} by {image.Height}"
+        : $"{Name}, a {Kind.ToString().ToLowerInvariant()} of {File.Name}";
 }
 
 /// <summary>What part of a model's file a <see cref="ModelPartViewModel"/> is.</summary>
@@ -91,18 +171,17 @@ public enum ModelPartKind
 /// shows it; a clip dragged onto a controller's state is the clip it plays, a mesh onto a Mesh 3D's
 /// slot the mesh it draws. Not a file: the model is renamed, moved and taken away, never its parts.
 /// </summary>
-public sealed class ModelPartViewModel : ProjectItemViewModel
+public sealed class ModelPartViewModel : FilePartViewModel
 {
     internal ModelPartViewModel(AssetEntryViewModel model, ModelPartKind kind, string key, string name)
-        : base($"{model.Path}#{kind}:{key}", name)
+        : base(model, $"{model.Path}#{kind}:{key}", name)
     {
-        Model = model;
         Kind = kind;
         Key = key;
     }
 
     /// <summary>The model it is a part of.</summary>
-    public AssetEntryViewModel Model { get; }
+    public AssetEntryViewModel Model => File;
 
     /// <summary>What part it is.</summary>
     public ModelPartKind Kind { get; }
@@ -118,10 +197,7 @@ public sealed class ModelPartViewModel : ProjectItemViewModel
     /// for a clip, <c>models/fox.glb#Mesh0/Primitive0</c> for a mesh, <c>models/fox.glb#Material0</c> for a
     /// material; null for the skeleton, which no slot takes, or a model outside the assets.
     /// </summary>
-    public string? Reference => Model.AssetPath is { } model && Kind != ModelPartKind.Skeleton ? $"{model}#{Key}" : null;
-
-    /// <inheritdoc/>
-    public override bool IsFolder => false;
+    public override string? Reference => Model.AssetPath is { } model && Kind != ModelPartKind.Skeleton ? $"{model}#{Key}" : null;
 
     /// <inheritdoc/>
     public override string Report => $"{Name}, {Kind switch

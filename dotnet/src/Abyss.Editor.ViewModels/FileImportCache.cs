@@ -37,7 +37,7 @@ public sealed record CachedImport(
 
 /// <summary>
 /// The imports of the project's <c>cache</c> folder made by packages' and the game's importers of
-/// files: each file's under its identity, <c>imports/2c/2c41....Font.ttf</c>, and <c>imports.json</c>
+/// files: each file's under its identity, <c>imports/2c/2c41....Font.ttf</c>, and <c>files.json</c>
 /// saying what each was made from.
 /// </summary>
 /// <remarks>
@@ -50,8 +50,11 @@ public sealed record CachedImport(
 /// </remarks>
 public sealed class FileImportCache
 {
-    /// <summary>The record of what each file was made from, in the cache folder.</summary>
-    public const string ManifestName = "imports.json";
+    /// <summary>
+    /// The record of what each file was made from, in the cache folder: its own, as each cache's is,
+    /// since a cache writes its record whole (<see cref="TextureCache.ManifestName"/> is the textures').
+    /// </summary>
+    public const string ManifestName = "files.json";
 
     /// <summary>The folder of the imports, in the cache folder.</summary>
     public const string FolderName = "imports";
@@ -94,7 +97,28 @@ public sealed class FileImportCache
 
     /// <summary>Where what a file's import made under <paramref name="label"/> is, its whole path, whether or not it is there.</summary>
     public string ArtifactOf(AssetGuid id, string label, ImportedKind kind) =>
-        Path.Combine(FolderOf(id), $"{id}.{label}.{ExtensionOf(kind)}");
+        Path.Combine(FolderOf(id), $"{id}.{label}{ImportedOutput.ExtensionOf(kind)}");
+
+    /// <summary>Where an image a file's import made is kept before it is imported, a PNG: what a build imports again for each platform.</summary>
+    public string SourceOf(AssetGuid id, string label) =>
+        Path.Combine(FolderOf(id), $"{id}.{label}{ImportedOutput.SourceExtension}");
+
+    /// <summary>What is kept of an image a file's import made, read; null where it is not there, or cannot be read.</summary>
+    /// <param name="id">The file's identity.</param>
+    /// <param name="label">The image's label.</param>
+    /// <param name="path">The image's path, <c>art/hero.ase#Sheet</c>, which what is said of its slices names.</param>
+    public ImportedImageInfo? ImageOf(AssetGuid id, string label, string path)
+    {
+        try
+        {
+            string info = Path.Combine(FolderOf(id), $"{id}.{label}{ImportedOutput.InfoExtension}");
+            return File.Exists(info) ? ImportedImageInfo.Read(File.ReadAllText(info), path) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>What the cache holds of a file, current or not; null for nothing.</summary>
     public CachedImport? Of(AssetGuid id) => _entries.GetValueOrDefault(id);
@@ -144,13 +168,6 @@ public sealed class FileImportCache
         }
     }
 
-    /// <summary>What a file of <paramref name="kind"/> is called after its label.</summary>
-    private static string ExtensionOf(ImportedKind kind) => kind switch
-    {
-        ImportedKind.Font => "ttf",
-        _ => "bin",
-    };
-
     /// <summary>Whether a file is as long, and was written when, it says.</summary>
     private static bool Unchanged(string path, long length, DateTime written)
     {
@@ -171,7 +188,8 @@ public sealed class FileImportCache
         && held.Version == importer.Version
         && held.Settings == settings
         && held.Reads.All(read => Unchanged(read.Path, read.Length, read.Written))
-        && held.Outputs.All(made => File.Exists(ArtifactOf(id, made.Label, made.Kind)));
+        && held.Outputs.All(made => File.Exists(ArtifactOf(id, made.Label, made.Kind))
+            && (made.Kind != ImportedKind.Image || File.Exists(SourceOf(id, made.Label))));
 
     private string Manifest => Path.Combine(Root, ManifestName);
 

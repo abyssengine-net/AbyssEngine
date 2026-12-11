@@ -44,6 +44,29 @@ public sealed class PictureFontImporter : FileImporter<PictureFontSettings>
     }
 }
 
+/// <summary>
+/// An importer of a test's sprite sheet: a <c>.sheet</c> names its page beside it, which it makes an
+/// image of, pixel art, cut into A and B; then a second image of its own pixels, two by two.
+/// </summary>
+[Imports(".sheet", Title = "Picture Sheet")]
+public sealed class PictureSheetImporter : FileImporter
+{
+    /// <summary>The second image's pixels: red, green, blue and clear white.</summary>
+    public static readonly byte[] Tint = [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 0];
+
+    /// <inheritdoc/>
+    public override void Import(ImportContext context)
+    {
+        ImportedImage sheet = ImportedImage.Read(context.Beside(context.ReadText().Trim()));
+        sheet.Filter = ImportFilter.Point;
+        sheet.PixelsPerUnit = 16;
+        sheet.Slice("A", 0, 0, 8, 8);
+        sheet.Slice("B", 8, 0, 8, 8, new System.Numerics.Vector2(0, -0.5f));
+        context.AddImage("Sheet", sheet);
+        context.AddImage("Tint", new ImportedImage(2, 2, Tint) { Color = ImportColor.Linear });
+    }
+}
+
 /// <summary>An importer whose import fails, as one reading a file it cannot does.</summary>
 [Imports(".broken")]
 public sealed class BrokenImporter : FileImporter
@@ -187,6 +210,78 @@ public sealed class FileImporterTests : IDisposable
     }
 
     /// <summary>
+    /// A file is imported into images, in the order its importer made them: each kept as a PNG, imported
+    /// as a texture with the settings it was given, and described beside it - its size, those settings,
+    /// and a sprite sheet's slices, whose identities are their names', the same at every import.
+    /// </summary>
+    [Fact]
+    public void AFileIsImportedIntoImages()
+    {
+        File.WriteAllText(Path.Combine(_root, "assets", "fonts", "test.sheet"), "test-page.png\n");
+        using World world = World.Create();
+        using var schedule = new Schedule(world);
+        schedule.ImportFiles<PictureSheetImporter>();
+        string cache = Path.Combine(_root, "cache", "imports", "cd");
+
+        FileImportLanded landed = Imported(world, typeof(PictureSheetImporter).FullName!, "fonts/test.sheet", [], cache);
+        Assert.Null(landed.Problem);
+        Assert.Equal(
+            [("Sheet", ImportedKind.Image, Path.Combine(cache, "stem.Sheet.ktx2")), ("Tint", ImportedKind.Image, Path.Combine(cache, "stem.Tint.ktx2"))],
+            landed.Outputs.Select(made => (made.Label, made.Kind, made.Artifact)));
+        Assert.All(landed.Outputs, made => Assert.True(new FileInfo(made.Artifact).Length > 0, made.Artifact));
+
+        ImportedImageInfo sheet = ImportedImageInfo.Read(File.ReadAllText(Path.Combine(cache, "stem.Sheet.image.json")), "fonts/test.sheet#Sheet")!;
+        Assert.Equal((16, 8, ImportFilter.Point, ImportTextureType.Sprite, 16f), (sheet.Width, sheet.Height, sheet.Settings.Filter, sheet.Settings.TextureType, sheet.Sheet.PixelsPerUnit));
+        Assert.Equal(
+            [("A", 0, 0, 8, 8, 0f), ("B", 8, 0, 8, 8, -0.5f)],
+            sheet.Sheet.Slices.Select(slice => (slice.Name, slice.X, slice.Y, slice.Width, slice.Height, slice.Pivot.Y)));
+        Assert.Equal([ImportedImage.IdOf("A"), ImportedImage.IdOf("B")], sheet.Sheet.Slices.Select(slice => slice.Id));
+        Assert.Contains("\"slices\"", sheet.SheetJson, StringComparison.Ordinal);
+
+        ImportedImageInfo tint = ImportedImageInfo.Read(File.ReadAllText(Path.Combine(cache, "stem.Tint.image.json")), "fonts/test.sheet#Tint")!;
+        Assert.Equal((2, 2, ImportColor.Linear, ImportTextureType.Default), (tint.Width, tint.Height, tint.Settings.Color, tint.Settings.TextureType));
+        Assert.Empty(tint.Sheet.Slices);
+        Assert.Equal(PictureSheetImporter.Tint, ImportedImage.Read(Path.Combine(cache, "stem.Tint.png")).Pixels);
+
+        FileImportLanded again = Imported(world, typeof(PictureSheetImporter).FullName!, "fonts/test.sheet", [], Path.Combine(_root, "cache", "imports", "ef"));
+        ImportedImageInfo reimported = ImportedImageInfo.Read(File.ReadAllText(Path.Combine(_root, "cache", "imports", "ef", "stem.Sheet.image.json")), "fonts/test.sheet#Sheet")!;
+        Assert.Null(again.Problem);
+        Assert.Equal(sheet.Sheet.Slices.Select(slice => slice.Id), reimported.Sheet.Slices.Select(slice => slice.Id));
+        Assert.Null(ImportedImageInfo.Read("{}", "fonts/test.sheet#Sheet"));
+    }
+
+    /// <summary>
+    /// An image is refused a size of none, pixels that do not fill it, a slice outside it or of a name it
+    /// has, a cubemap's type, and once sliced any type but a sprite's; a label is refused where the
+    /// file makes something of it already, whatever its kind.
+    /// </summary>
+    [Fact]
+    public void AnImageAnImporterMakesIsRefusedWhatItCannotBe()
+    {
+        Assert.Throws<ArgumentException>(() => new ImportedImage(0, 2, []));
+        Assert.Throws<ArgumentException>(() => new ImportedImage(2, 2, new byte[15]));
+        var image = new ImportedImage(4, 4, new byte[64]);
+        Assert.Throws<ArgumentException>(() => image.Type = ImportTextureType.Cubemap);
+        image.Type = ImportTextureType.NormalMap;
+        image.Slice("Left", 0, 0, 2, 4);
+        Assert.Equal(ImportTextureType.Sprite, image.Type);
+        Assert.Throws<ArgumentException>(() => image.Type = ImportTextureType.Default);
+        Assert.Throws<ArgumentException>(() => image.Slice("Left", 2, 0, 2, 4));
+        Assert.Throws<ArgumentException>(() => image.Slice("Right", 3, 0, 2, 4));
+        Assert.Throws<ArgumentException>(() => image.Slice("Under", 0, -1, 2, 2));
+        Assert.Throws<ArgumentException>(() => image.Slice(" ", 0, 0, 2, 2));
+        Assert.Single(image.Slices);
+        Assert.Throws<AbyssException>(() => ImportedImage.Read(Path.Combine(_root, "assets", "fonts", "test.pic")));
+
+        var context = new ImportContext("art/x.sheet", Path.Combine(_root, "art", "x.sheet"));
+        context.AddFont("Made", new ImageFont("Test", 8, 6, 2));
+        Assert.Throws<ArgumentException>(() => context.AddImage("Made", image));
+        Assert.Throws<ArgumentException>(() => context.AddImage("no spaces", image));
+        context.AddImage("Image", image);
+        Assert.Equal([("Made", ImportedKind.Font), ("Image", ImportedKind.Image)], context.Made.Select(made => (made.Label, made.Kind)));
+    }
+
+    /// <summary>
     /// A file's settings are kept in its sidecar as their fields, none where they are as they start;
     /// read back over what they start as, what cannot be read said; and kept as the sidecar is
     /// written again for something else.
@@ -237,10 +332,10 @@ public sealed class FileImporterTests : IDisposable
         Assert.Null(database.KeyOf("fonts/test.pic"));
         Assert.Equal("Addresses.Fonts.Round", database.KeyOf("fonts/round.ttf"));
 
-        Assert.True(database.SetMade("fonts/test.pic", [("Font", ImportedKind.Font)]));
+        Assert.True(database.SetMade("fonts/test.pic", [new MadeAsset("Font", ImportedKind.Font)]));
         Assert.True(database.SetImporterSettings("fonts/test.pic", """{"Spacing":2}"""));
         AssetDatabase reopened = AssetDatabase.Open(Path.Combine(_root, "assets"));
-        Assert.Equal([("Font", ImportedKind.Font)], reopened.MadeOf("fonts/test.pic"));
+        Assert.Equal([new MadeAsset("Font", ImportedKind.Font)], reopened.MadeOf("fonts/test.pic"));
         Assert.Equal("""{"Spacing":2}""", reopened.ImporterSettingsOf("fonts/test.pic"));
         Assert.Equal("Addresses.Fonts.Test", reopened.KeyOf("fonts/test.pic"));
     }

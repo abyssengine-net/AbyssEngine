@@ -1963,10 +1963,10 @@ internal sealed partial class Panels
         List<string> choices = row.OffersSame ? [ParticleEmitterEditor.SameAsParticles, .. SpriteImageRow.Shapes]
             : row.OffersShapes ? [.. SpriteImageRow.Shapes]
             : [];
-        foreach (string image in _editor.Project.FlatImages)
+        foreach (string image in _editor.Project.FlatImages.Concat(_editor.Project.ImportedImageParts))
         {
             choices.Add(image);
-            if (row.Slices && database.SettingsOf(image).TextureType == ImportTextureType.Sprite && database.SpritesOf(image) is { Cut: true } sheet)
+            if (row.Slices && _editor.Project.SlicedSheetOf(image) is { } sheet)
             {
                 choices.AddRange(sheet.Slices.Select(slice => SpriteImageRow.KeyOf(image, slice.Id)));
             }
@@ -1996,13 +1996,15 @@ internal sealed partial class Panels
     private string SpriteKeyName(string key)
     {
         (string image, ulong? slice) = SpriteImageRow.Split(key);
-        string name = System.IO.Path.GetFileNameWithoutExtension(image);
+        string name = AssetDatabase.Label(image) is { } label
+            ? $"{System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.Source(image))} {Icons.CaretRight} {label}"
+            : System.IO.Path.GetFileNameWithoutExtension(image);
         if (slice is not { } id)
         {
             return name;
         }
 
-        return _editor.Project.Database.SpritesOf(image).Slice(id) is { } found
+        return _editor.Project.SheetOf(image).Slice(id) is { } found
             ? $"{name} {Icons.CaretRight} {found.Name}"
             : $"{name} {Icons.CaretRight} (missing)";
     }

@@ -124,11 +124,12 @@ public abstract class FileImporter<TSettings> : FileImporter
 /// <summary>
 /// What an importer is given of the file it imports, and what it makes of it: where the file is, what
 /// it reads beside it, and the assets it makes, each under a label of the file's (<c>font.fnt#Font</c>).
+/// The first it makes is the file's own: what the file's path names, and the kind of its key.
 /// </summary>
 public sealed partial class ImportContext
 {
     private readonly List<string> _reads = [];
-    private readonly List<(string Label, ImageFont Font)> _fonts = [];
+    private readonly List<(string Label, ImportedKind Kind, object Made)> _made = [];
     private readonly List<string> _warnings = [];
 
     /// <summary>The file <paramref name="path"/>, on the disk at <paramref name="fullPath"/>.</summary>
@@ -183,7 +184,22 @@ public sealed partial class ImportContext
     {
         ArgumentNullException.ThrowIfNull(font);
         Label(label);
-        _fonts.Add((label, font));
+        _made.Add((label, ImportedKind.Font, font));
+    }
+
+    /// <summary>
+    /// Makes an image of <paramref name="image"/>, named <c>file#label</c>: a texture as any image file
+    /// is, imported as its settings say, and where it is sliced a sprite sheet whose every slice a
+    /// sprite can draw. The file's first is what the file's path names.
+    /// </summary>
+    /// <param name="label">What it is called among what the file makes: letters, digits, dashes and underscores.</param>
+    /// <param name="image">Its pixels, its settings and its slices, as they are when the import ends.</param>
+    /// <exception cref="ArgumentException">The label is not one, or the file makes one of that label already.</exception>
+    public void AddImage(string label, ImportedImage image)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        Label(label);
+        _made.Add((label, ImportedKind.Image, image));
     }
 
     /// <summary>Says something of the file the import goes on past, in the editor's logs and its Inspector: a page with no letters.</summary>
@@ -196,8 +212,8 @@ public sealed partial class ImportContext
     /// <summary>The files read beside it, by their whole paths.</summary>
     internal IReadOnlyList<string> Reads => _reads;
 
-    /// <summary>The fonts made, in order.</summary>
-    internal IReadOnlyList<(string Label, ImageFont Font)> Fonts => _fonts;
+    /// <summary>What it made, in order: each its label, its kind, and what describes it.</summary>
+    internal IReadOnlyList<(string Label, ImportedKind Kind, object Made)> Made => _made;
 
     /// <summary>What was said.</summary>
     internal IReadOnlyList<string> Warnings => _warnings;
@@ -211,7 +227,7 @@ public sealed partial class ImportContext
             throw new ArgumentException($"'{label}' is no label: letters, digits, dashes and underscores.", nameof(label));
         }
 
-        if (_fonts.Any(made => made.Label == label))
+        if (_made.Any(made => made.Label == label))
         {
             throw new ArgumentException($"{Path} makes something called {label} already.", nameof(label));
         }
@@ -406,7 +422,7 @@ public sealed record ImporterInfo(string Name, string Extension, int Version, st
 /// <param name="Path">The file's path, as the project names its assets.</param>
 /// <param name="FullPath">The file's whole path on the disk.</param>
 /// <param name="Settings">The bytes of its settings, as long as their struct; empty for an importer with none.</param>
-/// <param name="Artifacts">Where what it makes is written: each as <c>stem.label.ttf</c> there.</param>
+/// <param name="Artifacts">Where what it makes is written: each as <c>stem.label</c> and its kind's extension there.</param>
 /// <param name="Stem">What what it makes is named after: its identity.</param>
 public sealed record FileImportJob(string Importer, string Path, string FullPath, byte[] Settings, string Artifacts, string Stem);
 
@@ -415,13 +431,54 @@ public enum ImportedKind
 {
     /// <summary>A font, as <see cref="ImportContext.AddFont"/> makes one.</summary>
     Font,
+
+    /// <summary>An image, as <see cref="ImportContext.AddImage"/> makes one.</summary>
+    Image,
 }
 
 /// <summary>Something an import made: its label, its kind, and where it is written.</summary>
 /// <param name="Label">What it is called among what the file makes.</param>
 /// <param name="Kind">What it is.</param>
 /// <param name="Artifact">Where it is, its whole path.</param>
-public sealed record ImportedOutput(string Label, ImportedKind Kind, string Artifact);
+public sealed record ImportedOutput(string Label, ImportedKind Kind, string Artifact)
+{
+    /// <summary>What an image an import made is kept as before it is imported: a PNG, <c>stem.label.png</c>.</summary>
+    public const string SourceExtension = ".png";
+
+    /// <summary>What is kept beside an image an import made: its <see cref="ImportedImageInfo"/>, <c>stem.label.image.json</c>.</summary>
+    public const string InfoExtension = ".image.json";
+
+    /// <summary>What a thing of <paramref name="kind"/> an import made is kept as, with its dot: <c>.ttf</c>, <c>.ktx2</c>.</summary>
+    public static string ExtensionOf(ImportedKind kind) => kind switch
+    {
+        ImportedKind.Font => ".ttf",
+        ImportedKind.Image => ".ktx2",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no kind an import makes"),
+    };
+}
+
+/// <summary>
+/// Something an import made, as the file's sidecar keeps it: its label, its kind, and an image's slices
+/// by their names, in order - what its keys are made of where the file is addressable.
+/// </summary>
+/// <param name="Label">What it is called among what the file makes.</param>
+/// <param name="Kind">What it is.</param>
+/// <param name="Slices">An image's slices' names, in order; empty for none, and for anything but an image.</param>
+public sealed record MadeAsset(string Label, ImportedKind Kind, IReadOnlyList<string> Slices)
+{
+    /// <summary>Something of no slices.</summary>
+    public MadeAsset(string label, ImportedKind kind)
+        : this(label, kind, [])
+    {
+    }
+
+    /// <inheritdoc/>
+    public bool Equals(MadeAsset? other) =>
+        other is not null && Label == other.Label && Kind == other.Kind && Slices.SequenceEqual(other.Slices, StringComparer.Ordinal);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(Label, Kind, Slices.Count);
+}
 
 /// <summary>What an import came to: what it made, what it read beside the file, what it said, or why it failed.</summary>
 /// <param name="Outputs">What it made, in order.</param>
@@ -512,7 +569,7 @@ public sealed partial class World
     }
 
     /// <summary>
-    /// Imports a file as <paramref name="job"/> says, in the background: its importer run, each font it
+    /// Imports a file as <paramref name="job"/> says, in the background: its importer run, each thing it
     /// made written where the job says; then <paramref name="done"/> told what it came to, on that
     /// thread. An importer no plugin registered fails, saying so.
     /// </summary>
@@ -654,7 +711,7 @@ public sealed partial class World
         }
     }
 
-    /// <summary>One import, on a thread of its own: the importer run, then each font it made written.</summary>
+    /// <summary>One import, on a thread of its own: the importer run, then each thing it made written.</summary>
     private static FileImportLanded RunImport(Importer? importer, FileImportJob job)
     {
         if (importer is null)
@@ -667,11 +724,26 @@ public sealed partial class World
         {
             importer.Run.Run(context, job.Settings);
             List<ImportedOutput> outputs = [];
-            foreach ((string label, ImageFont font) in context.Fonts)
+            Directory.CreateDirectory(job.Artifacts);
+            foreach ((string label, ImportedKind kind, object made) in context.Made)
             {
-                string artifact = Path.Combine(job.Artifacts, $"{job.Stem}.{label}.ttf");
-                AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_image_font_build(font.Spec(), artifact));
-                outputs.Add(new ImportedOutput(label, ImportedKind.Font, artifact));
+                string stem = Path.Combine(job.Artifacts, $"{job.Stem}.{label}");
+                string artifact = stem + ImportedOutput.ExtensionOf(kind);
+                switch (made)
+                {
+                    case ImageFont font:
+                        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_image_font_build(font.Spec(), artifact));
+                        break;
+                    case ImportedImage image:
+                        // Kept as a PNG, which a build imports again for each platform as it does any
+                        // image file; imported here for this computer's GPUs, as the editor draws it.
+                        image.WritePng(stem + ImportedOutput.SourceExtension);
+                        TextureImporter.Import(stem + ImportedOutput.SourceExtension, image.Settings, artifact);
+                        File.WriteAllText(stem + ImportedOutput.InfoExtension, new ImportedImageInfo(image.Width, image.Height, image.Settings, image.Sheet).ToJson());
+                        break;
+                }
+
+                outputs.Add(new ImportedOutput(label, kind, artifact));
             }
 
             return new FileImportLanded(outputs, [.. context.Reads], [.. context.Warnings], null);

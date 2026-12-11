@@ -912,6 +912,23 @@ Has an entity's sprite draw the slice called `slice` of `image`, an image cut in
 
 A slice is found by the name the Sprite Editor gave it, `coins_3`; the image's own settings place it, by the slice's pivot. A scene keeps the slice by its identity, as it keeps one picked in the inspector.
 
+### SetSpriteImage
+
+```csharp
+public bool SetSpriteImage(ulong entity, SliceAddress slice)
+```
+
+Has an entity's sprite draw `slice`, a slice's key - its image loaded as [`World.LoadImage`](abyss.core.world.md#loadimage-1) loads it - giving it a `Sprite` if it carries none; false where the entity is gone.
+
+**Parameters**
+
+- `entity`
+- `slice`
+
+**Exceptions**
+
+- `AbyssException`: As [`World.SetSpriteImage`](abyss.core.world.md#setspriteimage), and where the image cannot be loaded.
+
 ### PreviewSpriteFrame
 
 ```csharp
@@ -2572,7 +2589,7 @@ The importers the plugins registered, in the order they were.
 public Task ImportFile(FileImportJob job, Action<FileImportLanded> done)
 ```
 
-Imports a file as `job` says, in the background: its importer run, each font it made written where the job says; then `done` told what it came to, on that thread. An importer no plugin registered fails, saying so.
+Imports a file as `job` says, in the background: its importer run, each thing it made written where the job says; then `done` told what it came to, on that thread. An importer no plugin registered fails, saying so.
 
 **Parameters**
 

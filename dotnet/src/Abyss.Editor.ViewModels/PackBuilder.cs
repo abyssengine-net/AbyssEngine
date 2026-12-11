@@ -422,6 +422,28 @@ public sealed partial class PackBuilder
             }
         }
 
+        // Each file an importer made images of, each image as an image file is, named file#label: the
+        // platform's own import of it made from the PNG the editor keeps it as.
+        List<ImportedFile> importedFiles = [];
+        foreach (string path in _project.ImportedImages)
+        {
+            listed.Add(path);
+            AssetGuid id = database.IdOf(path);
+            IReadOnlyList<ImportedImageFile> pictures = _project.Files?.ImagesOf(path) ?? [];
+            List<Image> made = [];
+            foreach (ImportedImageFile picture in pictures)
+            {
+                ImportSettings kept = picture.Info.Settings;
+                bool there = File.Exists(picture.Artifact);
+                made.Add(new Image($"{path}#{picture.Label}", PartId(id, picture.Label), kept, there ? picture.Artifact : null, there ? null : "its import is not there", kept.TextureType == ImportTextureType.Sprite ? picture.Info.SheetJson : null)
+                {
+                    Own = PlatformTextures.Needs(_platform, kept, TexturePlatforms.None) ? new PlatformImport(picture.Source, TexturePlatforms.None.TargetFor(_platform), null) : null,
+                });
+            }
+
+            importedFiles.Add(new ImportedFile(path, id, made, pictures is [{ Own: true }, ..]));
+        }
+
         List<(string Path, AssetGuid Id)> renderTextures = [];
         foreach (string path in _project.RenderTextures)
         {
@@ -831,6 +853,7 @@ public sealed partial class PackBuilder
             StyleSheets = styleSheets,
             Fonts = fonts,
             ImportedFonts = importedFonts,
+            ImportedFiles = importedFiles,
             RenderTextures = renderTextures,
             Videos = videos,
             Ui = ui,
@@ -870,7 +893,8 @@ public sealed partial class PackBuilder
             notes.Add($"{AddressableSettings.PathName} could not be read, so only the groups the files name are built: {why}");
         }
 
-        int imported = plan.Images.Count(image => image.Own is not null) + plan.Models.Count(model => model.Source is not null && model.Artifact is not null);
+        int imported = plan.Images.Count(image => image.Own is not null) + plan.Models.Count(model => model.Source is not null && model.Artifact is not null)
+            + plan.ImportedFiles.Sum(file => file.Images.Count(image => image.Own is not null));
         Volatile.Write(ref _total, plan.Pieces + imported);
         if (imported > 0)
         {
@@ -1152,6 +1176,11 @@ public sealed partial class PackBuilder
         foreach ((string path, _) in plan.Fonts)
         {
             kinds[path] = AssetKind.Font;
+        }
+
+        foreach (ImportedFile file in plan.ImportedFiles)
+        {
+            kinds[file.Path] = AssetKind.Imported;
         }
 
         foreach ((string path, _) in plan.RenderTextures)
@@ -1579,10 +1608,12 @@ public sealed partial class PackBuilder
             {
                 Images = [.. plan.Images.Select(image => image.Own is null ? image : image with { Artifact = null, Problem = plan.Imports?.Problem ?? "no cache" })],
                 Models = [.. plan.Models.Select(model => model with { Source = null })],
+                ImportedFiles = [.. plan.ImportedFiles.Select(file => file with { Images = [.. file.Images.Select(image => image.Own is null ? image : image with { Artifact = null, Problem = plan.Imports?.Problem ?? "no cache" })] })],
             };
         }
 
         Image[] images = [.. plan.Images];
+        ImportedFile[] importedFiles = [.. plan.ImportedFiles];
         Model[] models = [.. plan.Models];
         var gate = new Lock();
         var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
@@ -1602,6 +1633,34 @@ public sealed partial class PackBuilder
                 images[at] = image with { Artifact = null, Problem = $"it could not be imported for {named}: {error.Message}" };
             }
 
+            return ValueTask.CompletedTask;
+        }).ConfigureAwait(false);
+
+        await Parallel.ForEachAsync(Enumerable.Range(0, importedFiles.Length), options, (at, _) =>
+        {
+            ImportedFile file = importedFiles[at];
+            Image[] made = [.. file.Images];
+            for (int each = 0; each < made.Length; each++)
+            {
+                Image image = made[each];
+                if (image.Own is null)
+                {
+                    continue;
+                }
+
+                Step($"{image.Path} for {named}");
+                try
+                {
+                    cache.Import(image.Id, image.Path, image.Own.Source, image.Settings, image.Own.Target, null);
+                    made[each] = image with { Artifact = cache.ArtifactOf(image.Id), Problem = null };
+                }
+                catch (Exception error) when (error is Abyss.Native.AbyssException or IOException or UnauthorizedAccessException)
+                {
+                    made[each] = image with { Artifact = null, Problem = $"it could not be imported for {named}: {error.Message}" };
+                }
+            }
+
+            importedFiles[at] = file with { Images = made };
             return ValueTask.CompletedTask;
         }).ConfigureAwait(false);
 
@@ -1631,7 +1690,7 @@ public sealed partial class PackBuilder
             notes.Add(problem);
         }
 
-        return plan with { Images = [.. images], Models = [.. models] };
+        return plan with { Images = [.. images], Models = [.. models], ImportedFiles = [.. importedFiles] };
     }
 
     /// <summary>Writes one pack: what <paramref name="pack"/> holds, in the engine's forms, its catalog last; the main one the build's settings too.</summary>
@@ -1684,6 +1743,40 @@ public sealed partial class PackBuilder
                             }
                         }
                     }
+                }
+
+                // Each image an importer made of a file, named file#label, its slices beside it; the
+                // file's own path standing for its first, as the editor has it.
+                foreach (ImportedFile imported in plan.ImportedFiles.Where(made => pack.Files.Contains(made.Path)))
+                {
+                    Step(imported.Path);
+                    for (int at = 0; at < imported.Images.Count; at++)
+                    {
+                        Image image = imported.Images[at];
+                        if (image.Artifact is not string artifact)
+                        {
+                            notes.Add($"{image.Path} is not imported{(image.Problem is null ? string.Empty : $" ({image.Problem})")}, so it is not in {pack.File}");
+                            continue;
+                        }
+
+                        uint entry = (uint)(1 + (2 * at));
+                        writer.AddImage(imported.Id, entry, image.Path, image.Settings, File.ReadAllBytes(artifact));
+                        if (image.Sheet is { } sheet)
+                        {
+                            writer.Add(imported.Id, entry + 1, PackEntryKind.SpriteSheet, image.Path + SheetSuffix, System.Text.Encoding.UTF8.GetBytes(sheet));
+                        }
+
+                        if (at == 0 && imported.OwnIsImage)
+                        {
+                            writer.AddAlias(imported.Id, 0, imported.Path, image.Path);
+                            if (image.Sheet is not null)
+                            {
+                                writer.AddAlias(imported.Id, (uint)(1 + (2 * imported.Images.Count)), imported.Path + SheetSuffix, image.Path + SheetSuffix);
+                            }
+                        }
+                    }
+
+                    held.Add(imported.Path);
                 }
 
                 foreach (Model model in plan.Models.Where(model => pack.Files.Contains(model.Path)))
@@ -2353,6 +2446,23 @@ public sealed partial class PackBuilder
     /// <param name="Packed">A packed texture's channels as they resolved as the build started, which it is made from; null for any other image.</param>
     private sealed record PlatformImport(string Source, ImportTarget Target, IReadOnlyList<PackedChannel>? Packed);
 
+    /// <summary>
+    /// A file an importer made images of: each image as an image file is held, named <c>file#label</c>
+    /// and given an identity of its label's (<see cref="PartId"/>), and whether the file's own path names
+    /// its first, the first thing the import made.
+    /// </summary>
+    private sealed record ImportedFile(string Path, AssetGuid Id, IReadOnlyList<Image> Images, bool OwnIsImage);
+
+    /// <summary>
+    /// The identity of what an importer made of the file <paramref name="file"/> under <paramref name="label"/>,
+    /// which a platform's import of it is kept by: the same at every build.
+    /// </summary>
+    internal static AssetGuid PartId(AssetGuid file, string label)
+    {
+        byte[] hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{file}#{label}"));
+        return new AssetGuid(new Guid(hash.AsSpan(0, 16)));
+    }
+
     /// <summary>What follows an image's path in the name of its slices' entry: <c>abyss_core::sprite::sheet::PACKED</c>.</summary>
     internal const string SheetSuffix = "#slices";
 
@@ -2404,6 +2514,9 @@ public sealed partial class PackBuilder
         AnimationClip,
         StyleSheet,
         Font,
+
+        /// <summary>A file a package's or the game's importer made images of, packed as the images.</summary>
+        Imported,
 
         /// <summary>A localized asset, packed with the files it shows; see <see cref="LocalizedAsset"/>.</summary>
         Localized,
@@ -2499,6 +2612,9 @@ public sealed partial class PackBuilder
 
         /// <summary>The font each file an importer made one of was made into, its whole path, by the file's path.</summary>
         public Dictionary<string, string> ImportedFonts { get; init; } = [];
+
+        /// <summary>The files an importer made images of, and the images.</summary>
+        public List<ImportedFile> ImportedFiles { get; init; } = [];
 
         /// <summary>Every render texture, by its path and identity.</summary>
         public List<(string Path, AssetGuid Id)> RenderTextures { get; init; } = [];

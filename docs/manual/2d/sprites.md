@@ -127,12 +127,19 @@ flow.World.SetSpriteImage(coin, coins, "coins_3");   // a slice by its name
 flow.World.SetSpriteImage(coin, coins);              // or the whole image
 ```
 
+An addressable image cut into slices has a key for each slice under `Slices`, so a slice's name is checked when the game builds. `SetSpriteImage` takes one and loads its image:
+
+```csharp
+flow.World.SetSpriteImage(coin, Addresses.Sprites.Coins.Slices.Coins3);
+```
+
 `World.SpriteImage(entity)` returns the image a sprite draws, and `World.SpriteSize(entity)` its size in world units. The Sorting Layer and Order in Layer are the `layer` and `order` fields of the `SortingOrder` component, and `World.SortingLayerNamed` finds a layer by name (see [How C# sees a Rust component](../concepts/rust.md#how-c-sees-a-rust-component)).
 
 ## In the Scripting API
 
 - [World](../../api/abyss.core.world.md): [SetSpriteImage](../../api/abyss.core.world.md#setspriteimage), [SpriteImage](../../api/abyss.core.world.md#spriteimage), [SpriteSize](../../api/abyss.core.world.md#spritesize) and [SortingLayerNamed](../../api/abyss.core.world.md#sortinglayernamed).
 - [SpriteSheet](../../api/abyss.core.spritesheet.md), [SpriteSlice](../../api/abyss.core.spriteslice.md) and [SpriteMode](../../api/abyss.core.spritemode.md): an image's slices.
+- [SliceAddress](../../api/abyss.core.sliceaddress.md): a slice's key.
 - [SortingLayers](../../api/abyss.core.sortinglayers.md), [SortingLayer](../../api/abyss.core.sortinglayer.md) and [SortAxis](../../api/abyss.core.sortaxis.md): sorting layers and the Sort Axis.
 
 ## See also

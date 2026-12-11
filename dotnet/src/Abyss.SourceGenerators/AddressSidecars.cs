@@ -30,6 +30,12 @@ internal static class AddressSidecars
 
         /// <summary>The kind of the first thing an importer made of the file, <c>Font</c>; null for none.</summary>
         internal string? Made { get; init; }
+
+        /// <summary>A sliced image file's slices' names, in order.</summary>
+        internal List<string> Slices { get; init; } = [];
+
+        /// <summary>The images an importer made of the file, in order.</summary>
+        internal List<AddressImage> Images { get; init; } = [];
     }
 
     /// <summary>What the sidecars under <paramref name="assets"/> say; nothing where the assets are not named.</summary>
@@ -117,10 +123,17 @@ internal static class AddressSidecars
                 IReadOnlyList<string> clips = kind.Word == "Model" ? item.Clips : Array.Empty<string>();
                 IReadOnlyList<AddressMesh> meshes = kind.Word == "Model" ? item.Meshes : Array.Empty<AddressMesh>();
                 IReadOnlyList<AddressMaterial> materials = kind.Word == "Model" ? item.Materials : Array.Empty<AddressMaterial>();
+                // An imported file's own key is the first thing its import made, its slices with it.
+                IReadOnlyList<AddressImage> images = kind.Kind == AddressKind.Image ? item.Images : Array.Empty<AddressImage>();
+                IReadOnlyList<string> slices = kind.Kind != AddressKind.Image ? Array.Empty<string>()
+                    : item.Made == "Image" ? (images.Count > 0 ? images[0].Slices : Array.Empty<string>())
+                    : item.Slices;
                 read.Entries.Add(new AddressEntry(address, item.Path, item.Id, kind.Kind, kind.Word, clips, meshes, materials)
                 {
                     Shapes = kind.Word == "Model" ? item.Shapes : Array.Empty<AddressShape>(),
                     Tracks = kind.Kind == AddressKind.Video ? item.Tracks : Array.Empty<AddressTrack>(),
+                    Slices = slices,
+                    Images = images,
                 });
             }
         }
@@ -194,7 +207,13 @@ internal static class AddressSidecars
                 ? parsed.ToString("N")
                 : null;
             string? address = sidecar.TryGetValue("address", out object? said) && said is string given && given.Length > 0 ? given : null;
-            return new Held(relative, id, address, Strings(sidecar, "labels"), Strings(sidecar, "clips"), Meshes(sidecar), Materials(sidecar), Shapes(sidecar)) { Tracks = Tracks(sidecar), Made = FirstMade(sidecar) };
+            return new Held(relative, id, address, Strings(sidecar, "labels"), Strings(sidecar, "clips"), Meshes(sidecar), Materials(sidecar), Shapes(sidecar))
+            {
+                Tracks = Tracks(sidecar),
+                Made = FirstMade(sidecar),
+                Slices = SlicesOf(sidecar),
+                Images = MadeImages(sidecar),
+            };
         }
         catch (FormatException)
         {
@@ -258,6 +277,51 @@ internal static class AddressSidecars
         }
 
         return tracks;
+    }
+
+    /// <summary>
+    /// An image file's slices' names, in order, as its sidecar's import block keeps them: an image of the
+    /// Sprite type cut Multiple; none for any other.
+    /// </summary>
+    private static List<string> SlicesOf(Dictionary<string, object?> sidecar)
+    {
+        var names = new List<string>();
+        if (sidecar.TryGetValue("import", out object? value) && value is Dictionary<string, object?> import
+            && import.TryGetValue("type", out object? type) && type is "sprite"
+            && import.TryGetValue("spriteMode", out object? mode) && mode is "multiple"
+            && import.TryGetValue("slices", out object? listed) && listed is List<object?> slices)
+        {
+            foreach (Dictionary<string, object?> slice in slices.OfType<Dictionary<string, object?>>())
+            {
+                if (slice.TryGetValue("name", out object? name) && name is string { Length: > 0 } named)
+                {
+                    names.Add(named);
+                }
+            }
+        }
+
+        return names;
+    }
+
+    /// <summary>The images an importer made of a file, in order, as its sidecar keeps what it made: each by its label and its slices' names.</summary>
+    private static List<AddressImage> MadeImages(Dictionary<string, object?> sidecar)
+    {
+        var images = new List<AddressImage>();
+        if (sidecar.TryGetValue("made", out object? value) && value is List<object?> listed)
+        {
+            foreach (Dictionary<string, object?> made in listed.OfType<Dictionary<string, object?>>())
+            {
+                if (made.TryGetValue("kind", out object? kind) && kind is "Image" && made.TryGetValue("label", out object? label) && label is string { Length: > 0 } labeled)
+                {
+                    List<string> slices = made.TryGetValue("slices", out object? cut) && cut is List<object?> names
+                        ? [.. names.OfType<string>().Where(name => name.Length > 0)]
+                        : [];
+                    images.Add(new AddressImage(labeled, slices));
+                }
+            }
+        }
+
+        return images;
     }
 
     /// <summary>The kind of the first thing an importer made of a file, as its sidecar keeps what it made; null for nothing.</summary>

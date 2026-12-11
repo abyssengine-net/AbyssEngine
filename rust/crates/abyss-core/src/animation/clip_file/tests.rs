@@ -183,6 +183,12 @@ fn a_frames_image_is_found_by_its_identity_where_it_has_moved() {
     index.insert(coin(), "coins/gold.png");
     file.place_images(&index);
     assert!(file.frames.iter().all(|frame| frame.image == "coins/gold.png"));
+
+    // A frame of an image an importer made of a file: the file moved, the image it names kept.
+    file.frames[0].image = "sprites/coin.ase#Sheet".to_owned();
+    index.insert(coin(), "coins/gold.ase");
+    file.place_images(&index);
+    assert_eq!(file.frames[0].image, "coins/gold.ase#Sheet");
 }
 
 #[test]

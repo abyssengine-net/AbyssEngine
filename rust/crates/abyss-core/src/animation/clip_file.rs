@@ -299,12 +299,11 @@ impl ClipFile {
         }
     }
 
-    /// Each frame's image by its path now where `index` knows its identity, or as written.
+    /// Each frame's image by its path now where `index` knows its identity, the piece of a file it
+    /// names kept, or as written.
     pub fn place_images(&mut self, index: &AssetIndex) {
         for frame in &mut self.frames {
-            if let Some(now) = frame.guid.and_then(|id| index.path_of(id)) {
-                now.clone_into(&mut frame.image);
-            }
+            frame.image = index.placed(frame.guid, &frame.image);
         }
     }
 }

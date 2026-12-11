@@ -284,6 +284,10 @@ pub enum EntryKind {
     /// A video: its file's own bytes, never compressed, which the platform's decoder reads from
     /// where they are ([`Pack::video_window`]); see [`crate::video`].
     Video = 23,
+    /// Another entry's name, its bytes the name as UTF-8: what a file a package's importer reads is
+    /// named by, standing for the first thing its import made, `art/hero.ase` for `art/hero.ase#Idle`.
+    /// A pack names it as that entry ([`Pack::named`]); it is read as nothing of its own.
+    Alias = 24,
 }
 
 impl EntryKind {
@@ -313,6 +317,7 @@ impl EntryKind {
             21 => Self::Localized,
             22 => Self::RenderTexture,
             23 => Self::Video,
+            24 => Self::Alias,
             _ => return None,
         })
     }
@@ -773,7 +778,42 @@ impl Pack {
         }
 
         let named = read.iter().enumerate().map(|(at, entry)| (entry.name.clone(), at)).collect();
-        Ok(Self { file, path: path.to_owned(), id, entries: read, named })
+        let mut pack = Self { file, path: path.to_owned(), id, entries: read, named };
+        pack.follow_aliases();
+        Ok(pack)
+    }
+
+    /// Names each [`EntryKind::Alias`] as the entry it stands for, so a load of its name reads that;
+    /// one standing for no entry, or for another alias, names nothing.
+    fn follow_aliases(&mut self) {
+        let aliases: Vec<(String, Option<String>)> = self
+            .entries
+            .iter()
+            .filter(|entry| entry.kind == EntryKind::Alias)
+            .map(|entry| {
+                let to = self.read(entry).ok().and_then(|bytes| String::from_utf8(bytes).ok());
+                (entry.name.clone(), to)
+            })
+            .collect();
+        // Each read against the names as written, so an alias of an alias stands for nothing whatever
+        // order they come in.
+        let resolved: Vec<(String, Option<usize>)> = aliases
+            .into_iter()
+            .map(|(alias, to)| {
+                let at = to.and_then(|to| self.named.get(&to).copied());
+                (alias, at.filter(|&at| self.entries[at].kind != EntryKind::Alias))
+            })
+            .collect();
+        for (alias, at) in resolved {
+            match at {
+                Some(at) => {
+                    self.named.insert(alias, at);
+                }
+                None => {
+                    self.named.remove(&alias);
+                }
+            }
+        }
     }
 
     /// The pack's identity.

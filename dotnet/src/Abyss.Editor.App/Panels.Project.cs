@@ -1590,7 +1590,7 @@ internal sealed partial class Panels
                     }
 
                     bool cut = project.IsCut(item);
-                    if (item is SliceEntryViewModel or ModelPartViewModel)
+                    if (item is SliceEntryViewModel or FilePartViewModel)
                     {
                         draw.AddRectFilled(corner, corner + tile, ImGui.GetColorU32(SliceTile), 4f);
                     }
@@ -1808,7 +1808,7 @@ internal sealed partial class Panels
                 bool faint = item is AssetEntryViewModel { Usable: false };
                 bool cut = project.IsCut(item);
 
-                ImGui.SameLine(left + (item is SliceEntryViewModel or ModelPartViewModel ? ImGui.GetFontSize() * 1.5f : 0f));
+                ImGui.SameLine(left + (item is SliceEntryViewModel or FilePartViewModel ? ImGui.GetFontSize() * 1.5f : 0f));
                 float line = ImGui.GetTextLineHeight();
                 if (Thumbnail(ImGui.GetWindowDrawList(), project, item, ImGui.GetCursorScreenPos(), line, cut))
                 {
@@ -1974,6 +1974,9 @@ internal sealed partial class Panels
         ModelPartViewModel { Kind: ModelPartKind.Material } => Icons.Sphere,
         ModelPartViewModel { Kind: ModelPartKind.Clip } => Icons.FilmStrip,
         ModelPartViewModel => Icons.Bone,
+        ImportedPartViewModel { Kind: ImportedKind.Image } => Icons.Image,
+        ImportedPartViewModel { Kind: ImportedKind.Font } => Icons.TextAa,
+        ImportedPartViewModel => Icons.File,
         _ => Icons.Folder,
     };
 

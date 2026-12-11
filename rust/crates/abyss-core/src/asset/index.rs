@@ -92,6 +92,18 @@ impl AssetIndex {
         self.paths.get(&id).map(String::as_str)
     }
 
+    /// What a reference written as `written` and by the identity `id` names now: the file where the
+    /// index says it is, the piece of it `written` names after `#` kept - `art/hero.ase#Sheet` once
+    /// the file has moved, since the identity is the file's - or `written` where the index does not
+    /// know the identity, or there is none.
+    pub fn placed(&self, id: Option<FileId>, written: &str) -> String {
+        match (id.and_then(|id| self.path_of(id)), written.split_once('#')) {
+            (Some(file), Some((_, label))) => format!("{file}#{label}"),
+            (Some(file), None) => file.to_owned(),
+            (None, _) => written.to_owned(),
+        }
+    }
+
     /// The identity of the file at `path`, if the index knows it.
     pub fn id_of(&self, path: &str) -> Option<FileId> {
         self.ids.get(&path.replace('\\', "/").to_ascii_lowercase()).copied()
@@ -125,6 +137,19 @@ mod tests {
         for not in ["", "b612", "zz12f1ee9f5e49a0b04e2e28e9f37485", &format!("{PYRAMID}0")] {
             assert_eq!(FileId::parse(not), None, "{not}");
         }
+    }
+
+    /// A reference by identity is placed where the index says its file is, the piece of the file it
+    /// names kept; as written where the index does not know it, or it has none.
+    #[test]
+    fn a_reference_keeps_the_piece_of_its_file_it_names() {
+        let index = AssetIndex::parse(&format!("{PYRAMID}\tart/moved/hero.ase\n")).unwrap();
+        let id = FileId::parse(PYRAMID);
+        assert_eq!(index.placed(id, "art/hero.ase#Sheet"), "art/moved/hero.ase#Sheet");
+        assert_eq!(index.placed(id, "art/hero.ase"), "art/moved/hero.ase");
+        assert_eq!(index.placed(None, "art/hero.ase#Sheet"), "art/hero.ase#Sheet");
+        let unknown = FileId::parse("6d33cf113bfc4cd183855291b38be3c0");
+        assert_eq!(index.placed(unknown, "art/hero.ase#Run"), "art/hero.ase#Run");
     }
 
     /// An index finds a path by identity and an identity by path, whatever the path's case; a file

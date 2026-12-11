@@ -195,26 +195,44 @@ public sealed class FileImports
         _database.IdOf(path) is { Known: true } id ? Cache.Of(id) : null;
 
     /// <summary>
-    /// The font a file's import made first, its whole path - what a sheet naming the file reads, and a
-    /// pack holds under its path - or null where its import made none, or is not there.
+    /// The font a file's import made, its whole path, where it is the first thing the import made - the
+    /// file's own, what a sheet naming the file reads, and a pack holds under its path - or null where
+    /// the import made something else first, or is not there.
     /// </summary>
     public string? FontOf(string path)
     {
-        if (Cache.Root.Length == 0 || _database.IdOf(path) is not { Known: true } id || Cache.Of(id) is not { } held)
+        if (Cache.Root.Length == 0 || _database.IdOf(path) is not { Known: true } id || Cache.Of(id) is not { Outputs: [(var label, ImportedKind.Font), ..] })
         {
             return null;
         }
 
-        foreach ((string label, ImportedKind kind) in held.Outputs)
+        string artifact = Cache.ArtifactOf(id, label, ImportedKind.Font);
+        return File.Exists(artifact) ? artifact : null;
+    }
+
+    /// <summary>
+    /// The images a file's import made, in order: each its label, its import for this computer's GPUs,
+    /// the PNG it is kept as, what is kept of it, and whether it is the file's own, the first thing the
+    /// import made; none where the import made none, or is not there.
+    /// </summary>
+    public IReadOnlyList<ImportedImageFile> ImagesOf(string path)
+    {
+        if (Cache.Root.Length == 0 || _database.IdOf(path) is not { Known: true } id || Cache.Of(id) is not { } held)
         {
-            if (kind == ImportedKind.Font)
+            return [];
+        }
+
+        List<ImportedImageFile> images = [];
+        for (int at = 0; at < held.Outputs.Count; at++)
+        {
+            (string label, ImportedKind kind) = held.Outputs[at];
+            if (kind == ImportedKind.Image && Cache.ImageOf(id, label, $"{path}#{label}") is { } info)
             {
-                string artifact = Cache.ArtifactOf(id, label, kind);
-                return File.Exists(artifact) ? artifact : null;
+                images.Add(new ImportedImageFile(label, Cache.ArtifactOf(id, label, kind), Cache.SourceOf(id, label), info, at == 0));
             }
         }
 
-        return null;
+        return images;
     }
 
     /// <summary>A number that changes whenever a file's import does, for a panel to see it has.</summary>
@@ -354,47 +372,90 @@ public sealed class FileImports
 
     /// <summary>
     /// Tells the world what a file's import made, unless it has been told it already; and writes it into
-    /// the file's sidecar, which its key is the kind of where it is addressable: the cache is this
+    /// the file's sidecar, which its keys are made of where it is addressable: the cache is this
     /// computer's alone, and a build elsewhere writes the keys from the sidecar. Nothing is written
     /// where the sidecar says so already.
     /// </summary>
+    /// <remarks>
+    /// Each image is told under <c>file#label</c>, its slices with it; the first thing the import made
+    /// is the file's own, told under the file's path too. A font is read by the file's path alone, as a
+    /// sheet's <c>@font-face</c> names it, so only a font made first is.
+    /// </remarks>
     private void Use(string path, AssetGuid id, CachedImport held)
     {
-        if (!_database.SetMade(path, held.Outputs))
+        List<MadeAsset> made = [.. held.Outputs.Select(output => new MadeAsset(output.Label, output.Kind, SlicesOf(id, path, output)))];
+        if (!_database.SetMade(path, made))
         {
             Log.Write(LogSeverity.Warning, Source, $"{path}'s sidecar could not say what its import made: {_database.Notes.LastOrDefault()}");
         }
 
-        foreach ((string label, ImportedKind kind) in held.Outputs)
+        string told = string.Join("|", held.Outputs.Select(output => output.Label + ":" + output.Kind)) + "@" + held.Hash + "@" + held.Settings;
+        if (_used.TryGetValue(path, out string? was) && was == told)
         {
-            if (kind != ImportedKind.Font)
-            {
-                continue;
-            }
-
-            string artifact = Cache.ArtifactOf(id, label, kind);
-            if (_used.TryGetValue(path, out string? told) && told == artifact + "@" + held.Hash)
-            {
-                return;
-            }
-
-            _used[path] = artifact + "@" + held.Hash;
-            _engine.Post(world =>
-            {
-                try
-                {
-                    world.UseImportedFont(path, artifact);
-                }
-                catch (AbyssException refused)
-                {
-                    Log.Write(LogSeverity.Warning, Source, $"{path}'s font could not be used: {refused.Message}");
-                }
-            });
             return;
         }
+
+        _used[path] = told;
+        for (int at = 0; at < held.Outputs.Count; at++)
+        {
+            (string label, ImportedKind kind) = held.Outputs[at];
+            string artifact = Cache.ArtifactOf(id, label, kind);
+            bool own = at == 0;
+            switch (kind)
+            {
+                case ImportedKind.Font when own:
+                    Post(path, "font", world => world.UseImportedFont(path, artifact));
+                    break;
+                case ImportedKind.Image:
+                    string named = $"{path}#{label}";
+                    if (Cache.ImageOf(id, label, named) is not { } image)
+                    {
+                        Log.Write(LogSeverity.Warning, Source, $"{named} is not where its import was kept, so it is drawn as nothing: import it again");
+                        break;
+                    }
+
+                    string? sheet = image.Settings.TextureType == ImportTextureType.Sprite ? image.SheetJson : null;
+                    Post(named, "image", world =>
+                    {
+                        foreach (string name in own ? [named, path] : (string[])[named])
+                        {
+                            world.UseImported(name, artifact, image.Settings);
+                            world.UseSpriteSheet(name, sheet);
+                        }
+                    });
+                    break;
+            }
+        }
     }
+
+    /// <summary>The slices' names of what an import made, in order: an image's, as kept beside it; none for anything else.</summary>
+    private IReadOnlyList<string> SlicesOf(AssetGuid id, string path, (string Label, ImportedKind Kind) output) =>
+        output.Kind == ImportedKind.Image && Cache.ImageOf(id, output.Label, $"{path}#{output.Label}") is { } image
+            ? [.. image.Sheet.Slices.Select(slice => slice.Name)]
+            : [];
+
+    /// <summary>Tells the world something an import made, on its thread, saying in the logs where it is refused.</summary>
+    private void Post(string name, string what, Action<World> tell) => _engine.Post(world =>
+    {
+        try
+        {
+            tell(world);
+        }
+        catch (AbyssException refused)
+        {
+            Log.Write(LogSeverity.Warning, Source, $"{name}'s {what} could not be used: {refused.Message}");
+        }
+    });
 
     private sealed record Job(string Path, AssetGuid Id, string Source, ImporterInfo Importer, string Settings, long Generation);
 
     private sealed record Landed(Job Job, CachedImport? Entry, string? Problem);
 }
+
+/// <summary>An image a file's import made, as the editor keeps it: what a build packs it from.</summary>
+/// <param name="Label">What the import calls it.</param>
+/// <param name="Artifact">Its import for this computer's GPUs, a KTX2, its whole path.</param>
+/// <param name="Source">The PNG it is kept as, its whole path: what a build imports it from for another platform.</param>
+/// <param name="Info">Its size, its settings and its slices.</param>
+/// <param name="Own">Whether it is the first thing the import made, which the file's own path names.</param>
+public sealed record ImportedImageFile(string Label, string Artifact, string Source, ImportedImageInfo Info, bool Own);

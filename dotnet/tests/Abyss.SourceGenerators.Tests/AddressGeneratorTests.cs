@@ -575,6 +575,51 @@ public sealed class AddressGeneratorTests
     }
 
     /// <summary>
+    /// A sliced sprite sheet has a key for each slice under <c>Slices</c> on its own, an image's key
+    /// itself; an image not cut Multiple, or not a sprite, has none. A file an importer made images of
+    /// is its first, with that one's slices, and a key for each image under <c>Images</c>, one it sliced
+    /// with its slices on it.
+    /// </summary>
+    [Fact]
+    public void SlicesAndImportedImagesHaveKeys()
+    {
+        const string code = """
+            namespace Space.Game;
+
+            public static class Probe
+            {
+                public static string Keys()
+                {
+                    global::Abyss.Core.ImageAddress hero = Addresses.Sprites.Hero;
+                    global::Abyss.Core.SliceAddress run = Addresses.Sprites.Hero.Slices.Run0;
+                    global::Abyss.Core.SliceAddress jump = Addresses.Sprites.Hero.Slices.JumpUp;
+                    global::Abyss.Core.ImageAddress plain = Addresses.Sprites.Plain;
+                    global::Abyss.Core.ImageAddress sheet = Addresses.Sprites.Ase;
+                    global::Abyss.Core.SliceAddress first = Addresses.Sprites.Ase.Slices.A;
+                    global::Abyss.Core.ImageAddress made = Addresses.Sprites.Ase.Images.Sheet;
+                    global::Abyss.Core.SliceAddress cut = Addresses.Sprites.Ase.Images.Sheet.Slices.B;
+                    global::Abyss.Core.ImageAddress tint = Addresses.Sprites.Ase.Images.Tint;
+                    return string.Join("|", new[] { hero.Address, run.ToString(), jump.Slice, plain.Address, sheet.Address, first.ToString(), made.Address, cut.ToString(), tint.Address, cut.Id.ToString() });
+                }
+            }
+            """;
+        (Compilation output, string generated, IReadOnlyList<Diagnostic> diagnostics) = Run(
+            code,
+            [
+                Sidecar("sprites/hero.png", "f3000000000000000000000000000001", """ "import": { "type": "sprite", "spriteMode": "multiple", "spriteSize": [64, 32], "slices": [{ "id": "00000000000000a1", "name": "Run0", "rect": [0, 0, 32, 32] }, { "id": "00000000000000a2", "name": "Jump Up", "rect": [32, 0, 32, 32] }] }, "address": "sprites/hero" """),
+                Sidecar("sprites/plain.png", "f3000000000000000000000000000002", """ "import": { "type": "sprite", "slices": [{ "id": "00000000000000a3", "name": "Unused", "rect": [0, 0, 8, 8] }] }, "address": "sprites/plain" """),
+                Sidecar("sprites/ase.sheet", "f3000000000000000000000000000003", """ "made": [{ "label": "Sheet", "kind": "Image", "slices": ["A", "B"] }, { "label": "Tint", "kind": "Image" }], "address": "sprites/ase" """),
+            ]);
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+        Assert.Equal(
+            "sprites/hero|sprites/hero, Run0|Jump Up|sprites/plain|sprites/ase|sprites/ase, A|sprites/ase#Sheet|sprites/ase#Sheet, B|sprites/ase#Tint|f3000000000000000000000000000003",
+            Call(output, "Keys"));
+        Assert.DoesNotContain("Unused", generated, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A model's meshes have keys under <c>Meshes</c> on its own, each part's by its label: a mesh
     /// drawn with one material by the mesh's name, each part of one drawn with several by the mesh's
     /// and the material's - the part's own label where it is drawn with the default - and a mesh named

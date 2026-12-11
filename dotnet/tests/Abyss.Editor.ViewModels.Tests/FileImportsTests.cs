@@ -94,7 +94,7 @@ public sealed class FileImportsTests : IDisposable
         Assert.Equal([Font], project.Fonts);
 
         // What it made, in its sidecar, for its key; and an Addressable row in its Inspector.
-        Assert.Equal([("Font", ImportedKind.Font)], database.MadeOf(Font));
+        Assert.Equal([new MadeAsset("Font", ImportedKind.Font)], database.MadeOf(Font));
         project.OpenFolder(project.FolderAt("assets/fonts")!);
         project.Picked = project.Entries.Single(entry => entry.Path == "assets/" + Font);
         Assert.Equal(Font, Assert.IsType<ImportedFileViewModel>(project.Inspected).Address?.Path);
@@ -116,7 +116,7 @@ public sealed class FileImportsTests : IDisposable
         opened.Open(_home, older, () => older.Files.Select(file => file.Path));
         opened.Importers = world.Importers();
         Assert.False(opened.Busy);
-        Assert.Equal([("Font", ImportedKind.Font)], AssetDatabase.Open(Path.Combine(_home, "assets")).MadeOf(Font));
+        Assert.Equal([new MadeAsset("Font", ImportedKind.Font)], AssetDatabase.Open(Path.Combine(_home, "assets")).MadeOf(Font));
 
         // Its page changed: imported again.
         File.WriteAllBytes(Path.Combine(_home, "assets", "fonts", "test-page.png"), Page(24));
@@ -137,6 +137,35 @@ public sealed class FileImportsTests : IDisposable
         imports.Reimport(Font);
         imports.Finish(() => { });
         Assert.Contains("test-page.png", imports.ProblemOf(Font), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// What files were imported from is kept apart from what textures were: each record written, the
+    /// other's written after it, both are there when the cache is opened again.
+    /// </summary>
+    [Fact]
+    public void ItsRecordIsKeptApartFromTheTextures()
+    {
+        var textures = new TextureCache();
+        var files = new FileImportCache();
+        Assert.True(textures.Open(_home));
+        Assert.True(files.Open(_home));
+        var texture = new AssetGuid(Guid.NewGuid());
+        var file = new AssetGuid(Guid.NewGuid());
+        var written = new DateTime(2026, 12, 11, 5, 0, 0, DateTimeKind.Utc);
+        var settings = new ImportSettings(default, ImportColor.Linear, default, default, MaxSize: 32, Compression: ImportCompression.HighQuality);
+        var made = new CachedTexture("art/a.png", 1234, written, "ab12", settings.PixelSettings(), TextureImporter.Version, new ImportedTexture(32, 16, 6, ImportedFormat.Rgba8, 2728, 64, 32));
+        textures.Record(texture, made);
+        files.Record(file, new CachedImport("fonts/test.picfont", 14, written, "cd34", typeof(PictureFontFileImporter).FullName!, 1, string.Empty, [], [("Font", ImportedKind.Font)], []));
+        textures.Record(texture, made);
+
+        var texturesAgain = new TextureCache();
+        var filesAgain = new FileImportCache();
+        Assert.True(texturesAgain.Open(_home));
+        Assert.True(filesAgain.Open(_home));
+        Assert.Equal(made, texturesAgain.Of(texture));
+        Assert.Equal("cd34", filesAgain.Of(file)?.Hash);
+        Assert.Equal([("Font", ImportedKind.Font)], filesAgain.Of(file)!.Outputs);
     }
 
     /// <summary>A page of <paramref name="width"/> x 8, white and opaque.</summary>

@@ -701,12 +701,11 @@ public sealed class AssetDatabase
     }
 
     /// <summary>
-    /// What a package's or the game's importer made of a file the last time it imported it, by label and
-    /// kind, in order, as its sidecar keeps them: what its key is the kind of. None for a file not
-    /// imported by one.
+    /// What a package's or the game's importer made of a file the last time it imported it, in order, as
+    /// its sidecar keeps them: what its keys are made of. None for a file not imported by one.
     /// </summary>
     /// <param name="path">A path relative to the root, with or without a sub-asset label.</param>
-    public IReadOnlyList<(string Label, ImportedKind Kind)> MadeOf(string path)
+    public IReadOnlyList<MadeAsset> MadeOf(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
         return NamesOf(Source(path)).Made;
@@ -717,9 +716,9 @@ public sealed class AssetDatabase
     /// written where it is what it keeps already.
     /// </summary>
     /// <param name="path">A path relative to the root.</param>
-    /// <param name="made">What it made, by label and kind, in order.</param>
+    /// <param name="made">What it made, in order.</param>
     /// <returns>Whether it is written; a complaint is in <see cref="Notes"/> where it could not be.</returns>
-    public bool SetMade(string path, IReadOnlyList<(string Label, ImportedKind Kind)> made)
+    public bool SetMade(string path, IReadOnlyList<MadeAsset> made)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(made);
@@ -1887,7 +1886,7 @@ public sealed class AssetDatabase
             ? Compact(set)
             : null;
 
-        var made = new List<(string Label, ImportedKind Kind)>();
+        var made = new List<MadeAsset>();
         if (root.TryGetProperty("made", out JsonElement listedMade) && listedMade.ValueKind == JsonValueKind.Array)
         {
             foreach (JsonElement output in listedMade.EnumerateArray())
@@ -1896,7 +1895,13 @@ public sealed class AssetDatabase
                     && output.TryGetProperty("label", out JsonElement label) && label.ValueKind == JsonValueKind.String && label.GetString() is { Length: > 0 } labeled
                     && output.TryGetProperty("kind", out JsonElement kind) && kind.ValueKind == JsonValueKind.String && Enum.TryParse(kind.GetString(), out ImportedKind kinded))
                 {
-                    made.Add((labeled, kinded));
+                    List<string> slices = [];
+                    if (output.TryGetProperty("slices", out JsonElement sliced) && sliced.ValueKind == JsonValueKind.Array)
+                    {
+                        slices.AddRange(sliced.EnumerateArray().Where(slice => slice.ValueKind == JsonValueKind.String).Select(slice => slice.GetString()!).Where(slice => slice.Length > 0));
+                    }
+
+                    made.Add(new MadeAsset(labeled, kinded, slices));
                 }
             }
         }
@@ -2560,11 +2565,22 @@ public sealed class AssetDatabase
             if (named is { Made.Count: > 0 })
             {
                 writer.WriteStartArray("made");
-                foreach ((string label, ImportedKind kind) in named.Made)
+                foreach (MadeAsset output in named.Made)
                 {
                     writer.WriteStartObject();
-                    writer.WriteString("label", label);
-                    writer.WriteString("kind", kind.ToString());
+                    writer.WriteString("label", output.Label);
+                    writer.WriteString("kind", output.Kind.ToString());
+                    if (output.Slices.Count > 0)
+                    {
+                        writer.WriteStartArray("slices");
+                        foreach (string slice in output.Slices)
+                        {
+                            writer.WriteStringValue(slice);
+                        }
+
+                        writer.WriteEndArray();
+                    }
+
                     writer.WriteEndObject();
                 }
 

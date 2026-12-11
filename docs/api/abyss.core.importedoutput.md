@@ -49,3 +49,35 @@ public string Artifact { get; init; }
 ```
 
 Where it is, its whole path.
+
+## Methods
+
+### ExtensionOf
+
+```csharp
+public static string ExtensionOf(ImportedKind kind)
+```
+
+What a thing of `kind` an import made is kept as, with its dot: `.ttf`, `.ktx2`.
+
+**Parameters**
+
+- `kind`
+
+## Constants
+
+### SourceExtension
+
+```csharp
+public const string SourceExtension = ".png"
+```
+
+What an image an import made is kept as before it is imported: a PNG, `stem.label.png`.
+
+### InfoExtension
+
+```csharp
+public const string InfoExtension = ".image.json"
+```
+
+What is kept beside an image an import made: its [`ImportedImageInfo`](abyss.core.importedimageinfo.md), `stem.label.image.json`.

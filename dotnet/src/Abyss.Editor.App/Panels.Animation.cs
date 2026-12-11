@@ -1588,7 +1588,7 @@ internal sealed partial class Panels
         {
             case SheetRowKind.Sprite when item.Index < window.Frames.Count:
                 ClipFrame frame = window.Frames[item.Index];
-                string slice = frame.Slice is ulong id && _editor.Project.Database.SpritesOf(window.ImageOf(frame)).Slice(id) is { } named ? $": {named.Name}" : string.Empty;
+                string slice = frame.Slice is ulong id && _editor.Project.SheetOf(window.ImageOf(frame)).Slice(id) is { } named ? $": {named.Name}" : string.Empty;
                 return $"{System.IO.Path.GetFileNameWithoutExtension(frame.Image)}{slice} at {when}";
             case SheetRowKind.Events when document is not null && item.Index < document.Events.Count:
                 return $"{document.Events[item.Index].Type} at {when}";

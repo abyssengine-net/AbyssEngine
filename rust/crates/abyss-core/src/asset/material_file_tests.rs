@@ -957,3 +957,23 @@ fn a_material_file_deleted_is_drawn_missing_until_it_is_back() {
     assert_eq!(world.asset_state(never).unwrap(), AssetState::Missing);
     assert!(world.missing_material("textures/stone.png").is_err());
 }
+
+/// A texture a slot names by its file's identity is found where the file is now, the piece of the
+/// file it names kept: an image an importer made of a file that has moved.
+#[test]
+fn a_texture_of_a_piece_of_a_file_keeps_the_piece_where_the_file_moved() {
+    let id = "b612f1ee9f5e49a0b04e2e28e9f37485";
+    let text = format!(
+        r#"{{ "abyssMaterial": 1, "shader": "standard", "textures": {{ "base_color_texture": "art/hero.ase#Sheet" }}, "ids": {{ "base_color_texture": "{id}" }} }}"#
+    );
+    let file = MaterialFile::parse("materials/hero.mat", &text).unwrap();
+    let index = AssetIndex::parse(&format!("{id}\tart/moved/hero.ase\n")).unwrap();
+    assert_eq!(
+        file.texture_in("base_color_texture", &index).as_deref(),
+        Some("art/moved/hero.ase#Sheet")
+    );
+    assert_eq!(
+        file.texture_in("base_color_texture", &AssetIndex::default()).as_deref(),
+        Some("art/hero.ase#Sheet")
+    );
+}

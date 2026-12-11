@@ -124,9 +124,33 @@ public partial struct BitmapFontSettings
 - An importer of a kind the engine reads itself, such as `.png` or `.ttf`, isn't used. Neither is a second importer of one extension.
 - What `Import` throws is shown in the Logs and in the file's Inspector. `context.Warn` says something and goes on.
 
-A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
+Each thing an import makes has a label, such as `Font` or `Sheet`, and is named `file#label`: `sprites/hero.ase#Sheet`. The first thing it makes is the file's own, so the file's path names it too. The Project panel shows what an import made under its file, with an image's slices after it.
 
-An importer can make fonts for now. A font made with `ImageFont` holds pictures of its letters. A sheet names it by the imported file, `src: url("/fonts/Titans.fnt")`, and its text is laid out, moved and outlined as any font's. A letter whose pixels are all white takes the text's color; one in colors, such as a gamepad button, keeps its own. Pictures and the size are at most 255 pixels.
+A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`, and each image it made has a key under `Images`. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
+
+An importer can make fonts and images for now.
+
+**Fonts.** A font made with `ImageFont` holds pictures of its letters. A sheet names it by the imported file, `src: url("/fonts/Titans.fnt")`, and its text is laid out, moved and outlined as any font's. A letter whose pixels are all white takes the text's color; one in colors, such as a gamepad button, keeps its own. Pictures and the size are at most 255 pixels.
+
+**Images.** An `ImportedImage` is made of pixels, four bytes each, or read from a picture file with `ImportedImage.Read`. It's imported as any texture is, compressed for each platform, with the settings the importer gives it. Cut slices of it with `Slice` to make a sprite sheet: a Sprite Renderer draws each slice, and each has a key.
+
+```csharp
+[Imports(".sheet", Title = "Sprite Sheet")]
+public sealed class SheetImporter : FileImporter
+{
+    public override void Import(ImportContext context)
+    {
+        ImportedImage sheet = ImportedImage.Read(context.Beside("hero.png"));
+        sheet.Filter = ImportFilter.Point;
+        sheet.PixelsPerUnit = 16;
+        sheet.Slice("Run0", x: 0, y: 0, width: 16, height: 16);
+        sheet.Slice("Run1", x: 16, y: 0, width: 16, height: 16);
+        context.AddImage("Sheet", sheet);
+    }
+}
+```
+
+The Inspector shows an imported image and the settings it was given, but has none of its own: an image setting an artist should choose belongs in the importer's settings struct.
 
 ### NuGet packages
 

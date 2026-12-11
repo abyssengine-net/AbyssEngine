@@ -494,16 +494,16 @@ pub(crate) fn image_named(
             Ok((registry.shape_image(world, shape)?, None))
         }
         serde_json::Value::Object(named) => {
-            let known = named
+            let id = named
                 .get("guid")
                 .and_then(serde_json::Value::as_str)
-                .and_then(crate::asset::index::FileId::parse)
-                .and_then(|id| registry.asset_index().path_of(id).map(str::to_owned));
-            let path = known
-                .or_else(|| {
-                    named.get("image").and_then(serde_json::Value::as_str).map(str::to_owned)
-                })
-                .ok_or_else(|| invalid("names no file"))?;
+                .and_then(crate::asset::index::FileId::parse);
+            let written = named.get("image").and_then(serde_json::Value::as_str);
+            let path = match (written, id.and_then(|id| registry.asset_index().path_of(id))) {
+                (Some(written), _) => registry.asset_index().placed(id, written),
+                (None, Some(file)) => file.to_owned(),
+                (None, None) => return Err(invalid("names no file")),
+            };
             Ok((registry.load_image(world, &path)?, Some(path)))
         }
         _ => Err(invalid("is neither none, a shape nor a file")),

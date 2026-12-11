@@ -76,6 +76,13 @@ public enum PackEntryKind : uint
 
     /// <summary>A video: its MP4 as it is, never compressed, which the platform's decoder reads from where it is in the pack, never whole.</summary>
     Video = 23,
+
+    /// <summary>
+    /// Another entry's path, as UTF-8: what a file a package's importer reads is named by, standing
+    /// for the first thing its import made - <c>art/hero.ase</c> for <c>art/hero.ase#Idle</c>. The
+    /// pack finds that entry by it, so it is read as nothing of its own.
+    /// </summary>
+    Alias = 24,
 }
 
 /// <summary>

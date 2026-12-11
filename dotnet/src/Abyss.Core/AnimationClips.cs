@@ -526,7 +526,23 @@ public sealed unsafe partial class World
     /// The image is no file's, is not cut into slices, or has no slice of that name - the message
     /// lists the ones it has - or the id names no image.
     /// </exception>
-    public bool SetSpriteImage(ulong entity, ImageId image, string slice)
+    public bool SetSpriteImage(ulong entity, ImageId image, string slice) => SetSpriteSlice(entity, image, slice);
+
+    /// <summary>
+    /// Has an entity's sprite draw <paramref name="slice"/>, a slice's key - its image loaded as
+    /// <see cref="LoadImage(ImageAddress)"/> loads it - giving it a <c>Sprite</c> if it carries none;
+    /// false where the entity is gone.
+    /// </summary>
+    /// <exception cref="AbyssException">As <see cref="SetSpriteImage(ulong, ImageId, string)"/>, and where the image cannot be loaded.</exception>
+    public bool SetSpriteImage(ulong entity, SliceAddress slice)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(slice);
+        return SetSpriteSlice(entity, LoadImage(slice.Image), slice.Slice);
+    }
+
+    /// <summary>Has an entity's sprite draw the slice called <paramref name="slice"/> of <paramref name="image"/>.</summary>
+    private bool SetSpriteSlice(ulong entity, ImageId image, string slice)
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrEmpty(slice);

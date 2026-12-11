@@ -1010,6 +1010,87 @@ pub unsafe extern "C" fn abyss_asset_release(world: *mut AbyssWorldHandle, asset
     })
 }
 
+/// The size of the picture file at `path`, read from what it says before its pixels: what a
+/// package's importer of files asks before [`abyss_picture_pixels`]. Takes no world, so it may be
+/// called from any thread. See `abyss_core::asset::pictures::size`.
+///
+/// # Safety
+///
+/// `path` must be a null-terminated UTF-8 string, and the outs valid for writing a `u32` each.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_picture_size(
+    path: *const c_char,
+    out_width: *mut u32,
+    out_height: *mut u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let path = unsafe { text_arg(path, "path") }?;
+        let (width, height) = abyss_core::asset::pictures::size(std::path::Path::new(path))?;
+        // SAFETY: forwarded to the caller's obligations on the outs.
+        unsafe { write_out(out_width, width, "out_width") }?;
+        // SAFETY: as above.
+        unsafe { write_out(out_height, height, "out_height") }
+    })
+}
+
+/// The picture file at `path` as its pixels, four bytes each, written to `out`, which must hold
+/// exactly as many as [`abyss_picture_size`] says it has. See `abyss_core::asset::pictures::pixels`.
+///
+/// # Safety
+///
+/// `path` must be a null-terminated UTF-8 string, and `out` valid for writing `capacity` bytes.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_picture_pixels(
+    path: *const c_char,
+    out: *mut u8,
+    capacity: u64,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let path = unsafe { text_arg(path, "path") }?;
+        let (width, height, pixels) =
+            abyss_core::asset::pictures::pixels(std::path::Path::new(path))?;
+        if out.is_null() || capacity != pixels.len() as u64 {
+            return Err(AbyssError::InvalidImage(format!(
+                "{path} is {width} x {height} pixels, {} bytes, and the buffer holds {capacity}",
+                pixels.len()
+            )));
+        }
+        // SAFETY: checked against `capacity` immediately above, and the caller guarantees the
+        // buffer is valid for that many bytes.
+        unsafe { core::ptr::copy_nonoverlapping(pixels.as_ptr(), out, pixels.len()) };
+        Ok(())
+    })
+}
+
+/// Writes `pixels`, `width` by `height` as [`abyss_picture_pixels`] gives them, to the file `path`
+/// as a PNG: what an image a package's importer of files makes is kept as before the editor imports
+/// it. See `abyss_core::asset::pictures::write_png`.
+///
+/// # Safety
+///
+/// `path` must be a null-terminated UTF-8 string, and `pixels` valid for reading `length` bytes.
+#[editor_only]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_picture_write_png(
+    path: *const c_char,
+    pixels: *const u8,
+    length: u64,
+    width: u32,
+    height: u32,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let path = unsafe { text_arg(path, "path") }?;
+        // SAFETY: as above.
+        let pixels = unsafe { bytes_arg(pixels, length, "pixels") }?;
+        abyss_core::asset::pictures::write_png(std::path::Path::new(path), width, height, pixels)
+    })
+}
+
 /// Writes the rectangles round each island of the image file `source` that is not clear - none
 /// narrower and shorter than `least` pixels - to `rects`, four `u32`s each, x, y, width and height
 /// from its top left corner, as many as `capacity` rectangles; how many there are to `out_count`,

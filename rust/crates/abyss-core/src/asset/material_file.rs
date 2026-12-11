@@ -192,7 +192,7 @@ impl MaterialFile {
     /// file's identity for it is, or the path the file writes where the index does not know it.
     pub fn texture_in(&self, name: &str, index: &AssetIndex) -> Option<String> {
         let written = self.texture(name)?;
-        Some(self.id(name).and_then(|id| index.path_of(id)).unwrap_or(written).to_owned())
+        Some(index.placed(self.id(name), written))
     }
 
     /// Names every file the file names by its identity as well, where `index` knows one, and

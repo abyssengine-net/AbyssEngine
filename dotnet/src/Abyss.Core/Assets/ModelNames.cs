@@ -126,8 +126,8 @@ internal sealed record ModelNames(IReadOnlyList<string> Clips, IReadOnlyList<Mes
     /// <summary>What a package's importer of the file is set to, its settings' fields as a JSON object (<see cref="FileImporter{TSettings}"/>); null where nothing is set.</summary>
     internal string? Importer { get; init; }
 
-    /// <summary>What a package's or the game's importer made of the file, by label and kind, in order: what its key is the kind of.</summary>
-    internal IReadOnlyList<(string Label, ImportedKind Kind)> Made { get; init; } = [];
+    /// <summary>What a package's or the game's importer made of the file, in order: what its keys are made of.</summary>
+    internal IReadOnlyList<MadeAsset> Made { get; init; } = [];
 
     /// <summary>Whether it keeps nothing, which a sidecar then leaves out.</summary>
     internal bool SaysNothing => Clips.Count == 0 && Meshes.Count == 0 && Materials.Count == 0 && Bakes.Count == 0 && Shapes.Count == 0 && Tracks.Count == 0 && Importer is null && Made.Count == 0;

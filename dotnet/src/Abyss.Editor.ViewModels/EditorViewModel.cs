@@ -361,6 +361,8 @@ public sealed class EditorViewModel
         AnimationWindow = new AnimationWindowViewModel(engine, () => Project.Database, () => Project.EventTypes, () => Project.CurveFields, NewFilesFolder, () => Project.Rescan(), Animated)
         {
             CurveTurns = () => Project.CurveTurns,
+            PictureFileOf = image => Project.PictureFileOf(image),
+            SheetOf = image => Project.SheetOf(image),
         };
         AnimationWindow.Changed += Commit;
         AnimationWindow.AnimatorWanted += wanted =>

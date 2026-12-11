@@ -86,6 +86,17 @@ public sealed unsafe class PackWriter : IDisposable
         }
     }
 
+    /// <summary>
+    /// Adds <paramref name="name"/> standing for the entry <paramref name="stands"/>, which the pack
+    /// then finds by either (<see cref="PackEntryKind.Alias"/>): what an imported file's own path names.
+    /// </summary>
+    /// <exception cref="AbyssException">An identity and part added already, or the bytes cannot be written.</exception>
+    public void AddAlias(AssetGuid id, uint part, string name, string stands)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(stands);
+        Add(id, part, PackEntryKind.Alias, name, System.Text.Encoding.UTF8.GetBytes(stands));
+    }
+
     /// <summary>Adds an image: its KTX2 import, with the settings it was imported with, which say how it is read and sampled.</summary>
     /// <exception cref="AbyssException">An identity and part added already, or the bytes cannot be written.</exception>
     public void AddImage(AssetGuid id, uint part, string name, ImportSettings settings, ReadOnlySpan<byte> ktx2)

@@ -211,6 +211,36 @@ fn an_image_keeps_its_settings_and_a_variant_its_switches() {
 
 /// What is not a pack this build reads is refused, saying why: another file, another version, one
 /// cut short, and an entry whose bytes are not what it says.
+/// An alias names the entry it stands for, as the file a package's importer reads is named for the
+/// first thing its import made; one standing for nothing, or for another alias, names nothing.
+#[test]
+fn an_alias_names_the_entry_it_stands_for() {
+    let scratch = Scratch::new("alias");
+    let path = scratch.file(MAIN);
+    let mut writer = PackWriter::create(&path, [0; 16]).unwrap();
+    writer.add(id(1), 0, EntryKind::Alias, "art/hero.ase", b"art/hero.ase#Idle", &[]).unwrap();
+    writer.add(id(1), 1, EntryKind::Image, "art/hero.ase#Idle", b"idle", &[]).unwrap();
+    writer.add(id(1), 2, EntryKind::Image, "art/hero.ase#Run", b"run", &[]).unwrap();
+    writer.add(id(2), 0, EntryKind::Alias, "art/gone.ase", b"art/gone.ase#Idle", &[]).unwrap();
+    writer.add(id(3), 0, EntryKind::Alias, "art/twice.ase", b"art/hero.ase", &[]).unwrap();
+    writer.finish().unwrap();
+
+    let pack = Pack::open(&path).unwrap();
+    let own = pack.named("art/hero.ase").expect("the file names its first");
+    assert_eq!((own.kind, own.part, own.name.as_str()), (EntryKind::Image, 1, "art/hero.ase#Idle"));
+    assert_eq!(pack.read(own).unwrap(), b"idle");
+    assert_eq!(pack.named("art/hero.ase#Run").map(|entry| entry.part), Some(2));
+    assert!(pack.named("art/gone.ase").is_none());
+    assert!(pack.named("art/twice.ase").is_none());
+
+    let mut packs = Packs::default();
+    packs.mount(pack);
+    assert_eq!(
+        packs.read("art/hero.ase", EntryKind::Image).unwrap().as_deref(),
+        Some(&b"idle"[..])
+    );
+}
+
 #[test]
 fn what_is_not_a_pack_is_refused() {
     let scratch = Scratch::new("refused");

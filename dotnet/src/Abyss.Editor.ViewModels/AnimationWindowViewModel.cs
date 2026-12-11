@@ -126,6 +126,8 @@ public sealed class AnimationWindowViewModel
         ArgumentNullException.ThrowIfNull(rescan);
         _engine = engine;
         _database = database;
+        PictureFileOf = image => _database().OnDisk(image);
+        SheetOf = image => _database().SpritesOf(image);
         _newFiles = newFiles;
         _rescan = rescan;
         _animated = animated ?? (_ => []);
@@ -1567,7 +1569,7 @@ public sealed class AnimationWindowViewModel
     public SourcePicture? PictureOf(string image)
     {
         ArgumentException.ThrowIfNullOrEmpty(image);
-        string full = _database().OnDisk(image);
+        string full = PictureFileOf(image);
         DateTime written;
         try
         {
@@ -1609,7 +1611,7 @@ public sealed class AnimationWindowViewModel
             return null;
         }
 
-        if (frame.Slice is not ulong id || _database().SpritesOf(image).Slice(id) is not { } slice)
+        if (frame.Slice is not ulong id || SheetOf(image).Slice(id) is not { } slice)
         {
             return (0f, 0f, 1f, 1f);
         }
@@ -1618,6 +1620,12 @@ public sealed class AnimationWindowViewModel
         float height = picture.SourceHeight;
         return (slice.X / width, slice.Y / height, (slice.X + slice.Width) / width, (slice.Y + slice.Height) / height);
     }
+
+    /// <summary>The file an image's pixels are read from, its whole path, by its path under the assets: the project's, an imported image's PNG; the file itself until it is said.</summary>
+    public Func<string, string> PictureFileOf { get; set; }
+
+    /// <summary>What an image is cut into, by its path under the assets: the project's, an imported image's slices; its sidecar's until it is said.</summary>
+    public Func<string, SpriteSheet> SheetOf { get; set; }
 
     /// <summary>The images the picked clip's frames show, where they are now, in the order they first show; at most <see cref="MostPictures"/>.</summary>
     public IReadOnlyList<string> Images => [.. Frames.Select(ImageOf).Distinct(StringComparer.OrdinalIgnoreCase).Take(MostPictures)];

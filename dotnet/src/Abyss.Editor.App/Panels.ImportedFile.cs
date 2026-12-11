@@ -70,13 +70,50 @@ internal sealed partial class Panels
             world.DrawImportSettings(shown.Name, ui, file.Settings);
         }
 
+        // What it made, a row each: an image as its picture, its size and how it is imported.
+        IReadOnlyList<ProjectItemViewModel> parts = _editor.Project.ImportedOf(file.Path);
+        float side = ImGui.GetTextLineHeight() * 3f;
         foreach ((string label, ImportedKind kind) in file.Made)
         {
-            ImGui.TextUnformatted(kind == ImportedKind.Font ? Icons.TextAa : Icons.File);
-            ImGui.SameLine();
-            ImGui.TextUnformatted(label);
-            ImGui.SameLine();
-            Said(kind.ToString());
+            ImGui.PushID(label);
+            bool focused = label == file.Focused;
+            if (focused)
+            {
+                Vector2 from = ImGui.GetCursorScreenPos();
+                float width = ImGui.GetContentRegionAvail().X;
+                float tall = kind == ImportedKind.Image ? side : ImGui.GetTextLineHeight();
+                ImGui.GetWindowDrawList().AddRectFilled(from - new Vector2(2f, 2f), from + new Vector2(width + 2f, tall + 2f), ImGui.GetColorU32(SliceTile), 4f);
+            }
+
+            ImportedImageInfo? image = kind == ImportedKind.Image ? file.ImageOf(label) : null;
+            if (image is not null && parts.OfType<ImportedPartViewModel>().FirstOrDefault(part => part.Label == label) is { } part)
+            {
+                Vector2 at = ImGui.GetCursorScreenPos();
+                if (!Thumbnail(ImGui.GetWindowDrawList(), _editor.Project, part, at, side, cut: false))
+                {
+                    ImGui.GetWindowDrawList().AddText(at, ImGui.GetColorU32(ImGuiCol.Text), Icons.Image);
+                }
+
+                ImGui.Dummy(new Vector2(side, side));
+                ImGui.SameLine();
+                ImGui.BeginGroup();
+                ImGui.TextUnformatted(label);
+                Said(image.Sheet.Slices.Count > 0
+                    ? $"Image, {image.Width} x {image.Height}, {image.Sheet.Slices.Count} slices"
+                    : $"Image, {image.Width} x {image.Height}");
+                Said($"{image.Settings.TextureType} · {image.Settings.Filter} filter · {image.Settings.Color} · {image.Settings.Wrap} wrap");
+                ImGui.EndGroup();
+            }
+            else
+            {
+                ImGui.TextUnformatted(kind == ImportedKind.Font ? Icons.TextAa : kind == ImportedKind.Image ? Icons.Image : Icons.File);
+                ImGui.SameLine();
+                ImGui.TextUnformatted(label);
+                ImGui.SameLine();
+                Said(kind.ToString());
+            }
+
+            ImGui.PopID();
         }
 
         foreach (string warning in file.Warnings)

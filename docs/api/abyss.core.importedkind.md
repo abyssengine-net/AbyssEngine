@@ -13,3 +13,4 @@ public enum ImportedKind
 | Name | Value | Description |
 | --- | --- | --- |
 | `Font` | 0 | A font, as [`ImportContext.AddFont`](abyss.core.importcontext.md#addfont) makes one. |
+| `Image` | 1 | An image, as [`ImportContext.AddImage`](abyss.core.importcontext.md#addimage) makes one. |
