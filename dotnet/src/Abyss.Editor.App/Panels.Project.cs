@@ -1976,6 +1976,7 @@ internal sealed partial class Panels
         ModelPartViewModel => Icons.Bone,
         ImportedPartViewModel { Kind: ImportedKind.Image } => Icons.Image,
         ImportedPartViewModel { Kind: ImportedKind.Font } => Icons.TextAa,
+        ImportedPartViewModel { Kind: ImportedKind.Data } => Icons.Blueprint,
         ImportedPartViewModel => Icons.File,
         _ => Icons.Folder,
     };

@@ -10,7 +10,7 @@ namespace Abyss.Core;
 /// <c>name.asset</c>, made from the Project panel's Create menu under <see cref="Menu"/>, edited in the
 /// Inspector with its fields' rows, named by an <see cref="AssetRef{T}"/> field of a component, of
 /// settings or of another data asset, packed with the game and read with
-/// <see cref="World.Data{T}"/>.
+/// <see cref="World.Data{T}(AssetRef{T})"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -43,7 +43,7 @@ public sealed class DataAssetAttribute : Attribute
 
 /// <summary>
 /// A reference to a data asset of <typeparamref name="T"/>, by its identity: a slot in the Inspector
-/// that takes only those, read with <see cref="World.Data{T}"/>. Laid out as a
+/// that takes only those, read with <see cref="World.Data{T}(AssetRef{T})"/>. Laid out as a
 /// <see cref="PrefabRef"/> is, the identity's two halves.
 /// </summary>
 /// <typeparam name="T">The kind of data asset, a struct marked <see cref="DataAssetAttribute"/>.</typeparam>
@@ -363,8 +363,11 @@ public sealed unsafe partial class World
     /// <summary>The kinds of data asset code declares, by their full names.</summary>
     private readonly Dictionary<string, RegisteredData> _dataAssets = new(StringComparer.Ordinal);
 
-    /// <summary>Each data asset read, by its identity: what <see cref="Data{T}"/> gives until <see cref="ForgetData()"/>.</summary>
+    /// <summary>Each data asset read, by its identity: what <see cref="Data{T}(AssetRef{T})"/> gives until <see cref="ForgetData()"/>.</summary>
     private readonly Dictionary<AssetGuid, (Type Kind, byte[] Bytes)> _dataRead = [];
+
+    /// <summary>Where each data asset an import made is kept in the editor, by its path, <c>items.csv#Sword</c>, and its file's own for the first.</summary>
+    private readonly Dictionary<string, string> _importedData = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Registers a kind of data asset: as a component nothing carries, so its fields are described
@@ -444,7 +447,7 @@ public sealed unsafe partial class World
         return MemoryMarshal.Read<T>(DataBytes(typeof(T), asset.Id));
     }
 
-    /// <summary>The data asset <paramref name="asset"/> names, as <see cref="Data{T}"/> reads it; false where it names nothing or nothing that can be read.</summary>
+    /// <summary>The data asset <paramref name="asset"/> names, as <see cref="Data{T}(AssetRef{T})"/> reads it; false where it names nothing or nothing that can be read.</summary>
     public bool TryData<T>(AssetRef<T> asset, out T value)
         where T : unmanaged
     {
@@ -460,7 +463,83 @@ public sealed unsafe partial class World
         }
     }
 
-    /// <summary>Has the next <see cref="Data{T}"/> of the asset <paramref name="id"/> read it again: what the editor does as its file changes.</summary>
+    /// <summary>
+    /// The data asset a key names, <c>Addresses.Items.Data.Sword</c>, read the first time it is asked
+    /// for and kept, as <see cref="Data{T}(AssetRef{T})"/> reads one: a copy of its struct.
+    /// </summary>
+    /// <remarks>Safe from any system, parallel ones included.</remarks>
+    /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is no kind of data asset registered here, or the asset is another kind, or cannot be read.</exception>
+    /// <exception cref="KeyNotFoundException">It names nothing the game has.</exception>
+    public T Data<T>(DataAddress<T> key)
+        where T : unmanaged
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(key);
+        return MemoryMarshal.Read<T>(DataBytes(typeof(T), DataIdOf(key)));
+    }
+
+    /// <summary>The data asset a key names, as <see cref="Data{T}(DataAddress{T})"/> reads it; false where it names nothing or nothing that can be read.</summary>
+    public bool TryData<T>(DataAddress<T> key, out T value)
+        where T : unmanaged
+    {
+        try
+        {
+            value = Data(key);
+            return true;
+        }
+        catch (Exception refused) when (refused is KeyNotFoundException or InvalidOperationException)
+        {
+            value = default;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Says the data asset an import made, <c>items.csv#Sword</c>, is kept at <paramref name="artifact"/>,
+    /// a <c>.asset</c> file: what a read of it reads, read again where it has been. Said of the file's
+    /// own path too for the first thing its import made. The editor's, as each import lands.
+    /// </summary>
+    /// <param name="path">What it is named: <c>items.csv#Sword</c>, or the file's own path.</param>
+    /// <param name="artifact">The whole path of the file it is kept in.</param>
+    public void UseImportedData(string path, string artifact)
+    {
+        ThrowIfDisposed();
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ArgumentException.ThrowIfNullOrEmpty(artifact);
+        lock (_assets)
+        {
+            _importedData[path] = artifact;
+            _dataRead.Clear();
+        }
+    }
+
+    /// <summary>The identity of the data asset a key names: its own, or, for a key of an address alone, what its address is the path of.</summary>
+    private AssetGuid DataIdOf<T>(DataAddress<T> key)
+        where T : unmanaged
+    {
+        if (key.Asset is { Known: true } asset)
+        {
+            return asset;
+        }
+
+        string path = PathByAddress(key.Address);
+        if (SceneLoader.Database.IdOf(path) is { Known: true } id)
+        {
+            return id;
+        }
+
+        for (int at = _catalogs.Count - 1; at >= 0; at--)
+        {
+            if (_catalogs[at].IdOf(path) is { Known: true } packed)
+            {
+                return packed;
+            }
+        }
+
+        throw new KeyNotFoundException($"No data asset the game has is at {key.Address}.");
+    }
+
+    /// <summary>Has the next <see cref="Data{T}(AssetRef{T})"/> of the asset <paramref name="id"/> read it again: what the editor does as its file changes.</summary>
     public void ForgetData(AssetGuid id)
     {
         lock (_assets)
@@ -469,7 +548,7 @@ public sealed unsafe partial class World
         }
     }
 
-    /// <summary>Has the next <see cref="Data{T}"/> of every asset read it again.</summary>
+    /// <summary>Has the next <see cref="Data{T}(AssetRef{T})"/> of every asset read it again.</summary>
     public void ForgetData()
     {
         lock (_assets)
@@ -506,7 +585,7 @@ public sealed unsafe partial class World
                 (byte[]? read, string? problem) = DataAssetBinary.Read(registered.Described, written);
                 bytes = read ?? throw new InvalidOperationException($"{path} cannot be read: {problem}.");
             }
-            else if (SceneLoader.Database.FileOf(path) is { } file && File.Exists(file))
+            else if ((_importedData.TryGetValue(path, out string? imported) ? imported : DataAssetFile.Is(path) ? SceneLoader.Database.FileOf(path) : null) is { } file && File.Exists(file))
             {
                 string text = File.ReadAllText(file);
                 if (DataAssetFile.TypeOf(text) is { } other && other != registered.Described.Name)

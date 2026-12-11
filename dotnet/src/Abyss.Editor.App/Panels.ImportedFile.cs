@@ -77,6 +77,7 @@ internal sealed partial class Panels
         {
             ImGui.PushID(label);
             bool focused = label == file.Focused;
+            DataAssetFileViewModel? data = kind == ImportedKind.Data ? file.DataOf(label) : null;
             if (focused)
             {
                 Vector2 from = ImGui.GetCursorScreenPos();
@@ -106,11 +107,25 @@ internal sealed partial class Panels
             }
             else
             {
-                ImGui.TextUnformatted(kind == ImportedKind.Font ? Icons.TextAa : kind == ImportedKind.Image ? Icons.Image : Icons.File);
+                ImGui.TextUnformatted(kind switch
+                {
+                    ImportedKind.Font => Icons.TextAa,
+                    ImportedKind.Image => Icons.Image,
+                    ImportedKind.Data => Icons.Blueprint,
+                    _ => Icons.File,
+                });
                 ImGui.SameLine();
                 ImGui.TextUnformatted(label);
                 ImGui.SameLine();
-                Said(kind.ToString());
+                Said(data?.Kind ?? kind.ToString());
+            }
+
+            // A data asset picked out shows its fields, which its next import makes again.
+            if (focused && data is not null)
+            {
+                ImGui.Indent();
+                DrawDataAssetFile(data);
+                ImGui.Unindent();
             }
 
             ImGui.PopID();

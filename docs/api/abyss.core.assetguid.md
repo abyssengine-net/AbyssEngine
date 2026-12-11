@@ -83,6 +83,19 @@ The identity of the two halves a field holds.
 - `low`
 - `high`
 
+### OfPart
+
+```csharp
+public static AssetGuid OfPart(AssetGuid file, string label)
+```
+
+The identity of what an importer made of the file `file` under `label`, `items.csv#Sword`: the same at every build and wherever the file moves, so a reference to it holds as a file's does.
+
+**Parameters**
+
+- `file`: The identity of the file imported.
+- `label`: What the import called it among what it made.
+
 ### Equals
 
 ```csharp

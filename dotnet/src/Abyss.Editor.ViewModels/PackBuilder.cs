@@ -435,7 +435,7 @@ public sealed partial class PackBuilder
             {
                 ImportSettings kept = picture.Info.Settings;
                 bool there = File.Exists(picture.Artifact);
-                made.Add(new Image($"{path}#{picture.Label}", PartId(id, picture.Label), kept, there ? picture.Artifact : null, there ? null : "its import is not there", kept.TextureType == ImportTextureType.Sprite ? picture.Info.SheetJson : null)
+                made.Add(new Image($"{path}#{picture.Label}", AssetGuid.OfPart(id, picture.Label), kept, there ? picture.Artifact : null, there ? null : "its import is not there", kept.TextureType == ImportTextureType.Sprite ? picture.Info.SheetJson : null)
                 {
                     Own = PlatformTextures.Needs(_platform, kept, TexturePlatforms.None) ? new PlatformImport(picture.Source, TexturePlatforms.None.TargetFor(_platform), null) : null,
                 });
@@ -524,6 +524,33 @@ public sealed partial class PackBuilder
             else if (!listed.Contains(path) && !database.TextImportOf(path).IsLicense && !path.EndsWith(StringTable.Extension, StringComparison.OrdinalIgnoreCase))
             {
                 skipped.Add(path);
+            }
+        }
+
+        // Each data asset an importer made of a file, named file#label with an identity of its label's,
+        // read as a file of one is; the file's own path standing for its first, as the editor has it.
+        foreach (string path in _project.ImportedData)
+        {
+            AssetGuid file = database.IdOf(path);
+            foreach (ImportedDataFile made in _project.Files?.DataOf(path) ?? [])
+            {
+                string named = $"{path}#{made.Label}";
+                if (kinds.FirstOrDefault(kind => kind.Name == made.Type) is not { } kind)
+                {
+                    dataProblems.Add($"{named} is a {made.Type}, which no script of the game's declares, so it is not packed");
+                    continue;
+                }
+
+                try
+                {
+                    (byte[] bytes, IReadOnlyList<string> problems) = DataAssetFile.Read(kind, File.ReadAllText(made.Artifact), named, database.IdOf);
+                    dataProblems.AddRange(problems);
+                    data.Add(new DataAssetFileRead(named, AssetGuid.OfPart(file, made.Label), kind, bytes) { Own = made.Own ? (path, file) : null });
+                }
+                catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+                {
+                    dataProblems.Add($"{named} could not be read, so it is not packed: {refused.Message}");
+                }
             }
         }
 
@@ -797,7 +824,7 @@ public sealed partial class PackBuilder
 
         // What each file is found by in a built game, read here with the rest; each pack lists what
         // it holds of it.
-        AssetCatalog catalog = AssetCatalog.Of(database, database.Files.Select(file => file.Path));
+        AssetCatalog catalog = AssetCatalog.Of(database, database.Files.Select(file => file.Path).Concat(data.Where(asset => asset.Own is not null || asset.Path.Contains('#')).Select(asset => asset.Path)));
         var repeated = database.Addresses
             .GroupBy(held => held.Address.Address, StringComparer.Ordinal)
             .Where(group => group.Count() > 1)
@@ -1926,6 +1953,11 @@ public sealed partial class PackBuilder
                     Step(asset.Path);
                     writer.Add(asset.Id, 0, PackEntryKind.DataAsset, asset.Path, DataAssetBinary.Write(asset.Type, asset.Bytes));
                     held.Add(asset.Path);
+                    if (asset.Own is var (own, owner))
+                    {
+                        writer.AddAlias(owner, 0, own, asset.Path);
+                        held.Add(own);
+                    }
                 }
 
                 // Each stylesheet as it is: the engine's asset server reads it out of the pack as it
@@ -2448,20 +2480,10 @@ public sealed partial class PackBuilder
 
     /// <summary>
     /// A file an importer made images of: each image as an image file is held, named <c>file#label</c>
-    /// and given an identity of its label's (<see cref="PartId"/>), and whether the file's own path names
+    /// and given an identity of its label's (<see cref="AssetGuid.OfPart"/>), and whether the file's own path names
     /// its first, the first thing the import made.
     /// </summary>
     private sealed record ImportedFile(string Path, AssetGuid Id, IReadOnlyList<Image> Images, bool OwnIsImage);
-
-    /// <summary>
-    /// The identity of what an importer made of the file <paramref name="file"/> under <paramref name="label"/>,
-    /// which a platform's import of it is kept by: the same at every build.
-    /// </summary>
-    internal static AssetGuid PartId(AssetGuid file, string label)
-    {
-        byte[] hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{file}#{label}"));
-        return new AssetGuid(new Guid(hash.AsSpan(0, 16)));
-    }
 
     /// <summary>What follows an image's path in the name of its slices' entry: <c>abyss_core::sprite::sheet::PACKED</c>.</summary>
     internal const string SheetSuffix = "#slices";
@@ -2499,7 +2521,11 @@ public sealed partial class PackBuilder
     private sealed record CompiledFor(string Switches, string Artifact, ShaderTarget Target);
 
     /// <summary>A data asset as the build read it: its path, its identity, its kind and its bytes.</summary>
-    private sealed record DataAssetFileRead(string Path, AssetGuid Id, DataAssetType Type, byte[] Bytes);
+    private sealed record DataAssetFileRead(string Path, AssetGuid Id, DataAssetType Type, byte[] Bytes)
+    {
+        /// <summary>The file an importer made it of first, by its path and identity, whose own path stands for it; null for any other.</summary>
+        public (string Path, AssetGuid Id)? Own { get; init; }
+    }
 
     private enum AssetKind
     {

@@ -76,9 +76,9 @@ public sealed class AbyssWriteAddresses : Task
         var found = new List<(string Path, string? Text)>();
         foreach (ITaskItem source in Sources)
         {
-            // Sidecars, localized assets, and the shaders themselves, whose values and textures have keys.
+            // Sidecars, localized assets, data assets, and the shaders themselves, whose values and textures have keys.
             string path = source.GetMetadata("FullPath");
-            if (!path.EndsWith(".abyss", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".localized", StringComparison.OrdinalIgnoreCase)
+            if (!path.EndsWith(".abyss", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".localized", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase)
                 && !path.EndsWith(".wesl", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".wgsl", StringComparison.OrdinalIgnoreCase))
             {
                 continue;

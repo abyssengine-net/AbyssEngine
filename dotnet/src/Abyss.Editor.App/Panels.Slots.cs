@@ -598,7 +598,7 @@ internal sealed partial class Panels
         {
             null => ((Vector4?)null, Mixed, (string?)null),
             { Known: false } => (null, $"None ({kind})", null),
-            { } held when project.Database.PathOf(held) is { } path => (Tint(path), System.IO.Path.GetFileNameWithoutExtension(path), path),
+            { } held when project.Database.PathOf(held) is { } path => (Tint(path), PartLabel(path), path),
             _ => (WarningColor, $"Missing ({kind})", null),
         };
 
@@ -610,7 +610,7 @@ internal sealed partial class Panels
             icon = Icons.Globe;
         }
 
-        if (AssetSlot(data ? "data-slot" : file ? "file-slot" : clip ? "clip-slot" : controller ? "controller-slot" : ui ? "ui-slot" : scene ? "scene-slot" : texture ? "render-texture-slot" : video ? "video-slot" : "prefab-slot", width, icon, tint, shown, dragged, choices, empty: "None", held: named) is { } picked)
+        if (AssetSlot(data ? "data-slot" : file ? "file-slot" : clip ? "clip-slot" : controller ? "controller-slot" : ui ? "ui-slot" : scene ? "scene-slot" : texture ? "render-texture-slot" : video ? "video-slot" : "prefab-slot", width, icon, tint, shown, dragged, choices, empty: "None", named: data ? PartLabel : null, held: named) is { } picked)
         {
             field.Refer(picked.Length == 0 ? AssetGuid.None : project.Database.IdOf(picked));
         }
@@ -730,7 +730,7 @@ internal sealed partial class Panels
             return;
         }
 
-        ImGui.BeginDisabled(file.Problem is not null);
+        ImGui.BeginDisabled(file.Problem is not null || file.ReadOnly);
         DrawFields(component);
         ImGui.EndDisabled();
     }

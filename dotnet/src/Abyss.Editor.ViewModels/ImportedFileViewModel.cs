@@ -16,6 +16,7 @@ public sealed class ImportedFileViewModel : InspectedFileViewModel, IImportSetti
 {
     private readonly AssetDatabase _database;
     private readonly FileImports _imports;
+    private readonly Dictionary<string, (DateTime Written, DataAssetFileViewModel Shown)> _data = new(StringComparer.Ordinal);
     private string? _saved;
     private byte[] _settings = [];
     private SettingsType? _type;
@@ -49,6 +50,45 @@ public sealed class ImportedFileViewModel : InspectedFileViewModel, IImportSetti
     /// <summary>An image the import made, its size, settings and slices as kept beside it; null for none of that label, or one not kept.</summary>
     public ImportedImageInfo? ImageOf(string label) =>
         _database.IdOf(Asset) is { Known: true } id ? _imports.Cache.ImageOf(id, label, $"{Asset}#{label}") : null;
+
+    /// <summary>The kinds of data asset the game's code declares, which a data asset the import made is shown as; none until it is said.</summary>
+    public Func<IReadOnlyList<DataAssetType>> DataAssetTypes { get; set; } = static () => [];
+
+    /// <summary>
+    /// A data asset the import made, its fields as the Inspector's rows show a component's, shown and
+    /// never changed; read again as its import is. Null for none of that label, or one not kept.
+    /// </summary>
+    /// <param name="label">What the import calls it.</param>
+    public DataAssetFileViewModel? DataOf(string label)
+    {
+        if (_imports.DataOf(Asset).FirstOrDefault(made => made.Label == label) is not { } data)
+        {
+            return null;
+        }
+
+        DateTime written = File.GetLastWriteTimeUtc(data.Artifact);
+        if (_data.TryGetValue(label, out (DateTime Written, DataAssetFileViewModel Shown) kept) && kept.Written == written)
+        {
+            return kept.Shown;
+        }
+
+        string text;
+        try
+        {
+            text = File.ReadAllText(data.Artifact);
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        var shown = new DataAssetFileViewModel($"{Path}#{label}", $"{Asset}#{label}", text, DataAssetTypes().FirstOrDefault(type => type.Name == data.Type), _database.IdOf, _database.PathOf, static _ => { })
+        {
+            ReadOnly = true,
+        };
+        _data[label] = (written, shown);
+        return shown;
+    }
 
     /// <summary>The file, by its path under the asset root.</summary>
     public string Asset { get; }

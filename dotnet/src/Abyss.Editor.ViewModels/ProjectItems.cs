@@ -140,12 +140,16 @@ public sealed class ImportedPartViewModel : FilePartViewModel
     /// <summary>An image's size, settings and slices, as its import kept them; null for anything else, or one not kept.</summary>
     public Abyss.Core.ImportedImageInfo? Picture { get; }
 
+    /// <summary>A data asset's kind, by its struct's full name, <c>Game.Weapon</c>; null for anything else, or one not kept.</summary>
+    public string? DataType { get; init; }
+
     /// <summary>What a slot names it by: <c>sprites/hero.ase#Sheet</c>.</summary>
     public override string? Reference => File.AssetPath is { } file ? $"{file}#{Label}" : null;
 
     /// <inheritdoc/>
     public override string Report => Picture is { } image
         ? $"{Name}, an image of {File.Name}, {image.Width} by {image.Height}"
+        : Kind == Abyss.Core.ImportedKind.Data ? $"{Name}, a data asset of {File.Name}"
         : $"{Name}, a {Kind.ToString().ToLowerInvariant()} of {File.Name}";
 }
 

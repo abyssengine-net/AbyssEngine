@@ -57,7 +57,7 @@ public sealed class AddressGenerator : IIncrementalGenerator
         });
 
         IncrementalValueProvider<ImmutableArray<(string Path, string? Text)>> sidecars = context.AdditionalTextsProvider
-            .Where(static file => file.Path.EndsWith(AddressSidecars.Extension, StringComparison.OrdinalIgnoreCase) || file.Path.EndsWith(AddressCodeNames.Localized, StringComparison.OrdinalIgnoreCase) || AddressSidecars.IsShader(file.Path))
+            .Where(static file => AddressSidecars.Reads(file.Path))
             .Select(static (file, cancel) => (file.Path, file.GetText(cancel)?.ToString()))
             .Collect();
 

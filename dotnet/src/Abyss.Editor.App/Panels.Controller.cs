@@ -138,10 +138,10 @@ internal sealed partial class Panels
         else
         {
             width = Named("Clip", "The clip it plays: a model's, by its name");
-            string shown = state.Clip.Length == 0 ? "None (Clip)" : ClipLabel(state.Clip);
+            string shown = state.Clip.Length == 0 ? "None (Clip)" : PartLabel(state.Clip);
             IReadOnlyList<ClipChoice> clips = animator.Clips;
             (string[] grouped, Func<string, string> group) = ClipGroups(clips);
-            if (AssetSlot("clip-slot", width, Icons.FilmStrip, null, shown, DraggedClip, grouped, empty: "None", named: ClipLabel, grouped: group, held: state.Clip) is { } picked)
+            if (AssetSlot("clip-slot", width, Icons.FilmStrip, null, shown, DraggedClip, grouped, empty: "None", named: PartLabel, grouped: group, held: state.Clip) is { } picked)
             {
                 animator.SetClip(index, picked.Length == 0 ? null : clips.FirstOrDefault(clip => clip.Path == picked));
             }
@@ -240,8 +240,8 @@ internal sealed partial class Panels
             float gap = ImGui.GetStyle().ItemSpacing.X;
             float place = MathF.Max(48f, (width - button - gap) * (blend.OnPlane ? 0.45f : 0.3f));
             float slot = MathF.Max(1f, width - button - place - (2f * gap));
-            string shown = each.Clip.Length == 0 ? "None (Clip)" : ClipLabel(each.Clip);
-            if (AssetSlot($"point-clip:{point}", slot, Icons.FilmStrip, null, shown, DraggedClip, paths, empty: "None", named: ClipLabel, grouped: group, held: each.Clip) is { } picked)
+            string shown = each.Clip.Length == 0 ? "None (Clip)" : PartLabel(each.Clip);
+            if (AssetSlot($"point-clip:{point}", slot, Icons.FilmStrip, null, shown, DraggedClip, paths, empty: "None", named: PartLabel, grouped: group, held: each.Clip) is { } picked)
             {
                 animator.SetPointClip(index, point, picked.Length == 0 ? null : clips.FirstOrDefault(clip => clip.Path == picked));
             }

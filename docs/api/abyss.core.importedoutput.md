@@ -58,7 +58,7 @@ Where it is, its whole path.
 public static string ExtensionOf(ImportedKind kind)
 ```
 
-What a thing of `kind` an import made is kept as, with its dot: `.ttf`, `.ktx2`.
+What a thing of `kind` an import made is kept as, with its dot: `.ttf`, `.ktx2`, `.asset`.
 
 **Parameters**
 

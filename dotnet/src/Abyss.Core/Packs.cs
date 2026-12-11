@@ -53,7 +53,7 @@ public enum PackEntryKind : uint
     /// <summary>A model's description, as its import wrote it, named its path and <see cref="Pack.ModelDescriptionLabel"/>: what a built game reads one of its own materials from.</summary>
     ModelDescription = 15,
 
-    /// <summary>A data asset declared in code: its struct's bytes and the field table they were written by, which <see cref="World.Data{T}"/> reads.</summary>
+    /// <summary>A data asset declared in code: its struct's bytes and the field table they were written by, which <see cref="World.Data{T}(AssetRef{T})"/> reads.</summary>
     DataAsset = 16,
 
     /// <summary>What a package worked out of a model's meshes as the editor imported it, named its path, <c>#Baked/</c> and the baker: what <see cref="World.Baked"/> reads.</summary>

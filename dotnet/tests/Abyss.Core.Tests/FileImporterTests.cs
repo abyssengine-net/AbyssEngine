@@ -67,6 +67,36 @@ public sealed class PictureSheetImporter : FileImporter
     }
 }
 
+/// <summary>
+/// An importer of a test's item table: each line of a <c>.items</c>, <c>Name Price</c>, made a
+/// <see cref="TestItem"/> of that label; a line <c>loot</c> made a <see cref="TestLoot"/>, and one
+/// <c>holder</c> what no data asset is.
+/// </summary>
+[Imports(".items", Title = "Item Table")]
+public sealed class ItemTableImporter : FileImporter
+{
+    /// <inheritdoc/>
+    public override void Import(ImportContext context)
+    {
+        foreach (string line in context.ReadText().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            string[] words = line.Split(' ');
+            switch (words[0])
+            {
+                case "loot":
+                    context.AddData("Loot", new TestLoot { Chance = 0.25f });
+                    break;
+                case "holder":
+                    context.AddData("Holder", new TestHolder());
+                    break;
+                default:
+                    context.AddData(words[0], new TestItem { Name = words[0], Price = int.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture) });
+                    break;
+            }
+        }
+    }
+}
+
 /// <summary>An importer whose import fails, as one reading a file it cannot does.</summary>
 [Imports(".broken")]
 public sealed class BrokenImporter : FileImporter
@@ -248,6 +278,47 @@ public sealed class FileImporterTests : IDisposable
         Assert.Null(again.Problem);
         Assert.Equal(sheet.Sheet.Slices.Select(slice => slice.Id), reimported.Sheet.Slices.Select(slice => slice.Id));
         Assert.Null(ImportedImageInfo.Read("{}", "fonts/test.sheet#Sheet"));
+    }
+
+    /// <summary>
+    /// A file is imported into data assets: each kept as a data asset's file is, of its kind, its fields
+    /// as they were added; an import making one of a kind no script declares as a data asset fails,
+    /// saying so, and a label is refused where the file makes something of it already.
+    /// </summary>
+    [Fact]
+    public void AFileIsImportedIntoDataAssets()
+    {
+        File.WriteAllText(Path.Combine(_root, "assets", "fonts", "shop.items"), "Axe 40\nBow 25\nloot\n");
+        using World world = World.Create();
+        TestItem.Register(world);
+        TestLoot.Register(world);
+        using var schedule = new Schedule(world);
+        schedule.ImportFiles<ItemTableImporter>();
+        string cache = Path.Combine(_root, "cache", "imports", "da");
+
+        FileImportLanded landed = Imported(world, typeof(ItemTableImporter).FullName!, "fonts/shop.items", [], cache);
+        Assert.Null(landed.Problem);
+        Assert.Equal(
+            [("Axe", ImportedKind.Data, Path.Combine(cache, "stem.Axe.asset")), ("Bow", ImportedKind.Data, Path.Combine(cache, "stem.Bow.asset")), ("Loot", ImportedKind.Data, Path.Combine(cache, "stem.Loot.asset"))],
+            landed.Outputs.Select(made => (made.Label, made.Kind, made.Artifact)));
+
+        DataAssetType item = world.DataAssetTypes().Single(kind => kind.Title == "Test Item");
+        string axe = File.ReadAllText(Path.Combine(cache, "stem.Axe.asset"));
+        Assert.Equal(item.Name, DataAssetFile.TypeOf(axe));
+        byte[] bytes = DataAssetFile.Read(item, axe, "fonts/shop.items#Axe").Bytes;
+        TestItem read = System.Runtime.InteropServices.MemoryMarshal.Read<TestItem>(bytes);
+        Assert.Equal(("Axe", 40), (read.Name.ToString(), read.Price));
+        Assert.Equal("Abyss.Core.Tests.TestLoot", DataAssetFile.TypeOf(File.ReadAllText(Path.Combine(cache, "stem.Loot.asset"))));
+
+        File.WriteAllText(Path.Combine(_root, "assets", "fonts", "held.items"), "holder\n");
+        FileImportLanded refused = Imported(world, typeof(ItemTableImporter).FullName!, "fonts/held.items", [], Path.Combine(cache, "held"));
+        Assert.Empty(refused.Outputs);
+        Assert.Contains("TestHolder is no kind of data asset", refused.Problem, StringComparison.Ordinal);
+
+        var context = new ImportContext("fonts/shop.items", Path.Combine(_root, "assets", "fonts", "shop.items"));
+        context.AddData("Axe", new TestItem());
+        Assert.Throws<ArgumentException>(() => context.AddData("Axe", new TestLoot()));
+        Assert.Throws<ArgumentException>(() => context.AddData("an axe", new TestItem()));
     }
 
     /// <summary>

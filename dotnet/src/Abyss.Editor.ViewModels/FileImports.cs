@@ -235,6 +235,31 @@ public sealed class FileImports
         return images;
     }
 
+    /// <summary>
+    /// The data assets a file's import made, in order: each its label, the <c>.asset</c> it is kept as,
+    /// its kind as that says it, and whether it is the file's own, the first thing the import made;
+    /// none where the import made none, or is not there.
+    /// </summary>
+    public IReadOnlyList<ImportedDataFile> DataOf(string path)
+    {
+        if (Cache.Root.Length == 0 || _database.IdOf(path) is not { Known: true } id || Cache.Of(id) is not { } held)
+        {
+            return [];
+        }
+
+        List<ImportedDataFile> data = [];
+        for (int at = 0; at < held.Outputs.Count; at++)
+        {
+            (string label, ImportedKind kind) = held.Outputs[at];
+            if (kind == ImportedKind.Data && KindOfData(Cache.ArtifactOf(id, label, kind)) is { } type)
+            {
+                data.Add(new ImportedDataFile(label, Cache.ArtifactOf(id, label, kind), type, at == 0));
+            }
+        }
+
+        return data;
+    }
+
     /// <summary>A number that changes whenever a file's import does, for a panel to see it has.</summary>
     public int VersionOf(string path) => _versions.GetValueOrDefault(path);
 
@@ -377,13 +402,16 @@ public sealed class FileImports
     /// where the sidecar says so already.
     /// </summary>
     /// <remarks>
-    /// Each image is told under <c>file#label</c>, its slices with it; the first thing the import made
-    /// is the file's own, told under the file's path too. A font is read by the file's path alone, as a
-    /// sheet's <c>@font-face</c> names it, so only a font made first is.
+    /// Each image and data asset is told under <c>file#label</c>, an image's slices with it; the first
+    /// thing the import made is the file's own, told under the file's path too. A font is read by the
+    /// file's path alone, as a sheet's <c>@font-face</c> names it, so only a font made first is.
     /// </remarks>
     private void Use(string path, AssetGuid id, CachedImport held)
     {
-        List<MadeAsset> made = [.. held.Outputs.Select(output => new MadeAsset(output.Label, output.Kind, SlicesOf(id, path, output)))];
+        List<MadeAsset> made = [.. held.Outputs.Select(output => new MadeAsset(output.Label, output.Kind, SlicesOf(id, path, output))
+        {
+            DataType = output.Kind == ImportedKind.Data ? KindOfData(Cache.ArtifactOf(id, output.Label, output.Kind)) : null,
+        })];
         if (!_database.SetMade(path, made))
         {
             Log.Write(LogSeverity.Warning, Source, $"{path}'s sidecar could not say what its import made: {_database.Notes.LastOrDefault()}");
@@ -424,6 +452,16 @@ public sealed class FileImports
                         }
                     });
                     break;
+                case ImportedKind.Data:
+                    string data = $"{path}#{label}";
+                    Post(data, "data asset", world =>
+                    {
+                        foreach (string name in own ? [data, path] : (string[])[data])
+                        {
+                            world.UseImportedData(name, artifact);
+                        }
+                    });
+                    break;
             }
         }
     }
@@ -433,6 +471,19 @@ public sealed class FileImports
         output.Kind == ImportedKind.Image && Cache.ImageOf(id, output.Label, $"{path}#{output.Label}") is { } image
             ? [.. image.Sheet.Slices.Select(slice => slice.Name)]
             : [];
+
+    /// <summary>The kind a data asset an import made is, by its struct's full name, as the file it is kept in says; null where it is not there, or says none.</summary>
+    private static string? KindOfData(string artifact)
+    {
+        try
+        {
+            return File.Exists(artifact) ? DataAssetFile.TypeOf(File.ReadAllText(artifact)) : null;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Tells the world something an import made, on its thread, saying in the logs where it is refused.</summary>
     private void Post(string name, string what, Action<World> tell) => _engine.Post(world =>
@@ -459,3 +510,10 @@ public sealed class FileImports
 /// <param name="Info">Its size, its settings and its slices.</param>
 /// <param name="Own">Whether it is the first thing the import made, which the file's own path names.</param>
 public sealed record ImportedImageFile(string Label, string Artifact, string Source, ImportedImageInfo Info, bool Own);
+
+/// <summary>A data asset a file's import made, as the editor keeps it: what a build packs it from.</summary>
+/// <param name="Label">What the import calls it.</param>
+/// <param name="Artifact">The <c>.asset</c> it is kept as, its whole path.</param>
+/// <param name="Type">Its kind, by its struct's full name: <c>Game.Weapon</c>.</param>
+/// <param name="Own">Whether it is the first thing the import made, which the file's own path names.</param>
+public sealed record ImportedDataFile(string Label, string Artifact, string Type, bool Own);

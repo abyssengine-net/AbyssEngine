@@ -234,6 +234,8 @@ public partial struct Weapon
 
 **Create ▸ Combat ▸ Weapon** makes a `.asset` file. A component names one with an `AssetRef<Weapon>` field, and a system reads it with `context.Assets.Data(wielder.Held)`.
 
+Tick a data asset **Addressable** to read it from code by its key, typed by its kind: `context.Assets.Data(Addresses.Items.Sword)` gives a `Weapon`. A package's importer can make data assets too, such as one for each row of a spreadsheet (see [Importers of files](../packages/making.md#importers-of-files)).
+
 ## Code that is not a system
 
 A system runs once a frame and returns, so it can't wait. For work that takes time, such as a download, use a flow, a plugin hook or a service. They run on the engine thread between frames.

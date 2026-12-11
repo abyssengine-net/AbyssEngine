@@ -71,8 +71,10 @@ The build writes a typed **key** into your code for each addressable asset. `Add
 | `fonts/titans.fnt`, imported into a font by a package | `Addresses.Fonts.Titans` |
 | A slice `Run0` of `sprites/hero.png`, cut into sprites | `Addresses.Sprites.Hero.Slices.Run0` |
 | An image `Sheet` a package's importer made of `sprites/hero.ase` | `Addresses.Sprites.Hero.Images.Sheet` |
+| `items/sword.asset`, a data asset | `Addresses.Items.Sword` |
+| A data asset `Axe` a package's importer made of `items/weapons.items` | `Addresses.Items.Weapons.Data.Axe` |
 
-The Inspector shows an addressable asset's key under **Group**, ready to copy. Keys have types, such as `PrefabAddress` and `ClipAddress`, so passing a clip where a prefab goes doesn't compile. A file a package's importer reads gets the key of what its import made first, such as a `FontAddress` or an `ImageAddress`, once the editor has imported it. Loading by a string is build error `ABYSS026`.
+The Inspector shows an addressable asset's key under **Group**, ready to copy. Keys have types, such as `PrefabAddress` and `ClipAddress`, so passing a clip where a prefab goes doesn't compile. A data asset's key is typed by its kind, such as `DataAddress<Weapon>`. A file a package's importer reads gets the key of what its import made first, such as a `FontAddress` or an `ImageAddress`, once the editor has imported it. Loading by a string is build error `ABYSS026`.
 
 The keys are in `obj/abyss/Addresses.g.cs`. The editor rewrites that file as you add, rename or move assets, so your code editor shows new keys right away. The build writes it again before it compiles.
 

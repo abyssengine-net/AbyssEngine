@@ -1700,7 +1700,8 @@ public sealed class ProjectViewModel
 
     /// <summary>
     /// Every data asset of the kind <paramref name="type"/> names - its struct's full name - under the
-    /// assets, by its path there, in order: what a slot of that kind offers.
+    /// assets, by its path there, in order, and then each an importer made, <c>items.csv#Sword</c>: what a
+    /// slot of that kind offers.
     /// </summary>
     public IReadOnlyList<string> DataAssets(string type)
     {
@@ -1708,7 +1709,13 @@ public sealed class ProjectViewModel
         return [.. _entries
             .Where(entry => entry.IsDataAsset && entry.AssetPath is not null && KindOfData(entry.Path) == type)
             .Select(entry => entry.AssetPath!)
-            .Order(GameFirst)];
+            .Order(GameFirst),
+            .. _entries
+            .Where(entry => entry.Flavor == AssetFlavor.Imported)
+            .SelectMany(ImportedOf)
+            .OfType<ImportedPartViewModel>()
+            .Where(part => part.Kind == Abyss.Core.ImportedKind.Data && part.DataType == type && part.Reference is not null)
+            .Select(part => part.Reference!)];
     }
 
     /// <summary>The kind a data asset's file says it is, by its struct's full name; null for a file that does not say.</summary>
@@ -1798,14 +1805,18 @@ public sealed class ProjectViewModel
         }
     }
 
+    /// <summary>Every file an importer made images of, by its path under the assets, in order: what a pack holds each image of.</summary>
+    public IReadOnlyList<string> ImportedImages =>
+        AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind == ImportedKind.Image) == true);
+
+    /// <summary>Every file an importer made data assets of, by its path under the assets, in order: what a pack holds each data asset of.</summary>
+    public IReadOnlyList<string> ImportedData =>
+        AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind == ImportedKind.Data) == true);
+
     /// <summary>
     /// Every font under the assets, by its path there, in order: what a pack holds where a stylesheet
     /// names it. A file an importer made a font of is one (<see cref="FileImports.FontOf"/>).
     /// </summary>
-    public IReadOnlyList<string> ImportedImages =>
-        AssetsWhere(entry => entry.Flavor == AssetFlavor.Imported && Files?.Imported(entry.AssetPath!)?.Outputs.Any(output => output.Kind == ImportedKind.Image) == true);
-
-    /// <summary>Every font: each font file, and each file an importer made a font of first, by its path under the assets.</summary>
     public IReadOnlyList<string> Fonts =>
         AssetsWhere(entry => entry.IsFont || (entry.Flavor == AssetFlavor.Imported && Files?.FontOf(entry.AssetPath!) is not null));
 
@@ -3276,10 +3287,14 @@ public sealed class ProjectViewModel
 
         List<ProjectItemViewModel> items = [];
         AssetGuid id = _database.IdOf(path);
+        IReadOnlyList<ImportedDataFile> data = imports.DataOf(path);
         foreach ((string label, Abyss.Core.ImportedKind kind) in imports.Imported(path)?.Outputs ?? [])
         {
             Abyss.Core.ImportedImageInfo? image = kind == Abyss.Core.ImportedKind.Image ? imports.Cache.ImageOf(id, label, $"{path}#{label}") : null;
-            var part = new ImportedPartViewModel(file, label, kind, image);
+            var part = new ImportedPartViewModel(file, label, kind, image)
+            {
+                DataType = kind == Abyss.Core.ImportedKind.Data ? data.FirstOrDefault(made => made.Label == label)?.Type : null,
+            };
             _partItems[part.Path] = part;
             items.Add(part);
             if (image is { Settings.TextureType: Abyss.Core.ImportTextureType.Sprite, Sheet.Cut: true })
@@ -3455,20 +3470,20 @@ public sealed class ProjectViewModel
                 change => DataEdited?.Invoke(change)),
             { IsRust: true } rust => new ScriptViewModel(rust.Path, OnDisk(rust.Path), null, RequestOpen, "Rust"),
             { IsWebScript: true } web => new ScriptViewModel(web.Path, OnDisk(web.Path), null, RequestOpen, "JavaScript"),
-            { Flavor: AssetFlavor.Imported, AssetPath: { } imported } when _database.Root.Length > 0 && Files is { } files => new ImportedFileViewModel(_database, entry.Path, imported, files),
+            { Flavor: AssetFlavor.Imported, AssetPath: { } imported } when _database.Root.Length > 0 && Files is { } files => new ImportedFileViewModel(_database, entry.Path, imported, files) { DataAssetTypes = () => DataAssetTypes },
             { IsText: true, AssetPath: { } text } when _database.Root.Length > 0 => new TextFileViewModel(_database, entry.Path, text, OnDisk(entry.Path), RequestOpen),
             { AssetPath: { } asset } when _database.Root.Length > 0 => new ImportViewModel(_database, asset, entry.Flavor, Textures, Models) { EventTypes = () => EventTypes, CurveFields = () => CurveFields, ModelFiles = () => ModelFiles, ClipsRenamed = (model, renamed) => ClipsRenamed?.Invoke(model, renamed) },
             _ => null,
         };
 
         // What a pack holds can be loaded by an address: an image, a model, a material, a prefab, a
-        // scene and a font, a file an importer made one of among them, each with its row under the
-        // header; and a string table, whose group says whether
+        // scene, a font and a data asset, a file an importer made one of among them, each with its row
+        // under the header; and a string table, whose group says whether
         // its strings ship or are downloaded, a language at a time.
         if (inspected is not null
             && _database.Root.Length > 0
             && entry is { AssetPath: { } held }
-            && (entry.Flavor is AssetFlavor.Image or AssetFlavor.Model or AssetFlavor.Material or AssetFlavor.Prefab or AssetFlavor.Scene or AssetFlavor.Audio or AssetFlavor.Controller or AssetFlavor.AnimationClip or AssetFlavor.Localized or AssetFlavor.RenderTexture or AssetFlavor.Video or AssetFlavor.Font or AssetFlavor.Imported || entry.IsStringTable))
+            && (entry.Flavor is AssetFlavor.Image or AssetFlavor.Model or AssetFlavor.Material or AssetFlavor.Prefab or AssetFlavor.Scene or AssetFlavor.Audio or AssetFlavor.Controller or AssetFlavor.AnimationClip or AssetFlavor.Localized or AssetFlavor.RenderTexture or AssetFlavor.Video or AssetFlavor.Font or AssetFlavor.DataAsset or AssetFlavor.Imported || entry.IsStringTable))
         {
             inspected.Address = new AddressViewModel(_database, held, _home);
         }

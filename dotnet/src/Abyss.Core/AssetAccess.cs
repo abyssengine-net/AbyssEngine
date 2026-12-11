@@ -189,6 +189,14 @@ public readonly struct AssetAccess
     public bool TryData<T>(AssetRef<T> asset, out T value)
         where T : unmanaged => _world.TryData(asset, out value);
 
+    /// <inheritdoc cref="World.Data{T}(DataAddress{T})"/>
+    public T Data<T>(DataAddress<T> key)
+        where T : unmanaged => _world.Data(key);
+
+    /// <inheritdoc cref="World.TryData{T}(DataAddress{T}, out T)"/>
+    public bool TryData<T>(DataAddress<T> key, out T value)
+        where T : unmanaged => _world.TryData(key, out value);
+
     /// <summary>Starts loading every addressable prefab and model carrying a label, by the label's name the build wrote - <c>Labels.Animals</c>; see <see cref="World.LoadPrefabs(LabelName)"/>.</summary>
     /// <param name="label">The label.</param>
     public IReadOnlyList<PrefabId> LoadPrefabs(LabelName label) => _world.LoadPrefabs(label);

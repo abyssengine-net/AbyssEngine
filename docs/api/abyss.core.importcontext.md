@@ -98,6 +98,27 @@ Makes an image of `image`, named `file#label`: a texture as any image file is, i
 
 - `ArgumentException`: The label is not one, or the file makes one of that label already.
 
+### AddData\<T\>
+
+```csharp
+public void AddData<T>(string label, in T data) where T : unmanaged
+```
+
+Makes a data asset of `data`, named `file#label`: one as a `.asset` file of `T` is, which an [`AssetRef<T>`](abyss.core.assetref-1.md) slot takes and [`World.Data`](abyss.core.world.md#datat) reads. The file's first is what the file's path names.
+
+**Type parameters**
+
+- `T`: The kind of data asset: a struct marked [`DataAssetAttribute`](abyss.core.dataassetattribute.md); the import fails for any other.
+
+**Parameters**
+
+- `label`: What it is called among what the file makes: letters, digits, dashes and underscores.
+- `data`: Its fields, as they are when it is added.
+
+**Exceptions**
+
+- `ArgumentException`: The label is not one, or the file makes one of that label already.
+
 ### Warn
 
 ```csharp

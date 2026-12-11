@@ -126,7 +126,7 @@ public static class AddressesSource
                 : $"/// <summary>{Escape(entry.Address)}: {Escape(entry.Path)}.</summary>");
             writer.Line(key.Type is { } type
                 ? $"{access} static readonly {type} {key.Name} = new();"
-                : $"{access} static readonly global::Abyss.Core.{AddressCodeNames.TypeOf(entry.Kind)} {key.Name} = new({Literal(entry.Address)}, {Literal(entry.Id)});");
+                : $"{access} static readonly {AddressCodeNames.KeyTypeOf(entry)} {key.Name} = new({Literal(entry.Address)}, {Literal(entry.Id)});");
         }
 
         foreach (AddressKey key in at.Keys.Where(key => key.Type is not null))
@@ -148,6 +148,12 @@ public static class AddressesSource
             if (entry.Kind == AddressKind.Image)
             {
                 Image(writer, key, access);
+                continue;
+            }
+
+            if (entry.Kind == AddressKind.Data)
+            {
+                Data(writer, key, access);
                 continue;
             }
 
@@ -198,12 +204,13 @@ public static class AddressesSource
 
     /// <summary>
     /// A sliced image's own type, or an imported file's whose import made an image first: an
-    /// <c>ImageAddress</c> itself, with a key for each of its slices, and for each image the import made.
+    /// <c>ImageAddress</c> itself, with a key for each of its slices, and for each image and data asset
+    /// the import made.
     /// </summary>
     private static void Image(IndentedWriter writer, AddressKey key, string access)
     {
         AddressEntry entry = key.Entry;
-        writer.Line($"/// <summary>The key of {Escape(entry.Address)}, an <c>ImageAddress</c> itself{(key.Slices.Count > 0 ? ", its slices" : string.Empty)}{(key.Images.Count > 0 ? ", and the images its import made" : string.Empty)}.</summary>");
+        writer.Line($"/// <summary>The key of {Escape(entry.Address)}, an <c>ImageAddress</c> itself{(key.Slices.Count > 0 ? ", its slices" : string.Empty)}{(key.Images.Count > 0 || key.Data.Count > 0 ? ", and what its import made" : string.Empty)}.</summary>");
         writer.Line($"{access} sealed class {key.Type} : global::Abyss.Core.ImageAddress");
         writer.Open();
         writer.Line($"internal {key.Type}()");
@@ -217,6 +224,66 @@ public static class AddressesSource
             Slices(writer, key.Name, entry.Address, entry.Id, key.Slices, access);
         }
 
+        ImageParts(writer, key, access);
+        DataParts(writer, key, access);
+        writer.Close();
+    }
+
+    /// <summary>
+    /// An imported file's own type whose import made a data asset first: a <c>DataAddress</c> of that
+    /// asset's kind itself, with a key for each data asset and each image the import made.
+    /// </summary>
+    private static void Data(IndentedWriter writer, AddressKey key, string access)
+    {
+        AddressEntry entry = key.Entry;
+        writer.Line($"/// <summary>The key of {Escape(entry.Address)}, a <c>DataAddress</c> itself, and what its import made.</summary>");
+        writer.Line($"{access} sealed class {key.Type} : {AddressCodeNames.KeyTypeOf(entry)}");
+        writer.Open();
+        writer.Line($"internal {key.Type}()");
+        writer.Indent();
+        writer.Line($": base({Literal(entry.Address)}, {Literal(entry.Id)})");
+        writer.Outdent();
+        writer.Open();
+        writer.Close();
+        DataParts(writer, key, access);
+        ImageParts(writer, key, access);
+        writer.Close();
+    }
+
+    /// <summary>The keys of the data assets an import made, under <c>Data</c> on the file's own, each typed by its kind.</summary>
+    private static void DataParts(IndentedWriter writer, AddressKey key, string access)
+    {
+        if (key.Data.Count == 0)
+        {
+            return;
+        }
+
+        AddressEntry entry = key.Entry;
+        writer.Blank();
+        writer.Line($"/// <summary>The data assets the import of {Escape(entry.Address)} made, a key each: <c>context.Assets.Data({key.Name}.{AddressCodeNames.DataParts}.{key.Data[0].Name})</c>.</summary>");
+        writer.Line($"{access} {AddressCodeNames.DataKeys} {AddressCodeNames.DataParts} {{ get; }} = new();");
+        writer.Blank();
+        writer.Line($"/// <summary>The keys of the data assets the import of {Escape(entry.Address)} made.</summary>");
+        writer.Line($"{access} sealed class {AddressCodeNames.DataKeys}");
+        writer.Open();
+        writer.Line($"internal {AddressCodeNames.DataKeys}()");
+        writer.Open();
+        writer.Close();
+        foreach ((string label, string name, string type) in key.Data)
+        {
+            string address = entry.Address + "#" + label;
+            writer.Blank();
+            writer.Line($"/// <summary>{Escape(label)}: {Escape(address)}.</summary>");
+            writer.Line($"{access} global::Abyss.Core.DataAddress<{type}> {name} {{ get; }} = new({Literal(address)}, {Literal(entry.Id)});");
+        }
+
+        writer.Close();
+    }
+
+    /// <summary>The keys of the images an import made, under <c>Images</c> on the file's own, a sliced one's with its slices.</summary>
+    private static void ImageParts(IndentedWriter writer, AddressKey key, string access)
+    {
+        AddressEntry entry = key.Entry;
         if (key.Images.Count > 0)
         {
             writer.Blank();
@@ -257,8 +324,6 @@ public static class AddressesSource
 
             writer.Close();
         }
-
-        writer.Close();
     }
 
     /// <summary>A sliced image's slices' keys, under <c>Slices</c> on its own.</summary>

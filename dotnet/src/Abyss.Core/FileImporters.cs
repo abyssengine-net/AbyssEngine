@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -200,6 +201,24 @@ public sealed partial class ImportContext
         ArgumentNullException.ThrowIfNull(image);
         Label(label);
         _made.Add((label, ImportedKind.Image, image));
+    }
+
+    /// <summary>
+    /// Makes a data asset of <paramref name="data"/>, named <c>file#label</c>: one as a <c>.asset</c>
+    /// file of <typeparamref name="T"/> is, which an <see cref="AssetRef{T}"/> slot takes and
+    /// <see cref="World.Data{T}(AssetRef{T})"/> reads. The file's first is what the file's path names.
+    /// </summary>
+    /// <typeparam name="T">The kind of data asset: a struct marked <see cref="DataAssetAttribute"/>; the import fails for any other.</typeparam>
+    /// <param name="label">What it is called among what the file makes: letters, digits, dashes and underscores.</param>
+    /// <param name="data">Its fields, as they are when it is added.</param>
+    /// <exception cref="ArgumentException">The label is not one, or the file makes one of that label already.</exception>
+    public void AddData<T>(string label, in T data)
+        where T : unmanaged
+    {
+        Label(label);
+        byte[] bytes = new byte[Unsafe.SizeOf<T>()];
+        MemoryMarshal.Write(bytes, in data);
+        _made.Add((label, ImportedKind.Data, new ImportedData(typeof(T), bytes)));
     }
 
     /// <summary>Says something of the file the import goes on past, in the editor's logs and its Inspector: a page with no letters.</summary>
@@ -434,7 +453,13 @@ public enum ImportedKind
 
     /// <summary>An image, as <see cref="ImportContext.AddImage"/> makes one.</summary>
     Image,
+
+    /// <summary>A data asset, as <see cref="ImportContext.AddData{T}"/> makes one.</summary>
+    Data,
 }
+
+/// <summary>A data asset an importer made: its struct's type and its bytes.</summary>
+internal sealed record ImportedData(Type Type, byte[] Bytes);
 
 /// <summary>Something an import made: its label, its kind, and where it is written.</summary>
 /// <param name="Label">What it is called among what the file makes.</param>
@@ -448,18 +473,20 @@ public sealed record ImportedOutput(string Label, ImportedKind Kind, string Arti
     /// <summary>What is kept beside an image an import made: its <see cref="ImportedImageInfo"/>, <c>stem.label.image.json</c>.</summary>
     public const string InfoExtension = ".image.json";
 
-    /// <summary>What a thing of <paramref name="kind"/> an import made is kept as, with its dot: <c>.ttf</c>, <c>.ktx2</c>.</summary>
+    /// <summary>What a thing of <paramref name="kind"/> an import made is kept as, with its dot: <c>.ttf</c>, <c>.ktx2</c>, <c>.asset</c>.</summary>
     public static string ExtensionOf(ImportedKind kind) => kind switch
     {
         ImportedKind.Font => ".ttf",
         ImportedKind.Image => ".ktx2",
+        ImportedKind.Data => DataAssetFile.Extension,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no kind an import makes"),
     };
 }
 
 /// <summary>
-/// Something an import made, as the file's sidecar keeps it: its label, its kind, and an image's slices
-/// by their names, in order - what its keys are made of where the file is addressable.
+/// Something an import made, as the file's sidecar keeps it: its label, its kind, an image's slices by
+/// their names, in order, and a data asset's kind - what its keys are made of where the file is
+/// addressable.
 /// </summary>
 /// <param name="Label">What it is called among what the file makes.</param>
 /// <param name="Kind">What it is.</param>
@@ -472,9 +499,12 @@ public sealed record MadeAsset(string Label, ImportedKind Kind, IReadOnlyList<st
     {
     }
 
+    /// <summary>A data asset's kind, by its struct's full name: <c>Game.Weapon</c>; null for anything but a data asset.</summary>
+    public string? DataType { get; init; }
+
     /// <inheritdoc/>
     public bool Equals(MadeAsset? other) =>
-        other is not null && Label == other.Label && Kind == other.Kind && Slices.SequenceEqual(other.Slices, StringComparer.Ordinal);
+        other is not null && Label == other.Label && Kind == other.Kind && DataType == other.DataType && Slices.SequenceEqual(other.Slices, StringComparer.Ordinal);
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(Label, Kind, Slices.Count);
@@ -586,7 +616,9 @@ public sealed partial class World
             importer = _importerList.Find(held => held.Info.Name == job.Importer);
         }
 
-        return Browser.OffFrame(() => done(RunImport(importer, job)));
+        // The kinds of data asset as they are now, which what it makes is written as, off this thread.
+        Dictionary<Type, DataAssetType> kinds = _dataAssets.Values.ToDictionary(held => held.Type, held => held.Described);
+        return Browser.OffFrame(() => done(RunImport(importer, job, kinds)));
     }
 
     /// <summary>
@@ -712,7 +744,7 @@ public sealed partial class World
     }
 
     /// <summary>One import, on a thread of its own: the importer run, then each thing it made written.</summary>
-    private static FileImportLanded RunImport(Importer? importer, FileImportJob job)
+    private static FileImportLanded RunImport(Importer? importer, FileImportJob job, Dictionary<Type, DataAssetType> kinds)
     {
         if (importer is null)
         {
@@ -740,6 +772,11 @@ public sealed partial class World
                         image.WritePng(stem + ImportedOutput.SourceExtension);
                         TextureImporter.Import(stem + ImportedOutput.SourceExtension, image.Settings, artifact);
                         File.WriteAllText(stem + ImportedOutput.InfoExtension, new ImportedImageInfo(image.Width, image.Height, image.Settings, image.Sheet).ToJson());
+                        break;
+                    case ImportedData data:
+                        DataAssetType described = kinds.GetValueOrDefault(data.Type)
+                            ?? throw new InvalidOperationException($"{data.Type.Name} is no kind of data asset: mark it [DataAsset], and build the code with the engine's source generator.");
+                        File.WriteAllText(artifact, DataAssetFile.Write(described, data.Bytes));
                         break;
                 }
 

@@ -266,11 +266,11 @@ internal sealed partial class Panels
         return (paths, path => groups.GetValueOrDefault(path, ClipFiles));
     }
 
-    /// <summary>A clip's path as a state's row and its slot read it: <c>fox › Walk</c>.</summary>
-    private static string ClipLabel(string clip)
+    /// <summary>A file's path, or a part of one's, as a row and a slot read it: <c>sword</c>, <c>fox › Walk</c>.</summary>
+    private static string PartLabel(string path)
     {
-        int at = clip.IndexOf('#', StringComparison.Ordinal);
-        return at < 0 ? System.IO.Path.GetFileNameWithoutExtension(clip) : $"{System.IO.Path.GetFileNameWithoutExtension(clip[..at])} › {clip[(at + 1)..]}";
+        int at = path.IndexOf('#', StringComparison.Ordinal);
+        return at < 0 ? System.IO.Path.GetFileNameWithoutExtension(path) : $"{System.IO.Path.GetFileNameWithoutExtension(path[..at])} › {path[(at + 1)..]}";
     }
 
     /// <summary>One state of the Animator panel's list; see <see cref="DrawAnimator"/>.</summary>
@@ -364,7 +364,7 @@ internal sealed partial class Panels
         }
         else if (state.Clip.Length > 0)
         {
-            ImGui.TextUnformatted($"{Icons.FilmStrip} {ClipLabel(state.Clip)}");
+            ImGui.TextUnformatted($"{Icons.FilmStrip} {PartLabel(state.Clip)}");
         }
         else
         {

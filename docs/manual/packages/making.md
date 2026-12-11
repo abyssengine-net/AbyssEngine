@@ -126,9 +126,9 @@ public partial struct BitmapFontSettings
 
 Each thing an import makes has a label, such as `Font` or `Sheet`, and is named `file#label`: `sprites/hero.ase#Sheet`. The first thing it makes is the file's own, so the file's path names it too. The Project panel shows what an import made under its file, with an image's slices after it.
 
-A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`, and each image it made has a key under `Images`. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
+A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`, each image it made has a key under `Images`, and each data asset one under `Data`. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
 
-An importer can make fonts and images for now.
+An importer can make fonts, images and data assets for now.
 
 **Fonts.** A font made with `ImageFont` holds pictures of its letters. A sheet names it by the imported file, `src: url("/fonts/Titans.fnt")`, and its text is laid out, moved and outlined as any font's. A letter whose pixels are all white takes the text's color; one in colors, such as a gamepad button, keeps its own. Pictures and the size are at most 255 pixels.
 
@@ -151,6 +151,25 @@ public sealed class SheetImporter : FileImporter
 ```
 
 The Inspector shows an imported image and the settings it was given, but has none of its own: an image setting an artist should choose belongs in the importer's settings struct.
+
+**Data assets.** `AddData` makes a data asset of a struct marked `[DataAsset]` (see [Data assets declared in code](../concepts/csharp.md#data-assets-declared-in-code)), such as a row of a spreadsheet each. A slot of its kind offers it, an `AssetRef<T>` field names it, and code reads it with `context.Assets.Data(...)` as it reads a `.asset` file. The Inspector shows its fields, but they can't be changed there: the next import makes them again.
+
+```csharp
+[Imports(".items", Title = "Item Table")]
+public sealed class ItemTableImporter : FileImporter
+{
+    public override void Import(ImportContext context)
+    {
+        foreach (string line in context.ReadText().Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] cells = line.Split(',');
+            context.AddData(cells[0], new Weapon { Damage = int.Parse(cells[1]) });
+        }
+    }
+}
+```
+
+A row `Sword,12` of `items/weapons.items` is then `Addresses.Items.Weapons.Data.Sword`, a `DataAddress<Weapon>`.
 
 ### NuGet packages
 

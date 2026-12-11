@@ -31,12 +31,21 @@ internal static class AddressSidecars
         /// <summary>The kind of the first thing an importer made of the file, <c>Font</c>; null for none.</summary>
         internal string? Made { get; init; }
 
+        /// <summary>The kind of the first thing an importer made of the file where it is a data asset, as its key's type names it; null for none.</summary>
+        internal string? MadeType { get; init; }
+
         /// <summary>A sliced image file's slices' names, in order.</summary>
         internal List<string> Slices { get; init; } = [];
 
         /// <summary>The images an importer made of the file, in order.</summary>
         internal List<AddressImage> Images { get; init; } = [];
+
+        /// <summary>The data assets an importer made of the file, in order.</summary>
+        internal List<AddressData> Data { get; init; } = [];
     }
+
+    /// <summary>A data asset's file's extension, whose text says its kind.</summary>
+    private const string DataAsset = ".asset";
 
     /// <summary>What the sidecars under <paramref name="assets"/> say; nothing where the assets are not named.</summary>
     internal static AddressProject Read(IEnumerable<(string Path, string? Text)> found, string? assets)
@@ -50,8 +59,10 @@ internal static class AddressSidecars
         string root = Normal(assets).TrimEnd('/') + "/";
         var held = new Dictionary<string, Held>(StringComparer.OrdinalIgnoreCase);
 
-        // What each localized asset shows by default, which its key is the kind of.
+        // What each localized asset shows by default, which its key is the kind of, and the kind of
+        // each data asset's file, which its key is typed by.
         var defaults = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var kinds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach ((string path, string? text) in found)
         {
             string normal = Normal(path);
@@ -59,6 +70,12 @@ internal static class AddressSidecars
                 && DefaultOf(text) is { } shown)
             {
                 defaults[normal.Substring(root.Length)] = shown;
+            }
+
+            if (text is not null && normal.EndsWith(DataAsset, StringComparison.OrdinalIgnoreCase) && normal.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+                && AddressCodeNames.DataTypeName(KindOfData(text)) is { } typed)
+            {
+                kinds[normal.Substring(root.Length)] = typed;
             }
         }
 
@@ -123,17 +140,31 @@ internal static class AddressSidecars
                 IReadOnlyList<string> clips = kind.Word == "Model" ? item.Clips : Array.Empty<string>();
                 IReadOnlyList<AddressMesh> meshes = kind.Word == "Model" ? item.Meshes : Array.Empty<AddressMesh>();
                 IReadOnlyList<AddressMaterial> materials = kind.Word == "Model" ? item.Materials : Array.Empty<AddressMaterial>();
-                // An imported file's own key is the first thing its import made, its slices with it.
-                IReadOnlyList<AddressImage> images = kind.Kind == AddressKind.Image ? item.Images : Array.Empty<AddressImage>();
+                // An imported file's own key is the first thing its import made, its slices with it,
+                // and the images and data assets it made are on it; a data asset's is typed by its
+                // kind, and one of no kind a type can name has none.
+                bool imported = item.Made is not null && (kind.Kind == AddressKind.Image || kind.Kind == AddressKind.Data);
+                IReadOnlyList<AddressImage> images = imported ? item.Images : Array.Empty<AddressImage>();
+                IReadOnlyList<AddressData> data = imported ? item.Data : Array.Empty<AddressData>();
                 IReadOnlyList<string> slices = kind.Kind != AddressKind.Image ? Array.Empty<string>()
                     : item.Made == "Image" ? (images.Count > 0 ? images[0].Slices : Array.Empty<string>())
                     : item.Slices;
+                string? typed = kind.Kind != AddressKind.Data ? null
+                    : item.Made == "Data" ? item.MadeType
+                    : kinds.TryGetValue(item.Path, out string? named) ? named : null;
+                if (kind.Kind == AddressKind.Data && typed is null)
+                {
+                    continue;
+                }
+
                 read.Entries.Add(new AddressEntry(address, item.Path, item.Id, kind.Kind, kind.Word, clips, meshes, materials)
                 {
                     Shapes = kind.Word == "Model" ? item.Shapes : Array.Empty<AddressShape>(),
                     Tracks = kind.Kind == AddressKind.Video ? item.Tracks : Array.Empty<AddressTrack>(),
                     Slices = slices,
                     Images = images,
+                    Data = data,
+                    DataType = typed,
                 });
             }
         }
@@ -211,8 +242,10 @@ internal static class AddressSidecars
             {
                 Tracks = Tracks(sidecar),
                 Made = FirstMade(sidecar),
+                MadeType = AddressCodeNames.DataTypeName(FirstMade(sidecar, "type")),
                 Slices = SlicesOf(sidecar),
                 Images = MadeImages(sidecar),
+                Data = MadeData(sidecar),
             };
         }
         catch (FormatException)
@@ -324,11 +357,45 @@ internal static class AddressSidecars
         return images;
     }
 
+    /// <summary>The data assets an importer made of a file, in order, as its sidecar keeps what it made: each by its label and its kind, one of no kind a type can name left out.</summary>
+    private static List<AddressData> MadeData(Dictionary<string, object?> sidecar)
+    {
+        var data = new List<AddressData>();
+        if (sidecar.TryGetValue("made", out object? value) && value is List<object?> listed)
+        {
+            foreach (Dictionary<string, object?> made in listed.OfType<Dictionary<string, object?>>())
+            {
+                if (made.TryGetValue("kind", out object? kind) && kind is "Data" && made.TryGetValue("label", out object? label) && label is string { Length: > 0 } labeled
+                    && made.TryGetValue("type", out object? type) && AddressCodeNames.DataTypeName(type as string) is { } typed)
+                {
+                    data.Add(new AddressData(labeled, typed));
+                }
+            }
+        }
+
+        return data;
+    }
+
+    /// <summary>The kind a data asset's file says it is, by its struct's full name; null for one that says none, or cannot be read.</summary>
+    private static string? KindOfData(string text)
+    {
+        try
+        {
+            return MiniJson.Read(text) is Dictionary<string, object?> file && file.TryGetValue("type", out object? type) && type is string { Length: > 0 } named ? named : null;
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The kind of the first thing an importer made of a file, as its sidecar keeps what it made; null for nothing.</summary>
-    private static string? FirstMade(Dictionary<string, object?> sidecar) =>
+    /// <param name="sidecar">The sidecar, read.</param>
+    /// <param name="what">What of it: its <c>kind</c>, or a data asset's <c>type</c>.</param>
+    private static string? FirstMade(Dictionary<string, object?> sidecar, string what = "kind") =>
         sidecar.TryGetValue("made", out object? value) && value is List<object?> listed
             && listed.OfType<Dictionary<string, object?>>().FirstOrDefault() is { } first
-            && first.TryGetValue("kind", out object? kind) && kind is string named
+            && first.TryGetValue(what, out object? kind) && kind is string named
             ? named
             : null;
 
@@ -369,6 +436,11 @@ internal static class AddressSidecars
             : new List<string>();
 
     private static string Normal(string path) => path.Replace('\\', '/');
+
+    /// <summary>Whether the keys are made of the file at <paramref name="path"/>: a sidecar, a localized asset, a data asset or a shader.</summary>
+    internal static bool Reads(string path) =>
+        path.EndsWith(Extension, StringComparison.OrdinalIgnoreCase) || path.EndsWith(AddressCodeNames.Localized, StringComparison.OrdinalIgnoreCase)
+            || path.EndsWith(DataAsset, StringComparison.OrdinalIgnoreCase) || IsShader(path);
 
     /// <summary>Whether <paramref name="path"/> is a shader's own file: WESL or plain WGSL.</summary>
     internal static bool IsShader(string path) =>

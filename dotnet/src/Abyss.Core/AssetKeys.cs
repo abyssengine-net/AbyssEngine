@@ -167,6 +167,52 @@ public sealed class SliceAddress : AssetKey
 }
 
 /// <summary>
+/// A data asset's key, typed by its kind, which <see cref="World.Data{T}(DataAddress{T})"/> reads: a
+/// <c>.asset</c> file's, or one an importer made of a file's, <c>Addresses.Items.Data.Sword</c>.
+/// </summary>
+/// <typeparam name="T">The kind of data asset, a struct marked <see cref="DataAssetAttribute"/>.</typeparam>
+public class DataAddress<T> : AssetKey
+    where T : unmanaged
+{
+    // The asset's own identity, boxed so a system on another thread reads all of it or none.
+    private object? _asset;
+
+    /// <inheritdoc cref="AssetKey(string, string?)"/>
+    public DataAddress(string address, string? id = null)
+        : base(address, id)
+    {
+    }
+
+    /// <summary>The key of the data asset of the identity <paramref name="id"/>, a file's or one an importer made: one saved, made again.</summary>
+    /// <exception cref="ArgumentException">The identity is none.</exception>
+    public static DataAddress<T> FromId(AssetGuid id) => new(Identified(id), id.ToString());
+
+    /// <summary>
+    /// The identity of the data asset itself: its file's, or, for one an importer made, the part's of
+    /// its label (<see cref="AssetGuid.OfPart"/>); none for a key found by its address alone.
+    /// </summary>
+    internal AssetGuid Asset
+    {
+        get
+        {
+            if (_asset is AssetGuid kept)
+            {
+                return kept;
+            }
+
+            if (!Id.Known)
+            {
+                return AssetGuid.None;
+            }
+
+            AssetGuid asset = AssetDatabase.Label(Address) is { } label ? AssetGuid.OfPart(Id, label) : Id;
+            _asset = asset;
+            return asset;
+        }
+    }
+}
+
+/// <summary>
 /// A font's key, which <see cref="UiElement.SetFont(FontAddress)"/> takes: a <c>.ttf</c>'s or an
 /// <c>.otf</c>'s, or the file's an importer made a font of, a bitmap font's <c>.fnt</c>.
 /// </summary>

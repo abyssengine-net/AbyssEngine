@@ -2098,9 +2098,17 @@ internal sealed partial class Panels
     private string? DraggedVideo =>
         _dragging is [AssetEntryViewModel { IsVideo: true, AssetPath: { } path }] ? path : null;
 
-    /// <summary>The data asset being dragged from the Project panel, by its path under the assets, where it is of the kind <paramref name="type"/> names; null otherwise.</summary>
-    private string? DraggedData(string? type) =>
-        type is not null && _dragging is [AssetEntryViewModel { IsDataAsset: true, AssetPath: { } path } entry] && _editor.Project.DataAssetKindOf(entry) == type ? path : null;
+    /// <summary>
+    /// The data asset being dragged from the Project panel, by its path under the assets - a file's, or
+    /// one an importer made's, <c>items.csv#Sword</c> - where it is of the kind <paramref name="type"/>
+    /// names; null otherwise.
+    /// </summary>
+    private string? DraggedData(string? type) => type is null ? null : _dragging switch
+    {
+        [AssetEntryViewModel { IsDataAsset: true, AssetPath: { } path } entry] when _editor.Project.DataAssetKindOf(entry) == type => path,
+        [ImportedPartViewModel { Kind: ImportedKind.Data, Reference: { } made } part] when part.DataType == type => made,
+        _ => null,
+    };
 
     /// <summary>
     /// The one file being dragged from the Project panel, by its path under the assets, where it ends in

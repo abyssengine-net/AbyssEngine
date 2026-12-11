@@ -79,6 +79,9 @@ public sealed class DataAssetFileViewModel : InspectedFileViewModel, IComponentH
     /// <summary>Why it is shown without rows or cannot be changed, said above them; null where it can be.</summary>
     public string? Problem { get; private set; }
 
+    /// <summary>Whether it is shown and never changed: what an importer made, which its next import makes again.</summary>
+    public bool ReadOnly { get; init; }
+
     IReadOnlySet<string> IComponentHost.Animated => NothingAnimated;
 
     /// <summary>Shows what <paramref name="text"/> says: what an undo, or the file written outside the editor, leaves it.</summary>
@@ -116,7 +119,7 @@ public sealed class DataAssetFileViewModel : InspectedFileViewModel, IComponentH
 
     void IComponentHost.Edited(ComponentId component, ValueEdit edit)
     {
-        if (Type is null || Problem is not null)
+        if (Type is null || Problem is not null || ReadOnly)
         {
             return;
         }

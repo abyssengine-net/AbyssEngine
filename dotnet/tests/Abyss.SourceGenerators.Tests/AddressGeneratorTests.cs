@@ -620,6 +620,61 @@ public sealed class AddressGeneratorTests
     }
 
     /// <summary>
+    /// A data asset's key is typed by its kind, as its file says it: a <c>.asset</c> file's, and an
+    /// imported file's whose import made a data asset first, with a key for each data asset it made
+    /// under <c>Data</c> beside its images, a nested struct's kind named as C# names it. A data asset of
+    /// a kind no type can be named by, or that says none, has no key.
+    /// </summary>
+    [Fact]
+    public void DataAssetsHaveKeysTypedByTheirKind()
+    {
+        const string code = """
+            namespace Space.Game
+            {
+                public struct Weapon { public int Damage; }
+
+                public static class Shop
+                {
+                    public struct Price { public int Coins; }
+                }
+
+                public static class Probe
+                {
+                    public static string Keys()
+                    {
+                        global::Abyss.Core.DataAddress<Weapon> sword = Addresses.Items.Sword;
+                        global::Abyss.Core.DataAddress<Weapon> table = Addresses.Items.Table;
+                        global::Abyss.Core.DataAddress<Weapon> axe = Addresses.Items.Table.Data.Axe;
+                        global::Abyss.Core.DataAddress<Shop.Price> price = Addresses.Items.Table.Data.AxePrice;
+                        global::Abyss.Core.ImageAddress icon = Addresses.Items.Table.Images.Icon;
+                        global::Abyss.Core.ImageAddress sheet = Addresses.Items.Sheet;
+                        global::Abyss.Core.DataAddress<Weapon> made = Addresses.Items.Sheet.Data.Bow;
+                        return string.Join("|", new[] { sword.Address, table.Address, axe.Address, price.Address, icon.Address, sheet.Address, made.Address, axe.Id.ToString() });
+                    }
+                }
+            }
+            """;
+        (Compilation output, string generated, IReadOnlyList<Diagnostic> diagnostics) = Run(
+            code,
+            [
+                Sidecar("items/sword.asset", "f4000000000000000000000000000001", """ "address": "items/sword" """),
+                ($@"{Assets}\items\sword.asset", """{ "abyssAsset": 1, "type": "Space.Game.Weapon", "fields": { "Damage": 12 } }"""),
+                Sidecar("items/broken.asset", "f4000000000000000000000000000002", """ "address": "items/broken" """),
+                ($@"{Assets}\items\broken.asset", """{ "abyssAsset": 1, "type": "Space.Game.Weapon; System.Exit" }"""),
+                Sidecar("items/table.items", "f4000000000000000000000000000003", """ "made": [{ "label": "Axe", "kind": "Data", "type": "Space.Game.Weapon" }, { "label": "AxePrice", "kind": "Data", "type": "Space.Game.Shop+Price" }, { "label": "Icon", "kind": "Image" }, { "label": "Odd", "kind": "Data", "type": "not a type" }], "address": "items/table" """),
+                Sidecar("items/sheet.grid", "f4000000000000000000000000000004", """ "made": [{ "label": "Sheet", "kind": "Image" }, { "label": "Bow", "kind": "Data", "type": "Space.Game.Weapon" }], "address": "items/sheet" """),
+            ]);
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+        Assert.Equal(
+            "items/sword|items/table|items/table#Axe|items/table#AxePrice|items/table#Icon|items/sheet|items/sheet#Bow|f4000000000000000000000000000003",
+            Call(output, "Keys"));
+        Assert.DoesNotContain("Broken", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("Odd", generated, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A model's meshes have keys under <c>Meshes</c> on its own, each part's by its label: a mesh
     /// drawn with one material by the mesh's name, each part of one drawn with several by the mesh's
     /// and the material's - the part's own label where it is drawn with the default - and a mesh named

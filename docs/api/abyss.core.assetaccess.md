@@ -863,6 +863,45 @@ The data asset `asset` names, as [`World.Data`](abyss.core.world.md#datat) reads
 - `asset`
 - `value`
 
+### Data\<T\>
+
+```csharp
+public T Data<T>(DataAddress<T> key) where T : unmanaged
+```
+
+The data asset a key names, `Addresses.Items.Data.Sword`, read the first time it is asked for and kept, as [`World.Data`](abyss.core.world.md#datat) reads one: a copy of its struct.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `key`
+
+**Exceptions**
+
+- `InvalidOperationException`: `T` is no kind of data asset registered here, or the asset is another kind, or cannot be read.
+
+Safe from any system, parallel ones included.
+
+### TryData\<T\>
+
+```csharp
+public bool TryData<T>(DataAddress<T> key, out T value) where T : unmanaged
+```
+
+The data asset a key names, as [`World.Data`](abyss.core.world.md#datat-1) reads it; false where it names nothing or nothing that can be read.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `key`
+- `value`
+
 ### LoadPrefabs
 
 ```csharp

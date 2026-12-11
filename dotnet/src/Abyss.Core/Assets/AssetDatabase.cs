@@ -70,6 +70,20 @@ public readonly struct AssetGuid : IEquatable<AssetGuid>
     /// <summary>The identity of the two halves a field holds.</summary>
     public static AssetGuid FromHalves(ulong low, ulong high) => new(low, high);
 
+    /// <summary>
+    /// The identity of what an importer made of the file <paramref name="file"/> under
+    /// <paramref name="label"/>, <c>items.csv#Sword</c>: the same at every build and wherever the file
+    /// moves, so a reference to it holds as a file's does.
+    /// </summary>
+    /// <param name="file">The identity of the file imported.</param>
+    /// <param name="label">What the import called it among what it made.</param>
+    public static AssetGuid OfPart(AssetGuid file, string label)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        byte[] hash = Digests.Sha256(System.Text.Encoding.UTF8.GetBytes($"{file}#{label}"));
+        return new AssetGuid(new Guid(hash.AsSpan(0, 16)));
+    }
+
     /// <summary>Two names of one identity.</summary>
     public static bool operator ==(AssetGuid left, AssetGuid right) => left.Equals(right);
 
@@ -142,6 +156,16 @@ public sealed class AssetDatabase
 
     /// <summary>A model's clips and its meshes' parts by their names, as its import found them, by its path: see <see cref="ClipNamesOf"/> and <see cref="MeshPartsOf"/>.</summary>
     private readonly Dictionary<string, ModelNames> _named = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The data assets importers made, <c>items.csv#Sword</c>, by their identities, as they were last
+    /// worked out: each trusted only while its path still has that identity, and all worked out again
+    /// from what the sidecars say where one is not there.
+    /// </summary>
+    private readonly Dictionary<AssetGuid, string> _parts = [];
+
+    /// <summary>Each part's identity, by its file's and its label, worked out once: what <see cref="AssetGuid.OfPart"/> gives.</summary>
+    private readonly Dictionary<(AssetGuid File, string Label), AssetGuid> _partIds = [];
 
     /// <summary>What each model any of whose materials is given a file is drawn with, by path; see <see cref="MaterialsOf"/>.</summary>
     private readonly Dictionary<string, MaterialRemap> _materials = new(StringComparer.OrdinalIgnoreCase);
@@ -529,20 +553,86 @@ public sealed class AssetDatabase
     /// by its old path, and a save must still write its identity. A file there now always answers for its
     /// path; one gone takes its old paths with it.
     /// </remarks>
-    /// <param name="path">A path relative to the root, with forward slashes, with or without a sub-asset label.</param>
+    /// <param name="path">
+    /// A path relative to the root, with forward slashes, with or without a sub-asset label: the file's
+    /// identity, or, for a data asset an importer made of it, <c>items.csv#Sword</c>, that asset's own.
+    /// </param>
     public AssetGuid IdOf(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
 
         string source = Source(path);
-        return _byPath.TryGetValue(source, out AssetGuid id) || _formerly.TryGetValue(source, out id)
-            ? id
-            : AssetGuid.None;
+        if (!_byPath.TryGetValue(source, out AssetGuid id) && !_formerly.TryGetValue(source, out id))
+        {
+            return AssetGuid.None;
+        }
+
+        return Label(path) is { } label && MadeData(_byId.GetValueOrDefault(id) ?? source, label) ? PartOf(id, label) : id;
     }
 
-    /// <summary>Where a file is now, or <c>null</c> if nothing here carries that identity.</summary>
-    /// <param name="id">The identity a file was written down under.</param>
-    public string? PathOf(AssetGuid id) => _byId.TryGetValue(id, out string? path) ? path : null;
+    /// <summary>
+    /// Where a file is now, or a data asset an importer made of one, <c>items.csv#Sword</c>; <c>null</c>
+    /// if nothing here carries that identity.
+    /// </summary>
+    /// <param name="id">The identity a file or a data asset was written down under.</param>
+    public string? PathOf(AssetGuid id)
+    {
+        if (_byId.TryGetValue(id, out string? path))
+        {
+            return path;
+        }
+
+        lock (_parts)
+        {
+            if (_parts.TryGetValue(id, out string? part) && IdOf(part) == id)
+            {
+                return part;
+            }
+
+            _parts.Clear();
+            foreach ((string source, ModelNames names) in _named)
+            {
+                foreach (MadeAsset made in names.Made)
+                {
+                    if (made.Kind == ImportedKind.Data && _byPath.TryGetValue(source, out AssetGuid file))
+                    {
+                        _parts[PartOf(file, made.Label)] = $"{source}#{made.Label}";
+                    }
+                }
+            }
+
+            return _parts.GetValueOrDefault(id);
+        }
+    }
+
+    /// <summary>Whether an importer made a data asset called <paramref name="label"/> of the file at <paramref name="source"/>, as its sidecar says.</summary>
+    private bool MadeData(string source, string label)
+    {
+        foreach (MadeAsset made in NamesOf(source).Made)
+        {
+            if (made.Kind == ImportedKind.Data && made.Label == label)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The identity of the part <paramref name="label"/> of the file <paramref name="file"/>, worked out once.</summary>
+    private AssetGuid PartOf(AssetGuid file, string label)
+    {
+        lock (_partIds)
+        {
+            if (!_partIds.TryGetValue((file, label), out AssetGuid part))
+            {
+                part = AssetGuid.OfPart(file, label);
+                _partIds[(file, label)] = part;
+            }
+
+            return part;
+        }
+    }
 
     /// <summary>Every file the database knows, by its path relative to the root and its identity, in no order.</summary>
     public IEnumerable<(string Path, AssetGuid Id)> Files => _byPath.Select(file => (file.Key, file.Value));
@@ -1901,7 +1991,10 @@ public sealed class AssetDatabase
                         slices.AddRange(sliced.EnumerateArray().Where(slice => slice.ValueKind == JsonValueKind.String).Select(slice => slice.GetString()!).Where(slice => slice.Length > 0));
                     }
 
-                    made.Add(new MadeAsset(labeled, kinded, slices));
+                    made.Add(new MadeAsset(labeled, kinded, slices)
+                    {
+                        DataType = output.TryGetProperty("type", out JsonElement type) && type.ValueKind == JsonValueKind.String && type.GetString() is { Length: > 0 } typed ? typed : null,
+                    });
                 }
             }
         }
@@ -2570,6 +2663,11 @@ public sealed class AssetDatabase
                     writer.WriteStartObject();
                     writer.WriteString("label", output.Label);
                     writer.WriteString("kind", output.Kind.ToString());
+                    if (output.DataType is { } type)
+                    {
+                        writer.WriteString("type", type);
+                    }
+
                     if (output.Slices.Count > 0)
                     {
                         writer.WriteStartArray("slices");

@@ -795,6 +795,12 @@
           "summary": "One key of a clip's curve: a time on the clip, in seconds, the field's value there, how the curve goes on to the next, and the slopes it comes in and goes out at where they are set."
         },
         {
+          "page": "abyss.core.dataaddress-1",
+          "title": "DataAddress<T>",
+          "kind": "Class",
+          "summary": "A data asset's key, typed by its kind, which World.Data reads: a .asset file's, or one an importer made of a file's, Addresses.Items.Data.Sword."
+        },
+        {
           "page": "abyss.core.dataassetattribute",
           "title": "DataAssetAttribute",
           "kind": "Class",
@@ -2094,7 +2100,7 @@
           "page": "abyss.core.madeasset",
           "title": "MadeAsset",
           "kind": "Record",
-          "summary": "Something an import made, as the file's sidecar keeps it: its label, its kind, and an image's slices by their names, in order - what its keys are made of where the file is addressable."
+          "summary": "Something an import made, as the file's sidecar keeps it: its label, its kind, an image's slices by their names, in order, and a data asset's kind - what its keys are made of where the file is addressable."
         },
         {
           "page": "abyss.core.mapname",

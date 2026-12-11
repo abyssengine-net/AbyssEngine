@@ -2218,6 +2218,59 @@ The data asset `asset` names, as [`World.Data`](abyss.core.world.md#datat) reads
 - `asset`
 - `value`
 
+### Data\<T\>
+
+```csharp
+public T Data<T>(DataAddress<T> key) where T : unmanaged
+```
+
+The data asset a key names, `Addresses.Items.Data.Sword`, read the first time it is asked for and kept, as [`World.Data`](abyss.core.world.md#datat) reads one: a copy of its struct.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `key`
+
+**Exceptions**
+
+- `InvalidOperationException`: `T` is no kind of data asset registered here, or the asset is another kind, or cannot be read.
+- `KeyNotFoundException`: It names nothing the game has.
+
+Safe from any system, parallel ones included.
+
+### TryData\<T\>
+
+```csharp
+public bool TryData<T>(DataAddress<T> key, out T value) where T : unmanaged
+```
+
+The data asset a key names, as [`World.Data`](abyss.core.world.md#datat-1) reads it; false where it names nothing or nothing that can be read.
+
+**Type parameters**
+
+- `T`
+
+**Parameters**
+
+- `key`
+- `value`
+
+### UseImportedData
+
+```csharp
+public void UseImportedData(string path, string artifact)
+```
+
+Says the data asset an import made, `items.csv#Sword`, is kept at `artifact`, a `.asset` file: what a read of it reads, read again where it has been. Said of the file's own path too for the first thing its import made. The editor's, as each import lands.
+
+**Parameters**
+
+- `path`: What it is named: `items.csv#Sword`, or the file's own path.
+- `artifact`: The whole path of the file it is kept in.
+
 ### ForgetData
 
 ```csharp

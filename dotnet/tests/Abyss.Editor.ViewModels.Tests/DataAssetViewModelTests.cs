@@ -146,6 +146,12 @@ public sealed class DataAssetViewModelTests : IDisposable
         (EditorViewModel editor, World world) = Editor();
         DataAssetFileViewModel ruby = Picked(editor, "assets/gems/Ruby.asset");
         Assert.Equal(("Gem", null), (ruby.Kind, ruby.Problem));
+
+        // Ticked Addressable under its header, it has a key, typed by its kind.
+        AddressViewModel address = Assert.IsType<AddressViewModel>(ruby.Address);
+        address.Addressable = true;
+        Assert.Equal(("gems/Ruby.asset", "Addresses.Gems.Ruby"), (address.Address, address.Key));
+
         ComponentViewModel fields = Assert.IsType<ComponentViewModel>(ruby.Component);
         Assert.Equal(["Shine", "Price", "Model", "Name"], fields.Fields.Select(field => field.Name));
         Assert.Equal(120, Read(world, "gems/Ruby.asset").Price);

@@ -144,6 +144,8 @@
     <AdditionalFiles Include="assets\**\*.abyss" Visible="false" />
     <!-- And every localized asset, for the kind of key its default makes it: an image's, a sound's. -->
     <AdditionalFiles Include="assets\**\*.localized" Visible="false" />
+    <!-- And every data asset, for the kind its key is typed by: DataAddress<Weapon>. -->
+    <AdditionalFiles Include="assets\**\*.asset" Visible="false" />
     <!-- And every shader's, for its key, and each shader itself, for its values' and textures': Shaders.Glow.Speed. The shaders stay shown: Visual Studio shows a file as one item whatever lists it is in, so Visible="false" on one hides it. -->
     <AdditionalFiles Include="shaders\**\*.abyss" Visible="false" />
     <AdditionalFiles Include="shaders\**\*.wesl;shaders\**\*.wgsl" />

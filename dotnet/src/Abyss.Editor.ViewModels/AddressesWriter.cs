@@ -67,6 +67,9 @@ public sealed class AddressesWriter : IDisposable
             watcher.Filters.Add("*" + Abyss.Core.AssetDatabase.Sidecar);
             watcher.Filters.Add("*" + Localized);
 
+            // A data asset made says its kind, which its key is typed by.
+            watcher.Filters.Add("*" + Abyss.Core.DataAssetFile.Extension);
+
             // A shader saved says again what values and textures it takes, which its key carries.
             foreach (string shader in Shaders)
             {
@@ -207,7 +210,7 @@ public sealed class AddressesWriter : IDisposable
     }
 
     /// <summary>
-    /// Every sidecar under the assets and the shaders, every shader, and every localized asset under the assets, by
+    /// Every sidecar under the assets and the shaders, every shader, and every localized asset and data asset under the assets, by
     /// its path and its text, as the game's project hands them to the generator; a null text for one
     /// that cannot be read, as the generator has it.
     /// </summary>
@@ -249,6 +252,7 @@ public sealed class AddressesWriter : IDisposable
 
         Add(_assets, "*" + Abyss.Core.AssetDatabase.Sidecar);
         Add(_assets, "*" + Localized);
+        Add(_assets, "*" + Abyss.Core.DataAssetFile.Extension);
         Add(_shaders, "*" + Abyss.Core.AssetDatabase.Sidecar);
         foreach (string shader in Shaders)
         {

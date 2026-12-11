@@ -72,6 +72,12 @@ internal static class AddressCodeNames
     /// <summary>The class of an imported file's images' keys.</summary>
     internal const string ImageKeys = "ImageKeys";
 
+    /// <summary>What an imported file's own key keeps the keys of the data assets its import made under: <c>Addresses.Items.Data.Sword</c>.</summary>
+    internal const string DataParts = "Data";
+
+    /// <summary>The class of an imported file's data assets' keys.</summary>
+    internal const string DataKeys = "DataKeys";
+
     /// <summary>The type of what a model's key holds its meshes' keys under, inside the model's own type.</summary>
     internal const string MeshKeys = "MeshKeys";
 
@@ -159,6 +165,7 @@ internal static class AddressCodeNames
             case ".mat": return (AddressKind.Material, "Material");
             case ".scene": return (AddressKind.Scene, "Scene");
             case ".anim": return (AddressKind.Clip, "Clip");
+            case ".asset": return (AddressKind.Data, "Data");
             default: return null;
         }
     }
@@ -172,8 +179,50 @@ internal static class AddressCodeNames
     {
         "Font" => (AddressKind.Font, "Font"),
         "Image" => (AddressKind.Image, "Image"),
+        "Data" => (AddressKind.Data, "Data"),
         _ => null,
     };
+
+    /// <summary>
+    /// The type a key of <paramref name="entry"/> is, as a game's code names it in full:
+    /// <c>global::Abyss.Core.ImageAddress</c>, a data asset's typed by its kind,
+    /// <c>global::Abyss.Core.DataAddress&lt;global::Game.Weapon&gt;</c>.
+    /// </summary>
+    internal static string KeyTypeOf(AddressEntry entry) => entry.Kind == AddressKind.Data
+        ? "global::Abyss.Core.DataAddress<" + entry.DataType + ">"
+        : "global::Abyss.Core." + TypeOf(entry.Kind);
+
+    /// <summary>
+    /// A data asset's kind as a key's type names it, <c>global::Game.Weapon</c>, from its struct's full
+    /// name as a file or a sidecar keeps it, <c>Game.Weapon</c> or a nested <c>Game.Items+Weapon</c>;
+    /// null for a name that is no type's.
+    /// </summary>
+    internal static string? DataTypeName(string? name)
+    {
+        if (name is null || name.Length == 0)
+        {
+            return null;
+        }
+
+        string[] parts = name.Replace('+', '.').Split('.');
+        foreach (string part in parts)
+        {
+            if (part.Length == 0 || !(char.IsLetter(part[0]) || part[0] == '_'))
+            {
+                return null;
+            }
+
+            foreach (char letter in part)
+            {
+                if (!char.IsLetterOrDigit(letter) && letter != '_')
+                {
+                    return null;
+                }
+            }
+        }
+
+        return "global::" + string.Join(".", parts);
+    }
 
     /// <summary>The type a key of <paramref name="kind"/> is, as the engine names it.</summary>
     internal static string TypeOf(AddressKind kind) => kind switch
@@ -677,6 +726,9 @@ internal enum AddressKind
 
     /// <summary>A font, a <c>.ttf</c>'s or what an importer made: <c>UiElement.SetFont</c>.</summary>
     Font,
+
+    /// <summary>A data asset, a <c>.asset</c> file's or what an importer made, its key typed by its kind: <c>World.Data</c>.</summary>
+    Data,
 }
 
 /// <summary>An addressable file, as the build reads it from its sidecar.</summary>
@@ -715,7 +767,18 @@ internal sealed record AddressEntry(
 
     /// <summary>The images an importer made of the file, in order, each by its label and its slices' names; empty for none.</summary>
     internal System.Collections.Generic.IReadOnlyList<AddressImage> Images { get; init; } = System.Array.Empty<AddressImage>();
+
+    /// <summary>A data asset's kind as its key's type names it, <c>global::Game.Weapon</c>; null for anything but a data asset.</summary>
+    internal string? DataType { get; init; }
+
+    /// <summary>The data assets an importer made of the file, in order, each by its label and its kind; empty for none.</summary>
+    internal System.Collections.Generic.IReadOnlyList<AddressData> Data { get; init; } = System.Array.Empty<AddressData>();
 }
+
+/// <summary>A data asset an importer made of a file, as its sidecar keeps it: what a load takes after <c>#</c>, and its kind.</summary>
+/// <param name="Label"><c>Sword</c>.</param>
+/// <param name="Type">Its kind as its key's type names it: <c>global::Game.Weapon</c>.</param>
+internal sealed record AddressData(string Label, string Type);
 
 /// <summary>An image an importer made of a file, as its sidecar keeps it: what a load takes after <c>#</c>, and its slices' names.</summary>
 /// <param name="Label"><c>Sheet</c>.</param>
@@ -828,10 +891,16 @@ internal sealed class AddressClass
 
         var slices = new System.Collections.Generic.List<(string Slice, string Name)>();
         var images = new System.Collections.Generic.List<AddressImageKey>();
-        if (entry.Kind == AddressKind.Image && (entry.Slices.Count > 0 || entry.Images.Count > 0))
+        var data = new System.Collections.Generic.List<(string Label, string Name, string Type)>();
+        if ((entry.Kind == AddressKind.Image && entry.Slices.Count > 0) || ((entry.Kind == AddressKind.Image || entry.Kind == AddressKind.Data) && (entry.Images.Count > 0 || entry.Data.Count > 0)))
         {
             type = AddressCodeNames.Free(name + AddressCodeNames.ModelType, _taken);
             slices = AddressCodeNames.InOrder(entry.Slices, AddressCodeNames.SliceKeys);
+            foreach ((string label, string member) in AddressCodeNames.InOrder(System.Linq.Enumerable.Select(entry.Data, made => made.Label), AddressCodeNames.DataKeys))
+            {
+                data.Add((label, member, System.Linq.Enumerable.First(entry.Data, found => found.Label == label).Type));
+            }
+
             foreach ((string label, string member) in AddressCodeNames.InOrder(System.Linq.Enumerable.Select(entry.Images, image => image.Label), AddressCodeNames.ImageKeys))
             {
                 AddressImage image = System.Linq.Enumerable.First(entry.Images, found => found.Label == label);
@@ -839,7 +908,7 @@ internal sealed class AddressClass
             }
         }
 
-        Keys.Add(new AddressKey(entry, name, type, clips, meshes, materials, shapes) { Values = values, Textures = textures, Tracks = tracks, Slices = slices, Images = images });
+        Keys.Add(new AddressKey(entry, name, type, clips, meshes, materials, shapes) { Values = values, Textures = textures, Tracks = tracks, Slices = slices, Images = images, Data = data });
     }
 }
 
@@ -865,6 +934,10 @@ internal sealed record AddressKey(
 
     /// <summary>The images an importer made of the file, each by its label, its member's name under <c>Images</c>, its own type where it is sliced, and its slices.</summary>
     internal System.Collections.Generic.IReadOnlyList<AddressImageKey> Images { get; init; } = System.Array.Empty<AddressImageKey>();
+
+    /// <summary>The data assets an importer made of the file, each by its label, its member's name under <c>Data</c>, and its kind as its key's type names it.</summary>
+    internal System.Collections.Generic.IReadOnlyList<(string Label, string Name, string Type)> Data { get; init; } = System.Array.Empty<(string, string, string)>();
+
     /// <summary>A shader's values, each by its name in the shader, its member's name and its C# type.</summary>
     internal System.Collections.Generic.List<(string Value, string Name, string Type)> Values { get; init; } = [];
 

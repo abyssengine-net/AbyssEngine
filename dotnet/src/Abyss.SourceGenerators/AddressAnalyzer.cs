@@ -86,7 +86,7 @@ public sealed class AddressAnalyzer : DiagnosticAnalyzer
             options.TryGetValue(AssetsProperty, out string? assets);
             options.TryGetValue(ShadersProperty, out string? shaders);
             (string Path, string? Text)[] sidecars = [.. start.Options.AdditionalFiles
-                .Where(file => file.Path.EndsWith(AddressSidecars.Extension, StringComparison.OrdinalIgnoreCase) || file.Path.EndsWith(AddressCodeNames.Localized, StringComparison.OrdinalIgnoreCase) || AddressSidecars.IsShader(file.Path))
+                .Where(file => AddressSidecars.Reads(file.Path))
                 .Select(file => (file.Path, file.GetText(start.CancellationToken)?.ToString()))];
             var known = new Known(
                 AddressSidecars.Read(sidecars, string.IsNullOrWhiteSpace(assets) ? null : assets!.Trim()),
