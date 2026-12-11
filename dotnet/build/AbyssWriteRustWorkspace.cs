@@ -269,16 +269,71 @@ public sealed class AbyssWriteRustWorkspace : Task
             }
         }
 
-        foreach (KeyValuePair<string, List<string>> table in tables.Where(table => table.Key.StartsWith("profile.", StringComparison.Ordinal)))
+        // Every dependency is offered and most are named by no crate, which cargo warns of one by one
+        // (cargo 1.100, `unused_workspace_dependencies`). A workspace's lints make cargo warn of each
+        // member that does not inherit them (`missing_lints_inheritance`, a member's own lint), and of
+        // each crate outside it that a member names by path, so the crates the build and the editor
+        // write inherit them and the engine's crates a game's crate can name allow that lint.
+        text.Append("\n[workspace.lints.cargo]\n");
+        text.Append("# Every dependency of the engine's is offered, for a crate to name the ones it uses.\n");
+        text.Append("unused_workspace_dependencies = \"allow\"\n");
+
+        // The engine's own crates it does not offer - the native libraries packages wrap, the editor's -
+        // are in no game's build, and cargo warns of a profile naming a crate its build does not have.
+        var named = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string line in dependencies ?? new List<string>())
         {
-            text.Append("\n[").Append(table.Key).Append("]\n");
-            foreach (string line in table.Value)
+            Match key = Regex.Match(line, "^([A-Za-z0-9_\\-]+)\\s*=");
+            if (key.Success)
+            {
+                named.Add(key.Groups[1].Value);
+            }
+        }
+
+        var unreachable = new HashSet<string>(
+            Regex.Matches(Value(tables, "workspace", "members") ?? string.Empty, "\"crates/([^\"/]+)\"").Cast<Match>()
+                .Select(member => member.Groups[1].Value)
+                .Where(crate => !named.Contains(crate)),
+            StringComparer.Ordinal);
+        List<KeyValuePair<string, List<string>>> profiles = tables.Where(table => table.Key.StartsWith("profile.", StringComparison.Ordinal)).ToList();
+        for (int at = 0; at < profiles.Count; at++)
+        {
+            if (!Reached(profiles[at].Key, unreachable))
+            {
+                continue;
+            }
+
+            // The comment ending a table is the next one's, and goes where that one is left out.
+            IEnumerable<string> lines = at + 1 < profiles.Count && !Reached(profiles[at + 1].Key, unreachable)
+                ? WithoutTrailingComment(profiles[at].Value)
+                : profiles[at].Value;
+            text.Append("\n[").Append(profiles[at].Key).Append("]\n");
+            foreach (string line in lines)
             {
                 text.Append(line).Append('\n');
             }
         }
 
         return text.ToString().Replace("\n\n\n", "\n\n");
+    }
+
+    /// <summary>Whether a profile table is one for every crate, or for one a game's build can have.</summary>
+    private static bool Reached(string table, HashSet<string> unreachable)
+    {
+        Match package = Regex.Match(table, "^profile\\.[^.]+\\.package\\.(.+)$");
+        return !package.Success || !unreachable.Contains(package.Groups[1].Value);
+    }
+
+    /// <summary>A table's lines up to its last that is neither blank nor a comment.</summary>
+    private static IEnumerable<string> WithoutTrailingComment(List<string> lines)
+    {
+        int end = lines.Count;
+        while (end > 0 && (lines[end - 1].Trim().Length == 0 || lines[end - 1].TrimStart().StartsWith("#", StringComparison.Ordinal)))
+        {
+            end--;
+        }
+
+        return lines.Take(end);
     }
 
     /// <summary>
@@ -298,7 +353,10 @@ public sealed class AbyssWriteRustWorkspace : Task
         text.Append("name = \"").Append(Library.Replace('_', '-')).Append("\"\n");
         text.Append("version = \"0.0.0\"\n");
         text.Append("edition.workspace = true\n");
+        text.Append("rust-version.workspace = true\n");
         text.Append("publish = false\n\n");
+        text.Append("[lints]\n");
+        text.Append("workspace = true\n\n");
         text.Append("[lib]\n");
         text.Append("name = \"").Append(Library).Append("\"\n");
         text.Append("path = \"lib.rs\"\n");

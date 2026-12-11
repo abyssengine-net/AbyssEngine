@@ -24,7 +24,7 @@ bevy_app = { workspace = true }
 bevy_ecs = { workspace = true }
 ```
 
-Add other Bevy crates the same way, such as `bevy_transform` or `bevy_gizmos`. The build compiles the engine, your crate and the Rust of any packages into one native library. The first build compiles Bevy and takes a while.
+Add other Bevy crates the same way, such as `bevy_transform` or `bevy_gizmos`. The crate also has `[lints] workspace = true`; a crate without it still builds, and cargo warns that it does not inherit the workspace's lints. The build compiles the engine, your crate and the Rust of any packages into one native library. The first build compiles Bevy and takes a while.
 
 The build writes `rust-toolchain.toml` beside your project, so your Rust is built with the engine's toolchain and not with your computer's default one. To pin another toolchain, write your own `rust-toolchain.toml`. The build leaves a file of your own alone.
 

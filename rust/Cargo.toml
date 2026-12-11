@@ -7,7 +7,6 @@ version = "0.16.0"
 edition = "2024"
 authors = ["Null Software"]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/abyssengine-net/AbyssEngine"
 rust-version = "1.97"
 
 [workspace.dependencies]
@@ -379,7 +378,6 @@ proc-macro2 = "1"
 abyss-core = { path = "crates/abyss-core", default-features = false }
 abyss-ffi = { path = "crates/abyss-ffi", default-features = false }
 abyss-net = { path = "crates/abyss-net" }
-abyss-player = { path = "crates/abyss-player" }
 
 [profile.release]
 opt-level = 3
