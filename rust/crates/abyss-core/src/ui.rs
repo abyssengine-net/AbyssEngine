@@ -114,6 +114,8 @@ pub mod text_effects;
 #[cfg(feature = "ui")]
 pub mod text_material;
 #[cfg(feature = "ui")]
+pub mod text_outline;
+#[cfg(feature = "ui")]
 pub(crate) mod visibility;
 
 #[cfg(feature = "ui")]
@@ -270,6 +272,8 @@ pub(crate) fn install(app: &mut App) {
     app.add_systems(bevy_app::PostUpdate, text_effects::look.after(bevy_ui::UiSystems::PostLayout));
     // A text whose material draws its letters; see [`text_material`].
     text_material::install(app);
+    // Outlines and glows around a text's letters, found once it is laid out; see [`text_outline`].
+    text_outline::install(app);
     visibility::install(app);
     interpolate::install(app);
     origin::install(app);
@@ -512,6 +516,8 @@ pub(crate) fn install_rendering(app: &mut App) {
     // Letters drawn by a text material, taken from what Bevy draws once moved and faded; see
     // [`text_material`].
     text_material::install_rendering(app);
+    // Outlines and glows drawn between a text's shadow and its letters; see [`text_outline`].
+    text_outline::install_rendering(app);
     shadow::install_rendering(app);
     scrollbar::install_rendering(app);
     // The interface's boxes and shadows drawn by shaders of the engine's; see [`shaders`].

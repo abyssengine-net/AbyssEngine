@@ -21,7 +21,9 @@
 //! size in pixels and `<size=150%>` against the element's; `<color=#ff6040>` takes any CSS color.
 //! `<wave>`, `<shake>`, `<rainbow>`, `<fade>`, `<bounce>`, `<pop>` and `<spin>` move, size, turn or
 //! color what they hold, each with `speed=` and `strength=` where it is not as the element's effect
-//! says. `<pause=0.4>` holds the typewriter that long before what follows. Each is closed by its
+//! says. `<outline=#101018>` draws an outline around what it holds and `<glow=#ffc040>` a glow, each
+//! with `width=` in pixels where it is not its own (`super::text_outline`). `<pause=0.4>` holds the
+//! typewriter that long before what follows. Each is closed by its
 //! name, `</wave>`, but `<pause>`, and nests; one left open lasts to the end. What is no tag the
 //! engine reads, `a < b`, `<3`, or a closing tag nothing opened, is shown as written.
 //!
@@ -38,6 +40,7 @@ use bevy_text::{
 use bevy_ui::widget::Text;
 
 use super::text_effects::{TextEffectKind, TextMarkup, UiText};
+use super::text_outline::{TAG_GLOW, TAG_OUTLINE, TextBand};
 use crate::engine::EngineOwned;
 
 /// How a span moves: its effect, and its speed and strength where a tag gave them.
@@ -77,6 +80,10 @@ pub struct SpanStyle {
     pub color: Option<Color>,
     /// What moves it where a tag says, `<wave>`.
     pub effect: Option<SpanEffect>,
+    /// Its outline where a tag gives one, `<outline=#101018>`.
+    pub outline: Option<TextBand>,
+    /// Its glow where a tag gives one, `<glow=#ffc040>`.
+    pub glow: Option<TextBand>,
 }
 
 /// A run of the text between tags: its words, how they look, and how long the typewriter waits
@@ -112,12 +119,14 @@ enum Change {
     Size(SpanSize),
     Color(Color),
     Effect(SpanEffect),
+    Outline(TextBand),
+    Glow(TextBand),
 }
 
 /// The names of the tags that open a run, as written; `pause` stands alone.
-const NAMES: [&str; 13] = [
-    "b", "i", "u", "s", "size", "color", "wave", "shake", "rainbow", "fade", "bounce", "pop",
-    "spin",
+const NAMES: [&str; 15] = [
+    "b", "i", "u", "s", "size", "color", "outline", "glow", "wave", "shake", "rainbow", "fade",
+    "bounce", "pop", "spin",
 ];
 
 /// The runs `source` is made of, where it holds a tag the engine reads; none for plain text, shown
@@ -192,6 +201,8 @@ fn apply(style: &mut SpanStyle, change: Change) {
         Change::Size(size) => style.size = Some(size),
         Change::Color(color) => style.color = Some(color),
         Change::Effect(effect) => style.effect = Some(effect),
+        Change::Outline(band) => style.outline = Some(band),
+        Change::Glow(band) => style.glow = Some(band),
     }
 }
 
@@ -228,6 +239,8 @@ fn tag(inside: &str) -> Option<Tag> {
         "size" => Change::Size(size(value?)?),
         "color" if !pairs.is_empty() => return None,
         "color" => Change::Color(color(value?)?),
+        "outline" => Change::Outline(band(TAG_OUTLINE, value, &pairs)?),
+        "glow" => Change::Glow(band(TAG_GLOW, value, &pairs)?),
         effect => {
             if value.is_some() {
                 return None;
@@ -246,6 +259,22 @@ fn tag(inside: &str) -> Option<Tag> {
         }
     };
     Some(Tag::Open(known, change))
+}
+
+/// An outline's or a glow's tag read over `default`: its color as its value, `<outline=#101018>`,
+/// and its width in pixels as `width=`.
+fn band(default: TextBand, value: Option<&str>, pairs: &[(&str, &str)]) -> Option<TextBand> {
+    let mut read = default;
+    if let Some(value) = value {
+        read.color = color(value)?;
+    }
+    for (key, value) in pairs {
+        if !key.eq_ignore_ascii_case("width") {
+            return None;
+        }
+        read.width = number(value)?;
+    }
+    Some(read)
 }
 
 /// A value without the quotes it may be written in.
@@ -289,12 +318,16 @@ fn color(value: &str) -> Option<Color> {
     Some(read)
 }
 
-/// How a span the engine made for a run looks beyond its font and color: its effect and the pause
-/// before it.
+/// How a span the engine made for a run looks beyond its font and color: its effect, its outline
+/// and glow, and the pause before it.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 pub struct SpanLook {
     /// What moves the span where its tags say.
     pub effect: Option<SpanEffect>,
+    /// Its outline where its tags give one.
+    pub outline: Option<TextBand>,
+    /// Its glow where its tags give one.
+    pub glow: Option<TextBand>,
     /// How long the typewriter waits before it, in seconds.
     pub pause: f32,
 }
@@ -403,7 +436,12 @@ pub(crate) fn show(
         for (index, segment) in rest.iter().enumerate() {
             let span_font = font_of(&font, &segment.style);
             let span_color = TextColor(segment.style.color.unwrap_or(color.0));
-            let look = SpanLook { effect: segment.style.effect, pause: segment.pause };
+            let look = SpanLook {
+                effect: segment.style.effect,
+                outline: segment.style.outline,
+                glow: segment.style.glow,
+                pause: segment.pause,
+            };
             match kept.get(index).and_then(|span| spans.get_mut(*span).ok().map(|got| (*span, got)))
             {
                 Some((

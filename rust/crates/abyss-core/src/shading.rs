@@ -614,10 +614,12 @@ impl Plugin for ShadingPlugin {
             )
             .ok();
         // What a text shader imports, `abyss::text`, which a variant compiled ahead finds among the
-        // world's shaders too; the vertex stage of the letters it draws; and its placeholder.
+        // world's shaders too; the vertex stage of the letters it draws; its placeholder; and the
+        // shader of outlines and glows around letters.
         #[cfg(feature = "ui")]
         {
             crate::ui::text_material::install_shaders(app);
+            crate::ui::text_outline::install_shaders(app);
             app.world_mut()
                 .resource_mut::<Assets<Shader>>()
                 .insert(

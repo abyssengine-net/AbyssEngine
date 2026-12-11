@@ -1,6 +1,6 @@
 # Rich text and text effects
 
-A UI text can be formatted and animated by tags written in it, and a whole element's letters can move with a style property. Letters can wave, shake, run through colors, fade in and out, hop, swell or spin, and a typewriter can reveal a line letter by letter.
+A UI text can be formatted and animated by tags written in it, and a whole element's letters can move with a style property. Letters can wave, shake, run through colors, fade in and out, hop, swell or spin, have an outline or a glow, and a typewriter can reveal a line letter by letter.
 
 ```csharp
 line.SetText("Careful. The <shake>whole pier</shake> is <wave>moving</wave>!");
@@ -16,6 +16,7 @@ Write tags in the text, in the Inspector or a document, from code, or in a local
 | `<u>`, `<s>` | Underline, strikethrough |
 | `<size=24>`, `<size=150%>` | Size in pixels, or against the element's |
 | `<color=#ff6040>` | Color, as a style sheet writes one: `#ff6040`, `orange`, `rgb(255 96 64)` |
+| `<outline=#101018>`, `<glow=#ffc040>` | An outline or a glow around the letters inside (see [Outlines and glows](#outlines-and-glows)) |
 | `<wave>`, `<shake>`, `<rainbow>`, `<fade>`, `<bounce>`, `<pop>`, `<spin>` | Move, size, turn or color the letters inside (see [Effects](#effects)) |
 | `<pause=0.4>` | The typewriter waits 0.4 seconds here. It has no closing tag. |
 
@@ -81,6 +82,27 @@ if (skip.WasClicked && !line.TextRevealed) line.RevealText();
 
 The typewriter goes line by line, and along each line the way it reads: from the right for Hebrew, Arabic and other right-to-left text. Use `<pause=0.4>` for a beat before what follows.
 
+## Outlines and glows
+
+Give a whole element's letters an outline, a glow, or both, in its sheet: a width in pixels and a color, in either order.
+
+```css
+.score { -abyss-text-outline: 2px #101018; }
+.title { -abyss-text-outline: 3px #301000; -abyss-text-glow: 12px #ffc040; }
+```
+
+The glow starts past the outline and fades out over its width. For part of a text, use tags: `<outline>` is 2 pixels of black and `<glow>` 8 pixels of white, unless they say otherwise.
+
+```csharp
+line.SetText("Press <outline=#000000 width=3>Space</outline> to <glow=#40c0ff>dive</glow>");
+```
+
+- Outlines and glows are drawn under the letters and over the text's shadow, and move, swell, turn and fade with their letters.
+- They work with any font, and with a text material.
+- A text whose `color` is `transparent` shows only its outline.
+- A glow can grow over a transition, as on a hovered button: `transition: -abyss-text-glow-width 0.2s;`.
+- Each letter's outline is worked out once for each size it's drawn at, not every frame.
+
 ## Text materials
 
 A shader of your own can draw a text's letters, for gradients, shines, glows or a font that keeps its outline in its own pixels.
@@ -100,6 +122,10 @@ The material draws the text's letters instead of its box. Tags, effects and the 
 | `-abyss-text-effect-speed` | A number | 1 |
 | `-abyss-text-effect-strength` | A number, 0 for the effect's own | 0 |
 | `-abyss-text-reveal` | Letters a second, 0 for all at once | 0 |
+| `-abyss-text-outline` | `none`, or a width and a color: `2px #101018` | `none` |
+| `-abyss-text-outline-width`, `-abyss-text-outline-color` | The outline's width in pixels, and its color | 0, black |
+| `-abyss-text-glow` | `none`, or a width and a color: `12px #ffc040` | `none` |
+| `-abyss-text-glow-width`, `-abyss-text-glow-color` | How far the glow reaches past the outline, in pixels, and its color | 0, white |
 
 Like other properties, they can be set over a rule in the Inspector, and the numbers can be animated by transitions.
 
