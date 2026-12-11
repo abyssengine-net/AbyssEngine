@@ -114,6 +114,7 @@ These come with the editor and install without signing in.
 | [Physics 3D](../physics-3d/bodies.md) | `abyss.physics3d` | 3D physics on Jolt Physics. |
 | [Navigation](../navigation/navmeshes.md) | `abyss.navigation` | Navigation meshes and agents, on Recast & Detour. |
 | [Purchases](../purchases/purchases.md) | `abyss.purchases` | In-app purchases, the same for every store, with a Test Store in the editor. |
+| [Bitmap Fonts](../ui/style-sheets.md) | `abyss.bitmapfonts` | BMFont's `.fnt` files and their pages, imported as fonts. |
 
 A new game from the 3D template has Physics 2D and Physics 3D, and one from the 2D template has Physics 2D.
 
