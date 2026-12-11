@@ -72,7 +72,7 @@ pub const PARAMS_BYTES: u32 = 256;
 /// How many textures a shader may take, at bindings 1, 3, 5 and 7, each with its sampler after it.
 pub const TEXTURES: usize = 4;
 
-/// What a shader draws: a mesh's surface, a UI element or a sprite.
+/// What a shader draws: a mesh's surface, a UI element, a sprite or a UI text's letters.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum ShaderKind {
     /// A mesh's surface: what it takes is Bevy's `VertexOutput`.
@@ -82,6 +82,8 @@ pub enum ShaderKind {
     Ui,
     /// A sprite: what it takes is the `VertexOutput` of Bevy's 2D meshes.
     Sprite,
+    /// A UI text's letters: what it takes is the engine's `TextVertexOutput`, `abyss::text`.
+    Text,
 }
 
 /// What a UI element's shader imports, and a mesh's does not: where its input is declared.
@@ -90,6 +92,17 @@ pub const UI_INPUT: &str = "bevy_ui_render::ui_vertex_output";
 /// What a sprite's shader imports, and a mesh's does not: where its input is declared, among the
 /// 2D meshes' modules, which a sprite's functions are beside (`bevy_sprite_render::sprite_mesh`).
 pub const SPRITE_INPUT: &str = "bevy_sprite_render::mesh2d::vertex_output";
+
+/// What a text shader imports, and no other does: the engine's module declaring its input and the
+/// font's atlas.
+pub const TEXT_INPUT: &str = "abyss::text";
+
+/// Whether `text` names the module `path`, not merely one whose name starts so (`abyss::texture`).
+fn names(text: &str, path: &str) -> bool {
+    text.match_indices(path).any(|(at, _)| {
+        !text[at + path.len()..].starts_with(|next: char| next.is_alphanumeric() || next == '_')
+    })
+}
 
 /// The binding a sprite shader's values are at, its textures after it; see the module docs.
 pub const SPRITE_BINDINGS: u32 = 20;
@@ -102,11 +115,14 @@ pub const VERTEX_STAGE: &str = "@vertex";
 
 impl ShaderKind {
     /// The kind a shader's text says it is: a UI element's where it imports [`UI_INPUT`] outside a
-    /// comment, a sprite's where it imports [`SPRITE_INPUT`], and a mesh's otherwise.
+    /// comment, a text's where it imports [`TEXT_INPUT`], a sprite's where it imports
+    /// [`SPRITE_INPUT`], and a mesh's otherwise.
     pub fn of(source: &str) -> Self {
         let bare = without_comments(source);
         if bare.contains(UI_INPUT) {
             Self::Ui
+        } else if names(&bare, TEXT_INPUT) {
+            Self::Text
         } else if bare.contains(SPRITE_INPUT) {
             Self::Sprite
         } else {
@@ -114,12 +130,13 @@ impl ShaderKind {
         }
     }
 
-    /// What the C# side and a pack call it: `mesh`, `ui` or `sprite`.
+    /// What the C# side and a pack call it: `mesh`, `ui`, `sprite` or `text`.
     pub fn name(self) -> &'static str {
         match self {
             Self::Mesh => "mesh",
             Self::Ui => "ui",
             Self::Sprite => "sprite",
+            Self::Text => "text",
         }
     }
 
@@ -129,15 +146,16 @@ impl ShaderKind {
             "mesh" => Some(Self::Mesh),
             "ui" => Some(Self::Ui),
             "sprite" => Some(Self::Sprite),
+            "text" => Some(Self::Text),
             _ => None,
         }
     }
 
-    /// The binding its values are at, its textures at the odd ones after it: 0 for a mesh's and a
-    /// UI element's, and [`SPRITE_BINDINGS`] for a sprite's; see the module docs.
+    /// The binding its values are at, its textures at the odd ones after it: 0 for a mesh's, a UI
+    /// element's and a text's, and [`SPRITE_BINDINGS`] for a sprite's; see the module docs.
     pub fn first_binding(self) -> u32 {
         match self {
-            Self::Mesh | Self::Ui => 0,
+            Self::Mesh | Self::Ui | Self::Text => 0,
             Self::Sprite => SPRITE_BINDINGS,
         }
     }

@@ -198,12 +198,15 @@ fn an_image_keeps_its_settings_and_a_variant_its_switches() {
     assert_eq!(image_of("textures/stone.png", &image).unwrap(), (settings, &[0xAB, 0xCD][..]));
     assert!(image_of("textures/stone.png", &image[..IMAGE_SETTINGS - 1]).is_err());
 
-    let variant = variant_entry("MATERIAL_BIND_GROUP=3u WARM", &[1, 2, 3, 4]);
+    let variant = variant_entry(Target::WebGl2, "MATERIAL_BIND_GROUP=3u WARM", &[1, 2, 3, 4]);
     assert_eq!(
         variant_of("shaders/glow.wgsl#1", &variant).unwrap(),
-        ("MATERIAL_BIND_GROUP=3u WARM", &[1, 2, 3, 4][..])
+        (Target::WebGl2, "MATERIAL_BIND_GROUP=3u WARM", &[1, 2, 3, 4][..])
     );
     assert!(variant_of("shaders/glow.wgsl#1", &variant[..10]).is_err());
+    let mut nowhere = variant.clone();
+    nowhere[0] = 9;
+    assert!(variant_of("shaders/glow.wgsl#1", &nowhere).is_err(), "no GPU the engine has");
 }
 
 /// What is not a pack this build reads is refused, saying why: another file, another version, one

@@ -112,6 +112,8 @@ pub mod template;
 #[cfg(feature = "ui")]
 pub mod text_effects;
 #[cfg(feature = "ui")]
+pub mod text_material;
+#[cfg(feature = "ui")]
 pub(crate) mod visibility;
 
 #[cfg(feature = "ui")]
@@ -259,9 +261,15 @@ pub(crate) fn install(app: &mut App) {
             .chain()
             .after(localized::fill)
             .after(bevy_flair::style::StyleSystems::ApplyComputedProperties)
+            // Clips, tweens and the canvas's settled sizes write the font and color its spans take.
+            .after(crate::animation::hold_curves)
+            .after(crate::tween::advance)
+            .after(canvas::settle_styled)
             .before(bevy_ui::UiSystems::Content),
     );
     app.add_systems(bevy_app::PostUpdate, text_effects::look.after(bevy_ui::UiSystems::PostLayout));
+    // A text whose material draws its letters; see [`text_material`].
+    text_material::install(app);
     visibility::install(app);
     interpolate::install(app);
     origin::install(app);
@@ -487,15 +495,23 @@ pub(crate) fn install_rendering(app: &mut App) {
     // [`shadow`].
     opacity::install_rendering(app);
     // Each letter of a moving text moved, colored and faded as it is extracted, before it is faded
-    // with its element; see [`text_effects`].
+    // with its element, its shadow told from its text as each is extracted; see [`text_effects`].
     if let Some(render) = app.get_sub_app_mut(bevy_render::RenderApp) {
-        render.add_systems(
+        render.init_resource::<text_effects::ShadowGlyphs>().add_systems(
             bevy_render::ExtractSchedule,
-            text_effects::apply_looks
-                .after(bevy_ui_render::RenderUiSystems::ExtractText)
-                .before(opacity::fade_extracted),
+            (
+                text_effects::mark_shadows
+                    .after(bevy_ui_render::RenderUiSystems::ExtractTextShadows)
+                    .before(bevy_ui_render::RenderUiSystems::ExtractText),
+                text_effects::apply_looks
+                    .after(bevy_ui_render::RenderUiSystems::ExtractText)
+                    .before(opacity::fade_extracted),
+            ),
         );
     }
+    // Letters drawn by a text material, taken from what Bevy draws once moved and faded; see
+    // [`text_material`].
+    text_material::install_rendering(app);
     shadow::install_rendering(app);
     scrollbar::install_rendering(app);
     // The interface's boxes and shadows drawn by shaders of the engine's; see [`shaders`].

@@ -19,11 +19,11 @@
 //!
 //! `<b>`, `<i>`, `<u>` and `<s>` bold, slant, underline and strike through; `<size=24>` sets the
 //! size in pixels and `<size=150%>` against the element's; `<color=#ff6040>` takes any CSS color.
-//! `<wave>`, `<shake>`, `<rainbow>`, `<fade>` and `<bounce>` move or color what they hold, each with
-//! `speed=` and `strength=` where it is not as the element's effect says. `<pause=0.4>` holds the
-//! typewriter that long before what follows. Each is closed by its name, `</wave>`, but `<pause>`,
-//! and nests; one left open lasts to the end. What is no tag the engine reads, `a < b`, `<3`, or a
-//! closing tag nothing opened, is shown as written.
+//! `<wave>`, `<shake>`, `<rainbow>`, `<fade>`, `<bounce>`, `<pop>` and `<spin>` move, size, turn or
+//! color what they hold, each with `speed=` and `strength=` where it is not as the element's effect
+//! says. `<pause=0.4>` holds the typewriter that long before what follows. Each is closed by its
+//! name, `</wave>`, but `<pause>`, and nests; one left open lasts to the end. What is no tag the
+//! engine reads, `a < b`, `<3`, or a closing tag nothing opened, is shown as written.
 //!
 //! A text field never reads tags, and neither does an element whose sheets say
 //! `-abyss-text-markup: plain`, as for what players type: a name written `<size=500>` stays a name.
@@ -115,8 +115,10 @@ enum Change {
 }
 
 /// The names of the tags that open a run, as written; `pause` stands alone.
-const NAMES: [&str; 11] =
-    ["b", "i", "u", "s", "size", "color", "wave", "shake", "rainbow", "fade", "bounce"];
+const NAMES: [&str; 13] = [
+    "b", "i", "u", "s", "size", "color", "wave", "shake", "rainbow", "fade", "bounce", "pop",
+    "spin",
+];
 
 /// The runs `source` is made of, where it holds a tag the engine reads; none for plain text, shown
 /// as it is.

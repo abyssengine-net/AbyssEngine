@@ -1476,8 +1476,9 @@ public sealed class ProjectViewModel
         AssetsWhere(entry => entry.IsMaterial);
 
     /// <summary>
-    /// Every material file under the assets running a UI element's shader, by its path there, in
-    /// order: what a UI element's Material slot lists. See <see cref="Drawing"/>.
+    /// Every material file under the assets running a UI element's shader or a text's, by its path
+    /// there, in order: what a UI element's Material slot lists, a text's material drawing its letters.
+    /// See <see cref="Drawing"/>.
     /// </summary>
     public IReadOnlyList<string> UiMaterials => Drawing(ShaderKind.Ui);
 
@@ -1489,8 +1490,9 @@ public sealed class ProjectViewModel
 
     /// <summary>
     /// Every material file under the assets running a shader that draws <paramref name="kind"/>, in
-    /// order. Worked out from the files for every kind at once, at most once a second, as a slot asks
-    /// for it every frame it is drawn, and again after a scan.
+    /// order, and for a UI element's those drawing a text's letters too, given in its slot. Worked out
+    /// from the files for every kind at once, at most once a second, as a slot asks for it every frame
+    /// it is drawn, and again after a scan.
     /// </summary>
     private IReadOnlyList<string> Drawing(ShaderKind kind)
     {
@@ -1500,7 +1502,9 @@ public sealed class ProjectViewModel
             List<(string Path, ShaderKind? Kind)> read = [.. Materials.Select(material => (material, ShaderKindOf(material)))];
             _drawing = Enum.GetValues<ShaderKind>().ToDictionary(
                 each => each,
-                each => (IReadOnlyList<string>)[.. read.Where(material => material.Kind == each).Select(material => material.Path)]);
+                each => (IReadOnlyList<string>)[.. read
+                    .Where(material => material.Kind == each || (each == ShaderKind.Ui && material.Kind == ShaderKind.Text))
+                    .Select(material => material.Path)]);
         }
 
         return _drawing[kind];

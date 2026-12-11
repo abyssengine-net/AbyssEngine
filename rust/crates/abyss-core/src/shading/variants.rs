@@ -341,6 +341,19 @@ impl Target {
             _ => None,
         }
     }
+
+    /// Whether this build of the engine draws variants compiled for the target: a browser's build
+    /// for WebGL2 or for WebGPU only its own, which a web game's pack holds side by side; any other
+    /// build those of a desktop's GPU or a phone's, one of which its pack holds.
+    pub fn drawn_here(self) -> bool {
+        if cfg!(all(target_arch = "wasm32", feature = "webgl2")) {
+            self == Self::WebGl2
+        } else if cfg!(target_arch = "wasm32") {
+            self == Self::WebGpu
+        } else {
+            matches!(self, Self::Native | Self::Mobile)
+        }
+    }
 }
 
 /// Its switches as words, a space between: `NAME` for one that is on, `NAME=false` for one that is

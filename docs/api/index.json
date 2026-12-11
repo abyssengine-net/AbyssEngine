@@ -3019,7 +3019,7 @@
           "page": "abyss.core.shaderkind",
           "title": "ShaderKind",
           "kind": "Enum",
-          "summary": "What a shader draws: a mesh's surface, a UI element or a sprite."
+          "summary": "What a shader draws: a mesh's surface, a UI element, a sprite or a UI text's letters."
         },
         {
           "page": "abyss.core.shaderkinds",

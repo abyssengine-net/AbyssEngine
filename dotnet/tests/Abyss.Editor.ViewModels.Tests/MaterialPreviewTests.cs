@@ -188,6 +188,26 @@ public sealed class MaterialPreviewTests : IDisposable
     }
 
     /// <summary>
+    /// A material running a text shader is shown on letters it draws: a UI element with a text.
+    /// </summary>
+    [Fact]
+    public void ATextMaterialIsShownOnLetters()
+    {
+        Directory.CreateDirectory(Path.Combine(_game, "shaders"));
+        File.WriteAllText(Path.Combine(_game, "shaders", "gold.wesl"), ShaderTemplates.Text);
+        File.WriteAllText(Path.Combine(Assets, "materials", "gold.mat"), """{"abyssMaterial": 1, "shader": "shaders/gold.wesl"}""");
+        (World world, EditorViewModel editor) = Project();
+        MaterialPreview preview = editor.MaterialPreview;
+
+        preview.Follow(Inspector<MaterialFileViewModel>(editor, "materials/gold.mat"));
+        Assert.True(preview.ShowsFlat);
+        string[] components = [.. world.ComponentsOf(preview.Instance).Select(world.NameOf)];
+        Assert.Contains("Text", components);
+        Assert.Contains(UiMaterialEditor.Component, components);
+        Assert.Equal("materials/gold.mat", world.PathOf(Assert.NotNull(world.MaterialOf(preview.Instance))));
+    }
+
+    /// <summary>
     /// A model and a material share the engine's preview: one picked while the other is shown takes
     /// it, and the other let go of afterwards, later in the same frame, leaves it showing the one
     /// picked. Its light, switched off, is off for both, and on again.

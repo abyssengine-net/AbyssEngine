@@ -938,9 +938,9 @@ internal sealed partial class Panels
     /// <summary>What the menus call a new script, which holds what Edit > Preferences says; see <see cref="CSharpScript"/>.</summary>
     private const string ScriptItem = "C# Script";
 
-    /// <summary>What the Shader menus call each template a new shader starts from - lit, unlit, a UI element's or a sprite's - from <see cref="ShaderTemplates"/>, and where each is placed for a test.</summary>
+    /// <summary>What the Shader menus call each template a new shader starts from - lit, unlit, a UI element's, a text's or a sprite's - from <see cref="ShaderTemplates"/>, and where each is placed for a test.</summary>
     private static readonly (string Label, ShaderTemplate Template, string Key)[] ShaderItems =
-        [("Lit", ShaderTemplate.Lit, "lit-shader"), ("Unlit", ShaderTemplate.Unlit, "unlit-shader"), ("UI", ShaderTemplate.Ui, "ui-shader"), ("Sprite", ShaderTemplate.Sprite, "sprite-shader")];
+        [("Lit", ShaderTemplate.Lit, "lit-shader"), ("Unlit", ShaderTemplate.Unlit, "unlit-shader"), ("UI", ShaderTemplate.Ui, "ui-shader"), ("Text", ShaderTemplate.Text, "text-shader"), ("Sprite", ShaderTemplate.Sprite, "sprite-shader")];
 
     /// <summary>
     /// The keys the Project panel answers while it has the keyboard: F2 renames what is picked and

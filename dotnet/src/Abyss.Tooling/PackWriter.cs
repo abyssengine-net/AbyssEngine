@@ -121,9 +121,13 @@ public sealed unsafe class PackWriter : IDisposable
         }
     }
 
-    /// <summary>Adds a compiled variant of a game's shader, as a part after the shader's layout: its switches and its SPIR-V.</summary>
+    /// <summary>
+    /// Adds a compiled variant of a game's shader, as a part after the shader's layout: the GPU it
+    /// was compiled for, its switches and its SPIR-V. A web game's pack holds WebGPU's and WebGL2's,
+    /// and each browser build of the game reads its own.
+    /// </summary>
     /// <exception cref="AbyssException">An identity and part added already, or the bytes cannot be written.</exception>
-    public void AddVariant(AssetGuid id, uint part, string name, string switches, ReadOnlySpan<byte> spirv)
+    public void AddVariant(AssetGuid id, uint part, string name, ShaderTarget target, string switches, ReadOnlySpan<byte> spirv)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(switches);
@@ -134,7 +138,7 @@ public sealed unsafe class PackWriter : IDisposable
         fixed (byte* held = spirv)
         {
             AbyssFfi.ThrowIfFailed(
-                AbyssFfi.abyss_pack_writer_add_variant(_handle, idBytes, part, name, switches, held, (ulong)spirv.Length));
+                AbyssFfi.abyss_pack_writer_add_variant(_handle, idBytes, part, name, (uint)target, switches, held, (ulong)spirv.Length));
         }
     }
 

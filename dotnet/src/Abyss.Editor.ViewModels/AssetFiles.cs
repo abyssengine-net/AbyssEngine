@@ -116,6 +116,9 @@ public static class AssetFiles
     /// <summary>What a sprite's shader is called when it is made, until somebody names it.</summary>
     public const string NewSpriteShaderName = "NewSpriteShader";
 
+    /// <summary>What a text's shader is called when it is made, until somebody names it.</summary>
+    public const string NewTextShaderName = "NewTextShader";
+
     /// <summary>What a material is called when it is made, until somebody names it.</summary>
     public const string NewMaterialName = "NewMaterial";
 

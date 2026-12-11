@@ -1,7 +1,7 @@
-//! Text that moves: each letter of an element's text moved, colored and faded a frame at a time by
-//! an effect - a wave, a shake, a rainbow, a fade, a bounce - and revealed a letter at a time by the
-//! typewriter. A whole element's effect and its typewriter are set by its sheets ([`UiText`]); a
-//! run of its text has its own by its tags (`super::rich_text`).
+//! Text that moves: each letter of an element's text moved, sized, turned, colored and faded a frame
+//! at a time by an effect - a wave, a shake, a rainbow, a fade, a bounce, a pop, a spin - and
+//! revealed a letter at a time by the typewriter. A whole element's effect and its typewriter are
+//! set by its sheets ([`UiText`]); a run of its text has its own by its tags (`super::rich_text`).
 //!
 //! # How a letter is moved
 //!
@@ -13,8 +13,16 @@
 //! extracted again, and each letter moved and colored as Bevy extracted it ([`apply_looks`]),
 //! found by its position, which is its layout's. A text shadow's letters are extracted first, in
 //! as many batches as the text's (`src/lib.rs:255-279`): they move and fade with the letters, but
-//! keep their own color. What changes a letter's size or turns it is not given to the renderer, so
-//! no effect does.
+//! keep their own color. A letter sized, turned or leaned is drawn on its own, through a transform
+//! of its own; see [`apply_looks`].
+//!
+//! # Slanted text in an upright font
+//!
+//! `<i>` and a sheet's `font-style: italic` ask for a font's italic face. Where the font has none,
+//! nor an axis that slants it, parley says to lean its letters, and Bevy draws them upright: so the
+//! engine leans them itself by the angle parley says, 14 degrees, about the line they stand on
+//! ([`Leans`]). Such letters only lean, and are worked out again only as the text is laid out
+//! again.
 //!
 //! # Clock
 //!
@@ -38,7 +46,9 @@ use bevy_flair::parser::{CssError, CssErrorCode};
 use bevy_math::Vec2;
 use bevy_platform::collections::HashMap;
 use bevy_reflect::{Reflect, std_traits::ReflectDefault};
-use bevy_text::{ComputedTextBlock, TextLayoutInfo, TextSpan};
+use bevy_text::{
+    ComputedTextBlock, Font, FontSource, FontStyle, TextFont, TextLayoutInfo, TextSpan,
+};
 use bevy_ui::ComputedNode;
 use bevy_ui::widget::Text;
 
@@ -73,6 +83,11 @@ pub enum TextEffectKind {
     Fade,
     /// Letters hop one after another; its strength is how high, 8 pixels.
     Bounce,
+    /// Letters swell and settle one after another; its strength is how much bigger at the most,
+    /// 0.35 of their size.
+    Pop,
+    /// Letters turn around one after another; its strength is how many turns each time, 1.
+    Spin,
 }
 
 impl TextEffectKind {
@@ -85,6 +100,8 @@ impl TextEffectKind {
             "rainbow" => Self::Rainbow,
             "fade" => Self::Fade,
             "bounce" => Self::Bounce,
+            "pop" => Self::Pop,
+            "spin" => Self::Spin,
             _ => return None,
         })
     }
@@ -136,21 +153,50 @@ pub const REVEAL: &str = "-abyss-text-reveal";
 const UNREAD: CssErrorCode = CssErrorCode::new_custom(9110, "text effect");
 
 /// What a letter does this frame: where it moves from where it was laid out, the color it takes
-/// where an effect gives one, and how see-through it is drawn, 1 as it is. Positions and moves are
-/// in the screen's pixels, as Bevy lays text out.
+/// where an effect gives one, how see-through it is drawn, 1 as it is, and how it is sized, turned
+/// and leaned about its middle: `scale` times its size, `turn` radians clockwise, and `slant` as
+/// far right as it is above its middle, times that. Positions and moves are in the screen's pixels,
+/// as Bevy lays text out.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GlyphLook {
     pub(crate) position: Vec2,
     pub(crate) offset: Vec2,
     pub(crate) color: Option<LinearRgba>,
     pub(crate) alpha: f32,
+    pub(crate) scale: f32,
+    pub(crate) turn: f32,
+    pub(crate) slant: f32,
 }
 
-/// What each letter of an element does this frame, by where it was laid out: worked out again each
-/// frame, so a snapshot of the world leaves it alone.
+/// The look of a letter laid out at `position` that nothing moves.
+pub(crate) fn laid(position: Vec2) -> GlyphLook {
+    GlyphLook {
+        position,
+        offset: Vec2::ZERO,
+        color: None,
+        alpha: 1.0,
+        scale: 1.0,
+        turn: 0.0,
+        slant: 0.0,
+    }
+}
+
+/// Whether a letter that looks so is drawn other than upright at its own size: by a draw of its
+/// own, which Bevy turns and sizes as the whole of its batch.
+fn reshaped(look: &GlyphLook) -> bool {
+    look.scale != 1.0 || look.turn != 0.0 || look.slant != 0.0
+}
+
+/// What each letter of an element does this frame, by where it was laid out: worked out again as
+/// they move or the text is laid out again, so a snapshot of the world leaves it alone.
 #[derive(Component, Clone, Debug, Default, PartialEq)]
 #[component(clone_behavior = Ignore)]
-pub(crate) struct GlyphLooks(pub(crate) Vec<GlyphLook>);
+pub(crate) struct GlyphLooks {
+    /// Each letter's look, in the order the typewriter reveals them.
+    pub(crate) letters: Vec<GlyphLook>,
+    /// Whether its letters only lean, worked out again only as the text is laid out again.
+    pub(crate) still: bool,
+}
 
 /// Where an element's typewriter is: when it started on its text, in seconds of the real clock,
 /// and whether its last letter has been shown. Started again with each text, so a snapshot of the
@@ -208,12 +254,16 @@ fn markup(parser: &mut Parser) -> Result<PropertyValue, CssError> {
     })
 }
 
-/// Reads `-abyss-text-effect`: `none`, `wave`, `shake`, `rainbow`, `fade` or `bounce`.
+/// Reads `-abyss-text-effect`: `none`, `wave`, `shake`, `rainbow`, `fade`, `bounce`, `pop` or
+/// `spin`.
 fn effect(parser: &mut Parser) -> Result<PropertyValue, CssError> {
     bevy_flair::parser::parse_property_value_with(parser, |parser| {
         let word = parser.expect_ident()?.clone();
         let read = TextEffectKind::named(&word).ok_or_else(|| {
-            CssError::new_unlocated(UNREAD, "Not none, wave, shake, rainbow, fade or bounce")
+            CssError::new_unlocated(
+                UNREAD,
+                "Not none, wave, shake, rainbow, fade, bounce, pop or spin",
+            )
         })?;
         Ok(ReflectValue::new(read))
     })
@@ -259,10 +309,65 @@ struct Moving {
     strength: f32,
 }
 
-/// Works out what each letter of each element with an effect or a typewriter does this frame, and
-/// marks the element changed for its letters to be drawn so; an element that no longer moves is
-/// marked once more, to be drawn as laid out.
+/// What a run's sections lean by, by its font: the tangent of the angle parley says to lean a run
+/// whose font is asked to slant and has no slanted face (fontique 0.11.1, `src/font.rs:105-131`),
+/// which Bevy draws upright (bevy_text 0.20.1 reads no synthesis); 0 for an upright run, or one
+/// whose font slants itself, by a face or an axis. Kept by family and face asked for, but not for a
+/// family the fonts do not hold yet, which may be loading.
+#[derive(Default)]
+pub(crate) struct Leans(HashMap<(String, u16, u32, u32), f32>);
+
+/// How far the letters of a run in `font` lean; see [`Leans`].
+fn lean_of(
+    font: &TextFont,
+    fonts: &bevy_asset::Assets<Font>,
+    context: &mut parley::FontContext,
+    known: &mut Leans,
+) -> f32 {
+    let asked = match font.style {
+        FontStyle::Normal => return 0.0,
+        FontStyle::Italic => u32::MAX,
+        FontStyle::Oblique(angle) => angle.unwrap_or(14.0).to_bits(),
+    };
+    let family = match &font.font {
+        FontSource::Handle(handle) => match fonts.get(handle.id()) {
+            Some(loaded) => loaded.alias.clone(),
+            None => return 0.0,
+        },
+        FontSource::Family(name) => name.to_string(),
+        _ => return 0.0,
+    };
+    let key = (family, font.weight.0, font.width.0.to_bits(), asked);
+    if let Some(lean) = known.0.get(&key) {
+        return *lean;
+    }
+    let mut query = context.collection.query(&mut context.source_cache);
+    query.set_families([parley::fontique::QueryFamily::Named(&key.0)]);
+    query.set_attributes(parley::fontique::Attributes::new(
+        font.width.into(),
+        font.style.into(),
+        font.weight.into(),
+    ));
+    let mut skew = None;
+    query.matches_with(|matched| {
+        skew = Some(matched.synthesis.skew());
+        parley::fontique::QueryStatus::Stop
+    });
+    let Some(skew) = skew else {
+        return 0.0;
+    };
+    let lean = skew.map_or(0.0, |degrees| degrees.to_radians().tan());
+    known.0.insert(key, lean);
+    lean
+}
+
+/// Works out what each letter of each element with an effect, a typewriter or a leaning run does
+/// this frame. An element whose letters move is marked changed each frame for them to be drawn so;
+/// one whose letters only lean is worked out again as it is laid out again, and marked changed
+/// only where that changed how they look; one that no longer moves or leans is marked once more,
+/// to be drawn as laid out.
 #[allow(clippy::type_complexity, reason = "one query, of what a text's letters are moved by")]
+#[allow(clippy::too_many_arguments, reason = "a system, given what it reads")]
 pub(crate) fn look(
     mut commands: Commands,
     clock: Res<bevy_time::Time<bevy_time::Real>>,
@@ -270,19 +375,23 @@ pub(crate) fn look(
     mut texts: Query<(
         Entity,
         &Text,
-        &TextLayoutInfo,
+        Ref<TextLayoutInfo>,
         &ComputedTextBlock,
         &mut ComputedNode,
-        Option<&UiText>,
+        Option<Ref<UiText>>,
         Option<&MarkupShown>,
         Option<&mut Revealing>,
         Option<&mut GlyphLooks>,
     )>,
     spans: Query<(&TextSpan, Option<&SpanLook>)>,
+    faces: Query<&TextFont>,
+    fonts: Res<bevy_asset::Assets<Font>>,
+    mut context: ResMut<bevy_text::FontCx>,
+    mut known: Local<Leans>,
 ) {
     let now = clock.elapsed_secs_f64();
     for (entity, text, layout, block, mut node, ui, shown, mut revealing, looks) in &mut texts {
-        let own = ui.map(|ui| Moving {
+        let own = ui.as_ref().map(|ui| Moving {
             kind: ui.effect,
             speed: ui.effect_speed,
             strength: ui.effect_strength,
@@ -291,12 +400,41 @@ pub(crate) fn look(
             shown.segments.iter().any(|segment| segment.style.effect.is_some())
         });
         let moves = own.is_some_and(|own| own.kind != TextEffectKind::None) || spans_move;
-        let reveal = ui.map_or(0.0, |ui| ui.reveal);
+        let reveal = ui.as_ref().map_or(0.0, |ui| ui.reveal);
         // A typewriter just given its text starts this frame, before its start is kept.
         let started = revealing.as_ref().map_or(now, |revealing| revealing.started);
         let revealing_now =
             reveal > 0.0 && revealing.as_ref().is_none_or(|revealing| !revealing.done);
-        if !moves && !revealing_now {
+        let animated = moves || revealing_now;
+        // Still letters looked at already, laid out as they were and told nothing new: those that
+        // only lean, and those that nothing moves, which lean only once laid out again, as their font
+        // asks for a slant. Most of an interface's texts, passed over with nothing worked out.
+        let unchanged = !layout.is_changed() && ui.as_ref().is_none_or(|ui| !ui.is_changed());
+        if !animated && unchanged && looks.as_ref().is_none_or(|looks| looks.still) {
+            continue;
+        }
+
+        let sections: Vec<Section> = block
+            .entities()
+            .iter()
+            .map(|section| {
+                let lean = faces
+                    .get(section.entity)
+                    .map_or(0.0, |font| lean_of(font, &fonts, &mut context.context, &mut known));
+                if section.entity == entity {
+                    return Section { words: text.0.as_str(), effect: None, pause: 0.0, lean };
+                }
+                let (words, look) = spans.get(section.entity).unwrap_or((&EMPTY_SPAN, None));
+                Section {
+                    words: words.0.as_str(),
+                    effect: look.and_then(|look| look.effect),
+                    pause: look.map_or(0.0, |look| look.pause),
+                    lean,
+                }
+            })
+            .collect();
+        let leans = sections.iter().any(|section| section.lean != 0.0);
+        if !animated && !leans {
             if looks.is_some() {
                 commands.entity(entity).remove::<GlyphLooks>();
                 node.set_changed();
@@ -304,26 +442,7 @@ pub(crate) fn look(
             continue;
         }
 
-        // Each section's words, effect and pause, the element's own first.
-        let sections: Vec<(&str, Option<SpanEffect>, f32)> = block
-            .entities()
-            .iter()
-            .map(|section| {
-                if section.entity == entity {
-                    (text.0.as_str(), None, 0.0)
-                } else {
-                    spans.get(section.entity).map_or(("", None, 0.0), |(words, look)| {
-                        (
-                            words.0.as_str(),
-                            look.and_then(|look| look.effect),
-                            look.map_or(0.0, |l| l.pause),
-                        )
-                    })
-                }
-            })
-            .collect();
-
-        let order = reading_order(layout, &sections);
+        let order = reading_order(&layout, &sections);
         let scale = 1.0 / node.inverse_scale_factor().max(f32::EPSILON);
         let mut made = Vec::with_capacity(layout.glyphs.len());
         let mut counted: HashMap<u32, usize> = HashMap::default();
@@ -331,15 +450,15 @@ pub(crate) fn look(
         let mut entered = vec![false; sections.len()];
         let mut last_due = 0.0f64;
         for (place, &glyph) in order.iter().enumerate() {
-            let laid = &layout.glyphs[glyph];
-            let section = laid.section_index as usize;
-            let (_, span_effect, pause) = sections.get(section).copied().unwrap_or(("", None, 0.0));
-            if !entered.get(section).copied().unwrap_or(true) {
-                entered[section] = true;
-                waited += f64::from(pause);
+            let laid_out = &layout.glyphs[glyph];
+            let section_index = laid_out.section_index as usize;
+            let section = sections.get(section_index).copied().unwrap_or_default();
+            if !entered.get(section_index).copied().unwrap_or(true) {
+                entered[section_index] = true;
+                waited += f64::from(section.pause);
             }
-            let index = counted.entry(laid.section_index).or_default();
-            let moving = match span_effect {
+            let index = counted.entry(laid_out.section_index).or_default();
+            let moving = match section.effect {
                 Some(effect) => Some((
                     Moving {
                         kind: effect.kind,
@@ -351,8 +470,10 @@ pub(crate) fn look(
                 None => own.filter(|own| own.kind != TextEffectKind::None).map(|own| (own, place)),
             };
             *index += 1;
-            let mut glyph_look =
-                GlyphLook { position: laid.position, offset: Vec2::ZERO, color: None, alpha: 1.0 };
+            let mut glyph_look = laid(laid_out.position);
+            if section.lean != 0.0 {
+                lean_on(&mut glyph_look, section.lean, baseline(&layout, laid_out));
+            }
             if let Some((moving, at)) = moving {
                 effect_on(&mut glyph_look, moving, at, now as f32, scale);
             }
@@ -378,29 +499,63 @@ pub(crate) fn look(
             }
         }
 
-        let looks_now = GlyphLooks(made);
+        let looks_now = GlyphLooks { letters: made, still: !animated };
         match looks {
             Some(mut kept) => {
                 if *kept != looks_now {
                     *kept = looks_now;
+                    node.set_changed();
+                } else if animated {
+                    node.set_changed();
                 }
             }
             None => {
                 commands.entity(entity).insert(looks_now);
+                node.set_changed();
             }
         }
-        node.set_changed();
     }
+}
+
+/// What the letters of one section of a text are moved by: its words, its run's effect, the
+/// typewriter's pause before it, and how far it leans.
+#[derive(Clone, Copy, Default)]
+struct Section<'a> {
+    words: &'a str,
+    effect: Option<SpanEffect>,
+    pause: f32,
+    lean: f32,
+}
+
+/// What a section whose span is gone reads as.
+static EMPTY_SPAN: TextSpan = TextSpan(String::new());
+
+/// The line a laid out letter stands on, its run's, as far down as its run's underline: a little
+/// below its baseline, which Bevy does not give, so a leaning run moves as one.
+fn baseline(layout: &TextLayoutInfo, glyph: &bevy_text::PositionedGlyph) -> f32 {
+    layout
+        .run_geometry
+        .iter()
+        .find(|run| {
+            run.section_index == glyph.section_index
+                && run.bounds.min.y <= glyph.position.y
+                && glyph.position.y <= run.bounds.max.y
+        })
+        .map_or(glyph.position.y, |run| run.underline_y)
+}
+
+/// Leans `glyph` by `lean` about the line at `baseline`: its shape about its middle, and its middle
+/// right as far as it stands above the line, so the run's letters keep their feet.
+fn lean_on(glyph: &mut GlyphLook, lean: f32, baseline: f32) {
+    glyph.slant += lean;
+    glyph.offset.x += lean * (baseline - glyph.position.y);
 }
 
 /// The order the typewriter reveals an element's letters in, as indices of its laid out letters:
 /// line by line, each line left to right, but a run whose words read right to left from the right.
-fn reading_order(
-    layout: &TextLayoutInfo,
-    sections: &[(&str, Option<SpanEffect>, f32)],
-) -> Vec<usize> {
+fn reading_order(layout: &TextLayoutInfo, sections: &[Section]) -> Vec<usize> {
     let backwards: Vec<bool> =
-        sections.iter().map(|(words, _, _)| reads_backwards(words)).collect();
+        sections.iter().map(|section| reads_backwards(section.words)).collect();
     let mut order: Vec<usize> = (0..layout.glyphs.len()).collect();
     order.sort_by(|&a, &b| {
         let (first, second) = (&layout.glyphs[a], &layout.glyphs[b]);
@@ -468,54 +623,224 @@ fn effect_on(glyph: &mut GlyphLook, moving: Moving, at: usize, time: f32, scale:
                     -(phase / 0.5 * std::f32::consts::PI).sin() * strength(8.0) * scale;
             }
         }
+        TextEffectKind::Pop => {
+            let phase = (t * 1.2 - at * 0.08).rem_euclid(1.8);
+            if phase < 0.35 {
+                glyph.scale *= 1.0 + (phase / 0.35 * std::f32::consts::PI).sin() * strength(0.35);
+            }
+        }
+        TextEffectKind::Spin => {
+            let phase = (t * 0.9 - at * 0.1).rem_euclid(2.2);
+            if phase < 0.6 {
+                let along = phase / 0.6;
+                let eased = along * along * (3.0 - 2.0 * along);
+                glyph.turn += eased * strength(1.0) * std::f32::consts::TAU;
+            }
+        }
     }
 }
 
-/// Moves, colors and fades each letter of each element whose letters move, as the render world is
-/// given it again: its shadow's letters too, but in their own color.
-pub(crate) fn apply_looks(
-    looks: bevy_render::Extract<Query<(&GlyphLooks, Has<bevy_ui::widget::TextShadow>)>>,
-    mut nodes: ResMut<bevy_ui_render::ExtractedUiNodes>,
+/// The batches of each element's text shadow, by the render entity each is extracted as, by the
+/// element's main entity. Bevy extracts a shadow's letters just before its text's, in batches of
+/// the same kind and depth (bevy_ui_render 0.20.1, `src/lib.rs:1612-1788`), so what letters an
+/// element has between the two is its shadow's ([`mark_shadows`]); a letter of the shadow drawn on
+/// its own is one too ([`apply_looks`]).
+#[derive(Resource, Default)]
+pub(crate) struct ShadowGlyphs(pub(crate) bevy_render::sync_world::MainEntityHashMap<Vec<Entity>>);
+
+/// The shadow batches of the element `main`.
+pub(crate) fn shadows_of(
+    shadows: &ShadowGlyphs,
+    main: bevy_render::sync_world::MainEntity,
+) -> &[Entity] {
+    shadows.0.get(&main).map_or(&[], Vec::as_slice)
+}
+
+/// Notes the shadow batches of each element extracted again, as its shadow is extracted and its
+/// text is not yet.
+pub(crate) fn mark_shadows(
+    shadowed: bevy_render::Extract<Query<(), With<bevy_ui::widget::TextShadow>>>,
+    nodes: Res<bevy_ui_render::ExtractedUiNodes>,
+    mut shadows: ResMut<ShadowGlyphs>,
 ) {
-    let changed: Vec<bevy_render::sync_world::MainEntity> = nodes.changed.iter().copied().collect();
+    if shadowed.is_empty() && shadows.0.is_empty() {
+        return;
+    }
+    for main in &nodes.changed {
+        if !shadowed.contains(main.id()) {
+            shadows.0.remove(main);
+            continue;
+        }
+        let found: Vec<Entity> = nodes
+            .uinodes
+            .get(main)
+            .map(|(_, extracted)| {
+                extracted
+                    .iter()
+                    .filter(|(_, node)| {
+                        matches!(node.item, bevy_ui_render::ExtractedUiItem::Glyphs { .. })
+                    })
+                    .map(|(render, _)| *render)
+                    .collect()
+            })
+            .unwrap_or_default();
+        if found.is_empty() {
+            shadows.0.remove(main);
+        } else {
+            shadows.0.insert(*main, found);
+        }
+    }
+}
+
+/// Moves, colors and fades each letter of each element whose letters move or lean, as the render
+/// world is given it again: its shadow's letters too, but in their own color.
+///
+/// Bevy draws a batch of letters through one transform, the element's (bevy_ui_render 0.20.1,
+/// `src/lib.rs:2353-2358`), so a letter sized, turned or leaned is drawn by a node of its own,
+/// whose transform is the batch's followed by the letter's, and the batch is cut around it into
+/// nodes in the order its letters were: nodes of one depth are drawn in the order given (the phase
+/// sorts them with `IndexMap::sort_by_key`, which keeps that order, `src/render_pass.rs:133-135`),
+/// so the letters keep their order, and a shadow's are still drawn under the text's. Its own nodes
+/// are the element's, dropped with the rest as it changes again (`src/lib.rs:690-694`).
+pub(crate) fn apply_looks(
+    mut commands: Commands,
+    looks: bevy_render::Extract<Query<&GlyphLooks>>,
+    mut nodes: ResMut<bevy_ui_render::ExtractedUiNodes>,
+    mut shadows: ResMut<ShadowGlyphs>,
+) {
+    use bevy_ui_render::ExtractedUiItem;
+
+    // No letter anywhere moves or leans, as in most frames of most games.
+    if looks.is_empty() {
+        return;
+    }
     let nodes = nodes.as_mut();
-    for main in changed {
-        let Ok((looks, shadowed)) = looks.get(main.id()) else {
+    for main in &nodes.changed {
+        let main = *main;
+        let Ok(looks) = looks.get(main.id()) else {
             continue;
         };
         let Some((_, extracted)) = nodes.uinodes.get_mut(&main) else {
             continue;
         };
         let found: HashMap<(u32, u32), &GlyphLook> = looks
-            .0
+            .letters
             .iter()
             .map(|look| ((look.position.x.to_bits(), look.position.y.to_bits()), look))
             .collect();
-        let batches = extracted
-            .values()
-            .filter(|node| matches!(node.item, bevy_ui_render::ExtractedUiItem::Glyphs { .. }))
-            .count();
-        let shadow_batches = if shadowed { batches / 2 } else { 0 };
-        let mut batch = 0;
-        for node in extracted.values_mut() {
-            let bevy_ui_render::ExtractedUiItem::Glyphs { glyphs } = &mut node.item else {
+        let shadow = shadows_of(&shadows, main).to_vec();
+        let mut kept = bevy_ecs::entity::EntityIndexMap::default();
+        let mut new_shadows = Vec::new();
+        for (render, mut node) in extracted.drain(..) {
+            let ExtractedUiItem::Glyphs { glyphs } = &mut node.item else {
+                kept.insert(render, node);
                 continue;
             };
-            let shadow = batch < shadow_batches;
-            batch += 1;
-            for glyph in glyphs {
+            let in_shadow = shadow.contains(&render);
+            let mut shapes = Vec::with_capacity(glyphs.len());
+            for glyph in glyphs.iter_mut() {
                 let key = (glyph.translation.x.to_bits(), glyph.translation.y.to_bits());
                 let Some(look) = found.get(&key) else {
+                    shapes.push(None);
                     continue;
                 };
                 glyph.translation += look.offset;
-                if !shadow && let Some(color) = look.color {
+                if !in_shadow && let Some(color) = look.color {
                     glyph.color = color.with_alpha(glyph.color.alpha());
                 }
                 glyph.color.set_alpha(glyph.color.alpha() * look.alpha);
+                shapes.push(reshaped(look).then(|| glyph_shape(look)));
+            }
+            if shapes.iter().all(Option::is_none) {
+                kept.insert(render, node);
+                continue;
+            }
+            let glyphs = std::mem::take(glyphs);
+            let mut cut = Cut { node: &node, first: Some(render), made: Vec::new() };
+            let mut run = Vec::new();
+            for (glyph, shape) in glyphs.into_iter().zip(shapes) {
+                match shape {
+                    None => run.push(glyph),
+                    Some(shape) => {
+                        if !run.is_empty() {
+                            cut.place(&mut kept, &mut commands, std::mem::take(&mut run), None);
+                        }
+                        let at = glyph.translation;
+                        let alone = bevy_ui_render::ExtractedGlyph {
+                            color: glyph.color,
+                            translation: Vec2::ZERO,
+                            rect: glyph.rect,
+                        };
+                        cut.place(&mut kept, &mut commands, vec![alone], Some((at, shape)));
+                    }
+                }
+            }
+            if !run.is_empty() {
+                cut.place(&mut kept, &mut commands, run, None);
+            }
+            if in_shadow {
+                new_shadows.extend(cut.made);
             }
         }
+        *extracted = kept;
+        if !new_shadows.is_empty() {
+            shadows.0.entry(main).or_default().extend(new_shadows);
+        }
     }
+}
+
+/// A batch of letters being cut into nodes, in order: the batch's own render entity goes to the
+/// first, and each other is made.
+struct Cut<'a> {
+    node: &'a bevy_ui_render::ExtractedUiNode,
+    first: Option<Entity>,
+    made: Vec<Entity>,
+}
+
+impl Cut<'_> {
+    /// Adds a node of `glyphs` to `kept`, drawn through the batch's transform, followed, for a
+    /// letter on its own, by its place and its shape.
+    fn place(
+        &mut self,
+        kept: &mut bevy_ecs::entity::EntityIndexMap<bevy_ui_render::ExtractedUiNode>,
+        commands: &mut Commands,
+        glyphs: Vec<bevy_ui_render::ExtractedGlyph>,
+        shape: Option<(Vec2, bevy_math::Affine2)>,
+    ) {
+        let render = self.first.take().unwrap_or_else(|| {
+            let made = commands.spawn_empty().id();
+            self.made.push(made);
+            made
+        });
+        let transform = match shape {
+            Some((at, shape)) => {
+                self.node.transform * bevy_math::Affine2::from_translation(at) * shape
+            }
+            None => self.node.transform,
+        };
+        kept.insert(
+            render,
+            bevy_ui_render::ExtractedUiNode {
+                z_order: self.node.z_order,
+                image: self.node.image,
+                clip: self.node.clip.clone(),
+                transform,
+                item: bevy_ui_render::ExtractedUiItem::Glyphs { glyphs },
+            },
+        );
+    }
+}
+
+/// How a letter that looks so is shaped about its middle: leaned, then sized, then turned.
+fn glyph_shape(look: &GlyphLook) -> bevy_math::Affine2 {
+    // y grows down the screen, so a letter's top, above its middle, is where y is less: leaning
+    // right takes x the other way to y.
+    let lean = bevy_math::Mat2::from_cols(Vec2::X, Vec2::new(-look.slant, 1.0));
+    bevy_math::Affine2::from_mat2(
+        bevy_math::Mat2::from_angle(look.turn)
+            * bevy_math::Mat2::from_diagonal(Vec2::splat(look.scale))
+            * lean,
+    )
 }
 
 /// Whether an element's typewriter has shown its last letter: so, too, where it has none.

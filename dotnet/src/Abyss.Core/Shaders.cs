@@ -14,11 +14,12 @@ public readonly record struct ShaderId(ulong Value)
     public override string ToString() => Assets.Describe(Value);
 }
 
-/// <summary>What a shader draws: a mesh's surface, a UI element or a sprite.</summary>
+/// <summary>What a shader draws: a mesh's surface, a UI element, a sprite or a UI text's letters.</summary>
 /// <remarks>
-/// Each takes different inputs - Bevy's <c>VertexOutput</c>, its <c>UiVertexOutput</c> and its 2D
-/// meshes' <c>VertexOutput</c> - so a shader of one drawn as another draws magenta. A shader is a
-/// UI element's or a sprite's where it imports what Bevy gives one; see <see cref="ShaderKinds.Of"/>.
+/// Each takes different inputs - Bevy's <c>VertexOutput</c>, its <c>UiVertexOutput</c>, its 2D
+/// meshes' <c>VertexOutput</c> and the engine's <c>TextVertexOutput</c> - so a shader of one drawn as
+/// another draws magenta. A shader is a UI element's, a sprite's or a text's where it imports what it
+/// is given; see <see cref="ShaderKinds.Of"/>.
 /// </remarks>
 public enum ShaderKind
 {
@@ -30,6 +31,9 @@ public enum ShaderKind
 
     /// <summary>A sprite, its values and textures from binding 20, past the sprite's own.</summary>
     Sprite,
+
+    /// <summary>A UI text's letters, given to the text as its material.</summary>
+    Text,
 }
 
 /// <summary>What a shader's text says it draws, read as the engine reads it.</summary>
@@ -41,9 +45,13 @@ public static class ShaderKinds
     /// <summary>What a sprite's shader imports, and a mesh's does not.</summary>
     public const string SpriteInput = "bevy_sprite_render::mesh2d::vertex_output";
 
+    /// <summary>What a text's shader imports, and no other does.</summary>
+    public const string TextInput = "abyss::text";
+
     /// <summary>
     /// What the shader <paramref name="source"/> draws: a UI element where it imports <see cref="UiInput"/>
-    /// outside a comment, a sprite where it imports <see cref="SpriteInput"/>, a mesh otherwise.
+    /// outside a comment, a text where it imports <see cref="TextInput"/>, a sprite where it imports
+    /// <see cref="SpriteInput"/>, a mesh otherwise.
     /// </summary>
     public static ShaderKind Of(string source)
     {
@@ -85,18 +93,38 @@ public static class ShaderKinds
 
         string read = bare.ToString();
         return read.Contains(UiInput, StringComparison.Ordinal) ? ShaderKind.Ui
+            : Names(read, TextInput) ? ShaderKind.Text
             : read.Contains(SpriteInput, StringComparison.Ordinal) ? ShaderKind.Sprite
             : ShaderKind.Mesh;
     }
 
     /// <summary>
-    /// The kind the engine and a pack call <paramref name="name"/>: <c>mesh</c>, <c>ui</c> or
-    /// <c>sprite</c>; a mesh's for another word, or none.
+    /// Whether <paramref name="text"/> names the module <paramref name="path"/>, not merely one whose
+    /// name starts so (<c>abyss::texture</c>).
+    /// </summary>
+    private static bool Names(string text, string path)
+    {
+        for (int at = text.IndexOf(path, StringComparison.Ordinal); at >= 0; at = text.IndexOf(path, at + 1, StringComparison.Ordinal))
+        {
+            int after = at + path.Length;
+            if (after == text.Length || !(char.IsLetterOrDigit(text[after]) || text[after] == '_'))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The kind the engine and a pack call <paramref name="name"/>: <c>mesh</c>, <c>ui</c>,
+    /// <c>sprite</c> or <c>text</c>; a mesh's for another word, or none.
     /// </summary>
     internal static ShaderKind Named(string? name) => name switch
     {
         "ui" => ShaderKind.Ui,
         "sprite" => ShaderKind.Sprite,
+        "text" => ShaderKind.Text,
         _ => ShaderKind.Mesh,
     };
 }

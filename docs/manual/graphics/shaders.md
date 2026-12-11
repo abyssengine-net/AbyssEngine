@@ -4,7 +4,7 @@ A shader is a program the GPU runs to draw a surface. Write your own in WESL and
 
 ## The shaders folder
 
-Your shaders are `.wesl` files in the `shaders` folder, beside `assets` and `scripts`. To make one there, choose **+ ▸ Shader** in the Project panel, then **Lit**, **Unlit**, **UI** or **Sprite**. A Lit shader is lit and shadowed by the scene's lights, and an Unlit shader ignores them. A UI shader draws a UI element (see [UI documents](../ui/documents.md)), and a Sprite shader a sprite (see [A sprite's shader](#a-sprites-shader)). The new shader's comments explain what the engine reads from it.
+Your shaders are `.wesl` files in the `shaders` folder, beside `assets` and `scripts`. To make one there, choose **+ ▸ Shader** in the Project panel, then **Lit**, **Unlit**, **UI**, **Text** or **Sprite**. A Lit shader is lit and shadowed by the scene's lights, and an Unlit shader ignores them. A UI shader draws a UI element (see [UI documents](../ui/documents.md)), a Text shader the letters of a UI text (see [A text's shader](#a-texts-shader)), and a Sprite shader a sprite (see [A sprite's shader](#a-sprites-shader)). The new shader's comments explain what the engine reads from it.
 
 Double-click a shader to open it in your code editor. When you save it, everything drawn with it updates. If the file has errors, it keeps drawing as before and the **Logs** panel shows the error. The rest of this page is about shaders for meshes.
 
@@ -105,6 +105,39 @@ A sprite's shader starts from the sprite as it's drawn without one. Its fragment
 Both are in `bevy_sprite_render::sprite_mesh::functions`. The sprite's own values hold bindings 0 to 2, so a sprite shader's values are the struct at binding 20, and its textures are at 21, 23, 25 and 27, each with its sampler at the next binding. A new Sprite shader has them in place, and ends as Bevy ends a sprite's color: tone mapped where the camera asks for it, and converted to the space the camera blends in.
 
 A sprite drawn with a material blends as sprites do, unless the material's **Transparency** is **Add**, **Multiply** or **Premultiplied**. For **Multiply** and **Premultiplied** the shader returns its color multiplied by its alpha, and Bevy turns on `BLEND_MULTIPLY` or `BLEND_PREMULTIPLIED_ALPHA` to tell it. A new Sprite shader does this already.
+
+### A text's shader
+
+A text's shader draws the letters of a UI text in place of the engine's own drawing. Give the text a material running it in its **Material** (see [Text materials](../ui/rich-text.md#text-materials)). It imports `abyss::text`, and its fragment takes a `TextVertexOutput`:
+
+| Field | Description |
+| --- | --- |
+| `in.uv` | Where the pixel is in the font's atlas. `glyph(in)` reads the letter there. |
+| `in.color` | The letter's color, from the text, its tags and its effects, with the element's opacity. |
+| `in.point` | Where the pixel is on the letter, from 0, 0 at its top left to 1, 1 at its bottom right. |
+| `in.size` | The letter's size in pixels. |
+| `in.index` | The letter's place among the text's letters, from 0. |
+
+`glyph(in)` is the letter as the font draws it: white, as opaque as the letter covers the pixel, or a color font's own colors. `globals.time` from `abyss::text` is the seconds the game has run, starting again from 0 each hour. Values and textures are where a UI shader's are.
+
+```wgsl
+import abyss::text::{TextVertexOutput, glyph, globals};
+
+struct Params {
+    @color top: vec4<f32>,
+    @color bottom: vec4<f32>,
+}
+
+@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
+
+@fragment
+fn fragment(in: TextVertexOutput) -> @location(0) vec4<f32> {
+    let color = mix(params.top, params.bottom, in.point.y);
+    return vec4<f32>(color.rgb, color.a * glyph(in).a * in.color.a);
+}
+```
+
+The shader returns a color that isn't premultiplied, as a UI shader does. A text's shadow is still drawn by the engine.
 
 ## Materials that run a shader
 

@@ -690,7 +690,7 @@ public static unsafe partial class AbyssFfi
         byte* sound,
         ulong length);
 
-    /// <summary>Adds a compiled variant of a game's shader to a pack: its switches and its SPIR-V.</summary>
+    /// <summary>Adds a compiled variant of a game's shader to a pack: the GPU it was compiled for, its switches and its SPIR-V.</summary>
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_pack_writer_add_variant(
@@ -698,6 +698,7 @@ public static unsafe partial class AbyssFfi
         byte* id,
         uint part,
         string name,
+        uint target,
         string switches,
         byte* spirv,
         ulong length);

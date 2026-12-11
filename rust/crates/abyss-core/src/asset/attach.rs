@@ -193,8 +193,10 @@ pub(super) fn put<M: bevy_pbr::Material>(
 ///
 /// A UI element is drawn with a material by its `MaterialNode`, and a sprite by its
 /// [`crate::sprite::material::SpriteShading`], each only by one running a game's shader: one
-/// running Bevy's own surface is refused. A material whose shader draws another kind of thing is
-/// given all the same, and said in the log: it draws magenta (see [`crate::shading`]).
+/// running Bevy's own surface is refused. A UI element's material draws its box, or, where its
+/// shader draws text, its letters (`crate::ui::text_material`). A material whose shader draws
+/// another kind of thing is given all the same, and said in the log: it draws magenta (see
+/// [`crate::shading`]), or, a text shader on an element with no text, nothing.
 pub fn attach_material(
     world: &mut World,
     registry: &AssetRegistry,
@@ -209,10 +211,11 @@ pub fn attach_material(
         return Ok(false);
     };
     #[cfg(feature = "ui")]
-    let element = found.contains::<bevy_ui::Node>();
+    let (element, text) =
+        (found.contains::<bevy_ui::Node>(), found.contains::<bevy_ui::widget::Text>());
     // A UI element is the interface's, which a game built without it has none of.
     #[cfg(not(feature = "ui"))]
-    let element = false;
+    let (element, text) = (false, false);
     let drawn = if element {
         ShaderKind::Ui
     } else if found.contains::<bevy_sprite::Sprite>() {
@@ -233,21 +236,26 @@ pub fn attach_material(
             .and_then(|materials| materials.get(handle))
             .map(|material| material.kind)
         && kind != drawn
+        && !(element && text && kind == ShaderKind::Text)
     {
         let what = found
             .get::<bevy_ecs::name::Name>()
             .map_or_else(|| format!("the entity {entity}"), |name| format!("'{}'", name.as_str()));
-        crate::log::write(
-            crate::log::Severity::Warning,
-            "material",
-            &format!(
+        let said = if element && kind == ShaderKind::Text {
+            format!(
+                "{} runs a text shader, which draws a text's letters, and {what} has no text",
+                named(registry)
+            )
+        } else {
+            format!(
                 "{} runs {}, so {what} draws it magenta: {} is drawn by a material running {}",
                 named(registry),
                 shader_said(kind),
                 drawer_said(drawn),
                 shader_said(drawn),
-            ),
-        );
+            )
+        };
+        crate::log::write(crate::log::Severity::Warning, "material", &said);
     }
 
     let mut entity = world.get_entity_mut(entity).expect("found above");
@@ -273,25 +281,31 @@ pub fn attach_material(
             };
             entity.insert(crate::sprite::material::SpriteShading { material: handle });
         }
+        // What draws is told apart by what the entity is, never by the material.
+        ShaderKind::Text => unreachable!("an entity is drawn as a mesh, an element or a sprite"),
         ShaderKind::Mesh => give(&mut entity, material),
     }
     Ok(true)
 }
 
-/// What draws with a shader of `kind`, said in the log: `a mesh`, `a UI element`, `a sprite`.
+/// What draws with a shader of `kind`, said in the log: `a mesh`, `a UI element`, `a sprite`, `a UI
+/// text`.
 fn drawer_said(kind: crate::shading::ShaderKind) -> &'static str {
     match kind {
         crate::shading::ShaderKind::Mesh => "a mesh",
         crate::shading::ShaderKind::Ui => "a UI element",
         crate::shading::ShaderKind::Sprite => "a sprite",
+        crate::shading::ShaderKind::Text => "a UI text",
     }
 }
 
-/// A shader of `kind`, said in the log: `a mesh's shader`, `a UI shader`, `a sprite shader`.
+/// A shader of `kind`, said in the log: `a mesh's shader`, `a UI shader`, `a sprite shader`, `a
+/// text shader`.
 fn shader_said(kind: crate::shading::ShaderKind) -> &'static str {
     match kind {
         crate::shading::ShaderKind::Mesh => "a mesh's shader",
         crate::shading::ShaderKind::Ui => "a UI shader",
         crate::shading::ShaderKind::Sprite => "a sprite shader",
+        crate::shading::ShaderKind::Text => "a text shader",
     }
 }

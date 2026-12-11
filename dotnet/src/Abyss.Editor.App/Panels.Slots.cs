@@ -73,7 +73,7 @@ internal sealed partial class Panels
             float wide = Named(
                 slot.Label,
                 element
-                    ? "What it is drawn with, above its background and its image and below its text: drop a material file running a UI shader here, or pick one with the button"
+                    ? "What it is drawn with, above its background and its image and below its text: drop a material file running a UI shader here, or one running a text shader to draw its letters, or pick one with the button"
                     : "What it is drawn with: drop a material file here, or a model's material unfolded in the Project panel, or pick one with the button",
                 code: slot.Code);
             string named = slot.Mixed ? "—"

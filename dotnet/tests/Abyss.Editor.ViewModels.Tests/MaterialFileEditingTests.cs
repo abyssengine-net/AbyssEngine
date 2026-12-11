@@ -770,6 +770,34 @@ public sealed class MaterialFileEditingTests : IDisposable
     }
 
     /// <summary>
+    /// A text is given a material file running a text shader in its Material, which draws its letters:
+    /// a UI element's slot lists it beside those running a UI shader.
+    /// </summary>
+    [Fact]
+    public void ATextIsGivenAMaterialRunningATextShader()
+    {
+        Make("shaders/fill.wgsl", Fill);
+        Make("shaders/letters.wesl", ShaderTemplates.Text);
+        Make("assets/materials/Fill.mat", """{ "abyssMaterial": 1, "shader": "shaders/fill.wgsl" }""");
+        Make("assets/materials/Letters.mat", """{ "abyssMaterial": 1, "shader": "shaders/letters.wesl" }""");
+        using World world = Project();
+        EditorViewModel editor = Editor(world);
+        CommandBuffer commands = world.CreateCommandBuffer();
+        ulong text = commands.Spawn(world.CreateArchetype(world.Transform().Id), 1).Entities[0];
+        world.Apply(commands);
+        Assert.True(world.AddComponent(text, world.ComponentByName("Node")!.Value));
+        Assert.True(world.AddComponent(text, world.ComponentByName("Text")!.Value));
+        Shown(editor);
+
+        Assert.Equal(["materials/Fill.mat", "materials/Letters.mat"], editor.Project.UiMaterials);
+        Assert.Equal(ShaderKind.Text, world.LayoutOf(world.LoadMaterial("materials/Letters.mat")).Draws);
+
+        editor.Assign([text], "materials/Letters.mat");
+        Assert.Equal(world.LoadMaterial("materials/Letters.mat"), world.MaterialOf(text));
+        Assert.Contains(world.ComponentByName(UiMaterialEditor.Component)!.Value, world.ComponentsOf(text));
+    }
+
+    /// <summary>
     /// A material file dropped in the Scene panel draws the nearest thing drawn under the pointer
     /// with it, remembered as one dropped on its row is; dropped on nothing, it gives nothing.
     /// </summary>

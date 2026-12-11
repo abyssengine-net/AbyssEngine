@@ -649,9 +649,10 @@ pub unsafe extern "C" fn abyss_pack_writer_add_audio(
     })
 }
 
-/// Adds a compiled variant of a game's shader to a pack: the variant whose switches are
-/// `switches`, its SPIR-V `length` bytes at `spirv`, as part `part` of the shader's identity; see
-/// `abyss_core::pack::variant_entry`.
+/// Adds a compiled variant of a game's shader to a pack: the variant compiled for the GPU
+/// `target` (`abyss_core::shading::variants::Target`'s numbers) whose switches are `switches`,
+/// its SPIR-V `length` bytes at `spirv`, as part `part` of the shader's identity; see
+/// `abyss_core::pack::variant_entry`. A target the engine has none of is refused.
 ///
 /// # Safety
 ///
@@ -662,6 +663,7 @@ pub unsafe extern "C" fn abyss_pack_writer_add_variant(
     id: *const u8,
     part: u32,
     name: *const c_char,
+    target: u32,
     switches: *const c_char,
     spirv: *const u8,
     length: u64,
@@ -678,7 +680,13 @@ pub unsafe extern "C" fn abyss_pack_writer_add_variant(
         // SAFETY: as above.
         let spirv = unsafe { bytes_arg(spirv, length, "spirv") }?;
 
-        let bytes = abyss_core::pack::variant_entry(switches, spirv);
+        let target = abyss_core::shading::variants::Target::from_u32(target).ok_or_else(|| {
+            abyss_core::AbyssError::InvalidPack(format!(
+                "{target} is no GPU a variant is compiled for"
+            ))
+        })?;
+
+        let bytes = abyss_core::pack::variant_entry(target, switches, spirv);
         writer.add(id, part, abyss_core::pack::EntryKind::Shader, name, &bytes, &[id])
     })
 }

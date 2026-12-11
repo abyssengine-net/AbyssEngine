@@ -132,7 +132,11 @@ impl AssetRegistry {
             world.get_resource_mut::<Assets<Shader>>().ok_or(AbyssError::AssetsNotEnabled)?;
         for (holder, part) in self.packs.parts_after(entry.id) {
             let bytes = holder.read(&part)?;
-            let (switches, spirv) = crate::pack::variant_of(&part.name, &bytes)?;
+            let (target, switches, spirv) = crate::pack::variant_of(&part.name, &bytes)?;
+            // A web game's pack holds WebGPU's and WebGL2's, whose switches may be the same.
+            if !target.drawn_here() {
+                continue;
+            }
             let shader = crate::shading::variants::compiled_shader(
                 spirv.to_vec(),
                 format!("{path}#compiled/{}", part.part),

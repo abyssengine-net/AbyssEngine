@@ -137,14 +137,20 @@ public sealed class ProjectShadersTests : IDisposable
         Assert.Equal(ShaderKind.Mesh, ShaderKinds.Of(ShaderTemplates.Lit));
         Assert.Equal(ShaderKind.Mesh, ShaderKinds.Of(ShaderTemplates.Unlit));
 
+        // A text's, drawing its letters: what the engine gives a text material.
+        Assert.Equal("shaders/common/NewTextShader.wesl", project.Making.NewShader(ShaderTemplate.Text)!.To);
+        Assert.Equal(ShaderTemplates.Text, File.ReadAllText(In("shaders/common/NewTextShader.wesl")));
+        Assert.Equal(ShaderKind.Text, ShaderKinds.Of(ShaderTemplates.Text));
+        project.EndRename(false);
+
         // Each given an identity, as every asset is, which a material file names its shader by too.
-        foreach (string shader in (string[])["shaders/glow.wgsl", "shaders/common/NewLitShader.wesl", "shaders/common/NewUnlitShader.wesl", "shaders/common/NewLitShader1.wesl", "shaders/common/NewUiShader.wesl"])
+        foreach (string shader in (string[])["shaders/glow.wgsl", "shaders/common/NewLitShader.wesl", "shaders/common/NewUnlitShader.wesl", "shaders/common/NewLitShader1.wesl", "shaders/common/NewUiShader.wesl", "shaders/common/NewTextShader.wesl"])
         {
             Assert.True(File.Exists(In(shader) + AssetDatabase.Sidecar), shader);
             Assert.True(project.IdentityOf(shader).Known, shader);
         }
 
-        Assert.Equal(6, Directory.GetFiles(In("shaders"), "*" + AssetDatabase.Sidecar, SearchOption.AllDirectories).Length);
+        Assert.Equal(7, Directory.GetFiles(In("shaders"), "*" + AssetDatabase.Sidecar, SearchOption.AllDirectories).Length);
         Assert.True(project.IdentityOf("shaders/common/noise.wgsl").Known, "and the one that was there");
     }
 

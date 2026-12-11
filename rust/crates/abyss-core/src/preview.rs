@@ -347,17 +347,27 @@ pub fn adopt(world: &mut World, root: Option<Entity>) -> AbyssResult<()> {
 const ELEMENT_SIDE: f32 = 100.0 / SPRITE_VIEW;
 
 /// Has `camera` draw `element`, where it is the root of a UI element, as a square in the middle of
-/// its picture, `side` percent of the picture's shorter side; see the module's notes. Nothing for
-/// anything else.
+/// its picture, `side` percent of the picture's shorter side; see the module's notes. A text, which
+/// a text's material draws the letters of, is as large as its letters, as high as the square would
+/// be. Nothing for anything else.
 pub(crate) fn frame_element(world: &mut World, element: Entity, camera: Entity, side: f32) {
     use bevy_ui::{UiRect, UiTargetCamera, Val};
 
-    let (size, margin) = (Val::VMin(side), UiRect::all(Val::Auto));
+    let margin = UiRect::all(Val::Auto);
     let mut held = world.entity_mut(element);
+    let text = held.contains::<bevy_ui::widget::Text>();
+    let size = if text { Val::Auto } else { Val::VMin(side) };
+    let letters = bevy_text::FontSize::VMin(side * 0.75);
+    // Written only where it differs, as Bevy lays out again whatever is written.
+    if text
+        && let Some(mut font) = held.get_mut::<bevy_text::TextFont>()
+        && font.font_size != letters
+    {
+        font.font_size = letters;
+    }
     let Some(node) = held.get::<bevy_ui::Node>() else {
         return;
     };
-    // Written only where it differs, as Bevy lays out again whatever is written.
     let differs = node.width != size || node.height != size || node.margin != margin;
     if differs && let Some(mut node) = held.get_mut::<bevy_ui::Node>() {
         node.width = size;

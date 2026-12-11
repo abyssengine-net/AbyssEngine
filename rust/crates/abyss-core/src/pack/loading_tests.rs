@@ -11,6 +11,7 @@ use super::*;
 use crate::asset::AssetState;
 use crate::asset::index::AssetIndex;
 use crate::import::{ImportCompression, ImportSettings};
+use crate::shading::variants::Target;
 use crate::world::{AbyssWorld, WorldSetup};
 
 const CHECKER: &[u8] = include_bytes!("../../../../../assets/textures/checker.png");
@@ -127,7 +128,18 @@ fn packed(root: &Path) -> PathBuf {
             1,
             EntryKind::Shader,
             "shaders/glow.wgsl#1",
-            &variant_entry("VERTEX_UVS", &[3, 2, 35, 7, 0, 0, 1, 0]),
+            &variant_entry(Target::Native, "VERTEX_UVS", &[3, 2, 35, 7, 0, 0, 1, 0]),
+            &[id(GLOW)],
+        )
+        .unwrap();
+    // One compiled for a browser, which a desktop's build of the game leaves out.
+    writer
+        .add(
+            id(GLOW),
+            2,
+            EntryKind::Shader,
+            "shaders/glow.wgsl#2",
+            &variant_entry(Target::WebGl2, "VERTEX_UVS WEBGL2", &[1, 2, 3, 4]),
             &[id(GLOW)],
         )
         .unwrap();
@@ -159,7 +171,8 @@ fn until(world: &mut AbyssWorld, done: impl Fn(&AbyssWorld) -> bool) {
 /// A world whose folder holds nothing reads everything from the pack mounted on it: the stone at
 /// once, as its import, drawn as it was imported; the pyramid's mesh off the main thread, as its
 /// import; the red material, its image the stone by its identity; and the glow shader, its layout
-/// and its compiled variant, drawn from those only. Every identity the pack holds is known.
+/// and its compiled variant, drawn from those only, not the one compiled for a browser. Every
+/// identity the pack holds is known.
 #[test]
 fn a_world_reads_what_its_pack_holds() {
     let root = folder("reads");
@@ -168,7 +181,7 @@ fn a_world_reads_what_its_pack_holds() {
     std::fs::create_dir_all(&empty).unwrap();
 
     let mut world = AbyssWorld::with(&WorldSetup::assets(Some(empty.to_str().unwrap()))).unwrap();
-    assert_eq!(world.mount_pack(&pack).unwrap(), 6);
+    assert_eq!(world.mount_pack(&pack).unwrap(), 7);
     assert!(world.assets().uses_compiled_shaders(), "on as the pack is mounted");
 
     let stone = world.load_image("textures/stone.png").unwrap();
@@ -195,7 +208,11 @@ fn a_world_reads_what_its_pack_holds() {
         .collect();
     assert_eq!(names, ["color", "speed"]);
     assert!(world.assets().uses_compiled_shaders());
-    assert_eq!(world.assets().compiled_variants("glow.wgsl").unwrap().len(), 1);
+    assert_eq!(
+        world.assets().compiled_variants("glow.wgsl").unwrap().len(),
+        1,
+        "the browser's variant left out"
+    );
 
     assert_eq!(world.assets().asset_index().path_of(id(RED)), Some("materials/red.mat"));
     assert_eq!(world.assets().asset_index().path_of(id(GLOW)), Some("shaders/glow.wgsl"));
@@ -408,7 +425,7 @@ fn a_world_reads_a_packages_files_from_its_pack() {
             1,
             EntryKind::Shader,
             "acme.demo://shaders/glow.wgsl#1",
-            &variant_entry("VERTEX_UVS", &[3, 2, 35, 7, 0, 0, 1, 0]),
+            &variant_entry(Target::Native, "VERTEX_UVS", &[3, 2, 35, 7, 0, 0, 1, 0]),
             &[id(GLOW)],
         )
         .unwrap();

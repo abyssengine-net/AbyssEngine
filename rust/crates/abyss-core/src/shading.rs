@@ -279,6 +279,41 @@ fn run_ui(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
     fragment.shader = if picked == PLACEHOLDER { UI_PLACEHOLDER } else { picked };
 }
 
+/// The fragment shader the pipeline drawing a text's letters with a material names
+/// (`crate::ui::text_material`), which it replaces with the material's own. Drawn magenta, as for a
+/// mesh.
+pub const TEXT_PLACEHOLDER: Handle<Shader> =
+    bevy_asset::uuid_handle!("c7e2a5d9-1f84-4b6a-93d0-6e5b2f8a4c17");
+
+#[cfg(feature = "ui")]
+const TEXT_PLACEHOLDER_SOURCE: &str = "import abyss::text::TextVertexOutput;
+
+@fragment
+fn fragment(in: TextVertexOutput) -> @location(0) vec4<f32> {
+    return vec4<f32>(1.0, 0.0, 1.0, 1.0);
+}
+";
+
+/// Tells the pipeline drawing a text's letters with a material which group the material is in, the
+/// UI's, and puts the material's shader where it draws the placeholder, as [`run_ui`] does for an
+/// element's: the variant of it the switches ask for, compiled or not. A shader of another kind is
+/// left as the placeholder.
+#[cfg(feature = "ui")]
+pub(crate) fn run_text(descriptor: &mut RenderPipelineDescriptor, key: &ShaderKey) {
+    let group = ShaderDefVal::UInt("MATERIAL_BIND_GROUP".into(), UI_MATERIAL_GROUP);
+    descriptor.vertex.shader_defs.push(group.clone());
+    let Some(fragment) = descriptor.fragment.as_mut() else {
+        return;
+    };
+    fragment.shader_defs.push(group);
+    if fragment.shader != TEXT_PLACEHOLDER || key.kind != ShaderKind::Text {
+        return;
+    }
+    let picked = key.variants.pick(&key.shader, &fragment.shader_defs, &TEXT_PLACEHOLDER);
+    // A packed shader's own handle is a mesh's placeholder, never to be drawn here.
+    fragment.shader = if picked == PLACEHOLDER { TEXT_PLACEHOLDER } else { picked };
+}
+
 impl Material for ShaderMaterial {
     fn fragment_shader() -> ShaderRef {
         ShaderRef::Handle(PLACEHOLDER)
@@ -578,6 +613,22 @@ impl Plugin for ShadingPlugin {
                 ),
             )
             .ok();
+        // What a text shader imports, `abyss::text`, which a variant compiled ahead finds among the
+        // world's shaders too; the vertex stage of the letters it draws; and its placeholder.
+        #[cfg(feature = "ui")]
+        {
+            crate::ui::text_material::install_shaders(app);
+            app.world_mut()
+                .resource_mut::<Assets<Shader>>()
+                .insert(
+                    TEXT_PLACEHOLDER.id(),
+                    Shader::from_wesl(
+                        TEXT_PLACEHOLDER_SOURCE,
+                        "embedded://abyss_core/text_placeholder.wesl",
+                    ),
+                )
+                .ok();
+        }
         app.world_mut()
             .resource_mut::<Assets<Shader>>()
             .insert(

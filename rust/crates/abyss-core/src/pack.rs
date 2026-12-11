@@ -34,7 +34,8 @@
 //!   of its own, named `models/x.gltf#Texture0`.
 //! - A material: its `.abymat`, named by its `.mat`'s path.
 //! - A game's shader: part 0 is its layout ([`layout_entry`]), named `shaders/x.wgsl`; every other
-//!   part a compiled variant, its switches and then its SPIR-V ([`variant_entry`]). No WGSL.
+//!   part a compiled variant, the GPU it was compiled for, its switches and then its SPIR-V
+//!   ([`variant_entry`]). No WGSL.
 //! - A scene or a prefab: its column image, named by its file's path.
 //! - A sound clip: the settings it plays with, 16 bytes laid out as
 //!   [`crate::audio::AudioSettings`], then the file's own bytes (WAV, OGG Vorbis, MP3 or FLAC as
@@ -48,6 +49,7 @@ use std::sync::Arc;
 
 use crate::import::ImportSettings;
 use crate::layout::FieldKind;
+use crate::shading::variants::Target;
 use crate::shading::{ShaderLayout, ShaderParam};
 
 use std::collections::HashMap;
@@ -1122,31 +1124,41 @@ pub fn audio_of<'a>(
     Ok((settings, &bytes[AUDIO_SETTINGS..]))
 }
 
-/// A compiled variant's entry: how long its switches are, its switches, then its SPIR-V.
-pub fn variant_entry(switches: &str, spirv: &[u8]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(4 + switches.len() + spirv.len());
+/// A compiled variant's entry: the GPU it was compiled for, how long its switches are, its
+/// switches, then its SPIR-V.
+///
+/// The GPU is kept because a web game's pack holds the variants of WebGPU and of WebGL2, and a
+/// draw asks both for the same switches where its pipeline adds none of WebGL2's own, as a UI
+/// element's and a sprite's do: yet WebGL2's are compiled with the switches Bevy's renderer gives
+/// every shader there (`crate::shading::variants`), and each browser build reads its own.
+pub fn variant_entry(target: Target, switches: &str, spirv: &[u8]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(8 + switches.len() + spirv.len());
+    bytes.extend_from_slice(&(target as u32).to_le_bytes());
     bytes.extend_from_slice(&(switches.len() as u32).to_le_bytes());
     bytes.extend_from_slice(switches.as_bytes());
     bytes.extend_from_slice(spirv);
     bytes
 }
 
-/// A compiled variant's entry taken apart: its switches and its SPIR-V.
+/// A compiled variant's entry taken apart: the GPU it was compiled for, its switches and its
+/// SPIR-V.
 ///
 /// # Errors
 ///
-/// [`AbyssError::InvalidPack`] for one whose switches are not inside it, or not text.
-pub fn variant_of<'a>(name: &str, bytes: &'a [u8]) -> AbyssResult<(&'a str, &'a [u8])> {
+/// [`AbyssError::InvalidPack`] for one whose GPU is none the engine compiles for, or whose
+/// switches are not inside it, or not text.
+pub fn variant_of<'a>(name: &str, bytes: &'a [u8]) -> AbyssResult<(Target, &'a str, &'a [u8])> {
     let broken =
         || AbyssError::InvalidPack(format!("the shader variant {name} in a pack is not one"));
-    if bytes.len() < 4 {
+    if bytes.len() < 8 {
         return Err(broken());
     }
 
-    let length = get32(bytes, 0) as usize;
-    let switches = bytes.get(4..4 + length).ok_or_else(broken)?;
+    let target = Target::from_u32(get32(bytes, 0)).ok_or_else(broken)?;
+    let length = get32(bytes, 4) as usize;
+    let switches = bytes.get(8..8 + length).ok_or_else(broken)?;
     let switches = std::str::from_utf8(switches).map_err(|_| broken())?;
-    Ok((switches, &bytes[4 + length..]))
+    Ok((target, switches, &bytes[8 + length..]))
 }
 
 /// A shader's layout as its pack entry holds it: what [`ShaderLayout::to_json`] says, and what

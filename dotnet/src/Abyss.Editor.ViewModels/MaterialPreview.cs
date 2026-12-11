@@ -240,15 +240,28 @@ public sealed class MaterialPreview
     }
 
     /// <summary>
+    /// A UI text called <paramref name="name"/>, <c>Aa</c>, whose letters the material file at
+    /// <paramref name="material"/> under the asset root draws: what a material running a text's shader
+    /// is previewed and pictured on. The engine sizes its letters to the picture as it draws it.
+    /// </summary>
+    internal static SceneEntity Letters(string name, string material)
+    {
+        SceneEntity text = Element(name, material);
+        text.Components.Add(new SceneComponent { Name = "Text", Fields = [new SceneField("0", [], "\"Aa\"")] });
+        return text;
+    }
+
+    /// <summary>
     /// What a material running a shader that draws <paramref name="drawn"/> is previewed and pictured on
-    /// flat, called <paramref name="name"/>: a sprite (<see cref="Sprite"/>) or a UI element
-    /// (<see cref="Element"/>); null for a mesh's shader, and for a material whose shader is not known,
-    /// which are shown on a shape.
+    /// flat, called <paramref name="name"/>: a sprite (<see cref="Sprite"/>), a UI element
+    /// (<see cref="Element"/>) or a UI text (<see cref="Letters"/>); null for a mesh's shader, and for a
+    /// material whose shader is not known, which are shown on a shape.
     /// </summary>
     internal static SceneEntity? Flat(ShaderKind? drawn, string name, string material) => drawn switch
     {
         ShaderKind.Sprite => Sprite(name, material),
         ShaderKind.Ui => Element(name, material),
+        ShaderKind.Text => Letters(name, material),
         _ => null,
     };
 

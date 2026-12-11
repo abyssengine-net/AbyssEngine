@@ -312,6 +312,10 @@ smol_str = { version = "0.2", default-features = false }
 # The map a stylesheet put together from others is handed its blocks in: bevy_flair's own. The
 # build already underneath it.
 rustc-hash = "2.1"
+# Which face of a font Bevy's text picks for a slanted run, and whether parley says to lean it
+# itself (fontique 0.11.1, `src/font.rs:105-131`), which Bevy does not: the build `bevy_text`
+# already depends on, so nothing new is compiled. See `abyss-core/src/ui/text_effects.rs`.
+parley = { version = "0.11", default-features = false, features = ["std"] }
 # A model imported into the project's cache: `gltf` parses the file and `base64` and
 # `percent-encoding` find its buffers, as Bevy's glTF loader does with the same three; `bytemuck`
 # copies a stream's bytes into the array Bevy keeps. All four are the builds already underneath

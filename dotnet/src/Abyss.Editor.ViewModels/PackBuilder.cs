@@ -1988,7 +1988,7 @@ public sealed partial class PackBuilder
                             }
                         }
 
-                        writer.AddVariant(shader.Id, (uint)at + 1, $"{name}#{at + 1}", switches, File.ReadAllBytes(artifact));
+                        writer.AddVariant(shader.Id, (uint)at + 1, $"{name}#{at + 1}", target, switches, File.ReadAllBytes(artifact));
                     }
                 }
 

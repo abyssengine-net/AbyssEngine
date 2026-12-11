@@ -17,7 +17,7 @@ fn right_to_left_scripts_are_told_by_their_first_letter_with_a_direction() {
 }
 
 fn moved(kind: TextEffectKind, strength: f32, at: usize, time: f32, scale: f32) -> GlyphLook {
-    let mut look = GlyphLook { position: Vec2::ZERO, offset: Vec2::ZERO, color: None, alpha: 1.0 };
+    let mut look = laid(Vec2::ZERO);
     effect_on(&mut look, Moving { kind, speed: 1.0, strength }, at, time, scale);
     look
 }
@@ -31,7 +31,7 @@ fn each_effect_keeps_to_its_strength() {
         for at in 0..6 {
             let wave = moved(TextEffectKind::Wave, 0.0, at, time, 2.0);
             assert!(wave.offset.y.abs() <= 4.0 * 2.0 + 1e-4 && wave.offset.x == 0.0);
-            assert_eq!((wave.color, wave.alpha), (None, 1.0));
+            assert_eq!((wave.color, wave.alpha, wave.scale, wave.turn), (None, 1.0, 1.0, 0.0));
 
             let shake = moved(TextEffectKind::Shake, 3.0, at, time, 1.0);
             assert!(shake.offset.x.abs() <= 3.0 + 1e-4 && shake.offset.y.abs() <= 3.0 + 1e-4);
@@ -44,9 +44,19 @@ fn each_effect_keeps_to_its_strength() {
 
             let rainbow = moved(TextEffectKind::Rainbow, 0.0, at, time, 1.0);
             assert!(rainbow.color.is_some() && rainbow.offset == Vec2::ZERO);
+
+            let pop = moved(TextEffectKind::Pop, 0.0, at, time, 2.0);
+            assert!(pop.scale >= 1.0 && pop.scale <= 1.35 + 1e-4 && pop.offset == Vec2::ZERO);
+
+            let spin = moved(TextEffectKind::Spin, 2.0, at, time, 1.0);
+            assert!(spin.turn >= 0.0 && spin.turn <= 2.0 * std::f32::consts::TAU + 1e-4);
+            assert_eq!((spin.scale, spin.slant, spin.offset), (1.0, 0.0, Vec2::ZERO));
         }
     }
-    // Letters along a run are not all in the same place at once.
+    // Letters along a run are not all in the same place at once, nor all of a size.
+    let popped: Vec<f32> =
+        (0..6).map(|at| moved(TextEffectKind::Pop, 0.0, at, 0.1, 1.0).scale).collect();
+    assert!(popped.windows(2).any(|pair| (pair[0] - pair[1]).abs() > 0.01));
     let wave: Vec<f32> =
         (0..4).map(|at| moved(TextEffectKind::Wave, 0.0, at, 1.0, 1.0).offset.y).collect();
     assert!(wave.windows(2).any(|pair| (pair[0] - pair[1]).abs() > 0.1));
@@ -73,7 +83,7 @@ fn stage(text: &str, ui: Option<UiText>) -> (AbyssWorld, Entity) {
 }
 
 fn looks(world: &AbyssWorld, element: Entity) -> Option<Vec<GlyphLook>> {
-    world.bevy_world().get::<GlyphLooks>(element).map(|looks| looks.0.clone())
+    world.bevy_world().get::<GlyphLooks>(element).map(|looks| looks.letters.clone())
 }
 
 /// A text with no effect and no typewriter is drawn as laid out, with nothing worked out for it.
@@ -140,4 +150,38 @@ fn the_typewriter_reveals_its_text_and_says_so_once() {
     crate::ui::document::set_text(world.bevy_world_mut(), element, "Again").unwrap();
     world.update_bevy().unwrap();
     assert!(!revealed(world.bevy_world(), element));
+}
+
+/// A run asked to slant in a font with no slanted face, as the engine's own font, leans: its
+/// letters' tops right of their feet by a fourteen degree lean, as parley says, and the letters
+/// before it stay upright. Still, it is worked out once, not every frame.
+#[test]
+fn a_slanted_run_in_an_upright_font_leans() {
+    let (mut world, element) = stage("ab <i>cd</i>", None);
+    let laid = world.bevy_world().get::<TextLayoutInfo>(element).unwrap().glyphs.clone();
+    let looks_now = looks(&world, element).expect("its letters worked out");
+    let lean = 14f32.to_radians().tan();
+    for (look, glyph) in looks_now.iter().zip(&laid) {
+        if glyph.section_index == 0 {
+            assert_eq!((look.slant, look.offset), (0.0, Vec2::ZERO), "an upright letter leaned");
+        } else {
+            assert!((look.slant - lean).abs() < 1e-4, "a slanted letter leaned {}", look.slant);
+            // Its middle is above its line, so it moves right to keep its feet there.
+            assert!(look.offset.x > 0.0 && look.offset.y == 0.0);
+        }
+    }
+    assert!(world.bevy_world().get::<GlyphLooks>(element).unwrap().still);
+
+    let drawn = |world: &AbyssWorld| {
+        world.bevy_world().entity(element).get_ref::<ComputedNode>().unwrap().last_changed()
+    };
+    let before = drawn(&world);
+    world.update_bevy().unwrap();
+    world.update_bevy().unwrap();
+    assert_eq!(drawn(&world), before, "a still leaning text was drawn again");
+
+    // Upright again, it is drawn as laid out.
+    crate::ui::document::set_text(world.bevy_world_mut(), element, "ab cd").unwrap();
+    world.update_bevy().unwrap();
+    assert!(looks(&world, element).is_none());
 }

@@ -80,6 +80,9 @@ public sealed class ShaderTests : IDisposable
         Assert.Equal(ShaderKind.Mesh, ShaderKinds.Of("/* a /* b */ import bevy_ui_render::ui_vertex_output */"));
         Assert.Equal(ShaderKind.Ui, ShaderKinds.Of("/* a note */ import bevy_ui_render::ui_vertex_output::UiVertexOutput;"));
         Assert.Equal(ShaderKind.Ui, ShaderKinds.Of("// a note\nimport bevy_ui_render::ui_vertex_output::UiVertexOutput;"));
+        Assert.Equal(ShaderKind.Text, ShaderKinds.Of("import abyss::text::{TextVertexOutput, glyph};"));
+        Assert.Equal(ShaderKind.Mesh, ShaderKinds.Of("import abyss::textures::noise;"));
+        Assert.Equal(ShaderKind.Mesh, ShaderKinds.Of("// import abyss::text::glyph;"));
 
         Assert.True(world.CreateMaterial(fill).RunsShader);
         Assert.False(world.CreateMaterial(MaterialSpec.Default).RunsShader);

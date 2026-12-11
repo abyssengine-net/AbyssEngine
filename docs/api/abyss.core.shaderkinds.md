@@ -16,7 +16,7 @@ public static class ShaderKinds
 public static ShaderKind Of(string source)
 ```
 
-What the shader `source` draws: a UI element where it imports [`ShaderKinds.UiInput`](abyss.core.shaderkinds.md#uiinput) outside a comment, a sprite where it imports [`ShaderKinds.SpriteInput`](abyss.core.shaderkinds.md#spriteinput), a mesh otherwise.
+What the shader `source` draws: a UI element where it imports [`ShaderKinds.UiInput`](abyss.core.shaderkinds.md#uiinput) outside a comment, a text where it imports [`ShaderKinds.TextInput`](abyss.core.shaderkinds.md#textinput), a sprite where it imports [`ShaderKinds.SpriteInput`](abyss.core.shaderkinds.md#spriteinput), a mesh otherwise.
 
 **Parameters**
 
@@ -39,3 +39,11 @@ public const string SpriteInput = "bevy_sprite_render::mesh2d::vertex_output"
 ```
 
 What a sprite's shader imports, and a mesh's does not.
+
+### TextInput
+
+```csharp
+public const string TextInput = "abyss::text"
+```
+
+What a text's shader imports, and no other does.

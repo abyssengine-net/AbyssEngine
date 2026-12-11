@@ -38,6 +38,7 @@ ui = [
     "dep:bevy_ui_widgets",
     "dep:bevy_flair",
     "dep:rustc-hash",
+    "dep:parley",
 ]
 # 3D: Bevy's physically based renderer, which draws a mesh with a material, lit by directional,
 # point and spot lights with their shadows, and the engine's sky, skybox, fog and 3D particles on
@@ -219,6 +220,7 @@ sys-locale = { workspace = true }
 bevy_flair = { workspace = true, optional = true }
 smol_str = { workspace = true }
 rustc-hash = { workspace = true, optional = true }
+parley = { workspace = true, optional = true }
 
 # The platform's random bytes, for what is encrypted (`src/encryption.rs`); a browser's come from
 # the page instead (`src/web.rs`).

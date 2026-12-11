@@ -284,6 +284,54 @@ public static class ShaderTemplates
         }
 
         """;
+
+    /// <summary>
+    /// A UI text's letters drawn with a material: from one color at their tops to another at their
+    /// feet, with a shine sweeping across them a letter after another.
+    /// </summary>
+    public const string Text =
+        """
+        // A text shader: draws the letters of a UI text, in place of the engine's own drawing. Given
+        // to a text by a material file running it, in the text's Material. Its tags, effects and
+        // typewriter still move, color and fade each letter before it is drawn here.
+        //
+        // What a material running it holds is the struct at binding 0. The engine reads the names
+        // from here, and a script sets each by the key the build writes for it from this file:
+        // world.Set(material, Shaders.<file>.Top, ...).
+        // @default says what a value starts as, @range the two ends of its slider, and @color that
+        // it is a color. Textures go at bindings 1, 3, 5 and 7, each with its sampler after it; one
+        // nothing is given to samples white.
+        //
+        // glyph(in) is the letter as the font draws it: white, as opaque as the letter covers the
+        // pixel. in.color is its color, from the text, its tags and its effects; in.point runs from
+        // 0, 0 at its top left to 1, 1 at its bottom right; in.size is its size in pixels; in.index
+        // its place among the text's letters, from 0; and globals.time the seconds the game has run.
+        import abyss::text::{TextVertexOutput, glyph, globals};
+
+        struct Params {
+            @color @default(1.0, 0.92, 0.55, 1.0) top: vec4<f32>,
+            @color @default(0.85, 0.45, 0.05, 1.0) bottom: vec4<f32>,
+            @default(0.5) @range(0.0, 4.0) shine_speed: f32,
+        }
+
+        @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> params: Params;
+
+        @fragment
+        fn fragment(in: TextVertexOutput) -> @location(0) vec4<f32> {
+            // From the top of each letter to its foot, one color into the other, in the text's color.
+            var color = mix(params.top, params.bottom, in.point.y) * in.color;
+
+            // A shine sweeping across the text, a letter after another.
+            let sweep = fract(globals.time * params.shine_speed - f32(in.index) * 0.06) * 3.0 - 1.0;
+            let shine = smoothstep(0.25, 0.0, abs(in.point.x + in.point.y * 0.4 - sweep));
+            color = vec4<f32>(mix(color.rgb, vec3<f32>(1.0), shine * 0.85), color.a);
+
+            // As opaque as the letter covers the pixel.
+            color.a *= glyph(in).a;
+            return color;
+        }
+
+        """;
 }
 
 /// <summary>Which of <see cref="ShaderTemplates"/> a shader made from the Project panel starts as.</summary>
@@ -300,4 +348,7 @@ public enum ShaderTemplate
 
     /// <summary>A sprite drawn with a material.</summary>
     Sprite,
+
+    /// <summary>A UI text's letters drawn with a material.</summary>
+    Text,
 }
