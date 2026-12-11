@@ -93,6 +93,12 @@ public sealed class FileImportsTests : IDisposable
         project.Scan(Path.Combine(_home, "assets"), database, []);
         Assert.Equal([Font], project.Fonts);
 
+        // What it made, in its sidecar, for its key; and an Addressable row in its Inspector.
+        Assert.Equal([("Font", ImportedKind.Font)], database.MadeOf(Font));
+        project.OpenFolder(project.FolderAt("assets/fonts")!);
+        project.Picked = project.Entries.Single(entry => entry.Path == "assets/" + Font);
+        Assert.Equal(Font, Assert.IsType<ImportedFileViewModel>(project.Inspected).Address?.Path);
+
         // Nothing changed: nothing imported, by this or by another opening the same cache.
         imports.Sync();
         Assert.False(imports.Busy);
@@ -101,6 +107,16 @@ public sealed class FileImportsTests : IDisposable
         reopened.Importers = world.Importers();
         Assert.False(reopened.Busy);
         Assert.Equal(made, reopened.FontOf(Font));
+
+        // A sidecar that does not say what its current import made - written before the editor
+        // kept it there - is told as the import is used, for its key.
+        AssetDatabase older = AssetDatabase.Open(Path.Combine(_home, "assets"));
+        Assert.True(older.SetMade(Font, []));
+        var opened = new FileImports(new Immediately(world));
+        opened.Open(_home, older, () => older.Files.Select(file => file.Path));
+        opened.Importers = world.Importers();
+        Assert.False(opened.Busy);
+        Assert.Equal([("Font", ImportedKind.Font)], AssetDatabase.Open(Path.Combine(_home, "assets")).MadeOf(Font));
 
         // Its page changed: imported again.
         File.WriteAllBytes(Path.Combine(_home, "assets", "fonts", "test-page.png"), Page(24));

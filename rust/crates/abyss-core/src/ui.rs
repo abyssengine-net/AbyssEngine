@@ -64,6 +64,8 @@ pub mod entry;
 #[cfg(feature = "ui")]
 pub mod follow;
 #[cfg(feature = "ui")]
+pub mod font;
+#[cfg(feature = "ui")]
 pub mod image;
 #[cfg(feature = "ui")]
 pub mod imported_fonts;

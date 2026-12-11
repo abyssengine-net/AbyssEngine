@@ -1305,6 +1305,57 @@ mod styles {
         let _ = std::fs::remove_dir_all(folder);
     }
 
+    /// A font the game's code gives an element, by its path, is drawn over its sheet's `font-family`,
+    /// through a rule that sets it after; a font given again is no change.
+    #[test]
+    fn a_font_code_gives_an_element_is_drawn_over_its_sheets() {
+        let (mut world, folder) = project(
+            "font",
+            &[(
+                "ui/menu.css",
+                "@font-face { font-family: \"Plain\"; src: url(\"/fonts/plain.ttf\"); }
+.line { font-family: \"Plain\"; }
+.line.lit { font-size: 30px; }",
+            )],
+        );
+        std::fs::create_dir_all(folder.join("fonts")).unwrap();
+        std::fs::write(folder.join("fonts").join("plain.ttf"), crate::ui::DEFAULT_FONT).unwrap();
+        std::fs::write(folder.join("fonts").join("given.ttf"), crate::ui::DEFAULT_FONT).unwrap();
+        let bevy = world.bevy_world_mut();
+        let root = bevy.spawn(Node::default()).id();
+        let line = bevy
+            .spawn((Node::default(), Text::new("Hi"), UiClasses("line".into()), ChildOf(root)))
+            .id();
+        shown(&mut world, root, &["ui/menu.css"]);
+        world.set_ui_font(line.to_bits(), "fonts/given.ttf").unwrap();
+        let drawn_in = |world: &AbyssWorld| {
+            let font = world.bevy_world().get::<bevy_text::TextFont>(line).unwrap();
+            let bevy_text::FontSource::Handle(handle) = &font.font else {
+                return None;
+            };
+            handle.path().map(|path| path.to_string())
+        };
+        for _ in 0..5 {
+            world.update_bevy().unwrap();
+        }
+        assert_eq!(drawn_in(&world).as_deref(), Some("fonts/given.ttf"));
+
+        world.bevy_world_mut().entity_mut(line).insert(UiClasses("line lit".into()));
+        until(&mut world, |bevy| {
+            bevy.get::<bevy_text::TextFont>(line).unwrap().font_size
+                == bevy_text::FontSize::Px(30.0)
+        });
+        assert_eq!(drawn_in(&world).as_deref(), Some("fonts/given.ttf"));
+
+        let inline = |world: &AbyssWorld| {
+            world.bevy_world().get::<RawInlineStyle>(line).unwrap().style_block_id()
+        };
+        let before = inline(&world);
+        world.set_ui_font(line.to_bits(), "fonts/given.ttf").unwrap();
+        assert_eq!(inline(&world), before);
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
     /// A toggle that is a row holding its box and its label, turned on and off, restyles the box by
     /// the toggle's state, so the label is part of what is clicked and the box shows it.
     #[test]

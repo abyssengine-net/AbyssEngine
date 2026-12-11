@@ -68,8 +68,9 @@ The build writes a typed **key** into your code for each addressable asset. `Add
 | A clip `Run` of `characters/fox.glb` | `Addresses.Characters.Fox.Run` |
 | A material `Wood` of `models/door.gltf` | `Addresses.Models.Door.Materials.Wood` |
 | A sound track `Music` of `cutscenes/intro.mp4` | `Addresses.Cutscenes.Intro.Tracks.Music` |
+| `fonts/titans.fnt`, imported into a font by a package | `Addresses.Fonts.Titans` |
 
-The Inspector shows an addressable asset's key under **Group**, ready to copy. Keys have types, such as `PrefabAddress` and `ClipAddress`, so passing a clip where a prefab goes doesn't compile. Loading by a string is build error `ABYSS026`.
+The Inspector shows an addressable asset's key under **Group**, ready to copy. Keys have types, such as `PrefabAddress` and `ClipAddress`, so passing a clip where a prefab goes doesn't compile. A file a package's importer reads gets the key of what its import made, such as a `FontAddress`, once the editor has imported it. Loading by a string is build error `ABYSS026`.
 
 The keys are in `obj/abyss/Addresses.g.cs`. The editor rewrites that file as you add, rename or move assets, so your code editor shows new keys right away. The build writes it again before it compiles.
 

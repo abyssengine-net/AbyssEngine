@@ -168,6 +168,20 @@ public sealed class UiElement
         _ui!.World.SetUiImage(Entity, image.Value, region);
     }
 
+    /// <summary>
+    /// Draws its text in the font <paramref name="font"/> names - a <c>.ttf</c>, an <c>.otf</c>, or what an
+    /// importer made of a file, a bitmap font's <c>.fnt</c> - as its sheet's <c>font-family</c> would, over
+    /// its stylesheets, as a style a page's script sets: <c>line.SetFont(Addresses.Fonts.Titans)</c>. Its
+    /// runs' fonts, bold or slanted by their tags, follow it. What it draws in already is no change.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It is not there.</exception>
+    public void SetFont(FontAddress font)
+    {
+        ArgumentNullException.ThrowIfNull(font);
+        ThrowIfGone();
+        _ui!.World.SetUiFont(Entity, _ui.World.PathOf(font));
+    }
+
     /// <summary>Draws no image in it: Bevy's transparent one, as an element given none draws.</summary>
     /// <exception cref="InvalidOperationException">It is not there.</exception>
     public void ClearImage()

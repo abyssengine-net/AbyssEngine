@@ -306,6 +306,26 @@ public sealed class UiBindingTests : IDisposable
     }
 
     /// <summary>
+    /// A text is given a font by its key, found by the identity it carries or by its address, which the
+    /// engine draws it in over its sheets (<c>abyss_core::ui::font</c>).
+    /// </summary>
+    [Fact]
+    public void ATextIsGivenAFontByItsKey()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "fonts"));
+        File.WriteAllBytes(Path.Combine(_root, "fonts", "round.ttf"), [0, 1, 0, 0]);
+        (World world, Panel panel) = Shown();
+
+        AssetGuid round = world.SceneLoader.Database!.IdOf("fonts/round.ttf");
+        Assert.Equal("fonts/round.ttf", world.PathOf(FontAddress.FromId(round)));
+        Assert.Equal("fonts/pixel.ttf", world.PathOf(new FontAddress("fonts/pixel.ttf")));
+        panel.Score.SetFont(FontAddress.FromId(round));
+        panel.Score.SetFont(new FontAddress("fonts/pixel.ttf"));
+        Frame(world);
+        Assert.Throws<ArgumentNullException>(() => panel.Score.SetFont(null!));
+    }
+
+    /// <summary>
     /// A card given its icon as it is shown - a region of an image the game made - keeps it once its
     /// stylesheet styles it, rather than the image its file gives the icon: what the game's code
     /// sets is drawn over the card's sheets.

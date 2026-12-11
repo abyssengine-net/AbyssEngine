@@ -45,6 +45,7 @@ ui abyss_ui_release
 ui abyss_ui_reload_style_sheet
 ui abyss_ui_reveal_text
 ui abyss_ui_selector_problem
+ui abyss_ui_set_font
 ui abyss_ui_set_image
 ui abyss_ui_set_password
 ui abyss_ui_set_text

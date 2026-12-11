@@ -472,6 +472,27 @@ impl AbyssWorld {
         set.map(|_| ())
     }
 
+    /// Has an element's text drawn in the font at `path`; see [`crate::ui::font::set_font`].
+    ///
+    /// # Errors
+    ///
+    /// As [`crate::ui::font::set_font`], and as [`show_ui_document`](Self::show_ui_document).
+    pub fn set_ui_font(&mut self, entity: u64, path: &str) -> AbyssResult<()> {
+        let entity = entity_of(entity)?;
+        let set = self.ui_world().and_then(|world| {
+            let before = archetype_of(world, entity);
+            crate::ui::font::set_font(world, entity, path)
+                .map(|()| before != archetype_of(world, entity))
+        });
+
+        // A font given where there was none, or an inline style holding it, moves the element to
+        // another table.
+        if set == Ok(true) {
+            self.invalidate();
+        }
+        set.map(|_| ())
+    }
+
     /// Puts an element at `(x, y)` in its document's units; see [`crate::ui::document::move_to`].
     ///
     /// # Errors

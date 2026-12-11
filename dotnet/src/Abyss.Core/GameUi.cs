@@ -1313,6 +1313,13 @@ public sealed unsafe partial class World
         RefreshVersion();
     }
 
+    internal void SetUiFont(ulong entity, string path)
+    {
+        ThrowIfDisposed();
+        AbyssFfi.ThrowIfFailed(AbyssFfi.abyss_ui_set_font(_handle, entity, path));
+        RefreshVersion();
+    }
+
     internal void SetUiImage(ulong entity, ulong image, ImageRegion? region)
     {
         ThrowIfDisposed();

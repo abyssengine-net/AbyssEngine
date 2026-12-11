@@ -3332,13 +3332,14 @@ public sealed class ProjectViewModel
             _ => null,
         };
 
-        // What a pack holds can be loaded by an address: an image, a model, a material, a prefab and
-        // a scene, each with its row under the header; and a string table, whose group says whether
+        // What a pack holds can be loaded by an address: an image, a model, a material, a prefab, a
+        // scene and a font, a file an importer made one of among them, each with its row under the
+        // header; and a string table, whose group says whether
         // its strings ship or are downloaded, a language at a time.
         if (inspected is not null
             && _database.Root.Length > 0
             && entry is { AssetPath: { } held }
-            && (entry.Flavor is AssetFlavor.Image or AssetFlavor.Model or AssetFlavor.Material or AssetFlavor.Prefab or AssetFlavor.Scene or AssetFlavor.Audio or AssetFlavor.Controller or AssetFlavor.AnimationClip or AssetFlavor.Localized or AssetFlavor.RenderTexture or AssetFlavor.Video || entry.IsStringTable))
+            && (entry.Flavor is AssetFlavor.Image or AssetFlavor.Model or AssetFlavor.Material or AssetFlavor.Prefab or AssetFlavor.Scene or AssetFlavor.Audio or AssetFlavor.Controller or AssetFlavor.AnimationClip or AssetFlavor.Localized or AssetFlavor.RenderTexture or AssetFlavor.Video or AssetFlavor.Font or AssetFlavor.Imported || entry.IsStringTable))
         {
             inspected.Address = new AddressViewModel(_database, held, _home);
         }

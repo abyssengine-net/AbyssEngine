@@ -94,6 +94,9 @@ internal static class AddressCodeNames
     /// <summary>A video's extensions, as <c>VideoFiles.Extensions</c> has them; a test holds the two the same.</summary>
     internal static readonly string[] Videos = [".mp4", ".m4v"];
 
+    /// <summary>A font's extensions, as <c>FontFiles.Extensions</c> has them.</summary>
+    private static readonly string[] Fonts = [".ttf", ".otf"];
+
     /// <summary>A localized asset's extension.</summary>
     internal const string Localized = ".localized";
 
@@ -101,7 +104,7 @@ internal static class AddressCodeNames
     /// What kind of key a file is loaded by, by its extension, and the word its name takes after it
     /// where its name is taken; null for a file nothing loads by a key - a stylesheet, a UI document,
     /// a controller - which a UI Document or a slot names instead. A localized asset is loaded as its
-    /// default is, <paramref name="localizes"/>, an image's or a sound's key, and a font's by none.
+    /// default is, <paramref name="localizes"/>, an image's or a sound's key, and a localized font by none.
     /// </summary>
     internal static (AddressKind Kind, string Word)? KindOf(string path, string? localizes = null)
     {
@@ -133,6 +136,11 @@ internal static class AddressCodeNames
             return (AddressKind.Video, "Video");
         }
 
+        if (System.Array.IndexOf(Fonts, extension) >= 0)
+        {
+            return (AddressKind.Font, "Font");
+        }
+
         switch (extension)
         {
             case ".prefab": return (AddressKind.Prefab, "Prefab");
@@ -142,6 +150,17 @@ internal static class AddressCodeNames
             default: return null;
         }
     }
+
+    /// <summary>
+    /// What kind of key a file a package's or the game's importer reads is loaded by, by the kind of
+    /// the first thing its import made as its sidecar says it (<c>Font</c>), which is what its address
+    /// loads; null for one whose import made nothing yet, or nothing a key loads.
+    /// </summary>
+    internal static (AddressKind Kind, string Word)? KindOfMade(string? made) => made switch
+    {
+        "Font" => (AddressKind.Font, "Font"),
+        _ => null,
+    };
 
     /// <summary>The type a key of <paramref name="kind"/> is, as the engine names it.</summary>
     internal static string TypeOf(AddressKind kind) => kind switch
@@ -153,6 +172,7 @@ internal static class AddressCodeNames
         AddressKind.Audio => "AudioAddress",
         AddressKind.Shader => "ShaderAddress",
         AddressKind.Video => "VideoAddress",
+        AddressKind.Font => "FontAddress",
         _ => "SceneAddress",
     };
 
@@ -621,6 +641,9 @@ internal enum AddressKind
 
     /// <summary>A video, which a Video Player plays: <c>world.Videos.Play</c>.</summary>
     Video,
+
+    /// <summary>A font, a <c>.ttf</c>'s or what an importer made: <c>UiElement.SetFont</c>.</summary>
+    Font,
 }
 
 /// <summary>An addressable file, as the build reads it from its sidecar.</summary>

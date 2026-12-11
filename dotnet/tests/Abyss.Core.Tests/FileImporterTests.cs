@@ -222,6 +222,29 @@ public sealed class FileImporterTests : IDisposable
         Assert.Null(AssetDatabase.Open(Path.Combine(_root, "assets")).ImporterSettingsOf("fonts/test.pic"));
     }
 
+    /// <summary>
+    /// What an import made is kept in the file's sidecar, which a build elsewhere reads, and gives the file
+    /// a key of the kind it made first once it is addressable, as a font file's extension gives it one;
+    /// a file whose import made nothing yet has none.
+    /// </summary>
+    [Fact]
+    public void WhatAnImportMadeGivesItsFileAKey()
+    {
+        File.WriteAllBytes(Path.Combine(_root, "assets", "fonts", "round.ttf"), [0, 1, 0, 0]);
+        AssetDatabase database = AssetDatabase.Open(Path.Combine(_root, "assets"));
+        Assert.True(database.SetAddress("fonts/test.pic", new AssetAddress("fonts/test")));
+        Assert.True(database.SetAddress("fonts/round.ttf", new AssetAddress("fonts/round")));
+        Assert.Null(database.KeyOf("fonts/test.pic"));
+        Assert.Equal("Addresses.Fonts.Round", database.KeyOf("fonts/round.ttf"));
+
+        Assert.True(database.SetMade("fonts/test.pic", [("Font", ImportedKind.Font)]));
+        Assert.True(database.SetImporterSettings("fonts/test.pic", """{"Spacing":2}"""));
+        AssetDatabase reopened = AssetDatabase.Open(Path.Combine(_root, "assets"));
+        Assert.Equal([("Font", ImportedKind.Font)], reopened.MadeOf("fonts/test.pic"));
+        Assert.Equal("""{"Spacing":2}""", reopened.ImporterSettingsOf("fonts/test.pic"));
+        Assert.Equal("Addresses.Fonts.Test", reopened.KeyOf("fonts/test.pic"));
+    }
+
     /// <summary>The settings' bytes for a picture font, tinting all its letters or by their pixels.</summary>
     private static byte[] Settings(bool tintAll)
     {

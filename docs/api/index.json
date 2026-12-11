@@ -1305,6 +1305,12 @@
           "summary": "A box of fog one unit across, placed, rotated and sized by its entity's transform, which a camera with CameraVolumetricFog draws: uniformly thick, or thicker where a 3D texture's red is brighter."
         },
         {
+          "page": "abyss.core.fontaddress",
+          "title": "FontAddress",
+          "kind": "Class",
+          "summary": "A font's key, which UiElement.SetFont takes: a .ttf's or an .otf's, or the file's an importer made a font of, a bitmap font's .fnt."
+        },
+        {
           "page": "abyss.core.fontfiles",
           "title": "FontFiles",
           "kind": "Class",

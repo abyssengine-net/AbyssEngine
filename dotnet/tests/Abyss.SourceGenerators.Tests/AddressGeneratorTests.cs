@@ -538,6 +538,43 @@ public sealed class AddressGeneratorTests
     }
 
     /// <summary>
+    /// A font has a font's key: a .ttf's and an .otf's by its extension, and a file an importer of a
+    /// package's or the game's made a font of by what its sidecar says the import made first; a file
+    /// no importer has made anything of yet has none.
+    /// </summary>
+    [Fact]
+    public void AFontHasAFontsKey()
+    {
+        const string code = """
+            namespace Space.Game;
+
+            public static class Probe
+            {
+                public static string Keys()
+                {
+                    global::Abyss.Core.FontAddress round = Addresses.Fonts.Round;
+                    global::Abyss.Core.FontAddress pixel = Addresses.Fonts.Pixel;
+                    global::Abyss.Core.FontAddress titans = Addresses.Fonts.Titans;
+                    return string.Join("|", new[] { round.Address, pixel.Address, titans.Address, titans.Id.ToString() });
+                }
+            }
+            """;
+        (Compilation output, string generated, IReadOnlyList<Diagnostic> diagnostics) = Run(
+            code,
+            [
+                Sidecar("fonts/round.ttf", "f2000000000000000000000000000001", """ "address": "fonts/round" """),
+                Sidecar("fonts/pixel.otf", "f2000000000000000000000000000002", """ "address": "fonts/pixel" """),
+                Sidecar("fonts/titans.fnt", "f2000000000000000000000000000003", """ "made": [{ "label": "Font", "kind": "Font" }], "address": "fonts/titans" """),
+                Sidecar("fonts/later.fnt", "f2000000000000000000000000000004", """ "address": "fonts/later" """),
+            ]);
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(output.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+        Assert.Equal("fonts/round|fonts/pixel|fonts/titans|f2000000000000000000000000000003", Call(output, "Keys"));
+        Assert.DoesNotContain("Later", generated, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A model's meshes have keys under <c>Meshes</c> on its own, each part's by its label: a mesh
     /// drawn with one material by the mesh's name, each part of one drawn with several by the mesh's
     /// and the material's - the part's own label where it is drawn with the default - and a mesh named

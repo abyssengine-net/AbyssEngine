@@ -126,12 +126,15 @@ internal sealed record ModelNames(IReadOnlyList<string> Clips, IReadOnlyList<Mes
     /// <summary>What a package's importer of the file is set to, its settings' fields as a JSON object (<see cref="FileImporter{TSettings}"/>); null where nothing is set.</summary>
     internal string? Importer { get; init; }
 
+    /// <summary>What a package's or the game's importer made of the file, by label and kind, in order: what its key is the kind of.</summary>
+    internal IReadOnlyList<(string Label, ImportedKind Kind)> Made { get; init; } = [];
+
     /// <summary>Whether it keeps nothing, which a sidecar then leaves out.</summary>
-    internal bool SaysNothing => Clips.Count == 0 && Meshes.Count == 0 && Materials.Count == 0 && Bakes.Count == 0 && Shapes.Count == 0 && Tracks.Count == 0 && Importer is null;
+    internal bool SaysNothing => Clips.Count == 0 && Meshes.Count == 0 && Materials.Count == 0 && Bakes.Count == 0 && Shapes.Count == 0 && Tracks.Count == 0 && Importer is null && Made.Count == 0;
 
     /// <summary>Whether it keeps what <paramref name="other"/> does.</summary>
     internal bool Same(ModelNames other) =>
         Clips.SequenceEqual(other.Clips, StringComparer.Ordinal) && Meshes.SequenceEqual(other.Meshes) && Materials.SequenceEqual(other.Materials)
         && Bakes.SequenceEqual(other.Bakes, StringComparer.Ordinal) && Shapes.SequenceEqual(other.Shapes) && Tracks.SequenceEqual(other.Tracks)
-        && string.Equals(Importer, other.Importer, StringComparison.Ordinal);
+        && string.Equals(Importer, other.Importer, StringComparison.Ordinal) && Made.SequenceEqual(other.Made);
 }

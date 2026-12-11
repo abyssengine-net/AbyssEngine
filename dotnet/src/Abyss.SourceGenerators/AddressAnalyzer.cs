@@ -306,6 +306,7 @@ public sealed class AddressAnalyzer : DiagnosticAnalyzer
             "Abyss.Core.ClipAddress" => "LoadClip",
             "Abyss.Core.MeshAddress" => "LoadMesh",
             "Abyss.Core.MaterialAddress" => "LoadMaterial",
+            "Abyss.Core.FontAddress" => "SetFont",
             _ => "LoadPrefab",
         };
         string meant = first.Value.ConstantValue is { HasValue: true, Value: string text } && Meant(text, loads, known) is { } found

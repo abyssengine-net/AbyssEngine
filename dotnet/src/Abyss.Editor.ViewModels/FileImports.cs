@@ -251,6 +251,7 @@ public sealed class FileImports
 
             _problems.Remove(job.Path);
             Cache.Record(job.Id, landed.Entry!);
+
             if (Cache.Problem is { } trouble)
             {
                 Log.Write(LogSeverity.Warning, Source, trouble);
@@ -351,9 +352,19 @@ public sealed class FileImports
         }
     }
 
-    /// <summary>Tells the world what a file's import made, unless it has been told it already.</summary>
+    /// <summary>
+    /// Tells the world what a file's import made, unless it has been told it already; and writes it into
+    /// the file's sidecar, which its key is the kind of where it is addressable: the cache is this
+    /// computer's alone, and a build elsewhere writes the keys from the sidecar. Nothing is written
+    /// where the sidecar says so already.
+    /// </summary>
     private void Use(string path, AssetGuid id, CachedImport held)
     {
+        if (!_database.SetMade(path, held.Outputs))
+        {
+            Log.Write(LogSeverity.Warning, Source, $"{path}'s sidecar could not say what its import made: {_database.Notes.LastOrDefault()}");
+        }
+
         foreach ((string label, ImportedKind kind) in held.Outputs)
         {
             if (kind != ImportedKind.Font)

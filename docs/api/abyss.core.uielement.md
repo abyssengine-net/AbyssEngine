@@ -299,6 +299,22 @@ Draws `image` in it, made ([`CreateImage`](abyss.core.assetaccess.md#createimage
 - `InvalidOperationException`: It is not there.
 - `AbyssException`: `AbyssStatus.InvalidUiRequest` for a region that is no rectangle - a number that is not one, a corner left of or above the image, or one past the other - and the image's own for an id that names none.
 
+### SetFont
+
+```csharp
+public void SetFont(FontAddress font)
+```
+
+Draws its text in the font `font` names - a `.ttf`, an `.otf`, or what an importer made of a file, a bitmap font's `.fnt` - as its sheet's `font-family` would, over its stylesheets, as a style a page's script sets: `line.SetFont(Addresses.Fonts.Titans)`. Its runs' fonts, bold or slanted by their tags, follow it. What it draws in already is no change.
+
+**Parameters**
+
+- `font`
+
+**Exceptions**
+
+- `InvalidOperationException`: It is not there.
+
 ### ClearImage
 
 ```csharp

@@ -275,4 +275,9 @@ public static unsafe partial class AbyssFfi
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int abyss_ui_font_imported(nint world, string path, string kept);
+
+    /// <summary>Has an element's text drawn in the font at <c>path</c>, a path as the engine names one: a font file's, or one an importer made of a file.</summary>
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int abyss_ui_set_font(nint world, ulong entity, string path);
 }

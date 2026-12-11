@@ -359,6 +359,33 @@ What a package's importer of a file is set to, its settings' fields as a JSON ob
 
 - `path`: A path relative to the root, with or without a sub-asset label.
 
+### MadeOf
+
+```csharp
+public IReadOnlyList<(string Label, ImportedKind Kind)> MadeOf(string path)
+```
+
+What a package's or the game's importer made of a file the last time it imported it, by label and kind, in order, as its sidecar keeps them: what its key is the kind of. None for a file not imported by one.
+
+**Parameters**
+
+- `path`: A path relative to the root, with or without a sub-asset label.
+
+### SetMade
+
+```csharp
+public bool SetMade(string path, IReadOnlyList<(string Label, ImportedKind Kind)> made)
+```
+
+Writes down what an importer made of a file, keeping everything else its sidecar says; nothing is written where it is what it keeps already.
+
+**Parameters**
+
+- `path`: A path relative to the root.
+- `made`: What it made, by label and kind, in order.
+
+**Returns** Whether it is written; a complaint is in [`AssetDatabase.Notes`](abyss.core.assetdatabase.md#notes) where it could not be.
+
 ### SetImporterSettings
 
 ```csharp

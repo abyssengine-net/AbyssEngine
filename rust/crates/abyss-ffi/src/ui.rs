@@ -1532,3 +1532,25 @@ pub unsafe extern "C" fn abyss_ui_font_imported(
         Ok(())
     })
 }
+
+/// Has an element's text drawn in the font at `path`, a path as the engine names one: a font file's,
+/// or one an importer made of a file. See `abyss_core::ui::font::set_font`.
+///
+/// # Safety
+///
+/// See [`abyss_world_create`]; `path` must be a null-terminated UTF-8 string.
+#[module("ui")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn abyss_ui_set_font(
+    world: *mut AbyssWorldHandle,
+    entity: u64,
+    path: *const c_char,
+) -> i32 {
+    guard(|| {
+        // SAFETY: forwarded to the caller's obligations.
+        let handle = unsafe { world_mut(world) }?;
+        // SAFETY: as above.
+        let path = unsafe { text_arg(path, "path") }?;
+        handle.world.set_ui_font(entity, path)
+    })
+}

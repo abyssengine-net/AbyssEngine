@@ -16,7 +16,7 @@ public sealed class AddressViewModelTests : IDisposable
 
     public AddressViewModelTests()
     {
-        foreach (string file in new[] { "assets/prefabs/enemy.prefab", "assets/prefabs/boss.prefab", "assets/models/rock.gltf", "assets/textures/stone.png", "assets/materials/red.mat", "assets/scenes/level.scene", "assets/localization/dialogs.strings", "assets/videos/intro.mp4", "assets/notes.txt", "scripts/Mover.cs", "shaders/glow.wgsl" })
+        foreach (string file in new[] { "assets/prefabs/enemy.prefab", "assets/prefabs/boss.prefab", "assets/models/rock.gltf", "assets/textures/stone.png", "assets/materials/red.mat", "assets/scenes/level.scene", "assets/localization/dialogs.strings", "assets/videos/intro.mp4", "assets/fonts/round.ttf", "assets/notes.txt", "scripts/Mover.cs", "shaders/glow.wgsl" })
         {
             string full = Path.Combine(_game, file);
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
@@ -176,7 +176,7 @@ public sealed class AddressViewModelTests : IDisposable
 
     /// <summary>
     /// What a pack holds is inspected with its Addressable row - an image, a model, a material, a
-    /// prefab, a scene, a string table and a video, though one that cannot be read - and a script, a
+    /// prefab, a scene, a string table, a video and a font, though one that cannot be read - and a script, a
     /// shader and a file of no kind are not.
     /// </summary>
     [Fact]
@@ -200,6 +200,7 @@ public sealed class AddressViewModelTests : IDisposable
         Assert.Equal("scenes/level.scene", Of("assets/scenes/level.scene")?.Path);
         Assert.Equal("localization/dialogs.strings", Of("assets/localization/dialogs.strings")?.Path);
         Assert.Equal("videos/intro.mp4", Of("assets/videos/intro.mp4")?.Path);
+        Assert.Equal("fonts/round.ttf", Of("assets/fonts/round.ttf")?.Path);
         Assert.Null(Of("assets/notes.txt"));
         Assert.Null(Of("scripts/Mover.cs"));
         Assert.Null(Of("shaders/glow.wgsl"));

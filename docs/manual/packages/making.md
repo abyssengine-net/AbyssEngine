@@ -124,6 +124,8 @@ public partial struct BitmapFontSettings
 - An importer of a kind the engine reads itself, such as `.png` or `.ttf`, isn't used. Neither is a second importer of one extension.
 - What `Import` throws is shown in the Logs and in the file's Inspector. `context.Warn` says something and goes on.
 
+A file an importer reads can be ticked **Addressable** in its Inspector like any asset. Its key is of the kind its import made first, such as `FontAddress`. The editor writes what an import made into the file's sidecar, so a build on another computer writes the same keys.
+
 An importer can make fonts for now. A font made with `ImageFont` holds pictures of its letters. A sheet names it by the imported file, `src: url("/fonts/Titans.fnt")`, and its text is laid out, moved and outlined as any font's. A letter whose pixels are all white takes the text's color; one in colors, such as a gamepad button, keeps its own. Pictures and the size are at most 255 pixels.
 
 ### NuGet packages

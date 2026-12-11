@@ -701,6 +701,34 @@ public sealed class AssetDatabase
     }
 
     /// <summary>
+    /// What a package's or the game's importer made of a file the last time it imported it, by label and
+    /// kind, in order, as its sidecar keeps them: what its key is the kind of. None for a file not
+    /// imported by one.
+    /// </summary>
+    /// <param name="path">A path relative to the root, with or without a sub-asset label.</param>
+    public IReadOnlyList<(string Label, ImportedKind Kind)> MadeOf(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return NamesOf(Source(path)).Made;
+    }
+
+    /// <summary>
+    /// Writes down what an importer made of a file, keeping everything else its sidecar says; nothing is
+    /// written where it is what it keeps already.
+    /// </summary>
+    /// <param name="path">A path relative to the root.</param>
+    /// <param name="made">What it made, by label and kind, in order.</param>
+    /// <returns>Whether it is written; a complaint is in <see cref="Notes"/> where it could not be.</returns>
+    public bool SetMade(string path, IReadOnlyList<(string Label, ImportedKind Kind)> made)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(made);
+        string source = Source(path);
+        ModelNames was = NamesOf(source);
+        return WriteNames(source, was, was with { Made = [.. made] });
+    }
+
+    /// <summary>
     /// Writes down what a package's importer of a file is set to, keeping everything else its sidecar
     /// says; nothing is written where it is what it keeps already.
     /// </summary>
@@ -732,7 +760,17 @@ public sealed class AssetDatabase
 
         string source = Source(path);
         ModelNames was = NamesOf(source);
-        ModelNames names = was with { Importer = compact };
+        return WriteNames(source, was, was with { Importer = compact });
+    }
+
+    /// <summary>
+    /// Writes a file's sidecar with <paramref name="names"/> in place of <paramref name="was"/>, keeping
+    /// everything else it says; nothing where they are the same, and <paramref name="was"/> kept where it
+    /// could not be written.
+    /// </summary>
+    /// <returns>Whether it is written; a complaint is in <see cref="Notes"/> where it could not be.</returns>
+    private bool WriteNames(string source, ModelNames was, ModelNames names)
+    {
         if (was.Same(names))
         {
             return true;
@@ -862,7 +900,7 @@ public sealed class AssetDatabase
         ArgumentNullException.ThrowIfNull(materials);
 
         string source = Source(path);
-        var names = new ModelNames([.. clips], [.. meshes], [.. materials]) { Bakes = NamesOf(source).Bakes, Shapes = [.. shapes ?? []], Tracks = NamesOf(source).Tracks, Importer = NamesOf(source).Importer };
+        var names = new ModelNames([.. clips], [.. meshes], [.. materials]) { Bakes = NamesOf(source).Bakes, Shapes = [.. shapes ?? []], Tracks = NamesOf(source).Tracks, Importer = NamesOf(source).Importer, Made = NamesOf(source).Made };
         if (NamesOf(source).Same(names))
         {
             return true;
@@ -1403,7 +1441,7 @@ public sealed class AssetDatabase
             Dictionary<string, List<AddressEntry>> entries = new(StringComparer.Ordinal);
             foreach ((string file, AssetAddress address) in Addresses)
             {
-                if (AddressCodeNames.KindOf(file, LocalizedDefaultOf(file)) is { } kind)
+                if ((AddressCodeNames.KindOf(file, LocalizedDefaultOf(file)) ?? AddressCodeNames.KindOfMade(MadeOf(file) is [var first, ..] ? first.Kind.ToString() : null)) is { } kind)
                 {
                     string package = PackagePath.Split(file).Package ?? string.Empty;
                     if (!entries.TryGetValue(package, out List<AddressEntry>? own))
@@ -1849,9 +1887,23 @@ public sealed class AssetDatabase
             ? Compact(set)
             : null;
 
-        return clips.Count == 0 && meshes.Count == 0 && materials.Count == 0 && bakes.Count == 0 && shapes.Count == 0 && tracks.Count == 0 && importer is null
+        var made = new List<(string Label, ImportedKind Kind)>();
+        if (root.TryGetProperty("made", out JsonElement listedMade) && listedMade.ValueKind == JsonValueKind.Array)
+        {
+            foreach (JsonElement output in listedMade.EnumerateArray())
+            {
+                if (output.ValueKind == JsonValueKind.Object
+                    && output.TryGetProperty("label", out JsonElement label) && label.ValueKind == JsonValueKind.String && label.GetString() is { Length: > 0 } labeled
+                    && output.TryGetProperty("kind", out JsonElement kind) && kind.ValueKind == JsonValueKind.String && Enum.TryParse(kind.GetString(), out ImportedKind kinded))
+                {
+                    made.Add((labeled, kinded));
+                }
+            }
+        }
+
+        return clips.Count == 0 && meshes.Count == 0 && materials.Count == 0 && bakes.Count == 0 && shapes.Count == 0 && tracks.Count == 0 && importer is null && made.Count == 0
             ? ModelNames.None
-            : new ModelNames(clips, meshes, materials) { Bakes = bakes, Shapes = shapes, Tracks = tracks, Importer = importer };
+            : new ModelNames(clips, meshes, materials) { Bakes = bakes, Shapes = shapes, Tracks = tracks, Importer = importer, Made = made };
     }
 
     /// <summary>A JSON value written without its spaces.</summary>
@@ -2502,6 +2554,21 @@ public sealed class AssetDatabase
             {
                 writer.WritePropertyName("importer");
                 writer.WriteRawValue(importer);
+            }
+
+            // And what it made, which its key is the kind of where it is addressable.
+            if (named is { Made.Count: > 0 })
+            {
+                writer.WriteStartArray("made");
+                foreach ((string label, ImportedKind kind) in named.Made)
+                {
+                    writer.WriteStartObject();
+                    writer.WriteString("label", label);
+                    writer.WriteString("kind", kind.ToString());
+                    writer.WriteEndObject();
+                }
+
+                writer.WriteEndArray();
             }
 
             // And what packages bake of its meshes as it is imported, by the bakers' names.

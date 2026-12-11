@@ -27,6 +27,9 @@ internal static class AddressSidecars
     {
         /// <summary>A video's sound tracks.</summary>
         internal List<AddressTrack> Tracks { get; init; } = [];
+
+        /// <summary>The kind of the first thing an importer made of the file, <c>Font</c>; null for none.</summary>
+        internal string? Made { get; init; }
     }
 
     /// <summary>What the sidecars under <paramref name="assets"/> say; nothing where the assets are not named.</summary>
@@ -107,7 +110,9 @@ internal static class AddressSidecars
 
             read.Addresses.Add(address);
             read.Labels.AddRange(carried);
-            if (AddressCodeNames.KindOf(item.Path, defaults.TryGetValue(item.Path, out string? localizes) ? localizes : null) is { } kind)
+            // A file of a kind the engine reads by its extension, or one an importer of a package's or
+            // the game's made something of, which its address loads.
+            if ((AddressCodeNames.KindOf(item.Path, defaults.TryGetValue(item.Path, out string? localizes) ? localizes : null) ?? AddressCodeNames.KindOfMade(item.Made)) is { } kind)
             {
                 IReadOnlyList<string> clips = kind.Word == "Model" ? item.Clips : Array.Empty<string>();
                 IReadOnlyList<AddressMesh> meshes = kind.Word == "Model" ? item.Meshes : Array.Empty<AddressMesh>();
@@ -189,7 +194,7 @@ internal static class AddressSidecars
                 ? parsed.ToString("N")
                 : null;
             string? address = sidecar.TryGetValue("address", out object? said) && said is string given && given.Length > 0 ? given : null;
-            return new Held(relative, id, address, Strings(sidecar, "labels"), Strings(sidecar, "clips"), Meshes(sidecar), Materials(sidecar), Shapes(sidecar)) { Tracks = Tracks(sidecar) };
+            return new Held(relative, id, address, Strings(sidecar, "labels"), Strings(sidecar, "clips"), Meshes(sidecar), Materials(sidecar), Shapes(sidecar)) { Tracks = Tracks(sidecar), Made = FirstMade(sidecar) };
         }
         catch (FormatException)
         {
@@ -254,6 +259,14 @@ internal static class AddressSidecars
 
         return tracks;
     }
+
+    /// <summary>The kind of the first thing an importer made of a file, as its sidecar keeps what it made; null for nothing.</summary>
+    private static string? FirstMade(Dictionary<string, object?> sidecar) =>
+        sidecar.TryGetValue("made", out object? value) && value is List<object?> listed
+            && listed.OfType<Dictionary<string, object?>>().FirstOrDefault() is { } first
+            && first.TryGetValue("kind", out object? kind) && kind is string named
+            ? named
+            : null;
 
     /// <summary>A model's materials, as its sidecar keeps them: each by its label and its name.</summary>
     private static List<AddressMaterial> Materials(Dictionary<string, object?> sidecar)

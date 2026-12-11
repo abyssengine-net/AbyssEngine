@@ -138,6 +138,23 @@ public sealed class ImageAddress : AssetKey
     public static ImageAddress FromId(AssetGuid id) => new(Identified(id), id.ToString());
 }
 
+/// <summary>
+/// A font's key, which <see cref="UiElement.SetFont(FontAddress)"/> takes: a <c>.ttf</c>'s or an
+/// <c>.otf</c>'s, or the file's an importer made a font of, a bitmap font's <c>.fnt</c>.
+/// </summary>
+public class FontAddress : AssetKey
+{
+    /// <inheritdoc cref="AssetKey(string, string?)"/>
+    public FontAddress(string address, string? id = null)
+        : base(address, id)
+    {
+    }
+
+    /// <summary>The key of the file of the identity <paramref name="id"/>: one saved, made again.</summary>
+    /// <exception cref="ArgumentException">The identity is none.</exception>
+    public static FontAddress FromId(AssetGuid id) => new(Identified(id), id.ToString());
+}
+
 /// <summary>A sound's key, which <see cref="AssetAccess.LoadAudioClip(AudioAddress)"/> takes.</summary>
 public sealed class AudioAddress : AssetKey
 {
