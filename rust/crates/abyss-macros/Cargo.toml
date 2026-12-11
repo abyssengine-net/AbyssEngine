@@ -17,3 +17,8 @@ proc-macro = true
 proc-macro2 = { workspace = true }
 quote = { workspace = true }
 syn = { workspace = true }
+
+# A game's crate can name this one through the workspace its build writes, whose lints cargo would
+# otherwise warn this crate does not inherit (dotnet/build/AbyssWriteRustWorkspace.cs).
+[lints.cargo]
+missing_lints_inheritance = "allow"

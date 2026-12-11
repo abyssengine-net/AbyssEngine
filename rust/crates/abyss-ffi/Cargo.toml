@@ -62,3 +62,8 @@ bevy_math = { workspace = true }
 # its projection worked out and a place.
 bevy_camera = { workspace = true }
 bevy_transform = { workspace = true }
+
+# A game's crate can name this one through the workspace its build writes, whose lints cargo would
+# otherwise warn this crate does not inherit (dotnet/build/AbyssWriteRustWorkspace.cs).
+[lints.cargo]
+missing_lints_inheritance = "allow"

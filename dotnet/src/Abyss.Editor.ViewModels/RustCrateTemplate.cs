@@ -57,6 +57,11 @@ public static class RustCrateTemplate
         bevy_app = { workspace = true }
         bevy_ecs = { workspace = true }
 
+        # The workspace's lints, by which it offers all of the engine's crates without a warning for
+        # each one this crate does not name.
+        [lints]
+        workspace = true
+
         """;
 
     /// <summary>The crate's library: one plugin, installed into every world the engine makes, with a system of its own.</summary>

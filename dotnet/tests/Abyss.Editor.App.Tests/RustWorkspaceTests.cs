@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Abyss.Editor.ViewModels;
 
 namespace Abyss.Editor.App.Tests;
 
@@ -7,8 +8,8 @@ namespace Abyss.Editor.App.Tests;
 /// The Cargo workspace a game's build writes for its Rust and its packages', before anything is
 /// built: its members, the engine's dependencies where the engine is, each package's crate offered
 /// by its name, the library's crate naming every crate, the engine's lock to start from, the engine's
-/// toolchain named beside it and over the build's own crates; none for a game with no Rust, and a
-/// workspace or a toolchain that is not the build's left alone.
+/// toolchain named beside it and over the build's own crates; read by cargo without a warning; none
+/// for a game with no Rust, and a workspace or a toolchain that is not the build's left alone.
 /// </summary>
 [Collection(CargoCollection.Name)]
 public sealed class RustWorkspaceTests : IDisposable
@@ -72,12 +73,21 @@ public sealed class RustWorkspaceTests : IDisposable
         Assert.Contains($"abyss-ffi = {{ path = \"{engine}/crates/abyss-ffi\", default-features = false }}", workspace, StringComparison.Ordinal);
         Assert.Contains("bevy_ecs = { version = ", workspace, StringComparison.Ordinal);
         Assert.Contains("acme-mini = { path = \"packages/acme.mini-x/rust\" }\nacme-mini-two = { path = \"packages/acme.mini.x/rust\" }\n", workspace, StringComparison.Ordinal);
+        Assert.Contains("\n[workspace.lints.cargo]\n", workspace, StringComparison.Ordinal);
         Assert.Contains("\n[profile.release]\nopt-level = 3\n", workspace, StringComparison.Ordinal);
+
+        // Not the profile of an engine's crate no game's build has, nor the comment above it.
+        Assert.Contains("\n[profile.dev]\n", workspace, StringComparison.Ordinal);
+        Assert.Contains("[profile.dev.package.abyss-jolt]", File.ReadAllText(Path.Combine(Repository(), "rust", "Cargo.toml")), StringComparison.Ordinal);
+        Assert.DoesNotContain("[profile.dev.package.abyss-jolt]", workspace, StringComparison.Ordinal);
+        Assert.DoesNotContain("Jolt", workspace, StringComparison.Ordinal);
         Assert.DoesNotContain("stray", workspace, StringComparison.Ordinal);
         Assert.DoesNotContain("abyss-bench", workspace.Split("[workspace.dependencies]")[0], StringComparison.Ordinal);
 
         string manifest = Read("obj/abyss/rust/Cargo.toml");
         Assert.Contains($"name = \"{library.Replace('_', '-')}\"", manifest, StringComparison.Ordinal);
+        Assert.Contains("edition.workspace = true\nrust-version.workspace = true\n", manifest, StringComparison.Ordinal);
+        Assert.Contains("\n[lints]\nworkspace = true\n", manifest, StringComparison.Ordinal);
         Assert.Contains($"[lib]\nname = \"{library}\"\npath = \"lib.rs\"\ncrate-type = [\"cdylib\", \"rlib\"]\n", manifest, StringComparison.Ordinal);
         Assert.Contains(
             "abyss-ffi = { workspace = true }\n" +
@@ -94,6 +104,39 @@ public sealed class RustWorkspaceTests : IDisposable
         // The engine's toolchain beside the workspace, and over the crates the build writes in obj.
         Assert.Equal(Toolchain(), Read("rust-toolchain.toml"));
         Assert.Equal(Toolchain(), Read("obj/rust-toolchain.toml"));
+    }
+
+    /// <summary>
+    /// Cargo reads the workspace written for a crate as the editor makes one and a package's that
+    /// names each crate of the engine's offered by its path, and the engine's own, without a warning:
+    /// none for each of the engine's dependencies no crate names, none for a crate that does not
+    /// inherit the workspace's lints, and none for a field no crate inherits.
+    /// </summary>
+    [Fact]
+    public void CargoReadsTheWorkspaceWithoutAWarning()
+    {
+        Write("rust/Cargo.toml", RustCrateTemplate.Manifest("rusty-game"));
+        Write("rust/src/lib.rs", RustCrateTemplate.Library("rusty-game"));
+        string[] engines = File.ReadAllText(Path.Combine(Repository(), "rust", "Cargo.toml")).ReplaceLineEndings("\n")
+            .Split("\n[workspace.dependencies]\n")[1].Split("\n[")[0].Split('\n')
+            .Where(line => line.Contains(" path = ", StringComparison.Ordinal))
+            .Select(line => line.Split('=')[0].Trim())
+            .ToArray();
+        Assert.Contains("abyss-core", engines);
+        Write("packages/acme.all/package.json", """{ "abyssPackage": 1, "id": "acme.all", "version": "1.0.0" }""");
+        Write("packages/acme.all/rust/Cargo.toml", "[package]\nname = \"acme-all\"\nversion = \"0.1.0\"\nedition.workspace = true\n\n[dependencies]\n"
+            + string.Concat(engines.Select(name => name + " = { workspace = true }\n")) + "\n[lints]\nworkspace = true\n");
+        Write("packages/acme.all/rust/src/lib.rs", string.Empty);
+        Run();
+
+        foreach (string folder in (string[])[_game, Path.Combine(Repository(), "rust")])
+        {
+            // Cargo warns of a workspace's manifests as it reads them, before it resolves or downloads
+            // anything; offline, a machine without every platform's crates stops at a download after.
+            (int exit, string said) = Cargo(folder, "fetch", "--offline");
+            Assert.True(exit == 0 || said.Contains("--offline", StringComparison.Ordinal), said);
+            Assert.False(said.Contains("warning", StringComparison.Ordinal), said);
+        }
     }
 
     /// <summary>
@@ -251,6 +294,30 @@ public sealed class RustWorkspaceTests : IDisposable
             start.Environment.Remove(variable);
         }
 
+        using Process process = Process.Start(start)!;
+        Task<string> errors = process.StandardError.ReadToEndAsync();
+        string output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return (process.ExitCode, output + errors.Result);
+    }
+
+    /// <summary>Cargo run in <paramref name="folder"/>, with the toolchain named there: what it exited with and said.</summary>
+    private static (int Exit, string Output) Cargo(string folder, params string[] arguments)
+    {
+        var start = new ProcessStartInfo("cargo")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = folder,
+        };
+        foreach (string argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        start.Environment.Remove("RUSTUP_TOOLCHAIN");
         using Process process = Process.Start(start)!;
         Task<string> errors = process.StandardError.ReadToEndAsync();
         string output = process.StandardOutput.ReadToEnd();
